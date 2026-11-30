@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- PDF: a text selection runs on past the screen. Holding a selection drag
+  at the viewer's top or bottom edge (left or right when pages run
+  sideways) scrolls the view, faster the closer to the edge, and the
+  selection follows. In page-by-page scrolling the page scrolls to its end
+  and then turns after a short hold, so a selection can continue onto the
+  next or previous page. Before, a drag that began on text never moved the
+  view.
+
 ## 0.1.45 (2026-12-02)
 
 - Markdown: the caret fills the line height again, as VS Code's own caret

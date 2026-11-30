@@ -61,6 +61,10 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   touch contacts. A drag over text or a page whose text geometry is not ready
   stays with text selection or Stage pan. Device touch is not GUI-verified
   here. Select Region is hidden.
+- **Selections run past the screen.** A text-selection drag held at the
+  viewer's leading or trailing edge scrolls the view and the selection
+  follows; in page-by-page scrolling the page scrolls to its end and then
+  turns after a short hold (`selection-edge-scroll.ts`).
 - **Passage highlights = vault Markdown.** A note's Markdown link to
   `papers/a.pdf#page=N#:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
@@ -654,6 +658,8 @@ src/
     ├── region-details.ts       a region's text and PNG snapshot
     ├── side-panel/             the side panel: tabs, trees, thumbnails, sash
     ├── drag-release.ts         ending drags released outside the viewer
+    ├── selection-edge-scroll.ts  a selection drag held at an edge scrolls
+    │                           or turns the page
     ├── secondary-buttons.ts    right-clicks left to the context menu
     └── styles/                 CSS using VS Code theme colours
 ```
