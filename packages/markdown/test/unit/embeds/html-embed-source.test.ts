@@ -169,6 +169,7 @@ test("a target that is not a vault file is no HTML embed: an address, or a remot
     "![alt](./a.html)",
     "![alt](../a.html)",
     "![alt](/a.html)",
+    "![[Meeting: notes.html]]",
   ]) {
     assert.equal(embedsHtml(source), true, source);
   }

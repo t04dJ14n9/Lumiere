@@ -13,18 +13,21 @@ export function linkSyntax(link: Pick<LinkMetadata, "original">): LinkSyntax {
 
 /**
  * The vault path a link names, as written and without its `#subpath`, or
- * `undefined` for external URLs and in-note links (`#Heading`). Markdown link
+ * `undefined` for external URLs and in-note links (`#Heading`). A wikilink
+ * is a vault path or alias, so a colon is part of the name. Markdown and
+ * autolink destinations still treat a scheme as external. Markdown
  * destinations are percent-decoded after the split, so `a%23b.md` names the
  * file `a#b.md`; wikilinks are taken as they are.
  */
 export function linkpathOf(link: LinkMetadata): string | undefined {
-  if (isExternalLink(link.link)) {
+  const syntax = linkSyntax(link);
+  if (syntax !== "wikilink" && isExternalLink(link.link)) {
     return undefined;
   }
-  const isWikilink = /^!?\[\[/.test(link.original);
-  const { path } = isWikilink
-    ? splitLinktext(link.link)
-    : splitMarkdownDestination(link.link);
+  const { path } =
+    syntax === "wikilink"
+      ? splitLinktext(link.link)
+      : splitMarkdownDestination(link.link);
   return path || undefined;
 }
 

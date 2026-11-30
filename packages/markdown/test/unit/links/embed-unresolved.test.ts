@@ -12,6 +12,7 @@ function anchor(href: string) {
       remove: (name: string) => classes.delete(name),
       toggle: (name: string, force: boolean) =>
         force ? classes.add(name) : classes.delete(name),
+      contains: (name: string) => classes.has(name),
     },
     classes,
   };

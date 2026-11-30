@@ -179,3 +179,23 @@ test("a renamed heading's link to a file with # in its name is read from its enc
     "[a](probe%231.md#New%20Name) [b](probe.md#Old%20Name)",
   );
 });
+
+test("renaming a heading updates wikilinks to a file with a colon, not a Markdown scheme destination", () => {
+  const text = "# Heading\n";
+  const renamed = renaming(
+    text,
+    headingAt(text, 2)!,
+    "New Heading",
+    "Meeting: notes.md",
+  );
+  const resolveColon = (linkpath: string) =>
+    linkpath.replace(/\.md$/u, "") === "Meeting: notes"
+      ? "Meeting: notes.md"
+      : undefined;
+  const links =
+    "[[Meeting: notes#Heading]] [app](<Meeting: notes#Heading>) [[100% done#Heading]]";
+  assert.equal(
+    apply(links, headingLinkEdits(links, "other.md", renamed, resolveColon)),
+    "[[Meeting: notes#New Heading]] [app](<Meeting: notes#Heading>) [[100% done#Heading]]",
+  );
+});

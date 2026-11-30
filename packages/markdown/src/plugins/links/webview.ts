@@ -272,7 +272,7 @@ export const wikiLinkRenderer: InlineRenderer = {
     // Unresolved styling shows only while the link is rendered.
     let cls = "md-link";
     if (!revealed) {
-      cls += isUnresolved(cx.state, href)
+      cls += isUnresolved(cx.state, href, true)
         ? " md-link-rendered is-unresolved"
         : " md-link-rendered";
     }

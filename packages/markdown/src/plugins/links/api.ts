@@ -76,8 +76,12 @@ export const knownNotes = StateField.define<ReadonlySet<string>>({
   },
 });
 
-export function isUnresolved(state: EditorState, href: string): boolean {
-  const key = unresolvedKey(href);
+export function isUnresolved(
+  state: EditorState,
+  href: string,
+  wiki = false,
+): boolean {
+  const key = unresolvedKey(href, wiki);
   if (key === "") {
     return false;
   }

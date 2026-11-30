@@ -388,3 +388,60 @@ test("an HTML file that is a symbolic link out of the vault is refused", async (
     /symbolic links are not supported/,
   );
 });
+
+test("a wikilink with a colon loads as a vault note; a Markdown scheme destination does not", async () => {
+  const root = "vscode-remote://host/vault";
+  const resources = new NoteResources({
+    source: `${root}/notes/source.md`,
+    vault: {
+      root,
+      resolveLink(linktext: string, _source: string, syntax?: LinkSyntax) {
+        if (syntax === "wikilink" && linktext === "Meeting: notes") {
+          return {
+            path: "Meeting: notes.md",
+            uri: `${root}/Meeting: notes.md`,
+            basename: "Meeting: notes",
+            extension: "md",
+            mtime: 1,
+            size: 1,
+          };
+        }
+        return undefined;
+      },
+    } as unknown as VaultIndex,
+    host: {
+      workspace: {
+        async stat() {
+          return { mtime: 1, symbolicLink: false };
+        },
+        async read() {
+          return new TextEncoder().encode("This is the target note.\n");
+        },
+      },
+      hostDocuments: {
+        async open(uri: string) {
+          if (uri !== `${root}/Meeting: notes.md`) {
+            throw new Error(`unexpected open: ${uri}`);
+          }
+          return { getText: () => "This is the target note.\n" };
+        },
+      },
+    } as never,
+    resourceUrl: (uri) => uri,
+  });
+  const loaded = await resources.load("Meeting: notes", undefined, "wikilink");
+  assert.equal(loaded.kind, "note");
+  assert.equal(loaded.source, `${root}/Meeting: notes.md`);
+  await assert.rejects(
+    resources.load("Meeting: notes"),
+    /Resource must be a vault link/,
+  );
+  await assert.rejects(
+    resources.load("Meeting: notes", undefined, "markdown"),
+    /Resource must be a vault link/,
+  );
+  await assert.rejects(
+    resources.load("//host/page", undefined, "wikilink"),
+    /Resource must be a vault link/,
+  );
+});

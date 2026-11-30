@@ -50,9 +50,9 @@ export function unresolvedSourceMarks(
     from,
     to,
     enter(node) {
-      const href = linkHref(state, node);
-      if (href !== undefined && isUnresolved(state, href)) {
-        found.push({ from: node.from, to: node.to, href });
+      const link = linkHref(state, node);
+      if (link !== undefined && isUnresolved(state, link.href, link.wiki)) {
+        found.push({ from: node.from, to: node.to, href: link.href });
       }
     },
   });
@@ -66,8 +66,8 @@ function build(view: EditorView): DecorationSet {
     from: view.viewport.from,
     to: view.viewport.to,
     enter(node) {
-      const href = linkHref(state, node);
-      if (href !== undefined && isUnresolved(state, href)) {
+      const link = linkHref(state, node);
+      if (link !== undefined && isUnresolved(state, link.href, link.wiki)) {
         builder.add(node.from, node.to, unresolvedMark);
       }
     },
@@ -83,14 +83,14 @@ function linkHref(
     to: number;
     node: { getChild(name: string): { from: number; to: number } | null };
   },
-): string | undefined {
+): { href: string; wiki: boolean } | undefined {
   const { name, from, to } = node;
   if (name === "WikiLink" || name === "WikiEmbed") {
     const open = name === "WikiEmbed" ? 3 : 2;
     if (to - from < open + 2) {
       return undefined;
     }
-    return state.sliceDoc(from + open, to - 2);
+    return { href: state.sliceDoc(from + open, to - 2), wiki: true };
   }
   if (name !== "Link") {
     return undefined;
@@ -106,5 +106,5 @@ function linkHref(
   if (/^[a-z][a-z\d+.-]*:/i.test(href)) {
     return undefined;
   }
-  return href;
+  return { href, wiki: false };
 }

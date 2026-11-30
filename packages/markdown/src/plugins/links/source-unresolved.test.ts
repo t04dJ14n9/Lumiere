@@ -32,3 +32,13 @@ test("resolved and external links are not marked", () => {
   const doc = "[[Here]] [site](https://example.com) [local](Here.md)\n";
   assert.deepEqual(marks(doc, ["missing"]), []);
 });
+
+test("source marks a colon or literal-percent wikilink from its vault name", () => {
+  const doc =
+    "[[Meeting: notes]] [[A%2B]] [[Note%20one]] [app](<Meeting: notes>)\n";
+  const found = marks(doc, ["meeting: notes", "a%2b", "note%20one"]);
+  assert.deepEqual(
+    found.map((m) => doc.slice(m.from, m.to)),
+    ["[[Meeting: notes]]", "[[A%2B]]", "[[Note%20one]]"],
+  );
+});

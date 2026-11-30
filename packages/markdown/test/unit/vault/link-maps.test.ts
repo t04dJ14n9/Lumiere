@@ -177,3 +177,30 @@ test("change listeners receive each change, and resolve listeners fire on reques
   ]);
   assert.equal(resolved, 1);
 });
+
+test("a wikilink with a colon is indexed, unlike a Markdown scheme destination", () => {
+  const index = vault({
+    "Links.md":
+      "See [[Meeting: notes]] and [[Meeting: notes#Heading]] and [[100% done]] and [app](<Meeting: notes>).",
+    "Meeting: notes.md": "# Heading\n",
+    "100% done.md": "",
+  });
+  assert.deepEqual(counts(index.resolvedLinks("Links.md")), {
+    "Meeting: notes.md": 2,
+    "100% done.md": 1,
+  });
+  assert.deepEqual(index.backlinks("Meeting: notes.md"), [
+    { path: "Links.md", count: 2 },
+  ]);
+  assert.deepEqual(index.backlinks("100% done.md"), [
+    { path: "Links.md", count: 1 },
+  ]);
+});
+
+test("an unresolved wikilink with a colon is counted, not dropped as a scheme", () => {
+  const index = vault({ "Links.md": "[[Meeting: notes]] [[Missing]]" });
+  assert.deepEqual(counts(index.unresolvedLinks("Links.md")), {
+    "Meeting: notes": 1,
+    Missing: 1,
+  });
+});

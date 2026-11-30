@@ -109,7 +109,9 @@ External application schemes ask first; script, data, command and file schemes
 are refused. That scheme policy, and percent-decoding of the path, apply to
 Markdown and autolink destinations. A wikilink is a vault path or alias, so a
 colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
-`[[100% done]]`). Unresolved wikilinks can create notes. Basename Markdown destinations
+`[[100% done]]`). Unresolved styling uses that same literal path, so a
+wikilink is not percent-decoded when deciding whether it is dimmed.
+Unresolved wikilinks can create notes. Basename Markdown destinations
 (`Note`, `Note.md`) create too; relative Markdown paths stay open-only.
 Making a note is the last resort: a Markdown link first names the file that
 exists, in `shared/link-location.ts`'s order (a bare name beside the note,
