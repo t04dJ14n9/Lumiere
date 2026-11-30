@@ -8,6 +8,7 @@ import type {
   TreeSource,
   WorkbenchViews,
 } from "../../shared/host";
+import { isMarkdownPath } from "../../shared/vault-path";
 import { createLumierePanel } from "../panel-adapter";
 import { toDisposer } from "./documents";
 import { closeToggleSiblingTabs } from "../toggle-sibling-tabs";
@@ -92,7 +93,7 @@ function activeNote(): string | undefined {
   const isEditorTab =
     input instanceof vscode.TabInputCustom ||
     input instanceof vscode.TabInputText;
-  if (!isEditorTab || !/\.md$/i.test(input.uri.path)) {
+  if (!isEditorTab || !isMarkdownPath(input.uri.path)) {
     return undefined;
   }
   return input.uri.toString();

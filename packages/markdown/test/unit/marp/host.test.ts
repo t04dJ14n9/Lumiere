@@ -10,6 +10,7 @@ import { fakeDocument, fakeHost } from "../../support/vscode-fake";
 
 const DECK = "---\nmarp: true\n---\n\n# Slide\n";
 const NOTE = "file:///vault/deck.md";
+const MARKDOWN_NOTE = "file:///vault/deck.markdown";
 const OTHER = "file:///vault/other.md";
 
 interface StartOptions {
@@ -179,6 +180,62 @@ test("Keep remembers a deck open in the text editor when marp.open is textEditor
   );
   assert.deepEqual(h.informs, ["This deck stays in Lumiere."]);
   assert.deepEqual(h.errors, []);
+});
+
+test("Keep remembers a *.markdown deck open in the text editor when marp.open is textEditor", async (t) => {
+  const h = await start({
+    mode: "textEditor",
+    textEditor: { uri: MARKDOWN_NOTE, text: DECK },
+  });
+  t.after(() => h.root.dispose());
+  await runCommand(h, "marp.keepInWorkshop");
+  assert.deepEqual(h.kept(), [MARKDOWN_NOTE]);
+  assert.deepEqual(
+    h.executed.filter((call) => call[0] === "vscode.openWith"),
+    [["vscode.openWith", MARKDOWN_NOTE, MARKDOWN_EDITOR.viewType]],
+  );
+  assert.deepEqual(h.informs, ["This deck stays in Lumiere."]);
+  assert.deepEqual(h.errors, []);
+});
+
+test("a kept *.markdown deck opened in Lumiere is not sent back to the text editor", async (t) => {
+  const h = await start({
+    mode: "textEditor",
+    textEditor: { uri: MARKDOWN_NOTE, text: DECK },
+  });
+  t.after(() => h.root.dispose());
+  await runCommand(h, "marp.keepInWorkshop");
+  const panel = {
+    document: fakeDocument({
+      id: MARKDOWN_NOTE,
+      uri: MARKDOWN_NOTE,
+      getText: () => DECK,
+    }),
+  } as unknown as PanelPort;
+  h.root.emit("editor/opened", panel);
+  await flush();
+  assert.deepEqual(
+    h.executed.filter((call) => call[0] === "vscode.openWith"),
+    [["vscode.openWith", MARKDOWN_NOTE, MARKDOWN_EDITOR.viewType]],
+  );
+});
+
+test("textEditor mode still redirects an unkept *.markdown deck that opens in Lumiere", async (t) => {
+  const h = await start({ mode: "textEditor" });
+  t.after(() => h.root.dispose());
+  const panel = {
+    document: fakeDocument({
+      id: MARKDOWN_NOTE,
+      uri: MARKDOWN_NOTE,
+      getText: () => DECK,
+    }),
+  } as unknown as PanelPort;
+  h.root.emit("editor/opened", panel);
+  await flush();
+  assert.deepEqual(
+    h.executed.filter((call) => call[0] === "vscode.openWith"),
+    [["vscode.openWith", MARKDOWN_NOTE, "default"]],
+  );
 });
 
 test("a kept deck opened in Lumiere is not sent back to the text editor", async (t) => {
