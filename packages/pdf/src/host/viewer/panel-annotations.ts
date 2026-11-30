@@ -108,6 +108,11 @@ export class PanelAnnotations implements Subscription {
     }
   }
 
+  /** Hold automatic disk reloads, e.g. while the Save-into-PDF confirm is open. */
+  deferChanges(): void {
+    this.source.deferChanges();
+  }
+
   /** The Reload / Keep mine dialog was dismissed: deliver a held disk reload, if any. */
   dismissConflict(): void {
     this.source.resumeChanges(true);

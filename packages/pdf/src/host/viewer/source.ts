@@ -72,11 +72,13 @@ export class PdfSource {
   }
 
   /**
-   * Hold automatic reloads until `resumeChanges`. The conflict dialog does
-   * this so Keep mine is not a silent no-op after the 150 ms watcher reload.
+   * Hold automatic reloads until `resumeChanges`. The Save-into-PDF confirm
+   * and the conflict dialog share one hold, so a second call does not stack.
    */
   deferChanges(): void {
-    this.deferred++;
+    if (this.deferred === 0) {
+      this.deferred = 1;
+    }
   }
 
   /**

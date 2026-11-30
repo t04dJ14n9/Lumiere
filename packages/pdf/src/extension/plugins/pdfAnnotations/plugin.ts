@@ -138,18 +138,28 @@ async function saveIntoPdf(panel: PdfPanel): Promise<void> {
     return;
   }
   const save = t("Save into PDF");
-  const choice = await vscode.window.showWarningMessage(
-    t("Save the annotations into {0}?", relative),
-    {
-      modal: true,
-      detail: t(
-        "This rewrites the PDF file, so its SHA-256 changes. Annotations kept for the file as it is now stay kept for that version.",
-      ),
-    },
-    save,
-  );
-  if (choice === save) {
-    panel.writeAnnotations("pdf");
+  panel.deferFileChanges();
+  let confirmed = false;
+  try {
+    const choice = await vscode.window.showWarningMessage(
+      t("Save the annotations into {0}?", relative),
+      {
+        modal: true,
+        detail: t(
+          "This rewrites the PDF file, so its SHA-256 changes. Annotations kept for the file as it is now stay kept for that version.",
+        ),
+      },
+      save,
+    );
+    if (choice === save) {
+      confirmed = true;
+      panel.writeAnnotations("pdf");
+    }
+  } finally {
+    // Confirmed saves keep the hold until the write or the conflict dialog settles.
+    if (!confirmed) {
+      panel.dismissAnnotationConflict();
+    }
   }
 }
 

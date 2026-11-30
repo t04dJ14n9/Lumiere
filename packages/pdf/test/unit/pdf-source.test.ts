@@ -224,3 +224,21 @@ test("a deferred change discarded after a write is not replayed", async () => {
   assert.deepEqual(new Uint8Array(next!.data), written);
   source.dispose();
 });
+
+test("a second deferChanges does not require a second resume", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await source.read();
+  source.deferChanges();
+  source.deferChanges();
+  pdf.replace(new Uint8Array([2]));
+  await settled();
+  assert.equal(changes, 0);
+  source.resumeChanges(true);
+  assert.equal(changes, 1);
+  source.dispose();
+});

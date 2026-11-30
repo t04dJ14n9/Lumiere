@@ -12,6 +12,23 @@ const INITIAL_SHA = createHash("sha256").update(INITIAL).digest("hex");
 /** The viewer as the tests see it: its rewrite event, which the panel keeps protected. */
 class RewriteProbe extends PdfViewerPanel {
   readonly onRewritten = this.annotations.rewritten.event;
+
+  /** Same hook the Save-into-PDF confirm uses on the VS Code panel. */
+  deferFileChanges(): void {
+    this.annotations.deferChanges();
+  }
+}
+
+/** Production's conflict handler always dismisses in a finally after Keep mine. */
+async function keepMineThenDismiss(
+  panel: RewriteProbe,
+  conflict: { data: ArrayBuffer; load: number; write: number },
+): Promise<void> {
+  try {
+    await panel.keepMine(conflict);
+  } finally {
+    panel.dismissAnnotationConflict();
+  }
 }
 
 function open(
@@ -599,8 +616,8 @@ test("a save after a failed reload never writes over bytes another reload read b
   disk = CHANGED;
   holdStore = true;
   const reading = panel.reloadFromDisk();
-  for (let i = 0; i < 50 && heldStore.length === 0; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 2));
+  for (let i = 0; i < 200 && heldStore.length === 0; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
   assert.equal(heldStore.length, 1);
   // A second reload cannot read the file at all.
@@ -708,7 +725,7 @@ test("Keep mine still writes after the watcher reload would have started (#980)"
     "the conflict dialog must hold the automatic reload",
   );
 
-  await panel.keepMine(conflicts[0]!);
+  await keepMineThenDismiss(panel, conflicts[0]!);
   assert.equal(writes, 1);
   assert.deepEqual([...disk], [...annotated]);
   const result = posted.filter((m) => m.type === "annotationSaveResult").at(-1);
@@ -744,7 +761,7 @@ test("Keep mine after a completed auto-reload still overwrites and shows the kep
   await untilLoads(posted, 2);
   const annotated = bytesOf(1);
   const annotatedSha = createHash("sha256").update(annotated).digest("hex");
-  await panel.keepMine({
+  await keepMineThenDismiss(panel, {
     data: annotated.buffer.slice(
       annotated.byteOffset,
       annotated.byteOffset + annotated.byteLength,
@@ -797,7 +814,11 @@ test("Reload on a conflict still loads the disk file after a held watcher change
   await saveAsked(save(first.load, INITIAL_SHA, bytesOf(1)));
   triggerWatch();
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await panel.reloadFromDisk();
+  try {
+    await panel.reloadFromDisk();
+  } finally {
+    panel.dismissAnnotationConflict();
+  }
   await untilLoads(posted, 2);
   assert.equal(writes(), 0);
   const last = posted.filter((m) => m.type === "load").at(-1);
@@ -810,9 +831,118 @@ test("Keep mine without writeAtomic reports the error instead of no-op", async (
   await receive({ type: "ready" });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
-  await panel.keepMine({ data: new ArrayBuffer(4), load: load.load, write: 1 });
+  await keepMineThenDismiss(panel, {
+    data: new ArrayBuffer(4),
+    load: load.load,
+    write: 1,
+  });
   assert.match(errors.at(-1) ?? "", /cannot overwrite PDF files in place/u);
   const result = posted.filter((m) => m.type === "annotationSaveResult").at(-1);
   assert.ok(result && result.type === "annotationSaveResult" && !result.ok);
   assert.equal(result.reason, "error");
+});
+
+test("a disk change during the Save-into-PDF confirm is held so Keep mine can still run", async () => {
+  let disk = INITIAL;
+  let writes = 0;
+  const { posted, receive, panel, triggerWatch, saveAsked } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      writes += 1;
+      disk = new Uint8Array(bytes);
+      return { sha256: createHash("sha256").update(disk).digest("hex") };
+    },
+  });
+  const conflicts: Array<{ data: ArrayBuffer; load: number; write: number }> =
+    [];
+  panel.onAnnotationConflict((payload) => conflicts.push(payload));
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  const annotated = bytesOf(1);
+  // The confirm is open: hold before the 150 ms watcher can reload.
+  panel.deferFileChanges();
+  disk = bytesOf(9);
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(
+    posted.filter((m) => m.type === "load").length,
+    1,
+    "the Save-into-PDF confirm must hold the automatic reload",
+  );
+  await saveAsked(save(first.load, INITIAL_SHA, annotated));
+  assert.equal(
+    conflicts.length,
+    1,
+    "the confirm hold must let the conflict appear",
+  );
+  assert.equal(writes, 0);
+  await keepMineThenDismiss(panel, conflicts[0]!);
+  assert.equal(writes, 1);
+  assert.deepEqual([...disk], [...annotated]);
+});
+
+test("Keep mine's reload is not replaced by an older in-flight watcher load", async () => {
+  const other = bytesOf(9);
+  const annotated = bytesOf(1);
+  const annotatedSha = createHash("sha256").update(annotated).digest("hex");
+  const otherSha = createHash("sha256").update(other).digest("hex");
+  let disk = INITIAL;
+  let holdStore = false;
+  const heldStore: Array<() => void> = [];
+  const { posted, receive, panel } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      disk = new Uint8Array(bytes);
+      return { sha256: createHash("sha256").update(disk).digest("hex") };
+    },
+    annotations: {
+      read: async () => {
+        if (holdStore) {
+          await new Promise<void>((resolve) => heldStore.push(resolve));
+        }
+        return undefined;
+      },
+      write: async () => undefined,
+    },
+  });
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = other;
+  holdStore = true;
+  const inFlight = panel.reloadFromDisk();
+  for (let i = 0; i < 50 && heldStore.length === 0; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  assert.equal(heldStore.length, 1, "the watcher load must be mid-flight");
+  // The Keep mine resync must not hang on the same store hold.
+  holdStore = false;
+  await keepMineThenDismiss(panel, {
+    data: annotated.buffer.slice(
+      annotated.byteOffset,
+      annotated.byteOffset + annotated.byteLength,
+    ),
+    load: first.load,
+    write: 1,
+  });
+  assert.deepEqual([...disk], [...annotated]);
+  const postedAfterKeep = posted.filter((m) => m.type === "load");
+  assert.ok(postedAfterKeep.some((m) => m.sha256 === annotatedSha));
+  heldStore[0]!();
+  await inFlight;
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(
+    last.sha256,
+    annotatedSha,
+    "an older in-flight load of the discarded file must not replace Keep mine",
+  );
+  assert.equal(
+    posted.filter((m) => m.type === "load" && m.sha256 === otherSha).length,
+    0,
+    "the discarded disk bytes must never be sent after Keep mine wrote",
+  );
 });

@@ -27,6 +27,23 @@ export class ViewerLoads {
     return ++this.current;
   }
 
+  /** Whether `attempt` is still the load that should send bytes. */
+  isLatest(attempt: number): boolean {
+    return attempt === this.attempts;
+  }
+
+  /**
+   * Finish a superseded attempt so it does not send bytes. True if it may
+   * still go on to `next()`.
+   */
+  claim(attempt: number): boolean {
+    if (this.isLatest(attempt)) {
+      return true;
+    }
+    this.finished();
+    return false;
+  }
+
   /** The viewer has been sent the new bytes; newer ones may still be on their way. */
   finished(): void {
     this.inFlight--;

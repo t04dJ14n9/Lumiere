@@ -138,6 +138,7 @@ export class AnnotationSave {
   ): Promise<void> {
     if (!this.deps.isCurrentLoad(message.load)) {
       this.reportReloaded(message);
+      this.releaseSaveHold();
       return;
     }
     if (!this.takeRequest(message.load)) {
@@ -146,6 +147,7 @@ export class AnnotationSave {
           "The PDF viewer sent the PDF to write although it was not asked to; the file is left as it is.",
         ),
       );
+      this.releaseSaveHold();
       return;
     }
     if (!this.knows(message.load, message.baseSha256)) {
@@ -157,6 +159,7 @@ export class AnnotationSave {
     }
     if (!this.files.writeAtomic) {
       this.reportCannotOverwrite(message.load, message.write);
+      this.releaseSaveHold();
       return;
     }
     const diskMatches = await this.diskIsKnown(message.load);
@@ -164,6 +167,7 @@ export class AnnotationSave {
     // conflict could no longer be settled with Keep mine.
     if (!this.deps.isCurrentLoad(message.load)) {
       this.reportReloaded(message);
+      this.releaseSaveHold();
       return;
     }
     if (!diskMatches) {
@@ -175,6 +179,12 @@ export class AnnotationSave {
       message,
       new Uint8Array(message.data),
     );
+    this.releaseSaveHold();
+  }
+
+  /** End a Save-into-PDF confirm hold when no conflict dialog will follow. */
+  private releaseSaveHold(): void {
+    this.source.resumeChanges(false);
   }
 
   /** Write `bytes` over the file and tell the viewer whether it worked. */

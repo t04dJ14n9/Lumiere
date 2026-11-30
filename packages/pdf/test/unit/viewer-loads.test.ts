@@ -67,3 +67,15 @@ test("an older load sent while a newer one reads does not end the loading", () =
   loads.finished();
   assert.equal(loads.isCurrent(newer), true);
 });
+
+test("a superseded load is not claimed and must not send bytes", () => {
+  const loads = new ViewerLoads();
+  const older = loads.begin();
+  const newer = loads.begin();
+  assert.equal(loads.isLatest(older), false);
+  assert.equal(loads.claim(older), false);
+  assert.equal(loads.claim(newer), true);
+  const load = loads.next();
+  loads.finished();
+  assert.equal(loads.isCurrent(load), true);
+});

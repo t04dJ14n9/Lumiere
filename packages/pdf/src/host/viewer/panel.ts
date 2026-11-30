@@ -32,7 +32,7 @@ import { PdfBacklinkOutlet } from "./pdf-backlinks";
 import { BookmarkOutlet } from "./bookmark-outlet";
 import { HistoryButtons } from "./panel-history-buttons";
 import { PanelSidePanel } from "./panel-side-panel";
-import { rehydrateViewerChrome } from "./panel-rehydrate";
+import { postLoadThenRehydrate } from "./panel-rehydrate";
 import { awaitSelectionReport } from "./selection-report";
 import type { ViewerPanelHost, ViewerPanelOptions } from "./panel-types";
 export type {
@@ -472,25 +472,20 @@ export class PdfViewerPanel {
     this.loads.readingStore();
     const annotations = await this.annotations.read(bytes.sha256);
     this.loads.storeRead();
+    if (!this.loads.claim(attempt)) {
+      return;
+    }
     const load = this.loads.next();
     this.annotations.loaded(load, bytes.sha256);
-    this.post({
-      type: "load",
-      load,
-      ...this.webview.deliver(bytes.data, load),
+    postLoadThenRehydrate({
+      post: (message) => this.post(message),
+      id: load,
+      delivery: this.webview.deliver(bytes.data, load),
       settings: this.settings,
       sha256: bytes.sha256,
-      ...(this.position.current ? { position: this.position.current } : {}),
-      ...(annotations === undefined ? {} : { annotations }),
+      position: this.position.current,
+      annotations,
       sidePanel: this.sidePanel.current,
-    });
-    this.history.newViewer();
-    this.loads.finished();
-    this.navigation.loadedNow();
-    // A rebuilt page starts from the original HTML attributes. Rehydrate
-    // changes made since the panel opened, after load retires its old inbox.
-    rehydrateViewerChrome({
-      post: (message) => this.post(message),
       toolbar: this.toolbar,
       pageColorsMode: this.pageColorsMode,
       historyState: this.historyButtons.current,
@@ -499,6 +494,9 @@ export class PdfViewerPanel {
       bookmarks: this.bookmarks,
       zen: this.zen,
     });
+    this.history.newViewer();
+    this.loads.finished();
+    this.navigation.loadedNow();
   }
 
   private post(message: HostMessage): void {
