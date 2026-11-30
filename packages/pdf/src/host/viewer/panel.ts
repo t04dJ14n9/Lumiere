@@ -138,6 +138,7 @@ export class PdfViewerPanel {
     this.annotations = new PanelAnnotations(fileUri, host, this.source, {
       loads: this.loads,
       post: (message) => this.post(message),
+      reload: () => this.load(),
     });
     this.onAnnotationConflict = this.annotations.conflict.event;
     this.onAnnotationSaveFailed = this.annotations.failed.event;
@@ -318,6 +319,7 @@ export class PdfViewerPanel {
   }
 
   async reloadFromDisk(): Promise<void> {
+    this.annotations.discardHeldReload();
     await this.load();
   }
 
@@ -325,21 +327,19 @@ export class PdfViewerPanel {
     await this.annotations.keepMine(conflict);
   }
 
+  /** The Reload / Keep mine dialog was dismissed: apply a held disk reload, if any. */
+  dismissAnnotationConflict(): void {
+    this.annotations.dismissConflict();
+  }
+
   /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
   postAnnotationRetry(): void {
-    if (this.annotations.retryWritesPdf) {
-      this.writeAnnotations("pdf");
-      return;
-    }
-    this.post({ type: "annotationRetry", load: this.loads.current });
+    this.annotations.retry();
   }
 
   /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
   writeAnnotations(to: "pdf" | "copy"): void {
-    if (to === "pdf") {
-      this.annotations.requestPdfWrite(this.loads.current);
-    }
-    this.post({ type: "annotationWrite", load: this.loads.current, to });
+    this.annotations.writeAnnotations(to);
   }
 
   private async receive(raw: unknown): Promise<void> {

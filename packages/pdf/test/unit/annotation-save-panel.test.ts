@@ -14,7 +14,10 @@ class RewriteProbe extends PdfViewerPanel {
   readonly onRewritten = this.annotations.rewritten.event;
 }
 
-function open(files: Partial<PdfFiles> = {}) {
+function open(
+  files: Partial<PdfFiles> = {},
+  options: { atomicWrite?: "default" | "none" } = {},
+) {
   const posted: HostMessage[] = [];
   const errors: string[] = [];
   let receive: ((message: unknown) => unknown) | undefined;
@@ -50,13 +53,17 @@ function open(files: Partial<PdfFiles> = {}) {
         },
         displayPath: () => "papers/paper.pdf",
         hash: async () => createHash("sha256").update(disk).digest("hex"),
-        writeAtomic: async (_uri, bytes) => {
-          writes += 1;
-          disk = new Uint8Array(bytes);
-          return {
-            sha256: createHash("sha256").update(disk).digest("hex"),
-          };
-        },
+        ...(options.atomicWrite === "none"
+          ? {}
+          : {
+              writeAtomic: async (_uri, bytes) => {
+                writes += 1;
+                disk = new Uint8Array(bytes);
+                return {
+                  sha256: createHash("sha256").update(disk).digest("hex"),
+                };
+              },
+            }),
         ...files,
       },
       error: (message) => errors.push(message),
@@ -665,5 +672,147 @@ test("a save whose disk check outlasts a reload is answered with a failed result
   const result = posted.find((m) => m.type === "annotationSaveResult");
   assert.ok(result && result.type === "annotationSaveResult" && !result.ok);
   assert.equal(result.load, first.load);
+  assert.equal(result.reason, "error");
+});
+
+test("Keep mine still writes after the watcher reload would have started (#980)", async () => {
+  let disk = INITIAL;
+  let writes = 0;
+  const { posted, receive, panel, triggerWatch, saveAsked } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      writes += 1;
+      disk = new Uint8Array(bytes);
+      return { sha256: createHash("sha256").update(disk).digest("hex") };
+    },
+  });
+  const conflicts: Array<{ data: ArrayBuffer; load: number; write: number }> =
+    [];
+  panel.onAnnotationConflict((payload) => conflicts.push(payload));
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  const annotated = bytesOf(1);
+  disk = bytesOf(9);
+  await saveAsked(save(first.load, INITIAL_SHA, annotated));
+  assert.equal(conflicts.length, 1);
+  assert.equal(writes, 0);
+
+  const loadsBefore = posted.filter((m) => m.type === "load").length;
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(
+    posted.filter((m) => m.type === "load").length,
+    loadsBefore,
+    "the conflict dialog must hold the automatic reload",
+  );
+
+  await panel.keepMine(conflicts[0]!);
+  assert.equal(writes, 1);
+  assert.deepEqual([...disk], [...annotated]);
+  const result = posted.filter((m) => m.type === "annotationSaveResult").at(-1);
+  assert.ok(result && result.type === "annotationSaveResult" && result.ok);
+
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(
+    posted.filter((m) => m.type === "load").length,
+    loadsBefore,
+    "Keep mine's self-write must not reload a still-current load",
+  );
+  assert.deepEqual([...disk], [...annotated]);
+});
+
+test("Keep mine after a completed auto-reload still overwrites and shows the kept PDF", async () => {
+  let disk = INITIAL;
+  let writes = 0;
+  const { posted, receive, panel, triggerWatch } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      writes += 1;
+      disk = new Uint8Array(bytes);
+      return { sha256: createHash("sha256").update(disk).digest("hex") };
+    },
+  });
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = bytesOf(9);
+  triggerWatch();
+  await untilLoads(posted, 2);
+  const annotated = bytesOf(1);
+  const annotatedSha = createHash("sha256").update(annotated).digest("hex");
+  await panel.keepMine({
+    data: annotated.buffer.slice(
+      annotated.byteOffset,
+      annotated.byteOffset + annotated.byteLength,
+    ),
+    load: first.load,
+    write: 1,
+  });
+  assert.equal(writes, 1);
+  assert.deepEqual([...disk], [...annotated]);
+  await untilLoads(posted, 3);
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(last.sha256, annotatedSha);
+});
+
+test("dismissing the conflict dialog applies the held automatic reload", async () => {
+  let disk = INITIAL;
+  const { posted, receive, panel, triggerWatch, saveAsked, writes } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+  });
+  panel.onAnnotationConflict(() => undefined);
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = bytesOf(9);
+  await saveAsked(save(first.load, INITIAL_SHA, bytesOf(1)));
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(posted.filter((m) => m.type === "load").length, 1);
+  panel.dismissAnnotationConflict();
+  await untilLoads(posted, 2);
+  assert.equal(writes(), 0);
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(last.sha256, createHash("sha256").update(disk).digest("hex"));
+});
+
+test("Reload on a conflict still loads the disk file after a held watcher change", async () => {
+  let disk = INITIAL;
+  const { posted, receive, panel, triggerWatch, saveAsked, writes } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+  });
+  panel.onAnnotationConflict(() => undefined);
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = bytesOf(9);
+  await saveAsked(save(first.load, INITIAL_SHA, bytesOf(1)));
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  await panel.reloadFromDisk();
+  await untilLoads(posted, 2);
+  assert.equal(writes(), 0);
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(last.sha256, createHash("sha256").update(disk).digest("hex"));
+});
+
+test("Keep mine without writeAtomic reports the error instead of no-op", async () => {
+  const { posted, receive, panel, errors } = open({}, { atomicWrite: "none" });
+  await receive({ type: "ready" });
+  const load = posted.find((m) => m.type === "load");
+  assert.ok(load && load.type === "load");
+  await panel.keepMine({ data: new ArrayBuffer(4), load: load.load, write: 1 });
+  assert.match(errors.at(-1) ?? "", /cannot overwrite PDF files in place/u);
+  const result = posted.filter((m) => m.type === "annotationSaveResult").at(-1);
+  assert.ok(result && result.type === "annotationSaveResult" && !result.ok);
   assert.equal(result.reason, "error");
 });

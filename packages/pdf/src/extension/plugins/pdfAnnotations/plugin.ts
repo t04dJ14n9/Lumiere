@@ -58,26 +58,36 @@ export const pdfAnnotationsPlugin: Plugin = {
   },
 };
 
+/** Reload / Keep mine: a confirmed Keep mine still writes; dismiss applies a held reload. */
+async function resolveAnnotationConflict(
+  panel: PdfPanel,
+  payload: Parameters<PdfPanel["keepMine"]>[0],
+): Promise<void> {
+  const reload = t("Reload");
+  const keepMine = t("Keep mine");
+  try {
+    const choice = await vscode.window.showWarningMessage(
+      t("This PDF changed on disk while you were saving annotations into it."),
+      { modal: true },
+      reload,
+      keepMine,
+    );
+    if (choice === reload) {
+      await panel.reloadFromDisk();
+    } else if (choice === keepMine) {
+      await panel.keepMine(payload);
+    }
+  } finally {
+    panel.dismissAnnotationConflict();
+  }
+}
+
 /** One editor's annotation prompts: conflicts, failures, exports, edits to the PDF's own. */
 function attach(panel: PdfPanel): vscode.Disposable {
   let toldAboutPdfAnnotations = false;
   const subscriptions = [
-    panel.onAnnotationConflict(async (payload) => {
-      const reload = t("Reload");
-      const keepMine = t("Keep mine");
-      const choice = await vscode.window.showWarningMessage(
-        t(
-          "This PDF changed on disk while you were saving annotations into it.",
-        ),
-        { modal: true },
-        reload,
-        keepMine,
-      );
-      if (choice === reload) {
-        await panel.reloadFromDisk();
-      } else if (choice === keepMine) {
-        await panel.keepMine(payload);
-      }
+    panel.onAnnotationConflict((payload) => {
+      void resolveAnnotationConflict(panel, payload);
     }),
     panel.onAnnotationSaveFailed(async () => {
       const retry = t("Retry");

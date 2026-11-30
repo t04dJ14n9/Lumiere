@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- PDF: **Keep mine** on a Save-into-PDF conflict still writes the annotated
+  file after the automatic disk-change reload would have started. The
+  Reload / Keep mine dialog holds that reload until you choose, and a
+  confirmed overwrite is no longer dropped in silence if a reload has
+  already begun.
+
 ## 0.1.45 (2026-12-02)
 
 - Markdown: the caret fills the line height again, as VS Code's own caret

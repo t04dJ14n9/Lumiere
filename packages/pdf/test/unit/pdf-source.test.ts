@@ -42,6 +42,9 @@ function file(initial: Uint8Array, overrides: Partial<PdfFiles> = {}) {
         watcher();
       }
     },
+    set: (next: Uint8Array) => {
+      bytes = next;
+    },
   };
 }
 
@@ -177,4 +180,47 @@ test("bytes over the size limit from a host that cannot tell the size first are 
   assert.equal(await sources[0]!.read(), undefined);
   assert.match(failures[0] ?? "", /larger than 8 bytes/u);
   sources[0]!.dispose();
+});
+
+test("deferred changes do not notify until they are released to be delivered", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await source.read();
+  source.deferChanges();
+  pdf.replace(new Uint8Array([2]));
+  await settled();
+  assert.equal(changes, 0);
+  source.resumeChanges(true);
+  assert.equal(changes, 1);
+  const reloaded = await source.read();
+  assert.deepEqual(new Uint8Array(reloaded!.data), new Uint8Array([2]));
+  source.dispose();
+});
+
+test("a deferred change discarded after a write is not replayed", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await source.read();
+  source.deferChanges();
+  pdf.replace(new Uint8Array([2]));
+  await settled();
+  assert.equal(changes, 0);
+  const written = new Uint8Array([3]);
+  const sha256 = createHash("sha256").update(written).digest("hex");
+  source.acceptWrite(sha256);
+  source.resumeChanges(false);
+  assert.equal(changes, 0);
+  // The file is now the written bytes; a kept held change would still yield [2].
+  pdf.set(written);
+  const next = await source.read();
+  assert.deepEqual(new Uint8Array(next!.data), written);
+  source.dispose();
 });

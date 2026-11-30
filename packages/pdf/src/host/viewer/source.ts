@@ -30,6 +30,13 @@ export class PdfSource {
   private generation = 0;
   /** What a watched change read, for the reload it starts. */
   private changedBytes: PdfBytes | undefined;
+  /**
+   * Holds of `deferChanges` still in effect: the Save-into-PDF conflict
+   * dialog uses this so the 150 ms watcher does not reload under it.
+   */
+  private deferred = 0;
+  /** A watched change arrived during a hold and has not been delivered. */
+  private heldChange = false;
   private readonly file: SharedPdfFile;
   private readonly unsubscribe: () => void;
   private disposed = false;
@@ -60,6 +67,34 @@ export class PdfSource {
   acceptWrite(sha256: string): void {
     this.sha256 = sha256;
     this.expectedWrite = sha256;
+    // The file is now these bytes; a held disk-change must not be replayed over them.
+    this.changedBytes = undefined;
+  }
+
+  /**
+   * Hold automatic reloads until `resumeChanges`. The conflict dialog does
+   * this so Keep mine is not a silent no-op after the 150 ms watcher reload.
+   */
+  deferChanges(): void {
+    this.deferred++;
+  }
+
+  /**
+   * Release one `deferChanges` hold. When `deliver` is true and a change
+   * arrived during the hold, notify the editor so it can reload.
+   */
+  resumeChanges(deliver: boolean): void {
+    if (this.deferred > 0) {
+      this.deferred--;
+    }
+    if (this.deferred > 0) {
+      return;
+    }
+    const held = this.heldChange;
+    this.heldChange = false;
+    if (held && deliver) {
+      this.events.changed();
+    }
   }
 
   /** Start a new read; resolves `undefined` if a newer read started meanwhile or it failed. */
@@ -110,6 +145,10 @@ export class PdfSource {
         return;
       }
       this.changedBytes = read.bytes;
+    }
+    if (this.deferred > 0) {
+      this.heldChange = true;
+      return;
     }
     this.events.changed();
   }

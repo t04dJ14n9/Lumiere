@@ -120,7 +120,10 @@ export class AnnotationSave {
   }
 
   private async keepMineNow(conflict: PdfWriteConflict): Promise<void> {
-    if (!this.deps.isCurrentLoad(conflict.load) || !this.files.writeAtomic) {
+    // The user confirmed the overwrite: write even if a watcher reload has
+    // already begun, so the choice is never a silent no-op (#980).
+    if (!this.files.writeAtomic) {
+      this.reportCannotOverwrite(conflict.load, conflict.write);
       return;
     }
     await this.write(
@@ -153,16 +156,7 @@ export class AnnotationSave {
       return;
     }
     if (!this.files.writeAtomic) {
-      this.dirty = "failed";
-      this.deps.error(t("This host cannot overwrite PDF files in place."));
-      this.deps.post({
-        type: "annotationSaveResult",
-        load: message.load,
-        write: message.write,
-        ok: false,
-        reason: "error",
-        message: "writeAtomic is unavailable",
-      });
+      this.reportCannotOverwrite(message.load, message.write);
       return;
     }
     const diskMatches = await this.diskIsKnown(message.load);
@@ -231,9 +225,22 @@ export class AnnotationSave {
   /**
    * A reload replaced the bytes this save was made on, so the write did not
    * happen. The viewer must hear that: with no result it keeps waiting. Not a
-   * conflict: Keep mine is refused for a load that is no longer current, so a
-   * conflict would never settle.
+   * conflict: the reload already took the disk version, so there is no Keep
+   * mine choice to settle. A Keep mine already offered still writes (#980).
    */
+  private reportCannotOverwrite(load: number, write: number): void {
+    this.dirty = "failed";
+    this.deps.error(t("This host cannot overwrite PDF files in place."));
+    this.deps.post({
+      type: "annotationSaveResult",
+      load,
+      write,
+      ok: false,
+      reason: "error",
+      message: "writeAtomic is unavailable",
+    });
+  }
+
   private reportReloaded(
     message: Extract<ViewerMessage, { type: "annotationSave" }>,
   ): void {

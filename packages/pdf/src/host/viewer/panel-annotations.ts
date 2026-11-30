@@ -32,18 +32,24 @@ export class PanelAnnotations implements Subscription {
   constructor(
     fileUri: string,
     private readonly host: ViewerPanelHost,
-    source: PdfSource,
+    private readonly source: PdfSource,
     private readonly deps: {
       /** Which messages are about the bytes the viewer shows. */
       loads: Pick<ViewerLoads, "current" | "isCurrent" | "acceptsStoreSave">;
       post: (message: HostMessage) => void;
+      /** Reload the viewer after Keep mine wrote over a load that was replaced. */
+      reload: () => Promise<void>;
     },
   ) {
     this.save = new AnnotationSave(fileUri, host.files, source, {
       isCurrentLoad: (load) => deps.loads.isCurrent(load),
       post: deps.post,
       error: (message) => host.error(message),
-      conflict: (payload) => this.conflict.fire(payload),
+      conflict: (payload) => {
+        // Hold the 150 ms watcher reload until Reload, Keep mine, or dismiss.
+        source.deferChanges();
+        this.conflict.fire(payload);
+      },
       rewrote: (change) => this.rewritten.fire(change),
       failed: (message) => this.fail("pdf", message),
       saved: () => {
@@ -90,8 +96,47 @@ export class PanelAnnotations implements Subscription {
     this.save.request(load);
   }
 
-  keepMine(conflict: PdfWriteConflict): Promise<void> {
-    return this.save.keepMine(conflict);
+  async keepMine(conflict: PdfWriteConflict): Promise<void> {
+    try {
+      await this.save.keepMine(conflict);
+      // A watcher reload may already have replaced the load; show the kept bytes.
+      if (!this.deps.loads.isCurrent(conflict.load)) {
+        await this.deps.reload();
+      }
+    } finally {
+      this.source.resumeChanges(false);
+    }
+  }
+
+  /** The Reload / Keep mine dialog was dismissed: deliver a held disk reload, if any. */
+  dismissConflict(): void {
+    this.source.resumeChanges(true);
+  }
+
+  /** Drop a held disk change without reloading: Reload will read the file itself. */
+  discardHeldReload(): void {
+    this.source.resumeChanges(false);
+  }
+
+  /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
+  writeAnnotations(to: "pdf" | "copy"): void {
+    if (to === "pdf") {
+      this.save.request(this.deps.loads.current);
+    }
+    this.deps.post({
+      type: "annotationWrite",
+      load: this.deps.loads.current,
+      to,
+    });
+  }
+
+  /** Repeat the save that failed: into the PDF, or into the annotation file. */
+  retry(): void {
+    if (this.failure === "pdf") {
+      this.writeAnnotations("pdf");
+      return;
+    }
+    this.deps.post({ type: "annotationRetry", load: this.deps.loads.current });
   }
 
   /** Whether the save that failed last wrote the PDF, so Retry must write it again. */
