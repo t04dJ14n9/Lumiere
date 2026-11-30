@@ -55,11 +55,12 @@ async function start(options: StartOptions = {}) {
   const otherPanel = asPanel(options.otherPanel);
   const host = fakeHost({
     settings: {
-      get: (key, fallback) =>
-        key === "marp.open" ? (options.mode ?? fallback) : fallback,
+      get: <T>(key: string, fallback: T, _resource?: string): T =>
+        (key === "marp.open" ? (options.mode ?? fallback) : fallback) as T,
     },
     storage: {
-      get: (key, fallback) => (key === "marp.keep" ? kept : fallback),
+      get: <T>(key: string, fallback: T): T =>
+        (key === "marp.keep" ? kept : fallback) as T,
       update: async (key, value) => {
         if (key === "marp.keep" && Array.isArray(value)) {
           kept = value.filter(
@@ -155,10 +156,13 @@ async function runCommand(
 }
 
 function contextValue(executed: unknown[][], expected: boolean): boolean {
-  const last = executed.findLast(
-    (call) => call[0] === "setContext" && call[1] === contributionId("isMarp"),
-  );
-  return last?.[2] === expected;
+  for (let index = executed.length - 1; index >= 0; index -= 1) {
+    const call = executed[index];
+    if (call?.[0] === "setContext" && call[1] === contributionId("isMarp")) {
+      return call[2] === expected;
+    }
+  }
+  return false;
 }
 
 test("Keep remembers a deck open in the text editor when marp.open is textEditor", async (t) => {

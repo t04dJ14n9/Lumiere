@@ -95,9 +95,10 @@ test("export refuses an untrusted workspace and a missing Marp extension", async
 test("keepDeck records the uri and reopens it in Lumiere", async () => {
   const { actions, calls } = recorder();
   const kept: string[] = [];
-  actions.storage = {
-    get: (_key, fallback) => (kept.length ? kept : fallback),
-    update: async (_key, value) => {
+  const storage = {
+    get: <T>(_key: string, fallback: T): T =>
+      kept.length ? (kept as unknown as T) : fallback,
+    update: async (_key: string, value: unknown) => {
       if (Array.isArray(value)) {
         kept.splice(
           0,
@@ -107,15 +108,19 @@ test("keepDeck records the uri and reopens it in Lumiere", async () => {
       }
     },
   };
-  actions.execute = async (id, ...args) => {
-    calls.push([id, ...args].join(" "));
-  };
-  actions.inform = (message) => {
-    calls.push(`inform:${message}`);
+  const recorded: MarpActions = {
+    ...actions,
+    storage,
+    execute: async (id, ...args) => {
+      calls.push([id, ...args].join(" "));
+    },
+    inform: (message) => {
+      calls.push(`inform:${message}`);
+    },
   };
   const uri = "file:///proj/deck.md";
-  await keepDeck(actions, uri);
-  assert.equal(isKept(actions.storage, uri), true);
+  await keepDeck(recorded, uri);
+  assert.equal(isKept(recorded.storage, uri), true);
   assert.deepEqual(calls, [
     `vscode.openWith ${uri} ${MARKDOWN_EDITOR.viewType}`,
     "inform:This deck stays in Lumiere.",
