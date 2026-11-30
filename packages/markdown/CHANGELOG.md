@@ -2,6 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
+- Fixed: **Keep Marp Deck in Lumiere** did nothing useful when `marp.open`
+  was `textEditor`. Commands only looked at the active Lumiere panel, and
+  that mode immediately sends a deck to VS Code's text editor, so Keep
+  showed "Open a Marp deck to keep it in Lumiere." and never recorded the
+  file. Keep, preview, export and toggle now target the note in the active
+  text editor as well, and a kept deck stays in Lumiere.
+
 - Fixed: a note opened from Git history (a `git:` URI) said its images
   "could not be found". `vaultHost` and `resourcesHost` took the panel's
   `git:` URI as the note, and VS Code places a `git:` URI in no workspace
