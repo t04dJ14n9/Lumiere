@@ -152,7 +152,8 @@ async function openLink(
     if (claimed) {
       return claimed;
     }
-    const scheme = externalScheme(request.href);
+    // A wikilink is a vault path or alias: a colon is not a URI scheme.
+    const scheme = request.wiki ? undefined : externalScheme(request.href);
     if (scheme) {
       return await openExternal(navigation, scheme, request.href, intent);
     }
@@ -175,7 +176,7 @@ async function openInternal(
 ): Promise<boolean> {
   const navigation = ctx.navigation;
   const sourceUri = request.source;
-  const { path, fragment } = linkParts(request.href);
+  const { path, fragment } = linkParts(request.href, request.wiki);
   const root = ctx.vault.root;
   const source = notePath(root, sourceUri);
   let uri = openedVaultTarget(ctx.vault, path, source, request.wiki);

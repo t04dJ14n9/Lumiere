@@ -155,3 +155,32 @@ test("a link in a cell that is not a reference is found without the note, and wi
   });
   assert.equal(caretLinkAt("plain", 2, TABLE_NOTE), undefined);
 });
+
+test("a wikilink path keeps a colon or a bare percent as part of the name", () => {
+  assert.deepEqual(linkParts("Meeting: notes", true), {
+    path: "Meeting: notes",
+    fragment: "",
+  });
+  assert.deepEqual(linkParts("100% done", true), {
+    path: "100% done",
+    fragment: "",
+  });
+  assert.deepEqual(linkParts("100% done#Heading|alias", true), {
+    path: "100% done",
+    fragment: "Heading",
+  });
+  // Wikilinks are not percent-encoded, so %20 stays in the name.
+  assert.deepEqual(linkParts("Note%20one#Hello%20there|alias", true), {
+    path: "Note%20one",
+    fragment: "Hello%20there",
+  });
+  // Markdown destinations still decode, and still reject a bare %.
+  assert.deepEqual(linkParts("Note%20one#Hello%20there|alias"), {
+    path: "Note one",
+    fragment: "Hello%20there",
+  });
+  assert.throws(() => linkParts("100% done"));
+  assert.throws(() => linkParts("bad%"));
+  assert.equal(externalScheme("Meeting: notes"), "meeting");
+  assert.equal(externalScheme("https://example.com"), "https");
+});
