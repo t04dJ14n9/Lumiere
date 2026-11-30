@@ -4,9 +4,10 @@
  * checkboxes, footnote references, mixed inline content and right-to-left
  * runs. Atomic inline content counts as one box: its internals (SVG paths,
  * glyph groups) never become rows. Every unwrapped line gets exactly one
- * band, covering the line box top to bottom and its content left to right.
- * The oracle is the known layout (the .cm-line box and its in-flow
- * children), not the layer's row grouping.
+ * band, hugging the typographic text and any taller replaced widget (an
+ * image, a formula, a checkbox), and covering that content left to right.
+ * The oracle is the known layout (in-flow children), not the layer's row
+ * grouping. The tint no longer fills leftover line-height leading.
  */
 import { test, expect, type Page } from "@playwright/test";
 import { open } from "./harness";
@@ -81,8 +82,66 @@ const measure = (page: Page) =>
       const graphics = line.querySelectorAll(
         "svg, img:not(.cm-widgetBuffer), input",
       ).length;
+      // Typographic text plus replaced widgets; leftover leading is excluded.
+      const style = getComputedStyle(line);
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const metrics = ctx.measureText("Hg文");
+      const fontHeight =
+        metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent ||
+        parseFloat(style.fontSize);
+      const lineHeight = parseFloat(style.lineHeight);
+      let contentTop = Infinity;
+      let contentBottom = -Infinity;
+      const add = (boxTop: number, boxBottom: number, tighten: boolean) => {
+        const height = boxBottom - boxTop;
+        let inset = 0;
+        if (tighten && lineHeight > 0 && height > fontHeight + 0.5) {
+          const font = fontHeight * (height / lineHeight);
+          inset = height > font + 0.5 ? (height - font) / 2 : 0;
+        }
+        contentTop = Math.min(contentTop, boxTop + inset);
+        contentBottom = Math.max(contentBottom, boxBottom - inset);
+      };
+      const walk = (node: Node): void => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const r of range.getClientRects()) {
+            if (r.width > 0) {
+              add(r.top, r.bottom, true);
+            }
+          }
+          return;
+        }
+        if (
+          !(node instanceof Element) ||
+          node.classList.contains("cm-widgetBuffer")
+        ) {
+          return;
+        }
+        if (
+          /^(IMG|SVG|INPUT|CANVAS|MATH|VIDEO|TEXTAREA|SELECT)$/.test(
+            node.tagName,
+          ) ||
+          node.localName === "mjx-container" ||
+          node.classList.contains("katex") ||
+          node.classList.contains("MathJax")
+        ) {
+          const r = node.getBoundingClientRect();
+          if (r.width > 0 || r.height > 0) {
+            add(r.top, r.bottom, false);
+          }
+          return;
+        }
+        for (let child = node.firstChild; child; child = child.nextSibling) {
+          walk(child);
+        }
+      };
+      walk(line);
       return {
         box: { top: box.top, bottom: box.bottom },
+        content: { top: contentTop, bottom: contentBottom },
         left,
         right,
         marks,
@@ -119,13 +178,28 @@ for (const [name, text] of Object.entries(LINES)) {
       expect(m.graphics, "rendered graphics").toBeGreaterThan(0);
     }
     expect(m.marks.length).toBeGreaterThan(0);
-    // Exactly one band, the line box top to bottom.
+    expect(m.content.top, "content").toBeLessThan(m.content.bottom);
+    // Exactly one band, hugging typographic text and any taller widget.
     expect(new Set(m.marks.map((r) => Math.round(r.top))).size, "bands").toBe(
       1,
     );
     for (const r of m.marks) {
-      expect(Math.abs(r.top - m.box.top), "band top").toBeLessThan(1);
-      expect(Math.abs(r.bottom - m.box.bottom), "band bottom").toBeLessThan(1);
+      expect(r.top, "covers content top").toBeLessThanOrEqual(
+        m.content.top + 1,
+      );
+      expect(r.bottom, "covers content bottom").toBeGreaterThanOrEqual(
+        m.content.bottom - 1,
+      );
+      // No empty leading band above the glyphs (the #979 hug). A taller
+      // widget's box is the content top, so the tint still starts with it.
+      expect(r.top, "hug content top").toBeGreaterThanOrEqual(
+        m.content.top - 1.5,
+      );
+      // The band may extend toward the next line at a seam; it must not
+      // run past this line's box, or sit short of the content.
+      expect(r.bottom, "inside the line box").toBeLessThanOrEqual(
+        m.box.bottom + 1,
+      );
     }
     // Affirmative horizontal coverage: the tint runs, merged, cover the
     // line's content from its left edge to its right edge without gaps.
