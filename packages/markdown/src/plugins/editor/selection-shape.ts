@@ -18,6 +18,81 @@ export const SELECTION_RADIUS = 4;
 /** Measured edges of adjacent rows and runs differ by subpixel rounding. */
 const TOUCH = 1;
 
+/** A selected line's content box (padding already removed), same coordinates as the boxes. */
+export interface LineBox {
+  top: number;
+  bottom: number;
+}
+
+/** Whether two boxes overlap horizontally by more than a hairline. */
+function overlapsX(a: Box, b: Box): boolean {
+  return a.left < b.left + b.width - 0.5 && b.left < a.left + a.width - 0.5;
+}
+
+/** Whether a box sits in a line's vertical span. */
+function inLine(box: Box, line: LineBox): boolean {
+  return box.top < line.bottom && box.top + box.height > line.top;
+}
+
+/**
+ * Extend typographic bands so they meet at the shared edge of neighbouring
+ * selected lines. A real gap (a heading's padding) is left alone: only lines
+ * whose content boxes already touch define a seam.
+ */
+export function closeSeams(boxes: Box[], lines: LineBox[]): Box[] {
+  if (boxes.length === 0 || lines.length < 2) {
+    return boxes;
+  }
+  const out = boxes.map((box) => ({ ...box }));
+  const sorted = [...lines].sort((a, b) => a.top - b.top);
+  for (let i = 1; i < sorted.length; i++) {
+    const above = sorted[i - 1]!;
+    const below = sorted[i]!;
+    if (Math.abs(below.top - above.bottom) >= TOUCH) {
+      continue;
+    }
+    closeSeam(out, above, below);
+  }
+  return out;
+}
+
+/**
+ * Close typographic gaps that straddle the shared edge of two touching lines.
+ * Only the last row of the line above and the first row of the line below
+ * move: pulling every wrapped row to the seam stretched a long last row
+ * across the shorter ones, so they no longer hugged their own text.
+ */
+function closeSeam(boxes: Box[], above: LineBox, below: LineBox): void {
+  const y = (above.bottom + below.top) / 2;
+  const uppers = boxes.filter((box) => inLine(box, above));
+  const lowers = boxes.filter((box) => inLine(box, below));
+  if (uppers.length === 0 || lowers.length === 0) {
+    return;
+  }
+  const lastBottom = Math.max(...uppers.map((box) => box.top + box.height));
+  const firstTop = Math.min(...lowers.map((box) => box.top));
+  const facingUpper = uppers.filter(
+    (box) => Math.abs(box.top + box.height - lastBottom) < TOUCH,
+  );
+  const facingLower = lowers.filter(
+    (box) => Math.abs(box.top - firstTop) < TOUCH,
+  );
+  for (const upper of facingUpper) {
+    for (const lower of facingLower) {
+      if (!overlapsX(upper, lower)) {
+        continue;
+      }
+      const bottom = upper.top + upper.height;
+      if (bottom >= lower.top - 0.1) {
+        continue;
+      }
+      upper.height = y - upper.top;
+      lower.height += lower.top - y;
+      lower.top = y;
+    }
+  }
+}
+
 /** One rounded selection rectangle and the corners another one covers. */
 export interface ShapedBox extends Box {
   /** `tl`, `tr`, `bl`, `br`: corners that stay square. */

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  closeSeams,
   joinTouchingRuns,
   listIndentEnd,
   shapeSelection,
@@ -102,4 +103,66 @@ test("the corners beside a caret are square, the far side stays round", () => {
   // Vim's visual caret sits one character inside the tinted end.
   const visual = squareAtCarets([box], [{ x: 172, y: 20 }], 8)[0]!;
   assert.deepEqual([...visual.square].sort(), ["br", "tr"]);
+});
+
+test("a short parent over a longer indented child is one outline", () => {
+  const [parent, child] = shapeSelection([box(83, 0, 120), box(129, 24, 400)]);
+  assert.deepEqual(parent!.square, ["br"]);
+  assert.deepEqual(child!.square, ["tl"]);
+});
+
+test("touching selected lines close the typographic gap at their seam", () => {
+  const lines = [
+    { top: 0, bottom: 24 },
+    { top: 24, bottom: 48 },
+  ];
+  // Font boxes sit inside each line box, leaving leading above and below.
+  const closed = closeSeams([box(10, 4, 80, 16), box(10, 28, 80, 16)], lines);
+  assert.equal(closed[0]!.top, 4);
+  assert.equal(closed[0]!.top + closed[0]!.height, 24);
+  assert.equal(closed[1]!.top, 24);
+  assert.equal(closed[1]!.top + closed[1]!.height, 44);
+});
+
+test("a heading's padding gap is not closed", () => {
+  const lines = [
+    { top: 0, bottom: 24 },
+    { top: 40, bottom: 64 },
+  ];
+  const boxes = [box(10, 4, 80, 16), box(10, 44, 80, 16)];
+  assert.deepEqual(closeSeams(boxes, lines), boxes);
+});
+
+test("boxes that do not overlap horizontally are not seamed", () => {
+  const lines = [
+    { top: 0, bottom: 24 },
+    { top: 24, bottom: 48 },
+  ];
+  const boxes = [box(10, 4, 40, 16), box(80, 28, 40, 16)];
+  assert.deepEqual(closeSeams(boxes, lines), boxes);
+});
+
+test("only the last row of a wrapped line is seamed to the line below", () => {
+  const lines = [
+    { top: 0, bottom: 48 },
+    { top: 48, bottom: 120 },
+  ];
+  const closed = closeSeams(
+    [
+      box(10, 4, 80, 16),
+      box(10, 28, 300, 16),
+      box(10, 52, 290, 16),
+      box(10, 76, 200, 16),
+      box(10, 100, 310, 16),
+    ],
+    lines,
+  );
+  // Interior wrapped rows keep their typographic edges.
+  assert.equal(closed[0]!.top, 4);
+  assert.equal(closed[0]!.top + closed[0]!.height, 20);
+  assert.equal(closed[3]!.top, 76);
+  assert.equal(closed[4]!.top, 100);
+  // Only the last row above and the first below meet at the seam.
+  assert.equal(closed[1]!.top + closed[1]!.height, 48);
+  assert.equal(closed[2]!.top, 48);
 });

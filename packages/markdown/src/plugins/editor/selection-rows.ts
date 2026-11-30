@@ -1,5 +1,11 @@
 import { BlockType, type BlockInfo, type EditorView } from "@codemirror/view";
 import { paintsBox, spacing } from "./block-geometry";
+import {
+  clusterRows,
+  leadingInset,
+  tightenTextRect,
+  typographicHeight,
+} from "./selection-ink";
 
 /**
  * A text block's visual rows, measured from the browser's own layout. The
@@ -53,6 +59,14 @@ export function outOfFlow(
   return known;
 }
 
+/**
+ * Whether `element` only reserves horizontal space: a list item's indent
+ * widget is 1lh tall but paints no glyphs, and must not stretch the row.
+ */
+function layoutSpacer(element: Element): boolean {
+  return element.classList.contains("md-list-indent");
+}
+
 /** Replaced or rendered inline content measured as one box, never inside. */
 export const ATOMIC_TAGS = new Set([
   "svg",
@@ -93,12 +107,26 @@ function atomic(element: Element): boolean {
  * empty space is not the bullet. A button or chip that fills its padding
  * keeps it.
  */
-function atomRects(element: Element): DOMRect[] {
-  const rects = [...element.getClientRects()];
+function atomRects(element: Element, scaleY = 1): DOMRect[] {
   const style = getComputedStyle(element);
+  const painted = paintsBox(style);
+  const rects = shrinkAtomPadding(element, style, painted);
+  if (rects.length === 0 || painted || ATOMIC_TAGS.has(element.localName)) {
+    return rects;
+  }
+  return rects.map((rect) => tightenTextRect(rect, style, scaleY));
+}
+
+/** Trim unpainted inline padding from an atom's fragments (a bullet's hang). */
+function shrinkAtomPadding(
+  element: Element,
+  style: CSSStyleDeclaration,
+  painted: boolean,
+): DOMRect[] {
+  const rects = [...element.getClientRects()];
   const start = parseFloat(style.paddingInlineStart) || 0;
   const end = parseFloat(style.paddingInlineEnd) || 0;
-  if (rects.length === 0 || (start === 0 && end === 0) || paintsBox(style)) {
+  if (rects.length === 0 || (start === 0 && end === 0) || painted) {
     return rects;
   }
   // Padding is in CSS pixels; the rects are in zoomed client pixels.
@@ -152,46 +180,32 @@ function enclosingAtom(
  * footnote preview adds nothing; an inline formula adds its own box, not
  * its SVG's glyphs.
  */
-export function flowRects(range: Range): DOMRect[] {
+export function flowRects(range: Range, scaleY = 1): DOMRect[] {
   const root = range.commonAncestorContainer;
   const cache = new Map<Element, boolean>();
   const rects: DOMRect[] = [];
   const doc = root.ownerDocument ?? document;
   const enclosing = enclosingAtom(root, cache);
   if (enclosing !== undefined) {
-    return enclosing ? atomRects(enclosing) : [];
+    return enclosing ? atomRects(enclosing, scaleY) : [];
   }
-  const part = doc.createRange();
+  const ctx: Flow = {
+    range,
+    part: doc.createRange(),
+    cache,
+    rects,
+    scaleY,
+    root,
+  };
   const visit = (node: Node): void => {
     if (!range.intersectsNode(node)) {
       return;
     }
     if (node.nodeType === Node.TEXT_NODE) {
-      part.setStart(
-        node,
-        node === range.startContainer ? range.startOffset : 0,
-      );
-      part.setEnd(
-        node,
-        node === range.endContainer ? range.endOffset : (node as Text).length,
-      );
-      rects.push(...part.getClientRects());
+      pushTextRects(node, ctx);
       return;
     }
-    if (!(node instanceof Element)) {
-      return;
-    }
-    if (node !== root) {
-      if (outOfFlow(node, cache)) {
-        return;
-      }
-      if (atomic(node)) {
-        rects.push(...atomRects(node));
-        return;
-      }
-    }
-    if (!node.firstChild && node !== root) {
-      rects.push(...node.getClientRects());
+    if (!(node instanceof Element) || skipElement(node, ctx)) {
       return;
     }
     for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -200,6 +214,53 @@ export function flowRects(range: Range): DOMRect[] {
   };
   visit(root);
   return rects;
+}
+
+interface Flow {
+  range: Range;
+  part: Range;
+  cache: Map<Element, boolean>;
+  rects: DOMRect[];
+  scaleY: number;
+  root: Node;
+}
+
+/** Skip out-of-flow, spacers and atoms; record empty typographic boxes. */
+function skipElement(node: Element, ctx: Flow): boolean {
+  if (node !== ctx.root) {
+    if (outOfFlow(node, ctx.cache) || layoutSpacer(node)) {
+      return true;
+    }
+    if (atomic(node)) {
+      ctx.rects.push(...atomRects(node, ctx.scaleY));
+      return true;
+    }
+  }
+  if (node.firstChild || node === ctx.root) {
+    return false;
+  }
+  const style = getComputedStyle(node);
+  for (const rect of node.getClientRects()) {
+    ctx.rects.push(
+      paintsBox(style) ? rect : tightenTextRect(rect, style, ctx.scaleY),
+    );
+  }
+  return true;
+}
+
+function pushTextRects(node: Node, ctx: Flow): void {
+  const { range, part, rects, scaleY } = ctx;
+  part.setStart(node, node === range.startContainer ? range.startOffset : 0);
+  part.setEnd(
+    node,
+    node === range.endContainer ? range.endOffset : (node as Text).length,
+  );
+  const style = node.parentElement
+    ? getComputedStyle(node.parentElement)
+    : undefined;
+  for (const rect of part.getClientRects()) {
+    rects.push(style ? tightenTextRect(rect, style, scaleY) : rect);
+  }
 }
 
 /** The rendered .cm-line for a text block, if it is in the DOM. */
@@ -217,44 +278,40 @@ export function lineElement(
   return null;
 }
 
-/**
- * The visual rows of a text block, measured from the browser's own layout:
- * the line's text boxes are grouped into rows by vertical overlap, and each
- * row's band runs from the midpoint of the gap above it to the midpoint of
- * the gap below (the block's edges for the first and last). Bands therefore
- * tile the line exactly whatever the font, size or line height, and a row
- * with a taller inline (a heading, a widget) gets its real height.
- */
-export function visualRows(view: EditorView, block: BlockInfo): Row[] {
-  // The line's own box, not the height map: CodeMirror's block heights can
-  // still be estimates when the layer measures, which stretched the last
-  // band past the line.
+/** The line's content box in client pixels, with padding > 2px removed. */
+export function lineContentBox(
+  view: EditorView,
+  block: BlockInfo,
+): { top: number; bottom: number } {
   const line = lineElement(view, block);
   const box = line?.getBoundingClientRect();
   const pad = line ? spacing(line) : { top: 0, bottom: 0 };
   const top = box ? box.top + pad.top : block.top + view.documentTop;
-  const bottom = box ? box.bottom - pad.bottom : top + block.height;
+  return { top, bottom: box ? box.bottom - pad.bottom : top + block.height };
+}
+
+/**
+ * The visual rows of a text block: typographic boxes grouped by vertical
+ * overlap, mid-gap tiled between wrapped rows, first and last hugging the
+ * font box so the tint has no empty band above the glyphs. A taller inline
+ * keeps its height. Neighbouring selected lines are seamed later.
+ */
+export function visualRows(view: EditorView, block: BlockInfo): Row[] {
+  const { top, bottom } = lineContentBox(view, block);
   const range = domRange(view, block.from, block.to);
-  const boxes = range ? flowRects(range).filter((r) => r.height > 0) : [];
-  const rows: { top: number; bottom: number }[] = [];
-  for (const box of boxes.sort((a, b) => a.top - b.top)) {
-    const mid = (box.top + box.bottom) / 2;
-    const row = rows.find((row) => mid >= row.top && mid <= row.bottom);
-    if (row) {
-      row.top = Math.min(row.top, box.top);
-      row.bottom = Math.max(row.bottom, box.bottom);
-    } else {
-      rows.push({ top: box.top, bottom: box.bottom });
-    }
-  }
+  const boxes = range
+    ? flowRects(range, view.scaleY).filter((r) => r.height > 0)
+    : [];
+  const rows = clusterRows(boxes);
   if (rows.length === 0) {
     return [{ top, bottom, content: [] }];
   }
-  rows.sort((a, b) => a.top - b.top);
+  // Hug the typographic box on the first and last rows; tile mid-gaps
+  // between wrapped rows so they stay one outline.
   const bands: Row[] = rows.map((row, i) => ({
-    top: i === 0 ? top : (rows[i - 1]!.bottom + row.top) / 2,
+    top: i === 0 ? row.top : (rows[i - 1]!.bottom + row.top) / 2,
     bottom:
-      i === rows.length - 1 ? bottom : (row.bottom + rows[i + 1]!.top) / 2,
+      i === rows.length - 1 ? row.bottom : (row.bottom + rows[i + 1]!.top) / 2,
     content: [],
   }));
   for (const box of boxes) {
@@ -296,20 +353,27 @@ export function rowBandAt(
   if (!block || !line) {
     return null;
   }
-  const box = line.getBoundingClientRect();
-  const pad = spacing(line);
-  const top = box.top + pad.top;
-  const bottom = box.bottom - pad.bottom;
-  // A line one row tall: its box is the band, and the caret need not measure
-  // the line's text on every move. Judged by the line's line-height, not the
-  // glyph: a CJK fallback glyph can be as tall as the line-height, and two
-  // wrapped rows (a table cell's) then measured "under two glyphs tall".
+  const { top, bottom } = lineContentBox(view, block);
+  const lineHeight = cssLineHeight(line);
+  // A line one row tall: inset leading so the caret matches the tint,
+  // without measuring every text node. Judged by the line's line-height,
+  // not the glyph: a CJK fallback glyph can be as tall as the line-height,
+  // and two wrapped rows (a table cell's) then measured "under two glyphs
+  // tall". A row that inline code makes taller than the line-height is
+  // measured so that extra height is kept.
   if (
-    isSingleRow(bottom - top, cssLineHeight(line), glyph.bottom - glyph.top)
+    !isSingleRow(bottom - top, lineHeight, glyph.bottom - glyph.top) ||
+    (lineHeight !== undefined && bottom - top > lineHeight + 2)
   ) {
-    return { top, bottom };
+    return rowOf(visualRows(view, block), glyph);
   }
-  return rowOf(visualRows(view, block), glyph);
+  const inset = leadingInset(
+    bottom - top,
+    typographicHeight(getComputedStyle(line)) * view.scaleY,
+  );
+  return inset > 0.25
+    ? { top: top + inset, bottom: bottom - inset }
+    : { top, bottom };
 }
 
 /** The line's computed line-height in pixels, or undefined for `normal`. */

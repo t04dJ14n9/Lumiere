@@ -6,6 +6,11 @@
   `textEditor`. The command now remembers a deck that is in VS Code's text
   editor and reopens it in Lumiere, and later opens of that file stay in
   Lumiere.
+- Markdown: a Live Preview selection hugs the characters instead of filling
+  the line-height box, and a selection that crosses a nested list is one
+  rounded outline rather than separate pills. The tint still starts at the
+  list marker, same-indent lists still join, and a heading's space above
+  the title stays untinted.
 
 ## 0.1.43 (2026-11-29)
 

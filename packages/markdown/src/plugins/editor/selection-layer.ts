@@ -9,16 +9,19 @@ import {
   ATOMIC_TAGS,
   domRange,
   flowRects,
+  lineContentBox,
   outOfFlow,
   rowOf,
   visualRows,
   type Row,
 } from "./selection-rows";
 import {
+  closeSeams,
   listIndentEnd,
   shapeSelection,
   squareAtCarets,
   type CaretPoint,
+  type LineBox,
 } from "./selection-shape";
 
 /**
@@ -69,6 +72,7 @@ function breakStub(view: EditorView): number {
 interface Geometry {
   origin: { left: number; top: number };
   content: DOMRect;
+  lines: LineBox[];
 }
 
 /**
@@ -88,7 +92,7 @@ function textMarkers(
     return [];
   }
   const runsByRow = new Map<Row, { left: number; right: number }[]>();
-  for (const rect of flowRects(range)) {
+  for (const rect of flowRects(range, view.scaleY)) {
     if (rect.width <= 0) {
       continue;
     }
@@ -218,7 +222,12 @@ function blockMarkers(
     }
     return [widgetMarker(view, block, geometry)];
   }
-  const { origin } = geometry;
+  const { origin, lines } = geometry;
+  const box = lineContentBox(view, block);
+  lines.push({
+    top: box.top - origin.top,
+    bottom: box.bottom - origin.top,
+  });
   const markers: RectangleMarker[] = [];
   const rows = visualRows(view, block);
   const indent = listIndentOf(view, block);
@@ -254,6 +263,7 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
   const geometry: Geometry = {
     origin: base(view),
     content: view.contentDOM.getBoundingClientRect(),
+    lines: [],
   };
   const visual = caretModeOf(view) === "visual";
   const out: RectangleMarker[] = [];
@@ -265,7 +275,7 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
   if (out.length === 0) {
     return out;
   }
-  return roundedMarkers(out, caretPoints(view, geometry));
+  return roundedMarkers(out, caretPoints(view, geometry), geometry.lines);
 }
 
 /**
@@ -305,6 +315,7 @@ function caretPoints(view: EditorView, geometry: Geometry): CaretPoint[] {
 function roundedMarkers(
   markers: RectangleMarker[],
   carets: CaretPoint[],
+  lines: LineBox[],
 ): RectangleMarker[] {
   const boxes = markers.map((marker) => ({
     left: marker.left,
@@ -312,7 +323,11 @@ function roundedMarkers(
     width: marker.width ?? 0,
     height: marker.height,
   }));
-  const shaped = squareAtCarets(shapeSelection(boxes), carets, 2);
+  const shaped = squareAtCarets(
+    shapeSelection(closeSeams(boxes, lines)),
+    carets,
+    2,
+  );
   return shaped.map(
     (box) =>
       new RectangleMarker(
