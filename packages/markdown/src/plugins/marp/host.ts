@@ -93,7 +93,7 @@ function consider(ctx: Context, panel: PanelPort): void {
 }
 
 function publishMarp(ctx: Context): void {
-  const text = activeNote(ctx)?.text;
+  const text = activeText(ctx);
   const isMarp = typeof text === "string" && isMarpDocument(text);
   void ctx.hostCommands
     .execute("setContext", contributionId("isMarp"), isMarp)
@@ -101,7 +101,7 @@ function publishMarp(ctx: Context): void {
 }
 
 async function previewActive(ctx: Context): Promise<void> {
-  const note = activeNote(ctx);
+  const note = await resolveActiveNote(ctx);
   if (!note) {
     ctx.dialogs.error(t("Open a Markdown note to preview it."));
     return;
@@ -110,7 +110,7 @@ async function previewActive(ctx: Context): Promise<void> {
 }
 
 async function exportActive(ctx: Context): Promise<void> {
-  const note = activeNote(ctx);
+  const note = await resolveActiveNote(ctx);
   if (!note) {
     ctx.dialogs.error(t("Open a Marp deck to export it."));
     return;
@@ -119,7 +119,7 @@ async function exportActive(ctx: Context): Promise<void> {
 }
 
 async function toggleActive(ctx: Context): Promise<void> {
-  const note = activeNote(ctx);
+  const note = await resolveActiveNote(ctx);
   if (!note) {
     ctx.dialogs.error(t("Open a Markdown note to toggle Marp."));
     return;
@@ -128,7 +128,7 @@ async function toggleActive(ctx: Context): Promise<void> {
 }
 
 async function keepActive(ctx: Context): Promise<void> {
-  const note = activeNote(ctx);
+  const note = await resolveActiveNote(ctx);
   if (!note) {
     ctx.dialogs.error(t("Open a Marp deck to keep it in Lumiere."));
     return;
@@ -166,8 +166,41 @@ interface OpenMarpNote {
   readonly document: HostDocument;
 }
 
-function activeNote(ctx: Context): OpenMarpNote | undefined {
-  return noteFrom(ctx.editors?.active());
+/**
+ * The note in the active Lumiere panel, or the active tab when that tab is
+ * VS Code's text editor. Keep has to work in the latter: `marp.open` =
+ * `textEditor` sends a deck there before a Lumiere panel can stay open.
+ */
+async function resolveActiveNote(
+  ctx: Context,
+): Promise<OpenMarpNote | undefined> {
+  const fromPanel = noteFrom(ctx.editors?.active());
+  if (fromPanel) {
+    return fromPanel;
+  }
+  const uri = ctx.activeEditor.note();
+  if (!uri) {
+    return undefined;
+  }
+  const document = await ctx.hostDocuments.open(uri);
+  const text = document.getText();
+  const documentUri = asString(document.uri) || uri;
+  if (typeof text !== "string") {
+    return undefined;
+  }
+  return { uri: documentUri, text, document };
+}
+
+function activeText(ctx: Context): string | undefined {
+  const fromPanel = noteFrom(ctx.editors?.active());
+  if (fromPanel) {
+    return fromPanel.text;
+  }
+  const uri = ctx.activeEditor.note();
+  if (!uri) {
+    return undefined;
+  }
+  return ctx.hostDocuments.text(uri) ?? ctx.activeEditor.textEditor(uri)?.text;
 }
 
 function noteFrom(panel: PanelPort | undefined): OpenMarpNote | undefined {

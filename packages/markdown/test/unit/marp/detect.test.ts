@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isMarpDocument, setMarpEnabled } from "../../../src/markdown/marp";
-import { exportDeck } from "../../../src/plugins/marp/actions";
+import { exportDeck, keepDeck } from "../../../src/plugins/marp/actions";
 import type { MarpActions } from "../../../src/plugins/marp/actions";
 import { shouldOpenMarpAsText } from "../../../src/plugins/marp/redirect";
+import { isKept } from "../../../src/plugins/marp/keep";
+import { MARKDOWN_EDITOR } from "../../../src/shared/editor-provider";
 
 test("Marp detection matches marp-vscode's frontmatter rule", () => {
   assert.equal(isMarpDocument("---\nmarp: true\n---\n"), true);
@@ -88,4 +90,34 @@ test("export refuses an untrusted workspace and a missing Marp extension", async
   await exportDeck(missing.actions, "file:///proj/deck.md");
   assert.equal(missing.calls.includes("markdown.marp.export"), false);
   assert.deepEqual(missing.calls, ["ask:Install Marp for VS Code"]);
+});
+
+test("keepDeck records the uri and reopens it in Lumiere", async () => {
+  const { actions, calls } = recorder();
+  const kept: string[] = [];
+  actions.storage = {
+    get: (_key, fallback) => (kept.length ? kept : fallback),
+    update: async (_key, value) => {
+      if (Array.isArray(value)) {
+        kept.splice(
+          0,
+          kept.length,
+          ...value.filter((item): item is string => typeof item === "string"),
+        );
+      }
+    },
+  };
+  actions.execute = async (id, ...args) => {
+    calls.push([id, ...args].join(" "));
+  };
+  actions.inform = (message) => {
+    calls.push(`inform:${message}`);
+  };
+  const uri = "file:///proj/deck.md";
+  await keepDeck(actions, uri);
+  assert.equal(isKept(actions.storage, uri), true);
+  assert.deepEqual(calls, [
+    `vscode.openWith ${uri} ${MARKDOWN_EDITOR.viewType}`,
+    "inform:This deck stays in Lumiere.",
+  ]);
 });

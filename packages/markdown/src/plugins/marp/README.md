@@ -4,7 +4,7 @@ Detects a Marp deck (`marp: true` in the opening frontmatter) and bridges to VS 
 
 ## How it works
 
-The same check Marp uses decides whether the note is a deck, and sets `lumiere.markdown.isMarp`. Open Marp Preview to the Side runs `markdown.showPreviewToSide`. Export Marp Slide Deck shows the file in a text editor and then runs `markdown.marp.export`. In an untrusted workspace export is refused. If Marp for VS Code is not installed, export offers to search Extensions for `marp-team.marp-vscode`. Toggle Marp inserts or flips `marp: true` and leaves the rest of the frontmatter. With `lumiere.markdown.marp.open` set to `textEditor`, opening a deck in this editor sends it to the text editor unless Keep Marp Deck in Workshop remembered that file.
+The same check Marp uses decides whether the note is a deck, and sets `lumiere.markdown.isMarp`. Open Marp Preview to the Side runs `markdown.showPreviewToSide`. Export Marp Slide Deck shows the file in a text editor and then runs `markdown.marp.export`. In an untrusted workspace export is refused. If Marp for VS Code is not installed, export offers to search Extensions for `marp-team.marp-vscode`. Toggle Marp inserts or flips `marp: true` and leaves the rest of the frontmatter. With `lumiere.markdown.marp.open` set to `textEditor`, opening a deck in this editor sends it to the text editor unless Keep Marp Deck in Lumiere remembered that file.
 
 ## Files
 

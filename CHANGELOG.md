@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Markdown: **Keep Marp Deck in Lumiere** works when **Marp: Open** is
+  `textEditor`. The command now remembers a deck that is in VS Code's text
+  editor and reopens it in Lumiere, and later opens of that file stay in
+  Lumiere.
+
 ## 0.1.43 (2026-11-29)
 
 - Markdown: a note opened from Git history (Timeline, Source Control, a
