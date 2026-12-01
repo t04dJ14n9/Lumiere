@@ -204,10 +204,10 @@ function assertOneOutlineToWidget(closed: Box[], widgetTop: number): void {
     if (item === sentence) {
       continue;
     }
-    const bottom = item.top + item.height;
-    const leftover = item.top > 4 + 0.1 && bottom < widgetTop - 0.1;
+    const sitsOnEmptyLine: boolean =
+      item.top > 4 + 0.1 && item.top + item.height < widgetTop - 0.1;
     assert.equal(
-      leftover,
+      sitsOnEmptyLine,
       false,
       `leftover empty-line pill at ${item.left},${item.top} ${item.width}x${item.height}`,
     );
