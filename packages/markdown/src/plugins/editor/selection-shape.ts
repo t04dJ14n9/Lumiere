@@ -22,6 +22,10 @@ const TOUCH = 1;
 export interface LineBox {
   top: number;
   bottom: number;
+  /** A still-rendered block widget (a table, display math, HTML, ...). */
+  widget?: boolean;
+  /** A selected empty line, such as the one between a sentence and a widget. */
+  empty?: boolean;
 }
 
 /** Whether two boxes overlap horizontally by more than a hairline. */
@@ -48,11 +52,16 @@ export function closeSeams(boxes: Box[], lines: LineBox[]): Box[] {
   for (let i = 1; i < sorted.length; i++) {
     const above = sorted[i - 1]!;
     const below = sorted[i]!;
-    if (Math.abs(below.top - above.bottom) >= TOUCH) {
+    if (
+      above.widget ||
+      below.widget ||
+      Math.abs(below.top - above.bottom) >= TOUCH
+    ) {
       continue;
     }
     closeSeam(out, above, below);
   }
+  closeWidgetSeams(out, sorted);
   return out;
 }
 
@@ -89,6 +98,121 @@ function closeSeam(boxes: Box[], above: LineBox, below: LineBox): void {
       upper.height = y - upper.top;
       lower.height += lower.top - y;
       lower.top = y;
+    }
+  }
+}
+
+/**
+ * Close typographic leading against a following still-rendered widget.
+ * A selected empty line between the text and the widget is part of the
+ * seam: the text band itself meets the widget, even when the empty-line
+ * stub and the widget do not overlap horizontally (a centred formula),
+ * so the stub is not left as a disconnected pill.
+ */
+function closeWidgetSeams(boxes: Box[], lines: LineBox[]): void {
+  for (let i = 0; i < lines.length; i++) {
+    const widget = lines[i]!;
+    if (!widget.widget) {
+      continue;
+    }
+    const chain = touchingLinesAbove(lines, i);
+    if (chain.length === 0) {
+      continue;
+    }
+    let textIndex = -1;
+    for (let j = chain.length - 1; j >= 0; j--) {
+      if (!chain[j]!.empty) {
+        textIndex = j;
+        break;
+      }
+    }
+    const edge = widgetEdge(boxes, widget);
+    if (textIndex < 0) {
+      for (const line of chain) {
+        stretchBoxes(boxes, line, undefined, edge);
+      }
+      continue;
+    }
+    const band = extendTextToWidget(boxes, chain[textIndex]!, widget, edge);
+    if (!band) {
+      continue;
+    }
+    for (const line of chain.slice(textIndex + 1)) {
+      stretchBoxes(boxes, line, band.top, band.bottom);
+    }
+  }
+}
+
+/** Selected lines that already touch, from the one just above `at` up. */
+function touchingLinesAbove(lines: LineBox[], at: number): LineBox[] {
+  const chain: LineBox[] = [];
+  let nextTop = lines[at]!.top;
+  for (let i = at - 1; i >= 0; i--) {
+    const line = lines[i]!;
+    if (line.widget || Math.abs(nextTop - line.bottom) >= TOUCH) {
+      break;
+    }
+    chain.push(line);
+    nextTop = line.top;
+  }
+  return chain.reverse();
+}
+
+/** The visible top of a selected widget, or its block's top if it is only a seam. */
+function widgetEdge(boxes: Box[], widget: LineBox): number {
+  const lowers = boxes.filter((box) => inLine(box, widget));
+  return lowers.length > 0
+    ? Math.min(...lowers.map((box) => box.top))
+    : widget.top;
+}
+
+/**
+ * Grow the last typographic row of a text line down to the widget's edge.
+ * Returns that row's span when at least one band meets the widget.
+ */
+function extendTextToWidget(
+  boxes: Box[],
+  text: LineBox,
+  widget: LineBox,
+  edge: number,
+): { top: number; bottom: number } | undefined {
+  const uppers = boxes.filter((box) => inLine(box, text));
+  if (uppers.length === 0) {
+    return undefined;
+  }
+  const lastBottom = Math.max(...uppers.map((box) => box.top + box.height));
+  const facing = uppers.filter(
+    (box) => Math.abs(box.top + box.height - lastBottom) < TOUCH,
+  );
+  const lowers = boxes.filter((box) => inLine(box, widget));
+  let top = Infinity;
+  for (const upper of facing) {
+    if (lowers.length > 0 && !lowers.some((lower) => overlapsX(upper, lower))) {
+      continue;
+    }
+    top = Math.min(top, upper.top);
+    if (upper.top + upper.height < edge - 0.1) {
+      upper.height = edge - upper.top;
+    }
+  }
+  return top === Infinity ? undefined : { top, bottom: edge };
+}
+
+/** Move a line's boxes so their top and/or bottom sit on the given edges. */
+function stretchBoxes(
+  boxes: Box[],
+  line: LineBox,
+  top: number | undefined,
+  bottom: number,
+): void {
+  for (const box of boxes) {
+    if (!inLine(box, line)) {
+      continue;
+    }
+    const nextTop = top ?? box.top;
+    if (nextTop < bottom) {
+      box.top = nextTop;
+      box.height = bottom - nextTop;
     }
   }
 }

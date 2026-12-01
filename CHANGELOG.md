@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Markdown: a Live Preview selection closes typographic leading against a
+  following still-rendered table, display-math, or HTML widget, instead of
+  leaving a disconnected pill on the empty line between them.
+
 ## 0.1.44 (2026-11-30)
 
 - Markdown: **Keep Marp Deck in Lumiere** works when **Marp: Open** is

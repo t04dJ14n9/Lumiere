@@ -216,7 +216,12 @@ function blockMarkers(
   geometry: Geometry,
 ): RectangleMarker[] {
   if (block.type !== BlockType.Text) {
-    // A rendered block (table, HTML, math, embed) inside the selection.
+    // A rendered block (table, HTML, math, embed). Even when it is not
+    // fully selected, typographic leading of the text above still closes
+    // against its edge while the widget stays on screen.
+    const { origin, lines } = geometry;
+    const top = block.top + view.documentTop - origin.top;
+    lines.push({ top, bottom: top + block.height, widget: true });
     if (range.from > block.from || range.to < block.to) {
       return [];
     }
@@ -227,6 +232,7 @@ function blockMarkers(
   lines.push({
     top: box.top - origin.top,
     bottom: box.bottom - origin.top,
+    ...(block.length === 0 ? { empty: true } : {}),
   });
   const markers: RectangleMarker[] = [];
   const rows = visualRows(view, block);

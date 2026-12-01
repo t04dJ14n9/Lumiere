@@ -166,3 +166,74 @@ test("only the last row of a wrapped line is seamed to the line below", () => {
   assert.equal(closed[1]!.top + closed[1]!.height, 48);
   assert.equal(closed[2]!.top, 48);
 });
+
+/** A typographic sentence, an empty-line stub, and a following widget. */
+function widgetSeam(
+  widgetBox: Box,
+  widgetLineBottom = 120,
+): { boxes: Box[]; lines: Parameters<typeof closeSeams>[1] } {
+  return {
+    boxes: [box(10, 4, 400, 16), box(10, 28, 4, 16), widgetBox],
+    lines: [
+      { top: 0, bottom: 24 },
+      { top: 24, bottom: 48, empty: true },
+      { top: 48, bottom: widgetLineBottom, widget: true },
+    ],
+  };
+}
+
+function assertMeetsWidget(closed: Box[], widgetTop: number): void {
+  // The sentence band itself reaches the widget, not only a thin stub.
+  assert.equal(closed[0]!.top, 4);
+  assert.equal(closed[0]!.top + closed[0]!.height, widgetTop);
+  // The empty-line stub is not a disconnected pill: it joins the same span.
+  assert.equal(closed[1]!.top, 4);
+  assert.equal(closed[1]!.top + closed[1]!.height, widgetTop);
+}
+
+test("typographic leading closes against a following table widget", () => {
+  // A left-aligned table, its visible top a little below the block edge.
+  const { boxes, lines } = widgetSeam(box(10, 52, 200, 64));
+  assertMeetsWidget(closeSeams(boxes, lines), 52);
+});
+
+test("typographic leading closes against a following display-math widget", () => {
+  // A centred formula that does not overlap the empty-line stub.
+  const { boxes, lines } = widgetSeam(box(200, 56, 80, 24));
+  assertMeetsWidget(closeSeams(boxes, lines), 56);
+});
+
+test("typographic leading closes against a following HTML widget", () => {
+  const { boxes, lines } = widgetSeam(box(10, 50, 160, 20));
+  assertMeetsWidget(closeSeams(boxes, lines), 50);
+});
+
+test("typographic leading closes against a still-rendered widget with no tint", () => {
+  // Mid-drag: the widget stays on screen but is not itself a selection box.
+  const lines = [
+    { top: 0, bottom: 24 },
+    { top: 24, bottom: 48, empty: true },
+    { top: 48, bottom: 120, widget: true },
+  ];
+  const closed = closeSeams([box(10, 4, 400, 16), box(10, 28, 4, 16)], lines);
+  assertMeetsWidget(closed, 48);
+});
+
+test("a heading's padding above a widget is still not closed", () => {
+  const lines = [
+    { top: 0, bottom: 24 },
+    { top: 40, bottom: 120, widget: true },
+  ];
+  const boxes = [box(10, 4, 80, 16), box(10, 44, 200, 60)];
+  assert.deepEqual(closeSeams(boxes, lines), boxes);
+});
+
+test("an unselected empty line between text and a widget is not filled", () => {
+  // The empty line is not in `lines`, so the two content boxes do not touch.
+  const lines = [
+    { top: 0, bottom: 24 },
+    { top: 48, bottom: 120, widget: true },
+  ];
+  const boxes = [box(10, 4, 400, 16), box(10, 52, 200, 64)];
+  assert.deepEqual(closeSeams(boxes, lines), boxes);
+});
