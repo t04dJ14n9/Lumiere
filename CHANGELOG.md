@@ -1,7 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.1.44 (2026-12-01)
 
+- Markdown: **Keep Marp Deck in Lumiere** no longer leaves a leftover text
+  editor tab beside the Lumiere view after it succeeds for a deck already
+  in the text editor.
+- Markdown: **Keep Marp Deck in Lumiere** remembers an on-disk `*.markdown`
+  deck that is already in the text editor when **Marp: Open** is
+  `textEditor`, and later opens of that file stay in Lumiere.
+- Markdown: the link index, hover preview, note embeds, and unresolved
+  styling treat a wikilink as a vault path or alias. `[[Meeting: notes]]`
+  is no longer dropped from backlinks and can be previewed or embedded,
+  and unresolved styling for `[[A%2B]]` and `[[Note%20one]]` matches where
+  Follow Link goes. Markdown and autolink destinations keep scheme and
+  percent-decode rules (for example `[app](<Meeting: notes>)`).
 - Markdown: a Mermaid flowchart node labeled with a hostname such as
   `mirrors.tencent.com` shows the full label on one line. It no longer
   wraps mid-word to `mirrors.tencent.c` or clips the last letters when
@@ -9,9 +21,6 @@
 - Markdown: a Live Preview selection closes typographic leading against a
   following still-rendered table, display-math, or HTML widget, instead of
   leaving a disconnected pill on the empty line between them.
-
-## 0.1.44 (2026-11-30)
-
 - Markdown: **Keep Marp Deck in Lumiere** works when **Marp: Open** is
   `textEditor`. The command now remembers a deck that is in VS Code's text
   editor and reopens it in Lumiere, and later opens of that file stay in
@@ -21,6 +30,10 @@
   rounded outline rather than separate pills. The tint still starts at the
   list marker, same-indent lists still join, and a heading's space above
   the title stays untinted.
+- Markdown: Follow Link no longer treats `[[Meeting: notes]]` as an
+  application scheme or percent-decodes `[[100% done]]`. A wikilink is a
+  vault path or alias. Markdown and autolink destinations keep the current
+  scheme and decode behaviour.
 
 ## 0.1.43 (2026-11-29)
 
