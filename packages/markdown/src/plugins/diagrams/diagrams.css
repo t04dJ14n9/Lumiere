@@ -199,3 +199,45 @@ pre[data-fence="mermaid"] .edgeLabel {
 .hybrid-block.hybrid-diagram {
   padding-top: calc(10px + 1.1em + 4px + 4px);
 }
+
+/*
+ * A clicked diagram keeps Inspect, Copy and Edit visible until typographic
+ * selection starts in surrounding Live Preview text. Hover still reveals
+ * the actions when nothing else is selected.
+ */
+.hybrid-diagram.md-diagram-selected .inspect-diagram,
+.hybrid-diagram.md-diagram-selected .copy-code,
+.hybrid-diagram.md-diagram-selected .edit-block {
+  opacity: 1;
+}
+.hybrid-diagram.md-diagram-selected .code-language {
+  opacity: 0;
+}
+
+/*
+ * Hide leftover diagram actions while a typographic selection is active
+ * outside the diagram, even if the pointer is still over the block or a
+ * button is focused (including Vim visual). The language label returns.
+ */
+.cm-editor.mw-external-text-selection .hybrid-diagram .inspect-diagram,
+.cm-editor.mw-external-text-selection .hybrid-diagram .copy-code,
+.cm-editor.mw-external-text-selection .hybrid-diagram .edit-block {
+  opacity: 0;
+  pointer-events: none;
+}
+.cm-editor.mw-external-text-selection .hybrid-diagram .code-language {
+  opacity: 1;
+}
+
+/* Keep the reserved chrome row on the widget, not the replaced source fence.
+ * The press handler consumes the follow-up click after dispatch removes this. */
+.cm-editor.mw-external-text-selection .hybrid-diagram::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(10px + 1.1em + 4px + 4px);
+  z-index: 3;
+  pointer-events: auto;
+}
