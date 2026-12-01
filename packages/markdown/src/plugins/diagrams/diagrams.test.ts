@@ -125,3 +125,18 @@ test("diagram chrome sits in a row above the diagram, not in a side lane", () =>
     /pre\[data-fence="mermaid"\]:has\(> svg\)\s*\{[^}]*padding:\s*0;/,
   );
 });
+
+test("mermaid HTML labels do not inherit the note's overflow-wrap: anywhere", () => {
+  assert.match(
+    css,
+    /pre\[data-fence="mermaid"\] foreignObject[^{]*\{[^}]*overflow-wrap:\s*normal;/,
+  );
+  assert.match(
+    css,
+    /pre\[data-fence="mermaid"\] \.nodeLabel[^{]*\{[^}]*overflow-wrap:\s*normal;/,
+  );
+  assert.match(
+    css,
+    /pre\[data-fence="mermaid"\] foreignObject[^{]*\{[^}]*word-break:\s*normal;/,
+  );
+});

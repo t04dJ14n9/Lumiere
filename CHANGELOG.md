@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Markdown: a Mermaid flowchart node labeled with a hostname such as
+  `mirrors.tencent.com` shows the full label on one line. It no longer
+  wraps mid-word to `mirrors.tencent.c` or clips the last letters when
+  HTML labels are on.
 - Markdown: a Live Preview selection closes typographic leading against a
   following still-rendered table, display-math, or HTML widget, instead of
   leaving a disconnected pill on the empty line between them.

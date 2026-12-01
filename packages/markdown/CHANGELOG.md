@@ -2,6 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
+- Fixed: a Mermaid flowchart node labeled with a hostname such as
+  `mirrors.tencent.com` showed as `mirrors.tencent.c`. Mermaid's 120px
+  wrap cap mid-word wrapped the last letters, and trusted HTML labels
+  clipped the wrapped line. The wrap cap is wider, and HTML labels no
+  longer inherit the note's overflow-wrap, so the full hostname stays
+  on one line.
+
 - Fixed: **Keep Marp Deck in Lumiere** did nothing useful when `marp.open`
   was `textEditor`. Commands only looked at the active Lumiere panel, and
   that mode immediately sends a deck to VS Code's text editor, so Keep

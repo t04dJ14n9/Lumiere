@@ -57,6 +57,20 @@ pre[data-fence="mermaid"] svg .internal-link tspan {
   text-decoration: underline;
 }
 
+/*
+ * Mermaid sizes HTML labels in a staging node on document.body, then the
+ * SVG is placed in .markdown-rendered, which sets overflow-wrap: anywhere.
+ * That inherited wrap reflows a nowrap domain after the <foreignObject>
+ * height is already one line (overflow: hidden), clipping the last letters
+ * (mirrors.tencent.com → mirrors.tencent.c). Keep Mermaid's own wrapping.
+ */
+pre[data-fence="mermaid"] foreignObject,
+pre[data-fence="mermaid"] .nodeLabel,
+pre[data-fence="mermaid"] .edgeLabel {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 /* Obsidian mermaid-wrapper.is-guarded (REA app.css ~11494); VS Code tokens. */
 .mermaid-wrapper {
   display: flex;

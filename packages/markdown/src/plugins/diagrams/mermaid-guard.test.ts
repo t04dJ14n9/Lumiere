@@ -7,6 +7,7 @@ import {
   wireMermaidInternalLinks,
 } from "./renderer";
 import { createMermaidTrust, MERMAID_TRUST_KEY } from "./trust";
+import { FLOWCHART_WRAPPING_WIDTH } from "./theme";
 
 type StubEvent = {
   button?: number;
@@ -334,7 +335,7 @@ test("DiagramRenderer initializes Mermaid only when trust or palette changes", a
   let renderCalls = 0;
   type MermaidInitArg = {
     theme?: string;
-    flowchart?: { useMaxWidth?: boolean };
+    flowchart?: { useMaxWidth?: boolean; wrappingWidth?: number };
     sequence?: { useMaxWidth?: boolean };
     gitGraph?: { useMaxWidth?: boolean };
     er?: { useMaxWidth?: boolean };
@@ -376,6 +377,7 @@ test("DiagramRenderer initializes Mermaid only when trust or palette changes", a
     assert.equal(renderCalls, 2);
     assert.equal(initCalls, 1);
     assert.equal(initArg.flowchart?.useMaxWidth, false);
+    assert.equal(initArg.flowchart?.wrappingWidth, FLOWCHART_WRAPPING_WIDTH);
     assert.equal(initArg.sequence?.useMaxWidth, false);
     assert.equal(initArg.gitGraph?.useMaxWidth, false);
     assert.equal(initArg.er?.useMaxWidth, false);
