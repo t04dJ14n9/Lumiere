@@ -228,3 +228,16 @@ pre[data-fence="mermaid"] .edgeLabel {
 .cm-editor.mw-external-text-selection .hybrid-diagram .code-language {
   opacity: 1;
 }
+
+/* Keep the reserved chrome row on the widget, not the replaced source fence.
+ * The press handler consumes the follow-up click after dispatch removes this. */
+.cm-editor.mw-external-text-selection .hybrid-diagram::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(10px + 1.1em + 4px + 4px);
+  z-index: 3;
+  pointer-events: auto;
+}

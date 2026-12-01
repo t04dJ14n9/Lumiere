@@ -58,7 +58,7 @@ function rangesOverlap(
 }
 
 /**
- * What a primary press on a diagram (not a control or a native label)
+ * What a primary press on a diagram (except a native node label)
  * should do to the exclusive selected state.
  */
 export type DiagramPressAction = "ignore" | "select" | "select-and-clear-text";
@@ -69,10 +69,13 @@ export function diagramPressAction(input: {
   onNativeSelectableLabel: boolean;
   externalTextSelection: boolean;
 }): DiagramPressAction {
-  if (input.button !== 0 || input.onControl || input.onNativeSelectableLabel) {
+  if (input.button !== 0 || input.onNativeSelectableLabel) {
     return "ignore";
   }
-  return input.externalTextSelection ? "select-and-clear-text" : "select";
+  if (input.externalTextSelection) {
+    return "select-and-clear-text";
+  }
+  return input.onControl ? "ignore" : "select";
 }
 
 /**
@@ -119,4 +122,32 @@ export function isExternalTextSelectionInEditor(input: {
 }): boolean {
   void input.vimVisual;
   return isExternalTextSelection(input);
+}
+
+/** Keep the rest of a consumed press inert after dispatch restores chrome hit-testing. */
+export function createDiagramClickGuard(): {
+  beginPress(): void;
+  blockPress(event: Event): void;
+  onClick(event: Event): void;
+} {
+  let suppressClick = false;
+  return {
+    beginPress() {
+      // A drag/canceled press may never produce a click.
+      suppressClick = false;
+    },
+    blockPress(event) {
+      suppressClick = true;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+    onClick(event) {
+      if (!suppressClick) {
+        return;
+      }
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+  };
 }

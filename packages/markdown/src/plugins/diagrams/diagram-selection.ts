@@ -15,6 +15,7 @@ import {
   EXTERNAL_TEXT_SELECTION_CLASS,
   caretAfterClearingExternalSelection,
   diagramPressAction,
+  createDiagramClickGuard,
   isExternalTextSelection,
   nextSelectedDiagram,
   selectionTouchesDiagram,
@@ -117,7 +118,11 @@ export function syncDiagramChrome(view: EditorView): void {
   }
 }
 
-function onDiagramMouseDown(view: EditorView, event: MouseEvent): void {
+function onDiagramMouseDown(
+  view: EditorView,
+  event: MouseEvent,
+  clickGuard: ReturnType<typeof createDiagramClickGuard>,
+): void {
   const target = event.target;
   if (!(target instanceof Element)) {
     return;
@@ -141,6 +146,8 @@ function onDiagramMouseDown(view: EditorView, event: MouseEvent): void {
   }
   const effects = selectDiagram.of(range);
   if (action === "select-and-clear-text") {
+    // Capture before CM or the controls see the press; dispatch removes the catcher.
+    clickGuard.blockPress(event);
     const head = caretAfterClearingExternalSelection({
       head: view.state.selection.main.head,
       diagramFrom: range.from,
@@ -160,9 +167,13 @@ export function diagramSelection(): Extension {
   return [
     selectedDiagram,
     ViewPlugin.define((view: EditorView) => {
-      const onMouseDown = (event: MouseEvent) =>
-        onDiagramMouseDown(view, event);
-      view.dom.addEventListener("mousedown", onMouseDown);
+      const clickGuard = createDiagramClickGuard();
+      const onMouseDown = (event: MouseEvent): void => {
+        clickGuard.beginPress();
+        onDiagramMouseDown(view, event, clickGuard);
+      };
+      view.dom.addEventListener("mousedown", onMouseDown, true);
+      view.dom.addEventListener("click", clickGuard.onClick, true);
       return {
         update(update) {
           const before = update.startState.field(selectedDiagram, false);
@@ -177,7 +188,8 @@ export function diagramSelection(): Extension {
           }
         },
         destroy() {
-          view.dom.removeEventListener("mousedown", onMouseDown);
+          view.dom.removeEventListener("mousedown", onMouseDown, true);
+          view.dom.removeEventListener("click", clickGuard.onClick, true);
           view.dom.classList.remove(EXTERNAL_TEXT_SELECTION_CLASS);
           for (const shell of diagramShells(view)) {
             shell.classList.remove(DIAGRAM_SELECTED_CLASS);

@@ -9,6 +9,7 @@ import {
   caretAfterClearingExternalSelection,
   diagramActionChromeVisible,
   diagramPressAction,
+  createDiagramClickGuard,
   isExternalTextSelection,
   isExternalTextSelectionInEditor,
   nextSelectedDiagram,
@@ -143,7 +144,7 @@ test("a later click on the diagram selects it again and clears leftover text sel
       onNativeSelectableLabel: false,
       externalTextSelection: true,
     }),
-    "ignore",
+    "select-and-clear-text",
   );
   assert.equal(
     diagramPressAction({
@@ -240,4 +241,80 @@ test("CSS hides diagram actions while typographic selection is active outside th
   assert.match(hide, /edit-block/);
   assert.match(hide, /opacity:\s*0/);
   assert.match(hide, /pointer-events:\s*none/);
+});
+
+test("chrome-row catcher owns the padding above the hidden fence", () => {
+  const catcher = css.match(
+    /\.cm-editor\.mw-external-text-selection \.hybrid-diagram::before\s*\{([^}]*)\}/,
+  )?.[1];
+  assert.ok(catcher);
+  assert.match(catcher, /pointer-events:\s*auto/);
+  assert.match(catcher, /z-index:\s*3/);
+  assert.match(catcher, /height:\s*calc\(10px \+ 1\.1em \+ 4px \+ 4px\)/);
+});
+
+test("clearing outside selection suppresses the click even after Edit becomes live", () => {
+  const guard = createDiagramClickGuard();
+  const target = new EventTarget();
+  target.addEventListener("click", guard.onClick, true);
+  let edits = 0;
+  let externalSelection = true;
+  target.addEventListener("click", () => {
+    if (!externalSelection) {
+      edits++;
+    }
+  });
+  const press = new Event("mousedown", { cancelable: true });
+  guard.blockPress(press);
+  externalSelection = false; // dispatch synchronously removes the CSS catcher
+  const click = new Event("click", { cancelable: true });
+  target.dispatchEvent(click);
+  assert.equal(press.defaultPrevented, true);
+  assert.equal(click.defaultPrevented, true);
+  assert.equal(edits, 0);
+  target.dispatchEvent(new Event("click"));
+  assert.equal(edits, 1, "suppression is one-shot");
+  guard.blockPress(new Event("mousedown"));
+  guard.beginPress(); // a canceled gesture must not swallow the next normal press
+  target.dispatchEvent(new Event("click"));
+  assert.equal(edits, 2);
+});
+
+test("controls remain native without outside selection and non-primary presses are ignored", () => {
+  for (const button of [0, 1, 2]) {
+    assert.equal(
+      diagramPressAction({
+        button,
+        onControl: true,
+        onNativeSelectableLabel: false,
+        externalTextSelection: false,
+      }),
+      "ignore",
+    );
+  }
+  assert.equal(
+    diagramPressAction({
+      button: 2,
+      onControl: true,
+      onNativeSelectableLabel: false,
+      externalTextSelection: true,
+    }),
+    "ignore",
+  );
+});
+test("selection handler guards the press before dispatch and captures before controls and CodeMirror", () => {
+  const source = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "diagram-selection.ts"),
+    "utf8",
+  );
+  assert.match(source, /clickGuard\.blockPress\(event\)[\s\S]*?view\.dispatch/);
+  assert.match(source, /addEventListener\("mousedown", onMouseDown, true\)/);
+  assert.match(
+    source,
+    /addEventListener\("click", clickGuard\.onClick, true\)/,
+  );
+  assert.match(
+    source,
+    /removeEventListener\("click", clickGuard\.onClick, true\)/,
+  );
 });
