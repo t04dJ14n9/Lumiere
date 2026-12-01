@@ -231,11 +231,13 @@ test("CSS hides diagram actions while typographic selection is active outside th
   );
   const hide = css.match(
     new RegExp(
-      `\\.cm-editor\\.${EXTERNAL_TEXT_SELECTION_CLASS}[\\s\\S]*?\\.hybrid-diagram[\\s\\S]*?\\{[^}]*opacity:\\s*0`,
+      `\\.cm-editor\\.${EXTERNAL_TEXT_SELECTION_CLASS}[\\s\\S]*?\\.hybrid-diagram[\\s\\S]*?\\{[^}]*\\}`,
     ),
   )?.[0];
   assert.ok(hide, "expected a hide rule for leftover Inspect/Copy/Edit");
   assert.match(hide, /inspect-diagram/);
   assert.match(hide, /copy-code/);
   assert.match(hide, /edit-block/);
+  assert.match(hide, /opacity:\s*0/);
+  assert.match(hide, /pointer-events:\s*none/);
 });

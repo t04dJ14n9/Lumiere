@@ -223,6 +223,7 @@ pre[data-fence="mermaid"] .edgeLabel {
 .cm-editor.mw-external-text-selection .hybrid-diagram .copy-code,
 .cm-editor.mw-external-text-selection .hybrid-diagram .edit-block {
   opacity: 0;
+  pointer-events: none;
 }
 .cm-editor.mw-external-text-selection .hybrid-diagram .code-language {
   opacity: 1;

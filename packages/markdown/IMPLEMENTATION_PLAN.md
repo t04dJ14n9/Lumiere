@@ -9759,3 +9759,26 @@ tsx (26 other tests passed, one file failed to load); the helper is unchanged.
 Full root `pnpm check`, browser/quality suites and native/Host GUI tests were
 not run. Official VS Code installed-build testing is reserved for a separate
 pass; source/unit checks do not establish the visual after-state.
+
+## PR #1006 R1 — hidden diagram chrome is not hit-testable (2026-12-01)
+
+The external-text-selection hide rule now disables pointer events on Inspect,
+Copy and Edit as well as hiding them. This prevents the visible Mermaid language
+label from exposing an invisible Edit hit target. The rule remains scoped to
+`mw-external-text-selection`; normal diagram controls and native node-label
+selection are unchanged.
+
+The CSS unit assertion captures the complete hide rule and requires both
+`opacity: 0` and `pointer-events: none`. Against the unchanged pre-fix CSS it
+failed on the missing pointer-events declaration (exit 1); after the fix the
+18 diagram/chrome tests passed (exit 0). Host GUI verification and new-head
+screenshots are deferred to the orchestrator; no installed-app claim is made.
+
+Verification: `pnpm --filter @workshop/markdown test` passed (4,204 tests,
+exit 0), Markdown typecheck passed (exit 0), and `pnpm check` passed (exit 0).
+`pnpm test:browser` failed (exit 1): Markdown had 495 passes and two failures
+in `editing.spec.ts` (Mermaid margin double-click reveals source) and
+`image-selection-chrome.spec.ts` (Inspect button missing after double-click).
+These failures have not been baseline-triaged; PDF browser tests were not reached.
+`pnpm test:quality` passed (exit 0). No VS Code/native suite was launched,
+per the explicit Host GUI handoff constraint.
