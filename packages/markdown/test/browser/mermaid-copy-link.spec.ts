@@ -1,0 +1,89 @@
+/**
+ * Copy link to this on text selected in a rendered Mermaid diagram links the
+ * label's source in the fence, not the caret CodeMirror kept elsewhere.
+ *
+ * Fixtures are generic. Do not use real user diagrams.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { open } from "./harness";
+
+const NOTE = `# Diagram
+
+Before the diagram.
+
+\`\`\`mermaid
+flowchart LR
+  intake[Intake request] --> review[Review the draft]
+\`\`\`
+
+After the diagram.
+`;
+
+/** Select the rendered node whose text is `text` (whitespace ignored), or
+ * from the first node to the last with `text` undefined. */
+async function select(page: Page, text?: string): Promise<string> {
+  let selected = "";
+  await expect
+    .poll(
+      async () => {
+        selected = await page.evaluate((text) => {
+          const nodes = [...document.querySelectorAll(".cm-content svg .node")];
+          const squash = (value: string | null | undefined) =>
+            (value ?? "").replace(/\s+/gu, "");
+          const node =
+            text === undefined
+              ? nodes[0]
+              : nodes.find((item) => squash(item.textContent) === squash(text));
+          const last = text === undefined ? nodes.at(-1) : node;
+          if (!node || !last) {
+            return "";
+          }
+          const selection = document.getSelection()!;
+          selection.setBaseAndExtent(node, 0, last, last.childNodes.length);
+          return selection.toString();
+        }, text);
+        return selected.length > 0;
+      },
+      { timeout: 15000 },
+    )
+    .toBe(true);
+  return selected;
+}
+
+test("Copy link captures a Mermaid label's source", async ({ page }) => {
+  await open(page, NOTE);
+  const selected = await select(page, "Review the draft");
+  // The label wraps: its lines are separate <text> runs with no space between.
+  expect(selected.replace(/\s+/gu, "")).toBe("Reviewthedraft");
+  const range = await page.evaluate(() => window.harness.capture());
+  const from = NOTE.indexOf("Review the draft");
+  expect(range).toMatchObject({
+    from,
+    to: from + "Review the draft".length,
+    text: "Review the draft",
+  });
+});
+
+test("a selection across two nodes captures the diagram's source", async ({
+  page,
+}) => {
+  await open(page, NOTE);
+  await select(page);
+  const range = await page.evaluate(() => window.harness.capture());
+  const code =
+    "flowchart LR\n  intake[Intake request] --> review[Review the draft]";
+  const from = NOTE.indexOf(code);
+  expect(range).toMatchObject({ from, to: from + code.length, text: code });
+});
+
+test("a label written twice in the fence captures the diagram's source", async ({
+  page,
+}) => {
+  const code = "flowchart LR\n  a[Draft] --> b[Draft]";
+  const note = `Before.\n\n\`\`\`mermaid\n${code}\n\`\`\`\n\nafter\n`;
+  await open(page, note);
+  await select(page, "Draft");
+  const range = await page.evaluate(() => window.harness.capture());
+  const from = note.indexOf(code);
+  expect(range).toMatchObject({ from, to: from + code.length, text: code });
+});
