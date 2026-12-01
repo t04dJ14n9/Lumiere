@@ -7,9 +7,10 @@ import {
   FENCED_PREVIEW,
   MarkdownBlock,
 } from "../../webview/ui/markdown-widget";
-import { DiagramRenderer } from "./renderer";
-import { watchMermaidTheme } from "./theme";
 import { diagramSelection } from "./diagram-selection";
+import { DiagramRenderer } from "./renderer";
+import { diagramSelection as projectDiagramSelection } from "./selection";
+import { watchMermaidTheme } from "./theme";
 export function diagramLanguage(info: string): boolean {
   return info.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";
 }
@@ -39,6 +40,11 @@ export const diagramsWebview: Plugin = {
     ctx.effect(() => ctx.editor.extend(diagramSelection()));
     registerDiagramBlocks(ctx);
     registerDiagramFences(ctx, renderer);
+    // Copy link to this (and every captureSelection) on text selected in a
+    // rendered diagram gets the label's source, not CodeMirror's caret.
+    ctx.on("editor/projectSelection", () =>
+      projectDiagramSelection(ctx.editor.view),
+    );
   },
 };
 
