@@ -1,4 +1,5 @@
 import type { Context, Plugin } from "@workshop/core";
+import type {} from "../editor/api";
 import type {} from "../livePreview/api";
 import type {} from "../render/api";
 import { protocol as links } from "../links/protocol";
@@ -8,12 +9,13 @@ import {
 } from "../../webview/ui/markdown-widget";
 import { DiagramRenderer } from "./renderer";
 import { watchMermaidTheme } from "./theme";
+import { diagramSelection } from "./diagram-selection";
 export function diagramLanguage(info: string): boolean {
   return info.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";
 }
 export const diagramsWebview: Plugin = {
   name: "diagrams",
-  inject: { required: ["livePreview", "render"], optional: ["rpc"] },
+  inject: { required: ["livePreview", "render", "editor"], optional: ["rpc"] },
   apply(ctx) {
     const renderer = new DiagramRenderer(
       ctx.logger,
@@ -34,6 +36,7 @@ export const diagramsWebview: Plugin = {
     );
     ctx.effect(() => () => renderer.dispose());
     ctx.effect(() => watchMermaidTheme(() => ctx.emit("render/changed")));
+    ctx.effect(() => ctx.editor.extend(diagramSelection()));
     registerDiagramBlocks(ctx);
     registerDiagramFences(ctx, renderer);
   },

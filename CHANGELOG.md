@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Markdown: leftover Mermaid Inspect, Copy and Edit chrome no longer stays
+  visible after a typographic selection starts in surrounding Live Preview
+  text. Clicking the diagram again can select it and show the toolbar.
+
 ## 0.1.44 (2026-12-01)
 
 - Markdown: **Keep Marp Deck in Lumiere** no longer leaves a leftover text

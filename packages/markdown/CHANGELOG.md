@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- Fixed: leftover Mermaid Inspect, Copy and Edit chrome stayed visible
+  after a typographic selection started in surrounding Live Preview text.
+  The toolbar hides when that selection starts, and a later click on the
+  diagram can select it again.
+
 - Fixed: a Mermaid flowchart node labeled with a hostname such as
   `mirrors.tencent.com` showed as `mirrors.tencent.c`. Mermaid's 120px
   wrap cap mid-word wrapped the last letters, and trusted HTML labels
