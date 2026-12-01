@@ -50,6 +50,9 @@ function recorder(): { actions: MarpActions; calls: string[] } {
     async execute(id) {
       calls.push(id);
     },
+    async closeSiblingTabs(uri, keep) {
+      calls.push(`close:${uri}:${keep}`);
+    },
     async reveal(uri) {
       calls.push(`reveal:${uri}`);
     },
@@ -123,6 +126,42 @@ test("keepDeck records the uri and reopens it in Lumiere", async () => {
   assert.equal(isKept(recorded.storage, uri), true);
   assert.deepEqual(calls, [
     `vscode.openWith ${uri} ${MARKDOWN_EDITOR.viewType}`,
+    `close:${uri}:lumiere`,
     "inform:This deck stays in Lumiere.",
   ]);
+});
+
+test("Keep waits for openWith before closing siblings and reporting success", async () => {
+  const { actions, calls } = recorder();
+  let opened: (() => void) | undefined;
+  actions.execute = async () => {
+    await new Promise<void>((resolve) => {
+      opened = resolve;
+    });
+  };
+  actions.inform = () => {
+    calls.push("informed");
+  };
+  const pending = keepDeck(actions, "file:///proj/deck.md");
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, []);
+  assert.ok(opened);
+  opened();
+  await pending;
+  assert.deepEqual(calls, ["close:file:///proj/deck.md:lumiere", "informed"]);
+});
+
+test("Keep leaves siblings alone when openWith fails", async () => {
+  const { actions, calls } = recorder();
+  actions.execute = async () => {
+    throw new Error("open failed");
+  };
+  actions.inform = () => {
+    calls.push("informed");
+  };
+  await assert.rejects(
+    keepDeck(actions, "file:///proj/deck.md"),
+    /open failed/,
+  );
+  assert.deepEqual(calls, []);
 });

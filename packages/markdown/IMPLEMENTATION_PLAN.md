@@ -9736,3 +9736,26 @@ value that starts with a bracket is a flow list in YAML (`- [[Note]]`,
 `[unclosed`), and only a comment may follow a quoted value (`"x" y`,
 `'a' 'b'`). The 13 it does not read are `authors:` lists of more
 than 50 names.
+
+
+## Issue #1001 — Keep closes the text-editor leave-behind
+
+Keep now awaits the existing `activeEditor.closeSiblingTabs(uri, "lumiere")`
+service after `vscode.openWith` succeeds, before its success notification.
+This matches Toggle Text Editor without changing the shared helper: only clean
+text siblings for the same URI in the active group are eligible; dirty tabs
+and unrelated views remain protected. No extension version or Marp filename
+recognition changes. Generic `deck.md` fixtures only; #993 is out of scope.
+
+Verification: the updated Marp tests first failed on the base (15 passed,
+3 failed for missing sibling close). The focused command
+`pnpm exec tsx --test packages/markdown/test/unit/marp/*.test.ts packages/markdown/test/unit/editor/toggle-text-editor.test.ts`
+then passed all 26 tests, including delayed and failed `openWith` cases.
+`pnpm --filter @workshop/markdown typecheck` passed all eight projects,
+including plugins/tsconfig.host.json and test. Changed-file ESLint and
+Prettier checks passed. The attempted additional
+`toggle-sibling-tabs.test.ts` run could not load the `vscode` module under plain
+tsx (26 other tests passed, one file failed to load); the helper is unchanged.
+Full root `pnpm check`, browser/quality suites and native/Host GUI tests were
+not run. Official VS Code installed-build testing is reserved for a separate
+pass; source/unit checks do not establish the visual after-state.

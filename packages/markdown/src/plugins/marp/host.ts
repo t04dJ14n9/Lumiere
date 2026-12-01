@@ -140,6 +140,8 @@ function actions(ctx: Context): MarpActions {
   const { workspace, storage } = ctx;
   return {
     storage,
+    closeSiblingTabs: (uri, keep) =>
+      ctx.activeEditor.closeSiblingTabs(uri, keep),
     execute: (id, ...args) => ctx.hostCommands.execute(id, ...args),
     reveal: (uri) => workspace.revealTextEditor(uri),
     apply: (document, edits) => ctx.hostDocuments.apply(document, edits),

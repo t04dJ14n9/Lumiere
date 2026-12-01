@@ -1,7 +1,7 @@
 import { isMarpDocument, setMarpEnabled } from "../../markdown/marp";
 import { MARKDOWN_EDITOR } from "../../shared/editor-provider";
 import { replaceAllEdit } from "../../shared/text-edit";
-import type { HostDocument, TextEdit } from "../../shared/host";
+import type { ActiveEditor, HostDocument, TextEdit } from "../../shared/host";
 import { isKept, rememberDeck } from "./keep";
 import type { KeepStorage } from "./keep";
 import { shouldOpenMarpAsText } from "./redirect";
@@ -11,6 +11,7 @@ export const MARP_EXTENSION = "marp-team.marp-vscode";
 
 export interface MarpActions {
   readonly storage?: KeepStorage;
+  closeSiblingTabs: ActiveEditor["closeSiblingTabs"];
   execute(id: string, ...args: unknown[]): Promise<unknown>;
   reveal?(uri: string): Promise<void>;
   apply(document: HostDocument, edits: readonly TextEdit[]): Promise<boolean>;
@@ -82,6 +83,7 @@ export async function keepDeck(
 ): Promise<void> {
   await rememberDeck(actions.storage, uri);
   await actions.execute("vscode.openWith", uri, MARKDOWN_EDITOR.viewType);
+  await actions.closeSiblingTabs(uri, "lumiere");
   actions.inform(t("This deck stays in Lumiere."));
 }
 
