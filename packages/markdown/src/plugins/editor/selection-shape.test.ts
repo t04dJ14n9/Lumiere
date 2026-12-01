@@ -167,62 +167,86 @@ test("only the last row of a wrapped line is seamed to the line below", () => {
   assert.equal(closed[2]!.top, 48);
 });
 
-/** A typographic sentence, an empty-line stub, and a following widget. */
-function widgetSeam(
-  widgetBox: Box,
-  widgetLineBottom = 120,
-): { boxes: Box[]; lines: Parameters<typeof closeSeams>[1] } {
+/**
+ * After-shot geometry from official VS Code Host GUI on the first #998
+ * fix: typographic sentence starting mid-line, a thin stub at the left
+ * of the empty line, a wide typographic pill on that empty line, and a
+ * widget whose visible content starts below its block edge.
+ */
+function afterShotSeam(widgetBox?: Box): {
+  boxes: Box[];
+  lines: Parameters<typeof closeSeams>[1];
+} {
+  const sentence = box(228, 4, 400, 16);
+  const stub = box(10, 28, 4, 16);
+  const pill = box(228, 28, 400, 16);
+  const boxes = widgetBox
+    ? [sentence, stub, pill, widgetBox]
+    : [sentence, stub, pill];
   return {
-    boxes: [box(10, 4, 400, 16), box(10, 28, 4, 16), widgetBox],
+    boxes,
     lines: [
       { top: 0, bottom: 24 },
       { top: 24, bottom: 48, empty: true },
-      { top: 48, bottom: widgetLineBottom, widget: true },
+      { top: 48, bottom: 120, widget: true, edge: 56 },
     ],
   };
 }
 
-function assertMeetsWidget(closed: Box[], widgetTop: number): void {
-  // The sentence band itself reaches the widget, not only a thin stub.
-  assert.equal(closed[0]!.top, 4);
-  assert.equal(closed[0]!.top + closed[0]!.height, widgetTop);
-  // The empty-line stub is not a disconnected pill: it joins the same span.
-  assert.equal(closed[1]!.top, 4);
-  assert.equal(closed[1]!.top + closed[1]!.height, widgetTop);
+function assertOneOutlineToWidget(closed: Box[], widgetTop: number): void {
+  // The typographic sentence band itself meets the widget.
+  const sentence = closed.find((item) => item.width >= 200 && item.left >= 200);
+  assert.ok(sentence, "sentence band is present");
+  assert.equal(sentence!.top, 4);
+  assert.equal(sentence!.top + sentence!.height, widgetTop);
+  // No leftover stub or separate wide pill on the empty line.
+  for (const item of closed) {
+    if (item === sentence) {
+      continue;
+    }
+    const bottom = item.top + item.height;
+    const leftover = item.top > 4 + 0.1 && bottom < widgetTop - 0.1;
+    assert.equal(
+      leftover,
+      false,
+      `leftover empty-line pill at ${item.left},${item.top} ${item.width}x${item.height}`,
+    );
+  }
 }
 
 test("typographic leading closes against a following table widget", () => {
-  // A left-aligned table, its visible top a little below the block edge.
-  const { boxes, lines } = widgetSeam(box(10, 52, 200, 64));
-  assertMeetsWidget(closeSeams(boxes, lines), 52);
+  const { boxes, lines } = afterShotSeam(box(10, 56, 200, 64));
+  assertOneOutlineToWidget(closeSeams(boxes, lines), 56);
 });
 
 test("typographic leading closes against a following display-math widget", () => {
   // A centred formula that does not overlap the empty-line stub.
-  const { boxes, lines } = widgetSeam(box(200, 56, 80, 24));
-  assertMeetsWidget(closeSeams(boxes, lines), 56);
+  const { boxes, lines } = afterShotSeam(box(300, 56, 80, 24));
+  assertOneOutlineToWidget(closeSeams(boxes, lines), 56);
 });
 
 test("typographic leading closes against a following HTML widget", () => {
-  const { boxes, lines } = widgetSeam(box(10, 50, 160, 20));
-  assertMeetsWidget(closeSeams(boxes, lines), 50);
+  const { boxes, lines } = afterShotSeam(box(10, 56, 160, 20));
+  assertOneOutlineToWidget(closeSeams(boxes, lines), 56);
 });
 
 test("typographic leading closes against a still-rendered widget with no tint", () => {
   // Mid-drag: the widget stays on screen but is not itself a selection box.
-  const lines = [
-    { top: 0, bottom: 24 },
-    { top: 24, bottom: 48, empty: true },
-    { top: 48, bottom: 120, widget: true },
-  ];
-  const closed = closeSeams([box(10, 4, 400, 16), box(10, 28, 4, 16)], lines);
-  assertMeetsWidget(closed, 48);
+  // Closing uses the widget's visible edge, not the block top (48).
+  const { boxes, lines } = afterShotSeam();
+  const closed = closeSeams(boxes, lines);
+  assertOneOutlineToWidget(closed, 56);
+  // The mid-line empty-line stub (no horizontal overlap) is not left behind.
+  assert.equal(
+    closed.some((item) => item.width <= 12 && item.left < 50),
+    false,
+  );
 });
 
 test("a heading's padding above a widget is still not closed", () => {
   const lines = [
     { top: 0, bottom: 24 },
-    { top: 40, bottom: 120, widget: true },
+    { top: 40, bottom: 120, widget: true, edge: 44 },
   ];
   const boxes = [box(10, 4, 80, 16), box(10, 44, 200, 60)];
   assert.deepEqual(closeSeams(boxes, lines), boxes);
@@ -232,8 +256,8 @@ test("an unselected empty line between text and a widget is not filled", () => {
   // The empty line is not in `lines`, so the two content boxes do not touch.
   const lines = [
     { top: 0, bottom: 24 },
-    { top: 48, bottom: 120, widget: true },
+    { top: 48, bottom: 120, widget: true, edge: 56 },
   ];
-  const boxes = [box(10, 4, 400, 16), box(10, 52, 200, 64)];
+  const boxes = [box(10, 4, 400, 16), box(10, 56, 200, 64)];
   assert.deepEqual(closeSeams(boxes, lines), boxes);
 });

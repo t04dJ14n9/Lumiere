@@ -209,6 +209,32 @@ function widgetMarker(
   );
 }
 
+/**
+ * The widget's block in the same coordinates as text line boxes, with
+ * `edge` at the visible top of its painted content (a table's cells, a
+ * formula), which can sit below the block's top.
+ */
+function widgetSeamLine(
+  view: EditorView,
+  block: BlockInfo,
+  geometry: Geometry,
+): LineBox {
+  const { origin } = geometry;
+  const scaleY = view.scaleY || 1;
+  const fallbackTop = block.top * scaleY + view.documentTop;
+  const element = widgetElement(view, block);
+  const rect = element?.getBoundingClientRect();
+  const top = (rect ? rect.top : fallbackTop) - origin.top;
+  const bottom =
+    (rect ? rect.bottom : fallbackTop + block.height * scaleY) - origin.top;
+  const painted = element ? visibleBoxes(element, new Map()) : [];
+  const edge =
+    (painted.length
+      ? Math.min(...painted.map((box) => box.top))
+      : (rect?.top ?? fallbackTop)) - origin.top;
+  return { top, bottom, widget: true, edge };
+}
+
 function blockMarkers(
   view: EditorView,
   range: Span,
@@ -218,10 +244,8 @@ function blockMarkers(
   if (block.type !== BlockType.Text) {
     // A rendered block (table, HTML, math, embed). Even when it is not
     // fully selected, typographic leading of the text above still closes
-    // against its edge while the widget stays on screen.
-    const { origin, lines } = geometry;
-    const top = block.top + view.documentTop - origin.top;
-    lines.push({ top, bottom: top + block.height, widget: true });
+    // against its visible edge while the widget stays on screen.
+    geometry.lines.push(widgetSeamLine(view, block, geometry));
     if (range.from > block.from || range.to < block.to) {
       return [];
     }
@@ -229,10 +253,13 @@ function blockMarkers(
   }
   const { origin, lines } = geometry;
   const box = lineContentBox(view, block);
+  // CodeMirror's block.length includes the line break, so an empty
+  // line has length 1. The document line's length does not.
+  const empty = view.state.doc.lineAt(block.from).length === 0;
   lines.push({
     top: box.top - origin.top,
     bottom: box.bottom - origin.top,
-    ...(block.length === 0 ? { empty: true } : {}),
+    ...(empty ? { empty: true } : {}),
   });
   const markers: RectangleMarker[] = [];
   const rows = visualRows(view, block);

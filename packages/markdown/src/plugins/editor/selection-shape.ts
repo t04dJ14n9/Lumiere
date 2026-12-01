@@ -18,6 +18,16 @@ export const SELECTION_RADIUS = 4;
 /** Measured edges of adjacent rows and runs differ by subpixel rounding. */
 const TOUCH = 1;
 
+/**
+ * A widget's block and the text line above it can sit a few pixels apart
+ * (subpixel rounding, a wrapper's margin). This is still one seam. A
+ * heading's padding (16px or more) is larger and stays open.
+ */
+const WIDGET_TOUCH = 8;
+
+/** Wider than a line-break or empty-line stub (about 4–8px). */
+const STUB = 12;
+
 /** A selected line's content box (padding already removed), same coordinates as the boxes. */
 export interface LineBox {
   top: number;
@@ -26,6 +36,8 @@ export interface LineBox {
   widget?: boolean;
   /** A selected empty line, such as the one between a sentence and a widget. */
   empty?: boolean;
+  /** Visible top of a widget's painted content, when it is below the block edge. */
+  edge?: number;
 }
 
 /** Whether two boxes overlap horizontally by more than a hairline. */
@@ -133,13 +145,11 @@ function closeWidgetSeams(boxes: Box[], lines: LineBox[]): void {
       }
       continue;
     }
-    const band = extendTextToWidget(boxes, chain[textIndex]!, widget, edge);
+    const band = extendTextToWidget(boxes, chain[textIndex]!, edge);
     if (!band) {
       continue;
     }
-    for (const line of chain.slice(textIndex + 1)) {
-      stretchBoxes(boxes, line, band.top, band.bottom);
-    }
+    joinEmptyLineToBand(boxes, chain.slice(textIndex + 1), band);
   }
 }
 
@@ -149,7 +159,7 @@ function touchingLinesAbove(lines: LineBox[], at: number): LineBox[] {
   let nextTop = lines[at]!.top;
   for (let i = at - 1; i >= 0; i--) {
     const line = lines[i]!;
-    if (line.widget || Math.abs(nextTop - line.bottom) >= TOUCH) {
+    if (line.widget || Math.abs(nextTop - line.bottom) >= WIDGET_TOUCH) {
       break;
     }
     chain.push(line);
@@ -158,8 +168,14 @@ function touchingLinesAbove(lines: LineBox[], at: number): LineBox[] {
   return chain.reverse();
 }
 
-/** The visible top of a selected widget, or its block's top if it is only a seam. */
+/**
+ * The widget's visible content top (`edge`), else the top of its tint,
+ * else the block's top.
+ */
 function widgetEdge(boxes: Box[], widget: LineBox): number {
+  if (widget.edge !== undefined) {
+    return widget.edge;
+  }
   const lowers = boxes.filter((box) => inLine(box, widget));
   return lowers.length > 0
     ? Math.min(...lowers.map((box) => box.top))
@@ -173,7 +189,6 @@ function widgetEdge(boxes: Box[], widget: LineBox): number {
 function extendTextToWidget(
   boxes: Box[],
   text: LineBox,
-  widget: LineBox,
   edge: number,
 ): { top: number; bottom: number } | undefined {
   const uppers = boxes.filter((box) => inLine(box, text));
@@ -184,18 +199,53 @@ function extendTextToWidget(
   const facing = uppers.filter(
     (box) => Math.abs(box.top + box.height - lastBottom) < TOUCH,
   );
-  const lowers = boxes.filter((box) => inLine(box, widget));
   let top = Infinity;
   for (const upper of facing) {
-    if (lowers.length > 0 && !lowers.some((lower) => overlapsX(upper, lower))) {
-      continue;
-    }
     top = Math.min(top, upper.top);
     if (upper.top + upper.height < edge - 0.1) {
       upper.height = edge - upper.top;
     }
   }
   return top === Infinity ? undefined : { top, bottom: edge };
+}
+
+/**
+ * Fold a selected empty line into the text band that now meets the widget:
+ * overlapping pills join the same span; a leftover stub that does not
+ * overlap the band (a mid-line selection) is dropped, not left as a pill.
+ */
+function joinEmptyLineToBand(
+  boxes: Box[],
+  emptyLines: LineBox[],
+  band: { top: number; bottom: number },
+): void {
+  // Snapshot before the extended text band overlaps these lines.
+  const local: Box[] = [];
+  for (const line of emptyLines) {
+    for (const box of boxes) {
+      if (inLine(box, line) && !local.includes(box)) {
+        local.push(box);
+      }
+    }
+  }
+  const text = boxes.filter(
+    (box) => !local.includes(box) && Math.abs(box.top - band.top) < TOUCH,
+  );
+  const drop: Box[] = [];
+  for (const box of local) {
+    if (box.width <= STUB && !text.some((other) => overlapsX(other, box))) {
+      drop.push(box);
+      continue;
+    }
+    box.top = band.top;
+    box.height = band.bottom - band.top;
+  }
+  for (const box of drop) {
+    const at = boxes.indexOf(box);
+    if (at >= 0) {
+      boxes.splice(at, 1);
+    }
+  }
 }
 
 /** Move a line's boxes so their top and/or bottom sit on the given edges. */
