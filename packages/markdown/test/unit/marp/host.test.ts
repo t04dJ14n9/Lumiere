@@ -90,6 +90,9 @@ async function start(options: StartOptions = {}) {
       },
     },
     activeEditor: {
+      closeSiblingTabs: async (uri, keep) => {
+        executed.push(["closeSiblingTabs", uri, keep]);
+      },
       note: () => options.textEditor?.uri ?? options.panel?.uri,
       textEditor: (uri) =>
         options.textEditor && uri === options.textEditor.uri
@@ -176,6 +179,13 @@ test("Keep remembers a deck open in the text editor when marp.open is textEditor
   assert.deepEqual(
     h.executed.filter((call) => call[0] === "vscode.openWith"),
     [["vscode.openWith", NOTE, MARKDOWN_EDITOR.viewType]],
+  );
+  assert.deepEqual(
+    h.executed.filter((call) => call[0] !== "setContext"),
+    [
+      ["vscode.openWith", NOTE, MARKDOWN_EDITOR.viewType],
+      ["closeSiblingTabs", NOTE, "lumiere"],
+    ],
   );
   assert.deepEqual(h.informs, ["This deck stays in Lumiere."]);
   assert.deepEqual(h.errors, []);
