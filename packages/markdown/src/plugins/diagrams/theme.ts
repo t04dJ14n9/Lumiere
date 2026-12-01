@@ -391,6 +391,16 @@ export function watchMermaidTheme(
   return () => observer.disconnect();
 }
 
+/**
+ * Mermaid's default flowchart wrappingWidth is 120px, a cap chosen for its
+ * default Trebuchet face. At Lumière's 16px note font, an unspaced hostname
+ * such as `mirrors.tencent.com` is already ~141px, so Mermaid mid-word wraps
+ * it to `mirrors.tencent.c` / `om`. Trusted HTML labels then clip the second
+ * line inside a one-line <foreignObject overflow="hidden">. This cap is still
+ * a wrap maximum, not a node size: short labels stay tight.
+ */
+export const FLOWCHART_WRAPPING_WIDTH = 250;
+
 export function mermaidConfiguration(
   palette: MermaidPalette,
   trusted: boolean,
@@ -404,7 +414,11 @@ export function mermaidConfiguration(
     theme: "base",
     securityLevel: "strict",
     htmlLabels: trusted,
-    flowchart: { htmlLabels: trusted, useMaxWidth: false },
+    flowchart: {
+      htmlLabels: trusted,
+      useMaxWidth: false,
+      wrappingWidth: FLOWCHART_WRAPPING_WIDTH,
+    },
     sequence: { useMaxWidth: false },
     gitGraph: { useMaxWidth: false },
     er: { useMaxWidth: false },

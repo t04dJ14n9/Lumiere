@@ -4,6 +4,7 @@ import { JSDOM } from "jsdom";
 import {
   categoryColors,
   mermaidConfiguration,
+  FLOWCHART_WRAPPING_WIDTH,
   readMermaidPalette,
   mermaidThemeVariables,
   mermaidCacheKey,
@@ -356,6 +357,24 @@ test("category colors come from the editor's chart colors and differ in every th
         assert.match(color, /^#[\da-f]{6}$/, className);
       }
     }
+  } finally {
+    dom.window.close();
+  }
+});
+
+test("flowchart wrappingWidth lets unspaced domain labels stay on one line", () => {
+  const { dom, document } = themedDocument();
+  try {
+    const palette = readMermaidPalette(document);
+    const trusted = mermaidConfiguration(palette, true).flowchart;
+    const untrusted = mermaidConfiguration(palette, false).flowchart;
+    assert.equal(trusted?.wrappingWidth, FLOWCHART_WRAPPING_WIDTH);
+    assert.equal(untrusted?.wrappingWidth, FLOWCHART_WRAPPING_WIDTH);
+    // Mermaid's default is 120px, which mid-word wraps 16px hostnames such as
+    // mirrors.tencent.com. This cap is still a wrap maximum, not a node size.
+    assert.ok(FLOWCHART_WRAPPING_WIDTH >= 250);
+    assert.equal(trusted?.useMaxWidth, false);
+    assert.equal(untrusted?.useMaxWidth, false);
   } finally {
     dom.window.close();
   }
