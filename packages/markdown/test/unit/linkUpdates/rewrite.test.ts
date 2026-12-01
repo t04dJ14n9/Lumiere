@@ -554,3 +554,23 @@ test("a link listed twice is rewritten once", async () => {
     { from: 9, to: 16, insert: "[[New]]" },
   ]);
 });
+
+test("renaming a note with a colon rewrites its wikilinks, not a Markdown scheme destination", () => {
+  const text =
+    "See [[Meeting: notes]] and [[Meeting: notes#Heading]] and [app](<Meeting: notes>) and [[100% done]].";
+  const notes = {
+    "A.md": text,
+    "Meeting: notes.md": "# Heading\n",
+    "100% done.md": "",
+  };
+  const renamed = context(notes, { "Meeting: notes.md": "Agenda.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", renamed)),
+    "See [[Agenda]] and [[Agenda#Heading]] and [app](<Meeting: notes>) and [[100% done]].",
+  );
+  const percent = context(notes, { "100% done.md": "Finished.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", percent)),
+    "See [[Meeting: notes]] and [[Meeting: notes#Heading]] and [app](<Meeting: notes>) and [[Finished]].",
+  );
+});

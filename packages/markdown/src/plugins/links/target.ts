@@ -34,11 +34,14 @@ export function externalScheme(href: string): string | undefined {
  * without its `#subpath` or a note's `.md` (as Obsidian names it), lower-cased
  * because links resolve regardless of case. Markdown destinations are
  * percent-decoded so keys match vault paths (e.g. fullwidth CJK names).
+ * Wikilink paths are not percent-encoded: a `%` sequence stays literal, as
+ * `linkParts` and Follow Link already treat it.
  */
-export function unresolvedKey(href: string): string {
+export function unresolvedKey(href: string, wiki = false): string {
   const clean = href.split("|")[0]!;
   const hash = clean.indexOf("#");
-  const path = decodeLinkPath(hash < 0 ? clean : clean.slice(0, hash));
+  const raw = hash < 0 ? clean : clean.slice(0, hash);
+  const path = wiki ? raw : decodeLinkPath(raw);
   return withoutNoteExtension(path).toLowerCase();
 }
 

@@ -57,3 +57,26 @@ test("tagUnresolvedAnchors dims vault misses and clears externals", () => {
   assert.ok(!ok.classList.contains("is-unresolved"));
   assert.ok(!external.classList.contains("is-unresolved"));
 });
+
+test("a wikilink with a colon or a literal percent sequence uses the vault name", () => {
+  const colon = anchor("Meeting: notes", "internal-link");
+  const encoded = anchor("A%2B", "internal-link");
+  const space = anchor("Note%20one", "internal-link");
+  const markdown = anchor("Note%20one");
+  const scheme = anchor("Meeting: notes");
+  const root = {
+    querySelectorAll: () => [colon, encoded, space, markdown, scheme],
+  } as unknown as ParentNode;
+
+  tagUnresolvedAnchors(root, new Set(["meeting: notes", "a%2b", "note%20one"]));
+
+  assert.ok(colon.classList.contains("is-unresolved"));
+  assert.ok(encoded.classList.contains("is-unresolved"));
+  // The wikilink is unresolved for Note%20one.md, not Note one.md.
+  assert.ok(space.classList.contains("is-unresolved"));
+  // Markdown destinations still decode, so Note%20one is not in the set
+  // (that set is the literal wiki key). Known-notes styling is separate.
+  assert.ok(!markdown.classList.contains("is-unresolved"));
+  // A Markdown / autolink destination that looks like a scheme stays external.
+  assert.ok(!scheme.classList.contains("is-unresolved"));
+});

@@ -11,9 +11,21 @@ test("page previews load only internal targets and fragments", () => {
     "//example.com",
     "data:text/html,x",
     "vscode://extension/path",
+    "Meeting: notes",
   ]) {
-    assert.equal(canPreview(href), false);
+    assert.equal(canPreview(href), false, href);
   }
+});
+
+test("a wikilink with a colon can be previewed; real URLs and Markdown schemes cannot", () => {
+  assert.equal(canPreview("Meeting: notes", true), true);
+  assert.equal(canPreview("100% done", true), true);
+  assert.equal(canPreview("Note", true), true);
+  for (const href of ["https://example.com", "//example.com", "vscode://x"]) {
+    assert.equal(canPreview(href, true), false, href);
+  }
+  assert.equal(canPreview("Meeting: notes", false), false);
+  assert.equal(canPreview("https://example.com", false), false);
 });
 
 test("hover previews need Mod on every editor surface, as Obsidian's editor source", () => {

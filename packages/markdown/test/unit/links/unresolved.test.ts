@@ -413,3 +413,37 @@ test("percent-encoded Markdown destinations stay bright when known notes have th
     "md-link md-link-rendered is-unresolved",
   );
 });
+
+test("a wikilink unresolved key stays literal; Markdown destinations still decode", () => {
+  assert.equal(unresolvedKey("A%2B", true), "a%2b");
+  assert.equal(unresolvedKey("Note%20one", true), "note%20one");
+  assert.equal(unresolvedKey("A%2B#Heading|alias", true), "a%2b");
+  assert.equal(unresolvedKey("Meeting: notes", true), "meeting: notes");
+  assert.equal(unresolvedKey("A%2B"), "a+");
+  assert.equal(unresolvedKey("Note%20one"), "note one");
+  assert.equal(unresolvedKey("foo%23bar.md"), "foo#bar");
+});
+
+test("wikilink unresolved styling matches the literal path Follow Link opens", () => {
+  const encoded =
+    "See [[A%2B]] and [[Note%20one]] and [[Meeting: notes]].\n\nend";
+  // File A%2B.md exists: the literal key is known, the decoded a+ is not.
+  assert.equal(
+    wikiLinkClasses(encoded, encoded.length, [], ["a%2b"])["A%2B"],
+    "md-link md-link-rendered",
+  );
+  // File Note one.md exists: decoding would look resolved, but Follow Link
+  // looks for Note%20one.md, so the wikilink is unresolved.
+  assert.equal(
+    wikiLinkClasses(encoded, encoded.length, ["note%20one"], ["note one"])[
+      "Note%20one"
+    ],
+    "md-link md-link-rendered is-unresolved",
+  );
+  assert.equal(
+    wikiLinkClasses(encoded, encoded.length, [], ["meeting: notes"])[
+      "Meeting: notes"
+    ],
+    "md-link md-link-rendered",
+  );
+});

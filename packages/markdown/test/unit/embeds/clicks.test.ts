@@ -13,6 +13,7 @@ test("an embed shows a note when its target has no extension, or .md", () => {
     "![[Other^block]]",
     "![[Other|Shown]]",
     "![[folder/Other.md]]",
+    "![[Meeting: notes]]",
     "![](Other.md)",
     "![alt](<My Note.md>)",
   ]) {
@@ -27,6 +28,7 @@ test("an embed shows a note when its target has no extension, or .md", () => {
     "![[data.csv]]",
     "![alt](pic.png)",
     "![alt](https://example.com/image)",
+    "![alt](Meeting: notes)",
   ]) {
     assert.equal(embedsNote(source), false, source);
   }

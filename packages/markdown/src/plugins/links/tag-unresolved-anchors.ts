@@ -10,11 +10,15 @@ export function tagUnresolvedAnchors(
 ): void {
   for (const anchor of root.querySelectorAll("a[href]")) {
     const href = anchor.getAttribute("href") ?? "";
-    if (!href || /^[a-z][a-z\d+.-]*:/i.test(href)) {
+    const wiki =
+      anchor.getAttribute("data-wiki") === "true" ||
+      anchor.classList.contains("internal-link");
+    // A wikilink is a vault path or alias: a colon is not a URI scheme.
+    if (!href || (!wiki && /^[a-z][a-z\d+.-]*:/i.test(href))) {
       anchor.classList.remove("is-unresolved");
       continue;
     }
-    const key = unresolvedKey(href);
+    const key = unresolvedKey(href, wiki);
     anchor.classList.toggle("is-unresolved", key !== "" && unresolved.has(key));
   }
 }

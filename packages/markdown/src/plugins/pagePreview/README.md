@@ -44,7 +44,10 @@ and of a whole note or a long section its first 12,000 characters or so, cut
 at a blank line, never inside a code block or display formula, and ended with
 `…` (Obsidian renders the whole note in a scrolling popup). External links
 (`https:` and other schemes) are not previewed or fetched, as in Obsidian
-1.15.0, whose page preview hovers only internal links and footnotes. Missing notes, resolve errors and unsupported
+1.15.0, whose page preview hovers only internal links and footnotes. A
+wikilink is a vault path or alias, so a colon is part of the name
+(`[[Meeting: notes]]`) and can be previewed; Markdown destinations that
+look like schemes stay un-previewed. Missing notes, resolve errors and unsupported
 attachments use Obsidian `.mod-empty` centred chrome. Previews use this
 extension's renderers and VS Code theme.
 Obsidian 1.15.0's Page preview has no command; Preview Link at Caret is

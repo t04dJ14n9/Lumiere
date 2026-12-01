@@ -15,12 +15,14 @@ export function embedsNote(source: string): boolean {
   if (isHtmlEmbedFence(source)) {
     return false;
   }
+  const wiki = /^!\[\[([^\]|#^]*)/u.exec(source);
   const target = (
-    /^!\[\[([^\]|#^]*)/u.exec(source)?.[1] ??
+    wiki?.[1] ??
     /^!\[[^\]]*\]\(\s*<?([^)>\s]*)/u.exec(source)?.[1] ??
     ""
   ).trim();
-  if (/^[a-z][a-z\d+.-]*:/iu.test(target)) {
+  // A wikilink is a vault path or alias: a colon is not a URI scheme.
+  if (!wiki && /^[a-z][a-z\d+.-]*:/iu.test(target)) {
     return false;
   }
   const extension = /\.([^./]+)$/u.exec(target)?.[1]?.toLowerCase();

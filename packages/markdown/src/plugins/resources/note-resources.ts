@@ -73,7 +73,7 @@ export class NoteResources implements Resources {
     snapshot?: number,
   ): Promise<Resource> {
     this.assertKnown(source);
-    if (/^[a-z][a-z\d+.-]*:/i.test(target) || target.startsWith("//")) {
+    if (isNonVaultResource(target, syntax)) {
       throw new Error("Resource must be a vault link");
     }
     const { vault, resourceUrl } = this.options;
@@ -308,6 +308,15 @@ export class NoteResources implements Resources {
     const text = (await this.options.host.hostDocuments.open(uri)).getText();
     return text.replace(/\r\n/g, "\n");
   }
+}
+
+/** A Markdown scheme destination or a protocol-relative URL, not a vault file. */
+function isNonVaultResource(target: string, syntax: LinkSyntax): boolean {
+  // A wikilink is a vault path or alias: a colon is not a URI scheme.
+  return (
+    (syntax !== "wikilink" && /^[a-z][a-z\d+.-]*:/i.test(target)) ||
+    target.startsWith("//")
+  );
 }
 
 /** The path a link names, without its `#subpath`: empty for `#Part`. */

@@ -21,7 +21,16 @@ import { isHtmlLinkTarget } from "../../shared/html-file";
  * `resources` has it, which loads nothing else. An address is a remote page,
  * or an image the note links, and keeps what it was.
  */
-function isVaultTarget(target: string): boolean {
+function isVaultTarget(
+  target: string,
+  syntax: "markdown" | "wikilink",
+): boolean {
+  if (syntax === "wikilink") {
+    // A wikilink is a vault path or alias. Real URLs and Windows drive
+    // paths still cannot name a vault HTML file (`![[https://host/page.html]]`,
+    // `![[C:/x/a.html]]`).
+    return !/^(?:[a-z][a-z\d+.-]*:\/\/|\/\/|[a-z]:[\\/])/iu.test(target);
+  }
   return !/^[a-z][a-z\d+.-]*:/iu.test(target) && !target.startsWith("//");
 }
 
@@ -29,7 +38,7 @@ function isHtmlVaultFile(
   target: string,
   syntax: "markdown" | "wikilink",
 ): boolean {
-  return isVaultTarget(target) && isHtmlLinkTarget(target, syntax);
+  return isVaultTarget(target, syntax) && isHtmlLinkTarget(target, syntax);
 }
 
 /** The file an embed or Markdown image's source names, if it is a vault HTML file. */

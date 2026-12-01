@@ -9,8 +9,16 @@ export interface PreviewContext {
   render: RenderService;
   open(href: string, source?: string, wiki?: boolean): void;
 }
-export function canPreview(href: string): boolean {
-  return Boolean(href) && !/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href);
+export function canPreview(href: string, wiki = false): boolean {
+  if (!href) {
+    return false;
+  }
+  // A wikilink is a vault path or alias: a colon is not a URI scheme.
+  // Real URLs (`https://…`, `//host`) stay un-previewed in either syntax.
+  if (wiki) {
+    return !/^(?:[a-z][a-z\d+.-]*:\/\/|\/\/)/i.test(href);
+  }
+  return !/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href);
 }
 
 /**
@@ -80,7 +88,9 @@ class LinkPreviews {
 
   private async show(link: HTMLElement, keyboard = false): Promise<void> {
     const href = link.dataset.href ?? link.getAttribute("href");
-    if (!href || !canPreview(href)) {
+    const wiki =
+      link.dataset.wiki === "true" || link.classList.contains("internal-link");
+    if (!href || !canPreview(href, wiki)) {
       return;
     }
     if (this.shown === link) {
@@ -111,8 +121,6 @@ class LinkPreviews {
     this.body = elements.body;
     // Focus handlers must see the popup before opening it moves focus.
     mountPreviewPopup(this.root, link, elements, keyboard);
-    const wiki =
-      link.dataset.wiki === "true" || link.classList.contains("internal-link");
     this.reload = () => {
       void this.load(base, href, source, wiki);
     };

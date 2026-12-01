@@ -97,10 +97,11 @@ export function headingLinkEdits(
   // Links within the note (`[[#Heading]]`) count too: they have no path.
   const links = [...note.links, ...note.embeds, ...note.frontmatterLinks];
   for (const link of links) {
-    if (isExternalLink(link.link)) {
+    const syntax = linkSyntax(link);
+    // A wikilink is a vault path or alias: a colon is not a URI scheme.
+    if (syntax !== "wikilink" && isExternalLink(link.link)) {
       continue;
     }
-    const syntax = linkSyntax(link);
     const { path, subpath } =
       syntax === "wikilink"
         ? splitLinktext(link.link)
