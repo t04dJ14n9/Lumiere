@@ -1,5 +1,6 @@
 import { imageControls } from "./image";
 import { t } from "@workshop/l10n";
+import { announceInspector } from "../../webview/ui/inspector-layout";
 
 interface InspectorOptions {
   trigger: HTMLButtonElement;
@@ -35,6 +36,7 @@ class ImageInspector {
     this.abort?.abort();
     this.dialog.close();
     this.dialog.remove();
+    announceInspector(this.dialog.ownerDocument, false);
     delete this.dialog;
     if (
       restoreFocus &&
@@ -74,6 +76,7 @@ class ImageInspector {
     this.bindLifetime(parts, this.abort.signal);
     image.src = this.options.url;
     this.dialog.showModal();
+    announceInspector(this.dialog.ownerDocument, true);
     area.focus();
   }
 

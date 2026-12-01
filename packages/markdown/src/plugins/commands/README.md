@@ -22,6 +22,18 @@ Ctrl/Cmd+E is owned the same way so `@replit/codemirror-vim` cannot treat it as
 scroll-window (BH-003); the host Toggle Text Editor command runs instead
 (Lumiere product choice over Obsidian-vim scroll). Ctrl/Cmd+P is owned in capture phase (BH-021): try suggest `moveCompletionSelection` first, else host Quick Open. Vim also unmaps `<C-p>` → `k` so line-up cannot win.
 
+While an image or diagram inspector is open, the note takes the whole window:
+`webview/ui/inspector-layout.ts` asks the host to close the side bar, the
+secondary side bar and the panel and to maximize the editor group, one at a
+time. VS Code tells an extension neither which parts are visible nor how to
+undo its own Maximize Editor Group and Hide Side Bars, so closing a part
+counts only when the note grew; closing the inspector opens those parts again
+and returns focus to the note. Maximizing is a toggle that VS Code ignores with
+a single group, and the webview reads a passing 300x150 while it moves, so it
+is toggled back on close without measuring. The webview tells the host what is
+left to reopen after each step (`layoutPending`): Ctrl+W passes through the
+inspector, and when the note closes first the host reopens those parts itself.
+
 ## Files
 
 - `manifest.ts`: core identity and native action contributions.
@@ -29,7 +41,7 @@ scroll-window (BH-003); the host Toggle Text Editor command runs instead
 - `protocol.ts`: validated run-command and host-action channels.
 - `host.ts`: per-panel host actions and native palette routing.
 - `features.ts`: feature command ownership, reconciliation and invocation guards.
-- `webview.ts`: registry, host actions, RPC and keyboard registrations.
+- `webview.ts`: registry, host actions, RPC, keyboard registrations and the inspector layout.
 - `history-keys.ts`: capture-phase Ctrl/Cmd+Z / Shift+Z / Y ownership so VS Code's
   webview key forwarding cannot double-fire or swallow note undo/redo.
 - `history-keys.test.ts`: shortcut mapping, text-field and property-editor exemption, listener disposal.

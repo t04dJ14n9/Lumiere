@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Markdown: while you inspect an image or a Mermaid diagram, the note takes
+  the whole window. The side bar, the secondary side bar and the panel close
+  and the note's editor group is maximized, so the inspector can use that
+  room; closing the inspector opens again only the parts that were open.
+
 - Markdown: leftover Mermaid Inspect, Copy and Edit chrome no longer stays
   visible after a typographic selection starts in surrounding Live Preview
   text. Clicking the diagram again can select it and show the toolbar.

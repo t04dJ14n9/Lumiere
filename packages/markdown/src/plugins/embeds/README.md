@@ -100,7 +100,7 @@ read past.
 - `image-click-pin.ts`: scrolls a clicked block image back under the pointer once its source shows above it; never against another scroll: it ends at the image's first drawing after the release, and corrects nothing once the note has scrolled since the press, whatever scrolled it.
 - `image-size.ts`: an image's written size and the resize steps.
 - `estimated-height.ts`: CodeMirror height-map reserve for off-viewport remounts (inline embeds use `persistent` decorations so the reserve stays outside the viewport).
-- `image-dialog.ts`: inspector dialog, remembered scale and focus lifetime.
+- `image-dialog.ts`: inspector dialog, remembered scale and focus lifetime; announces open and close so the note takes the whole window meanwhile.
 - `image-selection-keys.ts`: maps a key press to a selected image's key (`+`, `-`, `0`, …).
 - `image-resize-corner.ts`: the resize corner drawn on a selected image (visual only; resizing stays on the keys).
 - `embed-actions.ts`: the `.embed-actions` bar around an image's inspect control.

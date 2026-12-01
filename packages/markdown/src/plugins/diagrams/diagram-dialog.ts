@@ -1,6 +1,7 @@
 import { cloneDiagramSvg } from "./clone-svg";
 import { wheelZoomFactor } from "./wheel-zoom";
 import { t } from "@workshop/l10n";
+import { announceInspector } from "../../webview/ui/inspector-layout";
 
 interface Point {
   x: number;
@@ -88,6 +89,7 @@ class DiagramInspector {
     this.abort?.abort();
     this.dialog.close?.();
     this.dialog.remove?.();
+    announceInspector(this.dialog.ownerDocument, false);
     delete this.dialog;
     delete this.clone;
     delete this.area;
@@ -124,6 +126,7 @@ class DiagramInspector {
     document.body.append(parts.dialog);
     this.bindEvents(parts.dialog, parts.area, this.abort.signal);
     parts.dialog.showModal?.();
+    announceInspector(parts.dialog.ownerDocument, true);
     this.update();
     parts.area.focus?.();
   }
