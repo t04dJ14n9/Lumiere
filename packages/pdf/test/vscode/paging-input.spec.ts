@@ -12,6 +12,7 @@ import {
   scrolledDown,
   statusBarEntry,
   test,
+  viewerHasKeyboard,
   widthBeyondViewer,
 } from "./workbench";
 
@@ -56,9 +57,7 @@ async function openFresh(page: Page): Promise<Frame> {
  * in that gap goes nowhere.
  */
 async function press(page: Page, viewer: Frame, key: string): Promise<void> {
-  await expect
-    .poll(() => viewer.evaluate(() => document.hasFocus()))
-    .toBe(true);
+  await viewerHasKeyboard(viewer);
   await waitForScrollToStop(viewer);
   await page.keyboard.press(key);
 }
