@@ -6,7 +6,11 @@
   Mermaid diagram, including from the command palette. It links the
   label's line in the diagram's source and quotes the label as written
   there. A selection across several nodes, or a label written more than
-  once, links the whole diagram.
+  once, links the whole diagram. **Insert Template** and Insert current
+  date/time keep the editor's real selection and caret, and do not write
+  into a projected Mermaid label or fence. A Mermaid fence inside a
+  blockquote or list item maps a later-line label to its source, not only
+  the first line of the fence.
 
 ## 0.1.45 (2026-12-02)
 

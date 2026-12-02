@@ -11,6 +11,10 @@
   once in the fence (whitespace ignored, as Mermaid draws a wrapped label's
   lines with no space between), else the diagram's whole source, and
   remembers that mapping if the live DOM selection is later cleared.
+  Copy link and agent captures use that projection; **Insert Template**
+  and Insert current date/time use the editor's real selection and caret.
+  A fence inside a blockquote or list item spans every `CodeText` child, so
+  a later-line label still maps to its source.
 
 - Fixed: since #984 the caret took the selection tint's typographic band
   and stopped short of the line (19 px on a 24 px line in VS Code), unlike

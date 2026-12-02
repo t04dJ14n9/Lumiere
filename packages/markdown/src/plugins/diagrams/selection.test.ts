@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { labelRange, nextDiagramSourceMemory } from "./selection";
+import { syntaxTree } from "@codemirror/language";
+import type { SyntaxNode } from "@lezer/common";
+import { EditorState } from "@codemirror/state";
+import { markdownLanguageSupport } from "../../markdown/dialect";
+import { fenceCode, labelRange, nextDiagramSourceMemory } from "./selection";
 
 const SOURCE = `flowchart LR
   intake[Intake request] --> review[Review the draft]`;
@@ -79,4 +83,77 @@ test("a document change that moves the label drops the memory", () => {
     }),
     undefined,
   );
+});
+
+const QUOTED = `> \`\`\`mermaid
+> flowchart LR
+>   intake[Intake request] --> review[Review the draft]
+> \`\`\`
+`;
+
+const LIST_ITEM = `- \`\`\`mermaid
+  flowchart LR
+    intake[Intake request] --> review[Review the draft]
+  \`\`\`
+`;
+
+function stateWith(doc: string) {
+  return EditorState.create({
+    doc,
+    extensions: [markdownLanguageSupport()],
+  });
+}
+
+function firstCodeText(
+  state: EditorState,
+  position: number,
+): { from: number; to: number; count: number } | undefined {
+  const tree = syntaxTree(state);
+  for (const side of [1, -1] as const) {
+    for (
+      let node: SyntaxNode | null = tree.resolveInner(position, side);
+      node;
+      node = node.parent
+    ) {
+      if (node.name === "FencedCode") {
+        const codes = node.getChildren("CodeText");
+        const first = codes[0];
+        return first
+          ? { from: first.from, to: first.to, count: codes.length }
+          : undefined;
+      }
+    }
+  }
+  return undefined;
+}
+
+function laterLabelInFence(doc: string, title: string) {
+  const state = stateWith(doc);
+  const position = doc.indexOf("flowchart");
+  assert.ok(position >= 0, title);
+  const first = firstCodeText(state, position);
+  assert.ok(first, title);
+  // The first CodeText only is the opening line, so a later label is missed.
+  assert.equal(first.count, 2, `${title} CodeText count`);
+  const firstBody = state.sliceDoc(first.from, first.to);
+  assert.equal(firstBody.trim(), "flowchart LR", `${title} first CodeText`);
+  assert.equal(
+    labelRange(firstBody, "Review the draft"),
+    undefined,
+    `${title} first CodeText has no later label`,
+  );
+  const range = fenceCode(state, position);
+  assert.ok(range, title);
+  const body = state.sliceDoc(range.from, range.to);
+  const label = labelRange(body, "Review the draft");
+  assert.ok(label, `${title} later label`);
+  assert.equal(body.slice(label.from, label.to), "Review the draft");
+}
+
+test("a later-line label in a blockquoted fence maps to its source", () => {
+  laterLabelInFence(QUOTED, "blockquote");
+});
+
+test("a later-line label in a list-item fence maps to its source", () => {
+  laterLabelInFence(LIST_ITEM, "list item");
 });

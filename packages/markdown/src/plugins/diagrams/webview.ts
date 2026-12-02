@@ -41,10 +41,11 @@ export const diagramsWebview: Plugin = {
     ctx.effect(() => ctx.editor.extend(diagramSourceSelection()));
     registerDiagramBlocks(ctx);
     registerDiagramFences(ctx, renderer);
-    // Copy link to this (and every captureSelection) on text selected in a
-    // rendered diagram gets the label's source, not CodeMirror's caret.
+    // Copy link to this and agent captures on text selected in a
+    // rendered diagram get the label's source, not CodeMirror's caret.
     // The mapping is remembered if the command palette or a CodeMirror
-    // update clears the typographic DOM selection.
+    // update clears the typographic DOM selection. Writers such as
+    // Insert Template opt out of this projection.
     ctx.on("editor/projectSelection", () =>
       projectDiagramSelection(ctx.editor.view),
     );

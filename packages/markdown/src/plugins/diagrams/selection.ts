@@ -127,7 +127,7 @@ function liveDiagramSource(view: EditorView): DiagramSourceMemory | undefined {
   } catch {
     return undefined;
   }
-  const code = fenceCode(view, position);
+  const code = fenceCode(view.state, position);
   if (!code) {
     return undefined;
   }
@@ -321,12 +321,17 @@ function svgOf(node: Node | null): SVGSVGElement | null {
   return element?.closest("svg") ?? null;
 }
 
-/** The code inside the fenced block at `position`, if there is one. */
-function fenceCode(
-  view: EditorView,
+/**
+ * The code inside the fenced block at `position`, if there is one.
+ * @lezer/markdown may emit one `CodeText` per line when markers (for
+ * example `QuoteMark` in a blockquote) or other non-adjacent gaps sit
+ * between lines, so this spans the first `CodeText` to the last.
+ */
+export function fenceCode(
+  state: EditorState,
   position: number,
 ): { from: number; to: number } | undefined {
-  const tree = syntaxTree(view.state);
+  const tree = syntaxTree(state);
   for (const side of [1, -1] as const) {
     for (
       let node: SyntaxNode | null = tree.resolveInner(position, side);
@@ -334,8 +339,10 @@ function fenceCode(
       node = node.parent
     ) {
       if (node.name === "FencedCode") {
-        const code = node.getChild("CodeText");
-        return code ? { from: code.from, to: code.to } : undefined;
+        const codes = node.getChildren("CodeText");
+        const first = codes[0];
+        const last = codes[codes.length - 1];
+        return first && last ? { from: first.from, to: last.to } : undefined;
       }
     }
   }
