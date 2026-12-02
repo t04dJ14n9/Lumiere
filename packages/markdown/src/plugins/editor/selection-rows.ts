@@ -1,11 +1,6 @@
 import { BlockType, type BlockInfo, type EditorView } from "@codemirror/view";
 import { paintsBox, spacing } from "./block-geometry";
-import {
-  clusterRows,
-  leadingInset,
-  tightenTextRect,
-  typographicHeight,
-} from "./selection-ink";
+import { clusterRows, tightenTextRect } from "./selection-ink";
 
 /** A text block's visual rows; the selection tint and the caret share them. */
 export interface Row {
@@ -344,9 +339,11 @@ export function rowOf(rows: Row[], box: { top: number; bottom: number }): Row {
 }
 
 /**
- * The row band around `glyph` at `pos`: typographic inset on a one-row
- * line, else the visual row, so the caret matches the tint. Null off a
- * rendered text line.
+ * The caret's band around `glyph` at `pos`: the whole line box on a one-row
+ * line, else the visual row that holds the glyph, stretched to the line box
+ * on the first and last rows. The built-in editor's caret fills the line
+ * height, so the caret keeps the leading the selection tint hugs away (#1007).
+ * Null off a rendered text line.
  */
 export function rowBandAt(
   view: EditorView,
@@ -363,23 +360,40 @@ export function rowBandAt(
   if (!block || !line) {
     return null;
   }
-  const { top, bottom } = lineContentBox(view, block);
-  const lineHeight = cssLineHeight(line);
-  // One-row lines inset leading (by line-height, not glyph height). A
-  // row taller than the line-height (inline code, a formula) is measured.
+  const box = lineContentBox(view, block);
+  // A one-row line is its own band, so the caret need not measure the text
+  // on every move. Judged by line-height, not the glyph: a CJK fallback glyph
+  // can be as tall as the line-height.
   if (
-    !isSingleRow(bottom - top, lineHeight, glyph.bottom - glyph.top) ||
-    (lineHeight !== undefined && bottom - top > lineHeight + 2)
+    isSingleRow(
+      box.bottom - box.top,
+      cssLineHeight(line),
+      glyph.bottom - glyph.top,
+    )
   ) {
-    return rowOf(visualRows(view, block), glyph);
+    return box;
   }
-  const inset = leadingInset(
-    bottom - top,
-    typographicHeight(getComputedStyle(line)) * view.scaleY,
-  );
-  return inset > 0.25
-    ? { top: top + inset, bottom: bottom - inset }
-    : { top, bottom };
+  return lineHeightRow(visualRows(view, block), glyph, box);
+}
+
+/**
+ * The row of `rows` that holds `glyph`, with the first row reaching up to the
+ * line box's top and the last down to its bottom. `rows` hug the text, but
+ * the caret fills the line height like the built-in editor's.
+ */
+export function lineHeightRow(
+  rows: readonly Row[],
+  glyph: { top: number; bottom: number },
+  line: { top: number; bottom: number },
+): { top: number; bottom: number } {
+  const row = rowOf([...rows], glyph);
+  return {
+    top: row === rows[0] ? Math.min(line.top, row.top) : row.top,
+    bottom:
+      row === rows[rows.length - 1]
+        ? Math.max(line.bottom, row.bottom)
+        : row.bottom,
+  };
 }
 
 /** The line's computed line-height in pixels, or undefined for `normal`. */

@@ -139,7 +139,7 @@ arrive before the editor's own listener are kept and replayed by
 - `caret.css`: theme colours, cursor shapes, blinking and movement transitions.
 - `caret.test.ts`: native and modal cursor mapping units.
 - `selection-layer.ts`: the drawn selection, hugging each row's text, as in Obsidian. The editor service's `selection` hands it to nested editors (a table cell's), which draw theirs the same way.
-- `selection-rows.ts`: a line's visual rows, measured from typographic layout (leading removed), shared by the selection and the caret.
+- `selection-rows.ts`: a line's visual rows, measured from typographic layout (leading removed) for the selection, and the caret's band, which keeps the line's full height like the built-in caret.
 - `selection-shape.ts` / `selection-shape.test.ts`: joined runs, rounded outer corners, typographic gaps closed where selected lines already touch, and list lines tinted from the marker, not the indentation.
 - `selection-ink.ts` / `selection-ink.test.ts`: typographic tightening of a layout box to the font's bounding box.
 - Browser and real-editor specs: `test/browser/vim-caret.spec.ts` (settings), `test/browser/vim-caret-geometry.spec.ts` (graphemes, ligatures, lifecycle), `test/browser/vim-caret-vscodevim.spec.ts` (VSCodeVim's pixel rules and timings), `test/vscode/vim-caret.spec.ts` and `test/vscode/vim-caret-vscodevim.spec.ts` (against the built-in caret).
