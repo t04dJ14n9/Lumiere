@@ -4,7 +4,9 @@ import type { SyntaxNode } from "@lezer/common";
 import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 
-export { menuContext } from "../../shared/menu-context";
+import { menuContext } from "../../shared/menu-context";
+
+export { menuContext };
 
 /**
  * VS Code builds a webview's context menu from the `data-vscode-context` of
