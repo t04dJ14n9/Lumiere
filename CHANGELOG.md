@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.45 (2026-12-02)
 
 - Markdown: the caret fills the line height again, as VS Code's own caret
   does. Since 0.1.44 the block, line and Vim carets stopped short of the
