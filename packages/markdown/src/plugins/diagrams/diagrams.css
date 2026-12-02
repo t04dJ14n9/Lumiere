@@ -184,6 +184,29 @@ pre[data-fence="mermaid"] .edgeLabel {
 }
 
 /*
+ * The zoom buttons (zoom-controls.css) are one group in the same row, to the
+ * left of Inspect, shown and hidden with it: on hover or keyboard focus, when
+ * the diagram is clicked, and never while text outside it is selected.
+ */
+.hybrid-diagram .mw-zoom {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: calc(8px + 3 * (var(--block-action-width) + var(--block-action-gap)));
+  font-size: 0.6875em;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.hybrid-diagram .mw-zoom:has(:focus-visible) {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .hybrid-diagram:hover .mw-zoom {
+    opacity: 1;
+  }
+}
+
+/*
  * Inspect, Copy, Edit and the language label are position:absolute in one row
  * at the block's top-right (top: 10px; 0.6875em text at line-height 1.6, so
  * 1.1em of this block's font, plus 1px padding and 1px border each side).
@@ -207,7 +230,8 @@ pre[data-fence="mermaid"] .edgeLabel {
  */
 .hybrid-diagram.md-diagram-selected .inspect-diagram,
 .hybrid-diagram.md-diagram-selected .copy-code,
-.hybrid-diagram.md-diagram-selected .edit-block {
+.hybrid-diagram.md-diagram-selected .edit-block,
+.hybrid-diagram.md-diagram-selected .mw-zoom {
   opacity: 1;
 }
 .hybrid-diagram.md-diagram-selected .code-language {
@@ -221,7 +245,8 @@ pre[data-fence="mermaid"] .edgeLabel {
  */
 .cm-editor.mw-external-text-selection .hybrid-diagram .inspect-diagram,
 .cm-editor.mw-external-text-selection .hybrid-diagram .copy-code,
-.cm-editor.mw-external-text-selection .hybrid-diagram .edit-block {
+.cm-editor.mw-external-text-selection .hybrid-diagram .edit-block,
+.cm-editor.mw-external-text-selection .hybrid-diagram .mw-zoom {
   opacity: 0;
   pointer-events: none;
 }

@@ -1,0 +1,151 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  anchoredScrollLeft,
+  imageBaseWidth,
+  imageZoomStyle,
+  svgBaseWidth,
+  viewBoxWidth,
+  zoomedWidth,
+} from "../../../src/shared/zoom-width";
+
+test("a flowchart's width attribute is its width at 100 %", () => {
+  assert.deepEqual(
+    svgBaseWidth({ width: "1200", maxWidth: "", viewBox: "0 0 1200 300" }),
+    { css: "1200px", px: 1200 },
+  );
+  assert.deepEqual(
+    svgBaseWidth({ width: "640.5px", maxWidth: "", viewBox: null }),
+    { css: "640.5px", px: 640.5 },
+  );
+});
+
+test("a diagram that fills the column up to its max-width keeps both in its base", () => {
+  // Gantt, journey, class, state and pie: width="100%" and an inline max-width.
+  assert.deepEqual(
+    svgBaseWidth({
+      width: "100%",
+      maxWidth: "713px",
+      viewBox: "0 0 713 300",
+    }),
+    { css: "min(100%, 713px)", px: undefined },
+  );
+  assert.deepEqual(
+    svgBaseWidth({ width: "100%", maxWidth: "", viewBox: "0 0 713 300" }),
+    { css: "100%", px: undefined },
+  );
+});
+
+test("without a usable width, the viewBox gives it", () => {
+  assert.deepEqual(
+    svgBaseWidth({ width: null, maxWidth: "", viewBox: "0 0 500 250" }),
+    { css: "500px", px: 500 },
+  );
+  assert.deepEqual(
+    svgBaseWidth({ width: "auto", maxWidth: "", viewBox: "0,0,500,250" }),
+    { css: "500px", px: 500 },
+  );
+  assert.equal(
+    svgBaseWidth({ width: null, maxWidth: "", viewBox: null }),
+    undefined,
+  );
+});
+
+test("viewBoxWidth reads the third number and refuses nonsense", () => {
+  assert.equal(viewBoxWidth("0 0 400 100"), 400);
+  assert.equal(viewBoxWidth("-5 -5 400 100"), 400);
+  assert.equal(viewBoxWidth("0 0 0 100"), undefined);
+  assert.equal(viewBoxWidth("0 0 x 100"), undefined);
+  assert.equal(viewBoxWidth("0 0 400"), undefined);
+  assert.equal(viewBoxWidth(null), undefined);
+});
+
+test("a fixed width scales by the zoom, in pixels", () => {
+  const base = { css: "1200px", px: 1200 };
+  assert.equal(zoomedWidth(base, 50), "600px");
+  assert.equal(zoomedWidth(base, 150), "1800px");
+  assert.equal(zoomedWidth({ css: "333px", px: 333 }, 133.33), "443.99px");
+});
+
+test("a width that follows the column scales by the zoom in CSS", () => {
+  const base = { css: "min(100%, 713px)", px: undefined };
+  assert.equal(zoomedWidth(base, 150), "calc(min(100%, 713px) * 1.5)");
+  assert.equal(zoomedWidth(base, 33), "calc(min(100%, 713px) * 0.33)");
+});
+
+test("an image's width at 100 % is the one written in its source, else its own", () => {
+  assert.equal(imageBaseWidth({ authorWidth: 300, naturalWidth: 1200 }), 300);
+  assert.equal(
+    imageBaseWidth({ authorWidth: undefined, naturalWidth: 1200 }),
+    1200,
+  );
+});
+
+test("an image that has not loaded has no width to scale yet", () => {
+  assert.equal(
+    imageBaseWidth({ authorWidth: undefined, naturalWidth: 0 }),
+    undefined,
+  );
+  assert.equal(imageBaseWidth({ authorWidth: 0, naturalWidth: 0 }), undefined);
+});
+
+test("a zoomed image's host is as wide as the image shows, and the image is never narrower than it", () => {
+  assert.deepEqual(imageZoomStyle(300, 200), {
+    host: "calc(min(300px, 100%) * 2)",
+    image: "max(100%, calc(min(300px, 100%) * 2))",
+  });
+  assert.deepEqual(imageZoomStyle(1200, 25), {
+    host: "calc(min(1200px, 100%) * 0.25)",
+    image: "max(100%, calc(min(1200px, 100%) * 0.25))",
+  });
+});
+
+test("zooming in keeps the point under the pointer in place", () => {
+  // 100 px from the left edge of a 400 px element that becomes 800 px wide.
+  assert.equal(
+    anchoredScrollLeft({
+      scrollLeft: 0,
+      pointerX: 100,
+      before: 400,
+      after: 800,
+    }),
+    100,
+  );
+  assert.equal(
+    anchoredScrollLeft({
+      scrollLeft: 50,
+      pointerX: 100,
+      before: 400,
+      after: 800,
+    }),
+    150,
+  );
+});
+
+test("zooming out scrolls back toward the start, and the browser holds it at 0", () => {
+  assert.equal(
+    anchoredScrollLeft({
+      scrollLeft: 300,
+      pointerX: 400,
+      before: 800,
+      after: 400,
+    }),
+    100,
+  );
+});
+
+test("a width that did not change, or has none, leaves the scroll alone", () => {
+  assert.equal(
+    anchoredScrollLeft({
+      scrollLeft: 42,
+      pointerX: 10,
+      before: 400,
+      after: 400,
+    }),
+    42,
+  );
+  assert.equal(
+    anchoredScrollLeft({ scrollLeft: 42, pointerX: 10, before: 0, after: 400 }),
+    42,
+  );
+});

@@ -31,6 +31,9 @@ import {
   inlineEmbedClick,
 } from "./clicks";
 import { imageSelection } from "./image-selection";
+import { ZoomStore } from "../../shared/zoom-store";
+import type { ImageZooms } from "./image-zoom";
+import { ZoomWheel } from "../../webview/ui/zoom-wheel";
 import { decorateImage } from "./image-reveal";
 import { IMAGE_AFTER_SOURCE } from "./image-anchor";
 import type { RenderService } from "../render/api";
@@ -61,7 +64,10 @@ export const embedsWebview: Plugin = {
     });
     registerEmbedRenderers(ctx);
     ctx.effect(() => ctx.editor.extend(imageSelection()));
-    registerEmbedContent(ctx, cleanups);
+    // The note's image zooms live as long as this plugin runs.
+    const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
+    ctx.effect(() => zooms.wheel.listen(ctx.editor.view.dom));
+    registerEmbedContent(ctx, cleanups, zooms);
     registerInsertion(ctx);
   },
 };
@@ -331,7 +337,11 @@ class EmbedInline extends MarkdownInline {
   }
 }
 
-function registerEmbedContent(ctx: Context, cleanups: Set<() => void>): void {
+function registerEmbedContent(
+  ctx: Context,
+  cleanups: Set<() => void>,
+  zooms: ImageZooms,
+): void {
   const passes = new Set<PassEmbeds>();
   ctx.on("resources/changed", () => {
     forgetEmbedResources(ctx.resources);
@@ -365,6 +375,7 @@ function registerEmbedContent(ctx: Context, cleanups: Set<() => void>): void {
       pass,
       render: ctx.render,
       resources: ctx.resources,
+      zooms,
       open: (target, wiki, asText = false) => {
         void ctx.rpc
           .call(links, "open", {

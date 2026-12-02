@@ -3570,6 +3570,14 @@
             "description": "%config.lumiere.markdown.backlinks.extraContext.description%",
             "scope": "resource"
           },
+          "lumiere.markdown.diagrams.zoom": {
+            "type": "number",
+            "minimum": 25,
+            "maximum": 400,
+            "default": 100,
+            "description": "%config.lumiere.markdown.diagrams.zoom.description%",
+            "scope": "resource"
+          },
           "lumiere.markdown.editor.defaultMode": {
             "enum": [
               "livePreview",

@@ -47,7 +47,7 @@ function embedsWithClaim() {
     rpc: { call: async () => true },
     logger: { warn() {} },
     commands: { register: () => () => {} },
-    editor: { extend: () => () => {} },
+    editor: { extend: () => () => {}, view: { dom: new EventTarget() } },
     livePreview: {
       block(renderer: BlockRenderer) {
         blocks.push(renderer);

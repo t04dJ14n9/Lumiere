@@ -1,0 +1,126 @@
+/**
+ * The widths a zoom draws, as CSS. A zoomed diagram or image changes its
+ * layout width (its height follows), so the text below it reflows and the
+ * block grows with it; a transform would leave the space it had. Every size
+ * comes from the element's own attributes, never from measuring the layout.
+ */
+
+/** A width at 100 %: as CSS, and in pixels when it is a fixed number. */
+export interface BaseWidth {
+  css: string;
+  px: number | undefined;
+}
+
+/** What an SVG says about its size. */
+export interface SvgSize {
+  /** The `width` attribute. */
+  width: string | null;
+  /** The inline `max-width` Mermaid sets with `width="100%"`. */
+  maxWidth: string;
+  /** The `viewBox` attribute. */
+  viewBox: string | null;
+}
+
+const FIXED_WIDTH = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/u;
+const PERCENT_WIDTH = /^\s*(\d+(?:\.\d+)?)%\s*$/u;
+const PIXEL_WIDTH = /^\s*(\d+(?:\.\d+)?)px\s*$/u;
+
+/** The width of a `viewBox`, if it has one. */
+export function viewBoxWidth(viewBox: string | null): number | undefined {
+  const parts = viewBox
+    ?.trim()
+    .split(/[\s,]+/u)
+    .map(Number);
+  const width = parts?.length === 4 ? parts[2] : undefined;
+  return width !== undefined && Number.isFinite(width) && width > 0
+    ? width
+    : undefined;
+}
+
+/**
+ * The width a Mermaid SVG shows at 100 %: its `width` in pixels (flowcharts,
+ * sequence diagrams); or, for the types that fill the column up to their
+ * `max-width` (`width="100%"`: Gantt, journey, class, state, pie), that
+ * share of the column, up to the max-width; or its `viewBox`.
+ */
+export function svgBaseWidth(size: SvgSize): BaseWidth | undefined {
+  const fixed = FIXED_WIDTH.exec(size.width ?? "")?.[1];
+  if (fixed !== undefined) {
+    return { css: `${Number(fixed)}px`, px: Number(fixed) };
+  }
+  const percent = PERCENT_WIDTH.exec(size.width ?? "")?.[1];
+  if (percent !== undefined) {
+    const max = PIXEL_WIDTH.exec(size.maxWidth)?.[1];
+    return {
+      css:
+        max === undefined
+          ? `${Number(percent)}%`
+          : `min(${Number(percent)}%, ${Number(max)}px)`,
+      px: undefined,
+    };
+  }
+  const native = viewBoxWidth(size.viewBox);
+  return native === undefined ? undefined : { css: `${native}px`, px: native };
+}
+
+const round = (value: number, places: number): number =>
+  Math.round(value * 10 ** places) / 10 ** places;
+
+/** `base` at a zoom, as a CSS width. */
+export function zoomedWidth(base: BaseWidth, percent: number): string {
+  if (base.px !== undefined) {
+    return `${round((base.px * percent) / 100, 2)}px`;
+  }
+  return `calc(${base.css} * ${round(percent / 100, 4)})`;
+}
+
+/**
+ * The width an image shows at 100 %: the width written in its source
+ * (`![[a.png|300]]`), else its own. The column's width caps what it shows,
+ * and the styles below keep that cap in the zoom.
+ */
+export function imageBaseWidth(size: {
+  authorWidth: number | undefined;
+  naturalWidth: number;
+}): number | undefined {
+  const width = size.authorWidth ?? size.naturalWidth;
+  return width > 0 ? width : undefined;
+}
+
+/**
+ * How a zoomed image is drawn. At 100 % it shows `min(base, column)`, the
+ * written or own width shrunk to the line, so a zoom multiplies that: the
+ * host (the box the buttons and the scroll belong to) is as wide as the
+ * image, up to the column, and the image is never narrower than the host. The
+ * cap that shrinks a wide image to the line is lifted for the image alone, so
+ * what is wider than the column scrolls inside the host. Percentages in the
+ * host's width are the column's; in the image's, the host's (which is the
+ * column or less), so both are written to give the same result there. Its
+ * height follows, so a width and height written in the source (`|300x200`)
+ * give way to the image's own proportions.
+ */
+export function imageZoomStyle(
+  base: number,
+  percent: number,
+): { host: string; image: string } {
+  const shown = `calc(min(${base}px, 100%) * ${round(percent / 100, 4)})`;
+  return { host: shown, image: `max(100%, ${shown})` };
+}
+
+/**
+ * The scroll offset that keeps the point under the pointer where it was
+ * while the width changes: `pointerX` is its distance from the element's
+ * left edge before the change.
+ */
+export function anchoredScrollLeft(input: {
+  scrollLeft: number;
+  pointerX: number;
+  before: number;
+  after: number;
+}): number {
+  const { scrollLeft, pointerX, before, after } = input;
+  if (before <= 0 || after <= 0) {
+    return scrollLeft;
+  }
+  return scrollLeft + (pointerX * after) / before - pointerX;
+}

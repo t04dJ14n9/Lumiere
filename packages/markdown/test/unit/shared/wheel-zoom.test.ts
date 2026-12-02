@@ -4,7 +4,7 @@ import {
   MAX_EVENT_PIXELS,
   ZOOM_PER_PIXEL,
   wheelZoomFactor,
-} from "./wheel-zoom";
+} from "../../../src/shared/wheel-zoom";
 
 const pixels = (deltaY: number) => wheelZoomFactor({ deltaY, deltaMode: 0 });
 const close = (actual: number, expected: number) =>

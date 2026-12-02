@@ -6,6 +6,7 @@
 @import "./base.css";
 @import "./markdown.css";
 @import "../ui/menu.css";
+@import "../ui/zoom-controls.css";
 @import "../../plugins/editor/find.css";
 @import "../../plugins/editor/caret.css";
 @import "../../plugins/editor/snapshot.css";

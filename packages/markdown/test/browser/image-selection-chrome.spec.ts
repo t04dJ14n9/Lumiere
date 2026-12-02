@@ -82,9 +82,10 @@ test("images (standalone and inside tables) and Mermaid diagrams open in larger 
   await open(page, doc);
 
   const dialog = page.locator("dialog.image-inspector[open]");
+  // The bar also holds the zoom buttons: this is the Inspect button alone.
   const inspectButtonOf = (image: Locator) =>
     image.locator(
-      "xpath=following-sibling::div[contains(@class,'embed-actions')]//button",
+      "xpath=following-sibling::div[contains(@class,'embed-actions')]//button[contains(@class,'inspect-image')]",
     );
   // A double-click selects; it no longer opens the inspector.
   const doubleClickStaysClosed = async (target: Locator) => {

@@ -81,7 +81,12 @@ export class DiagramRenderer {
     });
   }
 
-  render(fence: Fence, pass: RenderPass): void {
+  /** `onDrawn` runs after each drawing of the SVG; its signal ends with that drawing. */
+  render(
+    fence: Fence,
+    pass: RenderPass,
+    onDrawn?: (signal: AbortSignal) => void,
+  ): void {
     const original = fence.element.innerHTML;
     const events = new AbortController();
     let failure: HTMLElement | undefined;
@@ -109,6 +114,7 @@ export class DiagramRenderer {
           );
         }
         bindDiagramInspector(fence.element, events.signal);
+        onDrawn?.(events.signal);
         pass.measure();
       },
       onError: (error) => {
@@ -120,7 +126,7 @@ export class DiagramRenderer {
             this.trust.allow();
             failure?.remove();
             failure = undefined;
-            this.render(fence, pass);
+            this.render(fence, pass, onDrawn);
           },
         });
         pass.measure();

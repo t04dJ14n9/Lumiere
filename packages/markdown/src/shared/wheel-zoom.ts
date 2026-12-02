@@ -1,6 +1,7 @@
 /**
- * How much one wheel event zooms the diagram inspector: in proportion to how
- * far it scrolls, as browsers and image viewers zoom a pinch.
+ * How much one wheel event zooms a diagram or an image (the diagram inspector
+ * and the zoom in the note): in proportion to how far it scrolls, as browsers
+ * and image viewers zoom a pinch.
  *
  * A trackpad pinch arrives as many wheel events with `ctrlKey` and small
  * deltas (a few pixels each); a mouse wheel notch as one event of about 100

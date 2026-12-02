@@ -1,5 +1,5 @@
 import { cloneDiagramSvg } from "./clone-svg";
-import { wheelZoomFactor } from "./wheel-zoom";
+import { wheelZoomFactor } from "../../shared/wheel-zoom";
 import { t } from "@workshop/l10n";
 
 interface Point {

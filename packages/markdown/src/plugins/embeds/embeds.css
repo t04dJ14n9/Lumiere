@@ -173,6 +173,43 @@
   outline: 2px solid var(--vscode-focusBorder, #7799ff);
   outline-offset: -2px;
 }
+/* A button of the bar reached by Tab shows the whole bar. */
+.image-embed .embed-actions:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+/*
+ * The zoom buttons (zoom-controls.css) sit in the same frosted bar, to the
+ * left of Inspect, and show and hide with it. Their text is smaller than the
+ * note's. A small image (compact) has room for Inspect alone: Ctrl or Cmd with
+ * the wheel still zooms it.
+ */
+.image-embed .embed-actions .mw-zoom {
+  gap: 2px;
+  margin-inline-end: 2px;
+  font-size: 0.75em;
+}
+.image-embed .embed-actions .mw-zoom button {
+  height: auto;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--vscode-editor-foreground, var(--accent));
+  background: transparent;
+  line-height: 1;
+}
+.image-embed .embed-actions .mw-zoom button[data-zoom="reset"] {
+  min-width: 3.6em;
+}
+@media (hover: hover) {
+  .image-embed .embed-actions .mw-zoom button:hover:not(:disabled) {
+    background-color: var(--vscode-toolbar-hoverBackground, var(--hover));
+  }
+}
+.image-embed.image-embed-compact .mw-zoom {
+  display: none;
+}
 
 /* Note embeds: a bordered excerpt with a link to the note. */
 .file-embed {
