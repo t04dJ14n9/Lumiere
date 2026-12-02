@@ -151,6 +151,9 @@ jobs:
         run: pnpm build
       - name: pnpm test:vscode (${{ matrix.suite }})
         run: pnpm exec playwright test -c ${{ matrix.config }} --retries=1
+      - name: VS Code's startup output
+        if: failure()
+        run: tail -n 100 /tmp/*-e2e-*/startup.log || true
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
