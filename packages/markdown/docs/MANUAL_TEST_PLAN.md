@@ -452,7 +452,10 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    back, and is shared by a second embed of the same file. Click the image:
    `+`, `-` and `0` still resize it in the source as before (from the
    zoomed width). On a 120 px image the bar wraps into rows inside the image
-   and none of it is cut off. Reopen the note: images are at 100 %.
+   and none of it is cut off; zoom it out to 25 %: the buttons stay, whole and
+   clickable, in a box that keeps 100 by 88 px. Zoom a column-wide image to
+   150 %, scroll far away and back: it has the same size. Reopen the note:
+   images are at 100 %.
 
 ### onlineVideos
 

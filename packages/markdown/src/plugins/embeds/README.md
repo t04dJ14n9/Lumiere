@@ -169,10 +169,13 @@ zoom (click it for 100 %), `+` and **Fit** sit in that bar to the left of Inspec
 Ctrl or Cmd with the wheel (or a pinch) zooms where the pointer is; a plain wheel still scrolls
 the note. The zoom multiplies the width the image shows at 100 %, however its size came
 about (`|300`, `![alt|300](a.png)`, its own, the column): that width is measured once, when the
-reader first leaves 100 %, kept while the image stays zoomed and forgotten on return to 100 %, so
-a later resize is measured again. (An image drawn with a zoom already set is not measured, since
-nothing is read while the note is drawn: it uses the width written in its source, else its
-own.) Nothing is animated, and an image at 100 % is drawn exactly as before with no layout read.
+reader first leaves 100 %, kept with the zoom in the note's store while the image stays zoomed
+(so a widget drawn again, after scrolling away and back, is zoomed from the same width and does
+not jump) and forgotten on return to 100 %, so a later resize is measured again. Nothing is read
+while the note is drawn: an image drawn with a zoom set that was never measured uses the width
+written in its source, else its own. Nothing is animated, and an image at 100 % is drawn exactly
+as before with no layout read. Two embeds of the same file share the zoom and, once zoomed, the
+last width measured, so a thumbnail and a full-size embed of one file may differ after a remount.
 The zoom changes the layout width (the height follows): its box is as wide as the image, up to
 the column, and what is wider than the column scrolls sideways inside that box. It lasts until the note
 closes, in the webview's memory only (never written to the file), is kept when the image is
@@ -183,9 +186,11 @@ read the size the image now shows, so after zooming they resize from the zoomed 
 Limits: **Fit** is 100 %, since an image already shrinks to the column; a written height
 (`|300x200`) gives way to the image's own proportions while it is zoomed; the
 buttons scroll with a zoomed image inside its box; the bar wraps inside a narrow image
-(rows, right-aligned, so none of it runs out of the image), and an image under 100 px
-wide or 80 px high at its zoom, a zoomed-out one included, shows Inspect alone (a small
-image under 72 px keeps Obsidian's smaller bar), though the wheel still zooms it; and
+(rows, right-aligned, so none of it runs out of the image); whether the buttons show is
+decided at 100 %: an image under 100 px wide or 80 px high there shows Inspect alone at every
+zoom (a small image under 72 px keeps Obsidian's smaller bar), though the wheel still zooms
+it, and one that has the buttons keeps them zoomed out, where its box keeps at least 100 by
+88 px (blank beside or under a smaller image) so the bar stays whole and clickable; and
 a hover preview has no zoom. As
 with diagrams, the first wheel event of a Ctrl or Cmd gesture cannot be cancelled.
 

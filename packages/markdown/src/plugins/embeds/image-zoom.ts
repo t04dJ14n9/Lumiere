@@ -2,6 +2,7 @@ import type { RenderPass } from "../render/api";
 import { ZOOM_DEFAULT, isUnzoomed } from "../../shared/zoom";
 import type { ZoomStore } from "../../shared/zoom-store";
 import {
+  ZOOM_BAR_ROOM,
   imageBaseWidth,
   imageZoomStyle,
   zoomBarFits,
@@ -51,7 +52,13 @@ export function bindImageZoom(options: ImageZoom): void {
     return;
   }
   const authorWidth = writtenWidth(image);
-  const surface = imageSurface({ host, image, authorWidth });
+  const surface = imageSurface({
+    host,
+    image,
+    authorWidth,
+    store: zooms.store,
+    key,
+  });
   const controls = createZoomControls(
     host.ownerDocument,
     zooms.store.zoomOf(key),
@@ -93,52 +100,63 @@ export function bindImageZoom(options: ImageZoom): void {
  * while the zoom is not 100 %. At 100 % the styles are not there at all.
  *
  * The width at 100 % is measured once, when the reader first leaves 100 %
- * (the only layout read, and none while the note is drawn), kept while the
- * image stays zoomed, and forgotten on return to 100 %, so a later resize or
- * edited size is measured again.
+ * (the only layout read, and none while the note is drawn) and kept in the
+ * store with the zoom, so an image drawn again while it stays zoomed (a
+ * remounted widget) is zoomed from the same width. It is forgotten on return
+ * to 100 %, so a later resize or edited size is measured again. Drawn with a
+ * zoom already set and no stored width (never measured), the image uses the
+ * width written in its source, else its own.
  *
- * An image too small for the zoom buttons (`zoomBarFits`, by the size it
- * shows at this zoom, from its source and its own size, nothing measured)
- * is marked `image-embed-tight`, and shows its Inspect button alone.
+ * An image too small for the zoom buttons at 100 % (`zoomBarFits`, from its
+ * source and its own size, nothing measured) is marked `image-embed-tight`
+ * and shows its Inspect button alone, at every zoom. One that has the buttons
+ * keeps them zoomed out, where its host keeps the room the bar needs
+ * (`ZOOM_BAR_ROOM`), so they stay whole and clickable.
  */
 function imageSurface(parts: {
   host: HTMLElement;
   image: HTMLImageElement;
   authorWidth: number | undefined;
+  store: ZoomStore;
+  key: string;
 }): ZoomSurface {
-  const { host, image, authorWidth } = parts;
+  const { host, image, authorWidth, store, key } = parts;
+  const bar = barChrome(host, image, authorWidth);
   let base: number | undefined;
-  const markTight = (percent: number): void => {
-    const width =
-      base === undefined
-        ? (authorWidth ?? image.naturalWidth)
-        : (base * percent) / 100;
-    const ratio =
-      image.naturalWidth > 0 ? image.naturalHeight / image.naturalWidth : 0;
-    const written = Number(image.getAttribute("height"));
-    const height = base === undefined && written > 0 ? written : width * ratio;
-    host.classList.toggle("image-embed-tight", !zoomBarFits(width, height));
-  };
+  let isDrawn = false;
   return {
     element: image,
     scroller: host,
     apply(percent, fromUser) {
       if (isUnzoomed(percent)) {
-        if (base !== undefined) {
+        if (isDrawn) {
           host.style.width = "";
+          host.style.minWidth = "";
+          host.style.minHeight = "";
           image.style.width = "";
           image.style.maxWidth = "";
           image.style.height = "";
-          base = undefined;
+          isDrawn = false;
         }
-        markTight(percent);
+        base = undefined;
+        bar.markTight(base);
         return;
       }
-      base ??= imageBaseWidth({
-        shown: fromUser ? image.getBoundingClientRect().width : 0,
-        authorWidth,
-        naturalWidth: image.naturalWidth,
-      });
+      if (base === undefined) {
+        // A reader's zoom of an image not yet zoomed is where its width at 100 %
+        // can be read; a drawing made with a zoom already set takes it from the store.
+        const shown = fromUser ? image.getBoundingClientRect().width : 0;
+        base =
+          (fromUser ? undefined : store.baseOf(key)) ??
+          imageBaseWidth({
+            shown,
+            authorWidth,
+            naturalWidth: image.naturalWidth,
+          });
+        if (base !== undefined && shown > 0) {
+          store.setBase(key, base);
+        }
+      }
       if (base === undefined) {
         return;
       }
@@ -147,9 +165,42 @@ function imageSurface(parts: {
       image.style.width = style.image;
       image.style.maxWidth = "none";
       image.style.height = "auto";
-      markTight(percent);
+      isDrawn = true;
+      bar.markTight(base);
+      bar.keepRoom(base, percent);
     },
     // An image already shrinks to the column, so it never needs more than 100 %.
     fit: () => ZOOM_DEFAULT,
+  };
+}
+
+/**
+ * What the zoom does to the bar's room in the host: `markTight` for an image
+ * too small for the buttons at 100 % (`base`: the width measured then, else
+ * what its source and its own size say), and `keepRoom` for a zoomed-out one.
+ */
+function barChrome(
+  host: HTMLElement,
+  image: HTMLImageElement,
+  authorWidth: number | undefined,
+) {
+  const ratio = (): number =>
+    image.naturalWidth > 0 ? image.naturalHeight / image.naturalWidth : 0;
+  return {
+    markTight(base: number | undefined): void {
+      const width = base ?? authorWidth ?? image.naturalWidth;
+      const written = Number(image.getAttribute("height"));
+      const height =
+        base === undefined && written > 0 ? written : width * ratio();
+      host.classList.toggle("image-embed-tight", !zoomBarFits(width, height));
+    },
+    keepRoom(base: number, percent: number): void {
+      const width = (base * percent) / 100;
+      const isTooSmall =
+        !host.classList.contains("image-embed-tight") &&
+        !zoomBarFits(width, width * ratio());
+      host.style.minWidth = isTooSmall ? `${ZOOM_BAR_ROOM.width}px` : "";
+      host.style.minHeight = isTooSmall ? `${ZOOM_BAR_ROOM.height}px` : "";
+    },
   };
 }

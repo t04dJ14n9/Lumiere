@@ -358,23 +358,94 @@ test("a short image has Inspect alone too, however wide", () => {
   });
 });
 
-test("zooming out of the room for the bar takes the buttons away, and back to 100 % gives them again", () => {
+test("the bar is decided at 100 %: an image that has the buttons keeps them zoomed out", () => {
   withDom("", (window) => {
     const { host, press } = bind(window, {
       naturalWidth: 300,
       renderedWidth: 300,
     });
     assert.equal(tight(host), false);
-    for (const step of [90, 75, 67, 50]) {
+    for (const step of [90, 75, 67, 50, 33, 25]) {
       press("out");
-      // 300 px at 50 % is 150 px: still room.
       assert.equal(tight(host), false, `${step} %`);
     }
-    press("out");
-    // 33 %: 99 px.
-    assert.equal(tight(host), true);
     press("reset");
     assert.equal(tight(host), false);
+  });
+});
+
+test("a zoomed-out image smaller than the bar keeps the room for it, and gives it back zoomed in", () => {
+  withDom("", (window) => {
+    const { host, press } = bind(window, {
+      naturalWidth: 300,
+      renderedWidth: 300,
+    });
+    for (const step of [90, 75, 67, 50]) {
+      press("out");
+      // 300 px at 50 % is 150 px: room for the bar.
+      assert.equal(host.style.minWidth, "", `${step} %`);
+    }
+    press("out");
+    // 33 %: 99 px, narrower than the bar needs.
+    assert.equal(host.style.minWidth, "100px");
+    assert.equal(host.style.minHeight, "88px");
+    press("in");
+    assert.equal(host.style.minWidth, "");
+    assert.equal(host.style.minHeight, "");
+    press("out");
+    press("reset");
+    assert.equal(host.getAttribute("style"), "");
+  });
+});
+
+test("an image too small for the bar at 100 % has Inspect alone at every zoom, with no room kept", () => {
+  withDom("", (window) => {
+    const { host, zooms } = bind(window, { naturalWidth: 90 });
+    assert.equal(tight(host), true);
+    for (const percent of [25, 200, 400]) {
+      zooms.store.set("file:///vault/a.png", percent);
+      assert.equal(tight(host), true, `${percent} %`);
+      assert.equal(host.style.minWidth, "");
+    }
+  });
+});
+
+test("an image drawn again while zoomed is the width it was, not its own width times the zoom", () => {
+  withDom("", (window) => {
+    // 1200 px natural, shown at the 700 px column: zoomed to 150 %.
+    const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
+    const first = bind(window, {
+      zooms,
+      naturalWidth: 1200,
+      renderedWidth: 700,
+    });
+    for (let step = 0; step < 3; step++) {
+      first.press("in");
+    }
+    assert.equal(zooms.store.zoomOf("file:///vault/a.png"), 150);
+    assert.equal(first.image.style.width, drawn(700, 1.5).image);
+    // Scrolled far away: the widget is unmounted, and mounted again.
+    first.lifetime.abort();
+    const again = bind(window, {
+      zooms,
+      naturalWidth: 1200,
+      renderedWidth: 0,
+    });
+    assert.equal(again.image.style.width, drawn(700, 1.5).image);
+    assert.equal(again.host.style.width, drawn(700, 1.5).host);
+    assert.equal(again.reads.layout, 0);
+  });
+});
+
+test("the stored width is the key's: shared by a twin, and forgotten at 100 %", () => {
+  withDom("", (window) => {
+    const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
+    const shown = { zooms, naturalWidth: 1200, renderedWidth: 700 };
+    const first = bind(window, shown);
+    first.press("in");
+    assert.equal(zooms.store.baseOf("file:///vault/a.png"), 700);
+    first.press("reset");
+    assert.equal(zooms.store.baseOf("file:///vault/a.png"), undefined);
   });
 });
 

@@ -117,9 +117,16 @@ const BAR_MIN_WIDTH = 100;
 const BAR_MIN_HEIGHT = 80;
 
 /**
+ * The room, in px, the host of an image needs for that bar: the image's
+ * minimum plus the host's 7 px under it and the bar's 8 px margin.
+ */
+export const ZOOM_BAR_ROOM = { width: BAR_MIN_WIDTH, height: 88 } as const;
+
+/**
  * Whether an image shown `width` by `height` px (0: not known yet) has room
- * for the zoom buttons. Its bar wraps inside the image, so a smaller one
- * shows its Inspect button alone.
+ * for the zoom buttons. It is asked of the size at 100 %: an image that is
+ * too small then shows its Inspect button alone at every zoom, and one that
+ * has the buttons keeps them (see `ZOOM_BAR_ROOM`).
  */
 export function zoomBarFits(width: number, height: number): boolean {
   return (

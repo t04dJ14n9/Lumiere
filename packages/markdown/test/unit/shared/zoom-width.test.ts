@@ -4,6 +4,7 @@ import {
   anchoredScrollLeft,
   imageBaseWidth,
   imageZoomStyle,
+  ZOOM_BAR_ROOM,
   svgBaseWidth,
   viewBoxWidth,
   zoomBarFits,
@@ -181,4 +182,9 @@ test("a size that is not known yet does not take the buttons away", () => {
   assert.equal(zoomBarFits(0, 0), true);
   assert.equal(zoomBarFits(300, 0), true);
   assert.equal(zoomBarFits(0, 300), true);
+});
+
+test("the room kept for a zoomed-out bar is at least the smallest image that holds it", () => {
+  assert.equal(zoomBarFits(ZOOM_BAR_ROOM.width, ZOOM_BAR_ROOM.height), true);
+  assert.equal(zoomBarFits(ZOOM_BAR_ROOM.width - 1, 500), false);
 });

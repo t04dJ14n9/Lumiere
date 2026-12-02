@@ -1,4 +1,4 @@
-import { ZOOM_DEFAULT, clampZoom } from "./zoom";
+import { ZOOM_DEFAULT, clampZoom, isUnzoomed } from "./zoom";
 
 export type ZoomListener = (percent: number) => void;
 
@@ -12,9 +12,15 @@ export type ZoomListener = (percent: number) => void;
  * it follows the default again, including a later change of it. Anything
  * drawn for a key (a block scrolled out and back, two diagrams with the same
  * source) listens, so every drawing of it shows the same zoom.
+ *
+ * A key may also keep the width, in pixels, its drawing had at 100 % when it
+ * was zoomed (`baseOf`), so a drawing made again while it stays zoomed (a
+ * remounted widget) is zoomed from the same width, without measuring. It
+ * lasts as long as the zoom is not 100 %.
  */
 export class ZoomStore {
   private readonly zooms = new Map<string, number>();
+  private readonly bases = new Map<string, number>();
   private readonly listeners = new Map<string, Set<ZoomListener>>();
 
   constructor(private fallback: number = ZOOM_DEFAULT) {}
@@ -25,15 +31,30 @@ export class ZoomStore {
   }
 
   set(key: string, percent: number): void {
-    this.zooms.set(key, clampZoom(percent));
+    const zoom = clampZoom(percent);
+    this.zooms.set(key, zoom);
+    if (isUnzoomed(zoom)) {
+      this.bases.delete(key);
+    }
     this.notify(key);
   }
 
   /** Forget a key's zoom: back to the default. */
   reset(key: string): void {
+    this.bases.delete(key);
     if (this.zooms.delete(key)) {
       this.notify(key);
     }
+  }
+
+  /** The width a drawing of the key had at 100 %, if one was measured while it was zoomed. */
+  baseOf(key: string): number | undefined {
+    return this.bases.get(key);
+  }
+
+  /** Keep the width a drawing of the key had at 100 %, for as long as it stays zoomed. */
+  setBase(key: string, px: number): void {
+    this.bases.set(key, px);
   }
 
   /** A new default reaches only the keys that were not zoomed. */

@@ -116,3 +116,25 @@ test("a listener may stop itself while it is told", () => {
   store.set("a", 150);
   assert.deepEqual(heard, ["once", "twin", "twin"]);
 });
+
+test("the width a drawing had at 100 % is kept with the zoom, for the key", () => {
+  const store = new ZoomStore();
+  assert.equal(store.baseOf("a"), undefined);
+  store.set("a", 150);
+  store.setBase("a", 700);
+  store.set("a", 200);
+  assert.equal(store.baseOf("a"), 700);
+  assert.equal(store.baseOf("b"), undefined);
+});
+
+test("the kept width is forgotten when the zoom returns to 100 %, by a step or by reset", () => {
+  const store = new ZoomStore();
+  store.set("a", 110);
+  store.setBase("a", 700);
+  store.set("a", 100);
+  assert.equal(store.baseOf("a"), undefined);
+  store.set("a", 110);
+  store.setBase("a", 700);
+  store.reset("a");
+  assert.equal(store.baseOf("a"), undefined);
+});
