@@ -87,3 +87,52 @@ test("a label written twice in the fence captures the diagram's source", async (
   const from = note.indexOf(code);
   expect(range).toMatchObject({ from, to: from + code.length, text: code });
 });
+
+test("Copy link still captures a label after the typographic selection is cleared", async ({
+  page,
+}) => {
+  await open(page, NOTE);
+  await select(page, "Review the draft");
+  await page.evaluate(() => document.getSelection()?.removeAllRanges());
+  const range = await page.evaluate(() => window.harness.capture());
+  const from = NOTE.indexOf("Review the draft");
+  expect(range).toMatchObject({
+    from,
+    to: from + "Review the draft".length,
+    text: "Review the draft",
+  });
+});
+
+test("a later label replaces a stale remembered passage after the selection is cleared", async ({
+  page,
+}) => {
+  await open(page, NOTE);
+  await select(page, "Intake request");
+  await select(page, "Review the draft");
+  await page.evaluate(() => document.getSelection()?.removeAllRanges());
+  const range = await page.evaluate(() => window.harness.capture());
+  const from = NOTE.indexOf("Review the draft");
+  expect(range).toMatchObject({
+    from,
+    to: from + "Review the draft".length,
+    text: "Review the draft",
+  });
+});
+
+test("a typographic selection in the surrounding text is captured, not a prior mermaid label", async ({
+  page,
+}) => {
+  await open(page, NOTE);
+  await select(page, "Review the draft");
+  await page.evaluate(() => {
+    const from = window.harness.text.indexOf("Before the diagram.");
+    return window.harness.reveal(from, from + "Before the diagram.".length);
+  });
+  const range = await page.evaluate(() => window.harness.capture());
+  const from = NOTE.indexOf("Before the diagram.");
+  expect(range).toMatchObject({
+    from,
+    to: from + "Before the diagram.".length,
+    text: "Before the diagram.",
+  });
+});

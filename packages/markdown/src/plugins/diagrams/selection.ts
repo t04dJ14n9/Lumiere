@@ -1,6 +1,8 @@
 import { syntaxTree } from "@codemirror/language";
-import type { EditorView } from "@codemirror/view";
+import { EditorState, Transaction, type Extension } from "@codemirror/state";
+import { ViewPlugin, type EditorView } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
+import { menuContext } from "../editor/menu-context";
 
 /**
  * Where in `source` the text the reader selected in the rendered diagram is
@@ -34,16 +36,80 @@ export function labelRange(
   };
 }
 
+export type DiagramSourceRange = { from: number; to: number };
+
+export type DiagramSourceMemory = DiagramSourceRange & { text: string };
+
+/**
+ * The typographic mermaid range to remember after a live mapping, a cleared
+ * DOM selection (the command palette steals focus and CodeMirror writes its
+ * caret over the label), or a later selection elsewhere.
+ */
+export function nextDiagramSourceMemory(input: {
+  live: DiagramSourceMemory | undefined;
+  foreignSelection: boolean;
+  doc: string;
+  previous: DiagramSourceMemory | undefined;
+}): DiagramSourceMemory | undefined {
+  if (input.live) {
+    return input.live;
+  }
+  if (input.foreignSelection) {
+    return undefined;
+  }
+  const previous = input.previous;
+  if (!previous) {
+    return undefined;
+  }
+  if (
+    previous.from < 0 ||
+    previous.to > input.doc.length ||
+    input.doc.slice(previous.from, previous.to) !== previous.text
+  ) {
+    return undefined;
+  }
+  return previous;
+}
+
+const memory = new WeakMap<EditorView, DiagramSourceMemory>();
+
+type KeptDom = {
+  svg: SVGSVGElement;
+  anchorNode: Node;
+  anchorOffset: number;
+  focusNode: Node;
+  focusOffset: number;
+};
+
+const keptDom = new WeakMap<EditorView, KeptDom>();
+
 /**
  * The source range of text selected in a rendered Mermaid diagram of `view`.
  * CodeMirror ignores a selection made inside a widget, so without this the
  * editor's own selection (often an empty caret elsewhere) is what Copy link to
  * this would capture. The selected label's source when it is written once in
  * the fence, else the diagram's whole source.
+ *
+ * The live DOM selection is also remembered: opening the command palette, or
+ * a CodeMirror update while the editor is focused, often collapses that
+ * typographic selection before captureSelection runs.
  */
-export function diagramSelection(
+export function projectDiagramSelection(
   view: EditorView,
-): { from: number; to: number } | undefined {
+): DiagramSourceRange | undefined {
+  syncDiagramSourceMemory(view);
+  const live = liveDiagramSource(view);
+  if (live) {
+    return { from: live.from, to: live.to };
+  }
+  const saved = memory.get(view);
+  return saved ? { from: saved.from, to: saved.to } : undefined;
+}
+
+/** @deprecated Use projectDiagramSelection. */
+export const diagramSelection = projectDiagramSelection;
+
+function liveDiagramSource(view: EditorView): DiagramSourceMemory | undefined {
   const selection = view.contentDOM.ownerDocument.getSelection();
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
     return undefined;
@@ -65,13 +131,188 @@ export function diagramSelection(
   if (!code) {
     return undefined;
   }
-  const label = labelRange(
-    view.state.sliceDoc(code.from, code.to),
-    selection.toString(),
-  );
-  return label
+  const body = view.state.sliceDoc(code.from, code.to);
+  const label = labelRange(body, selection.toString());
+  const range = label
     ? { from: code.from + label.from, to: code.from + label.to }
     : code;
+  return {
+    ...range,
+    text: view.state.sliceDoc(range.from, range.to),
+  };
+}
+
+function isForeignTypographicSelection(
+  view: EditorView,
+  live: DiagramSourceMemory | undefined,
+): boolean {
+  if (live) {
+    return false;
+  }
+  const selection = view.contentDOM.ownerDocument.getSelection();
+  if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+    return true;
+  }
+  return !view.state.selection.main.empty;
+}
+
+export function syncDiagramSourceMemory(view: EditorView): void {
+  const live = liveDiagramSource(view);
+  const next = nextDiagramSourceMemory({
+    live,
+    foreignSelection: isForeignTypographicSelection(view, live),
+    doc: view.state.doc.toString(),
+    previous: memory.get(view),
+  });
+  if (next) {
+    memory.set(view, next);
+  } else {
+    memory.delete(view);
+  }
+  const selection = view.contentDOM.ownerDocument.getSelection();
+  if (live && selection && !selection.isCollapsed) {
+    const svg = svgOf(selection.anchorNode);
+    if (
+      svg &&
+      selection.anchorNode &&
+      selection.focusNode &&
+      view.contentDOM.contains(svg)
+    ) {
+      keptDom.set(view, {
+        svg,
+        anchorNode: selection.anchorNode,
+        anchorOffset: selection.anchorOffset,
+        focusNode: selection.focusNode,
+        focusOffset: selection.focusOffset,
+      });
+      return;
+    }
+  }
+  const kept = keptDom.get(view);
+  if (!memory.get(view) || (kept && !kept.svg.isConnected)) {
+    keptDom.delete(view);
+  }
+}
+
+function restoreKeptDom(view: EditorView): void {
+  const kept = keptDom.get(view);
+  const selection = view.contentDOM.ownerDocument.getSelection();
+  if (!kept?.svg.isConnected || !selection || !memory.get(view)) {
+    return;
+  }
+  if (!kept.anchorNode.isConnected || !kept.focusNode.isConnected) {
+    keptDom.delete(view);
+    return;
+  }
+  const active = view.contentDOM.ownerDocument.activeElement;
+  if (
+    active &&
+    active !== view.contentDOM.ownerDocument.body &&
+    !view.dom.contains(active)
+  ) {
+    return;
+  }
+  if (
+    selection.anchorNode === kept.anchorNode &&
+    selection.anchorOffset === kept.anchorOffset &&
+    selection.focusNode === kept.focusNode &&
+    selection.focusOffset === kept.focusOffset &&
+    !selection.isCollapsed
+  ) {
+    return;
+  }
+  selection.setBaseAndExtent(
+    kept.anchorNode,
+    kept.anchorOffset,
+    kept.focusNode,
+    kept.focusOffset,
+  );
+}
+
+function stampMermaidMenuContext(view: EditorView, event: Event): void {
+  if (!projectDiagramSelection(view)) {
+    return;
+  }
+  const context = menuContext(true);
+  view.dom.setAttribute("data-vscode-context", context);
+  const target = event.target;
+  const shell =
+    target instanceof Element ? target.closest(".hybrid-diagram") : null;
+  if (shell) {
+    shell.setAttribute("data-vscode-context", context);
+  }
+}
+
+/**
+ * CodeMirror maps a typographic selection inside a widget to a caret at the
+ * fence, which would reveal Mermaid source. Drop that adopted "select".
+ */
+export const mermaidSelectionFilter = EditorState.transactionFilter.of(
+  (transaction) => {
+    if (
+      transaction.docChanged ||
+      !transaction.selection ||
+      transaction.annotation(Transaction.userEvent) !== "select" ||
+      typeof document === "undefined"
+    ) {
+      return transaction;
+    }
+    const node = document.getSelection()?.anchorNode ?? null;
+    const element =
+      node instanceof Element ? node : (node?.parentElement ?? null);
+    return element?.closest("svg")?.closest(".hybrid-diagram")
+      ? []
+      : transaction;
+  },
+);
+
+/**
+ * Remember typographic mermaid selections so Copy link to this still sees
+ * them after the command palette (or a CodeMirror update) clears the DOM
+ * selection, and stamp the VS Code context menu so Copy link is offered.
+ */
+export function diagramSourceSelection(): Extension {
+  return [
+    mermaidSelectionFilter,
+    ViewPlugin.define((view: EditorView) => {
+      const doc = view.contentDOM.ownerDocument;
+      const onChange = (): void => {
+        syncDiagramSourceMemory(view);
+      };
+      const onMenu = (event: Event): void => {
+        syncDiagramSourceMemory(view);
+        stampMermaidMenuContext(view, event);
+      };
+      doc.addEventListener("selectionchange", onChange);
+      view.dom.addEventListener("mouseup", onChange, true);
+      view.dom.addEventListener("contextmenu", onMenu, true);
+      return {
+        update(update) {
+          if (update.selectionSet && !update.state.selection.main.empty) {
+            memory.delete(view);
+            keptDom.delete(view);
+            return;
+          }
+          syncDiagramSourceMemory(view);
+          if (memory.get(view) && keptDom.get(view)) {
+            const target = keptDom.get(view)!;
+            queueMicrotask(() => {
+              if (memory.get(view) && keptDom.get(view) === target) {
+                restoreKeptDom(view);
+              }
+            });
+          }
+        },
+        destroy() {
+          doc.removeEventListener("selectionchange", onChange);
+          view.dom.removeEventListener("mouseup", onChange, true);
+          view.dom.removeEventListener("contextmenu", onMenu, true);
+          memory.delete(view);
+          keptDom.delete(view);
+        },
+      };
+    }),
+  ];
 }
 
 function svgOf(node: Node | null): SVGSVGElement | null {

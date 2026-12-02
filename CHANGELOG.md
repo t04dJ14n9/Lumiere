@@ -3,9 +3,10 @@
 ## Unreleased
 
 - Markdown: **Copy link to this** works on text selected in a rendered
-  Mermaid diagram. It links the label's line in the diagram's source and
-  quotes the label as written there. A selection across several nodes, or
-  a label written more than once, links the whole diagram.
+  Mermaid diagram, including from the command palette. It links the
+  label's line in the diagram's source and quotes the label as written
+  there. A selection across several nodes, or a label written more than
+  once, links the whole diagram.
 
 ## 0.1.45 (2026-12-02)
 

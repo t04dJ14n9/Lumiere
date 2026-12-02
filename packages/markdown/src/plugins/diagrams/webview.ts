@@ -9,7 +9,7 @@ import {
 } from "../../webview/ui/markdown-widget";
 import { diagramSelection } from "./diagram-selection";
 import { DiagramRenderer } from "./renderer";
-import { diagramSelection as projectDiagramSelection } from "./selection";
+import { diagramSourceSelection, projectDiagramSelection } from "./selection";
 import { watchMermaidTheme } from "./theme";
 export function diagramLanguage(info: string): boolean {
   return info.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";
@@ -38,10 +38,13 @@ export const diagramsWebview: Plugin = {
     ctx.effect(() => () => renderer.dispose());
     ctx.effect(() => watchMermaidTheme(() => ctx.emit("render/changed")));
     ctx.effect(() => ctx.editor.extend(diagramSelection()));
+    ctx.effect(() => ctx.editor.extend(diagramSourceSelection()));
     registerDiagramBlocks(ctx);
     registerDiagramFences(ctx, renderer);
     // Copy link to this (and every captureSelection) on text selected in a
     // rendered diagram gets the label's source, not CodeMirror's caret.
+    // The mapping is remembered if the command palette or a CodeMirror
+    // update clears the typographic DOM selection.
     ctx.on("editor/projectSelection", () =>
       projectDiagramSelection(ctx.editor.view),
     );

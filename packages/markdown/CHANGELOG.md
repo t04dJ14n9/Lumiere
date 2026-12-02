@@ -4,11 +4,13 @@
 
 - Fixed: **Copy link to this** on text selected in a rendered Mermaid
   diagram copied nothing. CodeMirror ignores a selection inside a widget,
-  so `captureSelection` returned its caret (often empty). The diagrams
-  plugin now answers `editor/projectSelection`: the selected label's
-  source when it is written once in the fence (whitespace ignored, as
-  Mermaid draws a wrapped label's lines with no space between), else the
-  diagram's whole source.
+  so `captureSelection` returned its caret (often empty). Opening the
+  command palette, or a CodeMirror update, can also clear that typographic
+  selection before the command runs. The diagrams plugin now answers
+  `editor/projectSelection`: the selected label's source when it is written
+  once in the fence (whitespace ignored, as Mermaid draws a wrapped label's
+  lines with no space between), else the diagram's whole source, and
+  remembers that mapping if the live DOM selection is later cleared.
 
 - Fixed: since #984 the caret took the selection tint's typographic band
   and stopped short of the line (19 px on a 24 px line in VS Code), unlike
