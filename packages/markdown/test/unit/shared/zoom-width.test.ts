@@ -6,6 +6,7 @@ import {
   imageZoomStyle,
   svgBaseWidth,
   viewBoxWidth,
+  zoomBarFits,
   zoomedWidth,
 } from "../../../src/shared/zoom-width";
 
@@ -73,20 +74,38 @@ test("a width that follows the column scales by the zoom in CSS", () => {
   assert.equal(zoomedWidth(base, 33), "calc(min(100%, 713px) * 0.33)");
 });
 
-test("an image's width at 100 % is the one written in its source, else its own", () => {
-  assert.equal(imageBaseWidth({ authorWidth: 300, naturalWidth: 1200 }), 300);
+test("an image's width at 100 % is the width it shows, whatever set it", () => {
+  // `![Pic|120](a.png)` of a 40 px picture: drawn at 120 px.
   assert.equal(
-    imageBaseWidth({ authorWidth: undefined, naturalWidth: 1200 }),
+    imageBaseWidth({ shown: 120, authorWidth: undefined, naturalWidth: 40 }),
+    120,
+  );
+  assert.equal(
+    imageBaseWidth({ shown: 700, authorWidth: 300, naturalWidth: 1200 }),
+    700,
+  );
+});
+
+test("before the shown width is known, the one written in the source, else its own", () => {
+  assert.equal(
+    imageBaseWidth({ shown: 0, authorWidth: 300, naturalWidth: 1200 }),
+    300,
+  );
+  assert.equal(
+    imageBaseWidth({ shown: 0, authorWidth: undefined, naturalWidth: 1200 }),
     1200,
   );
 });
 
 test("an image that has not loaded has no width to scale yet", () => {
   assert.equal(
-    imageBaseWidth({ authorWidth: undefined, naturalWidth: 0 }),
+    imageBaseWidth({ shown: 0, authorWidth: undefined, naturalWidth: 0 }),
     undefined,
   );
-  assert.equal(imageBaseWidth({ authorWidth: 0, naturalWidth: 0 }), undefined);
+  assert.equal(
+    imageBaseWidth({ shown: 0, authorWidth: 0, naturalWidth: 0 }),
+    undefined,
+  );
 });
 
 test("a zoomed image's host is as wide as the image shows, and the image is never narrower than it", () => {
@@ -148,4 +167,18 @@ test("a width that did not change, or has none, leaves the scroll alone", () => 
     anchoredScrollLeft({ scrollLeft: 42, pointerX: 10, before: 0, after: 400 }),
     42,
   );
+});
+
+test("an image holds the zoom buttons from 100 px wide and 80 px high, where their bar wraps inside it", () => {
+  assert.equal(zoomBarFits(120, 120), true);
+  assert.equal(zoomBarFits(100, 80), true);
+  assert.equal(zoomBarFits(99, 200), false);
+  assert.equal(zoomBarFits(300, 79), false);
+  assert.equal(zoomBarFits(90, 90), false);
+});
+
+test("a size that is not known yet does not take the buttons away", () => {
+  assert.equal(zoomBarFits(0, 0), true);
+  assert.equal(zoomBarFits(300, 0), true);
+  assert.equal(zoomBarFits(0, 300), true);
 });

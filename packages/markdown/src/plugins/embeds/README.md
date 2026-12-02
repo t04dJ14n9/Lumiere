@@ -167,12 +167,14 @@ MediaSource supports them. Visual and playback parity await owner comparison. Im
 An image in a Live Preview block or line can be zoomed in place, from 25 % to 400 %: `−`, the
 zoom (click it for 100 %), `+` and **Fit** sit in that bar to the left of Inspect, and
 Ctrl or Cmd with the wheel (or a pinch) zooms where the pointer is; a plain wheel still scrolls
-the note. The zoom multiplies the width the image shows, which is the width written in its
-source (`|300`) or its own, within the column. Nothing is animated and an image at 100 % is
-drawn exactly as before. The zoom changes the layout width (the height follows): the
-image is its width at 100 % (the written or own width, within the column) times the zoom,
-its box is as wide as it, up to the column, and what is wider than the column scrolls
-sideways inside that box. It lasts until the note
+the note. The zoom multiplies the width the image shows at 100 %, however its size came
+about (`|300`, `![alt|300](a.png)`, its own, the column): that width is measured once, when the
+reader first leaves 100 %, kept while the image stays zoomed and forgotten on return to 100 %, so
+a later resize is measured again. (An image drawn with a zoom already set is not measured, since
+nothing is read while the note is drawn: it uses the width written in its source, else its
+own.) Nothing is animated, and an image at 100 % is drawn exactly as before with no layout read.
+The zoom changes the layout width (the height follows): its box is as wide as the image, up to
+the column, and what is wider than the column scrolls sideways inside that box. It lasts until the note
 closes, in the webview's memory only (never written to the file), is kept when the image is
 drawn again, and is shared by every image of the same file in the note. Images always
 start at 100 % (the `lumiere.markdown.diagrams.zoom` setting is for diagrams). It is not
@@ -180,8 +182,11 @@ the selected image's `+`, `-` and `0` keys, which still write the size into the 
 read the size the image now shows, so after zooming they resize from the zoomed width.
 Limits: **Fit** is 100 %, since an image already shrinks to the column; a written height
 (`|300x200`) gives way to the image's own proportions while it is zoomed; the
-buttons scroll with a zoomed image inside its box; a small image (under 72 px) has
-Inspect alone, though the wheel still zooms it; and a hover preview has no zoom. As
+buttons scroll with a zoomed image inside its box; the bar wraps inside a narrow image
+(rows, right-aligned, so none of it runs out of the image), and an image under 100 px
+wide or 80 px high at its zoom, a zoomed-out one included, shows Inspect alone (a small
+image under 72 px keeps Obsidian's smaller bar), though the wheel still zooms it; and
+a hover preview has no zoom. As
 with diagrams, the first wheel event of a Ctrl or Cmd gesture cannot be cancelled.
 
 An HTML file is a card, not the page: no live page appears in a note, whatever

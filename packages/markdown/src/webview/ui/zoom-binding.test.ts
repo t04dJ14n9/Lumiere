@@ -9,13 +9,20 @@ import { createZoomControls } from "./zoom-controls";
 function fakeSurface(window: DomWindow, fitsAt = 100) {
   const element = window.document.createElement("div");
   const scroller = window.document.createElement("div");
-  const log = { applied: [] as number[], reads: 0 };
+  const log = {
+    applied: [] as number[],
+    fromUser: [] as boolean[],
+    reads: 0,
+  };
   element.getBoundingClientRect = () => {
     log.reads++;
     return { left: 0, width: 400 } as DOMRect;
   };
   const surface: ZoomSurface = {
-    apply: (percent) => log.applied.push(percent),
+    apply: (percent, fromUser) => {
+      log.applied.push(percent);
+      log.fromUser.push(fromUser);
+    },
     fit: () => fitsAt,
     element,
     scroller,
@@ -210,5 +217,24 @@ test("a wheel at the end of the range changes nothing and reads nothing", () => 
     wheel({ deltaY: -100, deltaMode: 0, clientX: 0 } as unknown as WheelEvent);
     assert.deepEqual(log.applied, []);
     assert.equal(log.reads, 0);
+  });
+});
+
+test("only a change the reader makes is marked as theirs: drawing the note, with a zoom kept, is not", () => {
+  withDom("", (window) => {
+    const store = new ZoomStore();
+    store.set("graph TD", 150);
+    const { surface, log } = fakeSurface(window);
+    bindZoom({
+      store,
+      key: "graph TD",
+      surface,
+      controls: createZoomControls(window.document, 150),
+      measure: () => {},
+      signal: new AbortController().signal,
+    });
+    store.set("graph TD", 200);
+    assert.deepEqual(log.applied, [150, 200]);
+    assert.deepEqual(log.fromUser, [false, true]);
   });
 });

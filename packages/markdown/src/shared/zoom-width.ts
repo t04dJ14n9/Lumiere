@@ -75,15 +75,20 @@ export function zoomedWidth(base: BaseWidth, percent: number): string {
 }
 
 /**
- * The width an image shows at 100 %: the width written in its source
- * (`![[a.png|300]]`), else its own. The column's width caps what it shows,
- * and the styles below keep that cap in the zoom.
+ * The width an image shows at 100 %: what it is drawn at when the reader
+ * first zooms it (`shown`, measured), whatever sets it. Before that is
+ * known (the image is not laid out, or has not loaded) the width written in
+ * its source (`![[a.png|300]]`, `![alt|300](a.png)`), else its own. The
+ * column's width caps what it shows, and the styles below keep that cap in
+ * the zoom.
  */
 export function imageBaseWidth(size: {
+  shown: number;
   authorWidth: number | undefined;
   naturalWidth: number;
 }): number | undefined {
-  const width = size.authorWidth ?? size.naturalWidth;
+  const width =
+    size.shown > 0 ? size.shown : (size.authorWidth ?? size.naturalWidth);
   return width > 0 ? width : undefined;
 }
 
@@ -105,6 +110,22 @@ export function imageZoomStyle(
 ): { host: string; image: string } {
   const shown = `calc(min(${base}px, 100%) * ${round(percent / 100, 4)})`;
   return { host: shown, image: `max(100%, ${shown})` };
+}
+
+/** The smallest image that holds the zoom buttons: its bar wraps in three rows of 72 px inside it. */
+const BAR_MIN_WIDTH = 100;
+const BAR_MIN_HEIGHT = 80;
+
+/**
+ * Whether an image shown `width` by `height` px (0: not known yet) has room
+ * for the zoom buttons. Its bar wraps inside the image, so a smaller one
+ * shows its Inspect button alone.
+ */
+export function zoomBarFits(width: number, height: number): boolean {
+  return (
+    !(width > 0 && width < BAR_MIN_WIDTH) &&
+    !(height > 0 && height < BAR_MIN_HEIGHT)
+  );
 }
 
 /**

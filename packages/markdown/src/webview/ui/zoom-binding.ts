@@ -6,8 +6,12 @@ import { zoomActionOf, type ZoomControls } from "./zoom-controls";
 
 /** What a diagram or an image does to show a zoom. */
 export interface ZoomSurface {
-  /** Draw the zoom; at 100 % there is nothing to draw, and nothing is touched. */
-  apply(percent: number): void;
+  /**
+   * Draw the zoom; at 100 % there is nothing to draw, and nothing is touched.
+   * `fromUser` is false while the note is being drawn and true for a change
+   * the reader made: only the latter may read the layout.
+   */
+  apply(percent: number, fromUser: boolean): void;
   /** The zoom that fits the column (100 % when it already fits). */
   fit(): number;
   /** What grows with the zoom, and what scrolls it sideways when it is wide. */
@@ -38,10 +42,10 @@ export function bindZoom(binding: ZoomBinding): (event: WheelEvent) => void {
   const { store, key, surface, controls, signal } = binding;
   const first = store.zoomOf(key);
   if (!isUnzoomed(first)) {
-    surface.apply(first);
+    surface.apply(first, false);
   }
   const stop = store.subscribe(key, (percent) => {
-    surface.apply(percent);
+    surface.apply(percent, true);
     controls.show(percent);
     binding.measure();
   });

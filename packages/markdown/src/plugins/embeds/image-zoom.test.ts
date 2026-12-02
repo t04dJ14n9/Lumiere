@@ -17,7 +17,11 @@ const IMAGE = `<span class="md-inline-render"><span class="image-embed"><img src
 
 interface Shown {
   naturalWidth?: number;
+  /** The width attribute the source wrote: `|300` or `![alt|300](a.png)`. */
   authorWidth?: number;
+  /** What the image is drawn at now: the layout's answer. 0: not laid out. */
+  renderedWidth?: number;
+  naturalHeight?: number;
   isComplete?: boolean;
   key?: string;
   zooms?: ImageZooms;
@@ -30,15 +34,6 @@ function passIn(window: DomWindow, host: HTMLElement, measured: string[]) {
   host.parentElement?.append(container);
   container.append(host);
   return { container, measure: () => measured.push("measure") };
-}
-
-/** The embed's placeholder, which carries a width written in the source. */
-function nodeWritten(window: DomWindow, width: number | undefined) {
-  const node = window.document.createElement("span");
-  if (width !== undefined) {
-    node.dataset.width = String(width);
-  }
-  return node;
 }
 
 /** Bind an image's zoom the way the embeds plugin does. */
@@ -54,25 +49,30 @@ function bind(window: DomWindow, shown: Shown = {}) {
   const image = host.querySelector("img") as HTMLImageElement;
   const actions = host.querySelector(".embed-actions") as HTMLElement;
   const reads = { natural: 0, layout: 0 };
+  if (shown.authorWidth !== undefined) {
+    image.setAttribute("width", String(shown.authorWidth));
+  }
   Object.defineProperty(image, "naturalWidth", {
     get: () => {
       reads.natural++;
       return shown.naturalWidth ?? 1200;
     },
   });
+  Object.defineProperty(image, "naturalHeight", {
+    get: () => shown.naturalHeight ?? shown.naturalWidth ?? 1200,
+  });
   Object.defineProperty(image, "complete", {
     get: () => shown.isComplete ?? true,
   });
   image.getBoundingClientRect = () => {
     reads.layout++;
-    return { left: 0, width: 0 } as DOMRect;
+    return { left: 0, width: shown.renderedWidth ?? 0 } as DOMRect;
   };
   const lifetime = new AbortController();
   const measured: string[] = [];
   bindImageZoom({
     zooms,
     pass: passIn(window, host, measured),
-    node: nodeWritten(window, shown.authorWidth),
     host,
     image,
     actions,
@@ -95,12 +95,12 @@ const drawn = (base: number, factor: number) => ({
 const label = (actions: Element) =>
   actions.querySelector("[data-zoom=reset]")?.textContent;
 
-test("at 100 % the image and its host are not touched, and nothing is read", () => {
+test("at 100 % the image and its host are not touched, and the layout is not read", () => {
   withDom("", (window) => {
     const { host, image, reads } = bind(window);
     assert.equal(host.getAttribute("style"), null);
     assert.equal(image.getAttribute("style"), null);
-    assert.deepEqual(reads, { natural: 0, layout: 0 });
+    assert.equal(reads.layout, 0);
   });
 });
 
@@ -166,7 +166,6 @@ test("an image whose width is not known yet is zoomed when it loads", () => {
     bindImageZoom({
       zooms,
       pass: passIn(window, host, measured),
-      node: nodeWritten(window, undefined),
       host,
       image,
       actions: host.querySelector(".embed-actions") as HTMLElement,
@@ -254,11 +253,155 @@ test("the zoom buttons show with the bar, also for the keyboard, and a small ima
     /\.image-embed\.image-embed-compact \.mw-zoom\s*\{[^}]*display:\s*none/s,
   );
   assert.match(css, /\.image-embed \.embed-actions \.mw-zoom/);
+  // Too small for the bar: Inspect alone. Otherwise the bar wraps inside the image.
+  assert.match(
+    css,
+    /\.image-embed\.image-embed-tight \.mw-zoom\s*\{[^}]*display:\s*none/s,
+  );
+  assert.match(
+    css,
+    /\.image-embed:not\([^)]*\) \.embed-actions\s*\{[^}]*flex-wrap:\s*wrap[^}]*max-width:\s*calc\(100% - 16px\)/s,
+  );
   // A zoom button reached by Tab shows the bar, as the Inspect button does.
   assert.match(
     css,
     /\.image-embed \.embed-actions:has\(:focus-visible\)[^{]*\{[^}]*opacity:\s*1/s,
   );
+});
+
+test("a zoom multiplies the width the image shows, which no attribute may say", () => {
+  withDom("", (window) => {
+    // Drawn at 120 px by a path the code does not know: only the layout says so.
+    const { host, image, press } = bind(window, {
+      naturalWidth: 40,
+      renderedWidth: 120,
+    });
+    press("in");
+    assert.equal(host.style.width, drawn(120, 1.1).host);
+    assert.equal(image.style.width, drawn(120, 1.1).image);
+  });
+});
+
+test("a Markdown image with a written size, of a smaller picture, zooms from the size it shows", () => {
+  withDom("", (window) => {
+    // `![Pic|120](a.png)` of a 40 px picture: the width attribute is 120.
+    const { image, press } = bind(window, {
+      authorWidth: 120,
+      naturalWidth: 40,
+      renderedWidth: 120,
+    });
+    press("in");
+    assert.equal(image.style.width, drawn(120, 1.1).image);
+  });
+});
+
+test("the shown width is read once, when the reader first zooms, and kept while it stays zoomed", () => {
+  withDom("", (window) => {
+    const { press, reads, host } = bind(window, { renderedWidth: 120 });
+    assert.equal(reads.layout, 0);
+    press("in");
+    press("in");
+    press("out");
+    assert.equal(reads.layout, 1);
+    assert.equal(host.style.width, drawn(120, 1.1).host);
+  });
+});
+
+test("back at 100 % the shown width is forgotten, so an edited size is measured again", () => {
+  withDom("", (window) => {
+    const shown: Shown = { renderedWidth: 120 };
+    const { press, reads, image } = bind(window, shown);
+    press("in");
+    press("reset");
+    assert.equal(image.getAttribute("style"), "");
+    shown.renderedWidth = 200;
+    press("in");
+    assert.equal(reads.layout, 2);
+    assert.equal(image.style.width, drawn(200, 1.1).image);
+  });
+});
+
+test("an image drawn with a zoom already set is zoomed without reading the layout", () => {
+  withDom("", (window) => {
+    const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
+    zooms.store.set("file:///vault/a.png", 150);
+    const { image, reads } = bind(window, {
+      zooms,
+      authorWidth: 120,
+      naturalWidth: 40,
+      renderedWidth: 120,
+    });
+    assert.equal(image.style.width, drawn(120, 1.5).image);
+    assert.equal(reads.layout, 0);
+  });
+});
+
+const tight = (host: Element) => host.classList.contains("image-embed-tight");
+
+test("an image with room for the bar has the zoom buttons, and one too small has Inspect alone", () => {
+  withDom("", (window) => {
+    assert.equal(tight(bind(window, { naturalWidth: 120 }).host), false);
+    assert.equal(tight(bind(window, { naturalWidth: 100 }).host), false);
+    assert.equal(tight(bind(window, { naturalWidth: 90 }).host), true);
+    // A written size is what it shows: `![[a.png|80]]` of a 1200 px picture.
+    assert.equal(
+      tight(bind(window, { naturalWidth: 1200, authorWidth: 80 }).host),
+      true,
+    );
+  });
+});
+
+test("a short image has Inspect alone too, however wide", () => {
+  withDom("", (window) => {
+    const { host } = bind(window, { naturalWidth: 300, naturalHeight: 60 });
+    assert.equal(tight(host), true);
+  });
+});
+
+test("zooming out of the room for the bar takes the buttons away, and back to 100 % gives them again", () => {
+  withDom("", (window) => {
+    const { host, press } = bind(window, {
+      naturalWidth: 300,
+      renderedWidth: 300,
+    });
+    assert.equal(tight(host), false);
+    for (const step of [90, 75, 67, 50]) {
+      press("out");
+      // 300 px at 50 % is 150 px: still room.
+      assert.equal(tight(host), false, `${step} %`);
+    }
+    press("out");
+    // 33 %: 99 px.
+    assert.equal(tight(host), true);
+    press("reset");
+    assert.equal(tight(host), false);
+  });
+});
+
+test("an image that has not loaded is not tight until it has a size", () => {
+  withDom("", (window) => {
+    const wrap = window.document.createElement("div");
+    wrap.innerHTML = IMAGE;
+    const host = wrap.querySelector(".image-embed") as HTMLElement;
+    const image = host.querySelector("img") as HTMLImageElement;
+    let natural = 0;
+    Object.defineProperty(image, "naturalWidth", { get: () => natural });
+    Object.defineProperty(image, "naturalHeight", { get: () => natural });
+    Object.defineProperty(image, "complete", { get: () => natural > 0 });
+    bindImageZoom({
+      zooms: { store: new ZoomStore(), wheel: new ZoomWheel() },
+      pass: passIn(window, host, []),
+      host,
+      image,
+      actions: host.querySelector(".embed-actions") as HTMLElement,
+      key: "a.png",
+      signal: new AbortController().signal,
+    });
+    assert.equal(tight(host), false);
+    natural = 60;
+    image.dispatchEvent(new window.Event("load"));
+    assert.equal(tight(host), true);
+  });
 });
 
 test("an image in a hover preview, outside the note's blocks and lines, gets no zoom", () => {
@@ -270,7 +413,6 @@ test("an image in a hover preview, outside the note's blocks and lines, gets no 
     bindImageZoom({
       zooms: { store: new ZoomStore(), wheel: new ZoomWheel() },
       pass: { container: wrap, measure: () => {} },
-      node: nodeWritten(window, undefined),
       host,
       image: host.querySelector("img") as HTMLImageElement,
       actions,

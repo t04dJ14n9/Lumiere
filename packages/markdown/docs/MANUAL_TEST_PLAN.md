@@ -442,15 +442,17 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    file as text. Record whether `workbench.action.browser.open` with the file's
    address opens the file beside (Open Link to Side).
 8. Zoom: hover an image in a block and in a sentence: `−`, `100%`, `+` and
-   Fit show in the frosted bar left of ⤢ (a small image, under 72 px, shows
-   only ⤢). `+` zooms from the width the image shows (`|200` counts), `−`
+   Fit show in the frosted bar left of ⤢ (an image under 100 px wide or
+   80 px high shows only ⤢). `+` zooms from the width the image shows
+   (`|200` and `![alt|120](a.png)` of a 40 px picture both count), `−`
    steps back, the `100%` button and Fit return to 100 %. A plain wheel
    scrolls the note; Ctrl or Cmd with the wheel zooms the image where the
    pointer is, and a zoomed image wider than the column scrolls sideways
    inside its box. The zoom survives scrolling the image out of view and
    back, and is shared by a second embed of the same file. Click the image:
    `+`, `-` and `0` still resize it in the source as before (from the
-   zoomed width). Reopen the note: images are at 100 %.
+   zoomed width). On a 120 px image the bar wraps into rows inside the image
+   and none of it is cut off. Reopen the note: images are at 100 %.
 
 ### onlineVideos
 

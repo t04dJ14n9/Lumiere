@@ -338,7 +338,7 @@ class EmbedPass implements PassEmbeds {
     const { zooms, pass } = this.options;
     if (zooms) {
       const signal = this.lives.signal(node);
-      bindImageZoom({ zooms, pass, node, host, image, actions, key, signal });
+      bindImageZoom({ zooms, pass, host, image, actions, key, signal });
     }
     this.lives.onRelease(node, () => {
       actions.remove();

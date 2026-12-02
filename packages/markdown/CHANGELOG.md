@@ -10,7 +10,9 @@
   diagram's source starts it at the default again), and is never written to
   the file. `lumiere.markdown.diagrams.zoom` sets the zoom diagrams start
   at, applied immediately; images start at 100 %. The selected image's
-  `+`, `-` and `0` keys still resize its source.
+  `+`, `-` and `0` keys still resize its source. An image zooms from the
+  width it shows (including `![alt|120](a.png)` of a smaller picture), and
+  the bar wraps inside a narrow image instead of being cut off.
 
 - Fixed: since #984 the caret took the selection tint's typographic band
   and stopped short of the line (19 px on a 24 px line in VS Code), unlike
