@@ -1,9 +1,10 @@
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
-import { contributionId } from "../../shared/setting-schema";
 import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
+
+export { menuContext } from "../../shared/menu-context";
 
 /**
  * VS Code builds a webview's context menu from the `data-vscode-context` of
@@ -78,21 +79,6 @@ export function isHeadingLine(state: EditorState, position: number): boolean {
     }
   }
   return false;
-}
-
-/** The `data-vscode-context` value for a menu opened now. */
-export function menuContext(
-  hasSelection: boolean,
-  isOnHeading = false,
-): string {
-  // webviewSection must travel with hasSelection: the stamp replaces the
-  // editor element's attribute, and clicks on scroller chrome / widgets may
-  // not sit under contentDOM (where contentAttributes puts webviewSection).
-  return JSON.stringify({
-    webviewSection: "markdownContent",
-    [contributionId("hasSelection")]: hasSelection,
-    [contributionId("selectionOnHeading")]: isOnHeading,
-  });
 }
 
 function readDomSelection(view: EditorView): DomSelection | null {

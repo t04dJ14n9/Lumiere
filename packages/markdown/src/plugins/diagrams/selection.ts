@@ -2,7 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import { EditorState, Transaction, type Extension } from "@codemirror/state";
 import { ViewPlugin, type EditorView } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { menuContext } from "../editor/menu-context";
+import { menuContext } from "../../shared/menu-context";
 
 /**
  * Where in `source` the text the reader selected in the rendered diagram is
