@@ -153,17 +153,18 @@ measure layouts a small screen changes; `xvfb-run`'s default is 640×480), so
 a headless box needs no `xvfb-run`; `LUMIERE_VSCODE_DISPLAY=inherit` keeps
 your display instead, to watch the window. On a Mac with more than one
 screen, the test window opens maximized on the built-in screen, off the
-external ones. The real-VS Code specs (`test/vscode`,
-`packages/pdf/test/vscode`) do **not** run in GitHub Actions: they were flaky
-under load, and Cursor cannot run there.
+external ones. CI's `vscode` job runs the real-VS Code specs (`test/vscode`,
+`packages/pdf/test/vscode`) in a downloaded stable VS Code, one retry for a
+run that fails under load (reported as flaky). Cursor cannot run there, so a
+Cursor-only change still needs a local run in Cursor.
 
 ## Merge gate
 
-A pull request merges only when CI's `check`, `browser` and `quality` jobs
-pass. When GitHub Actions cannot run (a billing block), run `pnpm check`,
-`pnpm test:browser` and `pnpm test:quality` locally, one after another, and
-say so in the pull request. The quality checks hold scrolling smooth and
-notes quick to open (packages/markdown/test/quality/README.md); their budgets
+A pull request merges only when CI's `check`, `browser`, `quality` and
+`vscode` jobs pass. When GitHub Actions cannot run (a billing block), run
+`pnpm check`, `pnpm test:browser`, `pnpm test:quality` and `pnpm test:vscode`
+locally, one after another, and say so in the pull request. The quality
+checks hold scrolling smooth and notes quick to open (packages/markdown/test/quality/README.md); their budgets
 live in `budgets.ts`, and raising one needs the owner's approval and the
 measurement that shows why. A timing check that fails once and then passes
 is reported as flaky: rerun it before merging rather than raising a budget.

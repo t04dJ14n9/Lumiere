@@ -13,9 +13,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# The real-VS Code specs (test/vscode, `pnpm test:vscode`) do not run here: they
-# are flaky under load. They run locally before merging, see AGENTS.md.
-
 jobs:
   check:
     name: check
@@ -126,6 +123,55 @@ jobs:
           path: packages/markdown/test-results/
           retention-days: 30
           if-no-files-found: ignore
+
+  # The real-VS Code suites (`pnpm test:vscode`): the packaged extension in a
+  # downloaded stable VS Code on a private 1920x1080 Xvfb display, Markdown and
+  # PDF on runners of their own. They catch what the Chromium suites cannot:
+  # the workbench, the installed VSIX and the built-in editor beside ours
+  # (a caret that no longer matched it shipped in 0.1.44, #1007). One retry
+  # absorbs a run that fails under load; Playwright reports it as flaky.
+  vscode-suite:
+    name: vscode (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: markdown, config: test/vscode/playwright.config.ts }
+          - {
+              suite: pdf,
+              config: packages/pdf/test/vscode/playwright.config.ts,
+            }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/vscode
+      - name: Build
+        run: pnpm build
+      - name: pnpm test:vscode (${{ matrix.suite }})
+        run: pnpm exec playwright test -c ${{ matrix.config }} --retries=1
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vscode-test-results-${{ matrix.suite }}
+          path: |
+            **/test-results/
+            !**/node_modules/**
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The merge gate and the release wait on this one job.
+  vscode:
+    name: vscode
+    needs: vscode-suite
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every real-VS Code suite passed
+        run: test "${{ needs.vscode-suite.result }}" = success
 
   package:
     name: package

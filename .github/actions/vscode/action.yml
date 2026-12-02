@@ -1,0 +1,18 @@
+name: Set up the real-VS Code suites
+description: >-
+  What `pnpm test:vscode` needs on a fresh Ubuntu runner: Xvfb for the test
+  window's private display, the libraries VS Code's Electron loads, and the
+  PDF suite's generated fixtures. Runs after ./.github/actions/setup.
+runs:
+  using: composite
+  steps:
+    # Playwright's Chromium dependencies cover most of Electron's; VS Code
+    # also loads libxkbfile and libsecret.
+    - name: Install Xvfb and VS Code's system dependencies
+      shell: bash
+      run: |
+        pnpm exec playwright install-deps chromium
+        sudo apt-get install -y --no-install-recommends xvfb libxkbfile1 libsecret-1-0
+    - name: Generate the PDF fixtures
+      shell: bash
+      run: pnpm --filter @workshop/pdf fixtures
