@@ -33,14 +33,11 @@ export default defineConfig({
       name: "timing",
       testMatch: TIMING,
       workers: 1,
-      // A busy machine can still cost one of them a race: one retry
-      // locally (reported as flaky), two on CI as for every spec.
-      retries: process.env.CI ? 2 : 1,
       dependencies: ["parallel"],
     },
   ],
-  // Timing-sensitive specs (animation, scrolling) can lose a race on a busy runner.
-  retries: process.env.CI ? 2 : 0,
+  // No retries: a spec that passes only on a second try has a race to fix.
+  retries: 0,
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${port}`,

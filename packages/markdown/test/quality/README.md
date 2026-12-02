@@ -35,8 +35,9 @@ fastest of nine parses of a fixed 74 KB note (`calibration.ts`, and
 time. A fast machine is never given more time than the reference.
 
 Raise a budget only with the owner's approval and the measurement that
-shows why. A timing check that fails once and passes on its retry is
-reported as flaky; rerun before merging instead of raising the budget.
+shows why. A timing check measures five runs and judges their median
+(`samples.ts`), so one run slowed by the machine cannot fail it; there are no
+retries. Each record in `quality.json` keeps every run under `runs`.
 
 ## Running
 

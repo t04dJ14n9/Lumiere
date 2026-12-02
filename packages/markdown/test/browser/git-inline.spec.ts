@@ -54,12 +54,14 @@ test("Restore puts a removed paragraph back as one undo step", async ({
     .getByRole("button", { name: "Restore" })
     .click();
   await expect
-    .poll(() => page.evaluate(() => window.harness.text))
+    .poll(() => page.evaluate(() => window.harness.shownText))
     .toContain("Margins below 20% must be escalated.\n\nEnd.");
   await expect(page.locator(".mw-gi-ghost.is-removed")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Markdown content" }).focus();
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => page.evaluate(() => window.harness.text)).toBe(NOW);
+  await expect
+    .poll(() => page.evaluate(() => window.harness.shownText))
+    .toBe(NOW);
 });
 
 test("without the change bars inline changes wait; off, nothing is drawn", async ({
@@ -93,7 +95,7 @@ test("B1: a double-click on Restore before the recompute restores once", async (
   await expect(restore).toBeVisible();
   await restore.dblclick();
   await expect
-    .poll(() => page.evaluate(() => window.harness.text))
+    .poll(() => page.evaluate(() => window.harness.shownText))
     .toBe("A\n\nB\n\nC\n");
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.harness.text)).toBe("A\n\nB\n\nC\n");
@@ -101,7 +103,7 @@ test("B1: a double-click on Restore before the recompute restores once", async (
   await page.getByRole("textbox", { name: "Markdown content" }).focus();
   await page.keyboard.press("ControlOrMeta+z");
   await expect
-    .poll(() => page.evaluate(() => window.harness.text))
+    .poll(() => page.evaluate(() => window.harness.shownText))
     .toBe("A\n\nC\n");
 });
 
@@ -134,6 +136,6 @@ test("F1: Restore on the second of two identical blocks after a prefix edit rest
   await ghosts.nth(1).getByRole("button", { name: "Restore" }).click();
   // Only the second block goes back; the first keeps "one".
   await expect
-    .poll(() => page.evaluate(() => window.harness.text))
+    .poll(() => page.evaluate(() => window.harness.shownText))
     .toBe("Q".repeat(19) + base.replace("old", "one"));
 });

@@ -9,6 +9,7 @@ import { mermaidNote } from "../support/mermaid-note";
 import { note as blocksNote } from "../support/perf-note";
 import { budgets, record } from "./budgets";
 import { browserFactor, openNote } from "./page";
+import { medians, sample } from "./samples";
 
 const notes = {
   small: () => blocksNote(24),
@@ -21,13 +22,24 @@ for (const [name, source] of Object.entries(notes) as [
   () => string,
 ][]) {
   test(`a ${name} note paints soon after it opens`, async ({ page }) => {
-    const opened = await openNote(page, source());
+    const text = source();
+    const runs = await sample(async () => {
+      const opened = await openNote(page, text);
+      return {
+        firstPaint: opened.firstPaint,
+        featuresAfterPaint: opened.features - opened.firstPaint,
+      };
+    });
+    const { firstPaint, featuresAfterPaint } = medians(runs);
     const factor = await browserFactor(page);
-    const featuresAfterPaint = opened.features - opened.firstPaint;
-    record("open", { note: name, ...opened, featuresAfterPaint, factor });
-    expect(opened.firstPaint).toBeLessThanOrEqual(
-      budgets.firstPaintMs[name] * factor,
-    );
+    record("open", {
+      note: name,
+      firstPaint,
+      featuresAfterPaint,
+      runs,
+      factor,
+    });
+    expect(firstPaint).toBeLessThanOrEqual(budgets.firstPaintMs[name] * factor);
     expect(featuresAfterPaint).toBeLessThanOrEqual(
       budgets.featuresAfterPaintMs * factor,
     );
@@ -117,26 +129,32 @@ function frontmatterNote(count: number): string {
 test("a note with 100 properties loads its features and flushes quickly", async ({
   page,
 }) => {
-  const opened = await openNote(page, frontmatterNote(100));
-  const factor = await browserFactor(page);
-  const featuresAfterPaint = opened.features - opened.firstPaint;
-  // Saving and every caret capture flush the document, which commits each
-  // property input first.
-  const flushes = await page.evaluate(async () => {
-    const times: number[] = [];
-    for (let flush = 0; flush < 3; flush++) {
-      const started = performance.now();
-      await window.harness.capture();
-      times.push(performance.now() - started);
-    }
-    return times;
+  const text = frontmatterNote(100);
+  const runs = await sample(async () => {
+    const opened = await openNote(page, text);
+    // Saving and every caret capture flush the document, which commits each
+    // property input first.
+    const flushes = await page.evaluate(async () => {
+      const times: number[] = [];
+      for (let flush = 0; flush < 3; flush++) {
+        const started = performance.now();
+        await window.harness.capture();
+        times.push(performance.now() - started);
+      }
+      return times;
+    });
+    return {
+      featuresAfterPaint: opened.features - opened.firstPaint,
+      worstFlush: Math.max(...flushes),
+    };
   });
-  const worstFlush = Math.max(...flushes);
+  const { featuresAfterPaint, worstFlush } = medians(runs);
+  const factor = await browserFactor(page);
   record("open", {
     note: "frontmatter100",
-    ...opened,
     featuresAfterPaint,
     worstFlush,
+    runs,
     factor,
   });
   expect(featuresAfterPaint).toBeLessThanOrEqual(

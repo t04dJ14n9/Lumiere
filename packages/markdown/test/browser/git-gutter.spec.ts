@@ -65,13 +65,15 @@ test("clicking a bar opens a rendered peek; Revert restores the text as one undo
   await peek.getByRole("button", { name: "Revert this change" }).click();
   await expect(peek).toHaveCount(0);
   await expect
-    .poll(() => page.evaluate(() => window.harness.text))
+    .poll(() => page.evaluate(() => window.harness.shownText))
     .toContain("shown as a percentage. Report it monthly.");
   await expect
     .poll(() => bars(page))
     .toEqual(["modified", "deleted", "modified", "added", "added"]);
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => page.evaluate(() => window.harness.text)).toBe(NOW);
+  await expect
+    .poll(() => page.evaluate(() => window.harness.shownText))
+    .toBe(NOW);
 });
 
 test("a removed paragraph peeks the old text only, and Escape closes the peek", async ({
@@ -146,7 +148,7 @@ test("turned off, the editor has no change gutter", async ({ page }) => {
   await expect(page.locator(".mw-git-gutter")).toHaveCount(0);
 });
 
-const text = (page: Page) => page.evaluate(() => window.harness.text);
+const text = (page: Page) => page.evaluate(() => window.harness.shownText);
 
 test("B1: after an edit above, Revert in an open peek reverts its own lines, before and after the recompute", async ({
   page,

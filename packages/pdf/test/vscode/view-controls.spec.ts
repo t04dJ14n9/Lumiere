@@ -14,10 +14,6 @@ import {
 } from "./workbench";
 import type { Page } from "@playwright/test";
 
-// The spec drives many commands in a row on a shared, busy editor; a retry
-// starts from a fresh webview.
-test.describe.configure({ retries: 2 });
-
 /** One real-editor spec covers native commands, the chrome picker and durable reopening. */
 test("PDF view commands change the active panel and its choices survive closing and reopening", async ({
   workbench: page,
