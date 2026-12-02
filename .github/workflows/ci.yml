@@ -125,11 +125,12 @@ jobs:
           if-no-files-found: ignore
 
   # The real-VS Code suites (`pnpm test:vscode`): the packaged extension in a
-  # downloaded stable VS Code on a private 1920x1080 Xvfb display, Markdown and
+  # pinned VS Code release on a private 1920x1080 Xvfb display, Markdown and
   # PDF on runners of their own. They catch what the Chromium suites cannot:
   # the workbench, the installed VSIX and the built-in editor beside ours
-  # (a caret that no longer matched it shipped in 0.1.44, #1007). One retry
-  # absorbs a run that fails under load; Playwright reports it as flaky.
+  # (a caret that no longer matched it shipped in 0.1.44, #1007). No retries:
+  # VS Code is pinned (test/vscode/vscode-version) and cached, so a run
+  # depends on nothing but the code.
   vscode-suite:
     name: vscode (${{ matrix.suite }})
     runs-on: ubuntu-latest
@@ -150,7 +151,7 @@ jobs:
       - name: Build
         run: pnpm build
       - name: pnpm test:vscode (${{ matrix.suite }})
-        run: pnpm exec playwright test -c ${{ matrix.config }} --retries=1
+        run: pnpm exec playwright test -c ${{ matrix.config }}
       - name: VS Code's startup output
         if: failure()
         run: tail -n 100 /tmp/*-e2e-*/startup.log || true

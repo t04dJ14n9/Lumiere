@@ -71,10 +71,18 @@ test("actions from the extension page, zoom, fit and open find", async ({
   await expect(
     page.getByRole("searchbox", { name: "Find in PDF" }),
   ).toBeFocused();
-  // Malformed actions are ignored.
-  const before = await lastView(page);
+  // Malformed actions are ignored. Only what they would change is compared:
+  // the find bar opening can still move the reported scroll offset (`top`)
+  // by a fraction of a pixel after this point, which is not their doing.
+  const before = navigation(await lastView(page));
   await sendAction(page, { action: "goToPage", page: "two" });
   await sendAction(page, { action: "setZoom", percent: -1 });
   await page.waitForTimeout(300);
-  expect(await lastView(page)).toEqual(before);
+  expect(navigation(await lastView(page))).toEqual(before);
 });
+
+/** The page, zoom and fit of a reported view. */
+function navigation(view: unknown): unknown {
+  const { page, zoomPercent, fit } = view as Record<string, unknown>;
+  return { page, zoomPercent, fit };
+}

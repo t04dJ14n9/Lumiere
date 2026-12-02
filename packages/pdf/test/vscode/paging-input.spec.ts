@@ -17,7 +17,6 @@ import {
 
 // Arrow keys and trackpad/wheel scrolling in the real editor, with the focus
 // wherever it happens to be. The browser tests cover every mode combination.
-test.describe.configure({ retries: 2 });
 
 const PDF = "docs/outline.pdf";
 

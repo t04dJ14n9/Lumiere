@@ -8,6 +8,7 @@ import { installRecorder } from "../perf/recorder";
 import { mermaidNote } from "../support/mermaid-note";
 import { note as blocksNote } from "../support/perf-note";
 import { budgets, record } from "./budgets";
+import { medians, sample } from "./samples";
 import { browserFactor, frames, installAnchor, openNote } from "./page";
 
 const SCROLL_EVENTS = ["wheel", "mousewheel", "touchstart", "touchmove"];
@@ -161,7 +162,21 @@ test("text holds still while diagrams, formulas and tables render", async ({
 });
 
 test("a flick straight after opening keeps frames short", async ({ page }) => {
-  await openNote(page, mermaidNote(40));
+  const text = mermaidNote(40);
+  const runs = await sample(() => flickAfterOpening(page, text));
+  const { worst, over50 } = medians(runs);
+  const factor = await browserFactor(page);
+  record("flick", { worst, over50, runs, factor });
+  expect(worst).toBeLessThanOrEqual(budgets.flickWorstFrameMs * factor);
+  expect(over50).toBeLessThanOrEqual(budgets.flickFramesOver50);
+});
+
+/** Open `text`, flick twice at once, and time the frames. */
+async function flickAfterOpening(
+  page: Page,
+  text: string,
+): Promise<{ worst: number; over50: number }> {
+  await openNote(page, text);
   await page.evaluate(installRecorder);
   await pointAtText(page);
   await page.evaluate(() => window.scrollRecorder.start());
@@ -181,17 +196,29 @@ test("a flick straight after opening keeps frames short", async ({ page }) => {
   const intervals = run.frames
     .slice(1)
     .map((time, index) => time - run.frames[index]!);
-  const worst = Math.max(0, ...intervals);
-  const over50 = intervals.filter((ms) => ms > 50).length;
-  const factor = await browserFactor(page);
-  record("flick", { worst, over50, frames: intervals.length, factor });
-  expect(worst).toBeLessThanOrEqual(budgets.flickWorstFrameMs * factor);
-  expect(over50).toBeLessThanOrEqual(budgets.flickFramesOver50);
-});
+  return {
+    worst: Math.max(0, ...intervals),
+    over50: intervals.filter((ms) => ms > 50).length,
+  };
+}
 
 test("scrolling through a 1 MB note runs no long task", async ({ page }) => {
   const source = blocksNote(24_000);
   expect(source.length).toBeGreaterThan(1_000_000);
+  const runs = await sample(async () => ({
+    longest: await longestTaskScrolling(page, source),
+  }));
+  const { longest } = medians(runs);
+  const parse = await page.evaluate(() => window.calibrationParseMs());
+  record("large-note-scroll", { longest, runs, parse });
+  expect(longest).toBeLessThanOrEqual(budgets.largeNoteTaskParses * parse);
+});
+
+/** Open `source`, wheel and jump through it, and return the longest task. */
+async function longestTaskScrolling(
+  page: Page,
+  source: string,
+): Promise<number> {
   await openNote(page, source);
   await page.evaluate(() => {
     const tasks: number[] = [];
@@ -218,8 +245,5 @@ test("scrolling through a 1 MB note runs no long task", async ({ page }) => {
   const tasks = await page.evaluate(
     () => (window as unknown as { tasks: number[] }).tasks,
   );
-  const longest = Math.max(0, ...tasks);
-  const parse = await page.evaluate(() => window.calibrationParseMs());
-  record("large-note-scroll", { longest, tasks: tasks.length, parse });
-  expect(longest).toBeLessThanOrEqual(budgets.largeNoteTaskParses * parse);
-});
+  return Math.max(0, ...tasks);
+}

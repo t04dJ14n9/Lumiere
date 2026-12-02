@@ -66,19 +66,35 @@ test("with Look Up on, scrolling does not message the host for every wheel event
     );
   const lookUpsBefore = (await lookUps(page)).length;
   const before = await patches();
-  const started = Date.now();
-  for (let event = 0; event < 40; event++) {
-    await page.mouse.wheel(0, 25);
-  }
-  const seconds = (Date.now() - started) / 1000;
+  // Forty wheel events in one task, as a fast scroll delivers them. Sent one
+  // by one from the test, a busy machine spaces them past the 120 ms the
+  // pointer must rest before its word is found, and each gap is a real rest
+  // with its message and its retraction.
+  await page.evaluate(
+    ({ x, y }) => {
+      const target = document.elementFromPoint(x, y)!;
+      for (let event = 0; event < 40; event++) {
+        target.dispatchEvent(
+          new WheelEvent("wheel", {
+            deltaY: 25,
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+          }),
+        );
+      }
+    },
+    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+  );
   await page.waitForTimeout(250);
   // The pages moving under the pointer say nothing to the host each time: the
   // word the pointer rests on once they stop is the one message.
   expect((await lookUps(page)).length).toBeLessThanOrEqual(lookUpsBefore + 1);
-  // The view reports go out at most ten times a second (and once more at each end).
-  expect((await patches()) - before).toBeLessThanOrEqual(
-    Math.ceil(seconds * 10) + 3,
-  );
+  // No wheel event sends its own view report: the scroll's changes go out
+  // batched (and once more at each end), not forty times.
+  expect((await patches()) - before).toBeLessThanOrEqual(3);
 });
 
 test("the context menu reports the word under the pointer, and nothing when there is none", async ({

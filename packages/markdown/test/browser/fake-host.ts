@@ -74,6 +74,26 @@ export class BrowserHost {
     );
   }
 
+  /**
+   * The note's text once every open editor shows it, else undefined. `text`
+   * is the host's document, which an undo or redo (owned by the host, as the
+   * TextDocument owns it in VS Code) changes before the webviews hear of it.
+   * A test that clicks or types after waiting on `text` alone can act on the
+   * editor's old lines, and the arriving change then moves what it did.
+   */
+  get shownText(): string | undefined {
+    // Live Preview injects the editor; a preset without it has no view to ask.
+    const shown = this.views.map((context) => {
+      const fiber = [...context.plugins].find(
+        (plugin) => plugin.definition.name === "livePreview",
+      );
+      return fiber
+        ? fiber.context?.editor.view.state.doc.toString()
+        : this.text;
+    });
+    return shown.every((text) => text === this.text) ? this.text : undefined;
+  }
+
   /** Push an inline-title value (browser remount / height probes). */
   applyTitle(title: string, error?: string): void {
     const fiber = [...this.views[0]!.plugins].find(

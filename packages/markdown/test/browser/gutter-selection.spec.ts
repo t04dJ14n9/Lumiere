@@ -257,7 +257,7 @@ const opsStart = (n: number) =>
   OPS.split("\n")
     .slice(0, n - 1)
     .reduce((sum, line) => sum + line.length + 1, 0);
-const text = (page: Page) => page.evaluate(() => window.harness.text);
+const shownText = (page: Page) => page.evaluate(() => window.harness.shownText);
 
 async function clickLine(page: Page, n: number, shift = false) {
   const at = await centre(page, n);
@@ -285,13 +285,13 @@ test("operations on line-number selections: delete, undo, type, paste, EOF, brac
   });
   expect(await copyText(page)).toBe("\n");
   await page.keyboard.press("Backspace");
-  await expect.poll(() => text(page)).toBe("one\nthree\nlast");
+  await expect.poll(() => shownText(page)).toBe("one\nthree\nlast");
   expect(await selection(page)).toEqual({
     anchor: opsStart(2),
     head: opsStart(2),
   });
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
   // Undo goes through the host's document history, which restores text but
   // not the selection: the caret is left collapsed at the line's start (a
   // known gap, tracked in review-multisel-round2.md). Pinned exactly so a
@@ -303,16 +303,16 @@ test("operations on line-number selections: delete, undo, type, paste, EOF, brac
   // Delete again from a fresh line selection: the same result.
   await clickLine(page, 2);
   await page.keyboard.press("Delete");
-  await expect.poll(() => text(page)).toBe("one\nthree\nlast");
+  await expect.poll(() => shownText(page)).toBe("one\nthree\nlast");
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
 
   // Typing over line 3 replaces the line and its break (VS Code).
   await clickLine(page, 3);
   await page.keyboard.type("X");
-  await expect.poll(() => text(page)).toBe("one\n\nXlast");
+  await expect.poll(() => shownText(page)).toBe("one\n\nXlast");
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
 
   // The last line has no break: typing replaces only its text, never
   // merging it into the line above.
@@ -323,9 +323,9 @@ test("operations on line-number selections: delete, undo, type, paste, EOF, brac
   });
   expect(await copyText(page)).toBe("last");
   await page.keyboard.type("Y");
-  await expect.poll(() => text(page)).toBe("one\n\nthree\nY");
+  await expect.poll(() => shownText(page)).toBe("one\n\nthree\nY");
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
 
   // Paste over a line.
   await clickLine(page, 1);
@@ -340,21 +340,21 @@ test("operations on line-number selections: delete, undo, type, paste, EOF, brac
       }),
     );
   });
-  await expect.poll(() => text(page)).toBe("pasted\n\nthree\nlast");
+  await expect.poll(() => shownText(page)).toBe("pasted\n\nthree\nlast");
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
 
   // A bracket over the selection: closeBrackets wraps the line and its
   // break, keeping the text selected inside; one undo restores the note.
   await clickLine(page, 3);
   await page.keyboard.type("(");
-  await expect.poll(() => text(page)).toBe("one\n\n(three\n)last");
+  await expect.poll(() => shownText(page)).toBe("one\n\n(three\n)last");
   expect(await selection(page)).toEqual({
     anchor: opsStart(3) + 1,
     head: opsStart(4) + 1,
   });
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
 
   // A plain click in the text cancels a line selection.
   await clickLine(page, 2);
@@ -384,9 +384,9 @@ test("Vim yanks, deletes, changes and puts a line-number selection as text", asy
   await page.keyboard.press("g");
   await page.keyboard.press("g");
   await page.keyboard.press("Shift+P");
-  await expect.poll(() => text(page)).toBe("three\none\n\nthree\nlast");
+  await expect.poll(() => shownText(page)).toBe("three\none\n\nthree\nlast");
   await page.keyboard.press("u");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
 
   // p away from column zero: the register is characterwise (the line's text
   // and break), so it goes after the cursor inside line 1, not below it.
@@ -396,26 +396,26 @@ test("Vim yanks, deletes, changes and puts a line-number selection as text", asy
   await page.keyboard.press("g");
   await page.keyboard.press("l");
   await page.keyboard.press("p");
-  await expect.poll(() => text(page)).toBe("onthree\ne\n\nthree\nlast");
+  await expect.poll(() => shownText(page)).toBe("onthree\ne\n\nthree\nlast");
   // Multi-line characterwise p leaves the cursor at the start of the put
   // text, as in Vim.
   expect(await selection(page)).toMatchObject({ head: 2 });
   await page.keyboard.press("u");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
 
   // d removes the line and its break; u restores it.
   await clickLine(page, 3);
   await page.keyboard.press("d");
-  await expect.poll(() => text(page)).toBe("one\n\nlast");
+  await expect.poll(() => shownText(page)).toBe("one\n\nlast");
   await page.keyboard.press("u");
-  await expect.poll(() => text(page)).toBe(OPS);
+  await expect.poll(() => shownText(page)).toBe(OPS);
 
   // c replaces the line and its break with typed text.
   await clickLine(page, 1);
   await page.keyboard.press("c");
   await page.keyboard.type("new\n");
   await page.keyboard.press("Escape");
-  await expect.poll(() => text(page)).toBe("new\n\nthree\nlast");
+  await expect.poll(() => shownText(page)).toBe("new\n\nthree\nlast");
 });
 
 for (const cancel of ["blur", "pointercancel"] as const) {
