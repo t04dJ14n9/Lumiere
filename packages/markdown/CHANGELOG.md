@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- Fixed: since #984 the caret took the selection tint's typographic band
+  and stopped short of the line (19 px on a 24 px line in VS Code), unlike
+  the built-in block, line and underline carets. It fills the line height
+  again; the tint still hugs the glyphs (#1007).
+
 - Fixed: leftover Mermaid Inspect, Copy and Edit chrome stayed visible
   after a typographic selection started in surrounding Live Preview text.
   The toolbar hides when that selection starts, and a later click on the

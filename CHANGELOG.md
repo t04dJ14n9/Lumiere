@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Markdown: the caret fills the line height again, as VS Code's own caret
+  does. Since 0.1.44 the block, line and Vim carets stopped short of the
+  line, at the height of the selection tint; the tint still hugs the
+  characters.
 - Markdown: leftover Mermaid Inspect, Copy and Edit chrome no longer stays
   visible after a typographic selection starts in surrounding Live Preview
   text. Clicking the diagram again can select it and show the toolbar.
