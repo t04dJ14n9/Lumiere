@@ -64,7 +64,13 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
 - **Selections run past the screen.** A text-selection drag held at the
   viewer's leading or trailing edge scrolls the view and the selection
   follows; in page-by-page scrolling the page scrolls to its end and then
-  turns after a short hold (`selection-edge-scroll.ts`).
+  turns after a short hold (`selection-edge-scroll.ts`). The edge holds
+  only once the pointer has been away from it (or past it), so a drag that
+  starts on text at the edge selects as before. The loop runs only while a
+  drag holds an edge, and ends when the pointer is released, cancelled, comes
+  back without a button, or focus leaves the viewer. Limit: VS Code sends the
+  viewer nothing once the pointer is outside its iframe, so a button released
+  there is not seen and a running scroll goes on until the pointer returns.
 - **Passage highlights = vault Markdown.** A note's Markdown link to
   `papers/a.pdf#page=N#:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link

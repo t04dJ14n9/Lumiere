@@ -11,6 +11,13 @@ import {
 
 const size = { width: 800, height: 600 };
 
+/** A scroller whose drag began away from the edges, as most do. */
+function armedScroller(): SelectionEdgeScroller {
+  const scroller = new SelectionEdgeScroller();
+  scroller.next(input({ x: 400, y: 300 }), 0);
+  return scroller;
+}
+
 function input(
   pointer: { x: number; y: number },
   options: Partial<Omit<EdgeInput, "pointer">> & {
@@ -47,8 +54,61 @@ test("edgePush reads the x axis when the pages run horizontally", () => {
   assert.ok(edgePush({ x: 3, y: 300 }, size, "horizontal") < 0);
 });
 
-test("a held edge scrolls while there is room, never past it", () => {
+test("a drag that starts in the edge zone, and stays there, does not scroll or turn", () => {
   const scroller = new SelectionEdgeScroller();
+  const inZone = { x: 400, y: 590 };
+  assert.equal(scroller.holds(inZone, size, "vertical"), false);
+  assert.deepEqual(scroller.next(input(inZone, { forward: 500 }), 0), {
+    type: "none",
+  });
+  // Along the line, still in the zone, and held for a long while.
+  assert.deepEqual(
+    scroller.next(input({ x: 600, y: 590 }, { forward: 500 }), 16),
+    { type: "none" },
+  );
+  assert.deepEqual(
+    scroller.next(input(inZone, { mode: "paged" }), 10 * EDGE_TURN_DWELL_MS),
+    { type: "none" },
+  );
+});
+
+test("a drag that starts in the zone scrolls once it has been out of it", () => {
+  const scroller = new SelectionEdgeScroller();
+  const inZone = { x: 400, y: 590 };
+  scroller.next(input(inZone, { forward: 500 }), 0);
+  scroller.next(input({ x: 400, y: 400 }, { forward: 500 }), 16);
+  const back = scroller.next(input(inZone, { forward: 500 }), 32);
+  assert.ok(back.type === "scroll" && back.dy > 0);
+});
+
+test("a drag that starts in the zone scrolls once it is past the view's edge", () => {
+  const scroller = new SelectionEdgeScroller();
+  scroller.next(input({ x: 400, y: 590 }, { forward: 500 }), 0);
+  const past = scroller.next(input({ x: 400, y: 630 }, { forward: 500 }), 16);
+  assert.ok(past.type === "scroll" && past.dy > 0);
+  // Back inside the zone: it is armed for the rest of the drag.
+  assert.equal(scroller.holds({ x: 400, y: 590 }, size, "vertical"), true);
+});
+
+test("a drag that starts in the leading zone is armed the same way", () => {
+  const scroller = new SelectionEdgeScroller();
+  assert.equal(scroller.holds({ x: 400, y: 10 }, size, "vertical"), false);
+  assert.equal(scroller.holds({ x: 400, y: -20 }, size, "vertical"), true);
+  const horizontal = new SelectionEdgeScroller();
+  assert.equal(horizontal.holds({ x: 790, y: 300 }, size, "horizontal"), false);
+  horizontal.holds({ x: 400, y: 300 }, size, "horizontal");
+  assert.equal(horizontal.holds({ x: 790, y: 300 }, size, "horizontal"), true);
+});
+
+test("holds is false in the middle of the view even when armed", () => {
+  const scroller = new SelectionEdgeScroller();
+  assert.equal(scroller.holds({ x: 400, y: 300 }, size, "vertical"), false);
+  assert.equal(scroller.holds({ x: 400, y: 599 }, size, "vertical"), true);
+  assert.equal(scroller.holds({ x: 400, y: 300 }, size, "vertical"), false);
+});
+
+test("a held edge scrolls while there is room, never past it", () => {
+  const scroller = armedScroller();
   const down = scroller.next(input({ x: 400, y: 650 }, { forward: 500 }), 0);
   assert.deepEqual(down, { type: "scroll", dx: 0, dy: 24 });
   const little = scroller.next(input({ x: 400, y: 650 }, { forward: 3 }), 16);
@@ -59,7 +119,7 @@ test("a held edge scrolls while there is room, never past it", () => {
 });
 
 test("scrolling is faster the deeper the pointer is held", () => {
-  const scroller = new SelectionEdgeScroller();
+  const scroller = armedScroller();
   const shallow = scroller.next(input({ x: 400, y: 572 }, { forward: 500 }), 0);
   const deep = scroller.next(input({ x: 400, y: 596 }, { forward: 500 }), 0);
   assert.ok(shallow.type === "scroll" && deep.type === "scroll");
@@ -67,7 +127,7 @@ test("scrolling is faster the deeper the pointer is held", () => {
 });
 
 test("page by page: the page turns only after a dwell at an edge with no room", () => {
-  const scroller = new SelectionEdgeScroller();
+  const scroller = armedScroller();
   const atEnd = input({ x: 400, y: 598 });
   assert.deepEqual(scroller.next(atEnd, 0), { type: "none" });
   assert.deepEqual(scroller.next(atEnd, EDGE_TURN_DWELL_MS - 1), {
@@ -91,7 +151,7 @@ test("page by page: the page turns only after a dwell at an edge with no room", 
 });
 
 test("page by page: the top edge turns back", () => {
-  const scroller = new SelectionEdgeScroller();
+  const scroller = armedScroller();
   const atStart = input({ x: 400, y: 2 });
   scroller.next(atStart, 0);
   assert.deepEqual(scroller.next(atStart, EDGE_TURN_DWELL_MS), {
@@ -101,7 +161,7 @@ test("page by page: the top edge turns back", () => {
 });
 
 test("leaving the edge restarts the dwell", () => {
-  const scroller = new SelectionEdgeScroller();
+  const scroller = armedScroller();
   const atEnd = input({ x: 400, y: 598 });
   scroller.next(atEnd, 0);
   scroller.next(input({ x: 400, y: 300 }), 300);
@@ -115,7 +175,7 @@ test("leaving the edge restarts the dwell", () => {
 });
 
 test("a Fit Width page scrolls to its end before the dwell starts", () => {
-  const scroller = new SelectionEdgeScroller();
+  const scroller = armedScroller();
   const atEnd = { x: 400, y: 598 };
   scroller.next(input(atEnd, { forward: 40 }), 0);
   scroller.next(input(atEnd, { forward: 20 }), 400);
@@ -128,7 +188,7 @@ test("a Fit Width page scrolls to its end before the dwell starts", () => {
 });
 
 test("leaving the edge after a turn restores the short first dwell", () => {
-  const scroller = new SelectionEdgeScroller();
+  const scroller = armedScroller();
   const atEnd = input({ x: 400, y: 598 });
   scroller.next(atEnd, 0);
   scroller.next(atEnd, EDGE_TURN_DWELL_MS);
@@ -141,7 +201,7 @@ test("leaving the edge after a turn restores the short first dwell", () => {
 });
 
 test("continuous scrolling never turns a page at the document's end", () => {
-  const scroller = new SelectionEdgeScroller();
+  const scroller = armedScroller();
   const atEnd = input({ x: 400, y: 598 }, { mode: "continuous" });
   scroller.next(atEnd, 0);
   assert.deepEqual(scroller.next(atEnd, 10 * EDGE_TURN_DWELL_MS), {

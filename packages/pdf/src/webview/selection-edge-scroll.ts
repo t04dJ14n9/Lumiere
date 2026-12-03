@@ -32,16 +32,21 @@ type PageText = {
 /**
  * A text-selection drag held at the viewer's edge scrolls the view, and in
  * page-by-page scrolling turns the page once it cannot scroll further, so a
- * selection can run on past what is on screen (see `SelectionEdgeScroller`).
+ * selection can run on past what is on screen (see `SelectionEdgeScroller`,
+ * which also says when an edge starts to hold).
  *
  * EmbedPDF's text selection owns the drag and has no autoscroll, and the
  * interaction hub gives a gesture's moves only to the handler that took it,
  * so this watches instead of taking: a gesture (not touch, whose drags pan)
  * counts once the selection changes after it began. A double click selects
  * its word before the gesture is reported, so holding it at an edge does
- * not scroll. The pointer is read from the document: the Stage captures
- * it, so moves past the viewer's edge still arrive while it is over the
- * page that holds the viewer.
+ * not scroll. The pointer is read from the document: the Stage listens on
+ * the window, so moves past the viewer's edge still arrive while the page
+ * that holds the viewer is under the pointer.
+ *
+ * The press position comes from one document `pointerdown` listener, since
+ * the hub's gesture event carries none and the first move may already be
+ * inside an edge zone. Nothing else is set up until a drag starts.
  */
 export function useSelectionEdgeScroll(input: SelectionEdgeScrollInput): void {
   const interaction = useOptionalCapability(InteractionToken);
@@ -53,72 +58,164 @@ export function useSelectionEdgeScroll(input: SelectionEdgeScrollInput): void {
     if (!interaction || !selection) {
       return;
     }
+    let press: PointerEvent | undefined;
     let drag: EdgeDrag | undefined;
     const stop = (): void => {
       drag?.stop();
       drag = undefined;
     };
+    const onPress = (event: PointerEvent): void => {
+      press = event;
+    };
+    document.addEventListener("pointerdown", onPress, true);
     const unsubscribes = [
       interaction.onGestureStarted((event) => {
         stop();
-        if (event.pointerType !== "touch") {
-          drag = new EdgeDrag(interaction, selection, () => latest.current);
+        if (event.pointerType !== "touch" && press) {
+          drag = new EdgeDrag({
+            interaction,
+            text: selection,
+            read: () => latest.current,
+            press,
+            onEnd: stop,
+          });
         }
       }),
-      selection.onChanged(() => drag?.selectionMoved()),
+      selection.onChanged(() => drag?.selectionChanged()),
       interaction.onGestureEnded(stop),
       interaction.onGestureCancelled(stop),
+      // The hub drops a gesture on a tool change without reporting it.
+      interaction.onToolChanged(stop),
     ];
     return () => {
       stop();
+      document.removeEventListener("pointerdown", onPress, true);
       unsubscribes.forEach((unsubscribe) => unsubscribe());
     };
   }, [interaction, selection]);
 }
 
-/** One selection drag: follows the pointer and moves the view each frame. */
+interface EdgeDragOptions {
+  interaction: InteractionHostCapability;
+  text: PageText;
+  read: () => Latest;
+  /** The press that began the drag: the first place the pointer was seen. */
+  press: PointerEvent;
+  /** Ends the drag when the pointer says so and the hub has not. */
+  onEnd: () => void;
+}
+
+/**
+ * One selection drag: follows the pointer and, while it holds an edge, moves
+ * the view each frame. The frame loop runs only then: not before the
+ * selection starts, nor while the pointer is away from an edge.
+ *
+ * The drag ends however the pointer says so, not only when the hub reports
+ * it: the hub reports neither a release the Stage never receives nor a
+ * gesture it drops on its own.
+ *
+ * A release outside the viewer (see `drag-release.ts`) cannot be seen at
+ * all: measured in VS Code 1.148 on Linux, with Playwright-driven input, once
+ * the pointer leaves the webview's iframe with a button held, nothing more
+ * reaches the page (no moves, no release, no `pointerout`, and
+ * `setPointerCapture` does not change that). A loop that is running then goes
+ * on until the pointer comes back, which ends it (a move with no button), or
+ * focus leaves the viewer, or the view has no room left; nothing in the page
+ * can tell a hold from a release. A physical pointer, Cursor and a real
+ * `blur` in VS Code are not measured.
+ */
 class EdgeDrag {
-  private pointer: PointerEvent | undefined;
+  private pointer: PointerEvent;
+  /** The Stage's box, measured at the press and again by each frame. */
+  private box: DOMRect | undefined;
   private frame = 0;
+  /** Whether the selection has changed since the press: the drag selects text. */
+  private isSelecting = false;
   /** The view the selection was last extended into, to extend once per move of it. */
   private extendedView = "";
   private readonly scroller = new SelectionEdgeScroller();
 
-  constructor(
-    private readonly interaction: InteractionHostCapability,
-    private readonly text: PageText,
-    private readonly read: () => Latest,
-  ) {
+  constructor(private readonly options: EdgeDragOptions) {
+    this.pointer = options.press;
+    this.box = options.read().input.stageElement()?.getBoundingClientRect();
+    // A press outside the edge zone arms it.
+    this.holdsEdge();
     document.addEventListener("pointermove", this.onPointerMove, true);
+    document.addEventListener("pointerup", this.onPointerEnd, true);
+    document.addEventListener("pointercancel", this.onPointerEnd, true);
+    // Focus leaving the viewer takes the release with it.
+    window.addEventListener("blur", this.onBlur);
   }
 
-  selectionMoved(): void {
-    if (!this.frame) {
-      this.frame = requestAnimationFrame(this.tick);
-    }
+  selectionChanged(): void {
+    this.isSelecting = true;
+    this.wake();
   }
 
   stop(): void {
     document.removeEventListener("pointermove", this.onPointerMove, true);
+    document.removeEventListener("pointerup", this.onPointerEnd, true);
+    document.removeEventListener("pointercancel", this.onPointerEnd, true);
+    window.removeEventListener("blur", this.onBlur);
     cancelAnimationFrame(this.frame);
+    this.frame = 0;
   }
 
   private readonly onPointerMove = (event: PointerEvent): void => {
-    this.pointer = event;
-  };
-
-  private readonly tick = (now: number): void => {
-    this.frame = requestAnimationFrame(this.tick);
-    const { input, stage } = this.read();
-    const element = input.stageElement();
-    if (!this.pointer || !element) {
+    if (event.pointerId !== this.pointer.pointerId) {
       return;
     }
-    const box = element.getBoundingClientRect();
-    const pointer = {
-      x: this.pointer.clientX - box.left,
-      y: this.pointer.clientY - box.top,
-    };
+    if (event.buttons === 0) {
+      // The release happened where this page could not see it.
+      this.options.onEnd();
+      return;
+    }
+    this.pointer = event;
+    this.wake();
+  };
+
+  private readonly onPointerEnd = (event: PointerEvent): void => {
+    if (event.pointerId === this.pointer.pointerId) {
+      this.options.onEnd();
+    }
+  };
+
+  private readonly onBlur = (): void => this.options.onEnd();
+
+  /**
+   * Note the pointer, and start the frame loop if it holds an edge of a drag
+   * that selects. A running loop means the edge is armed already.
+   */
+  private wake(): void {
+    if (!this.frame && this.holdsEdge() && this.isSelecting) {
+      this.frame = requestAnimationFrame(this.tick);
+    }
+  }
+
+  /** Cheap enough for every move of every gesture: no layout is read. */
+  private holdsEdge(): boolean {
+    const { box } = this;
+    return (
+      box !== undefined &&
+      this.scroller.holds(
+        pointerIn(box, this.pointer),
+        box,
+        this.options.read().input.direction,
+      )
+    );
+  }
+
+  private readonly tick = (now: number): void => {
+    this.frame = 0;
+    const { input, stage } = this.options.read();
+    const box = input.stageElement()?.getBoundingClientRect();
+    if (!box) {
+      return;
+    }
+    this.box = box;
+    const pointer = pointerIn(box, this.pointer);
+    const isHolding = this.scroller.holds(pointer, box, input.direction);
+    // Called also away from an edge, which restarts the page-turn dwell.
     const action = this.scroller.next(
       {
         pointer,
@@ -128,6 +225,11 @@ class EdgeDrag {
       },
       now,
     );
+    if (!isHolding) {
+      // The next move back to an edge wakes the loop.
+      return;
+    }
+    this.frame = requestAnimationFrame(this.tick);
     if (action.type === "scroll") {
       stage.scrollBy({ left: action.dx, top: action.dy, behavior: "instant" });
     } else if (action.type === "turn") {
@@ -147,6 +249,7 @@ class EdgeDrag {
     pointer: { x: number; y: number },
     box: DOMRect,
   ): void {
+    const { interaction, text } = this.options;
     const inside = {
       x: Math.min(Math.max(pointer.x, 1), box.width - 1),
       y: Math.min(Math.max(pointer.y, 1), box.height - 1),
@@ -154,7 +257,7 @@ class EdgeDrag {
     const page = stage.getPageAt(inside);
     const metrics = stage.getScrollMetrics();
     const view = `${page?.ref.objectNumber}:${metrics.scrollLeft}:${metrics.scrollTop}`;
-    if (!page || !this.pointer || view === this.extendedView) {
+    if (!page || view === this.extendedView) {
       return;
     }
     if (this.extendedView === "") {
@@ -162,14 +265,14 @@ class EdgeDrag {
       this.extendedView = view;
       return;
     }
-    if (!this.text.isLoaded(page.ref)) {
+    if (!text.isLoaded(page.ref)) {
       // A move onto a page whose text is not loaded yet only starts loading
       // it, and a still pointer sends no other: try again next frame.
-      void this.text.ensureLoaded(page.ref);
+      void text.ensureLoaded(page.ref);
       return;
     }
     this.extendedView = view;
-    this.interaction.dispatchPointer({
+    interaction.dispatchPointer({
       phase: "move",
       viewport: inside,
       page,
@@ -183,6 +286,14 @@ class EdgeDrag {
       pointerType: this.pointer.pointerType === "pen" ? "pen" : "mouse",
     });
   }
+}
+
+/** The pointer in the Stage's own px, which may lie outside its box. */
+function pointerIn(
+  box: DOMRect,
+  event: PointerEvent,
+): { x: number; y: number } {
+  return { x: event.clientX - box.left, y: event.clientY - box.top };
 }
 
 /** The view's size and its room to scroll along the reading axis. */

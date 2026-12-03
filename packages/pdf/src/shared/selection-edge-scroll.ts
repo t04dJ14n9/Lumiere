@@ -67,19 +67,41 @@ export function edgePush(
  * there is room toward the edge it holds; in page-by-page scrolling, once
  * the page has no room left that way, turn it after a dwell. Time comes in,
  * so the decision is testable without a clock.
+ *
+ * An edge holds only once the drag has come to it from elsewhere, as in
+ * editors and browsers: a drag that begins on text inside the zone, and
+ * stays there, selects as it always did. The zone arms when the pointer has
+ * been out of it at any point of the drag, or past the view's edge (which
+ * only a drag that began inside can reach), so feed `holds` the pointer's
+ * press position as well as its moves.
  */
 export class SelectionEdgeScroller {
+  private isArmed = false;
   private blockedSince: number | undefined;
   /** Whether this hold has turned a page: further turns wait longer. */
   private hasTurned = false;
 
+  /**
+   * Note where the pointer is. True when it holds an armed edge, so the view
+   * should move.
+   */
+  holds(
+    pointer: { x: number; y: number },
+    view: { width: number; height: number },
+    direction: ScrollDirection,
+  ): boolean {
+    const push = edgePush(pointer, view, direction);
+    this.isArmed ||= push === 0 || Math.abs(push) > EDGE_ZONE_PX;
+    return this.isArmed && push !== 0;
+  }
+
   next(input: EdgeInput, now: number): EdgeAction {
-    const push = edgePush(input.pointer, input.view, input.direction);
-    if (push === 0) {
+    if (!this.holds(input.pointer, input.view, input.direction)) {
       this.blockedSince = undefined;
       this.hasTurned = false;
       return { type: "none" };
     }
+    const push = edgePush(input.pointer, input.view, input.direction);
     const forward = push > 0;
     const room = forward ? input.view.room.forward : input.view.room.back;
     if (room >= 1) {

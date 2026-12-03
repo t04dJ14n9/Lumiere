@@ -7,8 +7,9 @@
   sideways) scrolls the view, faster the closer to the edge, and the
   selection follows. In page-by-page scrolling the page scrolls to its end
   and then turns after a short hold, so a selection can continue onto the
-  next or previous page. Before, a drag that began on text never moved the
-  view.
+  next or previous page. A drag that starts on text at the edge selects as
+  before: it scrolls only once the pointer has been away from the edge, or
+  past it. Before, a drag that began on text never moved the view.
 
 ## 0.1.45 (2026-12-02)
 
