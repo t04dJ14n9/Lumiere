@@ -301,11 +301,12 @@ test("Retry after a failed write into the PDF asks for the PDF write again", asy
   });
 });
 
-test("Retry after the viewer could not make the PDF asks for the PDF again, and after a failed annotation file save does not", async () => {
+test("Retry after the viewer could not make the PDF it was asked for asks for the PDF again, and after a failed annotation file save does not", async () => {
   const { posted, receive, panel } = open();
   await receive({ type: "ready" });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
+  panel.writeAnnotations("pdf");
   await receive({
     type: "annotationWriteFailed",
     load: load.load,
@@ -324,6 +325,27 @@ test("Retry after the viewer could not make the PDF asks for the PDF again, and 
   });
   panel.postAnnotationRetry();
   assert.deepEqual(posted.at(-1), { type: "annotationRetry", load: load.load });
+});
+
+test("a PDF export failure the host did not ask for cannot make Retry write into the PDF", async () => {
+  const { posted, receive, panel, writes } = open();
+  const failures: string[] = [];
+  panel.onAnnotationSaveFailed((message) => failures.push(message));
+  await receive({ type: "ready" });
+  const load = posted.find((m) => m.type === "load");
+  assert.ok(load && load.type === "load");
+  // Nobody confirmed Save into This PDF: no export was asked for.
+  await receive({
+    type: "annotationWriteFailed",
+    load: load.load,
+    message: "no engine",
+  });
+  assert.deepEqual(failures, []);
+  panel.postAnnotationRetry();
+  assert.deepEqual(posted.at(-1), { type: "annotationRetry", load: load.load });
+  // Whatever Retry asked, the viewer's unasked PDF is still never written.
+  await receive(save(load.load, INITIAL_SHA, bytesOf(1)));
+  assert.equal(writes(), 0);
 });
 
 test("Retry after a failed Keep mine asks for the PDF write again", async () => {

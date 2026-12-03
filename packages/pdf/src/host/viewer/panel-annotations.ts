@@ -167,8 +167,11 @@ export class PanelAnnotations implements Subscription {
         await this.store.shown(message);
         return;
       case "annotationWriteFailed":
-        this.save.exportFailed(message.load);
-        this.saveFailed(message, "pdf");
+        // Only a request the reader made can fail: Retry writes the PDF again
+        // without asking, so a failure the viewer made up must not select it.
+        if (this.save.exportFailed(message.load)) {
+          this.saveFailed(message, "pdf");
+        }
         return;
       case "annotationSaveFailed":
         this.saveFailed(message, "file");

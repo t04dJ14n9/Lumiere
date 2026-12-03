@@ -106,12 +106,15 @@ export class AnnotationSave {
   /**
    * The viewer could not make the PDF it was asked for: that request is
    * answered, and no save follows to end the hold the Save-into-PDF confirm
-   * started.
+   * started. False when no request was waiting: the viewer is untrusted, and
+   * a failure nobody asked for is not one.
    */
-  exportFailed(load: number): void {
-    if (this.takeRequest(load)) {
-      this.releaseSaveHold();
+  exportFailed(load: number): boolean {
+    if (!this.takeRequest(load)) {
+      return false;
     }
+    this.releaseSaveHold();
+    return true;
   }
 
   /**
