@@ -1203,14 +1203,13 @@ function keepMineOverAWatcherLoad(options: { resyncFails: boolean }) {
       return { inFlight };
     },
     releaseWatcherLoad: () => heldStore[0]!(),
-    setDisk: (next: Uint8Array) => {
+    setDisk: (next: Uint8Array<ArrayBuffer>) => {
       disk = next;
     },
   };
 }
 
-const bufferOf = (bytes: Uint8Array) =>
-  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+const bufferOf = (bytes: Uint8Array) => new Uint8Array(bytes).buffer;
 
 test("Keep mine's resync that fails still wins over the older watcher load", async () => {
   const run = keepMineOverAWatcherLoad({ resyncFails: true });
