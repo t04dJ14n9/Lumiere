@@ -9,7 +9,8 @@ import {
   usePage,
   type PageRef,
 } from "@embedpdf/react/runtime";
-import React, { useEffect, useMemo, useRef } from "react";
+import type React from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   clusterPageLinks,
   type PageLinkCluster,

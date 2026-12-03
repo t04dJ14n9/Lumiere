@@ -1,5 +1,5 @@
 import { useStageState } from "@embedpdf/react/stage";
-import React from "react";
+import type React from "react";
 import type { ToolMode, ViewerAction } from "../shared/view-state";
 import { postToHost } from "./host";
 import type { Navigation } from "./navigation";
