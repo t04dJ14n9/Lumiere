@@ -46,9 +46,12 @@ const VSCODE_PANEL_HOST: ViewerPanelHost = {
     await vscode.env.openExternal(vscode.Uri.parse(url));
   },
   refocus: () =>
-    void vscode.commands
-      .executeCommand("workbench.action.focusActiveEditorGroup")
-      .then(undefined, () => undefined),
+    Promise.resolve(
+      vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup"),
+    ).then(
+      () => undefined,
+      () => undefined,
+    ),
 };
 
 /** The viewer's webview, which may load only the built viewer's files. */
