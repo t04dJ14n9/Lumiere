@@ -1,10 +1,6 @@
 import { usePage, type PageRef } from "@embedpdf/react/runtime";
-import React, {
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import type React from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { PdfBacklinkHit } from "../shared/pdf-backlink-index";
 import { backlinkRects } from "./backlink-rects";
 import { BacklinkOverlay, type ResolvedOverlay } from "./backlink-overlay";

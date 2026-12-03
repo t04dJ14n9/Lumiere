@@ -1,10 +1,5 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import type React from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fixedOffsets, type ItemRange } from "../../shared/list-window";
 import { treeKeyAction, type KeyRow } from "../../shared/tree-keys";
 import { VirtualList, type RevealRequest } from "./virtual-list";

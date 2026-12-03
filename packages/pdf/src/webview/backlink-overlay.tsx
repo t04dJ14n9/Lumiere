@@ -1,6 +1,7 @@
 import { SelectionToken } from "@embedpdf/plugin-selection/contract";
 import { useOptionalCapability } from "@embedpdf/react/runtime";
-import React, { useCallback, useEffect, useRef } from "react";
+import type React from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
   createDeferredOpen,
   isOpenClick,

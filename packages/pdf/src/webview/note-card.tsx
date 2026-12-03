@@ -9,7 +9,8 @@ import {
 } from "@embedpdf/react/annotation";
 import { Anchored } from "@embedpdf/react/anchored";
 import { useOptionalCapability } from "@embedpdf/react/runtime";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isNoteLink, renderNote } from "../shared/mark-note";
 import { createNoteHover, type NoteHover } from "../shared/note-hover";
 import { postToHost } from "./host";
