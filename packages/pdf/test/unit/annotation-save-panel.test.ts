@@ -18,6 +18,11 @@ class RewriteProbe extends PdfViewerPanel {
   deferFileChanges(): void {
     this.annotations.deferChanges();
   }
+
+  /** Same hook the conflict dialog's handler uses on the VS Code panel. */
+  dismissAnnotationConflict(): void {
+    this.annotations.dismissConflict();
+  }
 }
 
 /** Production's conflict handler always dismisses in a finally after Keep mine. */

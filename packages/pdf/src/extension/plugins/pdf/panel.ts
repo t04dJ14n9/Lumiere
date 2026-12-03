@@ -42,6 +42,11 @@ export class PdfPanel extends PdfViewerPanel implements vscode.Disposable {
   deferFileChanges(): void {
     this.annotations.deferChanges();
   }
+
+  /** The Reload / Keep mine dialog was dismissed: apply a held disk reload, if any. */
+  dismissAnnotationConflict(): void {
+    this.annotations.dismissConflict();
+  }
 }
 
 const VSCODE_PANEL_HOST: ViewerPanelHost = {

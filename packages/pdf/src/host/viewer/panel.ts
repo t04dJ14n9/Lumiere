@@ -335,11 +335,6 @@ export class PdfViewerPanel {
     await this.annotations.keepMine(conflict);
   }
 
-  /** The Reload / Keep mine dialog was dismissed: apply a held disk reload, if any. */
-  dismissAnnotationConflict(): void {
-    this.annotations.dismissConflict();
-  }
-
   /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
   postAnnotationRetry(): void {
     this.annotations.retry();
