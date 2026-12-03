@@ -9823,3 +9823,64 @@ VS Code 1.148 ran the claim and the handoff surface against real tab events:
 plain open, reveal, renumbering, drag, a late tab, a prompt id with a live
 mirror, and a stashed prompt bar cleared later. Cursor's own Chat/Edit handoff is not
 exercised by any of this; Host GUI in Cursor is unverified.
+
+## Follow-up to #982 — the dragged mirror and the Edit-end watcher
+
+Two limits #987 left. **The drag.** A mirror dragged to another group counts as
+gone and stays open. The owner's rule for following it: adopt the opened tab only
+when one `onDidChangeTabs` event both closes the claimed tab and opens a text tab
+of the same URI. It does not hold in VS Code 1.148, so the drag case stays as
+it was. The extension host has three `onDidChangeTabs` fire sites
+(`$acceptTabOperation`, one per operation kind), each carrying one tab in one of
+`opened`, `closed` or `changed`; a move can never share an event. Probed with a
+scratch extension and a real mouse drag over CDP (Playwright, as `test/vscode`
+drives VS Code): two drops on the other group's tab bar and one on its editor
+body each gave `opened` (new group), `changed` (new group, now active), `closed`
+(old group), three events, the last one about 10 ms after the first; the
+`moveEditorTo{First,Next,Previous,Right,Left,Last,Below}Group` commands and
+`moveActiveEditor` gave the same order. Pairing across events (an `opened`
+followed by a `closed` of the claimed tab) would also match a reader who opens
+the note to the side and then closes the mirror, which is the guess #982
+forbids. Cursor's fork was not probed; it is built on a VS Code of the same
+vintage. No code or spec changes for the drag: the existing "dismiss leaves a
+mirror the reader dragged to another group" spec pins the behaviour.
+
+**The Edit-end watcher** (`src/host/cursor-edit-end.ts`) still took any text tab
+of the note for the mirror. A reader's own text tab in another group kept the
+Edit alive after the mirror closed (it ended only when every text tab of the
+note was gone), and activating it was not "leaving the mirror". It now takes the
+handoff's claim (`HandoffSurface.watchEditEnd(uri, onEnd, prompt, claim)`; the
+claim is the one dismiss later gets) and asks it three things in place of the
+URI test: a closed tab counts if the claim owns it, the mirror exists while a
+claimed tab is open, the reader has left when the active tab is not a claimed
+tab (or the active editor is not the note). With no claimed tab, because Cursor
+ran the Edit in a text tab the reader had (`show()` reused it, or revealed it
+under `workbench.editor.revealIfOpen`), the watcher follows that tab instead,
+as on main: `TabClaim` remembers the reader's note text tab that is active when
+the opening step ends (and while tab events arrive in the claim's window),
+by `Tab` object, and `reusedTab()` hands it to the watcher. The dismiss
+status-bar control stays while it is active, and the Edit ends with
+`restore: false` when the reader leaves or closes it. Dismiss never closes it:
+`close()` still takes only claimed tabs. The tab is taken when the step ends,
+not when the watcher is armed, so it does not depend on which of two 500 ms
+timers fires first (a first version took it in the claim's late timer, and a
+spec showed the watcher's first poll could run before it). Verified in VS Code
+1.148: right after `await showTextDocument` on a tab the reader had, in the same
+group or revealed in another, `activeTabGroup.activeTab` is already that `Tab`
+object, and it still is 500 ms later. When no reader tab is active at that point
+(the Lumiere tab still is), there is no tab to follow and the watcher ends after
+its 500 ms grace with `restore: false`.
+
+Verification: new specs in `handoff-host.test.ts` (a reader's text tab closed in
+another group; activated; the mirror gone while it stays; a mirror that arrives
+late in the claim's window; the Edit run in the reader's own tab, same group and
+revealed in another, which stays while that tab is active and ends with
+`restore: false` when the reader switches away or closes it; no reader tab
+active, which ends after the grace) and `cursor-bridge/host.test.ts` (the watcher
+gets the claim dismiss later gets, also for a replacing Edit). With the previous
+URI-based watcher restored, four of the first group fail; with the claim dropped
+from `armEditEnd`, the two plumbing specs fail; with the claim's late window cut
+to 100 ms, the late-tab spec fails; with the reused-tab watcher removed, or no
+snapshot when the step ends, the three reused-tab specs fail, and with a leave
+that restores, the two switch-away specs fail. Cursor's own Edit
+is not exercised; Host GUI in Cursor is unverified.

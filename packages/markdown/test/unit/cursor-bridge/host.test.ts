@@ -69,6 +69,8 @@ async function fixture(options: FixtureOptions = {}) {
   };
   const editWatchers: {
     uri: string;
+    /** What the watcher treats as the mirror. */
+    claim: MirrorClaim;
     onEnd(end: { restore: boolean }): void;
     isDisposed: boolean;
   }[] = [];
@@ -163,9 +165,9 @@ async function fixture(options: FixtureOptions = {}) {
       dismissOptions.push({ uri, ...options });
     },
     async clearStaleEditPrompt() {},
-    watchEditEnd(uri, onEnd, prompt) {
+    watchEditEnd(uri, onEnd, prompt, claim) {
       assert.equal(prompt.onVisibilityChanged, probe.onVisibilityChanged);
-      const watcher = { uri, onEnd, isDisposed: false };
+      const watcher = { uri, claim, onEnd, isDisposed: false };
       editWatchers.push(watcher);
       return {
         dispose() {
@@ -772,6 +774,30 @@ test("override-only Edit watches for the tab Cursor opens and dismisses only tha
   f.editWatchers[0]?.onEnd({ restore: true });
   await new Promise<void>((resolve) => setImmediate(resolve));
   assert.equal(f.dismissOptions[0]?.claim, f.claims[0]);
+});
+
+test("the Edit-end watcher watches the claim that dismiss later closes", async (t) => {
+  const f = await fixture({ editResults: [undefined, "prompt"] });
+  t.after(() => f.root.dispose());
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  assert.equal(f.editWatchers.length, 1);
+  assert.equal(
+    f.editWatchers[0]?.claim,
+    f.claims[0],
+    "the mirror it watches is the tab the handoff opened",
+  );
+  await f.handlers.get(contributionId("cursorBridge.dismissEditMirror"))!();
+  assert.equal(f.dismissOptions[0]?.claim, f.editWatchers[0]?.claim);
+});
+
+test("a replacing Edit arms its watcher with the inherited claim", async (t) => {
+  const f = await fixture({ editResults: ["prompt-1", "prompt-2"] });
+  t.after(() => f.root.dispose());
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  assert.equal(f.editWatchers[0]?.claim, f.claims[0]);
+  assert.equal(f.editWatchers[1]?.claim, f.claims[1]);
+  assert.equal(f.claims[1]?.inherited, f.claims[0]);
 });
 
 test("one claim covers the override attempt and the handoff after it", async (t) => {
