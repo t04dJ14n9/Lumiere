@@ -86,26 +86,17 @@ export class PanelAnnotations implements Subscription {
   }
 
   /** The reader asked the viewer of `load` for the PDF to write over the file. */
-  /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
-  write(to: "pdf" | "copy"): void {
-    const load = this.deps.loads.current;
-    if (to === "pdf") {
-      this.save.request(load);
-    }
-    this.deps.post({ type: "annotationWrite", load, to });
-  }
-
-  /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
-  retry(): void {
-    if (this.failure === "pdf") {
-      this.write("pdf");
-      return;
-    }
-    this.deps.post({ type: "annotationRetry", load: this.deps.loads.current });
+  requestPdfWrite(load: number): void {
+    this.save.request(load);
   }
 
   keepMine(conflict: PdfWriteConflict): Promise<void> {
     return this.save.keepMine(conflict);
+  }
+
+  /** Whether the save that failed last wrote the PDF, so Retry must write it again. */
+  get retryWritesPdf(): boolean {
+    return this.failure === "pdf";
   }
 
   /** Apply an annotation message from the viewer. */

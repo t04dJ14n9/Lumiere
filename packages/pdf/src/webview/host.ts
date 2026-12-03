@@ -86,13 +86,4 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
     },
   );
   postToHost({ type: "ready" });
-  // The extension checks that the keyboard reached the page when it gives it
-  // back (`refocus` in host/viewer/panel.ts).
-  const reportFocus = (focused: boolean): void =>
-    postToHost({ type: "focus", focused });
-  window.addEventListener("focus", () => reportFocus(true));
-  window.addEventListener("blur", () => reportFocus(false));
-  if (document.hasFocus()) {
-    reportFocus(true);
-  }
 }
