@@ -1706,6 +1706,48 @@ test("a failed Keep mine does not resync over a reload already on its way, and R
   assert.deepEqual([...run.disk()], [...run.kept]);
 });
 
+test("a change read before Keep mine's rename is not shown over the PDF Keep mine wrote", async () => {
+  let disk = INITIAL;
+  let renaming = false;
+  const annotated = bytesOf(1);
+  const annotatedSha = createHash("sha256").update(annotated).digest("hex");
+  const { posted, receive, panel, triggerWatch, saveAsked } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      // The other program is still at the file: its change is read and
+      // settled while the temporary file is written, before the rename.
+      triggerWatch();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      renaming = true;
+      disk = new Uint8Array(bytes);
+      return { sha256: annotatedSha };
+    },
+  });
+  const conflicts: Array<{ data: ArrayBuffer; load: number; write: number }> =
+    [];
+  panel.onAnnotationConflict((payload) => conflicts.push(payload));
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = bytesOf(9);
+  await saveAsked(save(first.load, INITIAL_SHA, annotated));
+  assert.equal(conflicts.length, 1);
+  await keepMineThenDismiss(panel, conflicts[0]!);
+  assert.equal(renaming, true);
+  // The rename's own notification arrives after the write.
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.notEqual(
+    last.sha256,
+    createHash("sha256").update(bytesOf(9)).digest("hex"),
+    "the viewer must not be left on the file Keep mine overwrote",
+  );
+  assert.deepEqual([...disk], [...annotated]);
+});
+
 test("a change another program makes while Keep mine writes is delivered once it is done", async () => {
   let disk = INITIAL;
   const later = bytesOf(7);

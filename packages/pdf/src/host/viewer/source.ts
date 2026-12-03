@@ -38,6 +38,10 @@ export class PdfSource {
   private deferred = 0;
   /** A watched change arrived during a hold and has not been delivered. */
   private heldChange = false;
+  /** This editor's write is under way: from `expectWrite` to `acceptWrite` or `writeFailed`. */
+  private writing = false;
+  /** A change was read during the write, and the read may predate its rename. */
+  private changedWhileWriting = false;
   private readonly file: SharedPdfFile;
   private readonly unsubscribe: () => void;
   private disposed = false;
@@ -62,6 +66,8 @@ export class PdfSource {
     this.expectedWrite = sha256;
     this.changedBytes = undefined;
     this.heldChange = false;
+    this.writing = true;
+    this.changedWhileWriting = false;
   }
 
   /**
@@ -75,6 +81,45 @@ export class PdfSource {
   acceptWrite(sha256: string): void {
     this.sha256 = sha256;
     this.expectedWrite = sha256;
+    this.endWrite();
+  }
+
+  /** The write `expectWrite` announced did not happen. */
+  writeFailed(): void {
+    this.endWrite();
+  }
+
+  private endWrite(): void {
+    this.writing = false;
+    if (this.changedWhileWriting) {
+      this.changedWhileWriting = false;
+      void this.judgeChangeReadDuringWrite();
+    }
+  }
+
+  /**
+   * A change read while this editor wrote may be the file as it was before
+   * the rename, which the write has since replaced, and its own notification
+   * is then taken for the viewer's bytes: showing it would leave the viewer on
+   * the overwritten file. The file as it is now decides.
+   */
+  private async judgeChangeReadDuringWrite(): Promise<void> {
+    let disk: string | undefined;
+    try {
+      disk = await this.diskHash();
+    } catch {
+      // Unreadable: the reload reads again and says why.
+    }
+    if (this.disposed || this.writing) {
+      return;
+    }
+    if (
+      disk !== undefined &&
+      (disk === this.expectedWrite || disk === this.sha256)
+    ) {
+      return;
+    }
+    this.deliverChange();
   }
 
   /**
@@ -161,8 +206,17 @@ export class PdfSource {
         this.heldChange = false;
         return;
       }
+      if (this.writing) {
+        this.changedWhileWriting = true;
+        return;
+      }
       this.changedBytes = read.bytes;
     }
+    this.deliverChange();
+  }
+
+  /** A change on disk stands: reload now, or when the hold ends. */
+  private deliverChange(): void {
     if (this.deferred > 0) {
       this.heldChange = true;
       return;

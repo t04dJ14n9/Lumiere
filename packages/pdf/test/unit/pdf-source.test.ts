@@ -312,9 +312,50 @@ test("a change that arrives while this editor writes is delivered when the hold 
   await settled();
   source.acceptWrite(sha256);
   source.resumeChanges(true);
+  // Judged by the file as it is after the write, which takes a read of it.
+  await settled();
   assert.equal(changes, 1);
   const shown = await source.read();
   assert.deepEqual(new Uint8Array(shown!.data), new Uint8Array([4]));
+  source.dispose();
+});
+
+test("a change read during this editor's write that the rename then replaced is not news", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await readAndSend(source);
+  const written = new Uint8Array([3]);
+  const sha256 = createHash("sha256").update(written).digest("hex");
+  source.expectWrite(sha256);
+  // Another program's bytes are read before the rename...
+  pdf.replace(new Uint8Array([4]));
+  await settled();
+  // ...which then puts ours in their place.
+  pdf.replace(written);
+  source.acceptWrite(sha256);
+  await settled();
+  assert.equal(changes, 0);
+  source.dispose();
+});
+
+test("a change read during a write that did not happen is delivered", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await readAndSend(source);
+  source.expectWrite("c".repeat(64));
+  pdf.replace(new Uint8Array([4]));
+  await settled();
+  source.writeFailed();
+  await settled();
+  assert.equal(changes, 1);
   source.dispose();
 });
 

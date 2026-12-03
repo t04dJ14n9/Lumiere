@@ -264,6 +264,7 @@ export class AnnotationSave {
       });
     } catch (error) {
       this.dirty = "failed";
+      this.source.writeFailed();
       const text = error instanceof Error ? error.message : String(error);
       this.deps.error(t("Could not save PDF annotations: {0}", text));
       this.deps.failed(text);
