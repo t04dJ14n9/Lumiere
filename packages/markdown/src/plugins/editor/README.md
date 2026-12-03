@@ -176,9 +176,10 @@ arrive before the editor's own listener are kept and replayed by
 - `find-keys.test.ts`: Mod+F/H mapping, native-field skip, and Vim INSERT's Ctrl+H-only backspace exception.
 - `select-all.ts`: stops VS Code's own Select All from undoing the
   editor's Ctrl/Cmd+A (VS Code forwards every webview keydown).
-- `copy-selection.ts`: Ctrl/Cmd+C copies the browser's selection when it lies
-  in one rendered block (a Mermaid label), which CodeMirror never sees, and
-  otherwise CodeMirror's; `copy-selection.test.ts` covers the choice.
+- `copy-selection.ts`: Ctrl/Cmd+C copies, and Ctrl/Cmd+X only copies, the
+  browser's selection when it lies in one rendered block (a Mermaid label),
+  which CodeMirror never sees; otherwise they act on CodeMirror's selection.
+  `copy-selection.test.ts` covers the choice.
 - `focus-report.ts`: reports the webview's focus for
   `lumiere.markdown.editorFocus`, which every note keybinding requires.
 - `menu-context.ts`: gives the native context menu the selection as it is

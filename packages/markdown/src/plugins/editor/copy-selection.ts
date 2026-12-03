@@ -9,6 +9,11 @@ export interface CopySource {
   focus(): void;
 }
 
+/** What Cut needs of the editor view: Copy's, and whether the note is read-only. */
+export interface CutSource extends CopySource {
+  readonly state: CopySource["state"] & { readonly readOnly: boolean };
+}
+
 /**
  * Ctrl/Cmd+C, as `keepEditKeys` runs it: copy the selection and report
  * whether there was one (an empty selection is left to Vim's Ctrl+C = Esc).
@@ -28,4 +33,29 @@ export function copyEditorSelection(view: CopySource): boolean {
   }
   view.focus();
   return doc.execCommand("copy");
+}
+
+/**
+ * Ctrl/Cmd+X, as `keepEditKeys` runs it: cut the selection and report
+ * whether there was one (an empty selection is left to Vim's Ctrl+X =
+ * decrement, and a read-only note to the browser).
+ *
+ * A rendered block's text cannot be removed, so with a label selected Cut
+ * only copies it. Cutting CodeMirror's own selection instead would remove
+ * text the reader is not looking at, and `focus()` would wipe the label's
+ * selection first.
+ */
+export function cutEditorSelection(view: CutSource): boolean {
+  const doc = view.dom.ownerDocument;
+  if (selectsRenderedBlockText(view.dom, doc.getSelection())) {
+    return doc.execCommand("copy");
+  }
+  if (view.state.readOnly) {
+    return false;
+  }
+  if (view.state.selection.ranges.every((range) => range.empty)) {
+    return false;
+  }
+  view.focus();
+  return doc.execCommand("cut");
 }

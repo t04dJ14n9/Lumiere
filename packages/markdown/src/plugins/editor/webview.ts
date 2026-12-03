@@ -31,7 +31,7 @@ import { findExtension, openFind } from "./find";
 import { keepFindKey } from "./find-keys";
 import { keepSelectAllInEditor } from "./select-all";
 import { keepEditKeys } from "./edit-keys";
-import { copyEditorSelection } from "./copy-selection";
+import { copyEditorSelection, cutEditorSelection } from "./copy-selection";
 import {
   defaultKeymap,
   deleteCharBackward,
@@ -154,16 +154,7 @@ function registerEditKeyOwnership(ctx: Context, view: EditorView): void {
       selectAll: () => {
         selectAll(view);
       },
-      cut: () => {
-        if (view.state.readOnly) {
-          return false;
-        }
-        if (view.state.selection.ranges.every((range) => range.empty)) {
-          return false;
-        }
-        view.focus();
-        return view.dom.ownerDocument.execCommand("cut");
-      },
+      cut: () => cutEditorSelection(view),
       copy: () => copyEditorSelection(view),
       paste: () => {
         if (view.state.readOnly) {

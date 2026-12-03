@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { copyEditorSelection } from "./copy-selection";
+import {
+  copyEditorSelection,
+  cutEditorSelection,
+  type CutSource,
+} from "./copy-selection";
 
 /**
  * The editor as the page holds it: prose, a rendered Mermaid block (its
@@ -9,16 +13,19 @@ import { copyEditorSelection } from "./copy-selection";
  */
 const EDITOR = `<div class="cm-editor"><div class="cm-content"><div class="cm-line">Before the diagram.</div><section class="hybrid-block hybrid-diagram"><svg><g class="node"><text><tspan>Review the draft</tspan></text></g></svg></section><section class="hybrid-block hybrid-table"><div class="cm-editor"><div class="cm-content">cell</div></div></section></div></div>`;
 
+interface Outcome {
+  result: boolean;
+  commands: string[];
+  focused: number;
+}
+
 function run(
   scenario: (page: {
     editor: Element;
     selectContents: (node: Node) => void;
     selectBetween: (from: Node, to: Node) => void;
-    copy: (state: { empty: boolean }[]) => {
-      result: boolean;
-      commands: string[];
-      focused: number;
-    };
+    copy: (state: { empty: boolean }[]) => Outcome;
+    cut: (state: { empty: boolean }[], readOnly?: boolean) => Outcome;
   }) => void,
 ): void {
   const dom = new JSDOM(`<!doctype html><body>${EDITOR}</body>`);
@@ -28,6 +35,26 @@ function run(
   globals.Element = dom.window.Element;
   try {
     const editor = document.querySelector(".cm-editor")!;
+    const invoke = (
+      key: (view: CutSource) => boolean,
+      ranges: { empty: boolean }[],
+      readOnly: boolean,
+    ): Outcome => {
+      const commands: string[] = [];
+      let focused = 0;
+      document.execCommand = (command: string) => {
+        commands.push(command);
+        return true;
+      };
+      const result = key({
+        dom: editor as HTMLElement,
+        state: { selection: { ranges }, readOnly },
+        focus: () => {
+          focused += 1;
+        },
+      });
+      return { result, commands, focused };
+    };
     scenario({
       editor,
       selectContents: (node) => {
@@ -36,22 +63,9 @@ function run(
       selectBetween: (from, to) => {
         document.getSelection()!.setBaseAndExtent(from, 0, to, 1);
       },
-      copy: (ranges) => {
-        const commands: string[] = [];
-        let focused = 0;
-        document.execCommand = (command: string) => {
-          commands.push(command);
-          return true;
-        };
-        const result = copyEditorSelection({
-          dom: editor as HTMLElement,
-          state: { selection: { ranges } },
-          focus: () => {
-            focused += 1;
-          },
-        });
-        return { result, commands, focused };
-      },
+      copy: (ranges) => invoke(copyEditorSelection, ranges, false),
+      cut: (ranges, readOnly = false) =>
+        invoke(cutEditorSelection, ranges, readOnly),
     });
   } finally {
     globals.Element = previous.Element;
@@ -125,6 +139,68 @@ test("a selection in a table cell's own editor is not the rendered block's", () 
     assert.deepEqual(copy(STALE), {
       result: true,
       commands: ["copy"],
+      focused: 1,
+    });
+  });
+});
+
+test("Cut with a label selected only copies it: CodeMirror's stale selection is not removed", () => {
+  run(({ editor, selectContents, cut }) => {
+    selectContents(editor.querySelector("tspan")!);
+    // Cutting would remove the older passage; focusing would wipe the label's selection.
+    assert.deepEqual(cut(STALE), {
+      result: true,
+      commands: ["copy"],
+      focused: 0,
+    });
+  });
+});
+
+test("Cut with a label selected copies it while CodeMirror holds only a caret, or the note is read-only", () => {
+  run(({ editor, selectContents, cut }) => {
+    selectContents(editor.querySelector("tspan")!);
+    for (const outcome of [cut(CARET), cut(STALE, true)]) {
+      assert.deepEqual(outcome, {
+        result: true,
+        commands: ["copy"],
+        focused: 0,
+      });
+    }
+  });
+});
+
+test("Cut still cuts CodeMirror's own selection after focusing the editor", () => {
+  run(({ editor, selectContents, cut }) => {
+    selectContents(editor.querySelector(".cm-line")!);
+    assert.deepEqual(cut(STALE), {
+      result: true,
+      commands: ["cut"],
+      focused: 1,
+    });
+  });
+});
+
+test("Cut with nothing selected, or in a read-only note, stays unhandled, so Vim's Ctrl+X can decrement", () => {
+  run(({ editor, selectContents, cut }) => {
+    assert.deepEqual(cut(CARET), { result: false, commands: [], focused: 0 });
+    selectContents(editor.querySelector(".cm-line")!);
+    assert.deepEqual(cut(STALE, true), {
+      result: false,
+      commands: [],
+      focused: 0,
+    });
+  });
+});
+
+test("Cut of a selection from prose into the diagram is CodeMirror's", () => {
+  run(({ editor, selectBetween, cut }) => {
+    selectBetween(
+      editor.querySelector(".cm-line")!,
+      editor.querySelector("tspan")!,
+    );
+    assert.deepEqual(cut(STALE), {
+      result: true,
+      commands: ["cut"],
       focused: 1,
     });
   });
