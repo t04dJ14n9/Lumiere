@@ -127,15 +127,19 @@ async function capturedSelection(
   panel: EditorPanel,
   capture: Capture,
 ): Promise<{ from: number; to: number; head: number; version: number }> {
+  // Insertions write into the note: use the real caret or selection, never
+  // a typographic Mermaid mapping remembered for Copy link / agent capture.
   if (capture === "head") {
     const { head, version } = await panel.rpc.call(
       editorProtocol,
       "captureCursor",
-      {},
+      { project: false },
     );
     return { from: head, to: head, head, version };
   }
-  const range = await panel.rpc.call(editorProtocol, "captureSelection", {});
+  const range = await panel.rpc.call(editorProtocol, "captureSelection", {
+    project: false,
+  });
   return {
     from: range.from,
     to: range.to,

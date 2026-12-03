@@ -117,6 +117,11 @@ export interface LivePreview {
   inline(renderer: InlineRenderer): Disposer;
   readonly mode: "source" | "livePreview";
   setMode(mode: "source" | "livePreview"): void;
+  /**
+   * The note's Properties were stored collapsed when the panel opened (the
+   * host's `ready` answer), so the sheet can be drawn that way at once.
+   */
+  readonly propertiesCollapsed?: boolean;
 }
 declare module "@workshop/core" {
   interface Services {

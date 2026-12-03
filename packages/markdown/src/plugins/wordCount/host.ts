@@ -129,7 +129,7 @@ class PanelCounter {
     }
     const selection = await Promise.race([
       panel.rpc
-        .call(editorProtocol, "captureSelection", {})
+        .call(editorProtocol, "captureSelection", { project: false })
         .catch(() => undefined),
       new Promise<undefined>((resolve) =>
         setTimeout(() => resolve(undefined), SELECTION_WAIT_MS),

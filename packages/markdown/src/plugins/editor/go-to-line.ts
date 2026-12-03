@@ -9,7 +9,7 @@
 import type { Context } from "@workshop/core";
 import { SourceCoordinates } from "../../shared/document/coordinates";
 import { contributionId } from "../../shared/setting-schema";
-import type { Editors } from "./api";
+import type { Editors, Selections } from "./api";
 import { t } from "@workshop/l10n";
 
 const GO_TO_LINE_COMMAND = contributionId("goToLine");
@@ -38,6 +38,28 @@ export function lineStartOffset(source: string, line: number): number {
   }
   const target = Math.min(Math.max(1, line), lines);
   return coordinates.toSource(coordinates.editor.line(target).from);
+}
+
+/**
+ * The line to offer in the prompt: where the reader's selection starts, 1
+ * when nothing is selected or the webview cannot say. It is the editor's own
+ * selection, not a rendered diagram's: a diagram hides its source lines (the
+ * gutter skips them), so a line inside the fence is a number the reader
+ * never sees.
+ */
+export async function currentLine(
+  selections: Selections,
+  editorId: string,
+): Promise<number> {
+  try {
+    const selection = await selections.capture(editorId, undefined, {
+      project: false,
+    });
+    return selection?.startLine || 1;
+  } catch {
+    // Keep line 1 when capture fails (webview not ready).
+    return 1;
+  }
 }
 
 /** Register Go to Line… on the host (palette + Ctrl+G). */
@@ -72,15 +94,7 @@ async function goToLine(
   if (typeof line === "number" && Number.isSafeInteger(line)) {
     target = Math.min(Math.max(1, line), lineCount);
   } else {
-    let current = 1;
-    try {
-      const selection = await ctx.selections.capture(panel.id);
-      if (selection?.startLine) {
-        current = selection.startLine;
-      }
-    } catch {
-      // Keep line 1 when capture fails (webview not ready).
-    }
+    const current = await currentLine(ctx.selections, panel.id);
     const text = await ctx.dialogs.input({
       prompt: t("Type a line number between 1 and {0}", lineCount),
       value: String(current),
