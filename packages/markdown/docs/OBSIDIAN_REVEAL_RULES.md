@@ -50,7 +50,7 @@ For every case the caret was moved to every character offset (`editor.setCursor`
 
     Obsidian's Live Preview does not render a list inside a plain quote (`> - [ ] task` stays text), so there is no checkbox there to click. Lumiere renders and toggles it, as Obsidian's reading view does: a deliberate difference.
 
-Decision for our editor: follow all of this, **except** footnote references (ours render as numbered superscripts, with the raw text revealed when the caret is inside), **rendered link clicks** (plain reveals / Mod opens a new tab — BH-020; the user's preference, diverging from the 2026-10-17 Obsidian measurement above) and **images** (their source shows at the caret, as in Obsidian 1.12; owner request 2026-11-21).
+Decision for our editor: follow all of this, **except** footnote references (ours render as superscripts of their label, with the raw text revealed when the caret is inside), **rendered link clicks** (plain reveals / Mod opens a new tab — BH-020; the user's preference, diverging from the 2026-10-17 Obsidian measurement above) and **images** (their source shows at the caret, as in Obsidian 1.12; owner request 2026-11-21).
 
 ## Detail
 

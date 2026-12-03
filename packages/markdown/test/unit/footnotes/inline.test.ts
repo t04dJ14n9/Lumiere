@@ -27,9 +27,13 @@ const source = [
   "after",
 ].join("\n");
 
-function decorate(selection: EditorSelection, find?: string) {
+function decorate(
+  selection: EditorSelection,
+  find?: string,
+  text: string = source,
+) {
   const created = EditorState.create({
-    doc: source,
+    doc: text,
     selection,
     extensions: [
       documentTree,
@@ -47,9 +51,9 @@ function decorate(selection: EditorSelection, find?: string) {
   const hidden: string[] = [];
   const lines: { line: number; cls: string }[] = [];
   const replaced: string[] = [];
-  inlineDecorations(state, [{ from: 0, to: source.length }]).between(
+  inlineDecorations(state, [{ from: 0, to: text.length }]).between(
     0,
-    source.length,
+    text.length,
     (from, to, value) => {
       const widget = value.spec.widget;
       if (widget instanceof FootnoteReference) {
@@ -99,11 +103,25 @@ function decorate(selection: EditorSelection, find?: string) {
 const caret = (at: number) => EditorSelection.single(at);
 const range = (from: number, to: number) => EditorSelection.single(from, to);
 
-test("references are superscript numbers in order of first reference, as in a LaTeX paper", () => {
+test("references are superscripts of their source label; an inline footnote has a number", () => {
   const { references, faint } = decorate(caret(source.length));
-  // Named labels get numbers; a repeated reference reuses its number.
-  assert.deepEqual(references, ["1", "2", "3", "1"]);
+  // The inline footnote is the third reference in the note, so it reads 3.
+  assert.deepEqual(references, ["1", "note", "3", "1"]);
   assert.deepEqual(faint, []);
+});
+
+test("adjacent and isolated references read their labels, not counted numbers (#969)", () => {
+  const text = [
+    "See the later discussion.[^30][^31] A single reference stays ordinary.[^1]",
+    "",
+    "[^1]: An isolated first footnote.",
+    "[^30]: The thirtieth footnote.",
+    "[^31]: The thirty-first footnote.",
+  ].join("\n");
+  // The caret at the start touches neither a reference nor a definition.
+  const { references, numbers } = decorate(caret(0), undefined, text);
+  assert.deepEqual(references, ["30", "31", "1"]);
+  assert.deepEqual(numbers, ["1", "30", "31"]);
 });
 
 test("a caret inside a reference shows its faint source; leaving re-renders it", () => {
@@ -112,21 +130,21 @@ test("a caret inside a reference shows its faint source; leaving re-renders it",
   assert.deepEqual(inside.references, ["1", "3", "1"]);
   assert.deepEqual(inside.faint, ["[^note]"]);
   const away = decorate(caret(source.indexOf("Again")));
-  assert.deepEqual(away.references, ["1", "2", "3", "1"]);
+  assert.deepEqual(away.references, ["1", "note", "3", "1"]);
   assert.deepEqual(away.faint, []);
 });
 
 test("a caret inside an inline footnote fades only its brackets", () => {
   const { references, faint } = decorate(caret(source.indexOf("text.]")));
-  assert.deepEqual(references, ["1", "2", "1"]);
+  assert.deepEqual(references, ["1", "note", "1"]);
   assert.deepEqual(faint, ["^[", "]"]);
 });
 
-test("an inline footnote keeps its body visible after the LaTeX number (BH-012)", () => {
+test("an inline footnote keeps its body visible after its number (BH-012)", () => {
   const { references, inlineBodies, hidden, faint } = decorate(
     caret(source.length),
   );
-  assert.deepEqual(references, ["1", "2", "3", "1"]);
+  assert.deepEqual(references, ["1", "note", "3", "1"]);
   assert.deepEqual(inlineBodies, ["Inline text."]);
   assert.deepEqual(hidden, ["]"]);
   assert.deepEqual(faint, []);
@@ -136,7 +154,7 @@ test("a selection over the whole note keeps references rendered and reveals defi
   const { references, numbers, faint, markers } = decorate(
     range(0, source.length),
   );
-  assert.deepEqual(references, ["1", "2", "3", "1"]);
+  assert.deepEqual(references, ["1", "note", "3", "1"]);
   assert.deepEqual(numbers, []);
   assert.deepEqual(faint, []);
   assert.deepEqual(markers, ["[^1]:", "[^note]:"]);
@@ -147,7 +165,7 @@ test("a selection ending inside a reference keeps it rendered", () => {
   const { references, faint } = decorate(
     range(start, start + "A named one.[^no".length),
   );
-  assert.deepEqual(references, ["1", "2", "3", "1"]);
+  assert.deepEqual(references, ["1", "note", "3", "1"]);
   assert.deepEqual(faint, []);
 });
 
@@ -159,18 +177,18 @@ test("the find bar's match reveals a reference's source, as Obsidian's search hi
   assert.deepEqual(found.references, ["1", "3", "1"]);
   assert.deepEqual(found.faint, ["[^note]"]);
   // The same selection made otherwise keeps the number.
-  assert.deepEqual(decorate(match).references, ["1", "2", "3", "1"]);
+  assert.deepEqual(decorate(match).references, ["1", "note", "3", "1"]);
   // A match elsewhere leaves every reference rendered.
   const other = source.indexOf("sentence");
   assert.deepEqual(
     decorate(range(other, other + "sentence".length), "sentence").references,
-    ["1", "2", "3", "1"],
+    ["1", "note", "3", "1"],
   );
 });
 
-test("definitions lead with their number; the caret on the marker shows its faint source", () => {
+test("definitions lead with their label; the caret on the marker shows its faint source", () => {
   const { numbers, replaced, markers, lines } = decorate(caret(source.length));
-  assert.deepEqual(numbers, ["1", "2"]);
+  assert.deepEqual(numbers, ["1", "note"]);
   assert.deepEqual(replaced, ["[^1]: ", "[^note]: "]);
   assert.deepEqual(markers, []);
   assert.deepEqual(lines, [
@@ -190,11 +208,11 @@ test("definitions lead with their number; the caret on the marker shows its fain
   assert.deepEqual(atText.numbers, ["1"]);
   assert.deepEqual(decorate(caret(source.indexOf("continues"))).numbers, [
     "1",
-    "2",
+    "note",
   ]);
 });
 
-test("definitions whose body is only a markdown or wiki link still lead with their number", () => {
+test("definitions whose body is only a markdown or wiki link still lead with their label", () => {
   const linkSource = [
     "See[^overview] and [^w].",
     "",
@@ -223,7 +241,7 @@ test("definitions whose body is only a markdown or wiki link still lead with the
       }
     },
   );
-  assert.deepEqual(numbers, ["1", "2"]);
+  assert.deepEqual(numbers, ["overview", "w"]);
   assert.deepEqual(replaced, ["[^overview]: ", "[^w]: "]);
 });
 

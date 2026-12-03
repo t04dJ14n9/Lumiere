@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Markdown: a footnote reference shows its source label, not its count from
+  the top of the note. `[^30][^31]` reads "30,31" and `[^1]` reads "1" in
+  Live Preview, tables and callouts, and `[^note]` reads "note"; a
+  definition leads with the same label. An inline `^[text]` has no label and
+  still shows a number.
+
 ## 0.1.45 (2026-12-02)
 
 - Markdown: the caret fills the line height again, as VS Code's own caret

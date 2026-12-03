@@ -2,15 +2,18 @@
 
 Footnotes in LaTeX paper style, a deliberate departure from Obsidian's Live
 Preview: a reference (`[^1]`, `[^note]` or an inline `^[text]`) shows as a
-superscript number in the text colour, numbered in order of first reference
-(named labels too; a repeated reference reuses its number), in Live Preview
-and inside rendered blocks. An inline `^[text]` keeps its body visible after
-the number (brackets hide; Obsidian shows the whole `^[text]` as superscript).
+superscript in the text colour, in Live Preview and inside rendered blocks. A
+`[^label]` shows its source label (`[^30][^31]` reads 30,31; `[^note]` reads
+note), not a number counted from the top of the note, so a reference and its
+definition match the source. An inline `^[text]` has no label: it shows a
+number in order of first reference and keeps its body visible after it
+(brackets hide; Obsidian shows the whole `^[text]` as superscript), so that
+number can equal a numeric label.
 Selections, Ctrl+A included, keep it rendered; only a caret inside its source
 (or the find bar's current match, as Obsidian's search highlight reveals)
 shows the faint `[^label]` for editing. Hovering or focusing it previews the
 footnote; clicking jumps to the definition (an inline footnote puts the caret
-in itself). A definition shows the same number before its text, set a little
+in itself). A definition shows the same label before its text, set a little
 smaller; a selection touching its first line shows the faint `[^label]:`
 source. Insert Footnote adds a reference and definition in one edit.
 
@@ -29,11 +32,12 @@ re-rendered for a changed footnote without reading the note per keystroke. The
 markdown dialect claims `[^label]:` lines before CommonMark link-reference
 definitions, so a body that is only a link or URL still parses as a
 paragraph with FootnoteRef (and Link / WikiLink) for Live Preview. The
-inline renderer replaces each reference with a numbered widget unless a caret
+inline renderer replaces each reference with a widget showing its label (an
+inline footnote, its number) unless a caret
 (an empty selection) is inside its source, where it marks the source faint
 (`md-syntax-mark`). It marks definition lines (`mw-footnote-def`,
 `is-continued` for indented lines) and replaces a definition's `[^label]: `
-with its number (`mw-footnote-number`), or marks the marker
+with its label (`mw-footnote-number`), or marks the marker
 (`mw-footnote-marker`) while a selection touches the first line. Inline widgets and
 references inside rendered blocks mount the same accessible control.
 Render preprocessing resolves references against the owning note and substitutes
@@ -62,13 +66,13 @@ whole heading so its text and outline entry stay intact.
 - `preprocess.ts`: pure reference resolution and placeholder substitution.
 - `adjacent.ts` / `adjacent.test.ts`: whether a reference directly follows another (`[^30][^31]`), so it is drawn after a comma.
 - `render-references.ts`: pass reference registry and mounted-control lifetime.
-- `reference-widget.ts`: reference widget, its number, and the hover/focus
-  preview control.
+- `reference-widget.ts`: reference widget, the text it shows (`referenceText`),
+  and the hover/focus preview control.
 - `edit.ts`: insertion with an unused definition label.
 - `footnotes.test.ts`: insertion unit coverage.
 - `preprocess.test.ts`: owning-note numbering, missing and repeated references.
 - `../../../test/unit/footnotes/inline.test.ts`: reference and definition
-  numbers, the caret inside a reference, selections, definition markers.
+  labels, the caret inside a reference, selections, definition markers.
 - `../../webview/ui/popover-position.ts` (shared with git blame): places the
   fixed hover preview inside the webview (moves it left at the right edge,
   opens it above near the bottom); unit-tested in
@@ -88,7 +92,8 @@ The feature switch is `lumiere.markdown.plugins.footnotes.enabled`.
 
 Editing and undo use the native TextDocument. Definition ranges include multiline
 continuations. Obsidian's Live Preview shows a reference as its own
-`[^label]` source; this plugin shows numbers instead (owner decision). Like
+`[^label]` source; this plugin shows the label as a superscript instead
+(owner decision). Like
 Obsidian's Live Preview there is no rendered footnotes
 section and no back-reference links. Obsidian's Reading view adds a
 footnotes section at the end of the note; it is declined with Reading view

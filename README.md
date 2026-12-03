@@ -272,8 +272,8 @@ or not yet:
   are Explorer views. Search Vault… has no sort or match-case controls, and
   there is no Dataview. The graph refuses a vault of more than 2,000 notes or
   20,000 links instead of sampling it, and has no 3D view.
-- **Footnote references** are superscript numbers in the paper style, not
-  Obsidian's.
+- **Footnote references** are superscripts of their label (`[^30]` reads 30)
+  in the paper style, not Obsidian's.
 - **Not implemented:** Reading view, Canvas, bookmarks, Publish and Sync.
 - **No community plugins or themes.** Colours follow the VS Code theme and the
   `.obsidian` CSS snippets you have enabled load. Extensions to Lumiere are VS

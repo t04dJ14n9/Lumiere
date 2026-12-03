@@ -1,10 +1,10 @@
 /*
  * Footnotes, LaTeX paper style (a deliberate departure from Obsidian): a
- * reference is a superscript number in the text colour, about 0.7em and
- * raised about a third of the text size, tight against the word before it,
- * in Live Preview and inside rendered blocks alike. Hovering or focusing it
- * shows the footnote. A definition leads with the same number and is set a
- * little smaller; at the caret its [^label]: marker is faint source.
+ * reference is its source label as a superscript in the text colour, about
+ * 0.7em and raised about a third of the text size, tight against the word
+ * before it, in Live Preview and inside rendered blocks alike. Hovering or
+ * focusing it shows the footnote. A definition leads with the same label and
+ * is set a little smaller; at the caret its [^label]: marker is faint source.
  */
 .mw-footnote-ref,
 .mw-footnote-number {
@@ -25,7 +25,7 @@
   line-height: 1;
   cursor: pointer;
 }
-/* [^30][^31]: a comma keeps two numbers from reading as one ("3031"). */
+/* [^30][^31]: a comma keeps two labels from reading as one ("3031"). */
 .mw-footnote-ref-follows::before {
   content: ",";
 }

@@ -45,7 +45,7 @@ test("a footnote preview near the right edge stays inside the webview", async ({
     .toBe(true);
 });
 
-test("a footnote definition whose body is only a link renders its number and link", async ({
+test("a footnote definition whose body is only a link renders its label and link", async ({
   page,
 }) => {
   await open(
@@ -59,9 +59,11 @@ test("a footnote definition whose body is only a link renders its number and lin
     ].join("\n"),
   );
   const reference = page.locator(".cm-line .mw-footnote-ref").first();
-  await expect(reference).toHaveText("1");
+  await expect(reference).toHaveText("overview");
   const definition = page.locator(".cm-line.mw-footnote-def").first();
-  await expect(definition.locator(".mw-footnote-number")).toHaveText("1");
+  await expect(definition.locator(".mw-footnote-number")).toHaveText(
+    "overview",
+  );
   await expect(definition).not.toContainText("[^overview]");
   await expect(definition.locator(".md-link, a").first()).toContainText(
     "伽利略概述",

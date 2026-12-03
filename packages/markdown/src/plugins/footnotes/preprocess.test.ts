@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Text } from "@codemirror/state";
 import { prepareFootnotes } from "./preprocess";
+import { referenceText } from "./reference-widget";
 
 test("rendered-block footnotes resolve definitions and inline numbering in the owning note", () => {
   const line = "Text [^n] and ^[inline].";
@@ -47,6 +48,31 @@ test("a reference directly after another is marked to follow it", () => {
       ["a", false],
       ["b", true],
       ["c", false],
+    ],
+  );
+});
+
+test("rendered-block references read their source labels, adjacent ones after a comma (#969)", () => {
+  const line = "see[^30][^31] and[^1] and[^note]";
+  const document = Text.of([
+    line,
+    "",
+    "[^1]: one",
+    "[^30]: thirty",
+    "[^31]: thirty-one",
+    "[^note]: named",
+  ]);
+  const result = prepareFootnotes(line, document, 0, "nonce");
+  assert.deepEqual(
+    result.replacements.map(({ note, follows }) => [
+      referenceText(note),
+      follows,
+    ]),
+    [
+      ["30", false],
+      ["31", true],
+      ["1", false],
+      ["note", false],
     ],
   );
 });

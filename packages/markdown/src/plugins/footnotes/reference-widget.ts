@@ -9,11 +9,13 @@ import { placePreview } from "../../webview/ui/popover-position";
 import { selectFootnoteDefinition } from "./select-definition";
 import { t } from "@workshop/l10n";
 /**
- * The text a reference shows: its number in order of first reference, as
- * in a LaTeX paper. Named labels are numbered too.
+ * The text a reference shows: its source label (`[^30]` shows 30, `[^note]`
+ * shows note), so the text matches what a reader sees in the source and in
+ * the definition. An inline `^[text]` has no label and shows its number in
+ * order of first reference.
  */
 export function referenceText(note: Footnote): string {
-  return String(note.number ?? note.label);
+  return note.label || String(note.number);
 }
 
 interface ReferenceOptions {

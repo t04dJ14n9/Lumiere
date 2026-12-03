@@ -11,15 +11,16 @@ import { followsReference, REFERENCE_LOOKBEHIND } from "./adjacent";
 
 /**
  * Footnotes in Live Preview, LaTeX paper style (a deliberate departure from
- * Obsidian): a reference shows as a superscript number in order of first
- * reference, and a definition as that number leading its text. References
+ * Obsidian): a reference shows as a superscript of its source label (`[^30]`
+ * shows 30), and a definition as that label leading its text. References
  * stay rendered under selections (Ctrl+A included); only a caret, or the find
  * bar's current match, reveals them.
  * Definition markers reveal when a selection touches their first line.
  *
- * Inline `^[body]` keeps its body visible after the number (Obsidian shows the
- * whole `^[body]` as superscript; we keep the LaTeX number and leave the body
- * readable so it is not lost when the brackets are replaced).
+ * Inline `^[body]` has no label, so it shows a number in order of first
+ * reference and keeps its body visible after it (Obsidian shows the whole
+ * `^[body]` as superscript; we keep the number and leave the body readable so
+ * it is not lost when the brackets are replaced).
  */
 export function footnoteInline(
   render: RenderService,
@@ -109,7 +110,7 @@ function markReferenceSource(
 }
 
 /**
- * Inline footnote off the caret: LaTeX number for `^[`, body stays visible
+ * Inline footnote off the caret: its number for `^[`, body stays visible
  * (superscript-sized, like Obsidian's raised `^[body]`), closing `]` hidden.
  */
 function decorateInlineFootnote(options: {
