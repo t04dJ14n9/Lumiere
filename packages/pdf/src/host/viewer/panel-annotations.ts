@@ -191,8 +191,13 @@ export class PanelAnnotations implements Subscription {
     this.source.resumeChanges(true);
   }
 
-  /** Drop a held disk change without reloading: Reload will read the file itself. */
+  /**
+   * The reader chose Reload: drop a held disk change without reloading (Reload
+   * reads the file itself), and the bytes of a Keep mine that could not be
+   * written, which the reader has now given up.
+   */
   discardHeldReload(): void {
+    this.unwrittenKeep = undefined;
     this.source.resumeChanges(false);
   }
 

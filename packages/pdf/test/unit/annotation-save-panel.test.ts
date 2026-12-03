@@ -1495,7 +1495,9 @@ function keepMineThatFailsOnce() {
         write: 1,
       }),
     /** Retry, with a viewer that exports what it shows if it is asked to. */
-    async retryWhereTheViewerShowsTheDisk(): Promise<void> {
+    async retryWhereTheViewerShowsTheDisk(
+      { expectKept }: { expectKept: boolean } = { expectKept: true },
+    ): Promise<void> {
       failWrites = false;
       holdStore = false;
       const shown = opened.posted.filter((m) => m.type === "load").at(-1);
@@ -1505,7 +1507,11 @@ function keepMineThatFailsOnce() {
       if (asked?.type === "annotationWrite") {
         await opened.receive(save(asked.load, shown.sha256, disk));
       }
-      for (let i = 0; i < 200 && sha(disk) !== sha(kept); i++) {
+      // Give a write that Retry starts time to land; one it does not start is waited out.
+      for (let i = 0; i < (expectKept ? 200 : 20); i++) {
+        if (expectKept && sha(disk) === sha(kept)) {
+          break;
+        }
         await new Promise((resolve) => setTimeout(resolve, 5));
       }
     },
@@ -1531,6 +1537,26 @@ test("Retry after a failed Keep mine writes the bytes the reader kept, although 
     last.sha256,
     createHash("sha256").update(run.kept).digest("hex"),
     "the viewer shows what was kept",
+  );
+});
+
+test("Retry after a failed Keep mine does not write bytes the reader then chose Reload over", async () => {
+  const run = keepMineThatFailsOnce();
+  const { posted, receive, panel, triggerWatch } = run;
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  run.replaceOnDisk(bytesOf(9));
+  triggerWatch();
+  await untilLoads(posted, 2);
+  await run.keepMineFails(first.load);
+  // A second Save into This PDF met a second conflict, and the reader chose Reload.
+  await panel.reloadFromDisk();
+  await run.retryWhereTheViewerShowsTheDisk({ expectKept: false });
+  assert.deepEqual(
+    [...run.disk()],
+    [...bytesOf(9)],
+    "the bytes the reader chose Reload over are not written",
   );
 });
 
