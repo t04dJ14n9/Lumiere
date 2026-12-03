@@ -824,6 +824,40 @@ test("Keep mine after a completed auto-reload still overwrites and shows the kep
   assert.equal(last.sha256, annotatedSha);
 });
 
+test("Keep mine after a reload replaced the load moves the bookmarks from the bytes the conflict was found on", async () => {
+  let disk = INITIAL;
+  const annotated = bytesOf(1);
+  const annotatedSha = createHash("sha256").update(annotated).digest("hex");
+  const { posted, receive, panel, saveAsked } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      disk = new Uint8Array(bytes);
+      return { sha256: createHash("sha256").update(disk).digest("hex") };
+    },
+  });
+  const conflicts: Array<{ data: ArrayBuffer; load: number; write: number }> =
+    [];
+  panel.onAnnotationConflict((payload) => conflicts.push(payload));
+  const rewrites: { from: string; to: string }[] = [];
+  panel.onRewritten((change) => rewrites.push(change));
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = bytesOf(9);
+  await saveAsked(save(first.load, INITIAL_SHA, annotated));
+  assert.equal(conflicts.length, 1);
+  // The viewer is given the other program's file while the dialog is open.
+  await panel.reloadFromDisk();
+  await keepMineThenDismiss(panel, conflicts[0]!);
+  assert.deepEqual([...disk], [...annotated]);
+  assert.deepEqual(
+    rewrites,
+    [{ from: INITIAL_SHA, to: annotatedSha }],
+    "the kept PDF is the one the conflict was found on: its bookmarks, not the reload's, go with it",
+  );
+});
+
 test("dismissing the conflict dialog applies the held automatic reload", async () => {
   let disk = INITIAL;
   const { posted, receive, panel, triggerWatch, saveAsked, writes } = open({
@@ -1183,7 +1217,7 @@ function keepMineOverAWatcherLoad(options: { resyncFails: boolean }) {
   let failReads = false;
   let holdStore = false;
   const heldStore: Array<() => void> = [];
-  const storeWrites: string[] = [];
+  const storeWrites: Array<string | undefined> = [];
   const watching = new Set<string>();
   const opened = open({
     read: async () => {

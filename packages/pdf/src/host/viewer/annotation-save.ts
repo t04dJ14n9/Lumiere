@@ -12,6 +12,12 @@ export interface PdfWriteConflict {
   load: number;
   /** The viewer's number for the write, which its result names. */
   write: number;
+  /**
+   * What the PDF's bookmarks were keyed by when the conflict was found. A
+   * reload may replace the load meanwhile, and the bookmarks of the file it
+   * showed are not those of the bytes Keep mine writes.
+   */
+  bookmarksFrom?: string | undefined;
 }
 
 /** Collaborator for in-place annotation overwrite on the open PDF. */
@@ -156,9 +162,15 @@ export class AnnotationSave {
       this.reportCannotOverwrite(conflict.load, conflict.write);
       return false;
     }
+    // While the viewer has the conflict's load, `known` is as new as it gets;
+    // after a reload it is the reload's, and the conflict remembers its own.
+    const bookmarksFrom =
+      this.known.load === conflict.load
+        ? this.known.current
+        : conflict.bookmarksFrom;
     return this.write(
       this.files.writeAtomic,
-      conflict,
+      { ...conflict, bookmarksFrom },
       new Uint8Array(conflict.data),
     );
   }
@@ -206,7 +218,7 @@ export class AnnotationSave {
     }
     await this.write(
       this.files.writeAtomic,
-      message,
+      { load: message.load, write: message.write },
       new Uint8Array(message.data),
     );
     this.releaseSaveHold();
@@ -224,13 +236,17 @@ export class AnnotationSave {
   /** Write `bytes` over the file and tell the viewer whether it worked; so says the result. */
   private async write(
     writeAtomic: NonNullable<PdfFiles["writeAtomic"]>,
-    { load, write }: { load: number; write: number },
+    {
+      load,
+      write,
+      bookmarksFrom,
+    }: Pick<PdfWriteConflict, "load" | "write" | "bookmarksFrom">,
     bytes: Uint8Array,
   ): Promise<boolean> {
     // The hash the PDF's bookmarks are keyed by, read before the write replaces
     // it. Not the source's: a watcher load that Keep mine overtakes has already
     // replaced that with the bytes it read and never sends.
-    const { current: from } = this.known;
+    const from = bookmarksFrom ?? this.known.current;
     this.source.expectWrite(createHash("sha256").update(bytes).digest("hex"));
     this.dirty = "saving";
     let to: string | undefined;
@@ -309,6 +325,8 @@ export class AnnotationSave {
       data: message.data,
       load: message.load,
       write: message.write,
+      bookmarksFrom:
+        this.known.load === message.load ? this.known.current : undefined,
     });
     this.deps.post({
       type: "annotationSaveResult",
