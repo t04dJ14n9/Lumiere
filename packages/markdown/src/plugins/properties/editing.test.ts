@@ -31,6 +31,7 @@ test("property edits reject stale headers and combine displayed ordering with on
     setStatus: () => {},
     action: () => {},
     refresh: () => {},
+    sheetChanged: () => {},
     setType: () => {},
     show: () => {},
     focusTitle: () => {},
@@ -74,6 +75,7 @@ test("clearing the file properties keeps a byte order mark before the fence", ()
     setStatus: () => {},
     action: () => {},
     refresh: () => {},
+    sheetChanged: () => {},
     setType: () => {},
     show: () => {},
     focusTitle: () => {},
@@ -100,6 +102,7 @@ test("clearing the file properties does not turn a body's --- block into the pro
     setStatus: () => {},
     action: () => {},
     refresh: () => {},
+    sheetChanged: () => {},
     setType: () => {},
     show: () => {},
     focusTitle: () => {},
@@ -109,6 +112,78 @@ test("clearing the file properties does not turn a body's --- block into the pro
   assert.equal(editing.clear(), true);
   assert.equal(state.doc.toString(), `\n${body}`);
   assert.equal(frontmatter(state.doc.toString()), undefined);
+});
+
+/** An editor that counts what the host's answers make the sheet and the blocks draw again. */
+function countingEditing(collapsed?: boolean) {
+  const calls = { sheet: 0, blocks: 0, setCollapsed: [] as boolean[] };
+  const editing = new PropertyEditing({
+    view: () => undefined,
+    setStatus: () => {},
+    action: () => {},
+    refresh: () => {
+      calls.blocks++;
+    },
+    sheetChanged: () => {
+      calls.sheet++;
+    },
+    setType: () => {},
+    setCollapsed: (next) => {
+      calls.setCollapsed.push(next);
+    },
+    ...(collapsed === undefined ? {} : { collapsed }),
+    show: () => {},
+    focusTitle: () => {},
+    pageHeading: () => {},
+    signal: new AbortController().signal,
+  });
+  return { editing, calls };
+}
+
+test("a property types answer the editor already holds changes nothing, and a different one only the sheet", () => {
+  const { editing, calls } = countingEditing();
+  // Every open is answered, even when the vault has no types.
+  editing.receiveTypes({ types: {} });
+  assert.equal(calls.sheet, 0);
+  editing.receiveTypes({ types: { status: "text", due: "date" } });
+  assert.equal(calls.sheet, 1);
+  // The same registry, in another order, and the echo of this panel's own change.
+  editing.receiveTypes({ types: { due: "date", status: "text" } });
+  editing.receiveTypes({ types: { status: "text", due: "date" } });
+  assert.equal(calls.sheet, 1);
+  editing.receiveTypes({ types: { status: "list", due: "date" } });
+  editing.receiveTypes({ types: { status: "list" } });
+  assert.equal(calls.sheet, 3);
+  assert.equal(calls.blocks, 0);
+});
+
+test("a collapsed answer the editor already holds changes nothing, and a different one only the sheet", () => {
+  const { editing, calls } = countingEditing();
+  editing.receiveCollapsed(false);
+  assert.equal(calls.sheet, 0);
+  editing.receiveCollapsed(true);
+  assert.equal(calls.sheet, 1);
+  assert.equal(editing.isCollapsed, true);
+  editing.receiveCollapsed(true);
+  assert.equal(calls.sheet, 1);
+  // The host's echo of this panel's own change comes back as the same answer.
+  editing.setCollapsed(false);
+  assert.equal(calls.sheet, 2);
+  assert.deepEqual(calls.setCollapsed, [false]);
+  editing.receiveCollapsed(false);
+  assert.equal(calls.sheet, 2);
+  assert.equal(calls.blocks, 0);
+});
+
+test("a sheet that starts collapsed, as the host said when the panel opened, is not changed by the same answer", () => {
+  const { editing, calls } = countingEditing(true);
+  assert.equal(editing.isCollapsed, true);
+  assert.equal(editing.editor("current").collapsed?.(), true);
+  editing.receiveCollapsed(true);
+  assert.equal(calls.sheet, 0);
+  editing.receiveCollapsed(false);
+  assert.equal(calls.sheet, 1);
+  assert.equal(editing.isCollapsed, false);
 });
 
 test("chip editing tracks duplicate occurrences through concurrent list additions and removals", () => {
