@@ -81,7 +81,11 @@ async function closeFloatingWindow(
   try {
     if (!floating.window.isClosed()) {
       await floating.window.bringToFront();
-      await floating.window.keyboard.press("ControlOrMeta+w");
+      // Ctrl+W closes the window's last editor, and the window with it, on the
+      // key going down: the key coming up then goes to a page that is gone and
+      // press() rejects. The closed window is what this is for, so only a
+      // window still open afterwards is a failure.
+      await floating.window.keyboard.press("ControlOrMeta+w").catch(() => {});
       await expect.poll(() => floating.window.isClosed()).toBe(true);
     }
   } finally {
