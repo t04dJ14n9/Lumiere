@@ -2,13 +2,6 @@
 
 ## 0.1.46 (2026-12-03)
 
-- Markdown: opening a note no longer draws every block again. The host's
-  answers about property types and whether the Properties block is
-  collapsed redrew all blocks, twice, on every open, even when they matched
-  what the editor already held and even in a note without properties. A
-  note with a Properties block still redraws once for each answer that is
-  not the editor's default: a vault with property types, a block stored
-  collapsed.
 - PDF: after **Go to Page**, a view command from the palette, or a title or
   status bar button, the arrow keys again turn pages every time. VS Code
   could drop the keyboard on its way back to the PDF on a busy machine, and

@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { servePage } from "./page-server";
 import type {} from "./fake-host";
+import type { PropertyTypes } from "../../src/markdown/properties/types";
 export async function open(
   page: Page,
   source: string,
@@ -12,9 +13,15 @@ export async function open(
     notes = {},
     gitBaseline,
     vimStatusBar = false,
+    propertyTypes = {},
+    propertiesCollapsed = false,
   }: {
     vimStatusBar?: boolean;
     gitBaseline?: string;
+    /** The vault's property types, as the host answers them. */
+    propertyTypes?: PropertyTypes;
+    /** The note's Properties are stored collapsed. */
+    propertiesCollapsed?: boolean;
     trusted?: boolean;
     features?: Record<
       string,
@@ -36,8 +43,12 @@ export async function open(
       notes,
       gitBaseline,
       vimStatusBar,
+      propertyTypes,
+      propertiesCollapsed,
     }) => {
       window.harness = new window.BrowserHost(source);
+      window.harness.propertyTypes = propertyTypes;
+      window.harness.propertiesCollapsed = propertiesCollapsed;
       window.harness.trusted = trusted;
       window.harness.features = features;
       window.harness.notes = notes;
@@ -53,6 +64,8 @@ export async function open(
       notes,
       gitBaseline,
       vimStatusBar,
+      propertyTypes,
+      propertiesCollapsed,
     },
   );
   await expect(

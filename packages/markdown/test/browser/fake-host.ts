@@ -122,6 +122,14 @@ export class BrowserHost {
     return fiber?.context?.editor.view.state.field(renderRevision, false) ?? 0;
   }
 
+  /** The vault's property types changed (an edit of `types.json`): tell the open editors. */
+  changePropertyTypes(types: PropertyTypes): void {
+    this.propertyTypes = types;
+    this.endpoints.forEach((endpoint) =>
+      endpoint.notify(propertiesProtocol, "types", types),
+    );
+  }
+
   /** Tell open editors the repository changed (a commit, a stage). */
   gitChanged(): void {
     this.endpoints.forEach((endpoint) =>

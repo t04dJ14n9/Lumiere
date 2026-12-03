@@ -27,13 +27,17 @@ const PAGE =
 export async function openNote(
   page: Page,
   source: string,
-  { propertyTypes = {} }: { propertyTypes?: PropertyTypes } = {},
+  {
+    propertyTypes = {},
+    propertiesCollapsed = false,
+  }: { propertyTypes?: PropertyTypes; propertiesCollapsed?: boolean } = {},
 ): Promise<{ firstPaint: number; features: number; redraws: number }> {
   await servePage(page, PAGE);
   const opened = await page.evaluate(
-    async ({ text, types }) => {
+    async ({ text, types, collapsed }) => {
       window.harness = new window.BrowserHost(text);
       window.harness.propertyTypes = types;
+      window.harness.propertiesCollapsed = collapsed;
       window.harness.trusted = false;
       window.harness.features = {};
       window.harness.notes = {};
@@ -63,7 +67,7 @@ export async function openNote(
         redraws: window.harness.redraws(),
       };
     },
-    { text: source, types: propertyTypes },
+    { text: source, types: propertyTypes, collapsed: propertiesCollapsed },
   );
   // The webview mounts the editor straight into `#app`; the harness wraps it
   // in a panel, so make that panel fill the window the same way.

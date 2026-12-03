@@ -14,6 +14,8 @@ interface PropertyEditingOptions {
   setStatus(message: string): void;
   action(action: Action): void;
   refresh(): void;
+  /** What the sheet shows changed outside the text: its types or its collapsed state. */
+  sheetChanged(): void;
   setType(key: string, kind: PropertyKind | null): void;
   show(): void;
   focusTitle(): void;
@@ -21,6 +23,8 @@ interface PropertyEditingOptions {
   signal: AbortSignal;
   propertyNames?(): Promise<readonly string[]>;
   setCollapsed?(collapsed: boolean): void;
+  /** Whether the sheet starts collapsed, as the host said when the panel opened. */
+  collapsed?: boolean;
 }
 
 type PropertyEditor = NonNullable<PropertyContext["propertyEditor"]>;
@@ -34,10 +38,12 @@ type PropertyEditor = NonNullable<PropertyContext["propertyEditor"]>;
  */
 export class PropertyEditing {
   private preferences: PropertyTypes = {};
-  private collapsed = false;
+  private collapsed: boolean;
   private sequence = 0;
 
-  constructor(private readonly options: PropertyEditingOptions) {}
+  constructor(private readonly options: PropertyEditingOptions) {
+    this.collapsed = options.collapsed === true;
+  }
 
   /** The `propertyEditor` capabilities handed to the rendered property sheet. */
   editor(source: string): PropertyEditor {
@@ -212,14 +218,15 @@ export class PropertyEditing {
   /**
    * Registry updates only change presentation; values and undo remain
    * untouched. The host answers on every open and echoes each change this
-   * panel made, so an answer the editor already holds redraws nothing.
+   * panel made, so an answer the editor already holds changes nothing, and
+   * one that differs changes only the sheet.
    */
   receiveTypes(message: { types: PropertyTypes }): void {
     if (sameTypes(this.preferences, message.types)) {
       return;
     }
     this.preferences = message.types;
-    this.options.refresh();
+    this.options.sheetChanged();
   }
 
   get isCollapsed(): boolean {
@@ -237,7 +244,7 @@ export class PropertyEditing {
       return;
     }
     this.collapsed = collapsed;
-    this.options.refresh();
+    this.options.sheetChanged();
   }
 }
 

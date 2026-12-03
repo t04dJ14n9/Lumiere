@@ -183,3 +183,47 @@ test("a vault's property types redraw no block of a note without properties", as
   record("open", { note: "typedVault", redraws: opened.redraws });
   expect(opened.redraws).toBe(budgets.redrawsOnOpen);
 });
+
+/**
+ * The same vault, and a note stored collapsed, for a note that has a
+ * properties block, which does show both. The answers differ from what the
+ * editor starts with, and still no block is drawn again: the sheet takes
+ * them, and shows them.
+ */
+test("a vault's property types and a collapsed sheet redraw no block of a note with properties", async ({
+  page,
+}) => {
+  const text = `---\nrating: 3\nstatus: open\ndue: 2026-12-03\ntags:\n  - a\n  - b\n---\n\n${blocksNote(24)}`;
+  const runs = await sample(async () => {
+    const opened = await openNote(page, text, {
+      propertyTypes: { rating: "text", due: "date", tags: "tags" },
+      propertiesCollapsed: true,
+    });
+    return {
+      featuresAfterPaint: opened.features - opened.firstPaint,
+      redraws: opened.redraws,
+    };
+  });
+  const { featuresAfterPaint, redraws } = medians(runs);
+  const factor = await browserFactor(page);
+  record("open", {
+    note: "typedCollapsedSheet",
+    featuresAfterPaint,
+    redraws,
+    runs,
+    factor,
+  });
+  // Nothing drawn again, and the sheet is not left as the editor started:
+  // `rating: 3` is a number until the vault says it is text.
+  await expect(page.locator('[data-property-input="rating"]')).toHaveAttribute(
+    "data-property-kind",
+    "text",
+  );
+  await expect(page.locator(".hybrid-properties .properties")).toHaveClass(
+    /is-collapsed/,
+  );
+  expect(redraws).toBe(budgets.redrawsOnOpen);
+  expect(featuresAfterPaint).toBeLessThanOrEqual(
+    budgets.featuresAfterPaintMs * factor,
+  );
+});
