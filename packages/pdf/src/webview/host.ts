@@ -76,6 +76,10 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
         prepareSidePanel(message.sidePanel);
         receiveBytes(message);
       } else {
+        if (message.type === "refocused") {
+          takeKeyboard();
+          return;
+        }
         if (message.type === "pageColors") {
           // The engine draws its first pictures in these colours, before the
           // viewer is there to hear the message from the inbox.
@@ -86,4 +90,17 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
     },
   );
   postToHost({ type: "ready" });
+}
+
+/**
+ * The extension has just given the keyboard back to the viewer's editor: VS
+ * Code focused the webview's frame, and hands the focus on to this page 50 ms
+ * later. It drops that hand-off when a "blurred" report from the frame
+ * (polled every 250 ms) lands in between, and the keys then reach nothing
+ * until a click. Take the keyboard now: it is what the extension asked for.
+ */
+function takeKeyboard(): void {
+  if (!document.hasFocus()) {
+    window.focus();
+  }
 }

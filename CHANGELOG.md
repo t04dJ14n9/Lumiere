@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- PDF: after **Go to Page**, a view command from the palette, or a title or
+  status bar button, the arrow keys again turn pages every time. VS Code
+  could drop the keyboard on its way back to the PDF on a busy machine, and
+  the keys did nothing until a click on the page.
+
 ## 0.1.45 (2026-12-02)
 
 - Markdown: the caret fills the line height again, as VS Code's own caret
