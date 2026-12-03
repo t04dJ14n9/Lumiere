@@ -132,10 +132,16 @@ function createEditing(
         .catch((error) => ctx.logger.error("Property action failed", error));
     },
     refresh: () => {
-      if (!signal.aborted) {
-        ctx.emit("render/changed");
-        navigation.refreshEmpty();
+      if (signal.aborted) {
+        return;
       }
+      // Only a drawn properties block shows what changed (types, collapsed
+      // state). In a note without one, drawing every block again shows
+      // nothing new.
+      if (frontmatterBodyStart(view.state.doc) !== undefined) {
+        ctx.emit("render/changed");
+      }
+      navigation.refreshEmpty();
     },
     setType: (key, kind) =>
       setPropertyType(ctx, { key, kind, editing, signal }),

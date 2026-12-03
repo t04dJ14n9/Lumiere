@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Markdown: opening a note no longer draws every block again. The host's
+  answers about property types and whether the Properties block is
+  collapsed redrew all blocks, twice, on every open, even when they matched
+  what the editor already held and even in a note without properties. A
+  note with a Properties block still redraws once for each answer that is
+  not the editor's default: a vault with property types, a block stored
+  collapsed.
+
 ## 0.1.45 (2026-12-02)
 
 - Markdown: the caret fills the line height again, as VS Code's own caret

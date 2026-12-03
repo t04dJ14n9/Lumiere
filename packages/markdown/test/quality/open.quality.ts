@@ -28,17 +28,20 @@ for (const [name, source] of Object.entries(notes) as [
       return {
         firstPaint: opened.firstPaint,
         featuresAfterPaint: opened.features - opened.firstPaint,
+        redraws: opened.redraws,
       };
     });
-    const { firstPaint, featuresAfterPaint } = medians(runs);
+    const { firstPaint, featuresAfterPaint, redraws } = medians(runs);
     const factor = await browserFactor(page);
     record("open", {
       note: name,
       firstPaint,
       featuresAfterPaint,
+      redraws,
       runs,
       factor,
     });
+    expect(redraws).toBe(budgets.redrawsOnOpen);
     expect(firstPaint).toBeLessThanOrEqual(budgets.firstPaintMs[name] * factor);
     expect(featuresAfterPaint).toBeLessThanOrEqual(
       budgets.featuresAfterPaintMs * factor,
@@ -145,20 +148,38 @@ test("a note with 100 properties loads its features and flushes quickly", async 
     });
     return {
       featuresAfterPaint: opened.features - opened.firstPaint,
+      redraws: opened.redraws,
       worstFlush: Math.max(...flushes),
     };
   });
-  const { featuresAfterPaint, worstFlush } = medians(runs);
+  const { featuresAfterPaint, redraws, worstFlush } = medians(runs);
   const factor = await browserFactor(page);
   record("open", {
     note: "frontmatter100",
     featuresAfterPaint,
+    redraws,
     worstFlush,
     runs,
     factor,
   });
+  expect(redraws).toBe(budgets.redrawsOnOpen);
   expect(featuresAfterPaint).toBeLessThanOrEqual(
     budgets.featuresAfterPaintMs * factor,
   );
   expect(worstFlush).toBeLessThanOrEqual(budgets.frontmatterFlushMs * factor);
+});
+
+/**
+ * A vault with Obsidian's property types (`.obsidian/types.json`) answers
+ * every note with them, so the answer is never what the editor starts with.
+ * A note without a properties block has nothing to show them in.
+ */
+test("a vault's property types redraw no block of a note without properties", async ({
+  page,
+}) => {
+  const opened = await openNote(page, blocksNote(24), {
+    propertyTypes: { status: "text", due: "date", tags: "tags" },
+  });
+  record("open", { note: "typedVault", redraws: opened.redraws });
+  expect(opened.redraws).toBe(budgets.redrawsOnOpen);
 });

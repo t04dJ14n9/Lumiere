@@ -109,7 +109,10 @@ optionally `obsidianCompat` for `types.json`; the webview injects `editor`,
 `propertyRenderers`, so another feature can replace one property's markup.
 Widgets bind sheet content; heading interactions call `editor/focusTitle`.
 Edits emit `render/changed` and `editor/clearProjection`; RPC receives type
-preferences and shared disclosure; name suggestions use indexed vault metadata.
+preferences and shared disclosure, which emit it only when the answer differs
+from what the editor holds and the note has a properties block (every open is
+answered, and the host echoes each change a panel makes); name suggestions use
+indexed vault metadata.
 Toggle Fold Properties collapses or expands the sheet, as its heading does;
 where the YAML shows as text (Source mode, or `display` `source`) it folds
 or unfolds the front matter instead, as Obsidian 1.15.0 does in Source mode,

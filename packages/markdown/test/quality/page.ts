@@ -3,6 +3,7 @@
  * window like the webview's, the machine's speed, and the editor's view.
  */
 import type { Page } from "@playwright/test";
+import type { PropertyTypes } from "../../src/markdown/properties/types";
 import { servePage } from "../browser/page-server";
 
 /** Fastest parse of the calibration note in Chromium on the reference machine (ms). */
@@ -26,25 +27,44 @@ const PAGE =
 export async function openNote(
   page: Page,
   source: string,
-): Promise<{ firstPaint: number; features: number }> {
+  { propertyTypes = {} }: { propertyTypes?: PropertyTypes } = {},
+): Promise<{ firstPaint: number; features: number; redraws: number }> {
   await servePage(page, PAGE);
-  const opened = await page.evaluate(async (text) => {
-    window.harness = new window.BrowserHost(text);
-    window.harness.trusted = false;
-    window.harness.features = {};
-    window.harness.notes = {};
-    const started = performance.now();
-    await window.harness.open("obsidian");
-    const mark = (name: string) =>
-      performance.getEntriesByName(name)[0]?.startTime;
-    while (mark("mw:features") === undefined) {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    }
-    return {
-      firstPaint: mark("mw:first-paint")! - started,
-      features: mark("mw:features")! - started,
-    };
-  }, source);
+  const opened = await page.evaluate(
+    async ({ text, types }) => {
+      window.harness = new window.BrowserHost(text);
+      window.harness.propertyTypes = types;
+      window.harness.trusted = false;
+      window.harness.features = {};
+      window.harness.notes = {};
+      const started = performance.now();
+      await window.harness.open("obsidian");
+      const mark = (name: string) =>
+        performance.getEntriesByName(name)[0]?.startTime;
+      while (mark("mw:features") === undefined) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      // The editor asks the host for the property types and whether the sheet
+      // is collapsed as the Properties feature loads. Count the redraws once
+      // both questions are answered, and their answers have been delivered
+      // (the harness sends each as a timer).
+      for (let wait = 0; window.harness.propertyAnswers < 2; wait++) {
+        if (wait > 100) {
+          throw new Error("The editor never asked for the property answers");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      for (let task = 0; task < 2; task++) {
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+      return {
+        firstPaint: mark("mw:first-paint")! - started,
+        features: mark("mw:features")! - started,
+        redraws: window.harness.redraws(),
+      };
+    },
+    { text: source, types: propertyTypes },
+  );
   // The webview mounts the editor straight into `#app`; the harness wraps it
   // in a panel, so make that panel fill the window the same way.
   await page.addStyleTag({

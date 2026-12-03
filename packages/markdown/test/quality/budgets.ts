@@ -36,6 +36,12 @@ export const budgets = {
    * properties (ms). Each empty list input rebuilt the whole sheet on every
    * flush, so a note with large frontmatter took seconds to settle. */
   frontmatterFlushMs: 50,
+  /** Times every block of a note is drawn again while it opens, when the
+   * host's answers (property types, whether the sheet is collapsed) are what
+   * the editor already holds, or the note has no properties block to show
+   * them. Each answer redrew every block until #937: two redraws on every
+   * open. */
+  redrawsOnOpen: 0,
   /** The host answering a note's `ready` in a 30,000-file vault (ms). */
   readyInLargeVaultMs: 1000,
   /** Bytes the host sends an open note per vault change, on average over

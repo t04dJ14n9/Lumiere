@@ -111,6 +111,61 @@ test("clearing the file properties does not turn a body's --- block into the pro
   assert.equal(frontmatter(state.doc.toString()), undefined);
 });
 
+/** An editor that counts how often the host's answers redraw the blocks. */
+function countingEditing() {
+  const calls = { refresh: 0, setCollapsed: [] as boolean[] };
+  const editing = new PropertyEditing({
+    view: () => undefined,
+    setStatus: () => {},
+    action: () => {},
+    refresh: () => {
+      calls.refresh++;
+    },
+    setType: () => {},
+    setCollapsed: (collapsed) => {
+      calls.setCollapsed.push(collapsed);
+    },
+    show: () => {},
+    focusTitle: () => {},
+    pageHeading: () => {},
+    signal: new AbortController().signal,
+  });
+  return { editing, calls };
+}
+
+test("a property types answer the editor already holds redraws nothing", () => {
+  const { editing, calls } = countingEditing();
+  // Every open is answered, even when the vault has no types.
+  editing.receiveTypes({ types: {} });
+  assert.equal(calls.refresh, 0);
+  editing.receiveTypes({ types: { status: "text", due: "date" } });
+  assert.equal(calls.refresh, 1);
+  // The same registry, in another order, and the echo of this panel's own change.
+  editing.receiveTypes({ types: { due: "date", status: "text" } });
+  editing.receiveTypes({ types: { status: "text", due: "date" } });
+  assert.equal(calls.refresh, 1);
+  editing.receiveTypes({ types: { status: "list", due: "date" } });
+  editing.receiveTypes({ types: { status: "list" } });
+  assert.equal(calls.refresh, 3);
+});
+
+test("a collapsed answer the editor already holds redraws nothing", () => {
+  const { editing, calls } = countingEditing();
+  editing.receiveCollapsed(false);
+  assert.equal(calls.refresh, 0);
+  editing.receiveCollapsed(true);
+  assert.equal(calls.refresh, 1);
+  assert.equal(editing.isCollapsed, true);
+  editing.receiveCollapsed(true);
+  assert.equal(calls.refresh, 1);
+  // The host's echo of this panel's own change comes back as the same answer.
+  editing.setCollapsed(false);
+  assert.equal(calls.refresh, 2);
+  assert.deepEqual(calls.setCollapsed, [false]);
+  editing.receiveCollapsed(false);
+  assert.equal(calls.refresh, 2);
+});
+
 test("chip editing tracks duplicate occurrences through concurrent list additions and removals", () => {
   assert.equal(itemOccurrence(["a", "b", "a"], ["x", "a", "b", "a"], 2), 3);
   assert.equal(itemOccurrence(["a", "b", "a"], ["a", "b"], 2), -1);

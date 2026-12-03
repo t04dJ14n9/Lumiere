@@ -209,8 +209,15 @@ export class PropertyEditing {
     return true;
   }
 
-  /** Registry updates only change presentation; values and undo remain untouched. */
+  /**
+   * Registry updates only change presentation; values and undo remain
+   * untouched. The host answers on every open and echoes each change this
+   * panel made, so an answer the editor already holds redraws nothing.
+   */
   receiveTypes(message: { types: PropertyTypes }): void {
+    if (sameTypes(this.preferences, message.types)) {
+      return;
+    }
     this.preferences = message.types;
     this.options.refresh();
   }
@@ -226,9 +233,20 @@ export class PropertyEditing {
   }
 
   receiveCollapsed(collapsed: boolean): void {
+    if (this.collapsed === collapsed) {
+      return;
+    }
     this.collapsed = collapsed;
     this.options.refresh();
   }
+}
+
+function sameTypes(a: PropertyTypes, b: PropertyTypes): boolean {
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key] === b[key])
+  );
 }
 
 export function isNestedPropertyValue(value: unknown): boolean {
