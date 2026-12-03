@@ -1,5 +1,6 @@
 import { Scrollbar, Stage } from "@embedpdf/react/stage";
-import React, { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEndDragsReleasedOutside } from "./drag-release";
 import { usePagedDragNavigate } from "./paged-drag-navigate";
 import { useSelectionEdgeScroll } from "./selection-edge-scroll";

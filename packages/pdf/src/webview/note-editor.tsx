@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import { changedText } from "../shared/note-hover";
 import { MAX_NOTE } from "../shared/selection";
 import { t } from "@workshop/l10n";

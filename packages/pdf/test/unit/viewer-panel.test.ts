@@ -13,6 +13,7 @@ function open(files: Partial<PdfFiles> = {}) {
   const delivered: { size: number; load: number }[] = [];
   let receive: ((message: unknown) => unknown) | undefined;
   let html = "";
+  let refocused = 0;
   const webview: PdfWebview = {
     cspSource: "'self'",
     asset: (name) => `/lumiere/pdf/viewer/${name}`,
@@ -43,7 +44,9 @@ function open(files: Partial<PdfFiles> = {}) {
       },
       error: (message) => errors.push(message),
       openExternal: async () => undefined,
-      refocus: () => undefined,
+      refocus: async () => {
+        refocused++;
+      },
     },
     {
       toolbar: { mode: "chrome", dock: "bottom" },
@@ -59,6 +62,7 @@ function open(files: Partial<PdfFiles> = {}) {
     errors,
     delivered,
     html: () => html,
+    refocused: () => refocused,
     receive: (message: unknown) => receive?.(message),
   };
 }
@@ -159,4 +163,29 @@ test("a page, the point of it and how far across it are sent as a deliberate jum
   panel.goTo({ page: 5 });
   const [, second] = posted.filter((message) => message.type === "goTo");
   assert.equal(second?.type === "goTo" && second.left, undefined);
+});
+
+test("a view action gives the keyboard back, then tells the page to make sure it has it", async () => {
+  const { panel, posted, refocused } = open();
+  panel.act({ action: "fitPage" });
+  assert.equal(refocused(), 1);
+  // Only once the host's refocus has settled: VS Code has focused the webview.
+  assert.equal(
+    posted.some((message) => message.type === "refocused"),
+    false,
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(
+    posted.filter((message) => message.type === "refocused").length,
+    1,
+  );
+  // Find keeps the keyboard in its own box.
+  panel.act({ action: "find" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(refocused(), 1);
+  assert.equal(
+    posted.filter((message) => message.type === "refocused").length,
+    1,
+  );
+  panel.dispose();
 });

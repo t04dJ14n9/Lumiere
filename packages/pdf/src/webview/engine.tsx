@@ -5,7 +5,8 @@ import type {
   ViewerPageSettings,
 } from "@embedpdf/core";
 import { DocumentGate, EmbedPDF } from "@embedpdf/react/runtime";
-import React, { useCallback, useEffect, useState } from "react";
+import type React from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PaneSize } from "../shared/page-picture-width";
 import type { ViewerEngine } from "./browser-render-environment";
 import {

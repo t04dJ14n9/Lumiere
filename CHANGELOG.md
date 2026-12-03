@@ -1,15 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.1.46 (2026-12-03)
 
-- PDF: a text selection runs on past the screen. Holding a selection drag
-  at the viewer's top or bottom edge (left or right when pages run
-  sideways) scrolls the view, faster the closer to the edge, and the
-  selection follows. In page-by-page scrolling the page scrolls to its end
-  and then turns after a short hold, so a selection can continue onto the
-  next or previous page. A drag that starts on text at the edge selects as
-  before: it scrolls only once the pointer has been away from the edge, or
-  past it. Before, a drag that began on text never moved the view.
+- PDF: after **Go to Page**, a view command from the palette, or a title or
+  status bar button, the arrow keys again turn pages every time. VS Code
+  could drop the keyboard on its way back to the PDF on a busy machine, and
+  the keys did nothing until a click on the page.
+- Markdown: in Cursor, dismissing Chat or Edit closes only the text tab that
+  handoff opened. It no longer closes, or asks to save, another text tab of
+  the same note, such as an Open as Text tab with unsaved changes in another
+  column, and it follows the tab when columns renumber. A text tab you
+  already had that Cursor reuses is left open.
 
 ## 0.1.45 (2026-12-02)
 

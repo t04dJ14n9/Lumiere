@@ -25,6 +25,22 @@ export interface NativeEditor {
   isActive(): boolean;
 }
 
+/**
+ * The native text tabs one handoff opened. Opaque: only the surface that made
+ * it reads inside. It is made just before the handoff can open a tab, so a
+ * text tab of the note the reader already had is never in it, and dismissing
+ * closes nothing the handoff did not open.
+ */
+export interface MirrorClaim {
+  /**
+   * Run a step that may open the note's text tab (show, or Cursor's own
+   * Edit). Tabs that appear during it, and just after, are this handoff's.
+   */
+  track<T>(open: () => PromiseLike<T>): Promise<T>;
+  /** Stop watching without closing anything (the handoff ended on its own). */
+  release(): void;
+}
+
 export interface HandoffLease {
   /** A confirmed native editor now owns this pending acquisition. */
   promote(): void;
@@ -35,12 +51,19 @@ export interface HandoffLease {
 export interface HandoffSurface {
   warm(uri: string): Promise<void>;
   open(uri: string): Promise<NativeDocument>;
+  /**
+   * Start watching for the text tab this handoff opens. `inherited` is the
+   * claim of an Edit this one replaces: the tab that Edit opened is still
+   * open and is now this handoff's to close.
+   */
+  claimMirror(uri: string, inherited?: MirrorClaim): MirrorClaim;
   show(
     document: NativeDocument,
     range: {
       start: { line: number; character: number };
       end: { line: number; character: number };
     },
+    claim: MirrorClaim,
   ): Promise<NativeEditor>;
   acquireLease(uri: string): HandoffLease;
   /** vscode.Uri for Cursor Edit overrideUri (keeps plugin host vscode-free). */
@@ -52,8 +75,11 @@ export interface HandoffSurface {
     prompt: EditPromptVisibility,
   ): { dispose(): void };
   /**
-   * Close or hide the native mirror for this URI so focus can return to the
-   * Lumiere custom editor when Edit fails or its session ends.
+   * Close the native mirror this handoff opened (`claim`) so focus can return
+   * to the Lumiere custom editor when Edit fails or its session ends. A mirror
+   * the reader already closed or moved, or no mirror at all (Cursor reused a
+   * text tab the reader had), leaves nothing to close: no other text tab of
+   * the note is ever closed in its place.
    * Pass `{ restore: false }` when the reader already closed the mirror
    * (Ctrl+W / Close All) so Live Preview is not brought back.
    * Pass `promptId` from a successful Edit so Cursor's prompt bar is closed
@@ -61,7 +87,7 @@ export interface HandoffSurface {
    */
   dismiss(
     uri: string,
-    options?: { restore?: boolean; promptId?: string },
+    options?: { restore?: boolean; promptId?: string; claim?: MirrorClaim },
   ): Promise<void>;
   /**
    * Close a prompt bar stashed when dismiss could not (mirror already gone).
@@ -79,11 +105,17 @@ export interface SelectionSnapshot {
 
 export type HandoffFailure = "changed" | "mismatch" | "inactive";
 
-type HandoffRejected = { ok: false; reason: HandoffFailure };
+/** `claim` is set once show() ran, so a failed handoff can still dismiss its tab. */
+type HandoffRejected = {
+  ok: false;
+  reason: HandoffFailure;
+  claim?: MirrorClaim;
+};
 type EditorConfirmation = { ok: true; editor: NativeEditor } | HandoffRejected;
 
 export type HandoffResult =
-  { ok: true; editor: NativeEditor; lease: HandoffLease } | HandoffRejected;
+  | { ok: true; editor: NativeEditor; lease: HandoffLease; claim: MirrorClaim }
+  | HandoffRejected;
 
 export type PreparedMirror =
   | {
@@ -148,15 +180,16 @@ export async function handOffSelection(
     return prepared;
   }
   let isHandedOff = false;
+  const claim = surface.claimMirror(uri);
   try {
-    const editor = await surface.show(prepared.document, prepared.range);
+    const editor = await surface.show(prepared.document, prepared.range, claim);
     const confirmed = confirmActiveEditor(editor, uri, selection);
     if (!confirmed.ok) {
-      return confirmed;
+      return { ...confirmed, claim };
     }
     prepared.lease.promote();
     isHandedOff = true;
-    return { ...confirmed, lease: prepared.lease };
+    return { ...confirmed, lease: prepared.lease, claim };
   } finally {
     if (!isHandedOff) {
       prepared.lease.release();
@@ -226,13 +259,14 @@ export async function abandonEditHandoff(
   surface: HandoffSurface,
   uri: string,
   lease: HandoffLease,
-  end?: { restore?: boolean; promptId?: string },
+  end?: { restore?: boolean; promptId?: string; claim?: MirrorClaim },
 ): Promise<void> {
   lease.release();
   try {
     await surface.dismiss(uri, {
       restore: end?.restore ?? true,
       ...(end?.promptId ? { promptId: end.promptId } : {}),
+      ...(end?.claim ? { claim: end.claim } : {}),
     });
   } catch {
     // Best-effort restore; the error toast/fallback still runs.
@@ -246,12 +280,18 @@ export async function abandonChatMirror(
   handoff: Awaited<ReturnType<typeof handOffSelection>>,
 ): Promise<void> {
   if (handoff.ok) {
-    await abandonEditHandoff(surface, uri, handoff.lease, { restore: true });
+    await abandonEditHandoff(surface, uri, handoff.lease, {
+      restore: true,
+      claim: handoff.claim,
+    });
     return;
   }
   // show may have opened the tab before confirm failed; lease already released.
   try {
-    await surface.dismiss(uri, { restore: true });
+    await surface.dismiss(uri, {
+      restore: true,
+      ...(handoff.claim ? { claim: handoff.claim } : {}),
+    });
   } catch {
     // Best-effort restore; the error toast still runs.
   }
