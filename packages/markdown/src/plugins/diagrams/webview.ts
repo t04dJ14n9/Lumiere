@@ -45,8 +45,9 @@ export const diagramsWebview: Plugin = {
     // rendered diagram get the label's source, not CodeMirror's caret.
     // The mapping is remembered if the command palette or a CodeMirror
     // update clears the typographic DOM selection. Writers such as
-    // Insert Template opt out of this projection.
-    ctx.on("editor/projectSelection", () =>
+    // Insert Template opt out of this projection, and it is not
+    // `editor/projectSelection`, which other readers (paste) also call.
+    ctx.on("editor/projectDiagramSelection", () =>
       projectDiagramSelection(ctx.editor.view),
     );
   },

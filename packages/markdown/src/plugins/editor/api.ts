@@ -206,6 +206,13 @@ declare module "@workshop/core" {
     /** @mode bail */ "editor/activeView": () => EditorView | undefined;
     /** @mode bail */ "editor/projectSelection": () =>
       { from: number; to: number } | undefined;
+    /**
+     * The source range of text selected inside a rendered diagram, read by
+     * `captureSelection` / `captureCursor` unless the caller passes
+     * `project: false`. @mode bail
+     */
+    "editor/projectDiagramSelection": () =>
+      { from: number; to: number } | undefined;
     /** @mode emit */ "editor/modeRestored": (
       mode: "source" | "livePreview",
     ) => void;

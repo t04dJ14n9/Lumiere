@@ -51,7 +51,7 @@ Pass and plugin disposal restore the source and prevent late results from writin
 ## Services, events and settings
 
 Injects `editor`, `livePreview` and `render`, and optionally `rpc`; provides no services. Listens to `render/fence`
-and answers `editor/projectSelection` for a selection inside a rendered diagram;
+and answers `editor/projectDiagramSelection` for a selection inside a rendered diagram;
 emits `render/changed` when the editor palette changes. `lumiere.markdown.plugins.diagrams.enabled` defaults to true.
 No commands or default keybindings.
 

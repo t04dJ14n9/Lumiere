@@ -8,11 +8,7 @@ import {
   insertTemplate,
 } from "../../../src/plugins/templates/insert";
 import { SourceCoordinates } from "../../../src/shared/document/coordinates";
-import {
-  resolveCapturedHead,
-  resolveCapturedRange,
-  shouldProjectCapture,
-} from "../../../src/plugins/editor/capture-range";
+import { projectedRange } from "../../../src/plugins/editor/capture-range";
 import { fakeDocument } from "../../support/vscode-fake";
 
 function panelWith(options: {
@@ -46,19 +42,16 @@ function panelWith(options: {
       call: async (_protocol: unknown, method: string, params: unknown) => {
         calls.push({ method, params });
         if (method === "captureCursor" || method === "captureSelection") {
-          const project = shouldProjectCapture(
+          const projected = projectedRange(
             (params ?? {}) as { project?: boolean },
+            () => undefined,
+            () => options.projected,
           );
-          const main = {
+          const range = projected ?? {
             from: options.selection.from,
             to: options.selection.to,
           };
-          const range = resolveCapturedRange(main, options.projected, project);
-          const head = resolveCapturedHead(
-            options.head ?? options.selection.to,
-            options.projected,
-            project,
-          );
+          const head = projected?.to ?? options.head ?? options.selection.to;
           if (method === "captureCursor") {
             return { head, version: options.selection.version };
           }
