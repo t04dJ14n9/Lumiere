@@ -12,6 +12,7 @@ import {
   scrolledDown,
   statusBarEntry,
   test,
+  viewerHasKeyboard,
   widthBeyondViewer,
 } from "./workbench";
 
@@ -56,9 +57,7 @@ async function openFresh(page: Page): Promise<Frame> {
  * in that gap goes nowhere.
  */
 async function press(page: Page, viewer: Frame, key: string): Promise<void> {
-  await expect
-    .poll(() => viewer.evaluate(() => document.hasFocus()))
-    .toBe(true);
+  await viewerHasKeyboard(viewer);
   await waitForScrollToStop(viewer);
   await page.keyboard.press(key);
 }
@@ -110,6 +109,27 @@ test("ArrowRight and ArrowLeft move between pages in the default view, right aft
     await page.waitForTimeout(300);
   }
   await expect(pageEntry(page, 1)).toBeVisible();
+});
+
+test("after a command the viewer takes the keyboard even when VS Code drops its hand-off to the page", async ({
+  workbench: page,
+}) => {
+  const viewer = await openFresh(page);
+  await viewerHasKeyboard(viewer);
+  // VS Code focuses the webview's frame, then hands the focus on to the page
+  // from that frame (index.html) 50 ms later, a step a stale "blurred" report
+  // can drop. Drop it every time: only the page's own check is left.
+  await viewer.evaluate(() => {
+    const focus = window.focus.bind(window);
+    window.focus = () => {
+      if (!new Error().stack?.includes("index.html")) {
+        focus();
+      }
+    };
+  });
+  await command(page, "PDF: Fit Page");
+  await press(page, viewer, "ArrowRight");
+  await expect(pageEntry(page, 2)).toBeVisible();
 });
 
 test("the arrows turn pages in page-by-page single, two-page and cover layouts, and keep working after the View picker", async ({
