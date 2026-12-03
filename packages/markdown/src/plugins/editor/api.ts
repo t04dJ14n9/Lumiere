@@ -206,6 +206,13 @@ declare module "@workshop/core" {
     /** @mode bail */ "editor/activeView": () => EditorView | undefined;
     /** @mode bail */ "editor/projectSelection": () =>
       { from: number; to: number } | undefined;
+    /**
+     * The source range of text selected inside a rendered diagram, read by
+     * `captureSelection` / `captureCursor` unless the caller passes
+     * `project: false`. @mode bail
+     */
+    "editor/projectDiagramSelection": () =>
+      { from: number; to: number } | undefined;
     /** @mode emit */ "editor/modeRestored": (
       mode: "source" | "livePreview",
     ) => void;
@@ -243,9 +250,15 @@ export interface SourceSelection {
   readonly text: string;
 }
 export interface Selections {
+  /**
+   * `options.project: false` reads the editor's own selection, ignoring text
+   * selected inside a rendered diagram. Copy link and agent captures leave it
+   * out.
+   */
   capture(
     editorId: string,
     token?: Cancellation,
+    options?: { project?: boolean },
   ): Promise<SourceSelection | undefined>;
   validate(selection: SourceSelection): EditorPanel;
 }

@@ -56,7 +56,7 @@ export function headingNameProblem(
 export async function renameHeading(ctx: Services): Promise<void> {
   const panel = ctx.editors?.active();
   const caret = await panel?.rpc
-    .call(editorProtocol, "captureSelection", {})
+    .call(editorProtocol, "captureSelection", { project: false })
     .catch(() => undefined);
   const text = editorText(panel?.document.getText() ?? "");
   const heading = caret && headingAt(text, caret.from);
