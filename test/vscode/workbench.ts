@@ -162,6 +162,18 @@ export function nativeTextEditor(page: Page, lineText: string): Locator {
 export function readNote(): string {
   return readFileSync(path.join(paths.workspace, "Note.md"), "utf8");
 }
+
+/**
+ * Waits until VS Code has finished saving the open note: its tab no longer
+ * shows the unsaved dot. The saved text is on disk a few milliseconds before
+ * VS Code records the file's new version (modified time and size) as the one
+ * it holds. A program that writes the file in that gap has its write taken for
+ * the save's own, and VS Code never reloads it, in its text editor as much as
+ * in Lumiere. Wait for this before a spec edits the file from outside.
+ */
+export async function expectSavedInVsCode(page: Page): Promise<void> {
+  await expect(page.locator(".tabs-container .tab.dirty")).toHaveCount(0);
+}
 export async function closeBrowser(browser: Browser) {
   await Promise.race([
     browser.close(),
