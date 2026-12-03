@@ -6,6 +6,7 @@ import {
   EDGE_ZONE_PX,
   SelectionEdgeScroller,
   edgePush,
+  startOnce,
   type EdgeInput,
 } from "../../src/shared/selection-edge-scroll";
 
@@ -120,8 +121,11 @@ test("a held edge scrolls while there is room, never past it", () => {
 
 test("scrolling is faster the deeper the pointer is held", () => {
   const scroller = armedScroller();
-  const shallow = scroller.next(input({ x: 400, y: 572 }, { forward: 500 }), 0);
-  const deep = scroller.next(input({ x: 400, y: 596 }, { forward: 500 }), 0);
+  const shallow = scroller.next(
+    input({ x: 400, y: 572 }, { forward: 500 }),
+    16,
+  );
+  const deep = scroller.next(input({ x: 400, y: 596 }, { forward: 500 }), 32);
   assert.ok(shallow.type === "scroll" && deep.type === "scroll");
   assert.ok(shallow.dy < deep.dy);
 });
@@ -137,7 +141,9 @@ test("page by page: the page turns only after a dwell at an edge with no room", 
     type: "turn",
     delta: 1,
   });
-  // Held on, the next page turns only after the longer repeat wait.
+  // Held on, the next page turns only after the longer repeat wait, and
+  // only on the strength of another pointer event.
+  scroller.pointerMoved();
   assert.deepEqual(scroller.next(atEnd, 2 * EDGE_TURN_DWELL_MS), {
     type: "none",
   });
@@ -192,6 +198,7 @@ test("leaving the edge after a turn restores the short first dwell", () => {
   const atEnd = input({ x: 400, y: 598 });
   scroller.next(atEnd, 0);
   scroller.next(atEnd, EDGE_TURN_DWELL_MS);
+  scroller.pointerMoved();
   scroller.next(input({ x: 400, y: 300 }), 500);
   scroller.next(atEnd, 600);
   assert.deepEqual(scroller.next(atEnd, 600 + EDGE_TURN_DWELL_MS), {
@@ -204,7 +211,128 @@ test("continuous scrolling never turns a page at the document's end", () => {
   const scroller = armedScroller();
   const atEnd = input({ x: 400, y: 598 }, { mode: "continuous" });
   scroller.next(atEnd, 0);
+  // Nowhere to go and nothing to wait for: it sleeps, and never turns.
   assert.deepEqual(scroller.next(atEnd, 10 * EDGE_TURN_DWELL_MS), {
-    type: "none",
+    type: "sleep",
   });
+});
+
+/** The px a hold at the bottom edge scrolls in `ms`, one frame every `frameMs`. */
+function scrolledOver(ms: number, frameMs: number): number {
+  const scroller = armedScroller();
+  const bottom = input({ x: 400, y: 599 }, { forward: 100_000 });
+  let total = 0;
+  for (let frame = 1; frame <= Math.round(ms / frameMs); frame += 1) {
+    const action = scroller.next(bottom, frame * frameMs);
+    total += action.type === "scroll" ? action.dy : 0;
+    scroller.pointerMoved();
+  }
+  return total;
+}
+
+test("the scroll speed is the same at 60, 120 and 144 Hz", () => {
+  const at60 = scrolledOver(500, 1000 / 60);
+  assert.ok(at60 > 600);
+  for (const hertz of [120, 144]) {
+    const scrolled = scrolledOver(500, 1000 / hertz);
+    assert.ok(
+      Math.abs(scrolled - at60) / at60 < 0.05,
+      `${hertz} Hz scrolled ${scrolled}, 60 Hz ${at60}`,
+    );
+  }
+});
+
+test("a stalled frame scrolls no further than a short one", () => {
+  const scroller = armedScroller();
+  const bottom = input({ x: 400, y: 599 }, { forward: 100_000 });
+  scroller.next(bottom, 16);
+  const stalled = scroller.next(bottom, 16 + 5_000);
+  assert.ok(stalled.type === "scroll" && stalled.dy < 100);
+});
+
+test("one pointer event allows one view-length of scrolling, then the loop sleeps", () => {
+  const scroller = armedScroller();
+  const bottom = input({ x: 400, y: 599 }, { forward: 100_000 });
+  let total = 0;
+  let now = 0;
+  let action = scroller.next(bottom, (now += 16));
+  while (action.type === "scroll") {
+    total += action.dy;
+    action = scroller.next(bottom, (now += 16));
+  }
+  assert.deepEqual(action, { type: "sleep" });
+  assert.equal(total, size.height);
+  // Still asleep without an event, however long the hold.
+  assert.deepEqual(scroller.next(bottom, now + 10_000), { type: "sleep" });
+  // The next event, even without moving, allows another screen.
+  scroller.pointerMoved();
+  const again = scroller.next(bottom, now + 10_016);
+  assert.ok(again.type === "scroll" && again.dy > 0);
+});
+
+test("the allowance is one view-length sideways when pages run horizontally", () => {
+  const scroller = armedScroller();
+  scroller.holds({ x: 400, y: 300 }, size, "horizontal");
+  const right = input(
+    { x: 799, y: 300 },
+    { direction: "horizontal", forward: 100_000 },
+  );
+  let total = 0;
+  let now = 0;
+  let action = scroller.next(right, (now += 16));
+  while (action.type === "scroll") {
+    total += action.dx;
+    action = scroller.next(right, (now += 16));
+  }
+  assert.equal(total, size.width);
+});
+
+test("page by page: one pointer event allows one page turn", () => {
+  const scroller = armedScroller();
+  const atEnd = input({ x: 400, y: 598 });
+  scroller.next(atEnd, 0);
+  assert.deepEqual(scroller.next(atEnd, EDGE_TURN_DWELL_MS), {
+    type: "turn",
+    delta: 1,
+  });
+  // Held on past the repeat wait with no event: no second turn.
+  assert.deepEqual(
+    scroller.next(atEnd, EDGE_TURN_DWELL_MS + 10 * EDGE_TURN_REPEAT_MS),
+    { type: "sleep" },
+  );
+  scroller.pointerMoved();
+  assert.deepEqual(
+    scroller.next(atEnd, EDGE_TURN_DWELL_MS + 10 * EDGE_TURN_REPEAT_MS + 16),
+    { type: "turn", delta: 1 },
+  );
+});
+
+test("startOnce starts one load per key until it settles", async () => {
+  const pending = new Set<number>();
+  const finish = new Map<number, () => void>();
+  let started = 0;
+  const load = (key: number) => () => {
+    started += 1;
+    return new Promise<void>((resolve) => {
+      finish.set(key, resolve);
+    });
+  };
+  startOnce(pending, 7, load(7));
+  startOnce(pending, 7, load(7));
+  startOnce(pending, 7, load(7));
+  assert.equal(started, 1);
+  startOnce(pending, 8, load(8));
+  assert.equal(started, 2);
+  finish.get(7)!();
+  await Promise.resolve();
+  startOnce(pending, 7, load(7));
+  assert.equal(started, 3);
+});
+
+test("startOnce frees the key when the load fails", async () => {
+  const pending = new Set<number>();
+  startOnce(pending, 1, () => Promise.reject(new Error("no text")));
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(pending.size, 0);
 });

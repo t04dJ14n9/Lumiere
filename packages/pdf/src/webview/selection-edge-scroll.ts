@@ -8,6 +8,7 @@ import { useOptionalCapability } from "@embedpdf/react/runtime";
 import { useEffect, useRef } from "react";
 import {
   SelectionEdgeScroller,
+  startOnce,
   type EdgeView,
 } from "../shared/selection-edge-scroll";
 import type { ScrollDirection, ScrollMode } from "../shared/view-settings";
@@ -118,11 +119,16 @@ interface EdgeDragOptions {
  * all: measured in VS Code 1.148 on Linux, with Playwright-driven input, once
  * the pointer leaves the webview's iframe with a button held, nothing more
  * reaches the page (no moves, no release, no `pointerout`, and
- * `setPointerCapture` does not change that). A loop that is running then goes
- * on until the pointer comes back, which ends it (a move with no button), or
- * focus leaves the viewer, or the view has no room left; nothing in the page
- * can tell a hold from a release. A physical pointer, Cursor and a real
- * `blur` in VS Code are not measured.
+ * `setPointerCapture` does not change that), and nothing in the page can tell
+ * a hold from a release. So the view moves only on the strength of pointer
+ * events: each real `pointermove` with a button held allows one view-length
+ * of scrolling and one page turn (`SelectionEdgeScroller.pointerMoved`),
+ * then the loop sleeps until the next. A button released outside therefore
+ * stops the scroll within one screen, or after one turn; the pointer coming
+ * back (a move with no button) or focus leaving the viewer ends the drag. The
+ * cost is that a pointer held perfectly still at an edge scrolls one screen
+ * and stops; the next movement, even a pixel, starts it again. A physical
+ * pointer, Cursor and a real `blur` in VS Code are not measured.
  */
 class EdgeDrag {
   private pointer: PointerEvent;
@@ -133,6 +139,8 @@ class EdgeDrag {
   private isSelecting = false;
   /** The view the selection was last extended into, to extend once per move of it. */
   private extendedView = "";
+  /** The pages whose text is loading, by object number. */
+  private readonly loading = new Set<number>();
   private readonly scroller = new SelectionEdgeScroller();
 
   constructor(private readonly options: EdgeDragOptions) {
@@ -171,6 +179,7 @@ class EdgeDrag {
       return;
     }
     this.pointer = event;
+    this.scroller.pointerMoved();
     this.wake();
   };
 
@@ -225,8 +234,8 @@ class EdgeDrag {
       },
       now,
     );
-    if (!isHolding) {
-      // The next move back to an edge wakes the loop.
+    if (!isHolding || action.type === "sleep") {
+      // The next pointer event with a button held wakes the loop.
       return;
     }
     this.frame = requestAnimationFrame(this.tick);
@@ -267,8 +276,11 @@ class EdgeDrag {
     }
     if (!text.isLoaded(page.ref)) {
       // A move onto a page whose text is not loaded yet only starts loading
-      // it, and a still pointer sends no other: try again next frame.
-      void text.ensureLoaded(page.ref);
+      // it, and a still pointer sends no other: try again next frame, with
+      // the load started once.
+      startOnce(this.loading, page.ref.objectNumber, () =>
+        text.ensureLoaded(page.ref),
+      );
       return;
     }
     this.extendedView = view;

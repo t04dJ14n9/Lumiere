@@ -6,7 +6,13 @@ import {
   sendAction,
   TEXT_MIDLINE,
 } from "./viewer-support";
-import { scrollBy, scrollTop, scrollTopPerFrame } from "./stage-support";
+import {
+  maxScrollTop,
+  scrollBy,
+  scrollMetrics,
+  scrollTop,
+  scrollTopPerFrame,
+} from "./stage-support";
 
 // A selection drag held at the viewer's top or bottom edge scrolls the view
 // (selection-edge-scroll.ts). The window is 800 x 600 and the pages are shown
@@ -91,6 +97,16 @@ async function expectStill(page: Page, frames = 30): Promise<void> {
   expect(await scrollTopPerFrame(page, frames)).toEqual(
     Array<number>(frames).fill(top),
   );
+}
+
+/** Wait until the view has stopped: it did not move for 20 frames. */
+async function waitUntilStill(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      const tops = await scrollTopPerFrame(page, 20);
+      return tops.every((top) => top === tops[0]);
+    })
+    .toBe(true);
 }
 
 /** Wait until the held drag has scrolled the view at least `px` further. */
@@ -263,7 +279,58 @@ test("a release outside the viewer ends the autoscroll when the pointer comes ba
   await expectStill(page);
 });
 
-test("page by page: a held drag turns the page once, then keeps turning only while held", async ({
+test("a release outside the viewer that the page never sees scrolls on by at most one view-length", async ({
+  page,
+}) => {
+  await openActual(page);
+  await scrollTextTo(page, 3, IN_ZONE);
+  const to = await textPoint(page, 3, MOVE_X);
+  await waitForTextAt(page, to);
+  await pressOnText(page, await textPoint(page, 2, PRESS_X));
+  const { clientHeight, scrollTop: before } = await scrollMetrics(page);
+  expect((await maxScrollTop(page)) - before).toBeGreaterThan(2 * clientHeight);
+  await page.mouse.move(...to);
+  await expectScrolling(page);
+
+  // In VS Code the viewer is an iframe, and once the pointer is out of it
+  // nothing reaches the page: no release and no move. Hide the release, and
+  // send no move.
+  await page.evaluate(() => {
+    const swallow = (event: Event): void => event.stopImmediatePropagation();
+    for (const type of ["pointerup", "mouseup"]) {
+      window.addEventListener(type, swallow, { capture: true, once: true });
+    }
+  });
+  await page.mouse.up();
+  // The pointer is still, with no event to say it is held: the loop spends
+  // the one view-length that last move allowed and then sleeps.
+  await waitUntilStill(page);
+  const scrolled = (await scrollTop(page)) - before;
+  expect(scrolled).toBeGreaterThan(clientHeight - 30);
+  expect(scrolled).toBeLessThanOrEqual(clientHeight + 1);
+  await expectStill(page, 60);
+});
+
+test("a held pointer that moves again is given another view-length", async ({
+  page,
+}) => {
+  await openActual(page);
+  await scrollTextTo(page, 3, IN_ZONE);
+  const to = await textPoint(page, 3, MOVE_X);
+  await waitForTextAt(page, to);
+  await pressOnText(page, await textPoint(page, 2, PRESS_X));
+  await page.mouse.move(...to);
+  await expectScrolling(page);
+  // Let the one view-length that move allowed run out, then move a pixel: the
+  // button is held, so the loop is given another.
+  await waitUntilStill(page);
+  const spent = await scrollTop(page);
+  await page.mouse.move(to[0] + 1, to[1]);
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(spent + 100);
+  await page.mouse.up();
+});
+
+test("page by page: a still hold turns the page once, and a further movement turns it again", async ({
   page,
 }) => {
   await openActual(page, { scrollMode: "paged" });
@@ -273,9 +340,52 @@ test("page by page: a held drag turns the page once, then keeps turning only whi
   await expect.poll(() => hasSelectedText(page)).toBeGreaterThan(0);
   await page.mouse.move(from[0] + 60, IN_ZONE, { steps: 4 });
   await expect.poll(() => lastView(page)).toMatchObject({ page: 2 });
-  await page.mouse.up();
-  const { page: turnedTo } = (await lastView(page)) as { page: number };
-  // A turn comes every 900 ms while held: wait longer than one.
+  // A turn comes every 900 ms while held; with no movement to show it is
+  // held, there is no second: wait longer than one.
   await page.waitForTimeout(1_200);
-  expect(await lastView(page)).toMatchObject({ page: turnedTo });
+  expect(await lastView(page)).toMatchObject({ page: 2 });
+  await page.mouse.move(from[0] + 61, IN_ZONE);
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 3 });
+  await page.mouse.up();
+  await page.waitForTimeout(1_200);
+  expect(await lastView(page)).toMatchObject({ page: 3 });
+});
+
+test("page by page: held at the top edge, the drag turns back to the end of the previous page", async ({
+  page,
+}) => {
+  // A viewer 320 px tall, shorter than a 400 px page: the end of a page and
+  // its start are different places.
+  await page.setViewportSize({ width: 800, height: 350 });
+  await openView(page, { defaultZoom: "actual", scrollMode: "paged" });
+  await sendAction(page, { action: "nextPage" });
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 2 });
+  const from = await textPoint(page, 2, PRESS_X);
+  await pressOnText(page, from);
+  await page.mouse.move(from[0] + 60, from[1], { steps: 4 });
+  await expect.poll(() => hasSelectedText(page)).toBeGreaterThan(0);
+  // Watch every frame: the loop moves up the page again as soon as it lands.
+  await page.evaluate(() => {
+    const stage = (
+      window as unknown as {
+        __stage: { getScrollMetrics(): { scrollTop: number } };
+      }
+    ).__stage;
+    const tops: number[] = [];
+    (window as unknown as { __tops: number[] }).__tops = tops;
+    const sample = (): void => {
+      tops.push(stage.getScrollMetrics().scrollTop);
+      requestAnimationFrame(sample);
+    };
+    sample();
+  });
+  await page.mouse.move(from[0] + 60, TOP_ZONE, { steps: 4 });
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 1 });
+  await page.mouse.up();
+  const tops = await page.evaluate(
+    () => (window as unknown as { __tops: number[] }).__tops,
+  );
+  const end = await maxScrollTop(page);
+  expect(end).toBeGreaterThan(0);
+  expect(Math.max(...tops)).toBeGreaterThan(end - 30);
 });

@@ -256,7 +256,7 @@ function useDocumentInput(
   useSelectionEdgeScroll({
     mode: choices.scrollMode,
     direction: choices.scrollDirection,
-    step: navigation.step,
+    step: (delta) => navigation.dragStep(delta, choices.scrollDirection),
     stageElement: () =>
       documentArea.current?.querySelector(".viewport") ?? null,
   });
