@@ -1102,6 +1102,33 @@ test("a failed Save-into-PDF export ends the confirm hold and delivers the held 
   assert.equal(last.sha256, createHash("sha256").update(disk).digest("hex"));
 });
 
+test("a failed Save-into-PDF export is still reported to the reader when a disk change was held and is delivered with it", async () => {
+  let disk = INITIAL;
+  const { posted, receive, panel, triggerWatch, errors } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+  });
+  const failures: string[] = [];
+  panel.onAnnotationSaveFailed((message) => failures.push(message));
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  panel.deferFileChanges();
+  disk = bytesOf(9);
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  panel.writeAnnotations("pdf");
+  await receive({
+    type: "annotationWriteFailed",
+    load: first.load,
+    message: "could not export",
+  });
+  // The held change starts a reload, which must not make the failure stale.
+  assert.deepEqual(failures, ["could not export"]);
+  assert.ok(errors.some((message) => /could not export/u.test(message)));
+  await untilLoads(posted, 2);
+});
+
 test("a failed annotation file save does not end a conflict dialog's hold", async () => {
   let disk = INITIAL;
   const { posted, receive, panel, triggerWatch, saveAsked } = open({

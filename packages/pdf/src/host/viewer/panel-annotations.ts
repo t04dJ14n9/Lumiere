@@ -218,6 +218,7 @@ export class PanelAnnotations implements Subscription {
         // without asking, so a failure the viewer made up must not select it.
         if (this.save.exportFailed(message.load)) {
           this.saveFailed(message, "pdf");
+          this.source.resumeChanges(true);
         }
         return;
       case "annotationSaveFailed":
