@@ -19,29 +19,39 @@ flowchart LR
 After the diagram.
 `;
 
-/** Select the rendered node whose text is `text` (whitespace ignored), or
- * from the first node to the last with `text` undefined. */
-async function select(page: Page, text?: string): Promise<string> {
+/** Select the rendered node whose text is `text` (whitespace ignored), through
+ * the node whose text is `through` when given, or from the first node to the
+ * last with `text` undefined. */
+async function select(
+  page: Page,
+  text?: string,
+  through?: string,
+): Promise<string> {
   let selected = "";
   await expect
     .poll(
       async () => {
-        selected = await page.evaluate((text) => {
-          const nodes = [...document.querySelectorAll(".cm-content svg .node")];
-          const squash = (value: string | null | undefined) =>
-            (value ?? "").replace(/\s+/gu, "");
-          const node =
-            text === undefined
-              ? nodes[0]
-              : nodes.find((item) => squash(item.textContent) === squash(text));
-          const last = text === undefined ? nodes.at(-1) : node;
-          if (!node || !last) {
-            return "";
-          }
-          const selection = document.getSelection()!;
-          selection.setBaseAndExtent(node, 0, last, last.childNodes.length);
-          return selection.toString();
-        }, text);
+        selected = await page.evaluate(
+          ({ text, through }) => {
+            const nodes = [
+              ...document.querySelectorAll(".cm-content svg .node"),
+            ];
+            const squash = (value: string | null | undefined) =>
+              (value ?? "").replace(/\s+/gu, "");
+            const named = (name: string) =>
+              nodes.find((item) => squash(item.textContent) === squash(name));
+            const node = text === undefined ? nodes[0] : named(text);
+            const last =
+              text === undefined ? nodes.at(-1) : named(through ?? text);
+            if (!node || !last) {
+              return "";
+            }
+            const selection = document.getSelection()!;
+            selection.setBaseAndExtent(node, 0, last, last.childNodes.length);
+            return selection.toString();
+          },
+          { text, through },
+        );
         return selected.length > 0;
       },
       { timeout: 15000 },
@@ -154,4 +164,32 @@ test("a click elsewhere in the note lets a selected label go", async ({
   }));
   expect(state.selected).toBe("");
   expect(state.range.text).toBe("");
+});
+
+test("a selection across mindmap nodes captures the diagram's source", async ({
+  page,
+}) => {
+  // A mindmap writes one node per line, so the text of two neighbours is
+  // adjacent in the source: matching the text alone would link only a slice.
+  const code = "mindmap\n  root((Plan))\n    Intake\n    Review\n    Publish";
+  const note = `Before.\n\n\`\`\`mermaid\n${code}\n\`\`\`\n\nafter\n`;
+  await open(page, note);
+  await select(page, "Intake", "Review");
+  const range = await page.evaluate(() => window.harness.capture());
+  const from = note.indexOf(code);
+  expect(range).toMatchObject({ from, to: from + code.length, text: code });
+});
+
+test("one mindmap node still captures just its own line", async ({ page }) => {
+  const code = "mindmap\n  root((Plan))\n    Intake\n    Review\n    Publish";
+  const note = `Before.\n\n\`\`\`mermaid\n${code}\n\`\`\`\n\nafter\n`;
+  await open(page, note);
+  await select(page, "Review");
+  const range = await page.evaluate(() => window.harness.capture());
+  const from = note.indexOf("Review");
+  expect(range).toMatchObject({
+    from,
+    to: from + "Review".length,
+    text: "Review",
+  });
 });

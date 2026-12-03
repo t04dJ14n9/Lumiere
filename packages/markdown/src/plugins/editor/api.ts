@@ -250,9 +250,15 @@ export interface SourceSelection {
   readonly text: string;
 }
 export interface Selections {
+  /**
+   * `options.project: false` reads the editor's own selection, ignoring text
+   * selected inside a rendered diagram. Copy link and agent captures leave it
+   * out.
+   */
   capture(
     editorId: string,
     token?: Cancellation,
+    options?: { project?: boolean },
   ): Promise<SourceSelection | undefined>;
   validate(selection: SourceSelection): EditorPanel;
 }

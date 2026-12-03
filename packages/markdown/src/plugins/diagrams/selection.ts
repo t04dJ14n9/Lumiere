@@ -142,7 +142,9 @@ function liveDiagramSource(view: EditorView): DiagramSourceMemory | undefined {
     return undefined;
   }
   const body = view.state.sliceDoc(code.from, code.to);
-  const label = labelRange(body, selection.toString());
+  const label = spansSeveralNodes(selection.getRangeAt(0), svg)
+    ? undefined
+    : labelRange(body, selection.toString());
   const range = label
     ? { from: code.from + label.from, to: code.from + label.to }
     : code;
@@ -150,6 +152,22 @@ function liveDiagramSource(view: EditorView): DiagramSourceMemory | undefined {
     ...range,
     text: view.state.sliceDoc(range.from, range.to),
   };
+}
+
+/**
+ * Whether the selection touches more than one diagram node. The text of
+ * neighbouring nodes can be adjacent in the source (a mindmap writes one node
+ * per line), so matching the text alone would link a narrow slice of the
+ * source instead of the whole diagram.
+ */
+function spansSeveralNodes(range: Range, svg: SVGSVGElement): boolean {
+  let touched = 0;
+  for (const node of svg.querySelectorAll(".node")) {
+    if (range.intersectsNode(node) && ++touched > 1) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function isForeignTypographicSelection(

@@ -2,15 +2,6 @@
 
 ## 0.1.46 (2026-12-03)
 
-- Markdown: **Copy link to this** works on text selected in a rendered
-  Mermaid diagram, including from the command palette. It links the
-  label's line in the diagram's source and quotes the label as written
-  there. A selection across several nodes, or a label written more than
-  once, links the whole diagram. **Insert Template** and Insert current
-  date/time keep the editor's real selection and caret, and do not write
-  into a projected Mermaid label or fence. A Mermaid fence inside a
-  blockquote or list item maps a later-line label to its source, not only
-  the first line of the fence.
 - PDF: after **Go to Page**, a view command from the palette, or a title or
   status bar button, the arrow keys again turn pages every time. VS Code
   could drop the keyboard on its way back to the PDF on a busy machine, and

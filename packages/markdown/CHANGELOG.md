@@ -2,20 +2,6 @@
 
 ## 0.1.0 (unreleased)
 
-- Fixed: **Copy link to this** on text selected in a rendered Mermaid
-  diagram copied nothing. CodeMirror ignores a selection inside a widget,
-  so `captureSelection` returned its caret (often empty). Opening the
-  command palette, or a CodeMirror update, can also clear that typographic
-  selection before the command runs. The diagrams plugin now answers
-  `editor/projectDiagramSelection`: the selected label's source when it is
-  written once in the fence (whitespace ignored, as Mermaid draws a wrapped
-  label's lines with no space between), else the diagram's whole source, and
-  remembers that mapping if the live DOM selection is later cleared, until
-  the reader clicks elsewhere. Copy link and agent captures use that
-  projection; **Insert Template** and Insert current date/time use the
-  editor's real selection and caret, as does every other command.
-  A fence inside a blockquote or list item spans every `CodeText` child, so
-  a later-line label still maps to its source.
 - Fixed: dismissing a Cursor Chat or Edit handoff closed the first text tab
   of the note it found, so an Open as Text tab in another column (with unsaved
   changes) could be closed, or prompt to save, instead of the handoff's own
