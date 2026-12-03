@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -11,6 +12,7 @@ import type { Frame, Page } from "@playwright/test";
 import { paths } from "./state";
 import {
   closeAllEditors,
+  command,
   contextMenu,
   contextMenuLabels,
   expect,
@@ -20,6 +22,7 @@ import {
   pdfViewer,
   selectText,
   showPage,
+  statusBarEntry,
   test,
 } from "./workbench";
 
@@ -29,6 +32,10 @@ import {
  * vault records that hash); it comes back
  * when the PDF is opened again, and the mark's own context menu deletes it
  * from that file. There is no Annotate button. Synthetic fixtures only.
+ *
+ * The second test is Save into PDF over a file another program replaced
+ * (#980): the viewer must not reload under the confirm or the conflict
+ * dialog, and Keep mine must write.
  */
 const PDF = "docs/outline.pdf";
 const TEXT_MIDLINE = 94;
@@ -148,6 +155,125 @@ test("Highlight from the context menu keeps a highlight beside the PDF, and the 
       path.join(SHOT_DIR, "evidence.txt"),
       evidence.join("\n") + "\n",
     );
+    await closeAllEditors(page);
+    rmSync(STORE, { recursive: true, force: true });
+  }
+});
+
+const SAVE_SHOT_DIR = path.join(
+  paths.repository,
+  "test-results",
+  "host-gui-save-into-pdf-keep-mine",
+);
+/** Another PDF of the fixtures, with five pages where outline.pdf has twelve. */
+const REPLACEMENT = "five.pdf";
+/**
+ * How long a reload the viewer must not start would have had to start: the
+ * file watcher settles for 150 ms (RELOAD_DELAY_MS), and VS Code delivers the
+ * change to the extension first. A reload that does not happen is no state to
+ * wait for, so this is the one wait of the spec.
+ */
+const WATCHER_WINDOW_MS = 1_500;
+
+/** The modal VS Code draws for `showWarningMessage` ("window.dialogStyle": "custom"). */
+function modal(page: Page, text: string) {
+  return page.locator(".monaco-dialog-box").filter({ hasText: text });
+}
+
+test("Keep mine writes the annotated PDF after a disk change during the Save into PDF confirm, and the viewer never reloads under either dialog", async ({
+  workbench: page,
+}) => {
+  mkdirSync(SAVE_SHOT_DIR, { recursive: true });
+  rmSync(STORE, { recursive: true, force: true });
+  const pdfPath = path.join(paths.workspace, PDF);
+  const originalHash = sha256(pdfPath);
+  const replacementPath = path.join(paths.fixtures, REPLACEMENT);
+  const replacementHash = sha256(replacementPath);
+  const kept = path.join(STORE, "pdf-annotations", `${originalHash}.json`);
+  const evidence: string[] = [
+    `pdf=${PDF}`,
+    `original sha256=${originalHash}`,
+    `replacement=${REPLACEMENT} sha256=${replacementHash}`,
+  ];
+  const shot = (name: string) =>
+    page.screenshot({ path: path.join(SAVE_SHOT_DIR, name), fullPage: true });
+  try {
+    const viewer = await openFirstPage(page);
+    const baseline = await highlightMarks(viewer);
+    const at = await pagePoint(viewer, 1);
+    await selectText(page, viewer, at(74, TEXT_MIDLINE), at(205, TEXT_MIDLINE));
+    await contextMenu(page, at(140, TEXT_MIDLINE), "Highlight");
+    await expect.poll(() => existsSync(kept), { timeout: 20_000 }).toBe(true);
+    await expect.poll(() => highlightMarks(viewer)).toBeGreaterThan(baseline);
+    const marked = await highlightMarks(viewer);
+    await expect(statusBarEntry(page, /^Page 1 \/ 12$/u)).toBeVisible();
+
+    // The confirm opens, and another program replaces the file under it.
+    await command(page, "PDF: Save Annotations into This PDF");
+    const confirm = modal(page, "Save the annotations into docs/outline.pdf?");
+    await expect(confirm).toBeVisible();
+    copyFileSync(replacementPath, pdfPath);
+    await page.waitForTimeout(WATCHER_WINDOW_MS);
+    // Held: the viewer still shows its own PDF and highlight.
+    await expect(statusBarEntry(page, /^Page 1 \/ 12$/u)).toBeVisible();
+    expect(await highlightMarks(viewer)).toBe(marked);
+    await shot("01-confirm-after-disk-change.png");
+
+    // Confirmed, the file is not the one the viewer loaded: the conflict.
+    await confirm.getByRole("button", { name: "Save into PDF" }).click();
+    const conflict = modal(
+      page,
+      "This PDF changed on disk while you were saving annotations into it.",
+    );
+    await expect(conflict).toBeVisible();
+    expect(sha256(pdfPath)).toBe(replacementHash);
+    await page.waitForTimeout(WATCHER_WINDOW_MS);
+    await expect(conflict).toBeVisible();
+    await expect(statusBarEntry(page, /^Page 1 \/ 12$/u)).toBeVisible();
+    expect(await highlightMarks(viewer)).toBe(marked);
+    await shot("02-conflict-keep-mine.png");
+    evidence.push("conflict dialog shown with the viewer still on its own PDF");
+
+    // Keep mine: the file becomes the annotated PDF, not the replacement.
+    await conflict.getByRole("button", { name: "Keep mine" }).click();
+    await expect(conflict).toBeHidden();
+    await expect
+      .poll(() => sha256(pdfPath), { timeout: 20_000 })
+      .not.toBe(replacementHash);
+    const writtenHash = sha256(pdfPath);
+    expect(writtenHash).not.toBe(originalHash);
+    expect(readFileSync(pdfPath).includes("/Highlight")).toBe(true);
+    evidence.push(`written sha256=${writtenHash}`);
+    await expect(statusBarEntry(page, /^Page 1 \/ 12$/u)).toBeVisible();
+    await expect(
+      page.locator(".notification-toast.notification-error"),
+    ).toHaveCount(0);
+    await page.waitForTimeout(WATCHER_WINDOW_MS);
+    // Nothing reloaded the viewer over the kept bytes, and the file is still theirs.
+    expect(await highlightMarks(viewer)).toBe(marked);
+    expect(sha256(pdfPath)).toBe(writtenHash);
+    await shot("03-after-keep-mine.png");
+
+    // Opened again with no annotation file, the written PDF is a whole
+    // document: its marks are part of it now, drawn into the page.
+    await closeAllEditors(page);
+    rmSync(STORE, { recursive: true, force: true });
+    await openFirstPage(page);
+    await expect(statusBarEntry(page, /^Page 1 \/ 12$/u)).toBeVisible();
+    await shot("04-reopened-from-the-written-pdf.png");
+    evidence.push("result=PASS");
+  } finally {
+    writeFileSync(
+      path.join(SAVE_SHOT_DIR, "evidence.txt"),
+      evidence.join("\n") + "\n",
+    );
+    // A dialog left open by a failure would block closing the editors and
+    // hide the failure behind its own timeout.
+    const left = page.locator(".monaco-dialog-box");
+    if (await left.isVisible()) {
+      await page.keyboard.press("Escape");
+      await expect(left).toBeHidden();
+    }
     await closeAllEditors(page);
     rmSync(STORE, { recursive: true, force: true });
   }
