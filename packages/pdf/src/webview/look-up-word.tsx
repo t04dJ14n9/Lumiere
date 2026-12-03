@@ -1,5 +1,6 @@
 import { usePage } from "@embedpdf/react/runtime";
-import React, {
+import type React from "react";
+import {
   useEffect,
   useLayoutEffect,
   useRef,

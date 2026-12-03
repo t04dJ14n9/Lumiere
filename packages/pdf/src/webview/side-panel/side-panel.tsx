@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import type { OutlineItem } from "../../shared/messages";
 import type { PdfLocation } from "../../shared/pdf-location";
 import {

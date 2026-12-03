@@ -16,6 +16,12 @@
   editor's real selection and caret, as does every other command.
   A fence inside a blockquote or list item spans every `CodeText` child, so
   a later-line label still maps to its source.
+- Fixed: dismissing a Cursor Chat or Edit handoff closed the first text tab
+  of the note it found, so an Open as Text tab in another column (with unsaved
+  changes) could be closed, or prompt to save, instead of the handoff's own
+  mirror. Dismiss now closes only the tab that handoff opened, tracked by
+  identity rather than column number, and none at all when Cursor reused a
+  text tab the reader had (#982).
 
 - Fixed: since #984 the caret took the selection tint's typographic band
   and stopped short of the line (19 px on a 24 px line in VS Code), unlike

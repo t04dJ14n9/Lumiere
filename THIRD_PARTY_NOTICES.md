@@ -927,7 +927,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @codemirror/commands 6.11.1
+## @codemirror/commands 6.11.2
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/codemirror/commands.git
@@ -1130,7 +1130,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @codemirror/search 6.7.2
+## @codemirror/search 6.7.3
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/codemirror/search.git
@@ -1246,7 +1246,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @embedpdf/core 3.3.0
+## @embedpdf/core 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -1446,7 +1446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-acrojs 3.3.0
+## @embedpdf/core-acrojs 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -1646,7 +1646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-annotation 3.3.0
+## @embedpdf/core-annotation 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -1846,7 +1846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-fonts 3.3.0
+## @embedpdf/core-fonts 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -2046,7 +2046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-geometry 3.3.0
+## @embedpdf/core-geometry 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -2246,7 +2246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-stage 3.3.0
+## @embedpdf/core-stage 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -2446,7 +2446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-text 3.3.0
+## @embedpdf/core-text 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -2646,7 +2646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine 3.3.0
+## @embedpdf/engine 3.4.0
 
 License: Apache-2.0  
 Source: https://www.embedpdf.com
@@ -2846,7 +2846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine-core 3.3.0
+## @embedpdf/engine-core 3.4.0
 
 License: Apache-2.0  
 Source: https://www.embedpdf.com
@@ -3046,7 +3046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine-runtime 3.3.0
+## @embedpdf/engine-runtime 3.4.0
 
 License: Apache-2.0  
 Source: https://www.embedpdf.com
@@ -3246,7 +3246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine-runtime-wasm32 3.3.0
+## @embedpdf/engine-runtime-wasm32 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -3446,7 +3446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine-services 3.3.0
+## @embedpdf/engine-services 3.4.0
 
 License: Apache-2.0  
 Source: https://www.embedpdf.com
@@ -3646,7 +3646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-actions 3.3.0
+## @embedpdf/plugin-actions 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -3846,7 +3846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-annotation 3.3.0
+## @embedpdf/plugin-annotation 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4046,7 +4046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-fonts 3.3.0
+## @embedpdf/plugin-fonts 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4246,7 +4246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-history 3.3.0
+## @embedpdf/plugin-history 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4446,7 +4446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-i18n 3.3.0
+## @embedpdf/plugin-i18n 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4646,7 +4646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-interaction 3.3.0
+## @embedpdf/plugin-interaction 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4846,7 +4846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-link 3.3.0
+## @embedpdf/plugin-link 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5046,7 +5046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-outline 3.3.0
+## @embedpdf/plugin-outline 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5246,7 +5246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-render 3.3.0
+## @embedpdf/plugin-render 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5446,7 +5446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-search 3.3.0
+## @embedpdf/plugin-search 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5646,7 +5646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-selection 3.3.0
+## @embedpdf/plugin-selection 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5846,7 +5846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-stage 3.3.0
+## @embedpdf/plugin-stage 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -6046,7 +6046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/react 3.3.0
+## @embedpdf/react 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -6246,7 +6246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/web 3.3.0
+## @embedpdf/web 3.4.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -6504,7 +6504,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @lezer/common 1.5.6
+## @lezer/common 1.5.7
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/lezer/common.git
@@ -6678,7 +6678,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @lezer/java 1.2.0
+## @lezer/java 1.2.1
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/lezer/java.git
@@ -6707,7 +6707,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @lezer/javascript 1.5.6
+## @lezer/javascript 1.5.7
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/lezer/javascript.git
@@ -6794,7 +6794,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @lezer/lr 1.4.12
+## @lezer/lr 1.4.13
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/lezer/lr.git
@@ -6823,7 +6823,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @lezer/markdown 1.8.1
+## @lezer/markdown 1.8.2
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/lezer/markdown.git
@@ -6881,7 +6881,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @lezer/python 1.1.19
+## @lezer/python 1.1.20
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/lezer/python.git
@@ -8151,7 +8151,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## cordis 4.0.0-rc.13
+## cordis 4.0.0-rc.14
 
 License: MIT  
 Source: https://github.com/cordiverse/cordis
@@ -9488,7 +9488,7 @@ Apache License
    limitations under the License.
 ```
 
-## dompurify 3.4.18
+## dompurify 3.5.0
 
 License: (MPL-2.0 OR Apache-2.0)  
 Source: https://github.com/cure53/DOMPurify
@@ -10501,7 +10501,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-## lucide 1.77.0
+## lucide 1.81.0
 
 License: ISC  
 Source: https://lucide.dev
@@ -11197,35 +11197,6 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
 OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
-```
-
-## zod 3.25.76
-
-License: MIT  
-Source: https://zod.dev
-
-```text
-MIT License
-
-Copyright (c) 2025 Colin McDonnell
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```
 
 ## zod 4.6.7
