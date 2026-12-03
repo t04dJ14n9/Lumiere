@@ -21,8 +21,9 @@ export interface SourceEvents {
  * (`shared-file.ts`): one watcher, and one read and hash per change.
  *
  * Invariant: `sha256` is the hash of the bytes most recently handed to the
- * viewer, and a slow read never replaces a newer one (each read has a
- * generation; only the latest may finish).
+ * viewer (`sent`), not of the latest read: a read can be dropped before it is
+ * sent. A slow read never replaces a newer one (each read has a generation;
+ * only the latest may finish).
  */
 export class PdfSource {
   sha256: string | undefined;
@@ -112,7 +113,6 @@ export class PdfSource {
     if (ready) {
       // This read shows the change: there is nothing held to deliver.
       this.heldChange = false;
-      this.sha256 = ready.sha256;
       return ready;
     }
     const read = await this.file.read();
@@ -125,8 +125,12 @@ export class PdfSource {
     if (generation !== this.generation) {
       return undefined;
     }
-    this.sha256 = read.bytes.sha256;
     return read.bytes;
+  }
+
+  /** The viewer is sent the bytes hashing to `sha256`: they are what it has now. */
+  sent(sha256: string): void {
+    this.sha256 = sha256;
   }
 
   dispose(): void {

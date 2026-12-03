@@ -5,6 +5,15 @@ import { MAX_PDF_BYTES, PdfSource } from "../../src/host/viewer/source";
 import type { PdfFiles } from "../../src/shared/host";
 import { RecentCache } from "../../src/shared/recent-cache";
 
+/** What a panel does with a read it sends: the viewer then has those bytes. */
+async function readAndSend(source: PdfSource) {
+  const bytes = await source.read();
+  if (bytes) {
+    source.sent(bytes.sha256);
+  }
+  return bytes;
+}
+
 /** A PDF whose bytes the test replaces, counting every whole-file read and hash. */
 function file(initial: Uint8Array, overrides: Partial<PdfFiles> = {}) {
   let bytes = initial;
@@ -78,10 +87,33 @@ test("a change that leaves the bytes as they were reloads nothing", async () => 
     changed: () => changes++,
     failed: () => undefined,
   });
-  await source.read();
+  await readAndSend(source);
   pdf.replace(new Uint8Array([1]));
   await settled();
   assert.equal(changes, 0);
+  source.dispose();
+});
+
+test("bytes that were read but not sent are not the ones the viewer has", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await readAndSend(source);
+  // A read of other bytes that the panel then drops: nothing was sent.
+  pdf.replace(new Uint8Array([2]));
+  await source.read();
+  assert.equal(
+    source.sha256,
+    createHash("sha256")
+      .update(new Uint8Array([1]))
+      .digest("hex"),
+  );
+  pdf.replace(new Uint8Array([2]));
+  await settled();
+  assert.equal(changes, 1, "a change to them is still news to the viewer");
   source.dispose();
 });
 
@@ -293,7 +325,7 @@ test("a held change that the file then reverts is not delivered, and its bytes a
     changed: () => changes++,
     failed: () => undefined,
   });
-  await source.read();
+  await readAndSend(source);
   source.deferChanges();
   pdf.replace(new Uint8Array([2]));
   await settled();

@@ -1396,6 +1396,69 @@ test("Keep mine's resync that fails still wins over the older watcher load", asy
   );
 });
 
+test("a read that fails after it superseded a finished one leaves the bytes the viewer was sent as the file's known hash", async () => {
+  let disk = INITIAL;
+  let holdStore = false;
+  let failNextRead = false;
+  const heldStore: Array<() => void> = [];
+  const failGates: Array<() => void> = [];
+  const { posted, receive, panel, triggerWatch } = open({
+    read: async () => {
+      if (failNextRead) {
+        failNextRead = false;
+        await new Promise<void>((resolve) => failGates.push(resolve));
+        throw new Error("the file is gone");
+      }
+      return disk;
+    },
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    annotations: {
+      read: async () => {
+        if (holdStore) {
+          await new Promise<void>((resolve) => heldStore.push(resolve));
+        }
+        return undefined;
+      },
+      write: async () => undefined,
+    },
+  });
+  await receive({ type: "ready" });
+  const waitFor = async (done: () => boolean) => {
+    for (let i = 0; i < 100 && !done(); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 2));
+    }
+    assert.ok(done());
+  };
+  // Reload A has read the new bytes and waits for their annotations.
+  const other = bytesOf(9);
+  disk = other;
+  holdStore = true;
+  const older = panel.reloadFromDisk();
+  await waitFor(() => heldStore.length === 1);
+  // Reload B begins and is still reading the file when A is done.
+  holdStore = false;
+  failNextRead = true;
+  const newer = panel.reloadFromDisk();
+  await waitFor(() => failGates.length === 1);
+  heldStore[0]!();
+  await older;
+  // B then fails: the viewer goes on with the bytes it was sent.
+  failGates[0]!();
+  await newer;
+  assert.equal(posted.filter((m) => m.type === "load").length, 1);
+  assert.equal(
+    panel.sha256,
+    INITIAL_SHA,
+    "the hash of bytes the viewer never received is not the one it has",
+  );
+  // The file is touched again: it is not the viewer's bytes, so it is shown.
+  triggerWatch();
+  await untilLoads(posted, 2);
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(last.sha256, createHash("sha256").update(other).digest("hex"));
+});
+
 test("a reload that is sent does not leave the viewer loading until an older load it dropped is done", async () => {
   const run = keepMineOverAWatcherLoad({ resyncFails: false });
   const { posted, panel } = run;

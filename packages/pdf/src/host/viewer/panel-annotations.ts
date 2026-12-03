@@ -101,6 +101,7 @@ export class PanelAnnotations implements Subscription {
   loaded(load: number, sha256: string): void {
     this.save.loaded(load, sha256);
     this.store.watchFileOf(sha256);
+    this.source.sent(sha256);
   }
 
   /**
