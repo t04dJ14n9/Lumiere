@@ -1,6 +1,7 @@
 import type { LockedDocumentInfo } from "@embedpdf/core";
 import { useDocuments } from "@embedpdf/react/runtime";
-import React, { useState } from "react";
+import type React from "react";
+import { useState } from "react";
 import { t } from "@workshop/l10n";
 
 /**

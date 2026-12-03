@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useState } from "react";
+import type React from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { Bookmark } from "../../shared/bookmarks";
 import { postToHost } from "../host";
 import { useBookmarks } from "./bookmarks-state";
