@@ -102,12 +102,14 @@ test("built-in Cmd-click preserves heading fragments and native source caret on 
       }
       returnedCarets.set(heading, caret);
     }
-    await page
-      .locator(".detected-link")
-      .filter({ hasText: "missing.md" })
-      .click({
-        modifiers: [process.platform === "darwin" ? "Meta" : "Control"],
-      });
+    // Where the link is on screen, like the clicks above: a click on the element
+    // fails for good once VS Code draws its span again (see modifierClick).
+    await modifierClick(
+      page,
+      page
+        .locator(".monaco-editor .detected-link")
+        .filter({ hasText: "missing.md" }),
+    );
     await expect(page.locator(".notifications-toasts")).toContainText(
       "Could not open precise link",
     );

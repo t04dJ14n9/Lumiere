@@ -81,10 +81,14 @@ test("built-in Cmd-click delivers PDF page and region and native Back restores s
     }
     returnedCarets.set(target, caret);
   }
-  await page
-    .locator(".detected-link")
-    .filter({ hasText: "missing.pdf" })
-    .click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] });
+  // Where the link is on screen, like the clicks above: a click on the element
+  // fails for good once VS Code draws its span again (see modifierClick).
+  await modifierClick(
+    page,
+    page
+      .locator(".monaco-editor .detected-link")
+      .filter({ hasText: "missing.pdf" }),
+  );
   await expect(page.locator(".notifications-toasts")).toContainText(
     "Could not open precise link",
   );

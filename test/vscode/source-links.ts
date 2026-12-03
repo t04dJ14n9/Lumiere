@@ -29,8 +29,13 @@ export async function settledCaret(status: Locator): Promise<string> {
 
 /**
  * Ctrl-click (Cmd-click on macOS) a detected link where it is on screen.
- * VS Code draws the link's span again once the caret moves onto its line,
- * so an element Playwright already found can be detached ("not visible").
+ * VS Code draws the link's span again once the caret moves onto its line, and
+ * whenever it recomputes the note's links (after the editor shows the note
+ * again), so an element Playwright already found can be detached ("not
+ * visible"). Pressing the modifier over a link swaps its span for a
+ * `detected-link-active` one, so `link.click({ modifiers })` fails every
+ * retry once the pointer is over the link: Playwright then reports the
+ * detached target as "<html> intercepts pointer events".
  */
 export async function modifierClick(page: Page, link: Locator): Promise<void> {
   await expect(link).toBeVisible();
