@@ -24,12 +24,14 @@ function run(
     editor: Element;
     selectContents: (node: Node) => void;
     selectBetween: (from: Node, to: Node) => void;
+    refuseClipboard: () => void;
     copy: (state: { empty: boolean }[]) => Outcome;
     cut: (state: { empty: boolean }[], readOnly?: boolean) => Outcome;
   }) => void,
 ): void {
   const dom = new JSDOM(`<!doctype html><body>${EDITOR}</body>`);
   const { document } = dom.window;
+  let acceptsCopy = true;
   const globals = globalThis as Record<string, unknown>;
   const previous = { Element: globals.Element };
   globals.Element = dom.window.Element;
@@ -44,7 +46,7 @@ function run(
       let focused = 0;
       document.execCommand = (command: string) => {
         commands.push(command);
-        return true;
+        return acceptsCopy;
       };
       const result = key({
         dom: editor as HTMLElement,
@@ -62,6 +64,9 @@ function run(
       },
       selectBetween: (from, to) => {
         document.getSelection()!.setBaseAndExtent(from, 0, to, 1);
+      },
+      refuseClipboard: () => {
+        acceptsCopy = false;
       },
       copy: (ranges) => invoke(copyEditorSelection, ranges, false),
       cut: (ranges, readOnly = false) =>
@@ -203,5 +208,26 @@ test("Cut of a selection from prose into the diagram is CodeMirror's", () => {
       commands: ["cut"],
       focused: 1,
     });
+  });
+});
+
+test("a label owns Copy and Cut even when the browser refuses to copy it, so Vim's Ctrl+C and Ctrl+X never reach CodeMirror's stale caret", () => {
+  run(({ editor, selectContents, refuseClipboard, copy, cut }) => {
+    selectContents(editor.querySelector("tspan")!);
+    refuseClipboard();
+    // Unhandled, the key would fall through to Vim: Ctrl+X decrementing the
+    // number under the caret the reader left, Ctrl+C leaving insert mode.
+    for (const outcome of [
+      copy(STALE),
+      cut(STALE),
+      cut(CARET),
+      cut(STALE, true),
+    ]) {
+      assert.deepEqual(outcome, {
+        result: true,
+        commands: ["copy"],
+        focused: 0,
+      });
+    }
   });
 });
