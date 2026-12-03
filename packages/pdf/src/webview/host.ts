@@ -90,6 +90,14 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
     },
   );
   postToHost({ type: "ready" });
+  for (const type of ["focus", "blur"]) {
+    window.addEventListener(type, () => console.log(`[kb] ${performance.now().toFixed(0)} window ${type} hasFocus=${document.hasFocus()}`));
+  }
+  window.addEventListener("message", (event) => {
+    const t = (event.data as { type?: string } | undefined)?.type;
+    if (t === "focus" || t === "refocused") console.log(`[kb] ${performance.now().toFixed(0)} msg ${t}`);
+  });
+  window.addEventListener("keydown", (event) => console.log(`[kb] ${performance.now().toFixed(0)} keydown ${event.key}`), true);
 }
 
 /**
@@ -100,7 +108,9 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
  * until a click. Take the keyboard now: it is what the extension asked for.
  */
 function takeKeyboard(): void {
+  const before = document.hasFocus();
   if (!document.hasFocus()) {
     window.focus();
   }
+  console.log(`[kb] ${performance.now().toFixed(0)} refocused before=${before} after=${document.hasFocus()}`);
 }

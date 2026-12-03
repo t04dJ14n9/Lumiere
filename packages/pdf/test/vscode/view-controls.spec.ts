@@ -35,6 +35,18 @@ test("PDF view commands change the active panel and its choices survive closing 
 });
 
 async function body(page: Page): Promise<void> {
+  page.on("console", (message) => {
+    if (message.text().startsWith("[kb]")) console.log(message.text());
+  });
+  await page.evaluate(() => {
+    for (const type of ["focusin", "focusout"]) {
+      document.addEventListener(type, (event) => {
+        const el = event.target as HTMLElement;
+        console.log(`[kb] top ${performance.timeOrigin + performance.now() | 0} ${type} ${el.tagName}.${String(el.className).slice(0, 40)}`);
+      }, true);
+    }
+    for (const type of ["focus", "blur"]) window.addEventListener(type, () => console.log(`[kb] top window ${type}`));
+  });
   await openFile(page, "docs/outline.pdf");
   let viewer = await pdfViewer(page);
   // Commands sent while the engine starts have nothing to act on yet.
