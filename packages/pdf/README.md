@@ -61,6 +61,27 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   touch contacts. A drag over text or a page whose text geometry is not ready
   stays with text selection or Stage pan. Device touch is not GUI-verified
   here. Select Region is hidden.
+- **Selections run past the screen.** A text-selection drag held at the
+  viewer's leading or trailing edge scrolls the view and the selection
+  follows; in page-by-page scrolling the page scrolls to its end and then
+  turns after a short hold (`selection-edge-scroll.ts`). The edge holds
+  only once the pointer has been away from it (or past it), so a drag that
+  starts on text at the edge selects as before. The loop runs only while a
+  drag holds an edge, and ends when the pointer is released, cancelled, comes
+  back without a button, or focus leaves the viewer. Going back a page lands
+  at its end, where the drag goes on reading (Previous Page lands at its
+  start). A pointer held past the end of a page's text (in a margin, or
+  below a page shorter than the viewer) takes the selection to the end of
+  that page's text, or its start at the top edge, as an editor does, so a
+  selection carried over several pages by page turns ends where it should.
+  Scrolling is by time, so it is as fast at 120 Hz as at 60 Hz.
+  Held on, it keeps going, over as many pages as the selection needs, with
+  no limit per pointer event. Limit: VS Code sends the viewer nothing once
+  the pointer is outside its iframe, so a button released there is not
+  seen, and the scroll goes on until the pointer returns (its first move
+  with no button ends the drag), focus leaves the viewer, or the document
+  ends. That is the accepted price of letting a still hold run over several
+  pages.
 - **Passage highlights = vault Markdown.** A note's Markdown link to
   `papers/a.pdf#page=N#:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
@@ -654,6 +675,8 @@ src/
     ├── region-details.ts       a region's text and PNG snapshot
     ├── side-panel/             the side panel: tabs, trees, thumbnails, sash
     ├── drag-release.ts         ending drags released outside the viewer
+    ├── selection-edge-scroll.ts  a selection drag held at an edge scrolls
+    │                           or turns the page
     ├── secondary-buttons.ts    right-clicks left to the context menu
     └── styles/                 CSS using VS Code theme colours
 ```
