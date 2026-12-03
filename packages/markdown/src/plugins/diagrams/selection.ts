@@ -1,14 +1,16 @@
 import { syntaxTree } from "@codemirror/language";
 import {
   EditorState,
+  Prec,
   Transaction,
   type Extension,
   type Text,
 } from "@codemirror/state";
 import {
+  EditorView,
   ViewPlugin,
-  type EditorView,
   type PluginValue,
+  type ViewUpdate,
 } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { menuContext } from "../../shared/menu-context";
@@ -300,12 +302,64 @@ export const mermaidSelectionFilter = EditorState.transactionFilter.of(
  * selection, and stamp the VS Code context menu so Copy link is offered.
  */
 export function diagramSourceSelection(): Extension {
-  return [mermaidSelectionFilter, ViewPlugin.define(watchDiagramSelection)];
+  return [
+    mermaidSelectionFilter,
+    Prec.highest(
+      EditorView.domEventHandlers({
+        keydown: (event, view) => {
+          releaseLabelOnCaretKey(view, event);
+          return false;
+        },
+      }),
+    ),
+    ViewPlugin.define(watchDiagramSelection),
+  ];
 }
 
 function forgetDiagramSource(view: EditorView): void {
   memory.delete(view);
   keptDom.delete(view);
+}
+
+const CARET_KEYS = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
+
+/**
+ * A caret key while a label is selected moves the editor's caret, which
+ * mermaidSelectionFilter would drop while the DOM selection is still on the
+ * label: let the label go first. Ctrl/Cmd chords (copy, the palette) keep it.
+ */
+function releaseLabelOnCaretKey(view: EditorView, event: KeyboardEvent): void {
+  if (
+    event.ctrlKey ||
+    event.metaKey ||
+    !CARET_KEYS.has(event.key) ||
+    !liveDiagramSource(view)
+  ) {
+    return;
+  }
+  forgetDiagramSource(view);
+  view.contentDOM.ownerDocument.getSelection()?.removeAllRanges();
+}
+
+/**
+ * Whether the editor's own selection moved: a range, or a caret moved by the
+ * keyboard or Vim. The reader moved on, so a selected label goes. The command
+ * palette and CodeMirror redrawing its caret leave the selection as it was.
+ */
+function hasSelectionMoved(update: ViewUpdate): boolean {
+  return (
+    update.selectionSet &&
+    !update.startState.selection.eq(update.state.selection)
+  );
 }
 
 function watchDiagramSelection(view: EditorView): PluginValue {
@@ -347,7 +401,7 @@ function watchDiagramSelection(view: EditorView): PluginValue {
   view.dom.addEventListener("contextmenu", onMenu, true);
   return {
     update(update) {
-      if (update.selectionSet && !update.state.selection.main.empty) {
+      if (hasSelectionMoved(update)) {
         forgetDiagramSource(view);
         return;
       }
