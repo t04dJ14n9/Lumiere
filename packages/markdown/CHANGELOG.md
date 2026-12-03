@@ -2,6 +2,39 @@
 
 ## 0.1.0 (unreleased)
 
+- Fixed: Ctrl/Cmd+C on text selected in a rendered Mermaid diagram copied
+  the editor's own, older selection when it held one, and cleared the
+  diagram's. Ctrl/Cmd+X cut that older selection, removing text the reader
+  was not looking at. CodeMirror never sees a selection inside a rendered
+  block, so Copy now takes the browser's selection when both its ends lie in
+  one block, and Cut copies it and removes nothing. An empty selection is
+  still left to Vim's Ctrl+C and Ctrl+X.
+
+- Fixed: the Cursor Edit-end watcher took any text tab of the note for the
+  Edit mirror, so a text tab the reader had in another group kept the Edit
+  alive after the mirror closed, and switching to it did not count as leaving.
+  It now watches the tab the handoff opened (its claim), as dismiss does. A
+  mirror dragged to another group is still left alone: VS Code reports a move
+  as separate `opened` and `closed` events, so the new tab cannot be tied to
+  the old one without guessing.
+
+- Fixed: **Copy link to this** on text selected in a rendered Mermaid
+  diagram copied nothing. CodeMirror ignores a selection inside a widget,
+  so `captureSelection` returned its caret (often empty). Opening the
+  command palette, or a CodeMirror update, can also clear that typographic
+  selection before the command runs. The diagrams plugin now answers
+  `editor/projectDiagramSelection`: the selected label's source when it is
+  written once in the fence (whitespace ignored, as Mermaid draws a wrapped
+  label's lines with no space between), else the diagram's whole source
+  (also when the selection touches more than one node, as a mindmap's
+  neighbouring lines would otherwise match narrowly), and remembers that
+  mapping if the live DOM selection is later cleared, until the reader
+  clicks elsewhere. Copy link and agent captures use that projection;
+  **Insert Template**, Insert current date/time, **Go to Line** and every
+  other command use the editor's real selection and caret. A fence inside a
+  blockquote or list item spans every `CodeText` child, so a later-line
+  label still maps to its source.
+
 - Fixed: dismissing a Cursor Chat or Edit handoff closed the first text tab
   of the note it found, so an Open as Text tab in another column (with unsaved
   changes) could be closed, or prompt to save, instead of the handoff's own
