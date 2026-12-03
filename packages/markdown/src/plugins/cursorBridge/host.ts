@@ -340,14 +340,16 @@ function hideDismissStatus(session: BridgeSession, uri: string): void {
  */
 function armEditEnd(
   session: BridgeSession,
-  uri: string,
+  mirror: { uri: string; claim: MirrorClaim },
   onEnd: (end: { restore: boolean }) => void,
   isFinished: () => boolean,
 ): (() => void) | undefined {
+  const { uri, claim } = mirror;
   const watcher = session.surface.watchEditEnd(
     uri,
     onEnd,
     session.promptProbe.visibility,
+    claim,
   );
   // A surface may report an already-ended session during registration.
   if (isFinished()) {
@@ -399,7 +401,7 @@ function createEditMirrorCleanup(
       }
       disarm = armEditEnd(
         session,
-        uri,
+        { uri, claim },
         (end) => {
           void cleanup.abandon(end);
         },
