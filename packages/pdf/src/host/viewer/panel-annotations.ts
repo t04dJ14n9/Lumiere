@@ -52,6 +52,8 @@ export class PanelAnnotations implements Subscription {
       post: (message: HostMessage) => void;
       /** Reload the viewer after Keep mine wrote over a load that was replaced. */
       reload: () => Promise<void>;
+      /** Whether the viewer has the PDF open: only then can it export it. */
+      isOpen: () => boolean;
     },
   ) {
     this.save = new AnnotationSave(fileUri, host.files, source, {
@@ -116,9 +118,28 @@ export class PanelAnnotations implements Subscription {
   write(to: "pdf" | "copy"): void {
     const load = this.deps.loads.current;
     if (to === "pdf") {
+      if (!this.deps.isOpen()) {
+        this.refuseWrite();
+        return;
+      }
       this.save.request(load);
     }
     this.deps.post({ type: "annotationWrite", load, to });
+  }
+
+  /**
+   * A viewer with no PDF open (a damaged or locked file, or one still
+   * opening) never answers a request for the PDF, so the hold the Save-into-PDF
+   * confirm started would wait for it, and with it every automatic reload,
+   * even the one that shows the repaired file.
+   */
+  private refuseWrite(): void {
+    this.host.error(
+      t(
+        "This PDF is not open in the viewer, so its annotations cannot be saved into it yet.",
+      ),
+    );
+    this.source.resumeChanges(true);
   }
 
   /**

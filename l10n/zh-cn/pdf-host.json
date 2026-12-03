@@ -117,6 +117,7 @@
   "There is no folder to keep this PDF's annotations in": "没有可保存此 PDF 批注的文件夹",
   "There is no folder to keep this PDF's bookmarks in": "没有可保存此 PDF 书签的文件夹",
   "This PDF changed on disk while you were saving annotations into it.": "在你将批注保存到此 PDF 时，它在磁盘上发生了更改。",
+  "This PDF is not open in the viewer, so its annotations cannot be saved into it yet.": "此 PDF 尚未在查看器中打开，因此暂时无法将批注保存到其中。",
   "This host cannot overwrite PDF files in place.": "此宿主无法就地覆盖 PDF 文件。",
   "This host has nowhere to keep bookmarks.": "此宿主没有可保存书签的位置。",
   "This relative path exists in more than one workspace folder": "此相对路径存在于多个工作区文件夹中",

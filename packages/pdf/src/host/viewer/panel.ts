@@ -139,6 +139,7 @@ export class PdfViewerPanel {
       loads: this.loads,
       post: (message) => this.post(message),
       reload: () => this.load(true),
+      isOpen: () => this.view !== undefined,
     });
     this.onAnnotationConflict = this.annotations.conflict.event;
     this.onAnnotationSaveFailed = this.annotations.failed.event;

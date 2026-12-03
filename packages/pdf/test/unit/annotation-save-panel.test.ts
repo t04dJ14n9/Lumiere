@@ -5,6 +5,7 @@ import { PdfViewerPanel } from "../../src/host/viewer/panel";
 import type { PdfFiles, PdfWebview } from "../../src/shared/host";
 import type { HostMessage } from "../../src/shared/messages";
 import { parseViewSettings } from "../../src/shared/view-settings";
+import { viewerOpensEachLoad } from "./support/open-viewer";
 
 const INITIAL = new Uint8Array([37, 80, 68, 70]); // %PDF
 const INITIAL_SHA = createHash("sha256").update(INITIAL).digest("hex");
@@ -33,18 +34,28 @@ async function keepMineThenDismiss(
 
 function open(
   files: Partial<PdfFiles> = {},
-  options: { atomicWrite?: "default" | "none" } = {},
+  options: {
+    atomicWrite?: "default" | "none";
+    /** The viewer cannot open the PDF (damaged, locked): it never reports a view. */
+    viewer?: "opens" | "cannot-open";
+  } = {},
 ) {
   const posted: HostMessage[] = [];
   const errors: string[] = [];
   let receive: ((message: unknown) => unknown) | undefined;
   let watchCb: (() => void) | undefined;
   let writes = 0;
+  const viewerOpens = viewerOpensEachLoad((message) => receive?.(message));
   const webview: PdfWebview = {
     cspSource: "'self'",
     asset: (name) => `/lumiere/pdf/viewer/${name}`,
     setHTML: () => undefined,
-    post: (message) => posted.push(message),
+    post: (message) => {
+      posted.push(message);
+      if (options.viewer !== "cannot-open") {
+        viewerOpens(message);
+      }
+    },
     onMessage: (listener) => {
       receive = listener;
       return () => {
@@ -1033,6 +1044,31 @@ test("Keep mine's reload is not replaced by an older in-flight watcher load", as
     [{ from: INITIAL_SHA, to: annotatedSha }],
     "the bookmarks move from the bytes the viewer showed, not the discarded read's",
   );
+});
+
+test("Save into This PDF on a viewer that has no PDF open is refused and does not hold reloads", async () => {
+  let disk = INITIAL;
+  const { posted, receive, panel, triggerWatch, errors } = open(
+    {
+      read: async () => disk,
+      hash: async () => createHash("sha256").update(disk).digest("hex"),
+    },
+    { viewer: "cannot-open" },
+  );
+  await receive({ type: "ready" });
+  // The confirm is open and then accepted, but the viewer never answers.
+  panel.deferFileChanges();
+  panel.writeAnnotations("pdf");
+  assert.equal(
+    posted.some((m) => m.type === "annotationWrite"),
+    false,
+    "a viewer without a PDF has nothing to export",
+  );
+  assert.equal(errors.length, 1);
+  // The file is repaired on disk: its reload must reach the viewer.
+  disk = bytesOf(9);
+  triggerWatch();
+  await untilLoads(posted, 2);
 });
 
 test("a failed Save-into-PDF export ends the confirm hold and delivers the held change", async () => {
