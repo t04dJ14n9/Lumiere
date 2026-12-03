@@ -174,6 +174,15 @@ that fails only sometimes has a race, and the fix is in the spec or the code
 judge the median of several runs (`test/quality/samples.ts`), so one slow
 run cannot fail them.
 
+Merge in batches: when several pull requests are green, merge them one after
+another, then release once, rather than releasing after each.
+
+A pull request never edits a CHANGELOG.md. It adds its entries as one file
+named after its branch, `changes/<branch>.md` for CHANGELOG.md and
+`packages/<package>/changes/<branch>.md` for a package's changelog
+(changes/README.md), so no two pull requests conflict there and a batch
+merges without rebasing each one.
+
 Run suites sequentially, including across shared worktrees. Use a private
 display and the test harness's isolated profile, never the owner's or a demo
 profile. If a test port is occupied, identify its owner before proceeding;
@@ -188,8 +197,9 @@ Do not push or publish to the Marketplace without the owner's approval.
 ## Releasing
 
 With the owner's approval, and once every change it ships is merged: on
-`main`, set `package.json`'s `version` and turn CHANGELOG.md's `## Unreleased`
-into `## X.Y.Z (YYYY-MM-DD)` (`(pre-release, YYYY-MM-DD)` for that channel),
-commit it as "Release X.Y.Z" straight to `main` (no pull request: the release
+`main`, run `pnpm changelog X.Y.Z` (`--pre-release` for that channel). It
+folds the change files into the changelogs under `## X.Y.Z (YYYY-MM-DD)`
+(`(pre-release, YYYY-MM-DD)`), deletes them and sets `package.json`'s
+`version`. Read the result, commit it as "Release X.Y.Z" straight to `main` (no pull request: the release
 workflow runs the merge gate's suites on that commit before it publishes),
 push, then push the tag `vX.Y.Z` on that commit.

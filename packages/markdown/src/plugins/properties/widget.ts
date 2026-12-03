@@ -16,10 +16,28 @@ import { rememberedSheetHeight } from "../../markdown/properties/sheet-height-me
 import { releaseReserveOnceMounted } from "../../webview/ui/markdown-block-reserve";
 
 const lifetimes = new WeakMap<HTMLElement, () => void>();
+/** The widget each sheet in the page shows. */
+const mounted = new WeakMap<HTMLElement, PropertyWidget>();
+
+/**
+ * Bring every sheet of `view` up to date with what it shows besides the text
+ * (property types, collapsed state), as `updateDOM` does, without drawing any
+ * other block again.
+ */
+export function reconcileMountedSheets(view: EditorView): void {
+  for (const dom of view.contentDOM.querySelectorAll<HTMLElement>(
+    ".hybrid-properties",
+  )) {
+    mounted.get(dom)?.reconcile(dom, view);
+  }
+}
 
 export class PropertyWidget extends WidgetType {
   private cachedMarkup?: string;
   private cachedHeight?: number;
+  /** What the cached markup and height were made for. */
+  private cachedTypes?: unknown;
+  private cachedCollapsed = false;
 
   constructor(
     readonly source: string,
@@ -72,6 +90,7 @@ export class PropertyWidget extends WidgetType {
       selectAll();
     });
     reserveUntilMeasured(view, wrapper, container, this.estimatedHeight);
+    mounted.set(wrapper, this);
     return wrapper;
   }
   override updateDOM(
@@ -85,6 +104,14 @@ export class PropertyWidget extends WidgetType {
     if (this.hidden || previous.hidden) {
       return this.hidden === previous.hidden;
     }
+    const ok = this.reconcile(dom, view);
+    if (ok) {
+      mounted.set(dom, this);
+    }
+    return ok;
+  }
+  /** Draw the sheet in `dom` again from this widget's source and what the context now says. */
+  reconcile(dom: HTMLElement, view: EditorView): boolean {
     // Source/context change invalidates the create-time markup cache.
     delete this.cachedMarkup;
     delete this.cachedHeight;
@@ -108,6 +135,7 @@ export class PropertyWidget extends WidgetType {
   override destroy(dom: HTMLElement): void {
     lifetimes.get(dom)?.();
     lifetimes.delete(dom);
+    mounted.delete(dom);
   }
   override ignoreEvent(): boolean {
     return true;
@@ -120,6 +148,7 @@ export class PropertyWidget extends WidgetType {
     if (this.hidden) {
       return 0;
     }
+    this.dropStaleCaches();
     if (this.cachedHeight !== undefined) {
       return this.cachedHeight;
     }
@@ -135,8 +164,26 @@ export class PropertyWidget extends WidgetType {
     return this.cachedHeight;
   }
 
+  /**
+   * A widget not in the page (scrolled away) is not reconciled when the
+   * types or the collapsed state change, so it must not draw from the markup
+   * it made before.
+   */
+  private dropStaleCaches(): void {
+    const editor = this.context.propertyEditor;
+    const types = editor?.types?.();
+    const collapsed = editor?.collapsed?.() ?? false;
+    if (types !== this.cachedTypes || collapsed !== this.cachedCollapsed) {
+      delete this.cachedMarkup;
+      delete this.cachedHeight;
+      this.cachedTypes = types;
+      this.cachedCollapsed = collapsed;
+    }
+  }
+
   /** One renderProperties per widget lifetime for height + toDOM. */
   private sheetMarkup(): string {
+    this.dropStaleCaches();
     if (this.cachedMarkup !== undefined) {
       return this.cachedMarkup;
     }
