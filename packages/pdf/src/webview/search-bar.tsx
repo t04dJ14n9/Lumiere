@@ -5,7 +5,8 @@ import {
 } from "@embedpdf/plugin-search/contract";
 import { useSearchState } from "@embedpdf/react/search";
 import { useOptionalCapability } from "@embedpdf/react/runtime";
-import React, { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Navigation } from "./navigation";
 import { t } from "@workshop/l10n";
 

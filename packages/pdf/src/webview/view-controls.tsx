@@ -1,5 +1,6 @@
 import { useStageState } from "@embedpdf/react/stage";
-import React, { useId, useRef } from "react";
+import type React from "react";
+import { useId, useRef } from "react";
 import {
   PAGE_LAYOUTS,
   SCROLL_DIRECTIONS,

@@ -9,6 +9,11 @@
   note with a Properties block still redraws once for each answer that is
   not the editor's default: a vault with property types, a block stored
   collapsed.
+- Markdown: in Cursor, dismissing Chat or Edit closes only the text tab that
+  handoff opened. It no longer closes, or asks to save, another text tab of
+  the same note, such as an Open as Text tab with unsaved changes in another
+  column, and it follows the tab when columns renumber. A text tab you
+  already had that Cursor reuses is left open.
 
 ## 0.1.45 (2026-12-02)
 

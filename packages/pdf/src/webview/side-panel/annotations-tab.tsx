@@ -1,7 +1,8 @@
 import { annotationKey } from "@embedpdf/engine-core/public";
 import { useAnnotationList, type Annotation } from "@embedpdf/react/annotation";
 import { useDocuments } from "@embedpdf/react/runtime";
-import React, { useCallback, useMemo, useState } from "react";
+import type React from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   annotationRows,
   rowTooltip,

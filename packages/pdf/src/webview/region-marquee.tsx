@@ -1,5 +1,6 @@
 import { pageRefsEqual, usePage } from "@embedpdf/react/runtime";
-import React, { useSyncExternalStore } from "react";
+import type React from "react";
+import { useSyncExternalStore } from "react";
 import { onRegionDragChange, regionDrag } from "./region-drag";
 
 /**
