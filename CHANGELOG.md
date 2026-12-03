@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.46 (2026-12-03)
 
 - Markdown: opening a note no longer draws every block again. The host's
   answers about property types and whether the Properties block is
