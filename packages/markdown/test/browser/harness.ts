@@ -59,3 +59,37 @@ export async function open(
     page.getByRole("textbox", { name: "Markdown content" }),
   ).toBeVisible();
 }
+
+/**
+ * Wait until every rendered block has let go of the height it reserved and
+ * CodeMirror's height map holds the height it painted at. Until then a block
+ * is as tall as its estimate, so what a spec measures, or clicks below it, is
+ * not where the block will end up. Nothing redraws the blocks to hurry this
+ * along: it is the editor's own measure, one frame after the block renders.
+ */
+export async function settleBlocks(page: Page) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const fiber = [...window.harness.views[0]!.plugins].find(
+            (plugin) => plugin.definition.name === "livePreview",
+          );
+          const view = fiber!.context!.editor.view;
+          const shells =
+            view.contentDOM.querySelectorAll<HTMLElement>(".hybrid-block");
+          return [...shells].every(
+            (shell) =>
+              !shell.style.minHeight &&
+              Math.abs(
+                view.lineBlockAt(view.posAtDOM(shell)).height -
+                  shell.getBoundingClientRect().height,
+              ) < 1,
+          );
+        }),
+      {
+        message: "rendered blocks keep their reserved height in the height map",
+      },
+    )
+    .toBe(true);
+}
