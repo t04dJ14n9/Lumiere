@@ -1027,7 +1027,7 @@ test("a rebuilt viewer ends the confirm hold of a Save-into-PDF it will never an
   assert.equal(last.sha256, createHash("sha256").update(disk).digest("hex"));
 });
 
-test("the watcher load Keep mine overtakes does not strand the viewer when the resync read fails", async () => {
+test("a newer reload whose read fails does not strand the viewer on the older load that read", async () => {
   let disk = INITIAL;
   let failReads = false;
   const heldStore: Array<() => void> = [];
