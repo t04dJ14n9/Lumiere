@@ -136,3 +136,22 @@ test("a typographic selection in the surrounding text is captured, not a prior m
     text: "Before the diagram.",
   });
 });
+
+test("a click elsewhere in the note lets a selected label go", async ({
+  page,
+}) => {
+  await open(page, NOTE);
+  await select(page, "Review the draft");
+  await page.getByText("After the diagram.").click();
+  // The restore of a kept selection runs in a microtask after the click's
+  // update: a frame later it would have run.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(resolve)),
+  );
+  const state = await page.evaluate(async () => ({
+    selected: document.getSelection()?.toString(),
+    range: await window.harness.capture(),
+  }));
+  expect(state.selected).toBe("");
+  expect(state.range.text).toBe("");
+});

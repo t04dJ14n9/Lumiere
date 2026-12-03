@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { syntaxTree } from "@codemirror/language";
 import type { SyntaxNode } from "@lezer/common";
-import { EditorState } from "@codemirror/state";
+import { EditorState, Text } from "@codemirror/state";
 import { markdownLanguageSupport } from "../../markdown/dialect";
 import { fenceCode, labelRange, nextDiagramSourceMemory } from "./selection";
 
 const SOURCE = `flowchart LR
   intake[Intake request] --> review[Review the draft]`;
+
+const docOf = (text: string) => Text.of(text.split("\n"));
 
 const slice = (range: { from: number; to: number } | undefined) =>
   range && SOURCE.slice(range.from, range.to);
@@ -34,7 +36,7 @@ test("a collapsed DOM selection still yields the last mermaid label", () => {
   const remembered = nextDiagramSourceMemory({
     live,
     foreignSelection: false,
-    doc: SOURCE,
+    doc: docOf(SOURCE),
     previous: undefined,
   });
   assert.deepEqual(remembered, live);
@@ -42,7 +44,7 @@ test("a collapsed DOM selection still yields the last mermaid label", () => {
     nextDiagramSourceMemory({
       live: undefined,
       foreignSelection: false,
-      doc: SOURCE,
+      doc: docOf(SOURCE),
       previous: remembered,
     }),
     live,
@@ -55,7 +57,7 @@ test("a later typographic label replaces a stale remembered passage", () => {
   const remembered = nextDiagramSourceMemory({
     live: second,
     foreignSelection: false,
-    doc: SOURCE,
+    doc: docOf(SOURCE),
     previous: first,
   });
   assert.deepEqual(remembered, second);
@@ -66,7 +68,7 @@ test("a typographic selection outside the diagram drops the memory", () => {
     nextDiagramSourceMemory({
       live: undefined,
       foreignSelection: true,
-      doc: SOURCE,
+      doc: docOf(SOURCE),
       previous: { from: 22, to: 36, text: "Intake request" },
     }),
     undefined,
@@ -78,7 +80,7 @@ test("a document change that moves the label drops the memory", () => {
     nextDiagramSourceMemory({
       live: undefined,
       foreignSelection: false,
-      doc: "flowchart LR\n  x[Other]",
+      doc: docOf("flowchart LR\n  x[Other]"),
       previous: { from: 22, to: 36, text: "Intake request" },
     }),
     undefined,

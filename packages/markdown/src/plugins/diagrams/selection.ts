@@ -1,6 +1,15 @@
 import { syntaxTree } from "@codemirror/language";
-import { EditorState, Transaction, type Extension } from "@codemirror/state";
-import { ViewPlugin, type EditorView } from "@codemirror/view";
+import {
+  EditorState,
+  Transaction,
+  type Extension,
+  type Text,
+} from "@codemirror/state";
+import {
+  ViewPlugin,
+  type EditorView,
+  type PluginValue,
+} from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { menuContext } from "../../shared/menu-context";
 
@@ -48,7 +57,8 @@ export type DiagramSourceMemory = DiagramSourceRange & { text: string };
 export function nextDiagramSourceMemory(input: {
   live: DiagramSourceMemory | undefined;
   foreignSelection: boolean;
-  doc: string;
+  /** Only its length and the remembered slice are read, never the whole text. */
+  doc: Pick<Text, "length" | "sliceString">;
   previous: DiagramSourceMemory | undefined;
 }): DiagramSourceMemory | undefined {
   if (input.live) {
@@ -64,7 +74,7 @@ export function nextDiagramSourceMemory(input: {
   if (
     previous.from < 0 ||
     previous.to > input.doc.length ||
-    input.doc.slice(previous.from, previous.to) !== previous.text
+    input.doc.sliceString(previous.from, previous.to) !== previous.text
   ) {
     return undefined;
   }
@@ -161,7 +171,7 @@ export function syncDiagramSourceMemory(view: EditorView): void {
   const next = nextDiagramSourceMemory({
     live,
     foreignSelection: isForeignTypographicSelection(view, live),
-    doc: view.state.doc.toString(),
+    doc: view.state.doc,
     previous: memory.get(view),
   });
   if (next) {
@@ -272,47 +282,76 @@ export const mermaidSelectionFilter = EditorState.transactionFilter.of(
  * selection, and stamp the VS Code context menu so Copy link is offered.
  */
 export function diagramSourceSelection(): Extension {
-  return [
-    mermaidSelectionFilter,
-    ViewPlugin.define((view: EditorView) => {
-      const doc = view.contentDOM.ownerDocument;
-      const onChange = (): void => {
-        syncDiagramSourceMemory(view);
-      };
-      const onMenu = (event: Event): void => {
-        syncDiagramSourceMemory(view);
-        stampMermaidMenuContext(view, event);
-      };
-      doc.addEventListener("selectionchange", onChange);
-      view.dom.addEventListener("mouseup", onChange, true);
-      view.dom.addEventListener("contextmenu", onMenu, true);
-      return {
-        update(update) {
-          if (update.selectionSet && !update.state.selection.main.empty) {
-            memory.delete(view);
-            keptDom.delete(view);
-            return;
-          }
-          syncDiagramSourceMemory(view);
-          if (memory.get(view) && keptDom.get(view)) {
-            const target = keptDom.get(view)!;
-            queueMicrotask(() => {
-              if (memory.get(view) && keptDom.get(view) === target) {
-                restoreKeptDom(view);
-              }
-            });
-          }
-        },
-        destroy() {
-          doc.removeEventListener("selectionchange", onChange);
-          view.dom.removeEventListener("mouseup", onChange, true);
-          view.dom.removeEventListener("contextmenu", onMenu, true);
-          memory.delete(view);
-          keptDom.delete(view);
-        },
-      };
-    }),
-  ];
+  return [mermaidSelectionFilter, ViewPlugin.define(watchDiagramSelection)];
+}
+
+function forgetDiagramSource(view: EditorView): void {
+  memory.delete(view);
+  keptDom.delete(view);
+}
+
+function watchDiagramSelection(view: EditorView): PluginValue {
+  const doc = view.contentDOM.ownerDocument;
+  // A pointer press that leaves no label selected is the reader moving on,
+  // not the command palette (which takes focus without one): forget the
+  // label, or it would be selected again and linked later. A press also
+  // holds off the restore below, which would fight the pointer.
+  let isPressed = false;
+  const forgetIfPressedAway = (): boolean => {
+    if (!isPressed || liveDiagramSource(view)) {
+      return false;
+    }
+    forgetDiagramSource(view);
+    return true;
+  };
+  const onChange = (): void => {
+    if (!forgetIfPressedAway()) {
+      syncDiagramSourceMemory(view);
+    }
+  };
+  const onPress = (event: MouseEvent): void => {
+    isPressed = event.button === 0;
+  };
+  const onRelease = (): void => {
+    const forgotten = forgetIfPressedAway();
+    isPressed = false;
+    if (!forgotten) {
+      syncDiagramSourceMemory(view);
+    }
+  };
+  const onMenu = (event: Event): void => {
+    syncDiagramSourceMemory(view);
+    stampMermaidMenuContext(view, event);
+  };
+  doc.addEventListener("selectionchange", onChange);
+  view.dom.addEventListener("mousedown", onPress, true);
+  doc.addEventListener("mouseup", onRelease, true);
+  view.dom.addEventListener("contextmenu", onMenu, true);
+  return {
+    update(update) {
+      if (update.selectionSet && !update.state.selection.main.empty) {
+        forgetDiagramSource(view);
+        return;
+      }
+      syncDiagramSourceMemory(view);
+      const target = keptDom.get(view);
+      if (isPressed || !memory.get(view) || !target) {
+        return;
+      }
+      queueMicrotask(() => {
+        if (!isPressed && memory.get(view) && keptDom.get(view) === target) {
+          restoreKeptDom(view);
+        }
+      });
+    },
+    destroy() {
+      doc.removeEventListener("selectionchange", onChange);
+      view.dom.removeEventListener("mousedown", onPress, true);
+      doc.removeEventListener("mouseup", onRelease, true);
+      view.dom.removeEventListener("contextmenu", onMenu, true);
+      forgetDiagramSource(view);
+    },
+  };
 }
 
 function svgOf(node: Node | null): SVGSVGElement | null {
