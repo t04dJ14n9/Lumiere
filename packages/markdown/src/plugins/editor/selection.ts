@@ -18,6 +18,7 @@ export class SelectionSnapshots {
   async capture(
     id: string,
     token?: Cancellation,
+    options: { project?: boolean } = {},
   ): Promise<SourceSelection | undefined> {
     const panel = this.panel(id);
     if (!panel) {
@@ -29,7 +30,7 @@ export class SelectionSnapshots {
       const range = await panel.rpc.call(
         protocol,
         "captureSelection",
-        {},
+        options,
         token ? { token } : {},
       );
       if (this.panel(id) !== panel) {

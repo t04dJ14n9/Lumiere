@@ -9,6 +9,7 @@ import { HostInbox } from "../shared/host-inbox";
 import { rememberAnnotationLoad } from "./annotation-load-state";
 import { rememberPageColors } from "./page-colors";
 import { createLoadReceiver, fetchPdfBytes } from "./load";
+import { keyboardTaker } from "./keyboard-taker";
 import { prepareSidePanel } from "./side-panel/state";
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
@@ -77,7 +78,7 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
         receiveBytes(message);
       } else {
         if (message.type === "refocused") {
-          takeKeyboard();
+          keyboard.expect(event.source);
           return;
         }
         if (message.type === "pageColors") {
@@ -92,15 +93,4 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
   postToHost({ type: "ready" });
 }
 
-/**
- * The extension has just given the keyboard back to the viewer's editor: VS
- * Code focused the webview's frame, and hands the focus on to this page 50 ms
- * later. It drops that hand-off when a "blurred" report from the frame
- * (polled every 250 ms) lands in between, and the keys then reach nothing
- * until a click. Take the keyboard now: it is what the extension asked for.
- */
-function takeKeyboard(): void {
-  if (!document.hasFocus()) {
-    window.focus();
-  }
-}
+const keyboard = keyboardTaker(window);

@@ -163,9 +163,12 @@ needs no DOM; `api.ts` offers it to other plugins' indexes as
 
 Webview injects `editor`, `commands` and `render`, and optionally `rpc` (to
 report its mode); host injects the host service `hostCommands` and `editors`,
-and optionally `views` (the mode entry). Provides `livePreview`. Listens to
-`render/changed` and `editor/modeRestored`; emits no kernel events. Initial mode
-comes from `editor.defaultMode`; Toggle Source changes only the active panel.
+and optionally `views` (the mode entry). Provides `livePreview`, which also
+says whether the note's Properties were stored collapsed when the panel opened
+(`propertiesCollapsed`, from the `ready` answer), so the sheet starts that
+way. Listens to `render/changed` and `editor/modeRestored`; emits no kernel
+events. Initial mode comes from `editor.defaultMode`; Toggle Source changes
+only the active panel.
 Renderer registrations belong to their caller and dispose with that caller.
 
 ## Limits and differences from Obsidian

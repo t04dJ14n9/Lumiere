@@ -92,7 +92,7 @@ export class OutlineView {
     // The caret is newer than a scroll report held back: it wins.
     this.jumpWindow.dropHeld();
     return this.follow((panel) =>
-      panel.rpc.call(editorProtocol, "captureCursor", {}),
+      panel.rpc.call(editorProtocol, "captureCursor", { project: false }),
     );
   }
 

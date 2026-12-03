@@ -4,7 +4,7 @@
  * line (~24px) — same failure mode as tall Properties (#100) and tables (#108).
  */
 import { expect, test, type Page } from "@playwright/test";
-import { open } from "./harness";
+import { open, settleBlocks } from "./harness";
 
 function noteWithTallCallout(lines: number): string {
   const body = Array.from(
@@ -34,6 +34,9 @@ test("off-viewport tall callout rebuild keeps height in the map", async ({
   await open(page, noteWithTallCallout(40));
   await constrain(page);
   await expect(page.locator(".callout").first()).toBeVisible();
+  // The map holds the callout's painted height, not the estimate it started
+  // from, before the rebuild is compared with it.
+  await settleBlocks(page);
 
   const result = await page.evaluate(async () => {
     const fiber = [...window.harness.views[0]!.plugins].find(

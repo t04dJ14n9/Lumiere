@@ -198,6 +198,7 @@ test("Add file property, Add alias and Clear file properties refuse a read-only 
         setStatus: () => {},
         action: () => {},
         refresh: () => {},
+        sheetChanged: () => {},
         setType: () => {},
         show: () => {
           shown++;
@@ -365,6 +366,7 @@ test("a property value edit refuses a read-only editor and a writable one still 
       setStatus: () => {},
       action: () => {},
       refresh: () => {},
+      sheetChanged: () => {},
       setType: () => {},
       show: () => {},
       focusTitle: () => {},

@@ -21,6 +21,10 @@ export const offset = new Schema<number>(
   },
   { type: "integer", minimum: 0 },
 );
+/** Omit `project` or pass `true` to keep Copy link / agent captures on a typographic Mermaid mapping. */
+export const captureParams = Schema.object({
+  project: Schema.boolean().optional(),
+});
 export const selection = Schema.object({
   from: offset,
   to: offset,
@@ -77,9 +81,9 @@ export const protocol = defineProtocol("editor", {
         }).optional(),
       }),
     },
-    captureSelection: { params: Schema.object({}), result: selection },
+    captureSelection: { params: captureParams, result: selection },
     captureCursor: {
-      params: Schema.object({}),
+      params: captureParams,
       result: Schema.object({ head: offset, version: offset }),
     },
     captureView: { params: Schema.object({}), result: viewState },
