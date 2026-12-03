@@ -141,9 +141,7 @@ test("page by page: the page turns only after a dwell at an edge with no room", 
     type: "turn",
     delta: 1,
   });
-  // Held on, the next page turns only after the longer repeat wait, and
-  // only on the strength of another pointer event.
-  scroller.pointerMoved();
+  // Held on, the next page turns only after the longer repeat wait.
   assert.deepEqual(scroller.next(atEnd, 2 * EDGE_TURN_DWELL_MS), {
     type: "none",
   });
@@ -198,7 +196,6 @@ test("leaving the edge after a turn restores the short first dwell", () => {
   const atEnd = input({ x: 400, y: 598 });
   scroller.next(atEnd, 0);
   scroller.next(atEnd, EDGE_TURN_DWELL_MS);
-  scroller.pointerMoved();
   scroller.next(input({ x: 400, y: 300 }), 500);
   scroller.next(atEnd, 600);
   assert.deepEqual(scroller.next(atEnd, 600 + EDGE_TURN_DWELL_MS), {
@@ -225,7 +222,6 @@ function scrolledOver(ms: number, frameMs: number): number {
   for (let frame = 1; frame <= Math.round(ms / frameMs); frame += 1) {
     const action = scroller.next(bottom, frame * frameMs);
     total += action.type === "scroll" ? action.dy : 0;
-    scroller.pointerMoved();
   }
   return total;
 }
@@ -250,27 +246,20 @@ test("a stalled frame scrolls no further than a short one", () => {
   assert.ok(stalled.type === "scroll" && stalled.dy < 100);
 });
 
-test("one pointer event allows one view-length of scrolling, then the loop sleeps", () => {
+test("a still hold keeps scrolling over several view-lengths, with no pointer event", () => {
   const scroller = armedScroller();
   const bottom = input({ x: 400, y: 599 }, { forward: 100_000 });
   let total = 0;
-  let now = 0;
-  let action = scroller.next(bottom, (now += 16));
-  while (action.type === "scroll") {
-    total += action.dy;
-    action = scroller.next(bottom, (now += 16));
+  // Five seconds of frames at 60 Hz: far more than one view-length.
+  for (let now = 16; now <= 5_000; now += 16) {
+    const action = scroller.next(bottom, now);
+    assert.equal(action.type, "scroll");
+    total += action.type === "scroll" ? action.dy : 0;
   }
-  assert.deepEqual(action, { type: "sleep" });
-  assert.equal(total, size.height);
-  // Still asleep without an event, however long the hold.
-  assert.deepEqual(scroller.next(bottom, now + 10_000), { type: "sleep" });
-  // The next event, even without moving, allows another screen.
-  scroller.pointerMoved();
-  const again = scroller.next(bottom, now + 10_016);
-  assert.ok(again.type === "scroll" && again.dy > 0);
+  assert.ok(total > 3 * size.height);
 });
 
-test("the allowance is one view-length sideways when pages run horizontally", () => {
+test("a still hold scrolls sideways over several view-lengths too", () => {
   const scroller = armedScroller();
   scroller.holds({ x: 400, y: 300 }, size, "horizontal");
   const right = input(
@@ -278,33 +267,30 @@ test("the allowance is one view-length sideways when pages run horizontally", ()
     { direction: "horizontal", forward: 100_000 },
   );
   let total = 0;
-  let now = 0;
-  let action = scroller.next(right, (now += 16));
-  while (action.type === "scroll") {
-    total += action.dx;
-    action = scroller.next(right, (now += 16));
+  for (let now = 16; now <= 5_000; now += 16) {
+    const action = scroller.next(right, now);
+    total += action.type === "scroll" ? action.dx : 0;
   }
-  assert.equal(total, size.width);
+  assert.ok(total > 3 * size.width);
 });
 
-test("page by page: one pointer event allows one page turn", () => {
+test("page by page: a still hold keeps turning, one page at a time, at the repeat interval", () => {
   const scroller = armedScroller();
   const atEnd = input({ x: 400, y: 598 });
-  scroller.next(atEnd, 0);
-  assert.deepEqual(scroller.next(atEnd, EDGE_TURN_DWELL_MS), {
-    type: "turn",
-    delta: 1,
-  });
-  // Held on past the repeat wait with no event: no second turn.
-  assert.deepEqual(
-    scroller.next(atEnd, EDGE_TURN_DWELL_MS + 10 * EDGE_TURN_REPEAT_MS),
-    { type: "sleep" },
-  );
-  scroller.pointerMoved();
-  assert.deepEqual(
-    scroller.next(atEnd, EDGE_TURN_DWELL_MS + 10 * EDGE_TURN_REPEAT_MS + 16),
-    { type: "turn", delta: 1 },
-  );
+  const turns: number[] = [];
+  for (let now = 0; now <= 6_000; now += 16) {
+    if (scroller.next(atEnd, now).type === "turn") {
+      turns.push(now);
+    }
+  }
+  // The first after the dwell, then one every repeat interval.
+  assert.equal(turns.length, 7);
+  assert.ok(turns[0]! >= EDGE_TURN_DWELL_MS);
+  assert.ok(turns[0]! < EDGE_TURN_DWELL_MS + 16);
+  for (let at = 1; at < turns.length; at += 1) {
+    const gap = turns[at]! - turns[at - 1]!;
+    assert.ok(gap >= EDGE_TURN_REPEAT_MS && gap < EDGE_TURN_REPEAT_MS + 16);
+  }
 });
 
 test("startOnce starts one load per key until it settles", async () => {

@@ -120,15 +120,13 @@ interface EdgeDragOptions {
  * the pointer leaves the webview's iframe with a button held, nothing more
  * reaches the page (no moves, no release, no `pointerout`, and
  * `setPointerCapture` does not change that), and nothing in the page can tell
- * a hold from a release. So the view moves only on the strength of pointer
- * events: each real `pointermove` with a button held allows one view-length
- * of scrolling and one page turn (`SelectionEdgeScroller.pointerMoved`),
- * then the loop sleeps until the next. A button released outside therefore
- * stops the scroll within one screen, or after one turn; the pointer coming
- * back (a move with no button) or focus leaving the viewer ends the drag. The
- * cost is that a pointer held perfectly still at an edge scrolls one screen
- * and stops; the next movement, even a pixel, starts it again. A physical
- * pointer, Cursor and a real `blur` in VS Code are not measured.
+ * a hold from a release. So a button released outside the webview keeps the
+ * view moving until the pointer comes back (its first move with no button
+ * ends the drag), focus leaves the viewer, or the document ends. That is
+ * accepted: the alternative, a limit per pointer event, would stop a
+ * pointer held still at an edge after one screen and so end a selection
+ * that should run over several pages. A physical pointer, Cursor and a real
+ * `blur` in VS Code are not measured.
  */
 class EdgeDrag {
   private pointer: PointerEvent;
@@ -179,7 +177,6 @@ class EdgeDrag {
       return;
     }
     this.pointer = event;
-    this.scroller.pointerMoved();
     this.wake();
   };
 
@@ -235,7 +232,7 @@ class EdgeDrag {
       now,
     );
     if (!isHolding || action.type === "sleep") {
-      // The next pointer event with a button held wakes the loop.
+      // The next pointer move wakes the loop.
       return;
     }
     this.frame = requestAnimationFrame(this.tick);

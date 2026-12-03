@@ -47,7 +47,7 @@ export type EdgeAction =
   | { type: "none" }
   | { type: "scroll"; dx: number; dy: number }
   | { type: "turn"; delta: 1 | -1 }
-  /** Holds an edge, but the last pointer event's allowance is spent: stop the loop. */
+  /** Holds an edge with nowhere to go (the document's end): stop the loop; the next pointer move wakes it. */
   | { type: "sleep" };
 
 /**
@@ -84,14 +84,13 @@ export function edgePush(
  * only a drag that began inside can reach), so feed `holds` the pointer's
  * press position as well as its moves.
  *
- * The view moves only on the strength of pointer events. Each real pointer
- * event with the button held (`pointerMoved`) allows at most one view-length
- * of scrolling and one page turn; once they are spent the loop sleeps until
- * the next event. A release the page never sees (outside VS Code's iframe,
- * which reports nothing from there) then ends within one screen instead of
- * scrolling on without end. The cost: a pointer held perfectly still at an
- * edge stops after one screen, and the next movement, even a pixel, starts
- * it again.
+ * Held on, it keeps going, across as many pages as the reader wants, with no
+ * limit per pointer event: a pointer held still sends no events, and nothing
+ * the page sees tells a hold from a release made outside VS Code's iframe
+ * (which reports nothing from there). So a button released outside the
+ * webview keeps the view moving until the pointer comes back (a move with no
+ * button ends the drag) or the document ends. That is accepted so that a
+ * selection can run over several pages with the pointer held still.
  */
 export class SelectionEdgeScroller {
   private isArmed = false;
@@ -100,10 +99,6 @@ export class SelectionEdgeScroller {
   private hasTurned = false;
   /** When the previous frame of this hold ran, to scroll by time and not by frame. */
   private lastFrame: number | undefined;
-  /** How far, in px, the view has scrolled since the last pointer event. */
-  private scrolled = 0;
-  /** Whether a page has turned since the last pointer event. */
-  private hasTurnedSincePointer = false;
 
   /**
    * Note where the pointer is. True when it holds an armed edge, so the view
@@ -119,12 +114,6 @@ export class SelectionEdgeScroller {
     return this.isArmed && push !== 0;
   }
 
-  /** A real pointer event with the button held: allow one more screen and turn. */
-  pointerMoved(): void {
-    this.scrolled = 0;
-    this.hasTurnedSincePointer = false;
-  }
-
   next(input: EdgeInput, now: number): EdgeAction {
     if (!this.holds(input.pointer, input.view, input.direction)) {
       this.blockedSince = undefined;
@@ -138,52 +127,22 @@ export class SelectionEdgeScroller {
     const room = forward ? input.view.room.forward : input.view.room.back;
     if (room >= 1) {
       this.blockedSince = undefined;
-      return this.scroll(input, {
-        room,
-        forward,
-        step: scrollSpeed(push) * elapsed,
-      });
+      const amount = Math.min(room, scrollSpeed(push) * elapsed);
+      return scrollAlong(input.direction, forward ? amount : -amount);
     }
     if (input.mode !== "paged") {
-      // Nowhere left to go, and nothing to wait for: the next event wakes it.
-      return this.sleep();
+      // Nowhere left to go, and nothing to wait for: the next move wakes it.
+      this.lastFrame = undefined;
+      return { type: "sleep" };
     }
     this.blockedSince ??= now;
     const dwell = this.hasTurned ? EDGE_TURN_REPEAT_MS : EDGE_TURN_DWELL_MS;
     if (now - this.blockedSince < dwell) {
       return { type: "none" };
     }
-    if (this.hasTurnedSincePointer) {
-      return this.sleep();
-    }
     this.blockedSince = now;
     this.hasTurned = true;
-    this.hasTurnedSincePointer = true;
     return { type: "turn", delta: forward ? 1 : -1 };
-  }
-
-  /** Scroll by `step` px at most, never past the room or the allowance. */
-  private scroll(
-    input: EdgeInput,
-    move: { room: number; forward: boolean; step: number },
-  ): EdgeAction {
-    const length =
-      input.direction === "horizontal" ? input.view.width : input.view.height;
-    const allowed = length - this.scrolled;
-    if (allowed < 1) {
-      return this.sleep();
-    }
-    const amount = Math.min(move.room, allowed, move.step);
-    if (amount <= 0) {
-      return { type: "none" };
-    }
-    this.scrolled += amount;
-    return scrollAlong(input.direction, move.forward ? amount : -amount);
-  }
-
-  private sleep(): EdgeAction {
-    this.lastFrame = undefined;
-    return { type: "sleep" };
   }
 
   private sinceLastFrame(now: number): number {

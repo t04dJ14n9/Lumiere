@@ -71,14 +71,13 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   back without a button, or focus leaves the viewer. Going back a page lands
   at its end, where the drag goes on reading (Previous Page lands at its
   start). Scrolling is by time, so it is as fast at 120 Hz as at 60 Hz.
-  VS Code sends the viewer nothing once the pointer is outside its iframe,
-  so a button released there is not seen. To bound that, the view moves only
-  on the strength of pointer events: each move with a button held allows one
-  view-length of scrolling, or one page turn in page-by-page scrolling, and
-  then the loop sleeps until the next move. A release outside therefore stops
-  within one screen. Cost: a pointer held perfectly still at an edge scrolls
-  one screen (or turns one page) and stops; any movement, even a pixel,
-  starts it again.
+  Held on, it keeps going, over as many pages as the selection needs, with
+  no limit per pointer event. Limit: VS Code sends the viewer nothing once
+  the pointer is outside its iframe, so a button released there is not
+  seen, and the scroll goes on until the pointer returns (its first move
+  with no button ends the drag), focus leaves the viewer, or the document
+  ends. That is the accepted price of letting a still hold run over several
+  pages.
 - **Passage highlights = vault Markdown.** A note's Markdown link to
   `papers/a.pdf#page=N#:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link

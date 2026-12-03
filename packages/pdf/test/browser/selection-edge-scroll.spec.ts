@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openView } from "./view-controls-support";
 import {
+  lastSelection,
   lastView,
   pagePoint,
   sendAction,
@@ -9,7 +10,6 @@ import {
 import {
   maxScrollTop,
   scrollBy,
-  scrollMetrics,
   scrollTop,
   scrollTopPerFrame,
 } from "./stage-support";
@@ -97,16 +97,6 @@ async function expectStill(page: Page, frames = 30): Promise<void> {
   expect(await scrollTopPerFrame(page, frames)).toEqual(
     Array<number>(frames).fill(top),
   );
-}
-
-/** Wait until the view has stopped: it did not move for 20 frames. */
-async function waitUntilStill(page: Page): Promise<void> {
-  await expect
-    .poll(async () => {
-      const tops = await scrollTopPerFrame(page, 20);
-      return tops.every((top) => top === tops[0]);
-    })
-    .toBe(true);
 }
 
 /** Wait until the held drag has scrolled the view at least `px` further. */
@@ -254,7 +244,7 @@ test("a release the viewer sees only at the document ends the autoscroll, even i
   await expectStill(page);
 });
 
-test("a release outside the viewer ends the autoscroll when the pointer comes back", async ({
+test("a release outside the viewer keeps scrolling until the pointer comes back with no button held", async ({
   page,
 }) => {
   await openActual(page);
@@ -275,11 +265,15 @@ test("a release outside the viewer ends the autoscroll when the pointer comes ba
     }
   });
   await page.mouse.up();
+  // Accepted: so that a still hold can run over several pages, the scroll goes
+  // on with no release to see.
+  await expectScrolling(page);
+  // The pointer comes back, and its first move has no button held.
   await page.mouse.move(to[0] + 1, MIDDLE);
   await expectStill(page);
 });
 
-test("a release outside the viewer that the page never sees scrolls on by at most one view-length", async ({
+test("a still hold at the bottom edge scrolls and selects across at least three pages", async ({
   page,
 }) => {
   await openActual(page);
@@ -287,50 +281,25 @@ test("a release outside the viewer that the page never sees scrolls on by at mos
   const to = await textPoint(page, 3, MOVE_X);
   await waitForTextAt(page, to);
   await pressOnText(page, await textPoint(page, 2, PRESS_X));
-  const { clientHeight, scrollTop: before } = await scrollMetrics(page);
-  expect((await maxScrollTop(page)) - before).toBeGreaterThan(2 * clientHeight);
+  const before = await scrollTop(page);
+  // One move into the zone, then the pointer stays where it is. A page is
+  // 400 pt tall and the view 570 px: three pages is more than two views.
   await page.mouse.move(...to);
-  await expectScrolling(page);
-
-  // In VS Code the viewer is an iframe, and once the pointer is out of it
-  // nothing reaches the page: no release and no move. Hide the release, and
-  // send no move.
-  await page.evaluate(() => {
-    const swallow = (event: Event): void => event.stopImmediatePropagation();
-    for (const type of ["pointerup", "mouseup"]) {
-      window.addEventListener(type, swallow, { capture: true, once: true });
-    }
-  });
+  await expect
+    .poll(() => scrollTop(page), { timeout: 15_000 })
+    .toBeGreaterThan(before + 3 * 400);
   await page.mouse.up();
-  // The pointer is still, with no event to say it is held: the loop spends
-  // the one view-length that last move allowed and then sleeps.
-  await waitUntilStill(page);
-  const scrolled = (await scrollTop(page)) - before;
-  expect(scrolled).toBeGreaterThan(clientHeight - 30);
-  expect(scrolled).toBeLessThanOrEqual(clientHeight + 1);
-  await expectStill(page, 60);
+  await expect
+    .poll(async () => {
+      const selection = (await lastSelection(page)) as {
+        pages?: { page: number }[];
+      } | null;
+      return selection?.pages?.map(({ page }) => page);
+    })
+    .toEqual(expect.arrayContaining([2, 3, 4, 5]));
 });
 
-test("a held pointer that moves again is given another view-length", async ({
-  page,
-}) => {
-  await openActual(page);
-  await scrollTextTo(page, 3, IN_ZONE);
-  const to = await textPoint(page, 3, MOVE_X);
-  await waitForTextAt(page, to);
-  await pressOnText(page, await textPoint(page, 2, PRESS_X));
-  await page.mouse.move(...to);
-  await expectScrolling(page);
-  // Let the one view-length that move allowed run out, then move a pixel: the
-  // button is held, so the loop is given another.
-  await waitUntilStill(page);
-  const spent = await scrollTop(page);
-  await page.mouse.move(to[0] + 1, to[1]);
-  await expect.poll(() => scrollTop(page)).toBeGreaterThan(spent + 100);
-  await page.mouse.up();
-});
-
-test("page by page: a still hold turns the page once, and a further movement turns it again", async ({
+test("page by page: a still hold keeps turning pages, one at a time, at the turn interval", async ({
   page,
 }) => {
   await openActual(page, { scrollMode: "paged" });
@@ -338,17 +307,36 @@ test("page by page: a still hold turns the page once, and a further movement tur
   await pressOnText(page, from);
   await page.mouse.move(from[0] + 60, from[1], { steps: 4 });
   await expect.poll(() => hasSelectedText(page)).toBeGreaterThan(0);
+  // Note the page each time it changes, with the time.
+  await page.evaluate(() => {
+    const stage = (
+      window as unknown as { __stage: { getCurrentPageIndex(): number } }
+    ).__stage;
+    const seen: { page: number; at: number }[] = [];
+    (window as unknown as { __seen: typeof seen }).__seen = seen;
+    const sample = (): void => {
+      const now = stage.getCurrentPageIndex();
+      if (seen.at(-1)?.page !== now) {
+        seen.push({ page: now, at: performance.now() });
+      }
+      requestAnimationFrame(sample);
+    };
+    sample();
+  });
   await page.mouse.move(from[0] + 60, IN_ZONE, { steps: 4 });
-  await expect.poll(() => lastView(page)).toMatchObject({ page: 2 });
-  // A turn comes every 900 ms while held; with no movement to show it is
-  // held, there is no second: wait longer than one.
-  await page.waitForTimeout(1_200);
-  expect(await lastView(page)).toMatchObject({ page: 2 });
-  await page.mouse.move(from[0] + 61, IN_ZONE);
-  await expect.poll(() => lastView(page)).toMatchObject({ page: 3 });
+  // No other move: the pointer is held still while three turns come.
+  await expect
+    .poll(() => lastView(page), { timeout: 10_000 })
+    .toMatchObject({ page: 4 });
   await page.mouse.up();
-  await page.waitForTimeout(1_200);
-  expect(await lastView(page)).toMatchObject({ page: 3 });
+  const seen = await page.evaluate(
+    () =>
+      (window as unknown as { __seen: { page: number; at: number }[] }).__seen,
+  );
+  expect(seen.slice(0, 4).map(({ page }) => page)).toEqual([0, 1, 2, 3]);
+  // Turns of 900 ms apart (the repeat interval), none faster.
+  expect(seen[2]!.at - seen[1]!.at).toBeGreaterThan(800);
+  expect(seen[3]!.at - seen[2]!.at).toBeGreaterThan(800);
 });
 
 test("page by page: held at the top edge, the drag turns back to the end of the previous page", async ({
