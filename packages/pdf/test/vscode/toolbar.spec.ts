@@ -19,6 +19,7 @@ import {
   showPage,
   statusBarEntry,
   test,
+  viewerHasKeyboard,
 } from "./workbench";
 
 // The viewer's controls in the editor's own UI (the default `chrome` mode):
@@ -153,32 +154,38 @@ test("editor title actions zoom, fit and switch the selection tool", async ({
   await openFile(page, PDF);
   const viewer = await pdfViewer(page);
   await expect(zoomStatus(page)).toHaveText(/^Fit Width/u);
+  // Each action gives the keyboard back to the viewer a moment after its
+  // button or menu: the next one waits for that.
+  const action = async (label: string) => {
+    await editorTitleAction(page, label);
+    await viewerHasKeyboard(viewer);
+  };
 
   // One fit button, offering the fit not in use.
-  await editorTitleAction(page, "Fit Page");
+  await action("Fit Page");
   await expect(zoomStatus(page)).toHaveText(/^Fit Page/u);
   const fitted = zoomPercent(await zoomStatus(page).innerText());
-  await editorTitleAction(page, "Zoom In");
+  await action("Zoom In");
   await expect(zoomStatus(page)).toHaveText(/^\d+%$/u);
   expect(zoomPercent(await zoomStatus(page).innerText())).toBeGreaterThan(
     fitted,
   );
-  await editorTitleAction(page, "Zoom Out");
-  await editorTitleAction(page, "Zoom Out");
+  await action("Zoom Out");
+  await action("Zoom Out");
   await expect
     .poll(async () => zoomPercent(await zoomStatus(page).innerText()))
     .toBeLessThan(fitted);
-  await editorTitleAction(page, "Fit Width");
+  await action("Fit Width");
   await expect(zoomStatus(page)).toHaveText(/^Fit Width/u);
 
-  await editorTitleAction(page, "Find in PDF");
+  await action("Find in PDF");
   await expect(
     viewer.getByRole("searchbox", { name: "Find in PDF" }),
   ).toBeFocused();
   await page.keyboard.press("Escape");
 
   // Regions default off: Select Region is hidden; Copy link has no viewrect.
-  await editorTitleAction(page, "Fit Page");
+  await action("Fit Page");
   await showPage(page, viewer, 1);
   await page.keyboard.press("F1");
   await page

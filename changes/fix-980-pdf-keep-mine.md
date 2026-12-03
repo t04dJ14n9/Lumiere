@@ -1,0 +1,5 @@
+- PDF: **Keep mine** on a Save-into-PDF conflict still writes the annotated
+  file after the automatic disk-change reload would have started. The
+  Reload / Keep mine dialog holds that reload until you choose, and a
+  confirmed overwrite is no longer dropped in silence if a reload has
+  already begun.

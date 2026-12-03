@@ -91,6 +91,24 @@ export class PanelAnnotations implements Subscription {
     return this.store.read(sha256);
   }
 
+  /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
+  write(to: "pdf" | "copy"): void {
+    const load = this.deps.loads.current;
+    if (to === "pdf") {
+      this.save.request(load);
+    }
+    this.deps.post({ type: "annotationWrite", load, to });
+  }
+
+  /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
+  retry(): void {
+    if (this.failure === "pdf") {
+      this.write("pdf");
+      return;
+    }
+    this.deps.post({ type: "annotationRetry", load: this.deps.loads.current });
+  }
+
   async keepMine(conflict: PdfWriteConflict): Promise<void> {
     try {
       await this.save.keepMine(conflict);
@@ -116,24 +134,6 @@ export class PanelAnnotations implements Subscription {
   /** Drop a held disk change without reloading: Reload will read the file itself. */
   discardHeldReload(): void {
     this.source.resumeChanges(false);
-  }
-
-  /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
-  write(to: "pdf" | "copy"): void {
-    const load = this.deps.loads.current;
-    if (to === "pdf") {
-      this.save.request(load);
-    }
-    this.deps.post({ type: "annotationWrite", load, to });
-  }
-
-  /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
-  retry(): void {
-    if (this.failure === "pdf") {
-      this.write("pdf");
-      return;
-    }
-    this.deps.post({ type: "annotationRetry", load: this.deps.loads.current });
   }
 
   /** Apply an annotation message from the viewer. */

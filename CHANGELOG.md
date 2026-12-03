@@ -1,12 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.1.46 (2026-12-03)
 
-- PDF: **Keep mine** on a Save-into-PDF conflict still writes the annotated
-  file after the automatic disk-change reload would have started. The
-  Save-into-PDF confirm and the Reload / Keep mine dialog hold that reload
-  until you choose, and a confirmed overwrite is no longer dropped in
-  silence if a reload has already begun.
+- PDF: after **Go to Page**, a view command from the palette, or a title or
+  status bar button, the arrow keys again turn pages every time. VS Code
+  could drop the keyboard on its way back to the PDF on a busy machine, and
+  the keys did nothing until a click on the page.
+- Markdown: in Cursor, dismissing Chat or Edit closes only the text tab that
+  handoff opened. It no longer closes, or asks to save, another text tab of
+  the same note, such as an Open as Text tab with unsaved changes in another
+  column, and it follows the tab when columns renumber. A text tab you
+  already had that Cursor reuses is left open.
 
 ## 0.1.45 (2026-12-02)
 

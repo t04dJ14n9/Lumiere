@@ -108,7 +108,7 @@ export class PdfViewerPanel {
   private readonly chrome = {
     post: (message: HostMessage) => this.post(message),
     changed: () => this.changed.fire(),
-    refocus: () => this.host.refocus(),
+    refocus: () => this.refocus(),
     sha256: () => this.source.sha256,
   };
   /** The PDF's bookmarks, for the viewer's side panel. */
@@ -249,8 +249,15 @@ export class PdfViewerPanel {
     this.navigation.act(action);
     // Find puts the focus in its own box.
     if (action.action !== "find") {
-      this.host.refocus();
+      this.refocus();
     }
+  }
+
+  /** Give the keyboard back, then let the page make sure it reached it. */
+  private refocus(): void {
+    void Promise.resolve(this.host.refocus()).then(() =>
+      this.post({ type: "refocused" }),
+    );
   }
 
   /** Show the viewer's controls where the changed setting says. */

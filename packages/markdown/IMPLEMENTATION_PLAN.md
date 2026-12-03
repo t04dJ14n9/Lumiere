@@ -9782,3 +9782,44 @@ in `editing.spec.ts` (Mermaid margin double-click reveals source) and
 These failures have not been baseline-triaged; PDF browser tests were not reached.
 `pnpm test:quality` passed (exit 0). No VS Code/native suite was launched,
 per the explicit Host GUI handoff constraint.
+
+## Issue #982 — Chat/Edit dismiss closes only the handoff's text tab
+
+Dismiss used to close the first text tab of the note in `tabGroups.all`, so a
+reader's own Open as Text tab in another column could be closed (or prompt to
+save) instead of the mirror a Chat or Edit handoff opened. A first fix that
+remembered the mirror's column was not enough: a column number is positional
+(closing an earlier column renumbers it), `showTextDocument`'s
+`viewColumn: Active` is its default and does not stop it from revealing the
+reader's tab under `workbench.editor.revealIfOpen`, Cursor's override-only Edit
+opens its tab without `show()`, and a per-note map shared one entry between two
+handoffs.
+
+Each Chat or Edit now makes a `MirrorClaim` (`src/host/handoff-mirror.ts`) just
+before it can open a tab. The note's text tabs that exist then are the
+reader's; only a tab that appears while the opening step runs, and for 500 ms
+after it, is claimed (by `onDidChangeTabs`, so a tab whose event arrives after
+Cursor's command returns is still caught). One claim spans Edit's override-only
+attempt and its handoff fallback, and a replacing Edit inherits the claim of
+the one it replaces. Dismiss closes only the claimed tabs that are still open,
+by `Tab` object (verified in VS Code 1.148: the same object survives closing an
+earlier column, a move to another group makes a new one). Without a claimed tab
+nothing is closed: a revealed reader's tab is left alone and the reader stays
+on it. Dismiss no longer opens a tab to close Cursor's prompt bar, and the
+tab that clearing a stashed bar before the next Edit has to open is closed
+again (no claim owns it, so it would otherwise stay as a stray).
+
+Known limit: a mirror the reader drags to another group counts as gone and
+stays open. Guessing which tab it became could close the reader's own, which is
+#982 itself.
+
+Verification: `pnpm check` passed (exit 0; the Markdown suite ran 4,231 tests
+with none failing). The new unit tests
+in `handoff-host.test.ts` (the mock now creates tabs, reuses a same-group tab,
+reveals another group's under `revealIfOpen`, and `tabGroups.close` throws for a
+tab that is not open, as VS Code does) and `cursor-bridge/*.test.ts` fail with
+dismiss restored to first-match or column-based closing. A scratch extension in
+VS Code 1.148 ran the claim and the handoff surface against real tab events:
+plain open, reveal, renumbering, drag, a late tab, a prompt id with a live
+mirror, and a stashed prompt bar cleared later. Cursor's own Chat/Edit handoff is not
+exercised by any of this; Host GUI in Cursor is unverified.
