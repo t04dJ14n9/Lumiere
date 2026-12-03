@@ -1,0 +1,137 @@
+import * as vscode from "vscode";
+import type { MirrorClaim } from "../plugins/cursorBridge/handoff";
+
+/**
+ * How long after a step that may open the mirror returns a tab that still
+ * arrives is the handoff's. Cursor reports a prompt bar before the tab
+ * events are guaranteed to have reached the extension host; a tab the reader
+ * opens later is never claimed.
+ */
+const LATE_TAB_MS = 500;
+
+/** Where a mirror sits and whether the reader is looking at it. */
+export interface MirrorPlace {
+  readonly viewColumn: vscode.ViewColumn;
+  /** The mirror is its group's active tab. */
+  readonly shown: boolean;
+  /** …and that group is the active one. */
+  readonly focused: boolean;
+}
+
+interface OpenTab {
+  readonly group: vscode.TabGroup;
+  readonly tab: vscode.Tab;
+}
+
+/**
+ * The text tabs one Chat or Edit handoff opened. Created just before the
+ * handoff can open a tab: the note's text tabs that exist then are the
+ * reader's, and only a tab that appears afterwards is claimed. A column
+ * number cannot name the mirror (columns renumber when the reader closes an
+ * earlier one), but the `Tab` object does survive that. A mirror the reader
+ * drags to another group becomes a different `Tab`; it then counts as gone
+ * and is left alone, since guessing which tab it became could close the
+ * reader's own.
+ */
+export class TabClaim implements MirrorClaim {
+  private readonly readerTabs: ReadonlySet<vscode.Tab>;
+  private readonly opened: vscode.Tab[];
+  private steps = 0;
+  private lateTimer: ReturnType<typeof setTimeout> | undefined;
+  private watcher: vscode.Disposable | undefined;
+
+  /** `inherited` is the claim of an Edit this one replaces; its tabs stay claimed. */
+  constructor(
+    private readonly uri: string,
+    inherited?: MirrorClaim,
+  ) {
+    this.readerTabs = new Set(textTabsOf(uri));
+    this.opened = inherited instanceof TabClaim ? [...inherited.opened] : [];
+  }
+
+  async track<T>(open: () => PromiseLike<T>): Promise<T> {
+    clearTimeout(this.lateTimer);
+    this.steps += 1;
+    this.watcher ??= vscode.window.tabGroups.onDidChangeTabs((event) => {
+      this.adopt(event.opened);
+    });
+    try {
+      return await open();
+    } finally {
+      this.steps -= 1;
+      if (this.steps === 0) {
+        this.lateTimer = setTimeout(() => this.release(), LATE_TAB_MS);
+      }
+    }
+  }
+
+  release(): void {
+    clearTimeout(this.lateTimer);
+    this.lateTimer = undefined;
+    this.watcher?.dispose();
+    this.watcher = undefined;
+  }
+
+  /** The newest claimed tab that is still open, or undefined once none is. */
+  place(): MirrorPlace | undefined {
+    const newest = this.openTabs().at(-1);
+    return newest && placeOf(newest);
+  }
+
+  /**
+   * Close every claimed tab that is still open, and say where the newest was.
+   * A tab that is gone (the reader closed or moved it) is skipped: closing a
+   * tab VS Code no longer has throws.
+   */
+  async close(): Promise<MirrorPlace | undefined> {
+    const open = this.openTabs();
+    const newest = open.at(-1);
+    if (!newest) {
+      return undefined;
+    }
+    const place = placeOf(newest);
+    await vscode.window.tabGroups.close(open.map(({ tab }) => tab));
+    return place;
+  }
+
+  private adopt(tabs: readonly vscode.Tab[]): void {
+    for (const tab of tabs) {
+      if (
+        isTextTabOf(tab, this.uri) &&
+        !this.readerTabs.has(tab) &&
+        !this.opened.includes(tab)
+      ) {
+        this.opened.push(tab);
+      }
+    }
+  }
+
+  private openTabs(): OpenTab[] {
+    const groups = vscode.window.tabGroups.all;
+    return this.opened.flatMap((tab) => {
+      const group = groups.find((candidate) => candidate.tabs.includes(tab));
+      return group ? [{ group, tab }] : [];
+    });
+  }
+}
+
+function placeOf({ group, tab }: OpenTab): MirrorPlace {
+  const shown = group.activeTab === tab;
+  return {
+    viewColumn: group.viewColumn,
+    shown,
+    focused: shown && group === vscode.window.tabGroups.activeTabGroup,
+  };
+}
+
+function isTextTabOf(tab: vscode.Tab, uri: string): boolean {
+  return (
+    tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === uri
+  );
+}
+
+function textTabsOf(uri: string): vscode.Tab[] {
+  return vscode.window.tabGroups.all.flatMap((group) =>
+    group.tabs.filter((tab) => isTextTabOf(tab, uri)),
+  );
+}

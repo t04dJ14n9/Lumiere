@@ -6,6 +6,7 @@ import { cursorBridgeHost } from "../../../src/plugins/cursorBridge/host";
 import { CURSOR_COMMANDS } from "../../../src/plugins/cursorBridge/cursor";
 import type {
   HandoffSurface,
+  MirrorClaim,
   NativeDocument,
   NativeEditor,
 } from "../../../src/plugins/cursorBridge/handoff";
@@ -18,6 +19,13 @@ import type { EditorPanel } from "../../../src/plugins/editor/api";
 import { Lease } from "../../../src/host/reclaim-policy";
 import { contributionId } from "../../../src/shared/setting-schema";
 import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+
+/** A claim that records how the plugin used it. */
+interface FakeClaim extends MirrorClaim {
+  readonly inherited: MirrorClaim | undefined;
+  tracked: number;
+  isReleased: boolean;
+}
 
 type FixtureOptions = {
   /** Command ids advertised by agentHost.environment(); default = all CURSOR_COMMANDS. */
@@ -42,7 +50,10 @@ async function fixture(options: FixtureOptions = {}) {
     uri: string;
     restore?: boolean;
     promptId?: string;
+    claim?: MirrorClaim;
   }[] = [];
+  const claims: FakeClaim[] = [];
+  const shownWith: MirrorClaim[] = [];
   const contexts: unknown[][] = [];
   const statusShows: {
     text: string;
@@ -107,6 +118,22 @@ async function fixture(options: FixtureOptions = {}) {
     nativeUri(uri) {
       return { scheme: "file", path: uri, toString: () => uri };
     },
+    claimMirror(_uri, inherited) {
+      const claim: FakeClaim = {
+        inherited,
+        tracked: 0,
+        isReleased: false,
+        async track(open) {
+          claim.tracked += 1;
+          return open();
+        },
+        release() {
+          claim.isReleased = true;
+        },
+      };
+      claims.push(claim);
+      return claim;
+    },
     async warm() {
       events.push("warm");
     },
@@ -116,8 +143,10 @@ async function fixture(options: FixtureOptions = {}) {
       state.languageId = "markdown";
       return document;
     },
-    async show(_document, range) {
+    async show(_document, range, claim) {
       events.push("show");
+      shownWith.push(claim);
+      await claim.track(async () => undefined);
       state.range = range;
       const change = state.afterValidation;
       state.afterValidation = undefined;
@@ -307,6 +336,8 @@ async function fixture(options: FixtureOptions = {}) {
     informs,
     dismissed,
     dismissOptions,
+    claims,
+    shownWith,
     editWatchers,
     statusShows,
     statusEvents,
@@ -393,6 +424,13 @@ test("Chat with a selection mirrors briefly then dismisses with restore and rele
   );
   assert.deepEqual(f.dismissed, [f.note]);
   assert.equal(f.dismissOptions[0]?.restore, true);
+  assert.equal(f.claims.length, 1);
+  assert.equal(f.shownWith[0], f.claims[0], "show opens the claimed tab");
+  assert.equal(
+    f.dismissOptions[0]?.claim,
+    f.claims[0],
+    "dismiss closes only what that show opened",
+  );
   assert.equal(f.editWatchers.length, 0, "Chat does not arm Edit cleanup");
   assert.deepEqual(f.errors, []);
   assert.deepEqual(
@@ -717,6 +755,63 @@ test("stopping the plugin cancels Edit cleanup without dismissing a tab", async 
   watcher.onEnd({ restore: true });
   assert.equal(f.lease.has(f.note), false);
   assert.deepEqual(f.dismissed, []);
+  assert.equal(f.claims[0]?.isReleased, true, "the claim stops watching tabs");
+});
+
+test("override-only Edit watches for the tab Cursor opens and dismisses only that", async (t) => {
+  const f = await fixture({ editResults: ["prompt"] });
+  t.after(() => f.root.dispose());
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  assert.equal(f.claims.length, 1);
+  assert.equal(
+    f.claims[0]?.tracked,
+    1,
+    "Cursor's own Edit runs under the claim",
+  );
+  assert.deepEqual(f.shownWith, []);
+  f.editWatchers[0]?.onEnd({ restore: true });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(f.dismissOptions[0]?.claim, f.claims[0]);
+});
+
+test("one claim covers the override attempt and the handoff after it", async (t) => {
+  const f = await fixture({ editResults: [undefined, "prompt"] });
+  t.after(() => f.root.dispose());
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  assert.equal(
+    f.claims.length,
+    1,
+    "a tab the failed attempt left stays claimed",
+  );
+  assert.equal(f.shownWith[0], f.claims[0]);
+  assert.equal(f.claims[0]?.tracked, 2);
+  await f.handlers.get(contributionId("cursorBridge.dismissEditMirror"))!();
+  assert.equal(f.dismissOptions[0]?.claim, f.claims[0]);
+});
+
+test("a failed handoff after show dismisses with the claim", async (t) => {
+  const f = await fixture({ editResults: [undefined, undefined] });
+  t.after(() => f.root.dispose());
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  assert.equal(f.claims.length, 1);
+  assert.equal(f.dismissOptions[0]?.claim, f.claims[0]);
+});
+
+test("a replacing Edit inherits the claim of the one it replaces", async (t) => {
+  const f = await fixture({ editResults: ["prompt-1", "prompt-2"] });
+  t.after(() => f.root.dispose());
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  assert.equal(f.claims.length, 2);
+  assert.equal(f.claims[1]?.inherited, f.claims[0]);
+  assert.equal(
+    f.claims[0]?.isReleased,
+    true,
+    "the replaced claim stops watching",
+  );
+  f.editWatchers[1]?.onEnd({ restore: true });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(f.dismissOptions[0]?.claim, f.claims[1]);
 });
 
 test("Edit-end dismissal is best-effort after releasing the token", async (t) => {
@@ -830,7 +925,7 @@ test("second Edit after dismiss passes the prior prompt id so Cursor can open ag
   f.editWatchers[0]?.onEnd({ restore: true });
   await new Promise<void>((resolve) => setImmediate(resolve));
   assert.deepEqual(f.dismissOptions, [
-    { uri: f.note, restore: true, promptId: "prompt-1" },
+    { uri: f.note, restore: true, promptId: "prompt-1", claim: f.claims[0] },
   ]);
   assert.equal(f.lease.has(f.note), false);
   await f.handlers.get(contributionId("cursorBridge.edit"))!();
@@ -844,6 +939,7 @@ test("second Edit after dismiss passes the prior prompt id so Cursor can open ag
     uri: f.note,
     restore: false,
     promptId: "prompt-2",
+    claim: f.claims[1],
   });
 });
 
@@ -856,7 +952,12 @@ test("status-bar click abandons the armed mirror and hides the control", async (
   assert.equal(f.lease.has(f.note), false);
   assert.deepEqual(f.dismissed, [f.note]);
   assert.deepEqual(f.dismissOptions, [
-    { uri: f.note, restore: true, promptId: "prompt-bar-id" },
+    {
+      uri: f.note,
+      restore: true,
+      promptId: "prompt-bar-id",
+      claim: f.claims[0],
+    },
   ]);
   assert.deepEqual(f.statusEvents, ["show", "hide"]);
   assert.equal(f.editWatchers[0]?.isDisposed, true);
