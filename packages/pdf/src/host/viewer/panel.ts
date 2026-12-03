@@ -139,7 +139,7 @@ export class PdfViewerPanel {
       loads: this.loads,
       post: (message) => this.post(message),
       reload: () => this.load(true),
-      isOpen: () => this.view !== undefined,
+      isOpen: () => this.loads.isOpen,
     });
     this.onAnnotationConflict = this.annotations.conflict.event;
     this.onAnnotationSaveFailed = this.annotations.failed.event;
@@ -438,6 +438,7 @@ export class PdfViewerPanel {
     }
     if (view) {
       this.view = view;
+      this.loads.viewReported();
       this.position.viewed(view);
     }
     if (selection) {

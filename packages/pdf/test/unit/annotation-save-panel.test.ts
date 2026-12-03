@@ -1076,6 +1076,32 @@ test("Save into This PDF on a viewer that has no PDF open is refused and does no
   await untilLoads(posted, 2);
 });
 
+test("Save into This PDF still asks a viewer that kept its PDF when a reload could not read the file", async () => {
+  let readable = true;
+  const { posted, receive, panel, errors } = open({
+    read: async () => {
+      if (!readable) {
+        throw new Error("the file is gone");
+      }
+      return INITIAL;
+    },
+  });
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  readable = false;
+  await panel.reloadFromDisk();
+  errors.length = 0;
+  // The viewer has not been sent anything else: it still shows its PDF.
+  panel.writeAnnotations("pdf");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(posted.at(-1), {
+    type: "annotationWrite",
+    load: first.load,
+    to: "pdf",
+  });
+});
+
 test("a failed Save-into-PDF export ends the confirm hold and delivers the held change", async () => {
   let disk = INITIAL;
   const { posted, receive, panel, triggerWatch } = open({

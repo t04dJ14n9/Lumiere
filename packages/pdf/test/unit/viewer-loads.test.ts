@@ -239,3 +239,22 @@ test("a load already dropped does not end the loading of the one that replaced i
     "the replacing load is still reading",
   );
 });
+
+test("the viewer is open for the load it reported a view of; a failed reload keeps that, a sent one ends it", () => {
+  const loads = new ViewerLoads();
+  assert.equal(loads.isOpen, false);
+  loads.begin();
+  loads.next();
+  loads.finished();
+  assert.equal(loads.isOpen, false, "sent, but no view reported yet");
+  loads.viewReported();
+  assert.equal(loads.isOpen, true);
+  const failed = loads.begin();
+  assert.equal(loads.isOpen, true, "reading the file changes nothing");
+  assert.equal(loads.abandon(failed), true);
+  assert.equal(loads.isOpen, true, "the viewer still shows the PDF it opened");
+  loads.begin();
+  loads.next();
+  loads.finished();
+  assert.equal(loads.isOpen, false, "new bytes: open again once it reports");
+});

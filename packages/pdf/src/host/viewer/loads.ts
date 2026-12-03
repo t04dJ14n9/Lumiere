@@ -16,6 +16,8 @@ export class ViewerLoads {
   private readonly failed = new Set<number>();
   /** Attempts that replace every older load, whether or not they read: see `begin`. */
   private readonly replacing = new Set<number>();
+  /** The load whose viewer reported a view of its PDF: the host's one sign that it opened. */
+  private viewedLoad: number | undefined;
   /** Attempts reading the annotation store for the bytes they will send. */
   private readonly storeReading = new Set<number>();
 
@@ -129,6 +131,20 @@ export class ViewerLoads {
       }
     }
     return true;
+  }
+
+  /** The viewer reported a view of the load it shows (`current`). */
+  viewReported(): void {
+    this.viewedLoad = this.current;
+  }
+
+  /**
+   * Whether the viewer has opened the PDF it shows, and so can export it.
+   * Kept per load, not per report: a reload that could not read the file
+   * leaves the viewer on its PDF, which the next report may be long in coming.
+   */
+  get isOpen(): boolean {
+    return this.viewedLoad === this.current;
   }
 
   /** Whether a message is about the bytes the viewer shows now. */
