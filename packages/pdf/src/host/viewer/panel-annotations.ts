@@ -91,16 +91,17 @@ export class PanelAnnotations implements Subscription {
   /** The viewer is sent the bytes hashing to `sha256` as load `load`. */
   loaded(load: number, sha256: string): void {
     this.save.loaded(load, sha256);
+    this.store.watchFileOf(sha256);
   }
 
   /**
-   * The text of the annotation file kept for these bytes, if any. A save
-   * made meanwhile would come too late for the load reading it.
+   * The text of the annotation file kept for these bytes, if any, read for
+   * load `attempt`. A save made meanwhile would come too late for it.
    */
-  async read(sha256: string): Promise<string | undefined> {
-    this.deps.loads.readingStore();
+  async read(sha256: string, attempt: number): Promise<string | undefined> {
+    this.deps.loads.readingStore(attempt);
     const text = await this.store.read(sha256);
-    this.deps.loads.storeRead();
+    this.deps.loads.storeRead(attempt);
     return text;
   }
 

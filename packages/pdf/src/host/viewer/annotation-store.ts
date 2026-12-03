@@ -124,7 +124,6 @@ export class AnnotationStore {
         return found;
       });
       this.base.set(sha256, text);
-      this.watch(store, sha256);
       return text;
     } catch (error) {
       this.deps.error(
@@ -135,6 +134,17 @@ export class AnnotationStore {
         ),
       );
       return undefined;
+    }
+  }
+
+  /**
+   * The viewer is sent the bytes hashing to `sha256`: watch the file kept for
+   * them. Not when it is read: a load that a newer one replaced reads too, and
+   * must not move the watch off the bytes the viewer shows.
+   */
+  watchFileOf(sha256: string): void {
+    if (this.files.annotations && this.shared) {
+      this.watch(this.files.annotations, sha256);
     }
   }
 

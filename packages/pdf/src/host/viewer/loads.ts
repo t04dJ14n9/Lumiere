@@ -16,8 +16,8 @@ export class ViewerLoads {
   private readonly failed = new Set<number>();
   /** Attempts that replace every older load, whether or not they read: see `begin`. */
   private readonly replacing = new Set<number>();
-  /** Loads reading the annotation store for the bytes they will send. */
-  private storeReads = 0;
+  /** Attempts reading the annotation store for the bytes they will send. */
+  private readonly storeReading = new Set<number>();
 
   /**
    * A load starts reading the file; returns its attempt for `abandon`. With
@@ -102,23 +102,33 @@ export class ViewerLoads {
     return true;
   }
 
-  /** A load reads the annotations kept for its bytes, until `storeRead`. */
-  readingStore(): void {
-    this.storeReads++;
+  /** `attempt` reads the annotations kept for its bytes, until `storeRead`. */
+  readingStore(attempt: number): void {
+    this.storeReading.add(attempt);
   }
 
-  storeRead(): void {
-    this.storeReads--;
+  storeRead(attempt: number): void {
+    this.storeReading.delete(attempt);
   }
 
   /**
    * Whether an annotation store save about `load` may be written. Unlike
    * other messages it is still taken while new bytes are read: it is filed
    * under the hash of the bytes it was made on, and dropping it loses the
-   * change. Once a load reads the store, a save would come too late for it.
+   * change. Once a load that will send reads the store, a save would come too
+   * late for it. One a newer load has replaced never sends (`pending`), so
+   * its read must not hold back the saves of the bytes shown instead.
    */
   acceptsStoreSave(load: number): boolean {
-    return load === this.current && this.storeReads === 0;
+    if (load !== this.current) {
+      return false;
+    }
+    for (const attempt of this.storeReading) {
+      if (this.pending.has(attempt)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /** Whether a message is about the bytes the viewer shows now. */

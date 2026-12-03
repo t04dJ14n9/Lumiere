@@ -476,7 +476,7 @@ export class PdfViewerPanel {
       }
       return;
     }
-    const annotations = await this.annotations.read(bytes.sha256);
+    const annotations = await this.annotations.read(bytes.sha256, attempt);
     if (!this.loads.claim(attempt)) {
       return;
     }

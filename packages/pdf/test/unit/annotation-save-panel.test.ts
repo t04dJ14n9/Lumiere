@@ -1183,6 +1183,8 @@ function keepMineOverAWatcherLoad(options: { resyncFails: boolean }) {
   let failReads = false;
   let holdStore = false;
   const heldStore: Array<() => void> = [];
+  const storeWrites: string[] = [];
+  const watching = new Set<string>();
   const opened = open({
     read: async () => {
       if (failReads) {
@@ -1202,11 +1204,19 @@ function keepMineOverAWatcherLoad(options: { resyncFails: boolean }) {
         }
         return undefined;
       },
-      write: async () => undefined,
+      write: async (_uri, _sha256, text) => {
+        storeWrites.push(text);
+      },
+      watch: (_uri, sha256) => {
+        watching.add(sha256);
+        return () => watching.delete(sha256);
+      },
     },
   });
   return {
     ...opened,
+    storeWrites,
+    watching,
     annotated,
     otherSha: createHash("sha256").update(other).digest("hex"),
     annotatedSha: createHash("sha256").update(annotated).digest("hex"),
@@ -1302,6 +1312,51 @@ test("after Keep mine's resync posts, the viewer is current without waiting for 
   assert.ok(result && result.type === "annotationSaveResult" && result.ok);
   run.releaseWatcherLoad();
   await inFlight;
+});
+
+test("a mark saved to the annotation file on Keep mine's resync load is written while the older load it dropped is still reading", async () => {
+  const run = keepMineOverAWatcherLoad({ resyncFails: false });
+  const { posted, panel, annotated, annotatedSha } = run;
+  const { inFlight } = await run.startWatcherLoad();
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  await keepMineThenDismiss(panel, {
+    data: bufferOf(annotated),
+    load: first.load,
+    write: 1,
+  });
+  const resynced = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(resynced && resynced.type === "load");
+  assert.equal(resynced.sha256, annotatedSha);
+  // The older load never sends, so its read cannot come too late for anything
+  // this viewer shows: the mark is kept, not dropped in silence.
+  await run.receive({
+    type: "annotationStoreSave",
+    load: resynced.load,
+    sha256: annotatedSha,
+    text: "A",
+  });
+  assert.equal(run.storeWrites.length, 1);
+  run.releaseWatcherLoad();
+  await inFlight;
+});
+
+test("the annotation file watched stays that of the bytes shown when an older load it dropped finishes reading", async () => {
+  const run = keepMineOverAWatcherLoad({ resyncFails: false });
+  const { posted, panel, annotated, annotatedSha } = run;
+  const { inFlight } = await run.startWatcherLoad();
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  await keepMineThenDismiss(panel, {
+    data: bufferOf(annotated),
+    load: first.load,
+    write: 1,
+  });
+  assert.deepEqual([...run.watching], [annotatedSha]);
+  run.releaseWatcherLoad();
+  await inFlight;
+  // Another window's save to the shown bytes' file is still heard.
+  assert.deepEqual([...run.watching], [annotatedSha]);
 });
 
 test("a change another program makes while Keep mine writes is delivered once it is done", async () => {
