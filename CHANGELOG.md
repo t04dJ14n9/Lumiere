@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.46 (2026-12-03)
 
 - Markdown: **Copy link to this** works on text selected in a rendered
   Mermaid diagram, including from the command palette. It links the
