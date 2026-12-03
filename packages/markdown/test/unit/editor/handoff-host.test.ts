@@ -2399,11 +2399,91 @@ test("Edit-end ends as reader-closed when only the reader's text tab of the note
   assert.equal(reader.group.tabs.includes(reader), true);
 });
 
-test("Edit-end has no mirror to watch when the handoff opened no tab", async (t) => {
+/**
+ * The Edit ran in a text tab of the note the reader already had: show()
+ * reused it (same group) or revealed it (`workbench.editor.revealIfOpen`), so
+ * the handoff's claim holds no tab. `away` is where the reader goes to leave.
+ */
+async function watchReusedReaderTab(t: TestContext, inOtherGroup: boolean) {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-  const reader = readerTextTab();
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const away = lumiereTab();
+  let reader: Tab;
+  if (inOtherGroup) {
+    reader = openTextTab(addColumn(2));
+    revealIfOpen = true;
+  } else {
+    reader = readerTextTab();
+  }
+  const claim = await openMirror(surface);
+  assert.equal(
+    vscode.window.tabGroups.activeTabGroup.activeTab,
+    reader,
+    "the Edit runs in the reader's own tab",
+  );
+  const end: { count: number; restore?: boolean } = { count: 0 };
+  const watcher = surface.watchEditEnd(
+    note,
+    ({ restore }) => {
+      end.count++;
+      end.restore = restore;
+    },
+    fakePromptProbe(),
+    claim,
+  );
+  t.after(() => watcher.dispose());
+  // Past the opening grace and a long while after: the Edit is still going on.
+  t.mock.timers.tick(500);
+  t.mock.timers.tick(5000);
+  return { reader, away, end };
+}
+
+for (const where of [
+  { name: "in the same group", inOtherGroup: false },
+  { name: "revealed in another group", inOtherGroup: true },
+]) {
+  test(`Edit-end stays while the reader's own tab it ran in is active, ${where.name}, and ends without restore when the reader switches away`, async (t) => {
+    const { reader, away, end } = await watchReusedReaderTab(
+      t,
+      where.inOtherGroup,
+    );
+    assert.equal(end.count, 0, "the control stays while the tab is active");
+
+    vscode.window.tabGroups.activeTabGroup = group;
+    group.activeTab = away;
+    vscode.window.activeTextEditor = undefined;
+    // Poll sample then leave settle (nested mock timers need separate ticks).
+    t.mock.timers.tick(250);
+    t.mock.timers.tick(50);
+    assert.equal(end.count, 1, "leaving the tab ends the Edit");
+    assert.equal(end.restore, false, "nothing of the reader's to restore");
+    assert.equal(
+      vscode.window.tabGroups.all.some((tab) => tab.tabs.includes(reader)),
+      true,
+      "the reader's tab is still open",
+    );
+  });
+}
+
+test("Edit-end stays while the reader's own tab it ran in is open, and ends without restore when the reader closes it", async (t) => {
+  const { reader, away, end } = await watchReusedReaderTab(t, false);
+  assert.equal(end.count, 0);
+
+  group.tabs = group.tabs.filter((tab) => tab !== reader);
+  group.activeTab = away;
+  tabsChanged.fire({ opened: [], changed: [], closed: [reader] });
+  assert.equal(end.count, 1);
+  assert.equal(end.restore, false);
+});
+
+test("Edit-end has no tab to watch when the handoff opened none and no reader tab is active", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+  lumiereTab();
+  const reader = openTextTab(addColumn(2));
+  vscode.window.tabGroups.activeTabGroup = group;
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   const claim = surface.claimMirror(note);
+  await claim.track(async () => undefined);
   let restore: boolean | undefined;
   let ended = 0;
   const watcher = surface.watchEditEnd(
@@ -2419,9 +2499,9 @@ test("Edit-end has no mirror to watch when the handoff opened no tab", async (t)
   t.mock.timers.tick(499);
   assert.equal(ended, 0, "the opening grace comes first");
   t.mock.timers.tick(251);
-  assert.equal(ended, 1, "Cursor reused the reader's tab: nothing to watch");
-  assert.equal(restore, false, "and nothing to restore or close");
-  assert.equal(group.tabs.includes(reader), true);
+  assert.equal(ended, 1, "an inactive reader tab is not the Edit's tab");
+  assert.equal(restore, false);
+  assert.equal(reader.group.tabs.includes(reader), true);
 });
 
 test("Edit-end keeps a mirror that Cursor opens late in the claim's window", async (t) => {

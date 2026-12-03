@@ -19,16 +19,17 @@ export type EditEnd = {
 };
 
 /**
- * Hard backups for Edit-mirror cleanup: the handoff's text tab closed, or the
- * active tab/editor leaving it. The mirror is the tab `claim` holds (the one
+ * Hard backups for Edit-mirror cleanup: the Edit's text tab closed, or the
+ * active tab/editor leaving it. That tab is the one `claim` holds (the one
  * dismiss closes), never any text tab of the note: one the reader has, in
  * another group, neither keeps the Edit alive nor counts as the mirror when it
- * is active. With no claimed tab (Cursor reused the reader's own), there is
- * no mirror to watch and the watcher ends once the opening grace has passed.
- * Cursor has no public Edit-end event; the primary UX is a status-bar dismiss
- * control in cursorBridge host. An optional when-probe visibility signal may
- * also fire if Cursor exposes prompt context keys that make the contributed
- * Explorer probe appear.
+ * is active. When the claim holds none, because Cursor ran the Edit in a text
+ * tab the reader already had, the watcher follows that tab (`reusedTab`):
+ * the Edit ends, without restoring anything, when the reader leaves or closes
+ * it. Cursor has no public Edit-end event; the primary UX is a status-bar
+ * dismiss control in cursorBridge host. An optional when-probe visibility
+ * signal may also fire if Cursor exposes prompt context keys that make the
+ * contributed Explorer probe appear.
  */
 export function watchCursorEditEnd(
   uri: string,
@@ -39,12 +40,36 @@ export function watchCursorEditEnd(
   const target = vscode.Uri.parse(uri).toString();
   // A claim this surface did not make holds no tab of the note's.
   const mirror = claim instanceof TabClaim ? claim : new TabClaim(target);
-  return watchMirror(target, mirror, onEnd, prompt);
+  return watchMirror(target, editTab(mirror), onEnd, prompt);
+}
+
+/** The tab the Edit runs in, as the watcher sees it. */
+interface EditTab {
+  owns(tab: vscode.Tab): boolean;
+  isOpen(): boolean;
+  /** Whether leaving it lets dismiss put Live Preview back: not for the reader's own. */
+  restoresOnLeave(): boolean;
+}
+
+function editTab(claim: TabClaim): EditTab {
+  const reused = () => claim.reusedTab();
+  return {
+    owns: (tab) => claim.owns(tab) || tab === reused(),
+    isOpen: () => claim.isOpen() || isOpenTab(reused()),
+    restoresOnLeave: () => claim.isOpen(),
+  };
+}
+
+function isOpenTab(tab: vscode.Tab | undefined): boolean {
+  return (
+    tab !== undefined &&
+    vscode.window.tabGroups.all.some((group) => group.tabs.includes(tab))
+  );
 }
 
 function watchMirror(
   target: string,
-  mirror: TabClaim,
+  mirror: EditTab,
   onEnd: (end: EditEnd) => void,
   prompt: EditPromptVisibility,
 ): { dispose(): void } {
@@ -108,7 +133,7 @@ function watchMirror(
  * mirror; a tab switch leaves the mirror in place. Decide once that settles.
  */
 function settleLeave(
-  mirror: TabClaim,
+  mirror: EditTab,
   target: string,
   finish: (end: EditEnd) => void,
 ) {
@@ -120,7 +145,7 @@ function settleLeave(
         if (!mirror.isOpen()) {
           finish({ restore: false });
         } else if (hasLeftMirror(mirror, target)) {
-          finish({ restore: true });
+          finish({ restore: mirror.restoresOnLeave() });
         }
       }, LEAVE_SETTLE_MS);
     },
@@ -131,7 +156,7 @@ function settleLeave(
   };
 }
 
-function hasLeftMirror(mirror: TabClaim, uri: string): boolean {
+function hasLeftMirror(mirror: EditTab, uri: string): boolean {
   const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
   if (tab && !mirror.owns(tab)) {
     return true;

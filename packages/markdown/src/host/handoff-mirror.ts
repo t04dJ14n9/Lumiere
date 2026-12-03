@@ -37,6 +37,7 @@ interface OpenTab {
 export class TabClaim implements MirrorClaim {
   private readonly readerTabs: ReadonlySet<vscode.Tab>;
   private readonly opened: vscode.Tab[];
+  private reused: vscode.Tab | undefined;
   private steps = 0;
   private lateTimer: ReturnType<typeof setTimeout> | undefined;
   private watcher: vscode.Disposable | undefined;
@@ -55,12 +56,14 @@ export class TabClaim implements MirrorClaim {
     this.steps += 1;
     this.watcher ??= vscode.window.tabGroups.onDidChangeTabs((event) => {
       this.adopt(event.opened);
+      this.rememberReused();
     });
     try {
       return await open();
     } finally {
       this.steps -= 1;
       if (this.steps === 0) {
+        this.rememberReused();
         this.lateTimer = setTimeout(() => this.release(), LATE_TAB_MS);
       }
     }
@@ -83,6 +86,18 @@ export class TabClaim implements MirrorClaim {
     return this.openTabs().length > 0;
   }
 
+  /**
+   * When this handoff opened no tab, the reader's own text tab the Edit runs
+   * in: the one `show()` revealed or Cursor reused, which is the active tab
+   * when the opening step ends (and while tab events still arrive in the
+   * claim's window). Taken then, not when the Edit is armed, so it does not
+   * depend on which of two timers fires first. Only to be watched for the
+   * Edit's end; it is the reader's, so dismiss never closes it.
+   */
+  reusedTab(): vscode.Tab | undefined {
+    return this.opened.length === 0 ? this.reused : undefined;
+  }
+
   /** The newest claimed tab that is still open, or undefined once none is. */
   place(): MirrorPlace | undefined {
     const newest = this.openTabs().at(-1);
@@ -103,6 +118,11 @@ export class TabClaim implements MirrorClaim {
     const place = placeOf(newest);
     await vscode.window.tabGroups.close(open.map(({ tab }) => tab));
     return place;
+  }
+
+  private rememberReused(): void {
+    const active = vscode.window.tabGroups.activeTabGroup.activeTab;
+    this.reused = active && this.readerTabs.has(active) ? active : undefined;
   }
 
   private adopt(tabs: readonly vscode.Tab[]): void {

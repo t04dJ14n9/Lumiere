@@ -108,10 +108,13 @@ the handoff claimed is in the closed-tab event (or disappears during the
 leave settle), and dismiss closes any leftover claimed tab without
 `openWith`. The watcher judges the claim, like dismiss: a text tab of the
 note the reader has in another group neither keeps the Edit alive nor counts
-as the mirror when it is active. When the claim holds no tab (Cursor reused
-the reader's own), there is no mirror to watch, so the watcher ends with
-`restore: false` once its opening grace passes and the dismiss control goes. Dismiss closes only the
-text tab or tabs that handoff opened, by tab identity, so a focused custom
+as the mirror when it is active. When the claim holds no tab (Cursor ran the
+Edit in a text tab the reader already had, which `show()` reused or revealed),
+the watcher follows that tab, remembered by `Tab` object when the opening step
+ends (`TabClaim.reusedTab`): the dismiss control stays while it is active, and
+the Edit ends with `restore: false` when the reader leaves or closes it.
+Dismiss never closes that tab, because it is the reader's. Dismiss closes only
+the text tab or tabs that handoff opened, by tab identity, so a focused custom
 editor is not mistaken for the mirror when `activeTextEditor` still points at
 it, and a text tab of the same note the reader already had (Open as Text in
 another column, or in the same group) is never closed. Each Chat or Edit

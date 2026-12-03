@@ -3,5 +3,5 @@
   you have open in another column no longer keeps the Edit mirror and the
   **Return to Lumiere** control alive after the Edit's own tab closes, and
   moving to that tab counts as leaving the Edit. When Cursor runs the Edit
-  in a text tab you already had, there is no mirror to return from, so the
-  control no longer stays.
+  in a text tab you already had, the control stays while you are in that tab
+  and goes when you leave or close it; that tab is never closed.
