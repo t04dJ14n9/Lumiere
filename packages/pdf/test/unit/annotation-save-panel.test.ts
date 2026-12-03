@@ -908,6 +908,8 @@ test("Keep mine's reload is not replaced by an older in-flight watcher load", as
       write: async () => undefined,
     },
   });
+  const rewrites: { from: string; to: string }[] = [];
+  panel.onRewritten((change) => rewrites.push(change));
   await receive({ type: "ready" });
   const first = posted.find((m) => m.type === "load");
   assert.ok(first && first.type === "load");
@@ -944,5 +946,128 @@ test("Keep mine's reload is not replaced by an older in-flight watcher load", as
     posted.filter((m) => m.type === "load" && m.sha256 === otherSha).length,
     0,
     "the discarded disk bytes must never be sent after Keep mine wrote",
+  );
+  assert.deepEqual(
+    rewrites,
+    [{ from: INITIAL_SHA, to: annotatedSha }],
+    "the bookmarks move from the bytes the viewer showed, not the discarded read's",
+  );
+});
+
+test("a failed Save-into-PDF export ends the confirm hold and delivers the held change", async () => {
+  let disk = INITIAL;
+  const { posted, receive, panel, triggerWatch } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+  });
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  panel.deferFileChanges();
+  disk = bytesOf(9);
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(posted.filter((m) => m.type === "load").length, 1);
+  panel.writeAnnotations("pdf");
+  await receive({
+    type: "annotationSaveFailed",
+    load: first.load,
+    message: "could not export",
+  });
+  await untilLoads(posted, 2);
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(last.sha256, createHash("sha256").update(disk).digest("hex"));
+});
+
+test("a failed annotation file save does not end a conflict dialog's hold", async () => {
+  let disk = INITIAL;
+  const { posted, receive, panel, triggerWatch, saveAsked } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+  });
+  panel.onAnnotationConflict(() => undefined);
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = bytesOf(9);
+  await saveAsked(save(first.load, INITIAL_SHA, bytesOf(1)));
+  triggerWatch();
+  await receive({
+    type: "annotationSaveFailed",
+    load: first.load,
+    message: "could not save the annotation file",
+  });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(
+    posted.filter((m) => m.type === "load").length,
+    1,
+    "only a failed PDF export ends the hold, not the conflict dialog's",
+  );
+  panel.dismissAnnotationConflict();
+});
+
+test("a rebuilt viewer ends the confirm hold of a Save-into-PDF it will never answer", async () => {
+  let disk = INITIAL;
+  const { posted, receive, panel, triggerWatch } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+  });
+  await receive({ type: "ready" });
+  panel.deferFileChanges();
+  panel.writeAnnotations("pdf");
+  // The page was rebuilt before it answered: its new load drops the request.
+  await receive({ type: "ready" });
+  assert.equal(posted.filter((m) => m.type === "load").length, 2);
+  disk = bytesOf(9);
+  triggerWatch();
+  await untilLoads(posted, 3);
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(last.sha256, createHash("sha256").update(disk).digest("hex"));
+});
+
+test("the watcher load Keep mine overtakes does not strand the viewer when the resync read fails", async () => {
+  let disk = INITIAL;
+  let failReads = false;
+  const heldStore: Array<() => void> = [];
+  let holdStore = false;
+  const { posted, receive, panel } = open({
+    read: async () => {
+      if (failReads) {
+        throw new Error("the file is gone");
+      }
+      return disk;
+    },
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    annotations: {
+      read: async () => {
+        if (holdStore) {
+          await new Promise<void>((resolve) => heldStore.push(resolve));
+        }
+        return undefined;
+      },
+      write: async () => undefined,
+    },
+  });
+  await receive({ type: "ready" });
+  disk = bytesOf(9);
+  holdStore = true;
+  const older = panel.reloadFromDisk();
+  for (let i = 0; i < 50 && heldStore.length === 0; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  assert.equal(heldStore.length, 1, "the older load must have read the file");
+  holdStore = false;
+  failReads = true;
+  await panel.reloadFromDisk();
+  heldStore[0]!();
+  await older;
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(
+    last.sha256,
+    createHash("sha256").update(disk).digest("hex"),
+    "the older load that read the file still shows it",
   );
 });

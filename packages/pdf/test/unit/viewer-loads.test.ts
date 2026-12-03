@@ -79,3 +79,39 @@ test("a superseded load is not claimed and must not send bytes", () => {
   loads.finished();
   assert.equal(loads.isCurrent(load), true);
 });
+
+test("a newer load whose read failed does not stop an older load that read from sending", () => {
+  const loads = new ViewerLoads();
+  loads.begin();
+  loads.next();
+  loads.finished();
+  const older = loads.begin(); // read the new bytes, now reading their store
+  const failed = loads.begin();
+  assert.equal(loads.abandon(failed), false);
+  assert.equal(loads.claim(older), true, "the file is the older load's now");
+  const delivered = loads.next();
+  loads.finished();
+  assert.equal(loads.isCurrent(delivered), true);
+});
+
+test("a failed attempt between two reads does not hide the newest one", () => {
+  const loads = new ViewerLoads();
+  const oldest = loads.begin();
+  const failed = loads.begin();
+  const newest = loads.begin();
+  loads.abandon(failed);
+  assert.equal(loads.claim(oldest), false);
+  assert.equal(loads.claim(newest), true);
+});
+
+test("an older load cannot send after a newer one did", () => {
+  const loads = new ViewerLoads();
+  const older = loads.begin();
+  const newer = loads.begin();
+  assert.equal(loads.claim(newer), true);
+  loads.next();
+  loads.finished();
+  const failed = loads.begin();
+  loads.abandon(failed);
+  assert.equal(loads.claim(older), false);
+});

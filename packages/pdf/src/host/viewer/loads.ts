@@ -12,6 +12,8 @@ export class ViewerLoads {
   private attempts = 0;
   /** Loads begun and not yet sent or abandoned. */
   private inFlight = 0;
+  /** Attempts whose read gave no bytes: they do not supersede an older load that read. */
+  private readonly failed = new Set<number>();
   /** Loads reading the annotation store for the bytes they will send. */
   private storeReads = 0;
 
@@ -27,9 +29,14 @@ export class ViewerLoads {
     return ++this.current;
   }
 
-  /** Whether `attempt` is still the load that should send bytes. */
+  /** Whether `attempt` is still the load that should send bytes: no newer one has read. */
   isLatest(attempt: number): boolean {
-    return attempt === this.attempts;
+    for (let newer = attempt + 1; newer <= this.attempts; newer++) {
+      if (!this.failed.has(newer)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**
@@ -37,11 +44,13 @@ export class ViewerLoads {
    * still go on to `next()`.
    */
   claim(attempt: number): boolean {
-    if (this.isLatest(attempt)) {
-      return true;
+    if (!this.isLatest(attempt)) {
+      this.finished();
+      return false;
     }
-    this.finished();
-    return false;
+    // Every attempt up to this one is now decided: a later one blocks the rest.
+    this.failed.clear();
+    return true;
   }
 
   /** The viewer has been sent the new bytes; newer ones may still be on their way. */
@@ -59,6 +68,7 @@ export class ViewerLoads {
    */
   abandon(attempt: number): boolean {
     this.inFlight--;
+    this.failed.add(attempt);
     if (attempt !== this.attempts || this.current === 0 || this.inFlight > 0) {
       return false;
     }

@@ -339,7 +339,7 @@ export class PdfViewerPanel {
 
   /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
   writeAnnotations(to: "pdf" | "copy"): void {
-    this.annotations.writeAnnotations(to);
+    this.annotations.write(to);
   }
 
   private async receive(raw: unknown): Promise<void> {

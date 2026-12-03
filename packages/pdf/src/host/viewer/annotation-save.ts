@@ -26,7 +26,12 @@ export class AnnotationSave {
    * the bytes are sent, not read from the source later: by then a reload may
    * have replaced its hash.
    */
-  private known = { load: Number.NaN, hashes: new Set<string>() };
+  private known = {
+    load: Number.NaN,
+    /** The newest of `hashes`: what the PDF's bookmarks are keyed by. */
+    current: undefined as string | undefined,
+    hashes: new Set<string>(),
+  };
   /**
    * Writes into the PDF the reader asked for (Save into This PDF, Retry) and
    * the viewer has not answered yet, for one load. The viewer is untrusted:
@@ -89,7 +94,24 @@ export class AnnotationSave {
 
   /** The viewer was sent the bytes hashing to `sha256` as load `load`. */
   loaded(load: number, sha256: string): void {
-    this.known = { load, hashes: new Set([sha256]) };
+    this.known = { load, current: sha256, hashes: new Set([sha256]) };
+    // A PDF write asked of an earlier load is never answered: the viewer drops
+    // it for bytes it no longer has. End the hold its confirm started.
+    if (this.requested.count > 0 && this.requested.load !== load) {
+      this.requested = { load: Number.NaN, count: 0 };
+      this.releaseSaveHold();
+    }
+  }
+
+  /**
+   * The viewer could not make the PDF it was asked for, so no save follows:
+   * end the hold the Save-into-PDF confirm started. Not a request taken: the
+   * same message also reports a failed annotation file save.
+   */
+  exportFailed(load: number): void {
+    if (this.requested.load === load && this.requested.count > 0) {
+      this.releaseSaveHold();
+    }
   }
 
   /**
@@ -116,6 +138,7 @@ export class AnnotationSave {
     this.source.acceptWrite(sha256);
     if (this.known.load === load) {
       this.known.hashes.add(sha256);
+      this.known.current = sha256;
     }
   }
 
@@ -182,9 +205,13 @@ export class AnnotationSave {
     this.releaseSaveHold();
   }
 
-  /** End a Save-into-PDF confirm hold when no conflict dialog will follow. */
+  /**
+   * End a Save-into-PDF confirm hold when no conflict dialog will follow. A
+   * disk change held meanwhile is delivered, unless this editor's own write
+   * replaced it (`acceptWrite`).
+   */
   private releaseSaveHold(): void {
-    this.source.resumeChanges(false);
+    this.source.resumeChanges(true);
   }
 
   /** Write `bytes` over the file and tell the viewer whether it worked. */
@@ -193,8 +220,10 @@ export class AnnotationSave {
     { load, write }: { load: number; write: number },
     bytes: Uint8Array,
   ): Promise<void> {
-    // The hash the PDF's bookmarks are keyed by, read before the write replaces it.
-    const from = this.source.sha256;
+    // The hash the PDF's bookmarks are keyed by, read before the write replaces
+    // it. Not the source's: a watcher load that Keep mine overtakes has already
+    // replaced that with the bytes it read and never sends.
+    const { current: from } = this.known;
     this.source.expectWrite(createHash("sha256").update(bytes).digest("hex"));
     this.dirty = "saving";
     let to: string | undefined;

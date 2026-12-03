@@ -242,3 +242,39 @@ test("a second deferChanges does not require a second resume", async () => {
   assert.equal(changes, 1);
   source.dispose();
 });
+
+test("a change held before this editor's own write is not delivered when the hold ends", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await source.read();
+  source.deferChanges();
+  pdf.replace(new Uint8Array([2]));
+  await settled();
+  const written = new Uint8Array([3]);
+  source.acceptWrite(createHash("sha256").update(written).digest("hex"));
+  source.resumeChanges(true);
+  assert.equal(changes, 0);
+  source.dispose();
+});
+
+test("a change held during a hold is not delivered again once a read has taken it", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await source.read();
+  source.deferChanges();
+  pdf.replace(new Uint8Array([2]));
+  await settled();
+  const shown = await source.read();
+  assert.deepEqual(new Uint8Array(shown!.data), new Uint8Array([2]));
+  source.resumeChanges(true);
+  assert.equal(changes, 0);
+  source.dispose();
+});

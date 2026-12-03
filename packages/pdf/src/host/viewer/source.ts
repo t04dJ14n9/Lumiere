@@ -69,6 +69,7 @@ export class PdfSource {
     this.expectedWrite = sha256;
     // The file is now these bytes; a held disk-change must not be replayed over them.
     this.changedBytes = undefined;
+    this.heldChange = false;
   }
 
   /**
@@ -105,6 +106,8 @@ export class PdfSource {
     const ready = this.changedBytes;
     this.changedBytes = undefined;
     if (ready) {
+      // This read shows the change: there is nothing held to deliver.
+      this.heldChange = false;
       this.sha256 = ready.sha256;
       return ready;
     }

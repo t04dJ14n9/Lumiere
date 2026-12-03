@@ -91,11 +91,6 @@ export class PanelAnnotations implements Subscription {
     return this.store.read(sha256);
   }
 
-  /** The reader asked the viewer of `load` for the PDF to write over the file. */
-  requestPdfWrite(load: number): void {
-    this.save.request(load);
-  }
-
   async keepMine(conflict: PdfWriteConflict): Promise<void> {
     try {
       await this.save.keepMine(conflict);
@@ -124,29 +119,21 @@ export class PanelAnnotations implements Subscription {
   }
 
   /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
-  writeAnnotations(to: "pdf" | "copy"): void {
+  write(to: "pdf" | "copy"): void {
+    const load = this.deps.loads.current;
     if (to === "pdf") {
-      this.save.request(this.deps.loads.current);
+      this.save.request(load);
     }
-    this.deps.post({
-      type: "annotationWrite",
-      load: this.deps.loads.current,
-      to,
-    });
+    this.deps.post({ type: "annotationWrite", load, to });
   }
 
-  /** Repeat the save that failed: into the PDF, or into the annotation file. */
+  /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
   retry(): void {
     if (this.failure === "pdf") {
-      this.writeAnnotations("pdf");
+      this.write("pdf");
       return;
     }
     this.deps.post({ type: "annotationRetry", load: this.deps.loads.current });
-  }
-
-  /** Whether the save that failed last wrote the PDF, so Retry must write it again. */
-  get retryWritesPdf(): boolean {
-    return this.failure === "pdf";
   }
 
   /** Apply an annotation message from the viewer. */
@@ -163,6 +150,7 @@ export class PanelAnnotations implements Subscription {
         return;
       case "annotationSaveFailed":
         if (this.deps.loads.isCurrent(message.load)) {
+          this.save.exportFailed(message.load);
           this.save.markFailed();
           this.host.error(
             t("Could not save PDF annotations: {0}", message.message),
