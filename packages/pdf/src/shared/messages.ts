@@ -150,6 +150,8 @@ export type ViewerMessage =
   | { type: "lookUp"; word: string | null; open: boolean }
   /** Zen mode: `exit` the reader pressed Exit zen; otherwise the window left full-screen zen by itself. */
   | { type: "zen"; exit: boolean }
+  /** The page gained or lost the keyboard (the extension checks that a refocus reached it). */
+  | { type: "focus"; focused: boolean }
   | { type: "error"; message: string }
   | AnnotationViewerMessage
   | SidePanelViewerMessage
@@ -271,6 +273,10 @@ const VIEWER_PARSERS: Readonly<
   zen: (message) =>
     typeof message.exit === "boolean"
       ? { type: "zen", exit: message.exit }
+      : undefined,
+  focus: (message) =>
+    typeof message.focused === "boolean"
+      ? { type: "focus", focused: message.focused }
       : undefined,
   error: (message) =>
     typeof message.message === "string"

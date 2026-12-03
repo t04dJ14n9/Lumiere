@@ -35,6 +35,7 @@ import { PanelSidePanel } from "./panel-side-panel";
 import { rehydrateViewerChrome } from "./panel-rehydrate";
 import { awaitSelectionReport } from "./selection-report";
 import type { ViewerPanelHost, ViewerPanelOptions } from "./panel-types";
+import { PanelRefocus } from "./panel-refocus";
 export type {
   PluginMessage,
   ViewerPanelHost,
@@ -103,12 +104,13 @@ export class PdfViewerPanel {
   private toolbar: ToolbarSettings;
   private pageColorsMode: EffectivePageColors = "normal";
   private lastJump = 0;
+  private readonly refocus = new PanelRefocus(() => this.host.refocus());
   private readonly history = new HistoryRequests((m) => this.post(m));
   /** What the buttons and menus on the editor read of this one. */
   private readonly chrome = {
     post: (message: HostMessage) => this.post(message),
     changed: () => this.changed.fire(),
-    refocus: () => this.host.refocus(),
+    refocus: () => this.refocus.request(),
     sha256: () => this.source.sha256,
   };
   /** The PDF's bookmarks, for the viewer's side panel. */
@@ -248,7 +250,7 @@ export class PdfViewerPanel {
     this.navigation.act(action);
     // Find puts the focus in its own box.
     if (action.action !== "find") {
-      this.host.refocus();
+      this.refocus.request();
     }
   }
 
@@ -310,6 +312,7 @@ export class PdfViewerPanel {
   }
 
   dispose(): void {
+    this.refocus.dispose();
     this.history.cancelAll();
     this.position.dispose();
     for (const disposable of this.disposables) {
@@ -327,19 +330,12 @@ export class PdfViewerPanel {
 
   /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
   postAnnotationRetry(): void {
-    if (this.annotations.retryWritesPdf) {
-      this.writeAnnotations("pdf");
-      return;
-    }
-    this.post({ type: "annotationRetry", load: this.loads.current });
+    this.annotations.retry();
   }
 
   /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
   writeAnnotations(to: "pdf" | "copy"): void {
-    if (to === "pdf") {
-      this.annotations.requestPdfWrite(this.loads.current);
-    }
-    this.post({ type: "annotationWrite", load: this.loads.current, to });
+    this.annotations.write(to);
   }
 
   private async receive(raw: unknown): Promise<void> {
@@ -353,7 +349,11 @@ export class PdfViewerPanel {
   private async apply(message: ViewerMessage): Promise<void> {
     switch (message.type) {
       case "ready":
+        this.refocus.pageSaid(false);
         await this.onReady();
+        break;
+      case "focus":
+        this.refocus.pageSaid(message.focused);
         break;
       case "patch":
         this.onPatch(message);
