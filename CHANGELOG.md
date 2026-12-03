@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.46 (2026-12-03)
 
 - PDF: after **Go to Page**, a view command from the palette, or a title or
   status bar button, the arrow keys again turn pages every time. VS Code
