@@ -301,6 +301,31 @@ test("Retry after a failed write into the PDF asks for the PDF write again", asy
   });
 });
 
+test("Retry after the viewer could not make the PDF asks for the PDF again, and after a failed annotation file save does not", async () => {
+  const { posted, receive, panel } = open();
+  await receive({ type: "ready" });
+  const load = posted.find((m) => m.type === "load");
+  assert.ok(load && load.type === "load");
+  await receive({
+    type: "annotationWriteFailed",
+    load: load.load,
+    message: "no engine",
+  });
+  panel.postAnnotationRetry();
+  assert.deepEqual(posted.at(-1), {
+    type: "annotationWrite",
+    load: load.load,
+    to: "pdf",
+  });
+  await receive({
+    type: "annotationSaveFailed",
+    load: load.load,
+    message: "disk full",
+  });
+  panel.postAnnotationRetry();
+  assert.deepEqual(posted.at(-1), { type: "annotationRetry", load: load.load });
+});
+
 test("Retry after a failed Keep mine asks for the PDF write again", async () => {
   const { posted, receive, panel } = open({
     writeAtomic: async () => {
@@ -970,7 +995,7 @@ test("a failed Save-into-PDF export ends the confirm hold and delivers the held 
   assert.equal(posted.filter((m) => m.type === "load").length, 1);
   panel.writeAnnotations("pdf");
   await receive({
-    type: "annotationSaveFailed",
+    type: "annotationWriteFailed",
     load: first.load,
     message: "could not export",
   });
@@ -1070,4 +1095,223 @@ test("a newer reload whose read fails does not strand the viewer on the older lo
     createHash("sha256").update(disk).digest("hex"),
     "the older load that read the file still shows it",
   );
+});
+
+test("a failed annotation file save leaves the PDF write that was asked for, and its hold, as they were", async () => {
+  let disk = INITIAL;
+  const { posted, receive, panel, triggerWatch, errors } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+  });
+  const conflicts: unknown[] = [];
+  panel.onAnnotationConflict((payload) => conflicts.push(payload));
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  panel.deferFileChanges();
+  disk = bytesOf(9);
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  panel.writeAnnotations("pdf");
+  await receive({
+    type: "annotationSaveFailed",
+    load: first.load,
+    message: "could not save the annotation file",
+  });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(
+    posted.filter((m) => m.type === "load").length,
+    1,
+    "the annotation file's failure is not the PDF's: the hold stays",
+  );
+  await receive(save(first.load, INITIAL_SHA, bytesOf(1)));
+  assert.equal(
+    conflicts.length,
+    1,
+    "the PDF write that was asked for is taken",
+  );
+  assert.equal(
+    errors.filter((message) => /not asked to/u.test(message)).length,
+    0,
+  );
+  panel.dismissAnnotationConflict();
+});
+
+test("a failed PDF export answers its own request: a PDF sent after it unasked is refused", async () => {
+  const { posted, receive, panel, errors, writes } = open();
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  panel.writeAnnotations("pdf");
+  await receive({
+    type: "annotationWriteFailed",
+    load: first.load,
+    message: "could not export",
+  });
+  await receive(save(first.load, INITIAL_SHA, bytesOf(1)));
+  assert.equal(writes(), 0);
+  assert.ok(errors.some((message) => /not asked to/u.test(message)));
+});
+
+/** A watcher load of the file other.pdf, held in the annotation store read, and Keep mine over it. */
+function keepMineOverAWatcherLoad(options: { resyncFails: boolean }) {
+  const other = bytesOf(9);
+  const annotated = bytesOf(1);
+  let disk = INITIAL;
+  let failReads = false;
+  let holdStore = false;
+  const heldStore: Array<() => void> = [];
+  const opened = open({
+    read: async () => {
+      if (failReads) {
+        throw new Error("the file is gone");
+      }
+      return disk;
+    },
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      disk = new Uint8Array(bytes);
+      return { sha256: createHash("sha256").update(disk).digest("hex") };
+    },
+    annotations: {
+      read: async () => {
+        if (holdStore) {
+          await new Promise<void>((resolve) => heldStore.push(resolve));
+        }
+        return undefined;
+      },
+      write: async () => undefined,
+    },
+  });
+  return {
+    ...opened,
+    annotated,
+    otherSha: createHash("sha256").update(other).digest("hex"),
+    annotatedSha: createHash("sha256").update(annotated).digest("hex"),
+    /** Start the watcher load that reads the other file, and wait for it to reach the store read. */
+    async startWatcherLoad(): Promise<{ inFlight: Promise<void> }> {
+      await opened.receive({ type: "ready" });
+      disk = other;
+      holdStore = true;
+      const inFlight = opened.panel.reloadFromDisk();
+      for (let i = 0; i < 50 && heldStore.length === 0; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 2));
+      }
+      assert.equal(heldStore.length, 1, "the watcher load must be mid-flight");
+      holdStore = false;
+      failReads = options.resyncFails;
+      return { inFlight };
+    },
+    releaseWatcherLoad: () => heldStore[0]!(),
+    setDisk: (next: Uint8Array) => {
+      disk = next;
+    },
+  };
+}
+
+const bufferOf = (bytes: Uint8Array) =>
+  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+
+test("Keep mine's resync that fails still wins over the older watcher load", async () => {
+  const run = keepMineOverAWatcherLoad({ resyncFails: true });
+  const { posted, panel, annotated, otherSha } = run;
+  const { inFlight } = await run.startWatcherLoad();
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  await keepMineThenDismiss(panel, {
+    data: bufferOf(annotated),
+    load: first.load,
+    write: 1,
+  });
+  // The viewer goes on with the load it has, without waiting for the older
+  // load that is still reading.
+  await run.saveAsked(save(first.load, run.annotatedSha, bytesOf(2)));
+  const result = posted.filter((m) => m.type === "annotationSaveResult").at(-1);
+  assert.ok(result && result.type === "annotationSaveResult" && result.ok);
+  run.releaseWatcherLoad();
+  await inFlight;
+  assert.equal(
+    posted.filter((m) => m.type === "load" && m.sha256 === otherSha).length,
+    0,
+    "the bytes Keep mine overwrote must not be sent, whether or not its resync read",
+  );
+});
+
+test("a reload that is sent does not leave the viewer loading until an older load it dropped is done", async () => {
+  const run = keepMineOverAWatcherLoad({ resyncFails: false });
+  const { posted, panel } = run;
+  const { inFlight } = await run.startWatcherLoad();
+  // The file changed again; this load reads it and is sent first.
+  const newer = bytesOf(5);
+  run.setDisk(newer);
+  await panel.reloadFromDisk();
+  const newest = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(newest && newest.type === "load");
+  await run.saveAsked(
+    save(
+      newest.load,
+      createHash("sha256").update(newer).digest("hex"),
+      bytesOf(2),
+    ),
+  );
+  const result = posted.filter((m) => m.type === "annotationSaveResult").at(-1);
+  assert.ok(result && result.type === "annotationSaveResult" && result.ok);
+  run.releaseWatcherLoad();
+  await inFlight;
+  assert.equal(posted.filter((m) => m.type === "load").at(-1), newest);
+});
+
+test("after Keep mine's resync posts, the viewer is current without waiting for the older load it dropped", async () => {
+  const run = keepMineOverAWatcherLoad({ resyncFails: false });
+  const { posted, panel, annotated, annotatedSha } = run;
+  const { inFlight } = await run.startWatcherLoad();
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  await keepMineThenDismiss(panel, {
+    data: bufferOf(annotated),
+    load: first.load,
+    write: 1,
+  });
+  const resynced = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(resynced && resynced.type === "load");
+  assert.equal(resynced.sha256, annotatedSha);
+  // The older load is still in the store read, and must not hold the viewer back.
+  await run.saveAsked(save(resynced.load, annotatedSha, bytesOf(2)));
+  const result = posted.filter((m) => m.type === "annotationSaveResult").at(-1);
+  assert.ok(result && result.type === "annotationSaveResult" && result.ok);
+  run.releaseWatcherLoad();
+  await inFlight;
+});
+
+test("a change another program makes while Keep mine writes is delivered once it is done", async () => {
+  let disk = INITIAL;
+  const later = bytesOf(7);
+  const { posted, receive, panel, triggerWatch, saveAsked } = open({
+    read: async () => disk,
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      disk = new Uint8Array(bytes);
+      const sha256 = createHash("sha256").update(disk).digest("hex");
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      // Another program writes right after Keep mine's rename.
+      disk = later;
+      triggerWatch();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return { sha256 };
+    },
+  });
+  const conflicts: Array<{ data: ArrayBuffer; load: number; write: number }> =
+    [];
+  panel.onAnnotationConflict((payload) => conflicts.push(payload));
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = bytesOf(9);
+  await saveAsked(save(first.load, INITIAL_SHA, bytesOf(1)));
+  assert.equal(conflicts.length, 1);
+  await keepMineThenDismiss(panel, conflicts[0]!);
+  await untilLoads(posted, 2);
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(last.sha256, createHash("sha256").update(later).digest("hex"));
 });

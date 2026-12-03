@@ -35,7 +35,14 @@ export class PanelAnnotations implements Subscription {
     private readonly source: PdfSource,
     private readonly deps: {
       /** Which messages are about the bytes the viewer shows. */
-      loads: Pick<ViewerLoads, "current" | "isCurrent" | "acceptsStoreSave">;
+      loads: Pick<
+        ViewerLoads,
+        | "current"
+        | "isCurrent"
+        | "acceptsStoreSave"
+        | "readingStore"
+        | "storeRead"
+      >;
       post: (message: HostMessage) => void;
       /** Reload the viewer after Keep mine wrote over a load that was replaced. */
       reload: () => Promise<void>;
@@ -86,9 +93,15 @@ export class PanelAnnotations implements Subscription {
     this.save.loaded(load, sha256);
   }
 
-  /** The text of the annotation file kept for these bytes, if any. */
-  read(sha256: string): Promise<string | undefined> {
-    return this.store.read(sha256);
+  /**
+   * The text of the annotation file kept for these bytes, if any. A save
+   * made meanwhile would come too late for the load reading it.
+   */
+  async read(sha256: string): Promise<string | undefined> {
+    this.deps.loads.readingStore();
+    const text = await this.store.read(sha256);
+    this.deps.loads.storeRead();
+    return text;
   }
 
   /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
@@ -110,14 +123,19 @@ export class PanelAnnotations implements Subscription {
   }
 
   async keepMine(conflict: PdfWriteConflict): Promise<void> {
+    let wrote = false;
     try {
       await this.save.keepMine(conflict);
+      wrote = this.save.dirty === "clean";
       // A watcher reload may already have replaced the load; show the kept bytes.
       if (!this.deps.loads.isCurrent(conflict.load)) {
         await this.deps.reload();
       }
     } finally {
-      this.source.resumeChanges(false);
+      // The write replaced every change held until now. One held since is
+      // another program's, newer than the kept bytes. After a failed write
+      // the viewer stays as it is, so Retry still has the annotations.
+      this.source.resumeChanges(wrote);
     }
   }
 
@@ -148,15 +166,12 @@ export class PanelAnnotations implements Subscription {
       case "annotationStoreShown":
         await this.store.shown(message);
         return;
+      case "annotationWriteFailed":
+        this.save.exportFailed(message.load);
+        this.saveFailed(message, "pdf");
+        return;
       case "annotationSaveFailed":
-        if (this.deps.loads.isCurrent(message.load)) {
-          this.save.exportFailed(message.load);
-          this.save.markFailed();
-          this.host.error(
-            t("Could not save PDF annotations: {0}", message.message),
-          );
-          this.fail("file", message.message);
-        }
+        this.saveFailed(message, "file");
         return;
       case "annotationExport":
         if (this.deps.loads.isCurrent(message.load)) {
@@ -169,6 +184,19 @@ export class PanelAnnotations implements Subscription {
         }
         return;
     }
+  }
+
+  /** The viewer could not save, for the bytes it shows; Retry repeats what `failure` names. */
+  private saveFailed(
+    { load, message }: { load: number; message: string },
+    failure: "file" | "pdf",
+  ): void {
+    if (!this.deps.loads.isCurrent(load)) {
+      return;
+    }
+    this.save.markFailed();
+    this.host.error(t("Could not save PDF annotations: {0}", message));
+    this.fail(failure, message);
   }
 
   private fail(failure: "file" | "pdf", message: string): void {

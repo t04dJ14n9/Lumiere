@@ -282,6 +282,23 @@ test("the PDF with its annotations goes to the host as an overwrite or as a copy
   }
 });
 
+test("a PDF export that fails is told apart from a copy that fails", async () => {
+  const { session, posted } = open();
+  session.restore(true);
+  const documents = {
+    download: async () => {
+      throw new Error("no engine");
+    },
+  } as unknown as DocumentsCapability;
+  session.writePdf(documents, "pdf");
+  session.writePdf(documents, "copy");
+  await until(() => posted.length === 2);
+  assert.deepEqual(posted, [
+    { type: "annotationWriteFailed", load: 3, message: "no engine" },
+    { type: "annotationSaveFailed", load: 3, message: "no engine" },
+  ]);
+});
+
 /** A document whose PDF downloads at once, and the PDF writes it sent. */
 function writing(options: Parameters<typeof open>[0] = {}) {
   const opened = open(options);

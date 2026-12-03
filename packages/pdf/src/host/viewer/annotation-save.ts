@@ -104,12 +104,12 @@ export class AnnotationSave {
   }
 
   /**
-   * The viewer could not make the PDF it was asked for, so no save follows:
-   * end the hold the Save-into-PDF confirm started. Not a request taken: the
-   * same message also reports a failed annotation file save.
+   * The viewer could not make the PDF it was asked for: that request is
+   * answered, and no save follows to end the hold the Save-into-PDF confirm
+   * started.
    */
   exportFailed(load: number): void {
-    if (this.requested.load === load && this.requested.count > 0) {
+    if (this.takeRequest(load)) {
       this.releaseSaveHold();
     }
   }
@@ -208,7 +208,7 @@ export class AnnotationSave {
   /**
    * End a Save-into-PDF confirm hold when no conflict dialog will follow. A
    * disk change held meanwhile is delivered, unless this editor's own write
-   * replaced it (`acceptWrite`).
+   * replaced it (`expectWrite`).
    */
   private releaseSaveHold(): void {
     this.source.resumeChanges(true);

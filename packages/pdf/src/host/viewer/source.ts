@@ -52,8 +52,15 @@ export class PdfSource {
     );
   }
 
+  /**
+   * This editor is about to write the file. A change held until now is one
+   * the write replaces, and must not be shown over it; one that arrives
+   * during the write is another program's, newer than these bytes.
+   */
   expectWrite(sha256: string): void {
     this.expectedWrite = sha256;
+    this.changedBytes = undefined;
+    this.heldChange = false;
   }
 
   /**
@@ -67,9 +74,6 @@ export class PdfSource {
   acceptWrite(sha256: string): void {
     this.sha256 = sha256;
     this.expectedWrite = sha256;
-    // The file is now these bytes; a held disk-change must not be replayed over them.
-    this.changedBytes = undefined;
-    this.heldChange = false;
   }
 
   /**
@@ -147,6 +151,10 @@ export class PdfSource {
       // viewer already has (a touch, a sync) need no reload either.
       if (sha256 === this.expectedWrite || sha256 === this.sha256) {
         this.sha256 = sha256;
+        // The file is the viewer's bytes again: a change held until now no
+        // longer stands, and its bytes must not be shown over these.
+        this.changedBytes = undefined;
+        this.heldChange = false;
         return;
       }
       this.changedBytes = read.bytes;

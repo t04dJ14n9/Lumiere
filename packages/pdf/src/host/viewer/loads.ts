@@ -10,18 +10,30 @@ export class ViewerLoads {
   loading = false;
   /** Counts loads begun: only the newest may end the loading state. */
   private attempts = 0;
-  /** Loads begun and not yet sent or abandoned. */
-  private inFlight = 0;
+  /** Loads begun and not yet sent, abandoned or dropped, oldest first. */
+  private readonly pending = new Set<number>();
   /** Attempts whose read gave no bytes: they do not supersede an older load that read. */
   private readonly failed = new Set<number>();
+  /** Attempts that replace every older load, whether or not they read: see `begin`. */
+  private readonly replacing = new Set<number>();
   /** Loads reading the annotation store for the bytes they will send. */
   private storeReads = 0;
 
-  /** A load starts reading the file; returns its attempt for `abandon`. */
-  begin(): number {
+  /**
+   * A load starts reading the file; returns its attempt for `abandon`. With
+   * `replacesOlder` it is the load that shows what the editor itself wrote
+   * (Keep mine): every older one read the file before that and never sends,
+   * even if this one then fails.
+   */
+  begin(replacesOlder = false): number {
+    const attempt = ++this.attempts;
+    if (replacesOlder) {
+      this.replacing.add(attempt);
+      this.pending.clear();
+    }
+    this.pending.add(attempt);
     this.loading = true;
-    this.inFlight++;
-    return ++this.attempts;
+    return attempt;
   }
 
   /** The number the bytes about to be sent go under. */
@@ -41,22 +53,33 @@ export class ViewerLoads {
 
   /**
    * Finish a superseded attempt so it does not send bytes. True if it may
-   * still go on to `next()`.
+   * still go on to `next()`; the older loads still reading then never send,
+   * so they no longer keep the viewer loading.
    */
   claim(attempt: number): boolean {
     if (!this.isLatest(attempt)) {
-      this.finished();
+      this.pending.delete(attempt);
+      this.loading = this.pending.size > 0;
       return false;
+    }
+    for (const older of this.pending) {
+      if (older < attempt) {
+        this.pending.delete(older);
+      }
     }
     // Every attempt up to this one is now decided: a later one blocks the rest.
     this.failed.clear();
+    this.replacing.clear();
     return true;
   }
 
   /** The viewer has been sent the new bytes; newer ones may still be on their way. */
   finished(): void {
-    this.inFlight--;
-    this.loading = this.inFlight > 0;
+    for (const oldest of this.pending) {
+      this.pending.delete(oldest);
+      break;
+    }
+    this.loading = this.pending.size > 0;
   }
 
   /**
@@ -67,9 +90,12 @@ export class ViewerLoads {
    * that load's, not the bytes the viewer shows.
    */
   abandon(attempt: number): boolean {
-    this.inFlight--;
-    this.failed.add(attempt);
-    if (attempt !== this.attempts || this.current === 0 || this.inFlight > 0) {
+    const wasPending = this.pending.delete(attempt);
+    if (!this.replacing.has(attempt)) {
+      this.failed.add(attempt);
+    }
+    // The last load still on its way ends the loading, whichever began last.
+    if (!wasPending || this.current === 0 || this.pending.size > 0) {
       return false;
     }
     this.loading = false;

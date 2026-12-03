@@ -215,6 +215,7 @@ test("a deferred change discarded after a write is not replayed", async () => {
   assert.equal(changes, 0);
   const written = new Uint8Array([3]);
   const sha256 = createHash("sha256").update(written).digest("hex");
+  source.expectWrite(sha256);
   source.acceptWrite(sha256);
   source.resumeChanges(false);
   assert.equal(changes, 0);
@@ -255,9 +256,53 @@ test("a change held before this editor's own write is not delivered when the hol
   pdf.replace(new Uint8Array([2]));
   await settled();
   const written = new Uint8Array([3]);
-  source.acceptWrite(createHash("sha256").update(written).digest("hex"));
+  const sha256 = createHash("sha256").update(written).digest("hex");
+  source.expectWrite(sha256);
+  source.acceptWrite(sha256);
   source.resumeChanges(true);
   assert.equal(changes, 0);
+  source.dispose();
+});
+
+test("a change that arrives while this editor writes is delivered when the hold ends", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await source.read();
+  source.deferChanges();
+  const written = new Uint8Array([3]);
+  const sha256 = createHash("sha256").update(written).digest("hex");
+  source.expectWrite(sha256);
+  pdf.replace(new Uint8Array([4]));
+  await settled();
+  source.acceptWrite(sha256);
+  source.resumeChanges(true);
+  assert.equal(changes, 1);
+  const shown = await source.read();
+  assert.deepEqual(new Uint8Array(shown!.data), new Uint8Array([4]));
+  source.dispose();
+});
+
+test("a held change that the file then reverts is not delivered, and its bytes are not shown", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await source.read();
+  source.deferChanges();
+  pdf.replace(new Uint8Array([2]));
+  await settled();
+  pdf.replace(new Uint8Array([1]));
+  await settled();
+  source.resumeChanges(true);
+  assert.equal(changes, 0);
+  const shown = await source.read();
+  assert.deepEqual(new Uint8Array(shown!.data), new Uint8Array([1]));
   source.dispose();
 });
 

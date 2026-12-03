@@ -115,3 +115,93 @@ test("an older load cannot send after a newer one did", () => {
   loads.abandon(failed);
   assert.equal(loads.claim(older), false);
 });
+
+test("a load that is sent ends the loading of the older ones it dropped", () => {
+  const loads = new ViewerLoads();
+  loads.begin();
+  loads.next();
+  loads.finished();
+  const older = loads.begin(); // still reading the annotation store
+  const newer = loads.begin();
+  assert.equal(loads.claim(newer), true);
+  const sent = loads.next();
+  loads.finished();
+  assert.equal(loads.isCurrent(sent), true, "the older load never sends");
+  assert.equal(loads.claim(older), false);
+  assert.equal(loads.isCurrent(sent), true);
+});
+
+test("a load that replaces the older ones supersedes them even when its read fails", () => {
+  const loads = new ViewerLoads();
+  loads.begin();
+  loads.next();
+  loads.finished();
+  const older = loads.begin(); // read the file Keep mine then overwrote
+  const replacing = loads.begin(true);
+  assert.equal(loads.abandon(replacing), true, "the viewer goes on as it is");
+  assert.equal(loads.isCurrent(1), true);
+  assert.equal(loads.claim(older), false, "the overwritten bytes never go out");
+  assert.equal(loads.isCurrent(1), true);
+});
+
+test("a load that replaces the older ones, once sent, leaves a later failure to the usual rule", () => {
+  const loads = new ViewerLoads();
+  loads.begin();
+  loads.next();
+  loads.finished();
+  const older = loads.begin();
+  const replacing = loads.begin(true);
+  assert.equal(loads.claim(replacing), true);
+  loads.next();
+  loads.finished();
+  const failed = loads.begin();
+  assert.equal(loads.abandon(failed), true);
+  assert.equal(loads.claim(older), false);
+});
+
+test("the last of several loads that fail to read ends the loading, whichever failed last", () => {
+  const loads = new ViewerLoads();
+  loads.begin();
+  loads.next();
+  loads.finished();
+  const older = loads.begin();
+  const newer = loads.begin();
+  assert.equal(
+    loads.abandon(newer),
+    false,
+    "the older one is still on its way",
+  );
+  assert.equal(
+    loads.abandon(older),
+    true,
+    "nothing is left to end the loading",
+  );
+  assert.equal(loads.isCurrent(1), true);
+});
+
+test("the last load to fail ends the loading even when a replacing load was among them", () => {
+  const loads = new ViewerLoads();
+  loads.begin();
+  loads.next();
+  loads.finished();
+  const replacing = loads.begin(true);
+  const newest = loads.begin();
+  assert.equal(loads.abandon(newest), false);
+  assert.equal(loads.abandon(replacing), true);
+  assert.equal(loads.isCurrent(1), true);
+});
+
+test("a load already dropped does not end the loading of the one that replaced it", () => {
+  const loads = new ViewerLoads();
+  loads.begin();
+  loads.next();
+  loads.finished();
+  const older = loads.begin();
+  loads.begin(true);
+  assert.equal(loads.abandon(older), false);
+  assert.equal(
+    loads.isCurrent(1),
+    false,
+    "the replacing load is still reading",
+  );
+});

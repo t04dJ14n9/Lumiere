@@ -15,7 +15,10 @@ export type AnnotationViewerMessage =
       baseSha256: string;
       data: ArrayBuffer;
     }
+  /** The annotation file could not be saved, or a copy could not be exported. */
   | { type: "annotationSaveFailed"; load: number; message: string }
+  /** The PDF the host asked for to overwrite the open file could not be made. */
+  | { type: "annotationWriteFailed"; load: number; message: string }
   /**
    * Lumiere's own annotations as the store file's text; null when there are
    * none. `sha256` names the bytes they were made on, whose file they go to.
@@ -90,6 +93,16 @@ export const ANNOTATION_VIEWER_PARSERS: Readonly<
     message.message.length <= 2000
       ? {
           type: "annotationSaveFailed",
+          load: message.load,
+          message: message.message,
+        }
+      : undefined,
+  annotationWriteFailed: (message) =>
+    isLoad(message.load) &&
+    typeof message.message === "string" &&
+    message.message.length <= 2000
+      ? {
+          type: "annotationWriteFailed",
           load: message.load,
           message: message.message,
         }

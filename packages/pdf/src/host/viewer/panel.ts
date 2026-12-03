@@ -138,7 +138,7 @@ export class PdfViewerPanel {
     this.annotations = new PanelAnnotations(fileUri, host, this.source, {
       loads: this.loads,
       post: (message) => this.post(message),
-      reload: () => this.load(),
+      reload: () => this.load(true),
     });
     this.onAnnotationConflict = this.annotations.conflict.event;
     this.onAnnotationSaveFailed = this.annotations.failed.event;
@@ -457,9 +457,9 @@ export class PdfViewerPanel {
     }
   }
 
-  /** Send the file to the viewer, which (re)opens it. */
-  private async load(): Promise<void> {
-    const attempt = this.loads.begin();
+  /** Send the file to the viewer, which (re)opens it; `replacesOlder`: see `ViewerLoads.begin`. */
+  private async load(replacesOlder = false): Promise<void> {
+    const attempt = this.loads.begin(replacesOlder);
     this.history.cancelAll();
     this.lastJump = 0;
     this.navigation.unload();
@@ -476,9 +476,7 @@ export class PdfViewerPanel {
       }
       return;
     }
-    this.loads.readingStore();
     const annotations = await this.annotations.read(bytes.sha256);
-    this.loads.storeRead();
     if (!this.loads.claim(attempt)) {
       return;
     }
