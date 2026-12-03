@@ -31,7 +31,8 @@ interface OpenTab {
  * earlier one), but the `Tab` object does survive that. A mirror the reader
  * drags to another group becomes a different `Tab`; it then counts as gone
  * and is left alone, since guessing which tab it became could close the
- * reader's own.
+ * reader's own. VS Code reports the move as separate `opened` and `closed`
+ * events, so no one event ties the two tabs together.
  */
 export class TabClaim implements MirrorClaim {
   private readonly readerTabs: ReadonlySet<vscode.Tab>;
@@ -70,6 +71,16 @@ export class TabClaim implements MirrorClaim {
     this.lateTimer = undefined;
     this.watcher?.dispose();
     this.watcher = undefined;
+  }
+
+  /** Whether this handoff opened `tab`, open or not. */
+  owns(tab: vscode.Tab): boolean {
+    return this.opened.includes(tab);
+  }
+
+  /** Whether a tab this handoff opened is still open. */
+  isOpen(): boolean {
+    return this.openTabs().length > 0;
   }
 
   /** The newest claimed tab that is still open, or undefined once none is. */

@@ -1,5 +1,9 @@
 import * as vscode from "vscode";
-import type { EditPromptVisibility } from "../plugins/cursorBridge/handoff";
+import { TabClaim } from "./handoff-mirror";
+import type {
+  EditPromptVisibility,
+  MirrorClaim,
+} from "../plugins/cursorBridge/handoff";
 
 const ARM_GRACE_MS = 500;
 const POLL_MS = 250;
@@ -15,29 +19,46 @@ export type EditEnd = {
 };
 
 /**
- * Hard backups for Edit-mirror cleanup: last native text tab closed, or the
- * active tab/editor leaving the mirror URI. Cursor has no public Edit-end
- * event; the primary UX is a status-bar dismiss control in cursorBridge host.
- * An optional when-probe visibility signal may also fire if Cursor exposes
- * prompt context keys that make the contributed Explorer probe appear.
+ * Hard backups for Edit-mirror cleanup: the handoff's text tab closed, or the
+ * active tab/editor leaving it. The mirror is the tab `claim` holds (the one
+ * dismiss closes), never any text tab of the note: one the reader has, in
+ * another group, neither keeps the Edit alive nor counts as the mirror when it
+ * is active. With no claimed tab (Cursor reused the reader's own), there is
+ * no mirror to watch and the watcher ends once the opening grace has passed.
+ * Cursor has no public Edit-end event; the primary UX is a status-bar dismiss
+ * control in cursorBridge host. An optional when-probe visibility signal may
+ * also fire if Cursor exposes prompt context keys that make the contributed
+ * Explorer probe appear.
  */
 export function watchCursorEditEnd(
   uri: string,
   onEnd: (end: EditEnd) => void,
   prompt: EditPromptVisibility,
+  claim: MirrorClaim,
 ): { dispose(): void } {
   const target = vscode.Uri.parse(uri).toString();
+  // A claim this surface did not make holds no tab of the note's.
+  const mirror = claim instanceof TabClaim ? claim : new TabClaim(target);
+  return watchMirror(target, mirror, onEnd, prompt);
+}
+
+function watchMirror(
+  target: string,
+  mirror: TabClaim,
+  onEnd: (end: EditEnd) => void,
+  prompt: EditPromptVisibility,
+): { dispose(): void } {
   const armedAt = Date.now();
   let hasSeenPrompt = prompt.visible;
   let isDisposed = false;
-  const leave = settleLeave(target, finish);
+  const leave = settleLeave(mirror, target, finish);
   const sample = () => {
     if (isDisposed || Date.now() - armedAt < ARM_GRACE_MS) {
       return;
     }
-    if (!hasMirrorTab(target)) {
+    if (!mirror.isOpen()) {
       finish({ restore: false });
-    } else if (hasLeftMirror(target)) {
+    } else if (hasLeftMirror(mirror, target)) {
       leave.start();
     }
   };
@@ -50,7 +71,7 @@ export function watchCursorEditEnd(
     }
   };
   const onTabs = (event: vscode.TabChangeEvent) => {
-    if (event.closed.some((tab) => isMirrorTab(tab, target))) {
+    if (event.closed.some((tab) => mirror.owns(tab))) {
       finish({ restore: false });
     } else {
       sample();
@@ -86,15 +107,19 @@ export function watchCursorEditEnd(
  * A reader's close often activates another tab first, then removes the
  * mirror; a tab switch leaves the mirror in place. Decide once that settles.
  */
-function settleLeave(target: string, finish: (end: EditEnd) => void) {
+function settleLeave(
+  mirror: TabClaim,
+  target: string,
+  finish: (end: EditEnd) => void,
+) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return {
     start() {
       timer ??= setTimeout(() => {
         timer = undefined;
-        if (!hasMirrorTab(target)) {
+        if (!mirror.isOpen()) {
           finish({ restore: false });
-        } else if (hasLeftMirror(target)) {
+        } else if (hasLeftMirror(mirror, target)) {
           finish({ restore: true });
         }
       }, LEAVE_SETTLE_MS);
@@ -106,21 +131,9 @@ function settleLeave(target: string, finish: (end: EditEnd) => void) {
   };
 }
 
-function isMirrorTab(tab: vscode.Tab, uri: string): boolean {
-  return (
-    tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === uri
-  );
-}
-
-function hasMirrorTab(uri: string): boolean {
-  return vscode.window.tabGroups.all.some((group) =>
-    group.tabs.some((tab) => isMirrorTab(tab, uri)),
-  );
-}
-
-function hasLeftMirror(uri: string): boolean {
+function hasLeftMirror(mirror: TabClaim, uri: string): boolean {
   const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
-  if (tab && !isMirrorTab(tab, uri)) {
+  if (tab && !mirror.owns(tab)) {
     return true;
   }
   const editor = vscode.window.activeTextEditor;

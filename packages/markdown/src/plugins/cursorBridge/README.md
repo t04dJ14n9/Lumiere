@@ -103,9 +103,14 @@ heuristics are no longer used. Closing the mirror reveals a Live Preview
 sibling when one is open; if only the mirror tab remained, dismiss reopens
 Lumiere via `vscode.openWith` in the mirror's group, in the background when
 the reader had moved to another tab. A mirror the reader closed (Cmd+W, Close
-All) is not reopened: the Edit-end watcher reports `restore: false` when the
-mirror tab is in the closed-tab event (or disappears during the leave settle),
-and dismiss closes any leftover text tab without `openWith`. Dismiss closes only the
+All) is not reopened: the Edit-end watcher reports `restore: false` when a tab
+the handoff claimed is in the closed-tab event (or disappears during the
+leave settle), and dismiss closes any leftover claimed tab without
+`openWith`. The watcher judges the claim, like dismiss: a text tab of the
+note the reader has in another group neither keeps the Edit alive nor counts
+as the mirror when it is active. When the claim holds no tab (Cursor reused
+the reader's own), there is no mirror to watch, so the watcher ends with
+`restore: false` once its opening grace passes and the dismiss control goes. Dismiss closes only the
 text tab or tabs that handoff opened, by tab identity, so a focused custom
 editor is not mistaken for the mirror when `activeTextEditor` still points at
 it, and a text tab of the same note the reader already had (Open as Text in
@@ -120,7 +125,13 @@ nothing; the reader stays on that tab. A claim holds the `Tab` objects, not a
 column number: closing an earlier column renumbers the columns but keeps the
 tab. A mirror the reader drags to another group is a different `Tab` in
 VS Code's API, so it counts as gone and stays open, rather than guessing
-which tab it became and risking the reader's own. A newer Edit on the same
+which tab it became and risking the reader's own. It cannot be followed
+without guessing: VS Code 1.148's extension host fires one
+`onDidChangeTabs` per tab operation, with a single tab in `opened`, `closed`
+or `changed`, so a move is an `opened` tab in the new group, a `changed`,
+then a `closed` tab in the old group, in three events (a real mouse drag and
+the move-editor commands alike), and nothing in the API ties the new tab to
+the old one. A newer Edit on the same
 note inherits the claim of the one it replaces. Dismiss never opens a tab to
 close the prompt bar: with the mirror gone it runs in the note's text editor
 only if that is already active, else the id is stashed for the next Ctrl+K,

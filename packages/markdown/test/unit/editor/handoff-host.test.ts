@@ -1,4 +1,4 @@
-import test, { beforeEach } from "node:test";
+import test, { beforeEach, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import Module, { createRequire } from "node:module";
 import type * as Reclaim from "../../../src/host/reclaim";
@@ -2093,6 +2093,23 @@ function editMirror() {
   return editor;
 }
 
+/**
+ * Cursor's Edit opened the note's text tab (`editMirror`) and the handoff's
+ * claim holds it. A text tab a test made before this is the reader's.
+ */
+async function claimedEditMirror() {
+  const claim = host.cursorHandoff
+    .createCursorHandoffSurface()
+    .claimMirror(note);
+  const editor = await claim.track(async () => {
+    const shown = editMirror();
+    tabsChanged.fire({ opened: [group.tabs.at(-1)!], changed: [], closed: [] });
+    return shown;
+  });
+  claim.release();
+  return { claim, editor };
+}
+
 function fakePromptProbe(initiallyVisible = false) {
   const listeners = new Set<(visible: boolean) => void>();
   return {
@@ -2114,15 +2131,15 @@ function fakePromptProbe(initiallyVisible = false) {
 }
 
 for (const dismissal of ["X", "Esc"] as const) {
-  test(`Edit-end when-probe detects ${dismissal} with the same active editor and 46 visible lines`, (t) => {
+  test(`Edit-end when-probe detects ${dismissal} with the same active editor and 46 visible lines`, async (t) => {
     t.mock.timers.enable({ apis: ["Date", "setInterval"] });
-    const editor = editMirror();
+    const { claim, editor } = await claimedEditMirror();
     editor.visibleRanges = [new Range(new Position(0, 0), new Position(45, 0))];
     const probe = fakePromptProbe();
     let ended = 0;
     const watcher = host.cursorHandoff
       .createCursorHandoffSurface()
-      .watchEditEnd(note, () => ended++, probe);
+      .watchEditEnd(note, () => ended++, probe, claim);
     t.after(() => watcher.dispose());
     probe.change(false);
     assert.equal(ended, 0, "an initially hidden probe is not completion");
@@ -2143,14 +2160,14 @@ for (const dismissal of ["X", "Esc"] as const) {
   });
 }
 
-test("Edit-end when-probe detects a close entirely within the tab opening grace", (t) => {
+test("Edit-end when-probe detects a close entirely within the tab opening grace", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval"] });
-  editMirror();
+  const { claim } = await claimedEditMirror();
   const probe = fakePromptProbe();
   let ended = 0;
   const watcher = host.cursorHandoff
     .createCursorHandoffSurface()
-    .watchEditEnd(note, () => ended++, probe);
+    .watchEditEnd(note, () => ended++, probe, claim);
   t.after(() => watcher.dispose());
   probe.change(true);
   t.mock.timers.tick(100);
@@ -2158,27 +2175,27 @@ test("Edit-end when-probe detects a close entirely within the tab opening grace"
   assert.equal(ended, 1);
 });
 
-test("Edit-end when-probe accepts an already visible prompt at registration", (t) => {
-  editMirror();
+test("Edit-end when-probe accepts an already visible prompt at registration", async (t) => {
+  const { claim } = await claimedEditMirror();
   const probe = fakePromptProbe(true);
   let ended = 0;
   const watcher = host.cursorHandoff
     .createCursorHandoffSurface()
-    .watchEditEnd(note, () => ended++, probe);
+    .watchEditEnd(note, () => ended++, probe, claim);
   t.after(() => watcher.dispose());
   assert.equal(ended, 0);
   probe.change(false);
   assert.equal(ended, 1);
 });
 
-test("Edit-end waits through focus cycles and viewport changes while the probe stays visible", (t) => {
+test("Edit-end waits through focus cycles and viewport changes while the probe stays visible", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval"] });
-  const editor = editMirror();
+  const { claim, editor } = await claimedEditMirror();
   const probe = fakePromptProbe();
   let ended = 0;
   const watcher = host.cursorHandoff
     .createCursorHandoffSurface()
-    .watchEditEnd(note, () => ended++, probe);
+    .watchEditEnd(note, () => ended++, probe, claim);
   t.after(() => watcher.dispose());
   probe.change(true);
   t.mock.timers.tick(500);
@@ -2199,9 +2216,9 @@ test("Edit-end waits through focus cycles and viewport changes while the probe s
   assert.equal(ended, 1);
 });
 
-test("Edit-end tab backup ignores the show transition during opening grace", (t) => {
+test("Edit-end tab backup ignores the show transition during opening grace", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-  editMirror();
+  const { claim } = await claimedEditMirror();
   const probe = fakePromptProbe();
   let ended = 0;
   let restore: boolean | undefined;
@@ -2212,6 +2229,7 @@ test("Edit-end tab backup ignores the show transition during opening grace", (t)
       restore = end.restore;
     },
     probe,
+    claim,
   );
   t.after(() => watcher.dispose());
   group.activeTab = group.tabs[0];
@@ -2231,9 +2249,9 @@ for (const hardEnd of [
   "custom sibling",
   "other tab with stale editor",
 ] as const) {
-  test(`Edit-end watcher observes ${hardEnd} even without a tab event`, (t) => {
+  test(`Edit-end watcher observes ${hardEnd} even without a tab event`, async (t) => {
     t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-    const editor = editMirror();
+    const { claim, editor } = await claimedEditMirror();
     let ended = 0;
     let restore: boolean | undefined;
     const watcher = host.cursorHandoff
@@ -2245,6 +2263,7 @@ for (const hardEnd of [
           restore = end.restore;
         },
         fakePromptProbe(),
+        claim,
       );
     t.after(() => watcher.dispose());
     t.mock.timers.tick(500);
@@ -2272,9 +2291,9 @@ for (const hardEnd of [
   });
 }
 
-test("Edit-end treats a closed mirror tab as reader-closed without restore", (t) => {
+test("Edit-end treats a closed mirror tab as reader-closed without restore", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-  editMirror();
+  const { claim } = await claimedEditMirror();
   let ended = 0;
   let restore: boolean | undefined;
   const watcher = host.cursorHandoff.createCursorHandoffSurface().watchEditEnd(
@@ -2284,6 +2303,7 @@ test("Edit-end treats a closed mirror tab as reader-closed without restore", (t)
       restore = end.restore;
     },
     fakePromptProbe(),
+    claim,
   );
   t.after(() => watcher.dispose());
   t.mock.timers.tick(500);
@@ -2295,9 +2315,9 @@ test("Edit-end treats a closed mirror tab as reader-closed without restore", (t)
   assert.equal(restore, false);
 });
 
-test("Edit-end leave that loses the mirror before settle does not restore", (t) => {
+test("Edit-end leave that loses the mirror before settle does not restore", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-  editMirror();
+  const { claim } = await claimedEditMirror();
   let ended = 0;
   let restore: boolean | undefined;
   const watcher = host.cursorHandoff.createCursorHandoffSurface().watchEditEnd(
@@ -2307,6 +2327,7 @@ test("Edit-end leave that loses the mirror before settle does not restore", (t) 
       restore = end.restore;
     },
     fakePromptProbe(),
+    claim,
   );
   t.after(() => watcher.dispose());
   t.mock.timers.tick(500);
@@ -2323,14 +2344,114 @@ test("Edit-end leave that loses the mirror before settle does not restore", (t) 
   assert.equal(restore, false);
 });
 
-test("Edit-end watcher cancellation removes listeners and its interval", (t) => {
+/**
+ * The Edit-end watcher beside a text tab of the note the reader had before the
+ * handoff, in another group: the claim's mirror sits in the first group.
+ */
+async function watchBesideReaderTab(t: TestContext) {
+  t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+  const beside = addColumn(2);
+  const reader = openTextTab(beside);
+  const { claim } = await claimedEditMirror();
+  const mirror = group.tabs.find(isTextTab)!;
+  const end: { count: number; restore?: boolean } = { count: 0 };
+  const watcher = host.cursorHandoff.createCursorHandoffSurface().watchEditEnd(
+    note,
+    ({ restore }) => {
+      end.count++;
+      end.restore = restore;
+    },
+    fakePromptProbe(),
+    claim,
+  );
+  t.after(() => watcher.dispose());
+  t.mock.timers.tick(500);
+  return { beside, reader, mirror, end };
+}
+
+test("Edit-end does not end when the reader closes their own text tab of the note", async (t) => {
+  const { beside, reader, end } = await watchBesideReaderTab(t);
+  beside.tabs = [];
+  beside.activeTab = undefined;
+  tabsChanged.fire({ opened: [], changed: [], closed: [reader] });
+  t.mock.timers.tick(1000);
+  assert.equal(end.count, 0, "the reader's tab was never the mirror");
+});
+
+test("Edit-end ends as left when the reader goes to their own text tab of the note", async (t) => {
+  const { beside, reader, end } = await watchBesideReaderTab(t);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  beside.activeTab = reader;
+  // Poll sample then leave settle (nested mock timers need separate ticks).
+  t.mock.timers.tick(250);
+  t.mock.timers.tick(50);
+  assert.equal(end.count, 1, "the note's text editor alone is not the mirror");
+  assert.equal(end.restore, true, "the mirror is still open to dismiss");
+});
+
+test("Edit-end ends as reader-closed when only the reader's text tab of the note is left", async (t) => {
+  const { reader, mirror, end } = await watchBesideReaderTab(t);
+  group.tabs = group.tabs.filter((tab) => tab !== mirror);
+  group.activeTab = group.tabs[0];
+  t.mock.timers.tick(250);
+  assert.equal(end.count, 1, "the reader's tab does not keep the Edit alive");
+  assert.equal(end.restore, false);
+  assert.equal(reader.group.tabs.includes(reader), true);
+});
+
+test("Edit-end has no mirror to watch when the handoff opened no tab", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+  const reader = readerTextTab();
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = surface.claimMirror(note);
+  let restore: boolean | undefined;
+  let ended = 0;
+  const watcher = surface.watchEditEnd(
+    note,
+    (end) => {
+      ended++;
+      restore = end.restore;
+    },
+    fakePromptProbe(),
+    claim,
+  );
+  t.after(() => watcher.dispose());
+  t.mock.timers.tick(499);
+  assert.equal(ended, 0, "the opening grace comes first");
+  t.mock.timers.tick(251);
+  assert.equal(ended, 1, "Cursor reused the reader's tab: nothing to watch");
+  assert.equal(restore, false, "and nothing to restore or close");
+  assert.equal(group.tabs.includes(reader), true);
+});
+
+test("Edit-end keeps a mirror that Cursor opens late in the claim's window", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = surface.claimMirror(note);
+  await claim.track(async () => undefined);
+  let ended = 0;
+  const watcher = surface.watchEditEnd(
+    note,
+    () => ended++,
+    fakePromptProbe(),
+    claim,
+  );
+  t.after(() => watcher.dispose());
+  t.mock.timers.tick(300);
+  const mirror = openTextTab(group);
+  tabsChanged.fire({ opened: [mirror], changed: [], closed: [] });
+  t.mock.timers.tick(1500);
+  assert.equal(ended, 0, "the late tab was claimed before the first verdict");
+});
+
+test("Edit-end watcher cancellation removes listeners and its interval", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval"] });
-  const editor = editMirror();
+  const { claim, editor } = await claimedEditMirror();
   const probe = fakePromptProbe();
   let ended = 0;
   const watcher = host.cursorHandoff
     .createCursorHandoffSurface()
-    .watchEditEnd(note, () => ended++, probe);
+    .watchEditEnd(note, () => ended++, probe, claim);
   vscode.window.activeTextEditor = undefined;
   t.mock.timers.tick(500);
   probe.change(true);

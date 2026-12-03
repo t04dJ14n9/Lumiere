@@ -68,11 +68,16 @@ export interface HandoffSurface {
   acquireLease(uri: string): HandoffLease;
   /** vscode.Uri for Cursor Edit overrideUri (keeps plugin host vscode-free). */
   nativeUri(uri: string): unknown;
-  /** Best-effort: report when Cursor Edit UI for this URI ends; dispose cancels. */
+  /**
+   * Best-effort: report when Cursor Edit UI for this URI ends; dispose cancels.
+   * The mirror it watches is the tab `claim` holds: a text tab of the note the
+   * reader has, in any group, is never taken for it.
+   */
   watchEditEnd(
     uri: string,
     onEnd: (end: { restore: boolean }) => void,
     prompt: EditPromptVisibility,
+    claim: MirrorClaim,
   ): { dispose(): void };
   /**
    * Close the native mirror this handoff opened (`claim`) so focus can return
