@@ -339,6 +339,112 @@ test("page by page: a still hold keeps turning pages, one at a time, at the turn
   expect(seen[3]!.at - seen[2]!.at).toBeGreaterThan(800);
 });
 
+/** The committed text selection: its text and the pages it covers. */
+async function committed(
+  page: Page,
+): Promise<{ text: string; pages: number[] } | undefined> {
+  const selection = (await lastSelection(page)) as {
+    text?: string;
+    pages?: { page: number }[];
+  } | null;
+  return selection?.text
+    ? {
+        text: selection.text,
+        pages: (selection.pages ?? []).map(({ page }) => page),
+      }
+    : undefined;
+}
+
+test("page by page: a still hold turns pages and the selection ends at the end of the page it reached", async ({
+  page,
+}) => {
+  // The pages are 400 pt tall and the viewer 570 px: its bottom edge zone is
+  // below the paper, so no pointer move lands on a page.
+  await openActual(page, { scrollMode: "paged" });
+  const from = await textPoint(page, 1, PRESS_X);
+  await pressOnText(page, from);
+  await page.mouse.move(from[0] + 60, from[1], { steps: 4 });
+  await expect.poll(() => hasSelectedText(page)).toBeGreaterThan(0);
+  await page.mouse.move(from[0] + 60, IN_ZONE, { steps: 4 });
+  await expect
+    .poll(() => lastView(page), { timeout: 10_000 })
+    .toMatchObject({ page: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await committed(page))?.pages)
+    .toEqual([1, 2, 3, 4]);
+  const { text } = (await committed(page))!;
+  expect(text.startsWith("Synthetic page 1")).toBe(true);
+  expect(text.endsWith("Second line 4")).toBe(true);
+});
+
+test("page by page: a still hold at the top edge selects back to the start of the page it reached", async ({
+  page,
+}) => {
+  await openActual(page, { scrollMode: "paged" });
+  for (let turn = 0; turn < 3; turn += 1) {
+    await sendAction(page, { action: "nextPage" });
+  }
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 4 });
+  const from = await textPoint(page, 4, PRESS_X);
+  await pressOnText(page, from);
+  await page.mouse.move(from[0] + 60, from[1], { steps: 4 });
+  await expect.poll(() => hasSelectedText(page)).toBeGreaterThan(0);
+  await page.mouse.move(from[0] + 60, TOP_ZONE, { steps: 4 });
+  await expect
+    .poll(() => lastView(page), { timeout: 10_000 })
+    .toMatchObject({ page: 2 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await committed(page))?.pages)
+    .toEqual([2, 3, 4]);
+  const { text } = (await committed(page))!;
+  expect(text.startsWith("Synthetic page 2")).toBe(true);
+  expect(text).toContain("Second line 3");
+});
+
+test("page by page: held on to the last page, the selection reaches the end of the document", async ({
+  page,
+}) => {
+  await openActual(page, { scrollMode: "paged" });
+  await sendAction(page, { action: "goToPage", page: 11 });
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 11 });
+  const from = await textPoint(page, 11, PRESS_X);
+  await pressOnText(page, from);
+  await page.mouse.move(from[0] + 60, from[1], { steps: 4 });
+  await expect.poll(() => hasSelectedText(page)).toBeGreaterThan(0);
+  await page.mouse.move(from[0] + 60, IN_ZONE, { steps: 4 });
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 12 });
+  // The last page has nowhere to turn to: the loop stops, after the
+  // selection has caught up with the page.
+  await page.waitForTimeout(1_200);
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await committed(page))?.pages)
+    .toEqual([11, 12]);
+  expect((await committed(page))!.text.endsWith("Second line 12")).toBe(true);
+});
+
+test("page by page: held on to the first page, the selection reaches the start of the document", async ({
+  page,
+}) => {
+  await openActual(page, { scrollMode: "paged" });
+  await sendAction(page, { action: "goToPage", page: 2 });
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 2 });
+  const from = await textPoint(page, 2, PRESS_X);
+  await pressOnText(page, from);
+  await page.mouse.move(from[0] + 60, from[1], { steps: 4 });
+  await expect.poll(() => hasSelectedText(page)).toBeGreaterThan(0);
+  await page.mouse.move(from[0] + 60, TOP_ZONE, { steps: 4 });
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 1 });
+  await page.waitForTimeout(1_200);
+  await page.mouse.up();
+  await expect.poll(async () => (await committed(page))?.pages).toEqual([1, 2]);
+  expect((await committed(page))!.text.startsWith("Synthetic page 1")).toBe(
+    true,
+  );
+});
+
 test("page by page: held at the top edge, the drag turns back to the end of the previous page", async ({
   page,
 }) => {

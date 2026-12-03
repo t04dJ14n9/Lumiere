@@ -24,6 +24,7 @@ function input(
   options: Partial<Omit<EdgeInput, "pointer">> & {
     back?: number;
     forward?: number;
+    canTurn?: { back: boolean; forward: boolean };
   } = {},
 ): EdgeInput {
   return {
@@ -31,6 +32,7 @@ function input(
     view: {
       ...size,
       room: { back: options.back ?? 0, forward: options.forward ?? 0 },
+      canTurn: options.canTurn ?? { back: true, forward: true },
     },
     mode: options.mode ?? "paged",
     direction: options.direction ?? "vertical",
@@ -291,6 +293,41 @@ test("page by page: a still hold keeps turning, one page at a time, at the repea
     const gap = turns[at]! - turns[at - 1]!;
     assert.ok(gap >= EDGE_TURN_REPEAT_MS && gap < EDGE_TURN_REPEAT_MS + 16);
   }
+});
+
+test("page by page: at the last page's bottom edge the loop sleeps instead of waiting to turn", () => {
+  const scroller = armedScroller();
+  const lastPage = input(
+    { x: 400, y: 598 },
+    { canTurn: { back: true, forward: false } },
+  );
+  for (let now = 0; now <= 3_000; now += 16) {
+    assert.deepEqual(scroller.next(lastPage, now), { type: "sleep" });
+  }
+});
+
+test("page by page: at the first page's top edge the loop sleeps instead of waiting to turn", () => {
+  const scroller = armedScroller();
+  const firstPage = input(
+    { x: 400, y: 2 },
+    { canTurn: { back: false, forward: true } },
+  );
+  for (let now = 0; now <= 3_000; now += 16) {
+    assert.deepEqual(scroller.next(firstPage, now), { type: "sleep" });
+  }
+});
+
+test("page by page: a page that cannot turn one way still turns the other", () => {
+  const scroller = armedScroller();
+  const firstPage = input(
+    { x: 400, y: 598 },
+    { canTurn: { back: false, forward: true } },
+  );
+  scroller.next(firstPage, 0);
+  assert.deepEqual(scroller.next(firstPage, EDGE_TURN_DWELL_MS), {
+    type: "turn",
+    delta: 1,
+  });
 });
 
 test("startOnce starts one load per key until it settles", async () => {

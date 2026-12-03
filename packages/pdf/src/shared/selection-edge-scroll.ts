@@ -33,6 +33,8 @@ export interface EdgeView {
   height: number;
   /** How far the view can still scroll toward the start and the end. */
   room: { back: number; forward: number };
+  /** Whether a page lies past the one shown, toward the start and the end. */
+  canTurn: { back: boolean; forward: boolean };
 }
 
 export interface EdgeInput {
@@ -130,8 +132,12 @@ export class SelectionEdgeScroller {
       const amount = Math.min(room, scrollSpeed(push) * elapsed);
       return scrollAlong(input.direction, forward ? amount : -amount);
     }
-    if (input.mode !== "paged") {
-      // Nowhere left to go, and nothing to wait for: the next move wakes it.
+    const canTurn = forward
+      ? input.view.canTurn.forward
+      : input.view.canTurn.back;
+    if (input.mode !== "paged" || !canTurn) {
+      // Nowhere left to go (the document's end), and nothing to wait for: the
+      // next move wakes it.
       this.lastFrame = undefined;
       return { type: "sleep" };
     }

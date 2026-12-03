@@ -70,7 +70,11 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   drag holds an edge, and ends when the pointer is released, cancelled, comes
   back without a button, or focus leaves the viewer. Going back a page lands
   at its end, where the drag goes on reading (Previous Page lands at its
-  start). Scrolling is by time, so it is as fast at 120 Hz as at 60 Hz.
+  start). A pointer held past the end of a page's text (in a margin, or
+  below a page shorter than the viewer) takes the selection to the end of
+  that page's text, or its start at the top edge, as an editor does, so a
+  selection carried over several pages by page turns ends where it should.
+  Scrolling is by time, so it is as fast at 120 Hz as at 60 Hz.
   Held on, it keeps going, over as many pages as the selection needs, with
   no limit per pointer event. Limit: VS Code sends the viewer nothing once
   the pointer is outside its iframe, so a button released there is not

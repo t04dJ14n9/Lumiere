@@ -3,16 +3,17 @@ import {
   type InteractionHostCapability,
 } from "@embedpdf/plugin-interaction/contract/host";
 import { SelectionToken } from "@embedpdf/plugin-selection/contract/host";
-import type { PageRef } from "@embedpdf/engine";
 import { useOptionalCapability } from "@embedpdf/react/runtime";
 import { useEffect, useRef } from "react";
 import {
   SelectionEdgeScroller,
-  startOnce,
+  edgePush,
   type EdgeView,
 } from "../shared/selection-edge-scroll";
 import type { ScrollDirection, ScrollMode } from "../shared/view-settings";
+import { SelectionFollower, type PageText } from "./selection-follow";
 import { useStageApi, type StageApi } from "./stage-capability";
+import { useTextAccess, type TextAccess } from "./text-access";
 
 export interface SelectionEdgeScrollInput {
   mode: ScrollMode;
@@ -22,12 +23,10 @@ export interface SelectionEdgeScrollInput {
   stageElement: () => HTMLElement | null;
 }
 
-type Latest = { input: SelectionEdgeScrollInput; stage: StageApi };
-
-/** The slice of EmbedPDF's selection capability a drag needs: page text loading. */
-type PageText = {
-  isLoaded: (page: PageRef) => boolean;
-  ensureLoaded: (page: PageRef) => Promise<void>;
+type Latest = {
+  input: SelectionEdgeScrollInput;
+  stage: StageApi;
+  text: TextAccess | null;
 };
 
 /**
@@ -53,8 +52,9 @@ export function useSelectionEdgeScroll(input: SelectionEdgeScrollInput): void {
   const interaction = useOptionalCapability(InteractionToken);
   const selection = useOptionalCapability(SelectionToken);
   const stage = useStageApi();
-  const latest = useRef<Latest>({ input, stage });
-  latest.current = { input, stage };
+  const text = useTextAccess();
+  const latest = useRef<Latest>({ input, stage, text });
+  latest.current = { input, stage, text };
   useEffect(() => {
     if (!interaction || !selection) {
       return;
@@ -133,15 +133,18 @@ class EdgeDrag {
   /** The Stage's box, measured at the press and again by each frame. */
   private box: DOMRect | undefined;
   private frame = 0;
+  private isEnded = false;
   /** Whether the selection has changed since the press: the drag selects text. */
   private isSelecting = false;
-  /** The view the selection was last extended into, to extend once per move of it. */
-  private extendedView = "";
-  /** The pages whose text is loading, by object number. */
-  private readonly loading = new Set<number>();
   private readonly scroller = new SelectionEdgeScroller();
+  private readonly follower: SelectionFollower;
 
   constructor(private readonly options: EdgeDragOptions) {
+    this.follower = new SelectionFollower({
+      interaction: options.interaction,
+      text: options.text,
+      access: () => options.read().text,
+    });
     this.pointer = options.press;
     this.box = options.read().input.stageElement()?.getBoundingClientRect();
     // A press outside the edge zone arms it.
@@ -159,6 +162,7 @@ class EdgeDrag {
   }
 
   stop(): void {
+    this.isEnded = true;
     document.removeEventListener("pointermove", this.onPointerMove, true);
     document.removeEventListener("pointerup", this.onPointerEnd, true);
     document.removeEventListener("pointercancel", this.onPointerEnd, true);
@@ -231,70 +235,34 @@ class EdgeDrag {
       },
       now,
     );
-    if (!isHolding || action.type === "sleep") {
+    if (!isHolding) {
       // The next pointer move wakes the loop.
       return;
     }
-    this.frame = requestAnimationFrame(this.tick);
+    // Scheduled first: a move that ends the drag (the hub reports it at once)
+    // cancels it. A sleeping loop stops, but not before the selection has
+    // caught up.
+    const isSleeping = action.type === "sleep";
+    if (!isSleeping) {
+      this.frame = requestAnimationFrame(this.tick);
+    }
     if (action.type === "scroll") {
       stage.scrollBy({ left: action.dx, top: action.dy, behavior: "instant" });
     } else if (action.type === "turn") {
       input.step(action.delta);
     }
-    this.extendSelection(stage, pointer, box);
-  };
-
-  /**
-   * The pointer held still sends no moves, so after the view moved under it
-   * the selection would stop where it was. Send the move a source would
-   * have sent, at the nearest point inside the view, once the view (or a
-   * turned page, which may arrive a few frames later) has changed.
-   */
-  private extendSelection(
-    stage: StageApi,
-    pointer: { x: number; y: number },
-    box: DOMRect,
-  ): void {
-    const { interaction, text } = this.options;
-    const inside = {
-      x: Math.min(Math.max(pointer.x, 1), box.width - 1),
-      y: Math.min(Math.max(pointer.y, 1), box.height - 1),
-    };
-    const page = stage.getPageAt(inside);
-    const metrics = stage.getScrollMetrics();
-    const view = `${page?.ref.objectNumber}:${metrics.scrollLeft}:${metrics.scrollTop}`;
-    if (!page || view === this.extendedView) {
-      return;
-    }
-    if (this.extendedView === "") {
-      // Real moves already reached the selection where the drag began.
-      this.extendedView = view;
-      return;
-    }
-    if (!text.isLoaded(page.ref)) {
-      // A move onto a page whose text is not loaded yet only starts loading
-      // it, and a still pointer sends no other: try again next frame, with
-      // the load started once.
-      startOnce(this.loading, page.ref.objectNumber, () =>
-        text.ensureLoaded(page.ref),
-      );
-      return;
-    }
-    this.extendedView = view;
-    interaction.dispatchPointer({
-      phase: "move",
-      viewport: inside,
-      page,
-      project: (target) => stage.viewportToPage(target, inside),
-      modifiers: {
-        shift: this.pointer.shiftKey,
-        alt: this.pointer.altKey,
-        ctrl: this.pointer.ctrlKey,
-        meta: this.pointer.metaKey,
-      },
-      pointerType: this.pointer.pointerType === "pen" ? "pen" : "mouse",
+    // After the view moved, or a turned page arrived a few frames later.
+    const isWaiting = this.follower.follow(stage, {
+      pointer,
+      view: box,
+      source: this.pointer,
+      side: edgePush(pointer, box, input.direction) > 0 ? 1 : -1,
+      direction: input.direction,
     });
-  }
+    if (isSleeping && isWaiting && !this.isEnded) {
+      this.frame = requestAnimationFrame(this.tick);
+    }
+  };
 }
 
 /** The pointer in the Stage's own px, which may lie outside its box. */
@@ -318,5 +286,10 @@ function edgeView(stage: StageApi, direction: ScrollDirection): EdgeView {
           back: view.scrollTop,
           forward: view.scrollHeight - view.clientHeight - view.scrollTop,
         };
-  return { width: view.clientWidth, height: view.clientHeight, room };
+  return {
+    width: view.clientWidth,
+    height: view.clientHeight,
+    room,
+    canTurn: { back: stage.canGoPrevious(), forward: stage.canGoNext() },
+  };
 }

@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TextLayout } from "@embedpdf/engine";
-import { charBounds, charBox, unionBounds } from "../../src/shared/text-boxes";
+import {
+  charBounds,
+  charBox,
+  textEnds,
+  unionBounds,
+} from "../../src/shared/text-boxes";
 
 const box = (x: number, y: number, width: number, height: number) => ({
   x,
@@ -83,4 +88,26 @@ test("boxes are joined into the box around them", () => {
     [0, 5, 30, 28],
   );
   assert.equal(unionBounds([]), undefined);
+});
+
+test("the ends of a page's text are inside its first and last drawn characters", () => {
+  // "a" is [1, 2, 7, 8] and the turned "c" [41, 2, 49, 18].
+  assert.deepEqual(textEnds(layout), {
+    first: { x: 2.5, y: 5 },
+    last: { x: 47, y: 10 },
+  });
+});
+
+test("a page with nothing drawn has no ends", () => {
+  const blank = {
+    charCount: 1,
+    runs: [
+      {
+        start: 0,
+        rect: box(0, 0, 0, 0),
+        glyphs: [{ loose: box(0, 0, 0, 0), empty: true as const }],
+      },
+    ],
+  } as unknown as TextLayout;
+  assert.equal(textEnds(blank), undefined);
 });
