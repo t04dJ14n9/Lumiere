@@ -76,7 +76,8 @@ export class AnnotationSave {
     return true;
   }
 
-  keepMine(conflict: PdfWriteConflict): Promise<void> {
+  /** Write the conflict's bytes over the file; whether they were written. */
+  keepMine(conflict: PdfWriteConflict): Promise<boolean> {
     return this.enqueue(() => this.keepMineNow(conflict));
   }
 
@@ -86,9 +87,12 @@ export class AnnotationSave {
     return this.enqueue(() => this.saveNow(message));
   }
 
-  private enqueue(run: () => Promise<void>): Promise<void> {
+  private enqueue<T>(run: () => Promise<T>): Promise<T> {
     const next = this.queue.then(run);
-    this.queue = next.catch(() => undefined);
+    this.queue = next.then(
+      () => undefined,
+      () => undefined,
+    );
     return next;
   }
 
@@ -145,14 +149,14 @@ export class AnnotationSave {
     }
   }
 
-  private async keepMineNow(conflict: PdfWriteConflict): Promise<void> {
+  private async keepMineNow(conflict: PdfWriteConflict): Promise<boolean> {
     // The user confirmed the overwrite: write even if a watcher reload has
     // already begun, so the choice is never a silent no-op (#980).
     if (!this.files.writeAtomic) {
       this.reportCannotOverwrite(conflict.load, conflict.write);
-      return;
+      return false;
     }
-    await this.write(
+    return this.write(
       this.files.writeAtomic,
       conflict,
       new Uint8Array(conflict.data),
@@ -217,12 +221,12 @@ export class AnnotationSave {
     this.source.resumeChanges(true);
   }
 
-  /** Write `bytes` over the file and tell the viewer whether it worked. */
+  /** Write `bytes` over the file and tell the viewer whether it worked; so says the result. */
   private async write(
     writeAtomic: NonNullable<PdfFiles["writeAtomic"]>,
     { load, write }: { load: number; write: number },
     bytes: Uint8Array,
-  ): Promise<void> {
+  ): Promise<boolean> {
     // The hash the PDF's bookmarks are keyed by, read before the write replaces
     // it. Not the source's: a watcher load that Keep mine overtakes has already
     // replaced that with the bytes it read and never sends.
@@ -262,6 +266,7 @@ export class AnnotationSave {
     if (from !== undefined && to !== undefined && from !== to) {
       this.deps.rewrote({ from, to });
     }
+    return to !== undefined;
   }
 
   /**

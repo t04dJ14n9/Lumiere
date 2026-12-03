@@ -28,6 +28,12 @@ export class PanelAnnotations implements Subscription {
   private readonly store: AnnotationStore;
   /** Where the save that failed last was going: Retry repeats that one. */
   private failure: "file" | "pdf" = "file";
+  /**
+   * The bytes of a Keep mine that could not be written, until another save
+   * ends or fails. A reload may replace the load they were made on before
+   * Retry runs, and then they exist nowhere else.
+   */
+  private unwrittenKeep: PdfWriteConflict | undefined;
 
   constructor(
     fileUri: string,
@@ -61,6 +67,7 @@ export class PanelAnnotations implements Subscription {
       failed: (message) => this.fail("pdf", message),
       saved: () => {
         this.failure = "file";
+        this.unwrittenKeep = undefined;
       },
     });
     this.store = new AnnotationStore(fileUri, host.files, {
@@ -114,9 +121,19 @@ export class PanelAnnotations implements Subscription {
     this.deps.post({ type: "annotationWrite", load, to });
   }
 
-  /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
+  /**
+   * Repeat the save that failed: into the PDF (the viewer exports it again) or
+   * into the annotation file. A Keep mine whose load is gone writes the bytes
+   * the reader kept: the viewer would export the file another program wrote.
+   */
   retry(): void {
     if (this.failure === "pdf") {
+      const kept = this.unwrittenKeep;
+      if (kept && !this.deps.loads.isCurrent(kept.load)) {
+        this.source.deferChanges();
+        void this.keepMine(kept);
+        return;
+      }
       this.write("pdf");
       return;
     }
@@ -126,10 +143,13 @@ export class PanelAnnotations implements Subscription {
   async keepMine(conflict: PdfWriteConflict): Promise<void> {
     let wrote = false;
     try {
-      await this.save.keepMine(conflict);
-      wrote = this.save.dirty === "clean";
-      // A watcher reload may already have replaced the load; show the kept bytes.
-      if (!this.deps.loads.isCurrent(conflict.load)) {
+      wrote = await this.save.keepMine(conflict);
+      // A failure ends in `fail`, which drops the bytes: keep them for Retry.
+      this.unwrittenKeep = wrote ? undefined : conflict;
+      // A watcher reload may already have replaced the load; show the kept
+      // bytes. Not after a failed write: the file is still the other
+      // program's, and the load that is on its way is what the viewer gets.
+      if (wrote && !this.deps.loads.isCurrent(conflict.load)) {
         await this.deps.reload();
       }
     } finally {
@@ -205,6 +225,7 @@ export class PanelAnnotations implements Subscription {
 
   private fail(failure: "file" | "pdf", message: string): void {
     this.failure = failure;
+    this.unwrittenKeep = undefined;
     this.failed.fire(message);
   }
 

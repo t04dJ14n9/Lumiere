@@ -1359,6 +1359,136 @@ test("the annotation file watched stays that of the bytes shown when an older lo
   assert.deepEqual([...run.watching], [annotatedSha]);
 });
 
+/**
+ * A file whose first writes fail, with a viewer that has a load of the disk's
+ * bytes: Keep mine over it fails, and Retry then runs while it can write.
+ */
+function keepMineThatFailsOnce() {
+  let disk = INITIAL;
+  let failWrites = true;
+  let holdStore = false;
+  let fileReads = 0;
+  const heldStore: Array<() => void> = [];
+  const sha = (bytes: Uint8Array) =>
+    createHash("sha256").update(bytes).digest("hex");
+  const opened = open({
+    read: async () => {
+      fileReads += 1;
+      return disk;
+    },
+    hash: async () => sha(disk),
+    writeAtomic: async (_uri, bytes) => {
+      if (failWrites) {
+        throw new Error("EACCES: permission denied");
+      }
+      disk = new Uint8Array(bytes);
+      return { sha256: sha(disk) };
+    },
+    annotations: {
+      read: async () => {
+        if (holdStore) {
+          await new Promise<void>((resolve) => heldStore.push(resolve));
+        }
+        return undefined;
+      },
+      write: async () => undefined,
+    },
+  });
+  const kept = bytesOf(1);
+  return {
+    ...opened,
+    kept,
+    disk: () => disk,
+    /** How many times the PDF was read: each load, and Keep mine's resync, reads it. */
+    fileReads: () => fileReads,
+    /** The file is replaced by another program's, which a reload shows. */
+    replaceOnDisk: (bytes: Uint8Array<ArrayBuffer>) => {
+      disk = bytes;
+    },
+    holdNextStoreRead: () => {
+      holdStore = true;
+    },
+    /** Reads that start from now on are not held. */
+    stopHolding: () => {
+      holdStore = false;
+    },
+    heldStore,
+    keepMineFails: (load: number) =>
+      keepMineThenDismiss(opened.panel, {
+        data: bufferOf(kept),
+        load,
+        write: 1,
+      }),
+    /** Retry, with a viewer that exports what it shows if it is asked to. */
+    async retryWhereTheViewerShowsTheDisk(): Promise<void> {
+      failWrites = false;
+      holdStore = false;
+      const shown = opened.posted.filter((m) => m.type === "load").at(-1);
+      assert.ok(shown && shown.type === "load");
+      opened.panel.postAnnotationRetry();
+      const asked = opened.posted.at(-1);
+      if (asked?.type === "annotationWrite") {
+        await opened.receive(save(asked.load, shown.sha256, disk));
+      }
+      for (let i = 0; i < 200 && sha(disk) !== sha(kept); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    },
+  };
+}
+
+test("Retry after a failed Keep mine writes the bytes the reader kept, although a reload has replaced the load they were made on", async () => {
+  const run = keepMineThatFailsOnce();
+  const { posted, receive, triggerWatch } = run;
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  run.replaceOnDisk(bytesOf(9));
+  triggerWatch();
+  await untilLoads(posted, 2);
+  await run.keepMineFails(first.load);
+  await run.retryWhereTheViewerShowsTheDisk();
+  assert.deepEqual([...run.disk()], [...run.kept]);
+  await untilLoads(posted, 3);
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.equal(
+    last.sha256,
+    createHash("sha256").update(run.kept).digest("hex"),
+    "the viewer shows what was kept",
+  );
+});
+
+test("a failed Keep mine does not resync over a reload already on its way, and Retry still writes what the reader kept", async () => {
+  const run = keepMineThatFailsOnce();
+  const { posted, receive, panel } = run;
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  run.replaceOnDisk(bytesOf(9));
+  run.holdNextStoreRead();
+  const inFlight = panel.reloadFromDisk();
+  for (let i = 0; i < 50 && run.heldStore.length === 0; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  assert.equal(run.heldStore.length, 1, "the reload must be mid-flight");
+  const readsBefore = run.fileReads();
+  run.stopHolding();
+  const keeping = run.keepMineFails(first.load);
+  // A resync would wait for the held read of the same file: give it time to start.
+  await Promise.race([keeping, new Promise((r) => setTimeout(r, 50))]);
+  assert.equal(
+    run.fileReads(),
+    readsBefore,
+    "nothing was written, so there is nothing to show: the reload goes on alone",
+  );
+  run.heldStore[0]!();
+  await inFlight;
+  await keeping;
+  await run.retryWhereTheViewerShowsTheDisk();
+  assert.deepEqual([...run.disk()], [...run.kept]);
+});
+
 test("a change another program makes while Keep mine writes is delivered once it is done", async () => {
   let disk = INITIAL;
   const later = bytesOf(7);
