@@ -206,6 +206,8 @@ export type HostMessage =
   | { type: "reportSelection" }
   /** Zen mode is on or off: status bar hidden; controls are command-only. */
   | { type: "zen"; on: boolean }
+  /** The extension gave the keyboard back to the viewer's editor (see `takeKeyboard` in webview/host.ts). */
+  | { type: "refocused" }
   | { type: "viewSettings"; settings: ViewSettings }
   /** Host-resolved page colors; webview must not re-derive theme kind. */
   | { type: "pageColors"; effective: "normal" | "dark" }

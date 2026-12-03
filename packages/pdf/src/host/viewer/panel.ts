@@ -108,7 +108,7 @@ export class PdfViewerPanel {
   private readonly chrome = {
     post: (message: HostMessage) => this.post(message),
     changed: () => this.changed.fire(),
-    refocus: () => this.host.refocus(),
+    refocus: () => this.refocus(),
     sha256: () => this.source.sha256,
   };
   /** The PDF's bookmarks, for the viewer's side panel. */
@@ -248,8 +248,15 @@ export class PdfViewerPanel {
     this.navigation.act(action);
     // Find puts the focus in its own box.
     if (action.action !== "find") {
-      this.host.refocus();
+      this.refocus();
     }
+  }
+
+  /** Give the keyboard back, then let the page make sure it reached it. */
+  private refocus(): void {
+    void Promise.resolve(this.host.refocus()).then(() =>
+      this.post({ type: "refocused" }),
+    );
   }
 
   /** Show the viewer's controls where the changed setting says. */
@@ -327,19 +334,12 @@ export class PdfViewerPanel {
 
   /** Repeat the save that failed: into the PDF (the viewer exports it again) or into the annotation file. */
   postAnnotationRetry(): void {
-    if (this.annotations.retryWritesPdf) {
-      this.writeAnnotations("pdf");
-      return;
-    }
-    this.post({ type: "annotationRetry", load: this.loads.current });
+    this.annotations.retry();
   }
 
   /** Ask the viewer for the PDF with its annotations: to save into the open file, or for a copy. */
   writeAnnotations(to: "pdf" | "copy"): void {
-    if (to === "pdf") {
-      this.annotations.requestPdfWrite(this.loads.current);
-    }
-    this.post({ type: "annotationWrite", load: this.loads.current, to });
+    this.annotations.write(to);
   }
 
   private async receive(raw: unknown): Promise<void> {

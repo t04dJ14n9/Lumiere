@@ -32,9 +32,10 @@ export interface ViewerPanelHost {
   /**
    * A view action came from outside the viewer (a status bar entry, a title
    * button, a picker), which left the keyboard focus there, where the arrow
-   * keys do nothing: give it back to the viewer.
+   * keys do nothing: give it back to the viewer. Settles once the host has
+   * done its part; the page then checks that the keyboard reached it.
    */
-  refocus(): void;
+  refocus(): void | Promise<void>;
 }
 
 export interface ViewerPanelOptions {

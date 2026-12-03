@@ -415,8 +415,50 @@ export const PAGE_STATUS = /^Page \d+ \/ \d+$/u;
 export const ZOOM_STATUS = /^(Fit (Width|Page) \()?\d+%\)?$/u;
 
 /**
+ * Wait until the viewer has the keyboard. A view action gives it back to the
+ * viewer through the extension host (`focusActiveEditorGroup`), a moment after
+ * the status bar entry, menu or box that ran it closed: a quick input opened
+ * before then loses the focus to it and closes.
+ */
+export async function viewerHasKeyboard(viewer: Frame): Promise<void> {
+  await expect
+    .poll(() => viewer.evaluate(() => document.hasFocus()))
+    .toBe(true)
+    .catch(async (error: unknown) => {
+      console.log(
+        `Focus by frame: ${JSON.stringify(await focusByFrame(viewer.page()))}`,
+      );
+      throw error;
+    });
+}
+
+/** Which frames have the focus, and the focused element of each. */
+function focusByFrame(page: Page): Promise<unknown[]> {
+  return Promise.all(
+    page.frames().map(async (frame) => [
+      frame
+        .url()
+        .replace(/[?#].*$/u, "")
+        .slice(-40),
+      await frame
+        .evaluate(() => {
+          const active = document.activeElement;
+          return [
+            document.hasFocus(),
+            active
+              ? `${active.tagName}#${active.id}.${active.className}`
+              : null,
+          ];
+        })
+        .catch(() => "detached"),
+    ]),
+  );
+}
+
+/**
  * Type `number` into the Go to Page box that `open` shows (the status bar's
- * page entry, or Ctrl+G), and wait until that page is at the top.
+ * page entry, or Ctrl+G), and wait until that page is at the top and the
+ * viewer has the keyboard back.
  */
 export async function goToPage(
   page: Page,
@@ -432,6 +474,7 @@ export async function goToPage(
   await input.fill(String(number));
   await input.press("Enter");
   await expect.poll(() => pageAtTop(viewer, number)).toBe(true);
+  await viewerHasKeyboard(viewer);
 }
 
 /**

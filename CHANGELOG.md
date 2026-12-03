@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- PDF: after **Go to Page**, a view command from the palette, or a title or
+  status bar button, the arrow keys again turn pages every time. VS Code
+  could drop the keyboard on its way back to the PDF on a busy machine, and
+  the keys did nothing until a click on the page.
 - Markdown: in Cursor, dismissing Chat or Edit closes only the text tab that
   handoff opened. It no longer closes, or asks to save, another text tab of
   the same note, such as an Open as Text tab with unsaved changes in another
