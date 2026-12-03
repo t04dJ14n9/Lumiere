@@ -38,9 +38,13 @@ export class PdfSource {
   private deferred = 0;
   /** A watched change arrived during a hold and has not been delivered. */
   private heldChange = false;
-  /** This editor's write is under way: from `expectWrite` to `acceptWrite` or `writeFailed`. */
-  private writing = false;
-  /** A change was read during the write, and the read may predate its rename. */
+  /**
+   * This editor's write: under way from `expectWrite` to `acceptWrite` or
+   * `writeFailed`, then until the watcher has told of the rename (`echo`).
+   * A change read in either may predate the rename.
+   */
+  private write: "idle" | "under way" | "echo" = "idle";
+  /** A change was read while the write was under way, and is not yet judged. */
   private changedWhileWriting = false;
   private readonly file: SharedPdfFile;
   private readonly unsubscribe: () => void;
@@ -66,7 +70,7 @@ export class PdfSource {
     this.expectedWrite = sha256;
     this.changedBytes = undefined;
     this.heldChange = false;
-    this.writing = true;
+    this.write = "under way";
     this.changedWhileWriting = false;
   }
 
@@ -81,36 +85,42 @@ export class PdfSource {
   acceptWrite(sha256: string): void {
     this.sha256 = sha256;
     this.expectedWrite = sha256;
-    this.endWrite();
+    this.endWrite("echo");
   }
 
   /** The write `expectWrite` announced did not happen. */
   writeFailed(): void {
-    this.endWrite();
+    this.endWrite("idle");
   }
 
-  private endWrite(): void {
-    this.writing = false;
+  private endWrite(next: "idle" | "echo"): void {
+    this.write = next;
     if (this.changedWhileWriting) {
       this.changedWhileWriting = false;
-      void this.judgeChangeReadDuringWrite();
+      void this.judgeChange();
     }
   }
 
   /**
-   * A change read while this editor wrote may be the file as it was before
-   * the rename, which the write has since replaced, and its own notification
-   * is then taken for the viewer's bytes: showing it would leave the viewer on
-   * the overwritten file. The file as it is now decides.
+   * A change read during this editor's write, or before the watcher told of
+   * its rename, may be the file as it was before the rename: another
+   * program's bytes, read slowly across it. The rename's own notification
+   * matches the bytes written and is dropped, so showing that read would leave
+   * the viewer on the overwritten file. The file as it is now decides.
    */
-  private async judgeChangeReadDuringWrite(): Promise<void> {
+  private async judgeChange(): Promise<void> {
     let disk: string | undefined;
     try {
       disk = await this.diskHash();
     } catch {
       // Unreadable: the reload reads again and says why.
     }
-    if (this.disposed || this.writing) {
+    if (this.disposed) {
+      return;
+    }
+    if (this.write === "under way") {
+      // Another write began meanwhile: judge after it.
+      this.changedWhileWriting = true;
       return;
     }
     if (
@@ -199,6 +209,9 @@ export class PdfSource {
       // (wiping EmbedPDF History so Undo Annotation no-ops). Bytes the
       // viewer already has (a touch, a sync) need no reload either.
       if (sha256 === this.expectedWrite || sha256 === this.sha256) {
+        if (sha256 === this.expectedWrite) {
+          this.write = "idle";
+        }
         this.sha256 = sha256;
         // The file is the viewer's bytes again: a change held until now no
         // longer stands, and its bytes must not be shown over these.
@@ -206,8 +219,12 @@ export class PdfSource {
         this.heldChange = false;
         return;
       }
-      if (this.writing) {
+      if (this.write === "under way") {
         this.changedWhileWriting = true;
+        return;
+      }
+      if (this.write === "echo") {
+        void this.judgeChange();
         return;
       }
       this.changedBytes = read.bytes;

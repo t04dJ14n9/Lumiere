@@ -342,6 +342,85 @@ test("a change read during this editor's write that the rename then replaced is 
   source.dispose();
 });
 
+/** A file read by snapshot: a read marked `slow` holds the bytes it opened until `release`. */
+function slowReadFile() {
+  const state = {
+    disk: new Uint8Array([1]),
+    slow: false,
+    release: undefined as (() => void) | undefined,
+    hashes: 0,
+  };
+  const pdf = file(state.disk, {
+    read: async () => {
+      const snapshot = state.disk;
+      if (state.slow) {
+        state.slow = false;
+        await new Promise<void>((resolve) => (state.release = resolve));
+      }
+      return snapshot;
+    },
+    hash: async () => {
+      state.hashes++;
+      return createHash("sha256").update(state.disk).digest("hex");
+    },
+  });
+  return { pdf, state };
+}
+
+test("a change read slowly across this editor's rename, finished after the write, is not news", async () => {
+  const { pdf, state } = slowReadFile();
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await readAndSend(source);
+  const written = new Uint8Array([3]);
+  const sha256 = createHash("sha256").update(written).digest("hex");
+  source.expectWrite(sha256);
+  // Another program's bytes are opened for reading before the rename...
+  state.slow = true;
+  state.disk = new Uint8Array([4]);
+  pdf.replace(state.disk);
+  await settled();
+  // ...and the read ends only after the rename and the write's end.
+  state.disk = written;
+  source.acceptWrite(sha256);
+  state.release!();
+  await settled();
+  assert.equal(changes, 0);
+  source.dispose();
+});
+
+test("once the rename has been heard, another program's change is news again, with no extra hash", async () => {
+  const { pdf, state } = slowReadFile();
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await readAndSend(source);
+  const written = new Uint8Array([3]);
+  const sha256 = createHash("sha256").update(written).digest("hex");
+  source.expectWrite(sha256);
+  state.disk = written;
+  source.acceptWrite(sha256);
+  // The rename's own notification.
+  pdf.replace(written);
+  await settled();
+  assert.equal(changes, 0);
+  state.disk = new Uint8Array([4]);
+  pdf.replace(state.disk);
+  await settled();
+  assert.equal(changes, 1);
+  assert.equal(
+    state.hashes,
+    0,
+    "the file is not hashed for a change judged by the read",
+  );
+  source.dispose();
+});
+
 test("a change read during a write that did not happen is delivered", async () => {
   const pdf = file(new Uint8Array([1]));
   let changes = 0;

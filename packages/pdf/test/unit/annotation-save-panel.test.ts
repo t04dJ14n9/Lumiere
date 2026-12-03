@@ -1748,6 +1748,59 @@ test("a change read before Keep mine's rename is not shown over the PDF Keep min
   assert.deepEqual([...disk], [...annotated]);
 });
 
+test("a change read slowly across Keep mine's rename is not shown over the PDF Keep mine wrote", async () => {
+  let disk = INITIAL;
+  const annotated = bytesOf(1);
+  const annotatedSha = createHash("sha256").update(annotated).digest("hex");
+  const theirs = bytesOf(9);
+  let gate: (() => void) | undefined;
+  let gateNextRead = false;
+  const { posted, receive, panel, triggerWatch, saveAsked } = open({
+    // The watcher's read opens the file before the rename, and finishes
+    // only after the write is done: it holds the bytes the rename replaced.
+    read: async () => {
+      const bytes = disk;
+      if (gateNextRead) {
+        gateNextRead = false;
+        await new Promise<void>((resolve) => (gate = resolve));
+      }
+      return bytes;
+    },
+    hash: async () => createHash("sha256").update(disk).digest("hex"),
+    writeAtomic: async (_uri, bytes) => {
+      gateNextRead = true;
+      triggerWatch();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      disk = new Uint8Array(bytes);
+      return { sha256: annotatedSha };
+    },
+  });
+  const conflicts: Array<{ data: ArrayBuffer; load: number; write: number }> =
+    [];
+  panel.onAnnotationConflict((payload) => conflicts.push(payload));
+  await receive({ type: "ready" });
+  const first = posted.find((m) => m.type === "load");
+  assert.ok(first && first.type === "load");
+  disk = theirs;
+  await saveAsked(save(first.load, INITIAL_SHA, annotated));
+  await keepMineThenDismiss(panel, conflicts[0]!);
+  // The write is done; only now does the slow read finish, then the
+  // rename's own notification arrives.
+  assert.ok(gate, "the watcher's read was under way across the rename");
+  gate();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  triggerWatch();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  const last = posted.filter((m) => m.type === "load").at(-1);
+  assert.ok(last && last.type === "load");
+  assert.notEqual(
+    last.sha256,
+    createHash("sha256").update(theirs).digest("hex"),
+    "the viewer must not be left on the file Keep mine overwrote",
+  );
+  assert.deepEqual([...disk], [...annotated]);
+});
+
 test("a change another program makes while Keep mine writes is delivered once it is done", async () => {
   let disk = INITIAL;
   const later = bytesOf(7);
