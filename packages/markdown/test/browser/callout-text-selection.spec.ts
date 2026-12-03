@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { open } from "./harness";
+import { open, settleBlocks } from "./harness";
 
 const source = [
   "Before.",
@@ -27,9 +27,6 @@ async function openCallout(page: Page, focusFirst: boolean) {
   await page.setViewportSize({ width: 960, height: 720 });
   await open(page, source, "obsidian");
   await page.locator(".callout-title").first().click();
-  if (focusFirst) {
-    await page.locator(".cm-line", { hasText: "After." }).click();
-  }
   await expect(page.locator(".callout-content p").last()).toBeVisible();
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -37,6 +34,20 @@ async function openCallout(page: Page, focusFirst: boolean) {
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
   });
+  // Opening the callout moved the lines below it. Until the editor has
+  // measured it, a press on "After." lands where the map still puts it.
+  await settleBlocks(page);
+  if (focusFirst) {
+    await page.locator(".cm-line", { hasText: "After." }).click();
+    // The end of "After.", where a key typed from here belongs.
+    await expect
+      .poll(async () =>
+        (await editorView(page)).evaluate(
+          (view) => view.state.selection.main.head,
+        ),
+      )
+      .toBe(source.length);
+  }
 }
 
 /**

@@ -46,18 +46,22 @@ interface NodeLayout {
   clipped: boolean;
 }
 
-async function waitForDiagram(page: Page): Promise<void> {
+/** The fences of SOURCE: each draws its own diagram, one after another. */
+const DIAGRAMS = SOURCE.match(/^```mermaid$/gm)!.length;
+
+async function waitForDiagrams(page: Page): Promise<void> {
   await expect
     .poll(
       async () =>
         page.evaluate(
           () =>
-            document.querySelectorAll('pre[data-fence="mermaid"] svg .node')
-              .length,
+            [...document.querySelectorAll('pre[data-fence="mermaid"]')].filter(
+              (fence) => fence.querySelector("svg .node"),
+            ).length,
         ),
       { timeout: 20000 },
     )
-    .toBeGreaterThan(0);
+    .toBe(DIAGRAMS);
 }
 
 async function nodeLayouts(page: Page): Promise<NodeLayout[]> {
@@ -159,7 +163,7 @@ test("untrusted SVG flowchart labels keep unspaced hostnames on one line", async
   page,
 }) => {
   await open(page, SOURCE, "obsidian");
-  await waitForDiagram(page);
+  await waitForDiagrams(page);
   const nodes = await nodeLayouts(page);
   expectDomainsComplete(nodes, false);
   expectShortLabelsNotOversized(nodes);
@@ -173,7 +177,7 @@ test("trusted HTML flowchart labels show the full hostname without clipping", as
     localStorage.setItem("lumiere.mermaid-vault-trust", "1");
   });
   await open(page, SOURCE, "obsidian");
-  await waitForDiagram(page);
+  await waitForDiagrams(page);
   const nodes = await nodeLayouts(page);
   expect(nodes.some((node) => node.hasForeignObject)).toBe(true);
   expectDomainsComplete(nodes, true);

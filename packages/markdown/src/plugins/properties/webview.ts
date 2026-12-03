@@ -13,6 +13,7 @@ import { listPreviewCount } from "../../markdown/properties/list-preview";
 import { protocol } from "./protocol";
 import { PropertyEditing } from "./editing";
 import { PropertyPresentation } from "./presentation";
+import { reconcileMountedSheets } from "./widget";
 import { propertyHeadingFocus } from "./heading";
 import { frontmatterBodyStart, propertyCaretGuard } from "./caret-guard";
 import { noteCssClassesExtension, registerVaultSnippets } from "./css-classes";
@@ -132,11 +133,22 @@ function createEditing(
         .catch((error) => ctx.logger.error("Property action failed", error));
     },
     refresh: () => {
-      if (!signal.aborted) {
-        ctx.emit("render/changed");
-        navigation.refreshEmpty();
+      if (signal.aborted) {
+        return;
       }
+      ctx.emit("render/changed");
+      navigation.refreshEmpty();
     },
+    // The types and the collapsed state show only in the sheet, so only the
+    // sheet is drawn again: drawing every block again would show nothing new.
+    sheetChanged: () => {
+      if (signal.aborted) {
+        return;
+      }
+      reconcileMountedSheets(view);
+      navigation.refreshEmpty();
+    },
+    collapsed: ctx.livePreview.propertiesCollapsed === true,
     setType: (key, kind) =>
       setPropertyType(ctx, { key, kind, editing, signal }),
     show: () => navigation.show(),
