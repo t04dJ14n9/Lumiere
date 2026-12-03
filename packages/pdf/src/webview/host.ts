@@ -9,6 +9,7 @@ import { HostInbox } from "../shared/host-inbox";
 import { rememberAnnotationLoad } from "./annotation-load-state";
 import { rememberPageColors } from "./page-colors";
 import { createLoadReceiver, fetchPdfBytes } from "./load";
+import { keyboardTaker } from "./keyboard-taker";
 import { prepareSidePanel } from "./side-panel/state";
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
@@ -77,7 +78,7 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
         receiveBytes(message);
       } else {
         if (message.type === "refocused") {
-          keyboard.expect();
+          keyboard.expect(event.source);
           return;
         }
         if (message.type === "pageColors") {
@@ -92,51 +93,4 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
   postToHost({ type: "ready" });
 }
 
-const keyboard = keyboardTaker();
-
-/**
- * How long after "refocused" the page waits before taking the keyboard
- * itself: past VS Code's own hand-off (50 ms) and its focus of the webview's
- * frame, which comes from another process and can land a moment after the
- * message. Taken any sooner, that late focus pulls the keyboard back up into
- * the frame, which shows nothing (seen in CI).
- */
-const SETTLE_MS = 150;
-
-/**
- * The extension gave the keyboard back to the viewer's editor: VS Code
- * focused the webview's frame, and hands the focus on to this page 50 ms
- * later. It drops that hand-off when a "blurred" report from the frame
- * (polled every 250 ms) lands in between, and the keys then reach nothing
- * until a click. Once VS Code is done, take the keyboard if it did not hand
- * it over. Not if the page got it meanwhile, nor once the focus has left
- * the webview (a picker, the workbench): the frame blurs then, while VS
- * Code's own late focus of the frame only pulls it up from the page.
- */
-function keyboardTaker(): { expect(): void } {
-  let pending: ReturnType<typeof setTimeout> | undefined;
-  const cancel = (): void => {
-    clearTimeout(pending);
-    pending = undefined;
-  };
-  window.addEventListener("focus", cancel);
-  try {
-    // VS Code's frame shares the page's origin; another host's may not.
-    if (window.parent !== window) {
-      window.parent.addEventListener("blur", cancel);
-    }
-  } catch {
-    // Not VS Code's frame: only the page's own focus cancels.
-  }
-  return {
-    expect() {
-      cancel();
-      pending = setTimeout(() => {
-        pending = undefined;
-        if (!document.hasFocus()) {
-          window.focus();
-        }
-      }, SETTLE_MS);
-    },
-  };
-}
+const keyboard = keyboardTaker(window);
