@@ -68,7 +68,13 @@ export class PropertyWidget extends WidgetType {
     this.context.bindRenderedProperties?.(container);
     bindPropertyFields(container, this.source, this.context);
     const lists = bindPropertyLists(container, this.source, this.context);
-    const controls = bindPropertyControls(container, this.source, this.context);
+    // CodeMirror attaches the sheet only after toDOM returns.
+    const controls = bindPropertyControls(
+      container,
+      this.source,
+      this.context,
+      view.scrollDOM,
+    );
     const selectAll = keepSelectAllInField(wrapper);
     // WorkVault Sources wrap after first paint; without a resize watch the
     // height map stays at the short first measure and Escape/caret geometry

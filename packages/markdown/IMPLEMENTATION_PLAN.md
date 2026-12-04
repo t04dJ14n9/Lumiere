@@ -9884,3 +9884,10 @@ to 100 ms, the late-tab spec fails; with the reused-tab watcher removed, or no
 snapshot when the step ends, the three reused-tab specs fail, and with a leave
 that restores, the two switch-away specs fail. Cursor's own Edit
 is not exercised; Host GUI in Cursor is unverified.
+
+### 2026-12-04 — Properties controls on first mount
+
+The sheet binds its heading menu and row ordering to the owning editor's
+scroller while it builds the widget. The sheet has no ancestors yet at that
+point. In `first-mount.test.ts`, both a heading right-click and a type-icon
+drag did nothing before the fix; both now work without a second render.

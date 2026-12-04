@@ -27,6 +27,7 @@ export function bindPropertyControls(
   container: HTMLElement,
   source: string,
   context: PropertyContext,
+  viewport?: HTMLElement,
 ): () => void {
   const panel = container.querySelector<HTMLElement>(":scope > .properties");
   const header = frontmatter(source);
@@ -49,7 +50,7 @@ export function bindPropertyControls(
   const edits = createControlEdits({ container, panel, editor, source });
   const selection = (state.selection ??= createSelection(panel, edits));
   selection.sync();
-  bindRows({
+  const bindings = {
     container,
     panel,
     editor,
@@ -58,17 +59,11 @@ export function bindPropertyControls(
     state,
     openMenu: context.openMenu,
     readClipboard: context.readClipboard,
-  });
-  registerOrder({
-    container,
-    panel,
-    editor,
-    edits,
-    selection,
-    state,
-    openMenu: context.openMenu,
-    readClipboard: context.readClipboard,
-  });
+  };
+  bindRows(bindings);
+  if (viewport) {
+    registerOrder(bindings, viewport);
+  }
   state.order?.refresh(header?.raw ?? "");
   if (existing) {
     return () => {};
@@ -153,14 +148,9 @@ function bindRows(bindings: RowBindings): void {
   });
 }
 
-function registerOrder(bindings: RowBindings): void {
-  const { container, panel, editor, edits, selection, state, openMenu } =
-    bindings;
+function registerOrder(bindings: RowBindings, viewport: HTMLElement): void {
+  const { panel, editor, edits, selection, state, openMenu } = bindings;
   if (!editor?.edit || state.order) {
-    return;
-  }
-  const viewport = container.closest<HTMLElement>(".cm-scroller");
-  if (!viewport) {
     return;
   }
   state.order = new PropertyOrder(panel, viewport, openMenu, {
