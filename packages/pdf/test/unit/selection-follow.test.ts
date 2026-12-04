@@ -73,3 +73,60 @@ test("in horizontal reading a glyph under the pointer wins over the page end", a
   follower.follow(stage, right(word));
   assert.deepEqual(endpoint, { x: 393, y: 17 });
 });
+
+test("the final page's failed text load does not keep a held drag awake", async () => {
+  const held = right({ x: 786, y: 34 });
+  const finalPage = { ...ref, objectNumber: 2 };
+  const finalStage = {
+    ...stage,
+    getPageAt: (point: Point) => ({
+      ...stage.getPageAt(point)!,
+      ref: finalPage,
+    }),
+  };
+  let loads = 0;
+  let finalPageReady = false;
+  const moves: number[] = [];
+  const follower = new SelectionFollower({
+    access: () => ({
+      layoutOf: async (page) => {
+        if (page.objectNumber === finalPage.objectNumber) {
+          throw new Error("no layout");
+        }
+        return layout;
+      },
+    }),
+    text: {
+      isLoaded: (page) =>
+        page.objectNumber === ref.objectNumber || finalPageReady,
+      isOverText: () => true,
+      // The selection SDK resolves even when it could not read the geometry.
+      ensureLoaded: async () => {
+        loads++;
+      },
+      extendTo: () => assert.fail("not in a margin"),
+    },
+    interaction: {
+      dispatchPointer: (move) => {
+        moves.push(move.page!.ref.objectNumber);
+      },
+    },
+  });
+  follower.follow(stage, held);
+  await setImmediate();
+  follower.follow(stage, held);
+  follower.follow(finalStage, held);
+  await setImmediate();
+  let waiting = true;
+  for (let frame = 0; frame < 60; frame++) {
+    waiting = follower.follow(finalStage, held);
+    await setImmediate();
+  }
+  assert.equal(loads, 1);
+  assert.equal(waiting, false);
+  assert.deepEqual(moves, []);
+  // If the SDK loads the page independently, the drag can use it again.
+  finalPageReady = true;
+  assert.equal(follower.follow(finalStage, held), false);
+  assert.deepEqual(moves, [2]);
+});

@@ -131,11 +131,7 @@ export class SelectionFollower {
     return undefined;
   }
 
-  private extendToEnd(end: {
-    ref: PageRef;
-    point: Point;
-    side: 1 | -1;
-  }): void {
+  private extendToEnd(end: { ref: PageRef; point: Point; side: 1 | -1 }): void {
     const key = `end:${end.ref.objectNumber}:${end.side}`;
     if (key === this.extended) {
       return;
@@ -194,8 +190,11 @@ export class SelectionFollower {
       return "failed";
     }
     startOnce(this.loading, key, () =>
-      this.options.text.ensureLoaded(ref).catch(() => {
-        this.failed.add(key);
+      this.options.text.ensureLoaded(ref).finally(() => {
+        // EmbedPDF also resolves a failed read; only isLoaded means ready.
+        if (!this.options.text.isLoaded(ref)) {
+          this.failed.add(key);
+        }
       }),
     );
     return "loading";
