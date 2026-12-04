@@ -4,6 +4,7 @@ import { createRoot } from "@workshop/core";
 import { commandsHost } from "../../../src/plugins/commands/host";
 import { protocol } from "../../../src/plugins/commands/protocol";
 import type { EditorPanel } from "../../../src/plugins/editor/api";
+import { config } from "../../../src/plugins/editor/manifest";
 import { provideHostServices } from "../../../src/shared/host";
 import { fakeDocument, fakeHost } from "../../support/vscode-fake";
 import { rpcPair } from "../../support/rpc-pair";
@@ -13,9 +14,10 @@ const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 test("the host enforces the resource setting and active panel, and restores on either editor exit event", async () => {
   const root = createRoot();
   const rpc = rpcPair();
-  let enabled = false;
+  let enabled = config.parse({}).expandInspector;
   let active = true;
   let hasPanel = true;
+  const settingsListeners = new Set<() => void>();
   const ran: string[] = [];
   const panel = {
     id: "panel",
@@ -35,6 +37,12 @@ test("the host enforces the resource setting and active panel, and restores on e
     root,
     fakeHost({
       settings: {
+        onChange(listener) {
+          settingsListeners.add(listener);
+          return () => {
+            settingsListeners.delete(listener);
+          };
+        },
         get: <T>(key: string, fallback: T, resource?: string) =>
           key === "editor.expandInspector" && resource === panel.document.uri
             ? (enabled as T)
@@ -68,6 +76,15 @@ test("the host enforces the resource setting and active panel, and restores on e
   await inspect();
   assert.deepEqual(ran, []);
   active = true;
+  await inspect();
+  assert.equal(hasPanel, false);
+  enabled = false;
+  for (const listener of settingsListeners) {
+    listener();
+  }
+  await tick();
+  assert.equal(hasPanel, true);
+  enabled = true;
   await inspect();
   assert.equal(hasPanel, false);
   active = false;

@@ -41,7 +41,7 @@ export function paintedViewport(
   return new Promise((resolve, reject) => {
     let frame = win.requestAnimationFrame(() => {
       frame = win.requestAnimationFrame(() => {
-        stop();
+        void stop();
         resolve({ width: win.innerWidth, height: win.innerHeight });
       });
     });

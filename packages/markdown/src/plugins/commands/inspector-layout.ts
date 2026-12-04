@@ -19,6 +19,10 @@ interface Inspector {
   viewport(token: Cancellation): Promise<{ width: number; height: number }>;
 }
 
+function canMeasure(panel: Inspector, token: Cancellation): boolean {
+  return !token.cancelled && panel.allowed();
+}
+
 interface LayoutWorkbench {
   execute(command: string): Promise<unknown>;
   storage: WorkspaceStorage;
@@ -37,7 +41,7 @@ export class InspectorLayout {
       (part) => Array.isArray(saved) && saved.includes(part),
     );
     if (this.pending.length) {
-      this.enqueue(() => this.restore());
+      void this.enqueue(() => this.restore());
     }
   }
 
@@ -45,7 +49,7 @@ export class InspectorLayout {
     if (!panel.allowed() || panel.id === this.owner?.panel.id) {
       return this.queue;
     }
-    this.close();
+    void this.close();
     const token = new CancelToken();
     this.owner = { panel, token };
     return this.enqueue(async () => {
@@ -94,26 +98,33 @@ export class InspectorLayout {
 
   private async hide(panel: Inspector, token: Cancellation): Promise<void> {
     for (const part of parts) {
-      if (token.cancelled || !panel.allowed()) {
+      if (!canMeasure(panel, token)) {
         return;
       }
       const before = await panel.viewport(token);
-      if (token.cancelled || !panel.allowed()) {
+      if (!canMeasure(panel, token)) {
         return;
+      }
+      if (!before.width || !before.height) {
+        throw new Error("Cannot measure the inspector viewport");
       }
       // Write ahead: Ctrl+W or a reload can remove the measuring webview during the command.
       await this.remember([...this.pending, part]);
-      if (token.cancelled || !panel.allowed()) {
+      if (!canMeasure(panel, token)) {
         await this.forget(part);
         return;
       }
       await this.host.execute(commands[part][0]);
       const after = await panel.viewport(token);
-      if (
-        !token.cancelled &&
-        after.width <= before.width &&
-        after.height <= before.height
-      ) {
+      if (!canMeasure(panel, token)) {
+        return;
+      }
+      // Hiding a part cannot shrink the viewport. A hidden or resizing tab
+      // is not evidence that the part was closed before Inspect.
+      if (after.width < before.width || after.height < before.height) {
+        throw new Error("Inspector viewport shrank during layout measurement");
+      }
+      if (after.width === before.width && after.height === before.height) {
         await this.forget(part);
       }
     }

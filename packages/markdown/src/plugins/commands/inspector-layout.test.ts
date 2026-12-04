@@ -201,3 +201,23 @@ test("measurement failure is logged and conservatively unwinds an unconfirmed cl
   assert.deepEqual(f.visible, new Set(["SideBar", "Panel"]));
   assert.equal(f.warnings.length, 1);
 });
+
+test("a hidden or shrinking viewport is not evidence that the side bar was already closed", async () => {
+  for (const width of [0, 900]) {
+    const f = fixture();
+    await f.layout.open({
+      ...f.panel,
+      viewport: (token) =>
+        f.ran.length
+          ? Promise.resolve({ width, height: 750 })
+          : f.panel.viewport(token),
+    });
+    assert.deepEqual(f.ran, [
+      "closeSidebar",
+      "focusSideBar",
+      "focusActiveEditorGroup",
+    ]);
+    assert.deepEqual(f.visible, new Set(["SideBar", "Panel"]));
+    assert.equal(f.warnings.length, 1);
+  }
+});

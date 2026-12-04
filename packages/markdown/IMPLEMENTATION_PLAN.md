@@ -9905,3 +9905,11 @@ still misidentify a part. An interrupted, unconfirmed close is unwound in
 favor of showing the part. Unit coverage exercises those exit paths, a
 reader reopening a part, a failed restore followed by recovery, and a
 second inspector taking over.
+
+Verification on main's updated dependency lock: a zero or shrinking viewport
+is treated as inconclusive, and restoration attempted. The host routing
+fixture now supports multiple settings listeners like the real adapter; the
+settings inventory pins the default and includes a manual split-editor
+scenario. `pnpm check` passed (5,784 unit tests passed; the optional PDF test
+requiring `/tmp/paper.pdf` skipped). No browser, quality or native suite was
+run for this verification.

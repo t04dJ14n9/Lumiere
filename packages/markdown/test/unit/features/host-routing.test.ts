@@ -28,7 +28,8 @@ test("host feature commands disappear when disabled and target the current panel
     }) as unknown as EditorPanel;
   let active: EditorPanel | undefined = panel("one");
   let enabled = true;
-  let changed = () => {};
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((listener) => listener());
   root.provide("editors", {
     all: () => [],
     active: () => active,
@@ -56,9 +57,9 @@ test("host feature commands disappear when disabled and target the current panel
           features: { folding: { enabled, config: {} } },
         }),
         onChange(listener) {
-          changed = listener;
+          listeners.add(listener);
           return () => {
-            changed = () => {};
+            listeners.delete(listener);
           };
         },
       },
@@ -86,4 +87,5 @@ test("host feature commands disappear when disabled and target the current panel
   assert.equal(commands.has(foldAll), false);
   await root.dispose();
   assert.equal(commands.size, 0);
+  assert.equal(listeners.size, 0);
 });

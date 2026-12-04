@@ -32,6 +32,7 @@ test("editor settings have application defaults and reconfigure without changing
     defaultMode: "livePreview",
     // Off by default: text fills the editor like VS Code's text editor.
     readableLineLength: false,
+    expandInspector: false,
     // Auto: reclaims Cursor's text-editor switch only when running in Cursor.
     reclaimTextEditor: "auto",
     // Off: in-place workbench→text (Claude) stays native unless opted in.
