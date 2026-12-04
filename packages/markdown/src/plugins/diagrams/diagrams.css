@@ -173,9 +173,36 @@ pre[data-fence="mermaid"] .edgeLabel {
 .inspect-diagram:focus-visible {
   opacity: 1;
 }
+.inspect-diagram::before {
+  content: attr(data-label);
+}
+.inspect-diagram.nested-diagram-inspect {
+  position: static;
+  vertical-align: middle;
+}
+.nested-diagram-zoom {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  vertical-align: middle;
+  margin-inline-end: 4px;
+  font-size: 0.6875em;
+  opacity: 0;
+  pointer-events: none;
+}
+.nested-diagram-zoom:focus-within,
+.nested-diagram-zoom:has(+ .nested-diagram-inspect:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
 @media (hover: hover) {
   .hybrid-block:hover .inspect-diagram {
     opacity: 1;
+  }
+  :is(.hybrid-block, .md-inline-render):hover .nested-diagram-zoom,
+  .md-inline-render:hover .nested-diagram-inspect {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 .inspect-diagram:hover {

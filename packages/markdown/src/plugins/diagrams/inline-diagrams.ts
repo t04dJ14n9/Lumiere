@@ -11,7 +11,10 @@ import { DiagramRenderer, type DiagramDrawing } from "./renderer";
 export class InlineDiagrams extends DiagramRenderer {
   private defaultPercent?: number;
   private interaction?: { store: ZoomStore; wheel: ZoomWheel; stop(): void };
-  private surfaces?: WeakMap<DiagramDrawing, ZoomSurface>;
+  private surfaces?: WeakMap<
+    DiagramDrawing,
+    { surface: ZoomSurface; percent: number }
+  >;
   private bound?: WeakSet<DiagramDrawing>;
 
   setDefault(percent: number): void {
@@ -22,16 +25,19 @@ export class InlineDiagrams extends DiagramRenderer {
     this.interaction?.store.setDefault(percent);
     this.watchDrawings();
     this.refresh();
+    if (isUnzoomed(percent) && !this.interaction) {
+      delete this.onDrawn;
+    }
   }
 
-  prepare(shell: HTMLElement, root: HTMLElement): void {
-    const host = shell.querySelector<HTMLElement>("pre[data-fence]");
+  prepare(target: HTMLElement, root: HTMLElement): void {
+    const host = drawingHost(target);
     const drawing = host && this.drawings.get(host);
     if (!drawing || this.bound?.has(drawing)) {
       return;
     }
-    const surface = this.surfaceOf(drawing);
-    if (!surface) {
+    const saved = this.surfaceOf(drawing);
+    if (!saved) {
       return;
     }
     if (!this.interaction) {
@@ -50,7 +56,7 @@ export class InlineDiagrams extends DiagramRenderer {
       host: fence.element,
       source: fence.source,
       signal,
-      surface,
+      surface: saved.surface,
       measure: () => {
         pass.measure();
         this.refresh(fence.source);
@@ -84,7 +90,7 @@ export class InlineDiagrams extends DiagramRenderer {
   private paint(drawing: DiagramDrawing): boolean {
     if (
       this.bound?.has(drawing) ||
-      !drawing.fence.element.closest(".hybrid-diagram")
+      !drawing.fence.element.closest(".hybrid-block, .md-inline-render")
     ) {
       return false;
     }
@@ -92,22 +98,41 @@ export class InlineDiagrams extends DiagramRenderer {
       this.interaction?.store.zoomOf(drawing.fence.source) ??
       this.defaultPercent ??
       ZOOM_DEFAULT;
-    const surface = isUnzoomed(percent)
+    const saved = isUnzoomed(percent)
       ? this.surfaces?.get(drawing)
       : this.surfaceOf(drawing);
-    surface?.apply(percent, false);
-    return !!surface;
+    if (!saved || saved.percent === percent) {
+      return false;
+    }
+    saved.surface.apply(percent, false);
+    saved.percent = percent;
+    return true;
   }
 
-  private surfaceOf(drawing: DiagramDrawing): ZoomSurface | undefined {
+  private surfaceOf(drawing: DiagramDrawing) {
     const existing = this.surfaces?.get(drawing);
     if (existing) {
       return existing;
     }
     const surface = diagramSurface(drawing.fence.element);
-    if (surface) {
-      (this.surfaces ??= new WeakMap()).set(drawing, surface);
+    if (!surface) {
+      return undefined;
     }
-    return surface;
+    const saved = { surface, percent: ZOOM_DEFAULT };
+    (this.surfaces ??= new WeakMap()).set(drawing, saved);
+    return saved;
   }
+}
+
+function drawingHost(target: HTMLElement): HTMLElement | null {
+  if (target.matches("pre[data-fence]")) {
+    return target;
+  }
+  if (target.matches(".nested-diagram-inspect")) {
+    const fence = target.nextElementSibling;
+    return fence instanceof HTMLElement && fence.matches("pre[data-fence]")
+      ? fence
+      : null;
+  }
+  return target.querySelector<HTMLElement>("pre[data-fence]");
 }

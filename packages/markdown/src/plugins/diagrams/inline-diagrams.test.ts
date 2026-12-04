@@ -87,3 +87,31 @@ test("a configured default draws just the SVG, follows live changes, and resets 
     renderer.dispose();
   });
 });
+
+for (const kind of ["hybrid-callout", "hybrid-embed"]) {
+  test(`fences in a ${kind} get the live default and their own Inspect/zoom controls`, (t) => {
+    withDom("", () => {
+      const { renderer, draw } = diagrams(t);
+      renderer.setDefault(150);
+      const shell = document.createElement("section");
+      shell.className = `hybrid-block ${kind}`;
+      const first = draw("one", shell);
+      const second = draw("two", shell);
+      assert.equal(first.svg.style.width, "300px");
+      assert.equal(second.svg.style.width, "300px");
+      assert.equal(shell.querySelector(".mw-zoom"), null);
+      const inspect = second.host.previousElementSibling as HTMLElement;
+      assert.ok(inspect.matches("button.inspect-diagram"));
+      renderer.prepare(inspect, document.body);
+      const controls = inspect.previousElementSibling!;
+      controls.querySelector<HTMLButtonElement>('[data-zoom="in"]')!.click();
+      assert.equal(second.svg.style.width, "350px");
+      renderer.setDefault(50);
+      assert.equal(first.svg.style.width, "100px");
+      assert.equal(second.svg.style.width, "350px");
+      assert.equal(shell.querySelectorAll(".mw-zoom").length, 1);
+      renderer.dispose();
+      assert.equal(shell.querySelector(".mw-zoom, .inspect-diagram"), null);
+    });
+  });
+}

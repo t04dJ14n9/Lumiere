@@ -29,15 +29,21 @@ export interface DiagramZoom {
  */
 export function bindDiagramZoom(options: DiagramZoom): void {
   const { host, source, store, signal } = options;
-  // Only a diagram drawn in the note has the block's chrome to join.
-  const shell = host.closest(".hybrid-diagram");
+  const shell = host.closest<HTMLElement>(".hybrid-block, .md-inline-render");
   const surface = options.surface ?? diagramSurface(host);
-  if (!surface || !(shell instanceof HTMLElement)) {
+  if (!surface || !shell) {
     return;
   }
   const controls = createZoomControls(host.ownerDocument, store.zoomOf(source));
-  shell.classList.add("has-diagram-zoom");
-  shell.append(controls.element);
+  if (shell.classList.contains("hybrid-diagram")) {
+    shell.classList.add("has-diagram-zoom");
+    shell.append(controls.element);
+  } else {
+    controls.element.classList.add("nested-diagram-zoom");
+    (
+      host.previousElementSibling?.closest(".nested-diagram-inspect") ?? host
+    ).before(controls.element);
+  }
   const wheel = bindZoom({
     store,
     key: source,

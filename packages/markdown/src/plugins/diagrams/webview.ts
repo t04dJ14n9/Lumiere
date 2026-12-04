@@ -80,7 +80,8 @@ function registerDiagramBlocks(ctx: Context, renderer: InlineDiagrams): void {
     ctx.livePreview.block({
       kind: "diagram",
       actions: {
-        selector: ".hybrid-diagram",
+        selector:
+          '.hybrid-diagram, pre[data-fence="mermaid"], .nested-diagram-inspect',
         prepare: (shell) => renderer.prepare(shell, ctx.editor.view.dom),
       },
       nodes: ["FencedCode"],

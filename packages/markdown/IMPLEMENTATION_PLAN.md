@@ -9899,3 +9899,14 @@ The inline zoom review moved controls to the first pointer, focus or modified
 wheel interaction. Existing editor listeners route to the registered renderer;
 ordinary drawing installs no zoom listeners, stores, controls or subscriptions.
 A non-100 Mermaid default changes the drawn SVG without a second measure.
+
+Callout and transcluded Mermaid fences now use the same default and source
+zoom as standalone fences, with controls beside the individual fence's Inspect
+button. Image zoom belongs to the inclusion. Zoom changes invalidate widget
+heights, wheel gestures anchor both axes, and zoom labels are not note text.
+Unit regressions cover these paths; the narrow split geometry case extends
+`mermaid-toolbar-overlap.spec.ts` and needs a browser run.
+
+Verification after the ten review fixes: `pnpm check` passed on Linux,
+including all 4,406 Markdown unit tests. Browser, quality and real-VS Code
+suites were left to the separate suite runner.

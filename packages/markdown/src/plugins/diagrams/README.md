@@ -114,6 +114,10 @@ zoom again. Changing `lumiere.markdown.diagrams.zoom` moves only the diagrams th
 (including one whose zoom button was clicked to reset it). The Vault Graph panel and
 the inspector keep their own zoom.
 
+Inside a callout or an embedded note, each drawn fence has its own Inspect
+button. Its zoom controls appear beside that button on interaction; the
+diagram obeys the same live default and source-keyed zoom as a standalone fence.
+
 Wheel zoom cannot cancel the first wheel event of a gesture: the page listens
 passively until a Ctrl or Cmd wheel is seen (a scrolling listener that can cancel
 would hold up every scroll, which the quality budgets forbid), so that first event
