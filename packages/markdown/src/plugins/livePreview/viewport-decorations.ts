@@ -12,6 +12,7 @@ import {
 } from "../../webview/ui/pointer-selection";
 import type { BlockRenderer, RenderBlock } from "./api";
 import { blockDecoration, blockIndex, redecorate } from "./blocks";
+import { resizeBlockDecoration } from "./block-estimate";
 import { DeferredBlockWidget, rangesIntersect } from "./deferred-block";
 import { changesMetadata } from "./invalidation";
 import { editorFocusToggled } from "./editor-focus";
@@ -88,6 +89,7 @@ export function blockDecorations(report: (error: unknown) => void) {
   return StateField.define<DecorationSet>({
     create: build,
     update(value, tr) {
+      value = resizeBlockDecoration(value, tr);
       const hotChanged = tr.effects.some((effect) =>
         effect.is(setBlockHotRanges),
       );

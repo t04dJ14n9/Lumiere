@@ -13,7 +13,7 @@ import { listPreviewCount } from "../../markdown/properties/list-preview";
 import { protocol } from "./protocol";
 import { PropertyEditing } from "./editing";
 import { PropertyPresentation } from "./presentation";
-import { reconcileMountedSheets } from "./widget";
+import { refreshPropertySheets } from "./widget";
 import { propertyHeadingFocus } from "./heading";
 import { frontmatterBodyStart, propertyCaretGuard } from "./caret-guard";
 import { noteCssClassesExtension, registerVaultSnippets } from "./css-classes";
@@ -145,7 +145,7 @@ function createEditing(
       if (signal.aborted) {
         return;
       }
-      reconcileMountedSheets(view);
+      refreshPropertySheets(view, ctx.livePreview);
       navigation.refreshEmpty();
     },
     collapsed: ctx.livePreview.propertiesCollapsed === true,

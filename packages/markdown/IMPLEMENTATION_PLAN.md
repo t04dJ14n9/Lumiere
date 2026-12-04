@@ -9922,6 +9922,22 @@ from the failed attempt, never the reader's reused tab.
 Verification: `pnpm check` passed, including all 4,283 Markdown unit
 tests. Browser, quality, VS Code and live Cursor checks were not run here.
 
+### 2026-12-04 — Properties controls on first mount
+
+The sheet binds its heading menu and row ordering to the owning editor's
+scroller while it builds the widget. The sheet has no ancestors yet at that
+point. In `first-mount.test.ts`, both a heading right-click and a type-icon
+drag did nothing before the fix; both now work without a second render.
+
+### 2026-12-04 — Properties height in a scrolled-away panel
+
+CodeMirror kept 1,363 px for an offscreen sheet after disclosure from
+another panel changed the sheet's estimate to 69 px. Live Preview now
+updates just that block decoration when the stored height differs.
+`offscreen-height.test.ts` checks collapse and expansion against a real
+CodeMirror height map in jsdom, with no change to the other block or to the
+editor state on a repeated answer.
+
 ## Live Preview: test parse handoff across an edit (2026-12-04)
 
 Reproduced the [Windows unit failure](https://github.com/t04dJ14n9/Lumiere/actions/runs/47256383134/job/144784596704)
