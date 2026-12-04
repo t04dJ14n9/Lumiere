@@ -6,6 +6,7 @@
 export class ViewerLoads {
   /** The number of the last `load` sent; 0 before the first. */
   current = 0;
+  private lastSent = 0;
   /** New bytes are being read for the viewer. */
   loading = false;
   /** Counts loads begun: only the newest may end the loading state. */
@@ -40,7 +41,14 @@ export class ViewerLoads {
 
   /** The number the bytes about to be sent go under. */
   next(): number {
-    return ++this.current;
+    this.current = ++this.lastSent;
+    return this.current;
+  }
+
+  /** The new page has no PDF, even if its first read fails. Never reuse an old load ID. */
+  newViewer(): void {
+    this.current = 0;
+    this.viewedLoad = undefined;
   }
 
   /** Whether `attempt` is still the load that should send bytes: no newer one has read. */

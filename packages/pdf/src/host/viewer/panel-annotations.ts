@@ -109,6 +109,10 @@ export class PanelAnnotations implements Subscription {
     this.source.sent(sha256);
   }
 
+  newViewer(): void {
+    this.save.newViewer();
+  }
+
   /**
    * The text of the annotation file kept for these bytes, if any, read for
    * load `attempt`. A save made meanwhile would come too late for it.

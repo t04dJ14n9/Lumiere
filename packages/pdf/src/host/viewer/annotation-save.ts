@@ -73,6 +73,14 @@ export class AnnotationSave {
     this.dirty = "failed";
   }
 
+  /** The old page will never answer. The ready handler itself loads any held change. */
+  newViewer(): void {
+    if (this.requested.count > 0) {
+      this.requested = { load: Number.NaN, count: 0 };
+      this.source.resumeChanges(false);
+    }
+  }
+
   /** The reader asked the viewer of `load` for the PDF to write over the file. */
   request(load: number): void {
     if (this.requested.load !== load) {

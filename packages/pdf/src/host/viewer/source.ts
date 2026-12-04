@@ -194,6 +194,12 @@ export class PdfSource {
     this.sha256 = sha256;
   }
 
+  /** An unchanged file still has to be delivered to a page that never received it. */
+  newViewer(): void {
+    this.sha256 = undefined;
+    this.expectedWrite = undefined;
+  }
+
   dispose(): void {
     // A read in flight finishes into a stale generation and is dropped.
     this.disposed = true;

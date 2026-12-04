@@ -393,6 +393,9 @@ export class PdfViewerPanel {
 
   /** A new viewer page: its patch versions start again (load numbers do not). */
   private async onReady(): Promise<void> {
+    this.loads.newViewer();
+    this.annotations.newViewer();
+    this.source.newViewer();
     this.history.newViewer();
     this.patchVersion = 0;
     this.lastJump = 0;

@@ -1550,6 +1550,33 @@ test("a rebuilt viewer whose initial read fails receives the next readable revis
   );
 });
 
+test("a rebuilt viewer owns neither the previous export request nor its already-shown bytes", async () => {
+  let readable = true;
+  const { panel, posted, receive, writes, triggerWatch } = open({
+    read: async () => {
+      if (!readable) {
+        throw new Error("unreadable");
+      }
+      return INITIAL;
+    },
+  });
+  await receive({ type: "ready" });
+  panel.openSaveConfirmation()();
+  readable = false;
+  await receive({ type: "ready" });
+  await receive(save(1, INITIAL_SHA, bytesOf(1)));
+  assert.equal(writes(), 0, "the dead page's export cannot write");
+  panel.openSaveConfirmation()();
+  assert.equal(posted.filter((m) => m.type === "annotationWrite").length, 1);
+  readable = true;
+  triggerWatch();
+  await untilLoads(posted, 2);
+  assert.equal(
+    posted.filter((m) => m.type === "load").at(-1)?.sha256,
+    INITIAL_SHA,
+  );
+});
+
 test("Keep mine's resync that fails still wins over the older watcher load", async () => {
   const run = keepMineOverAWatcherLoad({ resyncFails: true });
   const { posted, panel, annotated, otherSha } = run;
