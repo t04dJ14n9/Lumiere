@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.49 (2026-12-04)
+
+- Markdown: in Vim's visual mode, with the cursor on the start of a list
+  item, that item's bullet is tinted with the rest of the selection. Before,
+  it was the one bullet left out. The same holds for a task checkbox, inline
+  math, an image or an embed that the cursor sits on, and for a table when
+  the selection covers all of it.
+
 ## 0.1.48 (2026-12-04)
 
 - Markdown: splitting a note just after Cursor Chat or Edit opens its text

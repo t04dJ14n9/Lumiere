@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- Fixed: a Vim visual selection whose cursor is on a character Live Preview
+  replaces with a widget (a list bullet, task checkbox, inline math, image
+  or embed) left that widget untinted; so did one covering a whole table
+  with the cursor on its first character. The tint now leaves a character
+  to the block cursor only when the cursor is drawn over it.
+
 - Splitting a note just after Cursor Chat or Edit opens its text tab no
   longer closes your split when the handoff ends. If two text tabs open
   during the same step, Lumiere leaves both open.
