@@ -3,15 +3,12 @@ import type { Manifest } from "../../shared/manifest";
 import { contributionId } from "../../shared/setting-schema";
 import type { Context, PluginHandle, Plugin, Infer } from "@workshop/core";
 import type { EditorPanel } from "../editor/api";
-import {
-  protocol,
-  type action as actionSchema,
-  type layoutRestore,
-} from "./protocol";
-type LayoutRestore = Infer<typeof layoutRestore>;
+import { protocol, type action as actionSchema } from "./protocol";
+import { InspectorLayout } from "./inspector-layout";
+import type { HostSettings } from "../../shared/host";
 export const commandsHost: Plugin<{ features: readonly Manifest[] }> = {
   name: "commands",
-  inject: { required: ["hostCommands", "settings", "editors"] },
+  inject: { required: ["hostCommands", "settings", "editors", "storage"] },
   apply(ctx, config) {
     featureCommands(ctx, config.features);
     registerPanelActions(ctx);
@@ -21,7 +18,15 @@ export const commandsHost: Plugin<{ features: readonly Manifest[] }> = {
 
 function registerPanelActions(ctx: Context): void {
   const panels = new Map<string, PluginHandle>();
-  const pendingLayouts = new Map<string, readonly LayoutRestore[]>();
+  const { hostCommands, storage, logger } = ctx;
+  const layout = new InspectorLayout({
+    execute: (command) => hostCommands.execute(command),
+    storage,
+    warn: (message, error) => logger.warn(message, error),
+  });
+  ctx.effect(() => () => layout.close());
+  ctx.on("editor/activeChanged", () => layout.recheck());
+  ctx.effect(() => ctx.settings.onChange(() => layout.recheck()));
   function bind(panel: EditorPanel): void {
     const fiber = ctx.plugin({
       name: `commands:${panel.id}`,
@@ -31,11 +36,7 @@ function registerPanelActions(ctx: Context): void {
             runPanelAction(ctx, panel, action),
           ),
         );
-        owned.effect(() =>
-          panel.rpc.on(protocol, "layoutPending", ({ restore }) => {
-            pendingLayouts.set(panel.id, restore);
-          }),
-        );
+        owned.effect(() => bindInspector(panel, ctx.settings, layout));
       },
     });
     panels.set(panel.id, fiber);
@@ -49,15 +50,37 @@ function registerPanelActions(ctx: Context): void {
   ctx.on("editor/closed", (panel) => {
     void panels.get(panel.id)?.dispose();
     panels.delete(panel.id);
-    const restore = pendingLayouts.get(panel.id) ?? [];
-    pendingLayouts.delete(panel.id);
-    void restoreLayout(ctx, restore).catch((error) =>
-      ctx.logger.warn("Restoring the layout after an inspector failed", error),
-    );
+    void layout.close(panel.id);
   });
   for (const panel of ctx.editors.all()) {
     bind(panel);
   }
+}
+
+function bindInspector(
+  panel: EditorPanel,
+  settings: HostSettings,
+  layout: InspectorLayout,
+) {
+  return panel.rpc.on(protocol, "inspector", ({ open }) => {
+    // Do not block subsequent close notifications on a paint in this panel.
+    if (!open) {
+      void layout.close(panel.id);
+      return;
+    }
+    void layout.open({
+      id: panel.id,
+      allowed: () =>
+        panel.active() &&
+        settings.get<boolean>(
+          "editor.expandInspector",
+          false,
+          panel.document.uri,
+        ) === true,
+      viewport: (token) =>
+        panel.rpc.call(protocol, "inspectorViewport", {}, { token }),
+    });
+  });
 }
 
 function registerHostPalette(ctx: Context): void {
@@ -77,56 +100,6 @@ function registerHostPalette(ctx: Context): void {
   }
 }
 
-/** VS Code's command for each layout action an inspector asks for. */
-const LAYOUT_COMMANDS: Partial<
-  Record<Infer<typeof actionSchema>, { command: string; refocus: boolean }>
-> = {
-  closeSideBar: { command: "workbench.action.closeSidebar", refocus: false },
-  closeSecondarySideBar: {
-    command: "workbench.action.closeAuxiliaryBar",
-    refocus: false,
-  },
-  closePanel: { command: "workbench.action.closePanel", refocus: false },
-  // Showing a part can move focus into it; the reader is back in the note.
-  toggleSideBar: {
-    command: "workbench.action.toggleSidebarVisibility",
-    refocus: true,
-  },
-  toggleSecondarySideBar: {
-    command: "workbench.action.toggleAuxiliaryBar",
-    refocus: true,
-  },
-  togglePanel: { command: "workbench.action.togglePanel", refocus: true },
-  toggleMaximizeEditorGroup: {
-    command: "workbench.action.toggleMaximizeEditorGroup",
-    refocus: false,
-  },
-};
-
-/** Reopen what an inspector closed when its note closed first. */
-async function restoreLayout(
-  ctx: Context,
-  restore: readonly LayoutRestore[],
-): Promise<void> {
-  for (const action of restore) {
-    const layout = LAYOUT_COMMANDS[action];
-    if (layout) {
-      await ctx.hostCommands.execute(layout.command);
-    }
-  }
-}
-
-async function runLayoutAction(
-  ctx: Context,
-  layout: { command: string; refocus: boolean },
-): Promise<boolean> {
-  await ctx.hostCommands.execute(layout.command);
-  if (layout.refocus) {
-    await ctx.hostCommands.execute("workbench.action.focusActiveEditorGroup");
-  }
-  return true;
-}
-
 function runPanelAction(
   ctx: Context,
   panel: EditorPanel,
@@ -138,10 +111,6 @@ function runPanelAction(
     return ctx.hostCommands
       .execute(contributionId("toggleTextEditor"))
       .then(() => true);
-  }
-  const layout = LAYOUT_COMMANDS[action];
-  if (layout) {
-    return runLayoutAction(ctx, layout);
   }
   if (action === "quickOpen") {
     return ctx.hostCommands

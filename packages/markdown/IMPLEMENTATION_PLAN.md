@@ -9884,3 +9884,24 @@ to 100 ms, the late-tab spec fails; with the reused-tab watcher removed, or no
 snapshot when the step ends, the three reused-tab specs fail, and with a leave
 that restores, the two switch-away specs fail. Cursor's own Edit
 is not exercised; Host GUI in Cursor is unverified.
+
+### Inspector workbench layout (2026-12-04)
+
+Merged the 0.1.47 mainline into the inspector branch, keeping both release
+histories intact and moving unreleased entries to branch fragments.
+
+Checked the 1.148.0 workbench's sidebar, auxiliary bar, panel and editor
+actions against the stable API and the extension's 1.101 typings. The close
+commands are one-way, as are the three focus commands that reveal parts.
+Neither current part visibility nor the maximized-group bit is exposed.
+`vscode.getEditorLayout` returns group sizes and nesting, not those flags.
+Do not toggle a group or promise to restore an exact layout. The resource
+setting `lumiere.markdown.editor.expandInspector` defaults to false.
+
+When enabled, the active panel reports its painted size; the host owns the
+close/show sequence, a workspace recovery record, and cancellation on tab
+switch, panel close or settings change. A late or unrelated resize can
+still misidentify a part. An interrupted, unconfirmed close is unwound in
+favor of showing the part. Unit coverage exercises those exit paths, a
+reader reopening a part, a failed restore followed by recovery, and a
+second inspector taking over.

@@ -1,4 +1,4 @@
-- Markdown: while you inspect an image or a Mermaid diagram, the note takes
-  the whole window. The side bar, the secondary side bar and the panel close
-  and the note's editor group is maximized, so the inspector can use that
-  room; closing the inspector opens again only the parts that were open.
+- Markdown: turn on `lumiere.markdown.editor.expandInspector` to hide the
+  side bars and panel while inspecting an image or Mermaid diagram. Closing
+  Inspect or switching tabs tries to reopen the parts that were visible.
+  The setting is off by default; editor groups are never rearranged.

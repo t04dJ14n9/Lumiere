@@ -5,6 +5,11 @@ import { autosaveNativeKeys, filesAutoSave } from "./autosave-settings";
 export const config = Schema.object({
   defaultMode: Schema.union(["livePreview", "source"]).default("livePreview"),
   readableLineLength: Schema.boolean().default(false),
+  expandInspector: Schema.boolean()
+    .default(false)
+    .description(
+      "Hide the side bars and panel when inspecting an image or diagram. Editor groups stay as they are. Restoring the previous layout is best effort because VS Code does not report which parts were visible.",
+    ),
   /** Reopen notes Cursor's Preview | Markdown switch sends to the text editor. */
   reclaimTextEditor: Schema.union(["auto", "on", "off"]).default("auto"),
   /**
@@ -84,6 +89,7 @@ export default defineManifest({
   ],
   // They decide how the note shares its file with VS Code's text editor.
   settingNeeds: {
+    expandInspector: ["workbench"],
     reclaimTextEditor: ["workbench"],
     reclaimInPlaceTextEditor: ["workbench"],
     warmTextDocument: ["workbench"],

@@ -3583,6 +3583,12 @@
             "default": false,
             "scope": "resource"
           },
+          "lumiere.markdown.editor.expandInspector": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.lumiere.markdown.editor.expandInspector.description%",
+            "scope": "resource"
+          },
           "lumiere.markdown.editor.reclaimTextEditor": {
             "enum": [
               "auto",

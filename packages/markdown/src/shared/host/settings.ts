@@ -11,6 +11,7 @@ export interface NoteSettings {
     useTabs: boolean;
     tabSize: number;
     readableLineLength?: boolean;
+    expandInspector?: boolean;
     strictLineBreaks?: boolean;
     rightToLeft?: boolean;
     dragScrollSpeed?: number;

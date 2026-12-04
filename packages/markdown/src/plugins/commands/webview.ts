@@ -10,8 +10,8 @@ import { keepQuickOpenKey } from "./quick-open-keys";
 import { keepCloseKey } from "./close-keys";
 import { isVimInsertMode, runVimInsertCtrlW } from "../../shared/vim-hooks";
 import {
+  paintedViewport,
   watchInspectors,
-  type LayoutAction,
 } from "../../webview/ui/inspector-layout";
 import type {} from "../document/api";
 import type {} from "../editor/api";
@@ -32,7 +32,7 @@ export const commandsWebview: Plugin = {
     registerToggleTextEditorKey(ctx, host);
     registerQuickOpenKey(ctx, host);
     registerCloseKey(ctx, host);
-    registerInspectorLayout(ctx, host);
+    registerInspectorLayout(ctx);
   },
 };
 
@@ -44,8 +44,7 @@ type Action =
   | "saveClose"
   | "openAsText"
   | "toggleTextEditor"
-  | "quickOpen"
-  | LayoutAction;
+  | "quickOpen";
 
 async function hostAction(ctx: Context, action: Action): Promise<boolean> {
   await ctx.document.flush();
@@ -175,50 +174,19 @@ function registerCloseKey(
   );
 }
 
-/**
- * A layout step has settled once the note has not resized for this long. Short:
- * the steps are only remembered once settled, so a note closed meanwhile (Ctrl+W
- * passes through the inspector) leaves that step's part closed.
- */
-const LAYOUT_QUIET_MS = 60;
-/** How long a step that moved nothing takes. */
-const LAYOUT_IDLE_MS = 200;
-/** The longest any step may take. */
-const LAYOUT_MAX_MS = 1000;
-
-function registerInspectorLayout(
-  ctx: Context,
-  host: (action: Action) => Promise<boolean>,
-): void {
+function registerInspectorLayout(ctx: Context): void {
   const win = ctx.editor.view.dom.ownerDocument.defaultView;
   if (!win) {
     return;
   }
   ctx.effect(() =>
-    watchInspectors(win.document, {
-      run: host,
-      size: () => ({ width: win.innerWidth, height: win.innerHeight }),
-      settled: () => layoutSettled(win),
-      pending: (restore) =>
-        ctx.rpc.notify(protocol, "layoutPending", { restore: [...restore] }),
+    watchInspectors(win.document, (open) => {
+      ctx.rpc.notify(protocol, "inspector", { open });
     }),
   );
-}
-
-function layoutSettled(win: Window): Promise<void> {
-  return new Promise((resolve) => {
-    let quiet = win.setTimeout(done, LAYOUT_IDLE_MS);
-    const limit = win.setTimeout(done, LAYOUT_MAX_MS);
-    function resized(): void {
-      win.clearTimeout(quiet);
-      quiet = win.setTimeout(done, LAYOUT_QUIET_MS);
-    }
-    function done(): void {
-      win.clearTimeout(quiet);
-      win.clearTimeout(limit);
-      win.removeEventListener("resize", resized);
-      resolve();
-    }
-    win.addEventListener("resize", resized);
-  });
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "inspectorViewport", (_, token) =>
+      paintedViewport(win, token),
+    ),
+  );
 }
