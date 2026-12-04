@@ -66,6 +66,11 @@ export class SharedPdfFile {
     this.inFlight = undefined;
   }
 
+  /** Changes are numbered on notification, before the debounced read starts. */
+  get changeVersion(): number {
+    return this.generation;
+  }
+
   /**
    * Hand `changed` each settled change on disk, read once for every
    * subscriber. The file is watched while anyone subscribes.

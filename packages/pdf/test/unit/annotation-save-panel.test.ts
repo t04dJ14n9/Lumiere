@@ -1451,7 +1451,7 @@ function gate() {
   return { wait, release };
 }
 
-test("Save leaves a replacement alone when the watcher read it after the disk check took its snapshot", async () => {
+async function saveAcrossWatcherNotification(waitForBytes: boolean) {
   let disk = INITIAL;
   const checking = gate();
   const checked = gate();
@@ -1478,8 +1478,10 @@ test("Save leaves a replacement alone when the watcher read it after the disk ch
   await checking.wait;
   disk = bytesOf(9);
   triggerWatch();
-  await watched.wait;
-  await new Promise<void>((resolve) => setImmediate(resolve));
+  if (waitForBytes) {
+    await watched.wait;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
   checked.release();
   await saving;
   assert.equal(writes(), 0);
@@ -1487,7 +1489,14 @@ test("Save leaves a replacement alone when the watcher read it after the disk ch
     conflicts.length === 1 ||
       posted.filter((m) => m.type === "load").length === 2,
   );
-});
+  panel.dispose();
+}
+
+test("Save leaves a replacement alone when the watcher read it after the disk check took its snapshot", () =>
+  saveAcrossWatcherNotification(true));
+
+test("Save leaves a replacement alone while its watcher notification is still debouncing", () =>
+  saveAcrossWatcherNotification(false));
 
 test("Save confirmation on A never authorizes B when a pending watcher load finishes under the dialog", async () => {
   let disk = INITIAL;

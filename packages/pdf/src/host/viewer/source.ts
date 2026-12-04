@@ -79,7 +79,19 @@ export class PdfSource {
    * files. Rejects when the file cannot be read.
    */
   async diskHash(): Promise<string | undefined> {
-    return this.files.hash ? await this.files.hash(this.uri) : undefined;
+    if (!this.files.hash) {
+      return undefined;
+    }
+    // A watch event invalidates a snapshot even before its debounced read.
+    // Recheck once (a touch need not conflict); never trust a moving target.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const version = this.file.changeVersion;
+      const hash = await this.files.hash(this.uri);
+      if (version === this.file.changeVersion) {
+        return hash;
+      }
+    }
+    throw new Error("The PDF kept changing during the disk hash check.");
   }
 
   acceptWrite(sha256: string): void {
