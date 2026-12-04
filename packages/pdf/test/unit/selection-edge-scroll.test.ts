@@ -206,6 +206,48 @@ test("leaving the edge after a turn restores the short first dwell", () => {
   });
 });
 
+test("after turning onto the last page, the opposite edge needs a fresh dwell", () => {
+  const scroller = armedScroller();
+  const bottom = { x: 400, y: 598 };
+  const top = input({ x: 400, y: 2 });
+  scroller.next(input(bottom), 0);
+  assert.deepEqual(scroller.next(input(bottom), EDGE_TURN_DWELL_MS), {
+    type: "turn",
+    delta: 1,
+  });
+  assert.deepEqual(
+    scroller.next(
+      input(bottom, {
+        canTurn: { back: true, forward: false },
+      }),
+      EDGE_TURN_DWELL_MS + 16,
+    ),
+    { type: "sleep" },
+  );
+  // While asleep the middle move is sampled but schedules no frame.
+  scroller.holds({ x: 400, y: 300 }, size, "vertical");
+  assert.deepEqual(scroller.next(top, 1500), { type: "none" });
+  assert.deepEqual(scroller.next(top, 1500 + EDGE_TURN_DWELL_MS - 1), {
+    type: "none",
+  });
+  assert.deepEqual(scroller.next(top, 1500 + EDGE_TURN_DWELL_MS), {
+    type: "turn",
+    delta: -1,
+  });
+});
+
+test("a move straight to the opposite edge cannot inherit a partial dwell", () => {
+  const scroller = armedScroller();
+  scroller.next(input({ x: 400, y: 598 }), 0);
+  const top = input({ x: 400, y: 2 });
+  scroller.next(top, 400);
+  assert.deepEqual(scroller.next(top, EDGE_TURN_DWELL_MS), { type: "none" });
+  assert.deepEqual(scroller.next(top, 400 + EDGE_TURN_DWELL_MS), {
+    type: "turn",
+    delta: -1,
+  });
+});
+
 test("continuous scrolling never turns a page at the document's end", () => {
   const scroller = armedScroller();
   const atEnd = input({ x: 400, y: 598 }, { mode: "continuous" });

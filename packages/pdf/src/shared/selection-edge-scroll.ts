@@ -96,6 +96,7 @@ export function edgePush(
  */
 export class SelectionEdgeScroller {
   private isArmed = false;
+  private heldSide = 0;
   private blockedSince: number | undefined;
   /** Whether this hold has turned a page: further turns wait longer. */
   private hasTurned = false;
@@ -113,14 +114,19 @@ export class SelectionEdgeScroller {
   ): boolean {
     const push = edgePush(pointer, view, direction);
     this.isArmed ||= push === 0 || Math.abs(push) > EDGE_ZONE_PX;
+    const side = Math.sign(push);
+    if (side !== this.heldSide) {
+      // The dwell belongs to one uninterrupted hold at the same edge.
+      this.heldSide = side;
+      this.blockedSince = undefined;
+      this.hasTurned = false;
+      this.lastFrame = undefined;
+    }
     return this.isArmed && push !== 0;
   }
 
   next(input: EdgeInput, now: number): EdgeAction {
     if (!this.holds(input.pointer, input.view, input.direction)) {
-      this.blockedSince = undefined;
-      this.hasTurned = false;
-      this.lastFrame = undefined;
       return { type: "none" };
     }
     const elapsed = this.sinceLastFrame(now);
