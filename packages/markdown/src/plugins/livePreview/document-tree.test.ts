@@ -111,17 +111,28 @@ test("a whole tree stays whole across an edit", () => {
   );
 });
 
-test("parse progress made before an edit is handed on to the next document", () => {
+test("parse progress made before an edit is handed on to the next document", (t) => {
   const doc = note(4000);
   const state = editorState(doc);
   // As CodeMirror's background parse would: progress not yet published.
   const progress = ensureSyntaxTree(state, 60000, 1e9)!;
-  assert.ok(state.field(documentTree).length < 60000);
-  const later = doc.indexOf("Paragraph", 50000);
-  const edited = state.update({ changes: { from: 10, insert: "x" } }).state;
-  const tree = edited.field(documentTree);
-  assert.ok(tree.length >= 60000, `${tree.length}`);
-  assert.equal(blockAt(tree, later + 2), blockAt(progress, later + 1));
+  const paragraphStart = doc.indexOf("Paragraph", 50000);
+  assert.ok(state.field(documentTree).length < paragraphStart);
+  const unpublishedParagraph = blockAt(progress, paragraphStart);
+  assert.ok(unpublishedParagraph);
+
+  // Expire CodeMirror's 20 ms edit budget between parser advances. Its
+  // stopping block can vary; the unchanged paragraph must still be reused.
+  let time = 0;
+  t.mock.method(Date, "now", () => (time += 11));
+  const edit = state.update({ changes: { from: 10, insert: "x" } });
+  const tree = edit.state.field(documentTree);
+  const mappedStart = edit.changes.mapPos(paragraphStart);
+  assert.ok(
+    tree.length > mappedStart,
+    "the edit includes unpublished progress",
+  );
+  assert.equal(blockAt(tree, mappedStart), unpublishedParagraph);
 });
 
 test("an edit to the first line can make or unmake frontmatter, as a fresh parse finds", () => {
@@ -248,15 +259,10 @@ test("blocks in a part of the tree a parse newly reached are indexed", async () 
   // Progress handed on with an edit: the newly covered part is indexed.
   ensureSyntaxTree(editor.view.state, 40000, 1e9);
   editor.view.dispatch({ changes: { from: 5, insert: "x" } });
-  const reached = editor.tree().length;
-  assert.ok(reached >= 40000);
-  const covered = editor.view.state
-    .field(blockIndex)
-    .filter((block) => block.kind === "Table" && block.to <= reached).length;
-  assert.equal(
-    covered,
-    (doc.slice(0, reached).match(/\| a \| b \|/g) ?? []).length,
-  );
+  const prefix = editor.view.state.sliceDoc(0, editor.tree().length);
+  const covered = tables(editor.view.state);
+  assert.ok(covered > opening, "the edit indexed newly reached tables");
+  assert.equal(covered, (prefix.match(/\| 1 \| 2 \|/g) ?? []).length);
   // The rest, published by the idle slices: every table.
   editor.runSlices();
   assert.equal(tables(editor.view.state), 300);
