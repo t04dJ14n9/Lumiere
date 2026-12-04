@@ -175,13 +175,20 @@ test("Add Bookmark keeps a place beside the PDF; the view and Go to Bookmark… 
       .poll(() => keptBookmarks(kept).map((b) => b.title))
       .toEqual(["Chapter to revisit"]);
     await page.keyboard.press("Escape");
+    // A click in the Explorer while the Quick Pick is still open goes to
+    // closing it, and a click while the view still redraws after the delete
+    // can land on a row being replaced: wait for both to settle.
+    await expect(page.locator(".quick-input-widget")).toBeHidden();
+    await expect(view.getByRole("treeitem")).toHaveCount(1);
 
     // The rows' own buttons do the same in the Explorer.
     const renamed = bookmarksRow(view, "Chapter to revisit");
     await renamed.hover();
     // A row's button carries its command's title, which ends in an ellipsis;
     // the Quick Pick's button carries its own tooltip.
-    await renamed.locator('[aria-label="Rename Bookmark…"]').click();
+    const renameButton = renamed.locator('[aria-label="Rename Bookmark…"]');
+    await expect(renameButton).toBeVisible();
+    await renameButton.click();
     const inView = quickInputTitled(page, /^Rename Bookmark/u);
     await inView.fill("Final");
     await inView.press("Enter");
