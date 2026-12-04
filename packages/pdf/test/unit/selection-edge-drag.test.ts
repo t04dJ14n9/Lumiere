@@ -116,3 +116,19 @@ test("clearing the selection while the button is down stops edge page turns", ()
   assert.deepEqual(turns, []);
   assert.equal(frames.size, 0);
 });
+
+test("leaving and re-entering the zone between frames restarts the hold", () => {
+  const { pointer, started, changed, runFrame, turns } = edgeDrag();
+  pointer("pointerdown", 300);
+  started.emit({ pointerType: "mouse" });
+  pointer("pointermove", 595);
+  changed.emit({ range: { start: 0, end: 4 } });
+  runFrame(0);
+  runFrame(440);
+  pointer("pointermove", 300);
+  pointer("pointermove", 595);
+  runFrame(450);
+  assert.deepEqual(turns, []);
+  runFrame(900);
+  assert.deepEqual(turns, [1]);
+});

@@ -200,10 +200,11 @@ class EdgeDrag {
 
   /**
    * Note the pointer, and start the frame loop if it holds an edge of a drag
-   * that selects. A running loop means the edge is armed already.
+   * that selects. Sample even with a frame pending: the pointer can leave
+   * the zone and come back between frames, interrupting the dwell.
    */
   private wake(): void {
-    if (!this.frame && this.holdsEdge() && this.isSelecting) {
+    if (this.holdsEdge() && !this.frame && this.isSelecting) {
       this.frame = requestAnimationFrame(this.tick);
     }
   }
