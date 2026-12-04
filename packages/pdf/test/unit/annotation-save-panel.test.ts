@@ -16,13 +16,12 @@ class RewriteProbe extends PdfViewerPanel {
 
   /** Same hook the Save-into-PDF confirm uses on the VS Code panel. */
   deferFileChanges(): void {
-    this.annotations.deferChanges();
+    this.openSaveConfirmation();
   }
 
   /** Open the Save confirmation; the returned action is its affirmative answer. */
   openSaveConfirmation(): () => void {
-    this.deferFileChanges();
-    return () => this.writeAnnotations("pdf");
+    return this.annotations.openSaveConfirmation();
   }
 
   /** Same hook the conflict dialog's handler uses on the VS Code panel. */

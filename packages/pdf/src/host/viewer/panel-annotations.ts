@@ -182,9 +182,22 @@ export class PanelAnnotations implements Subscription {
     }
   }
 
-  /** Hold automatic disk reloads, e.g. while the Save-into-PDF confirm is open. */
-  deferChanges(): void {
+  /** The affirmative answer belongs to the load shown when the dialog opened. */
+  openSaveConfirmation(): () => void {
+    const load = this.deps.loads.current;
     this.source.deferChanges();
+    return () => {
+      if (this.deps.loads.current !== load) {
+        this.host.error(
+          t(
+            "The PDF changed while confirmation was open. Save again to confirm the new version.",
+          ),
+        );
+        this.dismissConflict();
+        return;
+      }
+      this.write("pdf");
+    };
   }
 
   /** The Reload / Keep mine dialog was dismissed: deliver a held disk reload, if any. */

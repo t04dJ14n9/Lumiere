@@ -138,7 +138,7 @@ async function saveIntoPdf(panel: PdfPanel): Promise<void> {
     return;
   }
   const save = t("Save into PDF");
-  panel.deferFileChanges();
+  const saveConfirmedLoad = panel.openSaveConfirmation();
   let confirmed = false;
   try {
     const choice = await vscode.window.showWarningMessage(
@@ -153,7 +153,7 @@ async function saveIntoPdf(panel: PdfPanel): Promise<void> {
     );
     if (choice === save) {
       confirmed = true;
-      panel.writeAnnotations("pdf");
+      saveConfirmedLoad();
     }
   } finally {
     // Confirmed saves keep the hold until the write or the conflict dialog settles.

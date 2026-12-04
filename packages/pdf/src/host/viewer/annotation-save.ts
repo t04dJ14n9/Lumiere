@@ -176,18 +176,20 @@ export class AnnotationSave {
   private async saveNow(
     message: Extract<ViewerMessage, { type: "annotationSave" }>,
   ): Promise<void> {
+    const requested = this.takeRequest(message.load);
     if (!this.deps.isCurrentLoad(message.load)) {
       this.reportReloaded(message);
-      this.releaseSaveHold();
+      if (requested) {
+        this.releaseSaveHold();
+      }
       return;
     }
-    if (!this.takeRequest(message.load)) {
+    if (!requested) {
       this.deps.error(
         t(
           "The PDF viewer sent the PDF to write although it was not asked to; the file is left as it is.",
         ),
       );
-      this.releaseSaveHold();
       return;
     }
     if (!this.knows(message.load, message.baseSha256)) {
