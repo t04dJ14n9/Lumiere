@@ -96,8 +96,7 @@ test("Copy link to this is clipboard @ locator and quote; no agent chat", async 
   expect(unselected).toContain("Copy link to this");
 
   await contextMenu(page, at(100, TEXT_MIDLINE), "Copy link to this");
-  const pageOnly = await pastedClipboard(page);
-  expect(pageOnly.trim()).toBe(`@${PDF}#page=3`);
+  await pastedClipboard(page, `@${PDF}#page=3\n`);
 
   await page
     .locator(".tabs-container .tab", { hasText: "outline.pdf" })
@@ -114,10 +113,7 @@ test("Copy link to this is clipboard @ locator and quote; no agent chat", async 
   ).toHaveCount(0);
 
   await contextMenu(page, at(100, TEXT_MIDLINE), "Copy link to this");
-  const quote = await pastedClipboard(page);
-  expect(quote.startsWith(`@${PDF}#page=3\n\n> `)).toBe(true);
-  expect(quote).toMatch(/Synthetic page 3/u);
-  expect(quote).not.toMatch(/viewrect=|selection=|search=|#:~:text=/u);
+  await pastedClipboard(page, `@${PDF}#page=3\n\n> Synthetic page 3\n`);
 
   // Regions default off: empty-page drag creates no region.
   await page
