@@ -608,7 +608,7 @@ for (const direction of ["back onto", "forward onto"] as const) {
         .poll(() => tintFromBullet(page, n), {
           message: `line ${n}'s tint starts at its bullet`,
         })
-        .toBeLessThan(6);
+        .toBeLessThan(2);
     }
   });
 }

@@ -316,10 +316,10 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
 /**
  * Whether Vim's visual block cursor is drawn over the character at the
  * selection's head, so the tint leaves that character to it. A character
- * Live Preview does not draw as text (a list item's `-`, which its bullet
- * stands for) has no box for the block, which shrinks to a line caret: the
- * tint keeps it, or the bullet would be the one part of the selection left
- * untinted.
+ * Live Preview replaces with a widget (a list item's `-`, which its bullet
+ * stands for; inline math; a table) has no text box: the block is drawn
+ * empty beside the widget, not over it. The tint keeps such a character, or
+ * its widget would be the one part of the selection left untinted.
  */
 function blockCoversCharacter(
   view: EditorView,

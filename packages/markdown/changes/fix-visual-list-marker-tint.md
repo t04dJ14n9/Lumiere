@@ -1,3 +1,4 @@
-- Fixed: a Vim visual selection whose cursor is on a list marker left that
-  item's bullet untinted. The tint now keeps a character the block cursor
-  cannot draw over.
+- Fixed: a Vim visual selection whose cursor is on a character Live Preview
+  replaces with a widget (a list bullet, task checkbox, inline math, image,
+  embed or table) left that widget untinted. The tint now leaves a
+  character to the block cursor only when the cursor is drawn over it.

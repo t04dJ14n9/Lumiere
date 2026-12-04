@@ -20,17 +20,17 @@ function cellAt(doc: Text, position: number): Span {
 }
 
 /**
- * The parts of a range the selection tints. In Vim's visual mode the block
- * cursor shows the character it is on, so the tint leaves that character to
- * it: back on the character where the selection started, only the cursor
- * shows, as in VS Code.
+ * The parts of a range the selection tints. When Vim's visual block cursor
+ * is drawn over the character it is on (`cursorCell`), the tint leaves that
+ * character to it: back on the character where the selection started, only
+ * the cursor shows, as in VS Code.
  */
 export function tintedSpans(
   doc: Text,
   range: { anchor: number; head: number; from: number; to: number },
-  visual: boolean,
+  cursorCell: boolean,
 ): Span[] {
-  if (!visual || range.from === range.to) {
+  if (!cursorCell || range.from === range.to) {
     return range.from === range.to ? [] : [{ from: range.from, to: range.to }];
   }
   const cell = cellAt(doc, caretCharacterPosition(doc, range, "visual"));
