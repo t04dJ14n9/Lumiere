@@ -100,6 +100,7 @@ read past.
 - `image-click-pin.ts`: scrolls a clicked block image back under the pointer once its source shows above it; never against another scroll: it ends at the image's first drawing after the release, and corrects nothing once the note has scrolled since the press, whatever scrolled it.
 - `image-size.ts`: an image's written size and the resize steps.
 - `image-zoom.ts` / `image-zoom.test.ts`: the zoom buttons and Ctrl or Cmd with the wheel on an image in the note, over the shared zoom code described in the Diagrams README. View only: it never writes the source or the size keys' size.
+- `image-inclusion.ts`: per-inclusion zoom keys, anchored in the outer widget's source with the nested resource path and written dimensions.
 - `estimated-height.ts`: CodeMirror height-map reserve for off-viewport remounts (inline embeds use `persistent` decorations so the reserve stays outside the viewport).
 - `image-dialog.ts`: inspector dialog, remembered scale and focus lifetime.
 - `image-selection-keys.ts`: maps a key press to a selected image's key (`+`, `-`, `0`, …).
@@ -174,12 +175,12 @@ reader first leaves 100 %, kept with the zoom in the note's store while the imag
 not jump) and forgotten on return to 100 %, so a later resize is measured again. Nothing is read
 while the note is drawn: an image drawn with a zoom set that was never measured uses the width
 written in its source, else its own. Nothing is animated, and an image at 100 % is drawn exactly
-as before with no layout read. Two embeds of the same file share the zoom and, once zoomed, the
-last width measured, so a thumbnail and a full-size embed of one file may differ after a remount.
+as before with no layout read. Each inclusion has its own zoom and base width, even
+when another inclusion names the same file with the same written size.
 The zoom changes the layout width (the height follows): its box is as wide as the image, up to
 the column, and what is wider than the column scrolls sideways inside that box. It lasts until the note
 closes, in the webview's memory only (never written to the file), is kept when the image is
-drawn again, and is shared by every image of the same file in the note. Images always
+drawn again, and resets when its written dimensions change. Images always
 start at 100 % (the `lumiere.markdown.diagrams.zoom` setting is for diagrams). It is not
 the selected image's `+`, `-` and `0` keys, which still write the size into the source and
 read the size the image now shows, so after zooming they resize from the zoomed width.

@@ -192,16 +192,24 @@ test("Fit sets 100 %: an image already shrinks to the column", () => {
   });
 });
 
-test("the same image drawn twice shares a zoom; another file does not", () => {
+test("the same file in separate inclusions zooms independently, including a wider remount", () => {
   withDom("", (window) => {
     const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
-    const first = bind(window, { zooms });
-    const twin = bind(window, { zooms });
-    const other = bind(window, { zooms, key: "b.png" });
-    first.press("in");
-    assert.equal(twin.image.style.width, drawn(1200, 1.1).image);
-    assert.equal(label(twin.actions), "110%");
-    assert.equal(other.image.style.width, "");
+    const narrow = { zooms, key: "first", renderedWidth: 120 };
+    const wide = { zooms, key: "second", renderedWidth: 400 };
+    const first = bind(window, narrow);
+    for (let step = 0; step < 3; step++) {
+      first.press("in");
+    }
+    const second = bind(window, wide);
+    assert.equal(second.image.style.width, "");
+    assert.equal(label(second.actions), "100%");
+    for (let step = 0; step < 3; step++) {
+      second.press("in");
+    }
+    assert.equal(first.image.style.width, drawn(120, 1.5).image);
+    second.lifetime.abort();
+    assert.equal(bind(window, wide).image.style.width, drawn(400, 1.5).image);
   });
 });
 
@@ -437,7 +445,7 @@ test("an image drawn again while zoomed is the width it was, not its own width t
   });
 });
 
-test("the stored width is the key's: shared by a twin, and forgotten at 100 %", () => {
+test("the stored width is forgotten when the inclusion returns to 100 %", () => {
   withDom("", (window) => {
     const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
     const shown = { zooms, naturalWidth: 1200, renderedWidth: 700 };

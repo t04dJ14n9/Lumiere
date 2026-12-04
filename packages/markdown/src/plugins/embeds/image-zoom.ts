@@ -25,7 +25,7 @@ export interface ImageZoom {
   image: HTMLImageElement;
   /** The frosted bar that holds the image's Inspect button. */
   actions: HTMLElement;
-  /** The image's file: identical images share a zoom. */
+  /** The source inclusion (imageInclusionKey), not the file it resolves to. */
   key: string;
   signal: AbortSignal;
 }

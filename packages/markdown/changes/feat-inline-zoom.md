@@ -2,7 +2,7 @@
   25 % to 400 %: `−`, the zoom (click it to reset), `+` and Fit join
   Inspect, and Ctrl or Cmd with the wheel zooms under the pointer. The zoom
   changes the layout width, is kept in the webview for the session only (it
-  belongs to the diagram's source or the image's file, so editing a
+  belongs to the diagram's source or the image inclusion, so editing a
   diagram's source starts it at the default again), and is never written to
   the file. `lumiere.markdown.diagrams.zoom` sets the zoom diagrams start
   at, applied immediately; images start at 100 %. The selected image's

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { EditorSelection, EditorState } from "@codemirror/state";
+import { ChangeSet, EditorSelection, EditorState } from "@codemirror/state";
 import type { Extension } from "@codemirror/state";
 import {
   CLICK_DRAG_PX,
@@ -367,6 +367,10 @@ import {
   clearMarkdownBlockPool,
   MarkdownBlock,
 } from "../../../src/webview/ui/markdown-widget";
+import {
+  moveWidgetOccurrences,
+  widgetOccurrence,
+} from "../../../src/webview/ui/widget-occurrence";
 
 test("MarkdownBlock.toDOM renders synchronously even when requestIdleCallback is present", async () => {
   clearMarkdownBlockPool();
@@ -542,11 +546,12 @@ test("MarkdownBlock retains live shell DOM across destroy and toDOM when using t
   };
 
   try {
+    const source = "> [!note]\n> ![[photo.png]]";
     const block: RenderBlock = {
       from: 0,
-      to: 28,
-      kind: "code",
-      source: "```mermaid\ngraph TD; A-->B\n```",
+      to: source.length,
+      kind: "callout",
+      source,
     };
     const view = {
       state: {
@@ -565,8 +570,7 @@ test("MarkdownBlock retains live shell DOM across destroy and toDOM when using t
       trusted: true,
       async into(container) {
         renderCalls++;
-        container.innerHTML =
-          '<pre data-fence="mermaid" aria-label="Mermaid diagram"><svg></svg></pre>';
+        container.innerHTML = '<div class="callout"><img></div>';
         return {
           source: block.source,
           container,
@@ -603,6 +607,40 @@ test("MarkdownBlock retains live shell DOM across destroy and toDOM when using t
     assert.equal(thirdShell, firstShell);
     assert.equal(renderCalls, 1);
     recreatedWidget.destroy(thirdShell);
+
+    // Equal blocks share the shell until an image interaction pins it.
+    const insert = source + "\n\n";
+    const at = (from: number) =>
+      new MarkdownBlock({ ...block, from, to: from + source.length }, render);
+    const twin = at(insert.length);
+    const twinShell = twin.toDOM(view);
+    assert.equal(twinShell, firstShell);
+    widgetOccurrence(view, twinShell, twin.block.from, true);
+    twin.destroy(twinShell);
+    const same = twin.toDOM(view);
+    assert.equal(same, twinShell);
+    twin.destroy(same);
+
+    moveWidgetOccurrences(
+      view,
+      ChangeSet.of({ from: twin.block.from, insert }, twin.block.to),
+    );
+    const moved = at(insert.length * 2);
+    const movedShell = moved.toDOM(view);
+    assert.equal(movedShell, twinShell, "the identity follows the edit");
+    moved.destroy(movedShell);
+    const fresh = twin.toDOM(view);
+    assert.notEqual(fresh, twinShell, "the old offset no longer owns the zoom");
+    await Promise.resolve();
+    twin.destroy(fresh);
+    const redrawn = moved.toDOM(view);
+    assert.notEqual(
+      redrawn,
+      fresh,
+      "untouched DOM cannot replace a zoomed inclusion",
+    );
+    await Promise.resolve();
+    moved.destroy(redrawn);
   } finally {
     clearMarkdownBlockPool();
     (globalThis as unknown as { document: unknown }).document = prevDoc;

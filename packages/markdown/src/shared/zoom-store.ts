@@ -4,7 +4,7 @@ export type ZoomListener = (percent: number) => void;
 
 /**
  * The zooms a note's diagrams or images hold while it is open, by key: a
- * diagram's source text, an image's file. It lives in the plugin that owns
+ * diagram's source text, an image's source inclusion. It lives in the plugin that owns
  * it, in the webview's memory only, so a zoom ends with the note and is
  * never written to the file or to VS Code's state.
  *

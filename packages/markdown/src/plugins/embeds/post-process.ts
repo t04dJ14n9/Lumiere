@@ -7,6 +7,7 @@ import { EmbedErrors } from "./embed-errors";
 import { ImageStandIns } from "./stand-in";
 import { inspectImage } from "./image-dialog";
 import { bindImageZoom, type ImageZooms } from "./image-zoom";
+import { imageInclusionKey } from "./image-inclusion";
 import { IMAGE_EMBED, mountImageEmbedActions } from "./embed-actions";
 import { embeddedNote } from "./note";
 import { renderBaseEmbed } from "./base-embed";
@@ -302,13 +303,13 @@ class EmbedPass implements PassEmbeds {
     if (image !== node) {
       node.replaceChildren(image);
     }
-    this.mountImageInspect(node, image, { target, wiki, key: resource.source });
+    this.mountImageInspect(node, image, { target, wiki });
   }
 
   private mountImageInspect(
     node: HTMLElement,
     image: HTMLImageElement,
-    { target, wiki, key }: { target: string; wiki: boolean; key: string },
+    { target, wiki }: { target: string; wiki: boolean },
   ): void {
     // Markdown <img data-resource> has no embed span; wrap so .image-embed
     // chrome never tags the line/paragraph (that split selection into bands).
@@ -335,7 +336,8 @@ class EmbedPass implements PassEmbeds {
     inspect.setAttribute("aria-label", t("Inspect image: {0}", image.alt));
     const actions = mountImageEmbedActions(image, host, inspect);
     const { zooms, pass } = this.options;
-    if (zooms) {
+    const key = zooms && imageInclusionKey(image);
+    if (zooms && key !== undefined) {
       const signal = this.lives.signal(node);
       bindImageZoom({ zooms, pass, host, image, actions, key, signal });
     }

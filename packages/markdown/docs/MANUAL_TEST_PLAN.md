@@ -449,7 +449,8 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    scrolls the note; Ctrl or Cmd with the wheel zooms the image where the
    pointer is, and a zoomed image wider than the column scrolls sideways
    inside its box. The zoom survives scrolling the image out of view and
-   back, and is shared by a second embed of the same file. Click the image:
+   back. Include the same file twice (also try different written widths):
+   zooming either inclusion leaves the other at its own size. Click the image:
    `+`, `-` and `0` still resize it in the source as before (from the
    zoomed width). On a 120 px image the bar wraps into rows inside the image
    and none of it is cut off; zoom it out to 25 %: the buttons stay, whole and
