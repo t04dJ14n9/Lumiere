@@ -64,7 +64,7 @@ function bind(
 }
 
 const label = (block: HTMLElement) =>
-  block.querySelector("[data-zoom=reset]")?.textContent;
+  block.querySelector<HTMLElement>("[data-zoom=reset]")?.dataset.zoomLabel;
 
 test("at 100 % the diagram is not touched and the layout is not read", () => {
   withDom("", (window) => {

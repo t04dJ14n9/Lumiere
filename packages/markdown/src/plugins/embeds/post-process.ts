@@ -332,7 +332,6 @@ class EmbedPass implements PassEmbeds {
     const inspect = document.createElement("button");
     inspect.type = "button";
     inspect.className = "inspect-image";
-    inspect.textContent = "⤢";
     inspect.setAttribute("aria-label", t("Inspect image: {0}", image.alt));
     const actions = mountImageEmbedActions(image, host, inspect);
     const { zooms, pass } = this.options;

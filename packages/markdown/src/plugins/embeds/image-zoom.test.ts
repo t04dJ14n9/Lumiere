@@ -93,7 +93,7 @@ const drawn = (base: number, factor: number) => ({
 });
 
 const label = (actions: Element) =>
-  actions.querySelector("[data-zoom=reset]")?.textContent;
+  actions.querySelector<HTMLElement>("[data-zoom=reset]")?.dataset.zoomLabel;
 
 test("at 100 % the image and its host are not touched, and the layout is not read", () => {
   withDom("", (window) => {

@@ -55,6 +55,30 @@ import type {
   RenderService,
 } from "../../../src/plugins/render/api";
 import type { Resource, Resources } from "../../../src/plugins/resources/api";
+import { createZoomControls } from "../../../src/webview/ui/zoom-controls";
+import { withDom } from "../../support/jsdom-globals";
+
+test("a rendered cell's entire image toolbar leaves the caption untouched", () => {
+  withDom(
+    '<table><tr><td><span data-resource="data:image/png;base64,AAAA"></span>Alpha</td></tr></table>',
+    () => {
+      const cell = document.querySelector("td")!;
+      const pass = enhanceEmbeds({
+        pass: { container: cell, measure() {} } as unknown as RenderPass,
+        resources: {} as Resources,
+        render: {} as RenderService,
+        open() {},
+      });
+      const actions = cell.querySelector(".embed-actions")!;
+      actions.prepend(createZoomControls(document, 200).element);
+      assert.equal(cell.textContent, "Alpha");
+      assert.ok(
+        actions.querySelector(".inspect-image")?.getAttribute("aria-label"),
+      );
+      pass.dispose();
+    },
+  );
+});
 
 test("enhanceEmbeds mounts data/http and cached vault images synchronously without loading=lazy", async () => {
   const prevDoc = globalThis.document;

@@ -37,17 +37,21 @@ test("every button is named for assistive technology and has a tooltip", () => {
   });
 });
 
-test("the buttons read −, the zoom as a percentage, + and Fit", () => {
+test("the buttons display their labels without adding them to the note's text", () => {
   withDom("", (window) => {
     const { element, show } = createZoomControls(window.document, 100);
+    const cell = window.document.createElement("td");
+    cell.append(element, "Alpha");
     assert.deepEqual(
-      buttons(element).map((button) => button.textContent),
+      buttons(element).map((button) => button.dataset.zoomLabel),
       ["−", "100%", "+", "Fit"],
     );
+    assert.equal(cell.textContent, "Alpha");
     show(46.66);
     const reset = buttons(element)[1]!;
-    assert.equal(reset.textContent, "47%");
+    assert.equal(reset.dataset.zoomLabel, "47%");
     assert.equal(reset.getAttribute("aria-label"), "Reset zoom (now 47%)");
+    assert.equal(cell.textContent, "Alpha");
   });
 });
 

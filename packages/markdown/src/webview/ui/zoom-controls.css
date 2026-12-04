@@ -21,6 +21,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* Labels are controls, not note text for table sorting, copying or search. */
+.mw-zoom button::before {
+  content: attr(data-zoom-label);
+}
 .mw-zoom button[data-zoom="reset"] {
   min-width: 3.6em;
   font-variant-numeric: tabular-nums;

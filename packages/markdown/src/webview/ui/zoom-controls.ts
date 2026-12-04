@@ -18,7 +18,7 @@ function zoomButton(
   const button = doc.createElement("button");
   button.type = "button";
   button.dataset.zoom = action;
-  button.textContent = text;
+  button.dataset.zoomLabel = text;
   return button;
 }
 
@@ -50,7 +50,7 @@ export function createZoomControls(
   name(fit, t("Fit to the note's width"));
   group.append(out, reset, zoomIn, fit);
   const show = (value: number): void => {
-    reset.textContent = formatZoom(value);
+    reset.dataset.zoomLabel = formatZoom(value);
     name(reset, t("Reset zoom (now {0}%)", Math.round(value)));
     out.disabled = value <= ZOOM_MIN;
     zoomIn.disabled = value >= ZOOM_MAX;

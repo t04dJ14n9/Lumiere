@@ -53,7 +53,8 @@ function setup(
       .querySelector<HTMLElement>(`[data-zoom="${action}"]`)!
       .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
   const label = () =>
-    controls.element.querySelector("[data-zoom=reset]")!.textContent;
+    controls.element.querySelector<HTMLElement>("[data-zoom=reset]")!.dataset
+      .zoomLabel;
   return {
     store,
     key,

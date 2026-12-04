@@ -110,6 +110,9 @@
 .image-embed img {
   max-width: 100%;
 }
+.image-embed .inspect-image::before {
+  content: "⤢";
+}
 .image-embed .embed-actions {
   position: absolute;
   top: 8px;
