@@ -38,8 +38,8 @@ pending lease token and promotes it after verified Edit (or Chat’s native
 confirmation). Verified Edit success arms one-shot mirror cleanup and shows a
 left status-bar action (**Return to Lumiere**). Clicking it releases that
 handoff's token and dismisses the text mirror so Live Preview can return.
-Hard backups still abandon when the last native text tab closes or the active
-tab/editor leaves the mirror. An optional Explorer when-probe may also end
+Hard backups still abandon when the Edit's text tab closes or the active
+tab/editor leaves it. An optional Explorer when-probe may also end
 Edit if Cursor exposes prompt context keys; Host GUI has observed that Cursor
 Edit Selection often does not, so X/Esc alone may leave the mirror until the
 status-bar click or a tab leave. A newer Edit for the same URI cancels the old
@@ -103,28 +103,28 @@ heuristics are no longer used. Closing the mirror reveals a Live Preview
 sibling when one is open; if only the mirror tab remained, dismiss reopens
 Lumiere via `vscode.openWith` in the mirror's group, in the background when
 the reader had moved to another tab. A mirror the reader closed (Cmd+W, Close
-All) is not reopened: the Edit-end watcher reports `restore: false` when a tab
-the handoff claimed is in the closed-tab event (or disappears during the
+All) is not reopened: the Edit-end watcher reports `restore: false` when
+the Edit's tab is in the closed-tab event (or disappears during the
 leave settle), and dismiss closes any leftover claimed tab without
-`openWith`. The watcher judges the claim, like dismiss: a text tab of the
-note the reader has in another group neither keeps the Edit alive nor counts
-as the mirror when it is active. When the claim holds no tab (Cursor ran the
-Edit in a text tab the reader already had, which `show()` reused or revealed),
-the watcher follows that tab, remembered by `Tab` object when the opening step
-ends (`TabClaim.reusedTab`): the dismiss control stays while it is active, and
+`openWith`. The watcher follows the tab the final opening step used. If a
+failed attempt opened a temporary tab and the fallback reused the reader's
+tab, the temporary tab is still closed on dismiss, but closing it does not
+end the Edit. The watcher follows the reused tab by identity
+(`TabClaim.editTab`): the dismiss control stays while it is active, and
 the Edit ends with `restore: false` when the reader leaves or closes it.
 Dismiss never closes that tab, because it is the reader's. Dismiss closes only
 the text tab or tabs that handoff opened, by tab identity, so a focused custom
 editor is not mistaken for the mirror when `activeTextEditor` still points at
 it, and a text tab of the same note the reader already had (Open as Text in
 another column, or in the same group) is never closed. Each Chat or Edit
-makes one claim (`handoff-mirror.ts`) just before it can open a tab, and
-claims the note's text tabs that appear while the opening step runs and for
-500 ms after it: `showTextDocument`, or Cursor's own Edit, which Edit's
-override-only attempt and its fallback share. When `showTextDocument` reveals
-a tab the reader had (the same group, or any group with
-`workbench.editor.revealIfOpen`), nothing is claimed and dismiss closes
-nothing; the reader stays on that tab. A claim holds the `Tab` objects, not a
+makes one claim (`handoff-mirror.ts`) shared by the override-only attempt and
+its fallback. Each opening step (`showTextDocument` or Cursor's own Edit)
+can claim just one new text tab. Two candidates are ambiguous, so neither
+is closed. A tab first seen after the step can be watched during Edit's
+opening grace, but dismiss never closes it: it may be the reader's split.
+When `showTextDocument` reveals a tab the reader had (the same group, or
+any group with `workbench.editor.revealIfOpen`), that step claims nothing;
+the reader's tab stays open. A claim holds the `Tab` objects, not a
 column number: closing an earlier column renumbers the columns but keeps the
 tab. A mirror the reader drags to another group is a different `Tab` in
 VS Code's API, so it counts as gone and stays open, rather than guessing
@@ -144,4 +144,7 @@ stores Cursor's prompt-bar id and dismiss runs `aipopup.action.closePromptBar`
 before closing the mirror; leftover bars make the next `modal.generate` reuse
 them and return undefined (Host GUI: "Cursor Edit is unavailable"). When the
 reader already closed the mirror, the id is cleared on the next Ctrl+K instead
-of flashing the note open. Obsidian has no equivalent native Cursor handoff.
+of flashing the note open. Cleanup never focuses a different column to close
+the prompt. If the reader switched columns, it runs the command only in an
+already active text editor of the note, otherwise it defers it. Obsidian has
+no equivalent native Cursor handoff.

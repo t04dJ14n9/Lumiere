@@ -166,6 +166,30 @@ test("a click elsewhere in the note lets a selected label go", async ({
   expect(state.range.text).toBe("");
 });
 
+for (const vim of [false, true]) {
+  test(`a caret moved by the keyboard lets a selected label go${vim ? " (Vim)" : ""}`, async ({
+    page,
+  }) => {
+    await open(page, NOTE, "obsidian", {
+      features: { vim: { enabled: vim, config: {} } },
+    });
+    const after = NOTE.indexOf("After the diagram.") + "After".length;
+    await page.evaluate((at) => window.harness.reveal(at), after);
+    await select(page, "Review the draft");
+    // The caret still sits in the last line: move it within that line.
+    await page.keyboard.press(vim ? "h" : "ArrowLeft");
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(resolve)),
+    );
+    const state = await page.evaluate(async () => ({
+      selected: document.getSelection()?.toString(),
+      range: await window.harness.capture(),
+    }));
+    expect(state.selected).toBe("");
+    expect(state.range.text).toBe("");
+  });
+}
+
 test("a selection across mindmap nodes captures the diagram's source", async ({
   page,
 }) => {

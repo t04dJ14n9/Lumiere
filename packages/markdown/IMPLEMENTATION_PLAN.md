@@ -9885,6 +9885,43 @@ snapshot when the step ends, the three reused-tab specs fail, and with a leave
 that restores, the two switch-away specs fail. Cursor's own Edit
 is not exercised; Host GUI in Cursor is unverified.
 
+## Mermaid menu after a label selection is cleared — 2026-12-04
+
+Opening a menu on a selected label left `hasSelection: true` on the diagram.
+On the next menu in that diagram, if there is no label to capture, the diagrams
+plugin removes its override so the editor's current selection decides. The
+unit test opens a label's menu, clears the selection with a click in prose,
+then opens the menu on blank diagram space. Before the fix the capture range
+was empty but the menu still offered Copy link to this. It now hides the item
+and offers it again for a selection in the prose.
+
+## Cursor handoff regressions — 2026-12-04
+
+Tab ownership now ends at each opening step. Host unit tests reproduced
+dismiss closing a reader's immediate split, a tab first seen after a no-op,
+both candidates during an ambiguous open, and a split when `show` revealed
+a reader tab elsewhere. Dismiss now takes just the unique new tab present
+during the step (in the returned editor's column for `show`). A delayed tab
+notification is distinct from a tab first seen after return: the latter can
+keep Edit alive but is never closed. The host unit tests pass; no GUI run.
+
+The leave watcher also reproduced a focus jump: with Live Preview still
+open, prompt cleanup showed the mirror again after a switch to another
+column. Cleanup now runs the prompt command in the already active text
+editor of the note or defers it, instead of focusing another column. Tab
+close preserves focus, as does restoring Live Preview if the reader moves
+while the prompt closes. Covered with the host fake, not a Cursor window.
+
+The fallback case reproduced in the host fake too: if the first attempt
+opened a temporary tab and `show` then reused the reader's tab, the watcher
+reported an end after 550 ms with the Edit still active. The watcher now
+follows only the final opening step's tab. Two unit tests cover closing the
+temporary tab or switching back to it. Dismiss still closes leftover tabs
+from the failed attempt, never the reader's reused tab.
+
+Verification: `pnpm check` passed, including all 4,283 Markdown unit
+tests. Browser, quality, VS Code and live Cursor checks were not run here.
+
 ## Live Preview: test parse handoff across an edit (2026-12-04)
 
 Reproduced the [Windows unit failure](https://github.com/t04dJ14n9/Lumiere/actions/runs/47256383134/job/144784596704)
