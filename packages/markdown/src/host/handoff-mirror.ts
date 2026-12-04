@@ -64,7 +64,7 @@ function observeOpening(uri: string) {
  */
 export class TabClaim implements MirrorClaim {
   private readonly opened: vscode.Tab[];
-  private reused: vscode.Tab | undefined;
+  private watched: vscode.Tab | undefined;
   private lateTimer: ReturnType<typeof setTimeout> | undefined;
   private watcher: vscode.Disposable | undefined;
 
@@ -74,6 +74,8 @@ export class TabClaim implements MirrorClaim {
     inherited?: MirrorClaim,
   ) {
     this.opened = inherited instanceof TabClaim ? [...inherited.opened] : [];
+    this.watched =
+      inherited instanceof TabClaim ? inherited.watched : undefined;
   }
 
   async track<T>(
@@ -92,13 +94,14 @@ export class TabClaim implements MirrorClaim {
       if (this.watcher === opening.watcher) {
         this.release();
         const { candidate, reused, sawNewTab } = opening.result();
-        this.reused = reused;
+        this.watched = reused;
         if (
           candidate &&
           (!shownColumn || column === candidate.group.viewColumn)
         ) {
           this.opened.push(candidate);
-        } else if (!sawNewTab && !reused && !this.isOpen()) {
+          this.watched = candidate;
+        } else if (!sawNewTab && !reused) {
           this.watchLateTab();
         }
       }
@@ -113,23 +116,16 @@ export class TabClaim implements MirrorClaim {
   }
 
   /** Whether this handoff opened `tab`, open or not. */
-  owns(tab: vscode.Tab): boolean {
-    return this.opened.includes(tab);
-  }
-
-  /** Whether a tab this handoff opened is still open. */
-  isOpen(): boolean {
-    return this.openTabs().length > 0;
+  owns(tab: vscode.Tab | undefined): boolean {
+    return tab !== undefined && this.opened.includes(tab);
   }
 
   /**
-   * When this handoff opened no tab, the reader's own text tab the Edit runs
-   * in: the one `show()` revealed or Cursor reused, which is the active tab
-   * when the opening step ends, or a tab reported just afterwards. Only to
-   * be watched for the Edit's end; dismiss never closes it.
+   * The last step's Edit target is independent of cleanup ownership: the
+   * fallback can reuse a reader tab after the override opened a different tab.
    */
-  reusedTab(): vscode.Tab | undefined {
-    return this.opened.length === 0 ? this.reused : undefined;
+  get editTab(): vscode.Tab | undefined {
+    return this.watched;
   }
 
   /** The newest claimed tab that is still open, or undefined once none is. */
@@ -165,7 +161,7 @@ export class TabClaim implements MirrorClaim {
           late.add(tab);
         }
       }
-      this.reused = late.size === 1 ? [...late][0] : undefined;
+      this.watched = late.size === 1 ? [...late][0] : undefined;
     });
     this.lateTimer = setTimeout(() => this.release(), LATE_TAB_MS);
   }

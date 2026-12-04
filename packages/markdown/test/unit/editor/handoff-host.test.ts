@@ -2606,6 +2606,67 @@ for (const where of [
   });
 }
 
+for (const leave of [
+  "close temporary tab",
+  "switch to temporary tab",
+] as const) {
+  test(`fallback Edit in a reused reader tab ignores the failed attempt's tab: ${leave}`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+    const surface = host.cursorHandoff.createCursorHandoffSurface();
+    const reader = readerTextTab();
+    const beside = addColumn(2);
+    const claim = surface.claimMirror(note);
+    await claim.track(async () => {
+      vscode.window.tabGroups.activeTabGroup = beside;
+      tabsChanged.fire({
+        opened: [openTextTab(beside)],
+        closed: [],
+        changed: [],
+      });
+      return undefined; // Override opened a text tab but returned no prompt.
+    });
+    const temporary = beside.activeTab!;
+    vscode.window.tabGroups.activeTabGroup = group;
+    await surface.show(await surface.open(note), mirrorRange, claim);
+    assert.equal(group.activeTab, reader);
+    const ends: { restore: boolean }[] = [];
+    const watcher = surface.watchEditEnd(
+      note,
+      (end) => ends.push(end),
+      fakePromptProbe(),
+      claim,
+    );
+    t.after(() => watcher.dispose());
+    t.mock.timers.tick(500);
+    t.mock.timers.tick(50);
+    assert.equal(ends.length, 0, "the fallback Edit is still active");
+
+    if (leave === "close temporary tab") {
+      beside.tabs = [];
+      beside.activeTab = undefined;
+      tabsChanged.fire({ opened: [], closed: [temporary], changed: [] });
+      assert.equal(
+        ends.length,
+        0,
+        "closing the failed attempt's tab does not end Edit",
+      );
+      lumiereTab();
+    } else {
+      vscode.window.tabGroups.activeTabGroup = beside;
+    }
+    t.mock.timers.tick(250);
+    t.mock.timers.tick(50);
+    assert.deepEqual(
+      ends,
+      [{ restore: false }],
+      "leaving the reused tab ends Edit",
+    );
+    await surface.dismiss(note, { ...ends[0], claim });
+    assert.ok(group.tabs.includes(reader), "the dirty reader tab survives");
+    assert.deepEqual(beside.tabs, [], "no temporary tab remains");
+  });
+}
+
 test("Edit-end stays while the reader's own tab it ran in is open, and ends without restore when the reader closes it", async (t) => {
   const { reader, away, end } = await watchReusedReaderTab(t, false);
   assert.equal(end.count, 0);
@@ -2645,7 +2706,7 @@ test("Edit-end has no tab to watch when the handoff opened none and no reader ta
   assert.equal(reader.group.tabs.includes(reader), true);
 });
 
-test("Edit-end keeps a mirror that Cursor opens late in the claim's window", async (t) => {
+test("Edit-end watches a late tab during the opening grace without owning it", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   const claim = surface.claimMirror(note);
@@ -2662,7 +2723,9 @@ test("Edit-end keeps a mirror that Cursor opens late in the claim's window", asy
   const mirror = openTextTab(group);
   tabsChanged.fire({ opened: [mirror], changed: [], closed: [] });
   t.mock.timers.tick(1500);
-  assert.equal(ended, 0, "the late tab was claimed before the first verdict");
+  assert.equal(ended, 0, "the late tab keeps the Edit alive");
+  await surface.dismiss(note, { claim });
+  assert.deepEqual(group.tabs, [mirror], "watching does not grant ownership");
 });
 
 test("Edit-end watcher cancellation removes listeners and its interval", async (t) => {

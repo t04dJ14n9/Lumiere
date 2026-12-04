@@ -9901,3 +9901,13 @@ column. Cleanup now runs the prompt command in the already active text
 editor of the note or defers it, instead of focusing another column. Tab
 close preserves focus, as does restoring Live Preview if the reader moves
 while the prompt closes. Covered with the host fake, not a Cursor window.
+
+The fallback case reproduced in the host fake too: if the first attempt
+opened a temporary tab and `show` then reused the reader's tab, the watcher
+reported an end after 550 ms with the Edit still active. The watcher now
+follows only the final opening step's tab. Two unit tests cover closing the
+temporary tab or switching back to it. Dismiss still closes leftover tabs
+from the failed attempt, never the reader's reused tab.
+
+Verification: `pnpm check` passed, including all 4,283 Markdown unit
+tests. Browser, quality, VS Code and live Cursor checks were not run here.

@@ -74,8 +74,8 @@ export interface HandoffSurface {
   nativeUri(uri: string): unknown;
   /**
    * Best-effort: report when Cursor Edit UI for this URI ends; dispose cancels.
-   * The mirror it watches is the tab `claim` holds: a text tab of the note the
-   * reader has, in any group, is never taken for it.
+   * Watch the tab the final opening step used, which can be a reused reader
+   * tab even when the first attempt opened a different tab.
    */
   watchEditEnd(
     uri: string,

@@ -3,3 +3,5 @@
   during the same step, Lumiere leaves both open.
 - Leaving Cursor Edit for another column keeps the keyboard in that column
   while Lumiere closes the Edit tab.
+- When Cursor Edit retries in a text tab you already had open, Edit stays
+  active there even if the first attempt opened a temporary tab.
