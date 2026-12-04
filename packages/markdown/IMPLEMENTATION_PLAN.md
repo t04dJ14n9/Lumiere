@@ -9884,3 +9884,13 @@ to 100 ms, the late-tab spec fails; with the reused-tab watcher removed, or no
 snapshot when the step ends, the three reused-tab specs fail, and with a leave
 that restores, the two switch-away specs fail. Cursor's own Edit
 is not exercised; Host GUI in Cursor is unverified.
+
+## Cursor handoff regressions — 2026-12-04
+
+Tab ownership now ends at each opening step. Host unit tests reproduced
+dismiss closing a reader's immediate split, a tab first seen after a no-op,
+both candidates during an ambiguous open, and a split when `show` revealed
+a reader tab elsewhere. Dismiss now takes just the unique new tab present
+during the step (in the returned editor's column for `show`). A delayed tab
+notification is distinct from a tab first seen after return: the latter can
+keep Edit alive but is never closed. The host unit tests pass; no GUI run.

@@ -34,9 +34,13 @@ export interface NativeEditor {
 export interface MirrorClaim {
   /**
    * Run a step that may open the note's text tab (show, or Cursor's own
-   * Edit). Tabs that appear during it, and just after, are this handoff's.
+   * Edit). Only one unambiguous new tab during this step may be claimed.
+   * When show returns an editor, its column must match that tab too.
    */
-  track<T>(open: () => PromiseLike<T>): Promise<T>;
+  track<T>(
+    open: () => PromiseLike<T>,
+    shownColumn?: (result: T) => number | undefined,
+  ): Promise<T>;
   /** Stop watching without closing anything (the handoff ended on its own). */
   release(): void;
 }

@@ -1,12 +1,7 @@
 import * as vscode from "vscode";
 import type { MirrorClaim } from "../plugins/cursorBridge/handoff";
 
-/**
- * How long after a step that may open the mirror returns a tab that still
- * arrives is the handoff's. Cursor reports a prompt bar before the tab
- * events are guaranteed to have reached the extension host; a tab the reader
- * opens later is never claimed.
- */
+/** A late tab can keep Edit alive, but cannot be identified as ours to close. */
 const LATE_TAB_MS = 500;
 
 /** Where a mirror sits and whether the reader is looking at it. */
@@ -23,10 +18,43 @@ interface OpenTab {
   readonly tab: vscode.Tab;
 }
 
+/** Count distinct candidates across the whole step, even in separate events. */
+function observeOpening(uri: string) {
+  const before = new Set(textTabsOf(uri));
+  const candidates = new Set<vscode.Tab>();
+  const observe = (tabs: readonly vscode.Tab[]) => {
+    for (const tab of tabs) {
+      if (!before.has(tab) && isTextTabOf(tab, uri)) {
+        candidates.add(tab);
+      }
+    }
+  };
+  const watcher = vscode.window.tabGroups.onDidChangeTabs(({ opened }) =>
+    observe(opened),
+  );
+  return {
+    watcher,
+    result() {
+      const after = textTabsOf(uri);
+      observe(after); // A tab can be present before its open event is delivered.
+      // A moved or rebuilt reader tab also has a new identity. Don't guess.
+      const unambiguous =
+        candidates.size === 1 &&
+        [...before].every((tab) => after.includes(tab));
+      const active = vscode.window.tabGroups.activeTabGroup.activeTab;
+      return {
+        candidate: unambiguous ? [...candidates][0] : undefined,
+        reused: active && before.has(active) ? active : undefined,
+        sawNewTab: candidates.size > 0,
+      };
+    },
+  };
+}
+
 /**
  * The text tabs one Chat or Edit handoff opened. Created just before the
- * handoff can open a tab: the note's text tabs that exist then are the
- * reader's, and only a tab that appears afterwards is claimed. A column
+ * handoff can open a tab: only a single new tab identified during each
+ * opening step is claimed. A column
  * number cannot name the mirror (columns renumber when the reader closes an
  * earlier one), but the `Tab` object does survive that. A mirror the reader
  * drags to another group becomes a different `Tab`; it then counts as gone
@@ -35,10 +63,8 @@ interface OpenTab {
  * events, so no one event ties the two tabs together.
  */
 export class TabClaim implements MirrorClaim {
-  private readonly readerTabs: ReadonlySet<vscode.Tab>;
   private readonly opened: vscode.Tab[];
   private reused: vscode.Tab | undefined;
-  private steps = 0;
   private lateTimer: ReturnType<typeof setTimeout> | undefined;
   private watcher: vscode.Disposable | undefined;
 
@@ -47,24 +73,34 @@ export class TabClaim implements MirrorClaim {
     private readonly uri: string,
     inherited?: MirrorClaim,
   ) {
-    this.readerTabs = new Set(textTabsOf(uri));
     this.opened = inherited instanceof TabClaim ? [...inherited.opened] : [];
   }
 
-  async track<T>(open: () => PromiseLike<T>): Promise<T> {
-    clearTimeout(this.lateTimer);
-    this.steps += 1;
-    this.watcher ??= vscode.window.tabGroups.onDidChangeTabs((event) => {
-      this.adopt(event.opened);
-      this.rememberReused();
-    });
+  async track<T>(
+    open: () => PromiseLike<T>,
+    shownColumn?: (result: T) => number | undefined,
+  ): Promise<T> {
+    this.release();
+    const opening = observeOpening(this.uri);
+    this.watcher = opening.watcher;
+    let column: number | undefined;
     try {
-      return await open();
+      const result = await open();
+      column = shownColumn?.(result);
+      return result;
     } finally {
-      this.steps -= 1;
-      if (this.steps === 0) {
-        this.rememberReused();
-        this.lateTimer = setTimeout(() => this.release(), LATE_TAB_MS);
+      if (this.watcher === opening.watcher) {
+        this.release();
+        const { candidate, reused, sawNewTab } = opening.result();
+        this.reused = reused;
+        if (
+          candidate &&
+          (!shownColumn || column === candidate.group.viewColumn)
+        ) {
+          this.opened.push(candidate);
+        } else if (!sawNewTab && !reused && !this.isOpen()) {
+          this.watchLateTab();
+        }
       }
     }
   }
@@ -89,10 +125,8 @@ export class TabClaim implements MirrorClaim {
   /**
    * When this handoff opened no tab, the reader's own text tab the Edit runs
    * in: the one `show()` revealed or Cursor reused, which is the active tab
-   * when the opening step ends (and while tab events still arrive in the
-   * claim's window). Taken then, not when the Edit is armed, so it does not
-   * depend on which of two timers fires first. Only to be watched for the
-   * Edit's end; it is the reader's, so dismiss never closes it.
+   * when the opening step ends, or a tab reported just afterwards. Only to
+   * be watched for the Edit's end; dismiss never closes it.
    */
   reusedTab(): vscode.Tab | undefined {
     return this.opened.length === 0 ? this.reused : undefined;
@@ -120,21 +154,17 @@ export class TabClaim implements MirrorClaim {
     return place;
   }
 
-  private rememberReused(): void {
-    const active = vscode.window.tabGroups.activeTabGroup.activeTab;
-    this.reused = active && this.readerTabs.has(active) ? active : undefined;
-  }
-
-  private adopt(tabs: readonly vscode.Tab[]): void {
-    for (const tab of tabs) {
-      if (
-        isTextTabOf(tab, this.uri) &&
-        !this.readerTabs.has(tab) &&
-        !this.opened.includes(tab)
-      ) {
-        this.opened.push(tab);
+  private watchLateTab(): void {
+    const late = new Set<vscode.Tab>();
+    this.watcher = vscode.window.tabGroups.onDidChangeTabs(({ opened }) => {
+      for (const tab of opened) {
+        if (isTextTabOf(tab, this.uri)) {
+          late.add(tab);
+        }
       }
-    }
+      this.reused = late.size === 1 ? [...late][0] : undefined;
+    });
+    this.lateTimer = setTimeout(() => this.release(), LATE_TAB_MS);
   }
 
   private openTabs(): OpenTab[] {

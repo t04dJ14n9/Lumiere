@@ -70,15 +70,17 @@ async function showMirror(
   claim: MirrorClaim,
 ): Promise<NativeEditor> {
   const native = await openMarkdownDocument(vscode.Uri.parse(document.uri));
-  const editor = await claim.track(() =>
-    vscode.window.showTextDocument(native, {
-      preview: false,
-      preserveFocus: false,
-      selection: new vscode.Range(
-        new vscode.Position(range.start.line, range.start.character),
-        new vscode.Position(range.end.line, range.end.character),
-      ),
-    }),
+  const editor = await claim.track(
+    () =>
+      vscode.window.showTextDocument(native, {
+        preview: false,
+        preserveFocus: false,
+        selection: new vscode.Range(
+          new vscode.Position(range.start.line, range.start.character),
+          new vscode.Position(range.end.line, range.end.character),
+        ),
+      }),
+    (shown) => shown.viewColumn,
   );
   return wrapEditor(editor);
 }
@@ -296,12 +298,14 @@ async function focusNote(
 ): Promise<boolean> {
   try {
     const document = await openMarkdownDocument(uri);
-    await opened.track(() =>
-      vscode.window.showTextDocument(document, {
-        preview: false,
-        preserveFocus: false,
-        ...(column !== undefined ? { viewColumn: column } : {}),
-      }),
+    await opened.track(
+      () =>
+        vscode.window.showTextDocument(document, {
+          preview: false,
+          preserveFocus: false,
+          ...(column !== undefined ? { viewColumn: column } : {}),
+        }),
+      (shown) => shown.viewColumn,
     );
     return true;
   } catch {

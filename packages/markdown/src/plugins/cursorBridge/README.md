@@ -118,10 +118,12 @@ the text tab or tabs that handoff opened, by tab identity, so a focused custom
 editor is not mistaken for the mirror when `activeTextEditor` still points at
 it, and a text tab of the same note the reader already had (Open as Text in
 another column, or in the same group) is never closed. Each Chat or Edit
-makes one claim (`handoff-mirror.ts`) just before it can open a tab, and
-claims the note's text tabs that appear while the opening step runs and for
-500 ms after it: `showTextDocument`, or Cursor's own Edit, which Edit's
-override-only attempt and its fallback share. When `showTextDocument` reveals
+makes one claim (`handoff-mirror.ts`) shared by the override-only attempt and
+its fallback. Each opening step (`showTextDocument` or Cursor's own Edit)
+can claim just one new text tab. Two candidates are ambiguous, so neither
+is closed. A tab first seen after the step can be watched during Edit's
+opening grace, but dismiss never closes it: it may be the reader's split.
+When `showTextDocument` reveals
 a tab the reader had (the same group, or any group with
 `workbench.editor.revealIfOpen`), nothing is claimed and dismiss closes
 nothing; the reader stays on that tab. A claim holds the `Tab` objects, not a

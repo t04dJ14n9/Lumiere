@@ -1858,15 +1858,78 @@ test("the claim sees a tab Cursor opens itself, in any column", async () => {
   assert.deepEqual(beside.tabs, []);
 });
 
-test("the claim gets a tab that arrives just after the step, but not one opened later", async (t) => {
+test("dismiss leaves a reader's split opened immediately after the mirror", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = await openMirror(surface);
+  const beside = addColumn(2);
+  const split = openTextTab(beside);
+  tabsChanged.fire({ opened: [split], changed: [], closed: [] });
+
+  await surface.dismiss(note, { restore: false, claim });
+  assert.deepEqual(group.tabs, [], "the handoff's own mirror closes");
+  assert.deepEqual(beside.tabs, [split]);
+});
+
+test("a step with two new same-note tabs claims neither, even in separate events", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = surface.claimMirror(note);
+  const beside = addColumn(2);
+  const [first, second] = await claim.track(async () =>
+    [group, beside].map((column) => {
+      const tab = openTextTab(column);
+      tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
+      return tab;
+    }),
+  );
+  await surface.dismiss(note, { restore: false, claim });
+  assert.deepEqual(group.tabs, [first]);
+  assert.deepEqual(beside.tabs, [second]);
+});
+
+test("show revealing a reader tab does not claim a split in another column during show", async (t) => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  const show = vscode.window.showTextDocument;
+  t.mock.method(
+    vscode.window,
+    "showTextDocument",
+    async (...args: Parameters<typeof show>) => {
+      const editor = await show(...args);
+      tabsChanged.fire({
+        opened: [openTextTab(beside)],
+        changed: [],
+        closed: [],
+      });
+      return editor;
+    },
+  );
+  const claim = await openMirror(surface);
+  const split = beside.activeTab!;
+  await surface.dismiss(note, { restore: false, claim });
+  assert.deepEqual(group.tabs, [reader]);
+  assert.deepEqual(beside.tabs, [split]);
+});
+
+test("a tab first seen after a step that opened nothing is never closed", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = surface.claimMirror(note);
+  await claim.track(async () => undefined);
+  const late = openTextTab(group);
+  tabsChanged.fire({ opened: [late], changed: [], closed: [] });
+  await surface.dismiss(note, { restore: false, claim });
+  assert.deepEqual(group.tabs, [late]);
+});
+
+test("the claim gets a tab whose event arrives just after the step, but not one opened later", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   const reader = readerTextTab();
   const beside = addColumn(2);
   const third = addColumn(3);
   const claim = surface.claimMirror(note);
-  await claim.track(async () => undefined);
-  tabsChanged.fire({ opened: [openTextTab(beside)], changed: [], closed: [] });
+  const mirror = await claim.track(async () => openTextTab(beside));
+  tabsChanged.fire({ opened: [mirror], changed: [], closed: [] });
   t.mock.timers.tick(500);
   assert.equal(tabsChanged.listeners.size, 0, "the claim stopped watching");
   const later = openTextTab(third);
