@@ -1727,6 +1727,84 @@ test("dismiss with promptId still leaves a dirty earlier-column text tab", async
   );
 });
 
+for (const destination of ["same note", "different note"] as const) {
+  test(`leaving Edit for a ${destination} in another column never refocuses the mirror`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+    const surface = host.cursorHandoff.createCursorHandoffSurface();
+    const preview = lumiereTab();
+    group.tabs = [];
+    const beside = addColumn(2, [preview]);
+    const reader = readerTextTab();
+    if (destination === "different note") {
+      reader.input = new TabInputText(Uri.parse("file:///vault/Other.md"));
+    }
+    vscode.window.tabGroups.activeTabGroup = beside;
+    const claim = await openMirror(surface);
+    let cleanup: Promise<void> | undefined;
+    const watcher = surface.watchEditEnd(
+      note,
+      (end) => {
+        cleanup = surface.dismiss(note, {
+          ...end,
+          promptId: "prompt-leave",
+          claim,
+        });
+      },
+      fakePromptProbe(),
+      claim,
+    );
+    t.after(() => watcher.dispose());
+    t.mock.timers.tick(500);
+    const show = t.mock.method(vscode.window, "showTextDocument");
+    const readerEditor = noteEditorAt(1);
+    readerEditor.document.uri = (reader.input as TabInputText).uri;
+    vscode.window.tabGroups.activeTabGroup = group;
+    vscode.window.activeTextEditor = readerEditor;
+    activeEditorChanged.fire(readerEditor);
+    t.mock.timers.tick(50);
+    assert.ok(cleanup, "leaving the mirror triggers dismissal");
+    await cleanup;
+
+    assert.equal(show.mock.callCount(), 0, "no focus change even temporarily");
+    assert.equal(vscode.window.tabGroups.activeTabGroup, group);
+    assert.equal(vscode.window.activeTextEditor, readerEditor);
+    assert.deepEqual(group.tabs, [reader]);
+    assert.deepEqual(beside.tabs, [preview]);
+    if (destination === "different note") {
+      assert.deepEqual(commands, [], "the prompt is deferred");
+      await surface.clearStaleEditPrompt?.(note);
+    }
+    assert.deepEqual(commands, [
+      ["aipopup.action.closePromptBar", "prompt-leave"],
+    ]);
+  });
+}
+
+test("restoring Live Preview preserves a column switch during prompt cleanup", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  const claim = await openMirror(surface);
+  afterCommand = () => {
+    vscode.window.tabGroups.activeTabGroup = group;
+    vscode.window.activeTextEditor = noteEditorAt(1);
+  };
+  await surface.dismiss(note, { promptId: "prompt-switch", claim });
+  assert.deepEqual(group.tabs, [reader]);
+  assert.deepEqual(commands.at(-1), [
+    "vscode.openWith",
+    note,
+    viewType,
+    {
+      viewColumn: 2,
+      preview: false,
+      preserveFocus: true,
+      background: false,
+    },
+  ]);
+});
+
 test("dismiss closes nothing when show() revealed the reader's tab in another column", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   const reader = readerTextTab();
@@ -1858,15 +1936,78 @@ test("the claim sees a tab Cursor opens itself, in any column", async () => {
   assert.deepEqual(beside.tabs, []);
 });
 
-test("the claim gets a tab that arrives just after the step, but not one opened later", async (t) => {
+test("dismiss leaves a reader's split opened immediately after the mirror", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = await openMirror(surface);
+  const beside = addColumn(2);
+  const split = openTextTab(beside);
+  tabsChanged.fire({ opened: [split], changed: [], closed: [] });
+
+  await surface.dismiss(note, { restore: false, claim });
+  assert.deepEqual(group.tabs, [], "the handoff's own mirror closes");
+  assert.deepEqual(beside.tabs, [split]);
+});
+
+test("a step with two new same-note tabs claims neither, even in separate events", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = surface.claimMirror(note);
+  const beside = addColumn(2);
+  const [first, second] = await claim.track(async () =>
+    [group, beside].map((column) => {
+      const tab = openTextTab(column);
+      tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
+      return tab;
+    }),
+  );
+  await surface.dismiss(note, { restore: false, claim });
+  assert.deepEqual(group.tabs, [first]);
+  assert.deepEqual(beside.tabs, [second]);
+});
+
+test("show revealing a reader tab does not claim a split in another column during show", async (t) => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  const show = vscode.window.showTextDocument;
+  t.mock.method(
+    vscode.window,
+    "showTextDocument",
+    async (...args: Parameters<typeof show>) => {
+      const editor = await show(...args);
+      tabsChanged.fire({
+        opened: [openTextTab(beside)],
+        changed: [],
+        closed: [],
+      });
+      return editor;
+    },
+  );
+  const claim = await openMirror(surface);
+  const split = beside.activeTab!;
+  await surface.dismiss(note, { restore: false, claim });
+  assert.deepEqual(group.tabs, [reader]);
+  assert.deepEqual(beside.tabs, [split]);
+});
+
+test("a tab first seen after a step that opened nothing is never closed", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = surface.claimMirror(note);
+  await claim.track(async () => undefined);
+  const late = openTextTab(group);
+  tabsChanged.fire({ opened: [late], changed: [], closed: [] });
+  await surface.dismiss(note, { restore: false, claim });
+  assert.deepEqual(group.tabs, [late]);
+});
+
+test("the claim gets a tab whose event arrives just after the step, but not one opened later", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   const reader = readerTextTab();
   const beside = addColumn(2);
   const third = addColumn(3);
   const claim = surface.claimMirror(note);
-  await claim.track(async () => undefined);
-  tabsChanged.fire({ opened: [openTextTab(beside)], changed: [], closed: [] });
+  const mirror = await claim.track(async () => openTextTab(beside));
+  tabsChanged.fire({ opened: [mirror], changed: [], closed: [] });
   t.mock.timers.tick(500);
   assert.equal(tabsChanged.listeners.size, 0, "the claim stopped watching");
   const later = openTextTab(third);
@@ -2465,6 +2606,67 @@ for (const where of [
   });
 }
 
+for (const leave of [
+  "close temporary tab",
+  "switch to temporary tab",
+] as const) {
+  test(`fallback Edit in a reused reader tab ignores the failed attempt's tab: ${leave}`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+    const surface = host.cursorHandoff.createCursorHandoffSurface();
+    const reader = readerTextTab();
+    const beside = addColumn(2);
+    const claim = surface.claimMirror(note);
+    await claim.track(async () => {
+      vscode.window.tabGroups.activeTabGroup = beside;
+      tabsChanged.fire({
+        opened: [openTextTab(beside)],
+        closed: [],
+        changed: [],
+      });
+      return undefined; // Override opened a text tab but returned no prompt.
+    });
+    const temporary = beside.activeTab!;
+    vscode.window.tabGroups.activeTabGroup = group;
+    await surface.show(await surface.open(note), mirrorRange, claim);
+    assert.equal(group.activeTab, reader);
+    const ends: { restore: boolean }[] = [];
+    const watcher = surface.watchEditEnd(
+      note,
+      (end) => ends.push(end),
+      fakePromptProbe(),
+      claim,
+    );
+    t.after(() => watcher.dispose());
+    t.mock.timers.tick(500);
+    t.mock.timers.tick(50);
+    assert.equal(ends.length, 0, "the fallback Edit is still active");
+
+    if (leave === "close temporary tab") {
+      beside.tabs = [];
+      beside.activeTab = undefined;
+      tabsChanged.fire({ opened: [], closed: [temporary], changed: [] });
+      assert.equal(
+        ends.length,
+        0,
+        "closing the failed attempt's tab does not end Edit",
+      );
+      lumiereTab();
+    } else {
+      vscode.window.tabGroups.activeTabGroup = beside;
+    }
+    t.mock.timers.tick(250);
+    t.mock.timers.tick(50);
+    assert.deepEqual(
+      ends,
+      [{ restore: false }],
+      "leaving the reused tab ends Edit",
+    );
+    await surface.dismiss(note, { ...ends[0], claim });
+    assert.ok(group.tabs.includes(reader), "the dirty reader tab survives");
+    assert.deepEqual(beside.tabs, [], "no temporary tab remains");
+  });
+}
+
 test("Edit-end stays while the reader's own tab it ran in is open, and ends without restore when the reader closes it", async (t) => {
   const { reader, away, end } = await watchReusedReaderTab(t, false);
   assert.equal(end.count, 0);
@@ -2504,7 +2706,7 @@ test("Edit-end has no tab to watch when the handoff opened none and no reader ta
   assert.equal(reader.group.tabs.includes(reader), true);
 });
 
-test("Edit-end keeps a mirror that Cursor opens late in the claim's window", async (t) => {
+test("Edit-end watches a late tab during the opening grace without owning it", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   const claim = surface.claimMirror(note);
@@ -2521,7 +2723,9 @@ test("Edit-end keeps a mirror that Cursor opens late in the claim's window", asy
   const mirror = openTextTab(group);
   tabsChanged.fire({ opened: [mirror], changed: [], closed: [] });
   t.mock.timers.tick(1500);
-  assert.equal(ended, 0, "the late tab was claimed before the first verdict");
+  assert.equal(ended, 0, "the late tab keeps the Edit alive");
+  await surface.dismiss(note, { claim });
+  assert.deepEqual(group.tabs, [mirror], "watching does not grant ownership");
 });
 
 test("Edit-end watcher cancellation removes listeners and its interval", async (t) => {

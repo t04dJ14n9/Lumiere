@@ -70,15 +70,17 @@ async function showMirror(
   claim: MirrorClaim,
 ): Promise<NativeEditor> {
   const native = await openMarkdownDocument(vscode.Uri.parse(document.uri));
-  const editor = await claim.track(() =>
-    vscode.window.showTextDocument(native, {
-      preview: false,
-      preserveFocus: false,
-      selection: new vscode.Range(
-        new vscode.Position(range.start.line, range.start.character),
-        new vscode.Position(range.end.line, range.end.character),
-      ),
-    }),
+  const editor = await claim.track(
+    () =>
+      vscode.window.showTextDocument(native, {
+        preview: false,
+        preserveFocus: false,
+        selection: new vscode.Range(
+          new vscode.Position(range.start.line, range.start.character),
+          new vscode.Position(range.end.line, range.end.character),
+        ),
+      }),
+    (shown) => shown.viewColumn,
   );
   return wrapEditor(editor);
 }
@@ -148,8 +150,10 @@ async function reopenLivePreview(
       {
         viewColumn: mirrorColumn,
         preview: false,
-        // Use pre-cleanup reader focus, not focus after prompt-bar close.
-        preserveFocus: !(readerFocus?.focused ?? closed.focused),
+        // The reader can leave while the prompt or the text tab is closing.
+        preserveFocus:
+          !(readerFocus?.focused ?? closed.focused) ||
+          vscode.window.tabGroups.activeTabGroup.viewColumn !== mirrorColumn,
         background: !(readerFocus?.shown ?? closed.shown),
       },
     );
@@ -177,23 +181,27 @@ async function closeEditPrompt(
   mirror: { restore: boolean; mirrorColumn: vscode.ViewColumn | undefined },
 ): Promise<void> {
   const targetKey = target.toString();
-  if (mirror.mirrorColumn !== undefined) {
-    // Close the bar while a code editor can still be focused. Leftover bars
-    // make the next modal.generate reuse them and return undefined → "Cursor
-    // Edit is unavailable".
-    await closeCursorPromptBar(promptId, target, mirror.mirrorColumn);
-  } else if (mirror.restore && isNoteActiveTextEditor(targetKey)) {
-    await closeCursorPromptBar(promptId, target);
-  } else {
-    // Do not flash the note back open: clear the bar on the next Ctrl+K.
-    staleEditPrompts.set(targetKey, promptId);
-    return;
+  const activeGroup = vscode.window.tabGroups.activeTabGroup;
+  const active = vscode.window.activeTextEditor;
+  const input = activeGroup.activeTab?.input;
+  let closed = false;
+  if (mirror.mirrorColumn === activeGroup.viewColumn) {
+    closed = await closeCursorPromptBar(promptId, target, mirror.mirrorColumn);
+  } else if (
+    (mirror.restore || mirror.mirrorColumn !== undefined) &&
+    input instanceof vscode.TabInputText &&
+    input.uri.toString() === targetKey &&
+    active?.document.uri.toString() === targetKey &&
+    active.viewColumn === activeGroup.viewColumn
+  ) {
+    closed = await closeCursorPromptBar(promptId, target);
   }
-  staleEditPrompts.delete(targetKey);
-}
-
-function isNoteActiveTextEditor(targetKey: string): boolean {
-  return vscode.window.activeTextEditor?.document.uri.toString() === targetKey;
+  if (closed) {
+    staleEditPrompts.delete(targetKey);
+  } else {
+    // Returning to the mirror's column would take focus away from the reader.
+    staleEditPrompts.set(targetKey, promptId);
+  }
 }
 
 /**
@@ -253,7 +261,9 @@ function clearStaleEditPrompt(uri: string): void | Promise<void> {
     return;
   }
   staleEditPrompts.delete(uri);
-  return closeCursorPromptBar(promptId, vscode.Uri.parse(uri));
+  return closeCursorPromptBar(promptId, vscode.Uri.parse(uri)).then(
+    () => undefined,
+  );
 }
 
 /**
@@ -266,7 +276,7 @@ async function closeCursorPromptBar(
   promptId: string,
   uri: vscode.Uri,
   column?: vscode.ViewColumn,
-): Promise<void> {
+): Promise<boolean> {
   const targetKey = uri.toString();
   const active = vscode.window.activeTextEditor;
   const activeIsMirror =
@@ -275,14 +285,15 @@ async function closeCursorPromptBar(
   const opened = new TabClaim(targetKey);
   try {
     if (!activeIsMirror && !(await focusNote(uri, column, opened))) {
-      return;
+      return false;
     }
     await vscode.commands.executeCommand(
       CURSOR_COMMANDS.closePromptBar,
       promptId,
     );
+    return true;
   } catch {
-    // Best-effort; mirror dismiss still proceeds.
+    return false;
   } finally {
     await opened.close();
   }
@@ -296,12 +307,20 @@ async function focusNote(
 ): Promise<boolean> {
   try {
     const document = await openMarkdownDocument(uri);
-    await opened.track(() =>
-      vscode.window.showTextDocument(document, {
-        preview: false,
-        preserveFocus: false,
-        ...(column !== undefined ? { viewColumn: column } : {}),
-      }),
+    if (
+      column !== undefined &&
+      column !== vscode.window.tabGroups.activeTabGroup.viewColumn
+    ) {
+      return false; // The reader left while the text document was opening.
+    }
+    await opened.track(
+      () =>
+        vscode.window.showTextDocument(document, {
+          preview: false,
+          preserveFocus: false,
+          ...(column !== undefined ? { viewColumn: column } : {}),
+        }),
+      (shown) => shown.viewColumn,
     );
     return true;
   } catch {
