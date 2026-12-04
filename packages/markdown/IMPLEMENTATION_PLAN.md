@@ -9885,6 +9885,16 @@ snapshot when the step ends, the three reused-tab specs fail, and with a leave
 that restores, the two switch-away specs fail. Cursor's own Edit
 is not exercised; Host GUI in Cursor is unverified.
 
+## Mermaid menu after a label selection is cleared — 2026-12-04
+
+Opening a menu on a selected label left `hasSelection: true` on the diagram.
+On the next menu in that diagram, if there is no label to capture, the diagrams
+plugin removes its override so the editor's current selection decides. The
+unit test opens a label's menu, clears the selection with a click in prose,
+then opens the menu on blank diagram space. Before the fix the capture range
+was empty but the menu still offered Copy link to this. It now hides the item
+and offers it again for a selection in the prose.
+
 ## Cursor handoff regressions — 2026-12-04
 
 Tab ownership now ends at each opening step. Host unit tests reproduced

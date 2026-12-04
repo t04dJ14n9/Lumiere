@@ -203,9 +203,7 @@ test("editor title actions zoom, fit and switch the selection tool", async ({
   const at = await pagePoint(viewer, 1);
   await selectText(page, viewer, at(74, TEXT_MIDLINE), at(205, TEXT_MIDLINE));
   await contextMenu(page, at(100, TEXT_MIDLINE), "Copy link to this");
-  const quote = await pastedClipboard(page);
-  expect(quote.startsWith(`@${PDF}#page=1\n\n> `)).toBe(true);
-  expect(quote).not.toMatch(/viewrect=/u);
+  await pastedClipboard(page, `@${PDF}#page=1\n\n> Synthetic page 1\n`);
 });
 
 test("keyboard shortcuts page, zoom, fit, find and pick the tool while the PDF has focus", async ({

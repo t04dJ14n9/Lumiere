@@ -196,14 +196,6 @@ async function chooseDomCopyLink(page: Page): Promise<void> {
   await expect(page.locator(".monaco-menu")).toHaveCount(0, { timeout: 5_000 });
 }
 
-async function copyLinkViaDomMenu(page: Page, at: Point): Promise<string> {
-  await openDomContextMenu(page, at);
-  await chooseDomCopyLink(page);
-  // Command handler is fire-and-forget from the menu; wait for clipboard.
-  await page.waitForTimeout(750);
-  return pastedClipboard(page);
-}
-
 async function domContextMenuLabels(page: Page, at: Point): Promise<string[]> {
   await openDomContextMenu(page, at);
   const items = page.locator(".monaco-menu").getByRole("menuitem");
@@ -248,9 +240,20 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
   evidence.push(`context_menu_labels=${JSON.stringify(menuLabels)}`);
   expect(menuLabels).toContain("Copy link to this");
 
-  const pageOnly = await copyLinkViaDomMenu(page, at1(100, TEXT_MIDLINE));
+  const expectedLocator = `@${PDF}#page=1\n`;
+  const expectedQuote = `${expectedLocator}\n> Synthetic page 1\n`;
+  const readClipboardEvidence = async (expected: string) => {
+    // The menu command is fire-and-forget; allow it to copy before pasting.
+    await page.waitForTimeout(750);
+    return pastedClipboard(page, expected, (error) => {
+      evidence.push(`clipboard_readback_error=${String(error)}`);
+    });
+  };
+  await openDomContextMenu(page, at1(100, TEXT_MIDLINE));
+  await chooseDomCopyLink(page);
+  const pageOnly = await readClipboardEvidence(expectedLocator);
   evidence.push(`clipboard_no_selection=${JSON.stringify(pageOnly)}`);
-  const pageOnlyOk = pageOnly.trim() === `@${PDF}#page=1`;
+  const pageOnlyOk = pageOnly === expectedLocator;
   results.push({
     item: 2,
     title: "No selection → Copy link → @ locator only",
@@ -281,9 +284,8 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
   });
   await shot(page, "01-Copy-link-Quote.png", evidence);
   await chooseDomCopyLink(page);
-  await page.waitForTimeout(750);
-  let quote = await pastedClipboard(page);
-  if (!/\n> /u.test(quote)) {
+  let quote = await readClipboardEvidence(expectedQuote);
+  if (quote === expectedLocator) {
     // Retry once: selection can drop if the menu opens off the glyph run.
     await page
       .locator(".tabs-container .tab", { hasText: "outline.pdf" })
@@ -300,14 +302,10 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
       preserveSelection: true,
     });
     await chooseDomCopyLink(page);
-    await page.waitForTimeout(750);
-    quote = await pastedClipboard(page);
+    quote = await readClipboardEvidence(expectedQuote);
   }
   evidence.push(`clipboard_quote=${JSON.stringify(quote)}`);
-  const hasPageAndText =
-    quote.startsWith(`@${PDF}#page=1\n\n> `) &&
-    /Synthetic page 1/u.test(quote) &&
-    !/viewrect=|selection=|search=|#:~:text=/u.test(quote);
+  const hasPageAndText = quote === expectedQuote;
   results.push({
     item: 1,
     title: "Text select → Copy link → @ locator + quote",
