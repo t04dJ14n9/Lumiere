@@ -101,6 +101,7 @@ read past.
 - `image-size.ts`: an image's written size and the resize steps.
 - `image-zoom.ts` / `image-zoom.test.ts`: the zoom buttons and Ctrl or Cmd with the wheel on an image in the note, over the shared zoom code described in the Diagrams README. View only: it never writes the source or the size keys' size.
 - `image-inclusion.ts`: per-inclusion zoom keys, anchored in the outer widget's source with the nested resource path and written dimensions.
+- `pass-images.ts` / `pass-images.test.ts`: finds the image's owning pass on interaction and restores a previously zoomed inclusion on remount. A fresh note mounts Inspect alone, with no zoom listener or extra image-load measure.
 - `estimated-height.ts`: CodeMirror height-map reserve for off-viewport remounts (inline embeds use `persistent` decorations so the reserve stays outside the viewport).
 - `image-dialog.ts`: inspector dialog, remembered scale and focus lifetime.
 - `image-selection-keys.ts`: maps a key press to a selected image's key (`+`, `-`, `0`, …).

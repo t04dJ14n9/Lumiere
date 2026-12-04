@@ -9,6 +9,7 @@ import {
 } from "../../shared/zoom-width";
 import { bindZoom, type ZoomSurface } from "../../webview/ui/zoom-binding";
 import { createZoomControls } from "../../webview/ui/zoom-controls";
+import { invalidateWidgetHeight } from "../../webview/ui/widget-measure";
 import type { ZoomWheel } from "../../webview/ui/zoom-wheel";
 
 /** What the plugin zooms its images with: the note's zooms and the wheel that reaches them. */
@@ -88,8 +89,12 @@ export function bindImageZoom(options: ImageZoom): void {
     image.addEventListener(
       "load",
       () => {
-        surface.apply(zooms.store.zoomOf(key), false);
-        pass.measure();
+        const zoom = zooms.store.zoomOf(key);
+        surface.apply(zoom, false);
+        if (!isUnzoomed(zoom)) {
+          invalidateWidgetHeight(image);
+          pass.measure();
+        }
       },
       { once: true, signal },
     );

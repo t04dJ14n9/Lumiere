@@ -16,6 +16,7 @@ export interface DiagramZoom {
   source: string;
   store: ZoomStore;
   wheel: ZoomWheel;
+  surface?: ZoomSurface;
   measure(): void;
   signal: AbortSignal;
 }
@@ -28,27 +29,38 @@ export interface DiagramZoom {
  */
 export function bindDiagramZoom(options: DiagramZoom): void {
   const { host, source, store, signal } = options;
-  const svg = host.querySelector("svg");
   // Only a diagram drawn in the note has the block's chrome to join.
   const shell = host.closest(".hybrid-diagram");
-  const base = svg && svgBaseWidth(svgSize(svg));
-  if (!svg || !base || !(shell instanceof HTMLElement)) {
+  const surface = options.surface ?? diagramSurface(host);
+  if (!surface || !(shell instanceof HTMLElement)) {
     return;
   }
   const controls = createZoomControls(host.ownerDocument, store.zoomOf(source));
+  shell.classList.add("has-diagram-zoom");
   shell.append(controls.element);
   const wheel = bindZoom({
     store,
     key: source,
-    surface: svgSurface(svg, host, base),
+    surface,
     controls,
     measure: options.measure,
     signal,
   });
   options.wheel.register(host, wheel, signal);
-  signal.addEventListener("abort", () => controls.element.remove(), {
-    once: true,
-  });
+  signal.addEventListener(
+    "abort",
+    () => {
+      controls.element.remove();
+      shell.classList.remove("has-diagram-zoom");
+    },
+    { once: true },
+  );
+}
+
+export function diagramSurface(host: HTMLElement): ZoomSurface | undefined {
+  const svg = host.querySelector("svg");
+  const base = svg && svgBaseWidth(svgSize(svg));
+  return svg && base ? svgSurface(svg, host, base) : undefined;
 }
 
 function svgSize(svg: SVGElement) {

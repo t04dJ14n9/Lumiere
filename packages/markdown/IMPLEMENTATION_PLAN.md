@@ -9894,3 +9894,8 @@ leaves the Properties redraw and PDF keyboard-focus fixes unchanged.
 
 Verification: `pnpm check` passed, including 4,388 Markdown unit tests.
 The browser, quality and real-VS Code suites were not run for this merge.
+
+The inline zoom review moved controls to the first pointer, focus or modified
+wheel interaction. Existing editor listeners route to the registered renderer;
+ordinary drawing installs no zoom listeners, stores, controls or subscriptions.
+A non-100 Mermaid default changes the drawn SVG without a second measure.

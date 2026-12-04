@@ -220,10 +220,12 @@ pre[data-fence="mermaid"] .edgeLabel {
  * render would grow the block under the reader (quality: text holds still).
  */
 .hybrid-block.hybrid-diagram {
+  padding-top: calc(10px + 1.1em + 4px + 4px);
+}
+.hybrid-diagram.has-diagram-zoom {
   container: diagram / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding-top: calc(10px + 1.1em + 4px + 4px);
 }
 
 /*
@@ -272,8 +274,8 @@ pre[data-fence="mermaid"] .edgeLabel {
 
 /* The seven buttons need roughly 17em of note text plus their gaps and
  * padding. Use the actual diagram column, including in an embedded note.
- * The empty grid cell reserves the zoom row before its buttons are mounted:
- * hovering the diagram must not move either the drawing or the text below. */
+ * Two compact rows fit in the original chrome's top padding: no extra
+ * layout or empty row when a note opens, and no movement on hover. */
 @container diagram (width < calc(18em + 60px)) {
   .hybrid-diagram :is(.inspect-diagram, .copy-code, .edit-block) {
     /* At very large fonts even the three original slots can exceed a row. */
@@ -282,12 +284,24 @@ pre[data-fence="mermaid"] .edgeLabel {
       (100cqi - 16px - 2 * var(--block-action-gap)) / 3
     );
     min-width: 0;
+    top: 1px;
+    height: calc(1em + 2px);
+    padding-block: 0;
+    line-height: 1;
   }
-  .hybrid-diagram::after {
-    content: "";
-    grid-area: 1 / 1;
-    height: calc(1.1em + 4px + 4px);
+  .hybrid-diagram > .mw-zoom {
+    top: calc(1em + 5px);
+    right: 8px;
   }
+  .hybrid-diagram > .mw-zoom button {
+    height: calc(1em + 2px);
+    padding-block: 0;
+    line-height: 1;
+  }
+}
+/* At less than even the four zoom buttons' width, give them a wrapping
+ * row in normal flow. This grid exists only once those controls do. */
+@container diagram (width < calc(7em + 18px)) {
   .hybrid-diagram > .mw-zoom {
     position: relative;
     inset: auto;

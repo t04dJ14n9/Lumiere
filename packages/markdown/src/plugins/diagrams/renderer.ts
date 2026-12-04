@@ -39,6 +39,13 @@ export type MermaidLinkOpen = (
   pass: RenderPass,
 ) => void;
 
+export interface DiagramDrawing {
+  fence: Fence;
+  pass: RenderPass;
+  signal: AbortSignal;
+  dispose(): void;
+}
+
 function createMermaidStagingElement(): HTMLElement | undefined {
   if (typeof document === "undefined" || !document.body) {
     return undefined;
@@ -58,7 +65,8 @@ export class DiagramRenderer {
   private readonly prefix = `mw-${Array.from(crypto.getRandomValues(new Uint32Array(2)), (value) => value.toString(16)).join("-")}`;
   private sequence = 0;
   private readonly mermaidOwner = Symbol("diagram-renderer");
-  private readonly cleanups = new Set<() => void>();
+  protected readonly drawings = new Map<HTMLElement, DiagramDrawing>();
+  protected onDrawn?: (drawing: DiagramDrawing) => void;
   private readonly trust: MermaidTrust;
   private readonly openLink: MermaidLinkOpen | undefined;
   private readonly sanitize:
@@ -81,25 +89,24 @@ export class DiagramRenderer {
     });
   }
 
-  /** `onDrawn` runs after each drawing of the SVG; its signal ends with that drawing. */
-  render(
-    fence: Fence,
-    pass: RenderPass,
-    onDrawn?: (signal: AbortSignal) => void,
-  ): void {
+  render(fence: Fence, pass: RenderPass): void {
     const original = fence.element.innerHTML;
     const events = new AbortController();
     let failure: HTMLElement | undefined;
     let cancelSchedule = () => {};
     const cleanup = () => {
+      if (events.signal.aborted) {
+        return;
+      }
       cancelSchedule();
       events.abort();
       fence.element.removeAttribute?.(RENDER_PENDING_ATTRIBUTE);
       fence.element.innerHTML = original;
       failure?.remove();
-      this.cleanups.delete(cleanup);
+      this.drawings.delete(fence.element);
     };
-    this.cleanups.add(cleanup);
+    const drawing = { fence, pass, signal: events.signal, dispose: cleanup };
+    this.drawings.set(fence.element, drawing);
     fence.element.setAttribute?.(RENDER_PENDING_ATTRIBUTE, "");
     cancelSchedule = this.queue.schedule(fence.element, fence.source, {
       onSvg: (svg) => {
@@ -114,7 +121,7 @@ export class DiagramRenderer {
           );
         }
         bindDiagramInspector(fence.element, events.signal);
-        onDrawn?.(events.signal);
+        this.onDrawn?.(drawing);
         pass.measure();
       },
       onError: (error) => {
@@ -126,7 +133,8 @@ export class DiagramRenderer {
             this.trust.allow();
             failure?.remove();
             failure = undefined;
-            this.render(fence, pass, onDrawn);
+            cleanup();
+            this.render(fence, pass);
           },
         });
         pass.measure();
@@ -138,10 +146,9 @@ export class DiagramRenderer {
 
   dispose(): void {
     this.queue.dispose();
-    for (const cleanup of this.cleanups) {
-      cleanup();
+    for (const drawing of this.drawings.values()) {
+      drawing.dispose();
     }
-    this.cleanups.clear();
   }
 
   /** Scheduled jobs keep the palette/trust associated with their cache key. */

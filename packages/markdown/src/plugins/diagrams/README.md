@@ -45,6 +45,7 @@ Pass and plugin disposal restore the source and prevent late results from writin
 - `clone-svg.ts` / `clone-svg.test.ts`: lightbox SVG clone keeps a unique id and rewrites Mermaid `#id`-scoped theme CSS.
 - `diagram-dialog.ts`: inspect lightbox (zoom/pan); clones via `cloneDiagramSvg`.
 - `diagram-zoom.ts` / `diagram-zoom.test.ts`: the zoom buttons and Ctrl or Cmd with the wheel on a drawn diagram; sets the SVG's layout width from its own attributes (nothing is read at 100 %) and puts it back as Mermaid drew it.
+- `inline-diagrams.ts` / `inline-diagrams.test.ts`: restores session widths and applies changed defaults; controls and the wheel listener wait for the first interaction with a drawing.
 - Shared with Embeds, which zooms images the same way: `src/shared/zoom.ts` (range, steps, Fit), `zoom-store.ts` (the per-note zooms), `zoom-width.ts` (the widths and the scroll anchor), `wheel-zoom.ts` (how much a wheel event or trackpad pinch zooms: in proportion to its delta, a mouse notch is 15 %; the lightbox uses it too), and `src/webview/ui/zoom-controls.ts`, `zoom-binding.ts`, `zoom-wheel.ts` (the buttons, what they do, and the wheel listener).
 - `selection.ts` / `selection.test.ts`: maps text selected in a rendered diagram to its source in the fence (the whole fence when it touches several nodes), for Copy link to this and agent captures. The mapping is remembered if the command palette or a CodeMirror update clears the typographic DOM selection. Commands that write into the note use the editor's real selection.
 - `diagrams.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
@@ -100,8 +101,8 @@ still scrolls the note. `+` and `−` step through 25, 33, 50, 67, 75, 90, 100, 
 diagram wider than the column to the column's width, and sets 100 % when it
 already fits. A zoom changes the diagram's layout width (its height follows), not a
 transform, so the text below moves with it and a diagram wider than the column
-scrolls sideways as a wide one does. Nothing is animated, and a diagram at its
-default zoom is drawn exactly as before: no styles are added and the layout is not
+scrolls sideways as a wide one does. Nothing is animated, and a diagram at
+100 % zoom is drawn exactly as before: no styles are added and the layout is not
 read.
 
 The zoom lasts until the note closes and is kept in the webview's memory only: it is

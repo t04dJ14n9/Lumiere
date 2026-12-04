@@ -6,8 +6,8 @@ import { ImageLoadError } from "./missing";
 import { EmbedErrors } from "./embed-errors";
 import { ImageStandIns } from "./stand-in";
 import { inspectImage } from "./image-dialog";
-import { bindImageZoom, type ImageZooms } from "./image-zoom";
-import { imageInclusionKey } from "./image-inclusion";
+import type { ImageZooms } from "./image-zoom";
+import { prepareImageActions, type EmbedPasses } from "./pass-images";
 import { IMAGE_EMBED, mountImageEmbedActions } from "./embed-actions";
 import { embeddedNote } from "./note";
 import { renderBaseEmbed } from "./base-embed";
@@ -23,7 +23,7 @@ interface EmbedOptions {
   render: RenderService;
   resources: Resources;
   /** The note's image zooms; without them images show no zoom. */
-  zooms?: ImageZooms;
+  passes?: EmbedPasses;
   open(target: string, wiki: boolean, asText?: boolean): void;
 }
 
@@ -34,6 +34,7 @@ export function embedIsWiki(node: { dataset: { wiki?: string } }): boolean {
 
 /** A render pass's embeds, as the plugin keeps them. */
 export interface PassEmbeds {
+  prepareImage(host: HTMLElement, zooms: ImageZooms, restore?: boolean): void;
   /** Load again the embeds whose file could not be loaded: it may be there now. */
   retryMissing(): void;
   /** Load again the embeds showing these files (URIs): they changed. */
@@ -90,6 +91,15 @@ class EmbedPass implements PassEmbeds {
     for (const node of missing) {
       this.show(node);
     }
+  }
+
+  prepareImage(host: HTMLElement, zooms: ImageZooms, restore = false): void {
+    prepareImageActions(
+      host,
+      zooms,
+      { pass: this.options.pass, lives: this.lives },
+      restore,
+    );
   }
 
   dispose(): void {
@@ -335,11 +345,8 @@ class EmbedPass implements PassEmbeds {
     inspect.className = "inspect-image";
     inspect.setAttribute("aria-label", t("Inspect image: {0}", image.alt));
     const actions = mountImageEmbedActions(image, host, inspect);
-    const { zooms, pass } = this.options;
-    const key = zooms && imageInclusionKey(image);
-    if (zooms && key !== undefined) {
-      const signal = this.lives.signal(node);
-      bindImageZoom({ zooms, pass, host, image, actions, key, signal });
+    if (this.options.passes?.zooms) {
+      this.prepareImage(host, this.options.passes.zooms, true);
     }
     this.lives.onRelease(node, () => {
       actions.remove();

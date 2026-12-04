@@ -20,7 +20,7 @@ import type { EditorView } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
 import { MarkdownInline } from "../../webview/ui/inline-widget";
 import { protocol as links } from "../links/protocol";
-import { enhanceEmbeds, type PassEmbeds } from "./post-process";
+import { enhanceEmbeds } from "./post-process";
 import { forgetEmbedResources } from "./resource-cache";
 import { forgetPdfDocuments } from "./pdf-documents";
 import { wikilinkEdit } from "../../markdown/wikilink-edit";
@@ -31,9 +31,7 @@ import {
   inlineEmbedClick,
 } from "./clicks";
 import { imageSelection } from "./image-selection";
-import { ZoomStore } from "../../shared/zoom-store";
-import type { ImageZooms } from "./image-zoom";
-import { ZoomWheel } from "../../webview/ui/zoom-wheel";
+import { EmbedPasses } from "./pass-images";
 import { decorateImage } from "./image-reveal";
 import { IMAGE_AFTER_SOURCE } from "./image-anchor";
 import type { RenderService } from "../render/api";
@@ -62,12 +60,9 @@ export const embedsWebview: Plugin = {
       }
       cleanups.clear();
     });
-    registerEmbedRenderers(ctx);
+    const prepareImage = registerEmbedContent(ctx, cleanups);
+    registerEmbedRenderers(ctx, prepareImage);
     ctx.effect(() => ctx.editor.extend(imageSelection()));
-    // The note's image zooms live as long as this plugin runs.
-    const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
-    ctx.effect(() => zooms.wheel.listen(ctx.editor.view.dom));
-    registerEmbedContent(ctx, cleanups, zooms);
     registerInsertion(ctx);
   },
 };
@@ -179,7 +174,10 @@ function registerHtmlEmbedBlock(ctx: Context): void {
   );
 }
 
-function registerEmbedRenderers(ctx: Context): void {
+function registerEmbedRenderers(
+  ctx: Context,
+  prepareImage: (host: HTMLElement) => void,
+): void {
   const claimedHeight = claimedHeightOf(ctx);
   const widget = (block: RenderBlock) =>
     new EmbedBlock(
@@ -210,6 +208,7 @@ function registerEmbedRenderers(ctx: Context): void {
       nodes: ["Paragraph"],
       editing: "reveal",
       editingPreview: { sourceClass: "md-image-source" },
+      actions: { selector: ".image-embed", prepare: prepareImage },
       match(node, state) {
         const source = soleEmbed(node, state);
         return source !== undefined && embedsImage(source);
@@ -217,6 +216,13 @@ function registerEmbedRenderers(ctx: Context): void {
       widget,
     }),
   );
+  registerInlineEmbeds(ctx, claimedHeight);
+}
+
+function registerInlineEmbeds(
+  ctx: Context,
+  claimedHeight: ClaimedHeight,
+): void {
   ctx.effect(() =>
     ctx.livePreview.inline({
       nodes: ["WikiEmbed", "Image"],
@@ -337,12 +343,7 @@ class EmbedInline extends MarkdownInline {
   }
 }
 
-function registerEmbedContent(
-  ctx: Context,
-  cleanups: Set<() => void>,
-  zooms: ImageZooms,
-): void {
-  const passes = new Set<PassEmbeds>();
+function registerResourceRefresh(ctx: Context, passes: EmbedPasses): void {
   ctx.on("resources/changed", () => {
     forgetEmbedResources(ctx.resources);
     forgetPdfDocuments();
@@ -350,7 +351,7 @@ function registerEmbedContent(
   // Every pass, nested note embeds included: inline embeds keep their DOM
   // when the page renders again, so `render/changed` would not reach them.
   ctx.on("resources/found", () => {
-    for (const embeds of [...passes]) {
+    for (const embeds of [...passes.values()]) {
       embeds.retryMissing();
     }
   });
@@ -359,10 +360,18 @@ function registerEmbedContent(
   ctx.on("resources/modified", (sources) => {
     forgetEmbedResources(ctx.resources);
     const changed = new Set(sources);
-    for (const embeds of [...passes]) {
+    for (const embeds of [...passes.values()]) {
       embeds.reload(changed);
     }
   });
+}
+
+function registerEmbedContent(
+  ctx: Context,
+  cleanups: Set<() => void>,
+): (host: HTMLElement) => void {
+  const passes = new EmbedPasses();
+  registerResourceRefresh(ctx, passes);
   ctx.on("render/postProcess", (pass) => {
     convertHtmlEmbedBlocks(pass.container);
     if (
@@ -375,7 +384,7 @@ function registerEmbedContent(
       pass,
       render: ctx.render,
       resources: ctx.resources,
-      zooms,
+      passes,
       open: (target, wiki, asText = false) => {
         void ctx.rpc
           .call(links, "open", {
@@ -390,15 +399,18 @@ function registerEmbedContent(
           .catch((error) => ctx.logger.warn("Open embed failed", error));
       },
     });
-    passes.add(embeds);
+    passes.set(pass.container, embeds);
     const cleanup = () => {
       embeds.dispose();
-      passes.delete(embeds);
+      if (passes.get(pass.container) === embeds) {
+        passes.delete(pass.container);
+      }
       cleanups.delete(cleanup);
     };
     cleanups.add(cleanup);
     pass.onDispose(cleanup);
   });
+  return (host) => passes.prepare(host, ctx.editor.view.dom, cleanups);
 }
 
 function registerInsertion(ctx: Context): void {

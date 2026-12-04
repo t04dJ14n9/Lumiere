@@ -1,5 +1,4 @@
 import type { Context, Infer, Plugin } from "@workshop/core";
-import { ZoomStore } from "../../shared/zoom-store";
 import type {} from "../editor/api";
 import type {} from "../livePreview/api";
 import type {} from "../render/api";
@@ -8,24 +7,16 @@ import {
   FENCED_PREVIEW,
   MarkdownBlock,
 } from "../../webview/ui/markdown-widget";
-import { ZoomWheel } from "../../webview/ui/zoom-wheel";
 import { diagramSelection } from "./diagram-selection";
-import { bindDiagramZoom } from "./diagram-zoom";
 import { config } from "./manifest";
-import { DiagramRenderer } from "./renderer";
+import { InlineDiagrams } from "./inline-diagrams";
 import { diagramSourceSelection, projectDiagramSelection } from "./selection";
 import { watchMermaidTheme } from "./theme";
 
 export function diagramLanguage(info: string): boolean {
   return info.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";
 }
-/** What each started plugin zooms with: the note's zooms and the wheel that reaches them. */
-interface DiagramZooms {
-  store: ZoomStore;
-  wheel: ZoomWheel;
-}
-
-const zooms = new WeakMap<Context, DiagramZooms>();
+const renderers = new WeakMap<Context, InlineDiagrams>();
 
 export const diagramsWebview: Plugin<Infer<typeof config>> = {
   name: "diagrams",
@@ -34,15 +25,15 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
   // A new default reaches the diagrams the reader has not zoomed; the zooms
   // they have made stay, so a change of setting restarts nothing.
   reconfigure(ctx, options) {
-    const started = zooms.get(ctx);
+    const started = renderers.get(ctx);
     if (!started) {
       return false;
     }
-    started.store.setDefault(options.zoom);
+    started.setDefault(options.zoom);
     return true;
   },
   apply(ctx, options) {
-    const renderer = new DiagramRenderer(
+    const renderer = new InlineDiagrams(
       ctx.logger,
       undefined,
       (target, place, pass) => {
@@ -59,21 +50,19 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
           .catch((error) => ctx.logger.warn("Open diagram link failed", error));
       },
     );
-    ctx.effect(() => () => renderer.dispose());
+    renderers.set(ctx, renderer);
+    if (options.zoom !== 100) {
+      renderer.setDefault(options.zoom);
+    }
+    ctx.effect(() => () => {
+      renderers.delete(ctx);
+      renderer.dispose();
+    });
     ctx.effect(() => watchMermaidTheme(() => ctx.emit("render/changed")));
     ctx.effect(() => ctx.editor.extend(diagramSelection()));
     ctx.effect(() => ctx.editor.extend(diagramSourceSelection()));
-    const started = {
-      store: new ZoomStore(options.zoom),
-      wheel: new ZoomWheel(),
-    };
-    zooms.set(ctx, started);
-    ctx.effect(() => () => {
-      zooms.delete(ctx);
-    });
-    ctx.effect(() => started.wheel.listen(ctx.editor.view.dom));
-    registerDiagramBlocks(ctx);
-    registerDiagramFences(ctx, renderer, started);
+    registerDiagramBlocks(ctx, renderer);
+    registerDiagramFences(ctx, renderer);
     // Copy link to this and agent captures on text selected in a
     // rendered diagram get the label's source, not CodeMirror's caret.
     // The mapping is remembered if the command palette or a CodeMirror
@@ -86,10 +75,14 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
   },
 };
 
-function registerDiagramBlocks(ctx: Context): void {
+function registerDiagramBlocks(ctx: Context, renderer: InlineDiagrams): void {
   ctx.effect(() =>
     ctx.livePreview.block({
       kind: "diagram",
+      actions: {
+        selector: ".hybrid-diagram",
+        prepare: (shell) => renderer.prepare(shell, ctx.editor.view.dom),
+      },
       nodes: ["FencedCode"],
       editing: "reveal",
       match(node, state) {
@@ -105,25 +98,12 @@ function registerDiagramBlocks(ctx: Context): void {
   );
 }
 
-function registerDiagramFences(
-  ctx: Context,
-  renderer: DiagramRenderer,
-  { store, wheel }: DiagramZooms,
-): void {
+function registerDiagramFences(ctx: Context, renderer: InlineDiagrams): void {
   ctx.on("render/fence", (fence, pass) => {
     if (!diagramLanguage(fence.language)) {
       return undefined;
     }
-    renderer.render(fence, pass, (signal) =>
-      bindDiagramZoom({
-        host: fence.element,
-        source: fence.source,
-        store,
-        wheel,
-        measure: pass.measure,
-        signal,
-      }),
-    );
+    renderer.render(fence, pass);
     return true;
   });
 }
