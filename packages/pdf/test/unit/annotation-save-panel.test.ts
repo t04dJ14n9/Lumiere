@@ -357,6 +357,37 @@ test("Retry after a failed write into the PDF asks for the PDF write again", asy
   });
 });
 
+test("Retry without retained bytes cannot export and overwrite a replacement PDF", async () => {
+  let disk = INITIAL;
+  let writable = false;
+  const { panel, posted, receive, saveAsked, triggerWatch } = open({
+    read: async () => disk,
+    hash: async () => hashOf(disk),
+    writeAtomic: async (_uri, bytes) => {
+      if (!writable) {
+        throw new Error("read-only");
+      }
+      disk = new Uint8Array(bytes);
+      return { sha256: hashOf(disk) };
+    },
+  });
+  await receive({ type: "ready" });
+  await saveAsked(save(1, INITIAL_SHA, bytesOf(1)));
+  disk = bytesOf(9);
+  triggerWatch();
+  await untilLoads(posted, 2);
+  writable = true;
+  const before = posted.length;
+  panel.postAnnotationRetry();
+  const request = posted
+    .slice(before)
+    .find((m) => m.type === "annotationWrite");
+  if (request) {
+    await receive(save(request.load, hashOf(disk), bytesOf(9, 2)));
+  }
+  assert.deepEqual(disk, bytesOf(9), "Retry was offered for the previous load");
+});
+
 test("Retry after the viewer could not make the PDF it was asked for asks for the PDF again, and after a failed annotation file save does not", async () => {
   const { posted, receive, panel } = open();
   await receive({ type: "ready" });

@@ -31,8 +31,8 @@ export class PanelAnnotations implements Subscription {
   readonly rewritten = new Emitter<{ from: string; to: string }>();
   private readonly save: AnnotationSave;
   private readonly store: AnnotationStore;
-  /** Where the save that failed last was going: Retry repeats that one. */
-  private failure: "file" | "pdf" = "file";
+  /** Retry may re-export only the load whose in-place save failed. */
+  private retryTarget: "file" | number = "file";
   /**
    * The bytes of a Keep mine that could not be written, until another save
    * ends or fails. A reload may replace the load they were made on before
@@ -71,9 +71,9 @@ export class PanelAnnotations implements Subscription {
         this.conflict.fire(payload);
       },
       rewrote: (change) => this.rewritten.fire(change),
-      failed: (message) => this.fail("pdf", message),
+      failed: (message, load) => this.fail(load, message),
       saved: () => {
-        this.failure = "file";
+        this.retryTarget = "file";
         this.unwrittenKeep = undefined;
       },
     });
@@ -158,7 +158,7 @@ export class PanelAnnotations implements Subscription {
    * the reader kept: the viewer would export the file another program wrote.
    */
   retry(): void {
-    if (this.failure === "pdf") {
+    if (this.retryTarget !== "file") {
       const kept = this.unwrittenKeep;
       if (kept && !this.deps.loads.isCurrent(kept.conflict.load)) {
         this.source.deferChanges();
@@ -167,7 +167,7 @@ export class PanelAnnotations implements Subscription {
         );
         return;
       }
-      this.write("pdf");
+      this.writeConfirmedLoad(this.retryTarget);
       return;
     }
     this.deps.post({ type: "annotationRetry", load: this.deps.loads.current });
@@ -208,17 +208,21 @@ export class PanelAnnotations implements Subscription {
     const load = this.deps.loads.current;
     this.source.deferChanges();
     return () => {
-      if (this.deps.loads.current !== load) {
-        this.host.error(
-          t(
-            "The PDF changed while confirmation was open. Save again to confirm the new version.",
-          ),
-        );
+      if (!this.writeConfirmedLoad(load)) {
         this.dismissConflict();
-        return;
       }
-      this.write("pdf");
     };
+  }
+
+  private writeConfirmedLoad(load: number): boolean {
+    if (this.deps.loads.current !== load) {
+      this.host.error(
+        t("The PDF changed. Save again to confirm the new version."),
+      );
+      return false;
+    }
+    this.write("pdf");
+    return true;
   }
 
   /** The Reload / Keep mine dialog was dismissed: deliver a held disk reload, if any. */
@@ -272,7 +276,7 @@ export class PanelAnnotations implements Subscription {
     }
   }
 
-  /** The viewer could not save, for the bytes it shows; Retry repeats what `failure` names. */
+  /** The viewer could not save, for the bytes it shows. */
   private saveFailed(
     { load, message }: { load: number; message: string },
     failure: "file" | "pdf",
@@ -282,11 +286,11 @@ export class PanelAnnotations implements Subscription {
     }
     this.save.markFailed();
     this.host.error(t("Could not save PDF annotations: {0}", message));
-    this.fail(failure, message);
+    this.fail(failure === "pdf" ? load : "file", message);
   }
 
-  private fail(failure: "file" | "pdf", message: string): void {
-    this.failure = failure;
+  private fail(target: "file" | number, message: string): void {
+    this.retryTarget = target;
     this.unwrittenKeep = undefined;
     this.failed.fire(message);
   }

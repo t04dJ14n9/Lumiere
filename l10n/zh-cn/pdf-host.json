@@ -108,7 +108,7 @@
   "Status Bar": "状态栏",
   "Target is not a file": "目标不是文件",
   "That annotation is part of the PDF file. Lumiere keeps changes to it only if you save them into the PDF.": "该批注是 PDF 文件的一部分。只有将更改保存到 PDF 中，Lumiere 才会保留对它的修改。",
-  "The PDF changed while confirmation was open. Save again to confirm the new version.": "确认期间 PDF 已更改。请再次保存以确认新版本。",
+  "The PDF changed. Save again to confirm the new version.": "PDF 已更改。请再次保存以确认新版本。",
   "The PDF is still opening. Add the bookmark once it has appeared.": "PDF 仍在打开中。请在其显示后再添加书签。",
   "The PDF location is invalid. Use a positive whole page number, optionally with a valid viewrect.": "PDF 位置无效。请使用正整数页码，也可附带有效的 viewrect。",
   "The PDF viewer sent the PDF to write although it was not asked to; the file is left as it is.": "PDF 查看器在未被要求时发送了要写入的 PDF；文件保持原样。",

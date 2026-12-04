@@ -62,7 +62,7 @@ export class AnnotationSave {
       post: (message: HostMessage) => void;
       error: (message: string) => void;
       conflict: (payload: PdfWriteConflict) => void;
-      failed: (message: string) => void;
+      failed: (message: string, load: number) => void;
       saved: () => void;
       /** The PDF was rewritten: its bookmarks, keyed by the bytes it had, move to the new ones. */
       rewrote: (change: { from: string; to: string }) => void;
@@ -308,7 +308,7 @@ export class AnnotationSave {
       this.source.writeFailed();
       const text = error instanceof Error ? error.message : String(error);
       this.deps.error(t("Could not save PDF annotations: {0}", text));
-      this.deps.failed(text);
+      this.deps.failed(text, load);
       this.deps.post({
         type: "annotationSaveResult",
         load,
