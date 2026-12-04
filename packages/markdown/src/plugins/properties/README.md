@@ -112,8 +112,9 @@ Edits emit `render/changed` and `editor/clearProjection`; RPC receives type
 preferences and shared disclosure, which draw again only the sheet, and only
 when the answer differs from what the editor holds (every open is answered,
 and the host echoes each change a panel makes): the sheets in the page are
-reconciled in place, and one scrolled out of the page, whose widget is not
-reconciled, reads the types and the collapsed state again when it comes back.
+reconciled in place. For a sheet scrolled out of the page, Live Preview
+updates the block's stored height if its estimate changed; the sheet reads
+the current types and disclosure when it comes back.
 The sheet starts collapsed when the `ready` answer said so
 (`livePreview.propertiesCollapsed`). Name suggestions use indexed vault
 metadata.

@@ -69,6 +69,8 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
   that starts after `> ` (display math or a diagram in a quote) carries its
   Markdown without the later lines' quote markers, which is what its widget
   renders (`../../markdown/quoted-block.ts`).
+- `block-estimate.ts`: updates one offscreen block's stored height without
+  rebuilding the other block decorations.
 - `quoted-block.test.ts`: quote markers stay out of a quoted block's render.
 - `revealed-block.ts`: whether a block shows its source (for a renderer
   that asks, only while the editor has focus or under the find bar's match),
