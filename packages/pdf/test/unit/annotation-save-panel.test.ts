@@ -19,6 +19,12 @@ class RewriteProbe extends PdfViewerPanel {
     this.annotations.deferChanges();
   }
 
+  /** Open the Save confirmation; the returned action is its affirmative answer. */
+  openSaveConfirmation(): () => void {
+    this.deferFileChanges();
+    return () => this.writeAnnotations("pdf");
+  }
+
   /** Same hook the conflict dialog's handler uses on the VS Code panel. */
   dismissAnnotationConflict(): void {
     this.annotations.dismissConflict();
@@ -1371,6 +1377,179 @@ function keepMineOverAWatcherLoad(options: { resyncFails: boolean }) {
 
 const bufferOf = (bytes: Uint8Array) => new Uint8Array(bytes).buffer;
 
+const hashOf = (bytes: Uint8Array) =>
+  createHash("sha256").update(bytes).digest("hex");
+
+function gate() {
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => (release = resolve));
+  return { wait, release };
+}
+
+test("Save leaves a replacement alone when the watcher read it after the disk check took its snapshot", async () => {
+  let disk = INITIAL;
+  const checking = gate();
+  const checked = gate();
+  const watched = gate();
+  const { panel, posted, receive, writes, triggerWatch } = open({
+    hash: async () => {
+      const snapshot = hashOf(disk);
+      checking.release();
+      await checked.wait;
+      return snapshot;
+    },
+    read: async () => {
+      if (disk !== INITIAL) {
+        watched.release();
+      }
+      return disk;
+    },
+  });
+  const conflicts: unknown[] = [];
+  panel.onAnnotationConflict((payload) => conflicts.push(payload));
+  await receive({ type: "ready" });
+  panel.openSaveConfirmation()();
+  const saving = receive(save(1, INITIAL_SHA, bytesOf(1)));
+  await checking.wait;
+  disk = bytesOf(9);
+  triggerWatch();
+  await watched.wait;
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  checked.release();
+  await saving;
+  assert.equal(writes(), 0);
+  assert.ok(
+    conflicts.length === 1 ||
+      posted.filter((m) => m.type === "load").length === 2,
+  );
+});
+
+test("Save confirmation on A never authorizes B when a pending watcher load finishes under the dialog", async () => {
+  let disk = INITIAL;
+  const reading = gate();
+  const sidecar = gate();
+  const { panel, posted, receive, writes, triggerWatch } = open({
+    read: async () => disk,
+    hash: async () => hashOf(disk),
+    annotations: {
+      read: async () => {
+        if (disk !== INITIAL) {
+          reading.release();
+          await sidecar.wait;
+        }
+        return undefined;
+      },
+      write: async () => undefined,
+    },
+  });
+  await receive({ type: "ready" });
+  disk = bytesOf(9);
+  triggerWatch();
+  await reading.wait;
+  const confirm = panel.openSaveConfirmation();
+  sidecar.release();
+  await untilLoads(posted, 2);
+  confirm();
+  const request = posted.find((m) => m.type === "annotationWrite");
+  if (request) {
+    await receive(save(request.load, hashOf(disk), bytesOf(9, 1)));
+  }
+  assert.equal(writes(), 0);
+  assert.equal(
+    request,
+    undefined,
+    "do not ask the replacement viewer to export",
+  );
+});
+
+test("an unrequested or stale save cannot dismiss an open Save confirmation", async () => {
+  let disk = INITIAL;
+  const watched = gate();
+  const { panel, posted, receive, triggerWatch } = open({
+    read: async () => {
+      if (disk !== INITIAL) {
+        watched.release();
+      }
+      return disk;
+    },
+  });
+  await receive({ type: "ready" });
+  panel.openSaveConfirmation();
+  disk = bytesOf(9);
+  triggerWatch();
+  await watched.wait;
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  for (const load of [999, 1]) {
+    await receive(save(load, INITIAL_SHA, bytesOf(1)));
+  }
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(posted.filter((m) => m.type === "load").length, 1);
+  panel.dismissAnnotationConflict();
+  await untilLoads(posted, 2);
+});
+
+test("Keep mine resync shows the disk even if a PDF byte read spans the rename", async () => {
+  let disk = INITIAL;
+  const reading = gate();
+  const oldBytes = gate();
+  const other = bytesOf(9);
+  const { panel, posted, receive, saveAsked } = open({
+    read: async () => {
+      const snapshot = disk;
+      if (snapshot === other) {
+        reading.release();
+        await oldBytes.wait;
+      }
+      return snapshot;
+    },
+    hash: async () => hashOf(disk),
+    writeAtomic: async (_uri, bytes) => {
+      disk = new Uint8Array(bytes);
+      return { sha256: hashOf(disk) };
+    },
+  });
+  const conflicts: Parameters<typeof panel.keepMine>[0][] = [];
+  panel.onAnnotationConflict((c) => conflicts.push(c));
+  await receive({ type: "ready" });
+  disk = other;
+  await saveAsked(save(1, INITIAL_SHA, bytesOf(1)));
+  const loading = panel.reloadFromDisk();
+  await reading.wait;
+  const keeping = keepMineThenDismiss(panel, conflicts[0]!);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  oldBytes.release();
+  await Promise.all([loading, keeping]);
+  assert.equal(
+    posted.filter((m) => m.type === "load").at(-1)?.sha256,
+    hashOf(disk),
+  );
+});
+
+test("a rebuilt viewer whose initial read fails receives the next readable revision", async () => {
+  let disk: Uint8Array | undefined = INITIAL;
+  const { panel, posted, receive, triggerWatch, errors } = open({
+    read: async () => {
+      if (!disk) {
+        throw new Error("unreadable");
+      }
+      return disk;
+    },
+  });
+  await receive({ type: "ready" });
+  panel.openSaveConfirmation()();
+  assert.equal(posted.at(-1)?.type, "annotationWrite");
+  disk = undefined;
+  await receive({ type: "ready" });
+  assert.match(errors.at(-1) ?? "", /unreadable/u);
+  disk = bytesOf(9);
+  triggerWatch();
+  await untilLoads(posted, 2);
+  assert.equal(
+    posted.filter((m) => m.type === "load").at(-1)?.sha256,
+    hashOf(disk),
+  );
+});
+
 test("Keep mine's resync that fails still wins over the older watcher load", async () => {
   const run = keepMineOverAWatcherLoad({ resyncFails: true });
   const { posted, panel, annotated, otherSha } = run;
@@ -1653,6 +1832,28 @@ test("Retry after a failed Keep mine writes the bytes the reader kept, although 
     last.sha256,
     createHash("sha256").update(run.kept).digest("hex"),
     "the viewer shows what was kept",
+  );
+});
+
+test("Retry never writes the cached annotated PDF over a third revision without a new Keep mine", async () => {
+  const run = keepMineThatFailsOnce();
+  const { panel, posted, receive } = run;
+  const conflicts: Parameters<typeof panel.keepMine>[0][] = [];
+  panel.onAnnotationConflict((c) => conflicts.push(c));
+  await receive({ type: "ready" });
+  run.replaceOnDisk(bytesOf(9));
+  await run.saveAsked(save(1, INITIAL_SHA, run.kept));
+  assert.equal(conflicts.length, 1);
+  await keepMineThenDismiss(panel, conflicts[0]!);
+  const third = bytesOf(7);
+  run.replaceOnDisk(third);
+  run.triggerWatch();
+  await untilLoads(posted, 2);
+  await run.retryWhereTheViewerShowsTheDisk({ expectKept: false });
+  assert.deepEqual(
+    run.disk(),
+    third,
+    "consent to replace the second revision is spent",
   );
 });
 
