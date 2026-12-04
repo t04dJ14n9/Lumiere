@@ -49,6 +49,7 @@ export class PanelAnnotations implements Subscription {
       loads: Pick<
         ViewerLoads,
         | "current"
+        | "isOpen"
         | "isCurrent"
         | "acceptsStoreSave"
         | "readingStore"
@@ -57,8 +58,6 @@ export class PanelAnnotations implements Subscription {
       post: (message: HostMessage) => void;
       /** Reload the viewer after Keep mine wrote over a load that was replaced. */
       reload: () => Promise<void>;
-      /** Whether the viewer has the PDF open: only then can it export it. */
-      isOpen: () => boolean;
     },
   ) {
     this.save = new AnnotationSave(fileUri, host.files, source, {
@@ -111,6 +110,7 @@ export class PanelAnnotations implements Subscription {
 
   newViewer(): void {
     this.save.newViewer();
+    this.source.newViewer();
   }
 
   /**
@@ -128,7 +128,7 @@ export class PanelAnnotations implements Subscription {
   write(to: "pdf" | "copy"): void {
     const load = this.deps.loads.current;
     if (to === "pdf") {
-      if (!this.deps.isOpen()) {
+      if (!this.deps.loads.isOpen) {
         this.refuseWrite();
         return;
       }

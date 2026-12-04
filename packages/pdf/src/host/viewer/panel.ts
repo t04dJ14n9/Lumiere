@@ -139,7 +139,6 @@ export class PdfViewerPanel {
       loads: this.loads,
       post: (message) => this.post(message),
       reload: () => this.load(true),
-      isOpen: () => this.loads.isOpen,
     });
     this.onAnnotationConflict = this.annotations.conflict.event;
     this.onAnnotationSaveFailed = this.annotations.failed.event;
@@ -395,7 +394,6 @@ export class PdfViewerPanel {
   private async onReady(): Promise<void> {
     this.loads.newViewer();
     this.annotations.newViewer();
-    this.source.newViewer();
     this.history.newViewer();
     this.patchVersion = 0;
     this.lastJump = 0;
