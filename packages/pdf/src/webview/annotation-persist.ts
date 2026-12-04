@@ -1,10 +1,12 @@
 import { annotationKey } from "@embedpdf/engine-core/public";
+import { t } from "@workshop/l10n";
 import type {
   Annotation,
   AnnotationCapability,
 } from "@embedpdf/react/annotation";
 import type { DocumentsCapability } from "@embedpdf/react/runtime";
 import type { AnnotationOwnership } from "../shared/annotation-ownership";
+import { MAX_ANNOTATION_SAVE_BYTES } from "../shared/annotation-messages";
 import {
   keepOwned,
   parseAnnotations,
@@ -68,7 +70,16 @@ export async function exportStoreText(
 export async function downloadPdf(
   documents: DocumentsCapability,
 ): Promise<ArrayBuffer> {
-  return standaloneBuffer(await documents.download());
+  const bytes = await documents.download();
+  if (bytes.byteLength > MAX_ANNOTATION_SAVE_BYTES) {
+    throw new Error(
+      t(
+        "The annotated PDF exceeds the {0} MB export limit.",
+        MAX_ANNOTATION_SAVE_BYTES / 1_000_000,
+      ),
+    );
+  }
+  return standaloneBuffer(bytes);
 }
 
 /** The bytes as an ArrayBuffer of their own, which the host's message check requires. */

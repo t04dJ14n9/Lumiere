@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import type { AnnotationCapability } from "@embedpdf/react/annotation";
+import type { DocumentsCapability } from "@embedpdf/react/runtime";
+import { StoreSession } from "../../src/webview/annotation-store-session";
 import { PdfViewerPanel } from "../../src/host/viewer/panel";
 import type { PdfFiles, PdfWebview } from "../../src/shared/host";
 import type { HostMessage } from "../../src/shared/messages";
@@ -130,6 +133,38 @@ function open(
     },
   };
 }
+
+test("the watcher delivers a replacement after an oversized export answers Save", async () => {
+  let disk = INITIAL;
+  const { panel, posted, receive, triggerWatch, writes } = open({
+    read: async () => disk,
+  });
+  const handled = gate();
+  const session = new StoreSession(
+    { export: async () => ({ items: [] }) } as unknown as AnnotationCapability,
+    {
+      loadState: () => ({ load: 1, sha256: INITIAL_SHA }),
+      keepStoreText: () => undefined,
+      post: (message) =>
+        void Promise.resolve(receive(message)).then(handled.release),
+    },
+  );
+  await receive({ type: "ready" });
+  panel.openSaveConfirmation()();
+  assert.equal(posted.at(-1)?.type, "annotationWrite");
+  session.restore(true);
+  session.writePdf(
+    {
+      download: async () => new Uint8Array(512_000_001),
+    } as unknown as DocumentsCapability,
+    "pdf",
+  );
+  await handled.wait;
+  disk = bytesOf(9);
+  triggerWatch();
+  await untilLoads(posted, 2);
+  assert.equal(writes(), 0);
+});
 
 test("annotationSave overwrites and suppresses watcher reload", async () => {
   const { posted, receive, writes, triggerWatch, saveAsked } = open();

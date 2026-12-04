@@ -78,7 +78,7 @@ export type AnnotationHostMessage =
 
 type Fields = Record<string, unknown>;
 
-const MAX_ANNOTATION_SAVE_BYTES = 512_000_000;
+export const MAX_ANNOTATION_SAVE_BYTES = 512_000_000;
 /** Stamps carry their images, so a store can be large; still far below a PDF. */
 const MAX_ANNOTATION_STORE_LENGTH = 64_000_000;
 
