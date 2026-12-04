@@ -109,14 +109,14 @@ test("an image that has not loaded has no width to scale yet", () => {
   );
 });
 
-test("a zoomed image's host is as wide as the image shows, and the image is never narrower than it", () => {
+test("the image follows the scaled base, independently of any extra toolbar room", () => {
   assert.deepEqual(imageZoomStyle(300, 200), {
     host: "calc(min(300px, 100%) * 2)",
-    image: "max(100%, calc(min(300px, 100%) * 2))",
+    image: "min(600px, 200%)",
   });
-  assert.deepEqual(imageZoomStyle(1200, 25), {
-    host: "calc(min(1200px, 100%) * 0.25)",
-    image: "max(100%, calc(min(1200px, 100%) * 0.25))",
+  assert.deepEqual(imageZoomStyle(120, 25), {
+    host: "calc(min(120px, 100%) * 0.25)",
+    image: "min(30px, 100%)",
   });
 });
 

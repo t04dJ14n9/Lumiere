@@ -95,12 +95,10 @@ export function imageBaseWidth(size: {
 /**
  * How a zoomed image is drawn. At 100 % it shows `min(base, column)`, the
  * written or own width shrunk to the line, so a zoom multiplies that: the
- * host (the box the buttons and the scroll belong to) is as wide as the
- * image, up to the column, and the image is never narrower than the host. The
- * cap that shrinks a wide image to the line is lifted for the image alone, so
- * what is wider than the column scrolls inside the host. Percentages in the
- * host's width are the column's; in the image's, the host's (which is the
- * column or less), so both are written to give the same result there. Its
+ * host (the box the buttons and the scroll belong to) follows the column.
+ * The image itself cannot exceed its scaled pixel width, even when the host
+ * keeps extra room for a toolbar. Zooming in allows the image to overflow
+ * the scrollable host by the same factor when the column narrows. Its
  * height follows, so a width and height written in the source (`|300x200`)
  * give way to the image's own proportions.
  */
@@ -109,7 +107,8 @@ export function imageZoomStyle(
   percent: number,
 ): { host: string; image: string } {
   const shown = `calc(min(${base}px, 100%) * ${round(percent / 100, 4)})`;
-  return { host: shown, image: `max(100%, ${shown})` };
+  const pixels = round((base * percent) / 100, 2);
+  return { host: shown, image: `min(${pixels}px, ${Math.max(100, percent)}%)` };
 }
 
 /** The smallest image that holds the zoom buttons: its bar wraps in three rows of 72 px inside it. */

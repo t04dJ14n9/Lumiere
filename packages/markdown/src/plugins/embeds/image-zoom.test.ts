@@ -89,7 +89,7 @@ function bind(window: DomWindow, shown: Shown = {}) {
 /** The widths a zoom draws, as jsdom writes them back (it puts the factor first). */
 const drawn = (base: number, factor: number) => ({
   host: `calc(${factor} * min(${base}px, 100%))`,
-  image: `max(100%, ${factor} * min(${base}px, 100%))`,
+  image: `min(${Number((base * factor).toFixed(2))}px, ${Math.max(100, Number((factor * 100).toFixed(2)))}%)`,
 });
 
 const label = (actions: Element) =>
@@ -415,6 +415,19 @@ test("an image too small for the bar at 100 % has Inspect alone at every zoom, w
       assert.equal(tight(host), true, `${percent} %`);
       assert.equal(host.style.minWidth, "");
     }
+  });
+});
+
+test("a 120 px square at 25% draws at 30 px inside the larger toolbar host", () => {
+  withDom("", (window) => {
+    const { host, image, zooms } = bind(window, {
+      renderedWidth: 120,
+      naturalWidth: 120,
+    });
+    zooms.store.set("file:///vault/a.png", 25);
+    assert.equal(host.style.minWidth, "100px");
+    assert.equal(image.style.width, "min(30px, 100%)");
+    assert.equal(image.style.height, "auto");
   });
 });
 
