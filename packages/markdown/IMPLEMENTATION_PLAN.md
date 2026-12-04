@@ -9937,3 +9937,22 @@ updates just that block decoration when the stored height differs.
 `offscreen-height.test.ts` checks collapse and expansion against a real
 CodeMirror height map in jsdom, with no change to the other block or to the
 editor state on a repeated answer.
+
+## Live Preview: test parse handoff across an edit (2026-12-04)
+
+Reproduced the [Windows unit failure](https://github.com/t04dJ14n9/Lumiere/actions/runs/47256383134/job/144784596704)
+by advancing `Date.now()` by 11 ms per read during the edit. CodeMirror maps
+the old parse fragments through the edit, but `LanguageState.apply` gives
+`ParseContext.work` only 20 ms before taking a partial tree. The field had
+published 10,057 characters; the background parse reached 60,078. The edit
+returned 59,972 and reused the unchanged paragraph past 50,000.
+
+The handoff test checks that paragraph's identity at its mapped position.
+Temporarily reparsing the same prefix from scratch failed the identity check
+despite identical syntax. The table-index test had the same timing assumption
+(39,968 instead of 40,000 with a 21 ms clock step); it now checks that more
+tables are indexed and that the count matches the edited prefix. Neither case
+requires a change to the editor.
+
+Verification: workspace typecheck and lint passed, as did all 4,274 Markdown
+unit tests. No browser, quality or VS Code suite was run for this change.
