@@ -184,8 +184,8 @@ pre[data-fence="mermaid"] .edgeLabel {
 }
 
 /*
- * The zoom buttons (zoom-controls.css) are one group in the same row, to the
- * left of Inspect, shown and hidden with it: on hover or keyboard focus, when
+ * The zoom buttons (zoom-controls.css) sit to the left of Inspect when they
+ * fit, shown and hidden with it: on hover or keyboard focus, when
  * the diagram is clicked, and never while text outside it is selected.
  */
 .hybrid-diagram .mw-zoom {
@@ -220,6 +220,9 @@ pre[data-fence="mermaid"] .edgeLabel {
  * render would grow the block under the reader (quality: text holds still).
  */
 .hybrid-block.hybrid-diagram {
+  container: diagram / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding-top: calc(10px + 1.1em + 4px + 4px);
 }
 
@@ -265,4 +268,40 @@ pre[data-fence="mermaid"] .edgeLabel {
   height: calc(10px + 1.1em + 4px + 4px);
   z-index: 3;
   pointer-events: auto;
+}
+
+/* The seven buttons need roughly 17em of note text plus their gaps and
+ * padding. Use the actual diagram column, including in an embedded note.
+ * The empty grid cell reserves the zoom row before its buttons are mounted:
+ * hovering the diagram must not move either the drawing or the text below. */
+@container diagram (width < calc(18em + 60px)) {
+  .hybrid-diagram :is(.inspect-diagram, .copy-code, .edit-block) {
+    /* At very large fonts even the three original slots can exceed a row. */
+    --block-action-width: min(
+      4.75em,
+      (100cqi - 16px - 2 * var(--block-action-gap)) / 3
+    );
+    min-width: 0;
+  }
+  .hybrid-diagram::after {
+    content: "";
+    grid-area: 1 / 1;
+    height: calc(1.1em + 4px + 4px);
+  }
+  .hybrid-diagram > .mw-zoom {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin: 0 8px 4px;
+  }
+  /* The catcher spans the first row (shell padding) and the whole zoom row,
+   * even when a very narrow column wraps the buttons onto another line. */
+  .cm-editor.mw-external-text-selection .hybrid-diagram::before {
+    grid-area: 1 / 1;
+    top: calc(-10px - 1.1em - 4px - 4px);
+    bottom: 0;
+    height: auto;
+  }
 }
