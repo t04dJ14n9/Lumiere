@@ -2,6 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { BlockType, RectangleMarker, layer } from "@codemirror/view";
 import type { BlockInfo, EditorView, ViewUpdate } from "@codemirror/view";
+import { caretCharacterPosition } from "./caret";
 import { caretModeOf } from "./caret-view";
 import { tintedSpans, type Span } from "./cursor-cell";
 import { paintsBox, widgetElement } from "./block-geometry";
@@ -301,7 +302,8 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
   const visual = caretModeOf(view) === "visual";
   const out: RectangleMarker[] = [];
   for (const selected of view.state.selection.ranges) {
-    for (const range of tintedSpans(view.state.doc, selected, visual)) {
+    const cursorCell = visual && blockCoversCharacter(view, selected);
+    for (const range of tintedSpans(view.state.doc, selected, cursorCell)) {
       out.push(...spanMarkers(view, range, geometry));
     }
   }
@@ -309,6 +311,26 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
     return out;
   }
   return roundedMarkers(out, caretPoints(view, geometry), geometry.lines);
+}
+
+/**
+ * Whether Vim's visual block cursor is drawn over the character at the
+ * selection's head, so the tint leaves that character to it. A character
+ * Live Preview does not draw as text (a list item's `-`, which its bullet
+ * stands for) has no box for the block, which shrinks to a line caret: the
+ * tint keeps it, or the bullet would be the one part of the selection left
+ * untinted.
+ */
+function blockCoversCharacter(
+  view: EditorView,
+  range: { anchor: number; head: number },
+): boolean {
+  const { doc } = view.state;
+  const at = caretCharacterPosition(doc, range, "visual");
+  if (at >= doc.length || doc.sliceString(at, at + 1) === "\n") {
+    return true;
+  }
+  return view.coordsForChar(at) !== null;
 }
 
 /**
