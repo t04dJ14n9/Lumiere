@@ -537,6 +537,82 @@ test("a nested list selection hugs the glyphs and stays one outline", async ({
   expect(top, "hug parent glyphs").toBeLessThanOrEqual(parentTypoTop + 2);
 });
 
+/**
+ * How far line `n`'s tint starts from its bullet, in pixels; Infinity while
+ * the line has no tint.
+ */
+const tintFromBullet = (page: Page, n: number) =>
+  line(page, n).evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const mark =
+      element.querySelector(".list-bullet, .md-list-mark-source") ?? element;
+    const pad = parseFloat(getComputedStyle(mark).paddingInlineStart) || 0;
+    const lefts = [
+      ...document.querySelectorAll(
+        ".mw-selection-layer .cm-selectionBackground",
+      ),
+    ]
+      .map((marker) => marker.getBoundingClientRect())
+      .filter(
+        (rect) =>
+          rect.width > 0 &&
+          rect.top < box.bottom - 2 &&
+          rect.bottom > box.top + 2,
+      )
+      .map((rect) => rect.left);
+    return lefts.length === 0
+      ? Infinity
+      : Math.abs(
+          Math.min(...lefts) - (mark.getBoundingClientRect().left + pad),
+        );
+  });
+
+/**
+ * Vim's block cursor cannot cover a list item's `-`: the bullet replaces it.
+ * With the cursor there, the tint keeps the marker, so that item's bullet is
+ * tinted like the others.
+ */
+for (const direction of ["back onto", "forward onto"] as const) {
+  test(`a Vim visual selection ${direction} a list marker tints the bullet`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 700, height: 500 });
+    const note = ["- first item", "- second item", "- third item", ""].join(
+      "\n",
+    );
+    await open(page, note, "obsidian", {
+      features: { vim: { enabled: true, config: {} } },
+    });
+    const editor = page.locator(".cm-editor");
+    const from = direction === "back onto" ? note.indexOf("third") : 0;
+    await select(page, from, from);
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveAttribute("data-caret-mode", "normal");
+    if (direction === "back onto") {
+      // From the end of the last item to the first item's marker.
+      await page.keyboard.press("$");
+      await page.keyboard.press("v");
+      await page.keyboard.press("g");
+      await page.keyboard.press("g");
+      await page.keyboard.press("0");
+    } else {
+      // From the first item's marker to the second item's.
+      await page.keyboard.press("0");
+      await page.keyboard.press("v");
+      await page.keyboard.press("j");
+      await page.keyboard.press("0");
+    }
+    await expect(editor).toHaveAttribute("data-caret-mode", "visual");
+    for (const n of [1, 2]) {
+      await expect
+        .poll(() => tintFromBullet(page, n), {
+          message: `line ${n}'s tint starts at its bullet`,
+        })
+        .toBeLessThan(2);
+    }
+  });
+}
+
 test("a CJK nested list selection is still one ink-hugging outline", async ({
   page,
 }) => {
