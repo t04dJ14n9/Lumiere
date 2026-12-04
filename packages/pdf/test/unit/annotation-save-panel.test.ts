@@ -1518,6 +1518,7 @@ test("Keep mine resync shows the disk even if a PDF byte read spans the rename",
   await new Promise<void>((resolve) => setImmediate(resolve));
   oldBytes.release();
   await Promise.all([loading, keeping]);
+  assert.deepEqual(disk, bytesOf(1), "Keep mine must have replaced the file");
   assert.equal(
     posted.filter((m) => m.type === "load").at(-1)?.sha256,
     hashOf(disk),

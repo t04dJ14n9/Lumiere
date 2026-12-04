@@ -83,6 +83,7 @@ export class PdfSource {
   }
 
   acceptWrite(sha256: string): void {
+    this.file.invalidateRead();
     this.sha256 = sha256;
     this.expectedWrite = sha256;
     this.endWrite("echo");
