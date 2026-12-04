@@ -12,6 +12,7 @@ type Point = { x: number; y: number };
 /** The slice of EmbedPDF's selection capability a drag needs. */
 export type PageText = {
   isLoaded: (page: PageRef) => boolean;
+  isOverText: (page: PageRef, point: Point) => boolean;
   ensureLoaded: (page: PageRef) => Promise<void>;
   extendTo: (page: PageRef, point: Point) => void;
 };
@@ -29,10 +30,10 @@ export interface Held {
 }
 
 interface FollowOptions {
-  interaction: InteractionHostCapability;
+  interaction: Pick<InteractionHostCapability, "dispatchPointer">;
   text: PageText;
   /** The page text reader, once the document is ready. */
-  access: () => TextAccess | null;
+  access: () => Pick<TextAccess, "layoutOf"> | null;
 }
 
 /** The first and last drawn characters of a page, as page points; null for none. */
@@ -75,9 +76,18 @@ export class SelectionFollower {
     if (end === "reading") {
       return true;
     }
-    return end
-      ? this.extendToEnd(end)
-      : this.extendToPointer(stage, hit, inside, held.source);
+    if (end) {
+      const state = this.textState(end.ref);
+      if (state !== "ready") {
+        return state === "loading";
+      }
+      // Past the last glyph on the scroll axis can still be on another line.
+      if (!hit || !this.options.text.isOverText(hit.ref, hit.point)) {
+        this.extendToEnd(end);
+        return false;
+      }
+    }
+    return this.extendToPointer(stage, hit, inside, held.source);
   }
 
   /** The end of the page's text the pointer has gone past, if it has. */
@@ -125,18 +135,13 @@ export class SelectionFollower {
     ref: PageRef;
     point: Point;
     side: 1 | -1;
-  }): boolean {
+  }): void {
     const key = `end:${end.ref.objectNumber}:${end.side}`;
     if (key === this.extended) {
-      return false;
-    }
-    const state = this.textState(end.ref);
-    if (state !== "ready") {
-      return state === "loading";
+      return;
     }
     this.options.text.extendTo(end.ref, end.point);
     this.extended = key;
-    return false;
   }
 
   /** The move the pointer would have sent, at the nearest point inside the view. */
