@@ -13,6 +13,7 @@ import {
   closeBrowser,
   command,
   docScreenshot,
+  expectSavedInVsCode,
   openWorkbench,
   readNote,
   workbenchPage,
@@ -150,6 +151,9 @@ test("tables in the real editor: typing, Tab, edge buttons, native undo and exte
     await expect.poll(() => row(4)).toBe("| 1Z  |  2  |   3 |");
 
     // An edit from outside (another tool) shows in the table; later typing keeps it.
+    // The saved text is on disk before VS Code has finished the save, and a
+    // write in between is never reloaded: wait for the save to end first.
+    await expectSavedInVsCode(page);
     writeFileSync(
       path.join(paths.workspace, "Note.md"),
       readNote().replace("| 4   |  5  |   6 |", "| 4   |  five |   6 |"),

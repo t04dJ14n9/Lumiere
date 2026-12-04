@@ -61,6 +61,7 @@ model. Dirty notes are allowed without autosave.
 - `host.ts`: Context keys, command registration, status-bar dismiss and one-shot Edit mirror cleanup.
 - `edit-prompt-probe.ts`: optional empty Explorer tree and ownership of the armed context.
 - `../../host/cursor-handoff.ts`: native handoff surface and mirror dismissal (reopens Lumiere when no Live Preview sibling remains).
+- `../../host/handoff-mirror.ts`: the claim that tells the handoff's text tab from the reader's.
 - `../../host/cursor-edit-end.ts`: optional when-probe visibility and tab/editor departure hard backup.
 
 ## Services, events and settings
@@ -102,11 +103,43 @@ heuristics are no longer used. Closing the mirror reveals a Live Preview
 sibling when one is open; if only the mirror tab remained, dismiss reopens
 Lumiere via `vscode.openWith` in the mirror's group, in the background when
 the reader had moved to another tab. A mirror the reader closed (Cmd+W, Close
-All) is not reopened: the Edit-end watcher reports `restore: false` when the
-mirror tab is in the closed-tab event (or disappears during the leave settle),
-and dismiss closes any leftover text tab without `openWith`. Dismiss always
-closes the mirror by tab identity so a focused custom editor is not mistaken
-for the mirror when `activeTextEditor` still points at it. Verified Edit
+All) is not reopened: the Edit-end watcher reports `restore: false` when a tab
+the handoff claimed is in the closed-tab event (or disappears during the
+leave settle), and dismiss closes any leftover claimed tab without
+`openWith`. The watcher judges the claim, like dismiss: a text tab of the
+note the reader has in another group neither keeps the Edit alive nor counts
+as the mirror when it is active. When the claim holds no tab (Cursor ran the
+Edit in a text tab the reader already had, which `show()` reused or revealed),
+the watcher follows that tab, remembered by `Tab` object when the opening step
+ends (`TabClaim.reusedTab`): the dismiss control stays while it is active, and
+the Edit ends with `restore: false` when the reader leaves or closes it.
+Dismiss never closes that tab, because it is the reader's. Dismiss closes only
+the text tab or tabs that handoff opened, by tab identity, so a focused custom
+editor is not mistaken for the mirror when `activeTextEditor` still points at
+it, and a text tab of the same note the reader already had (Open as Text in
+another column, or in the same group) is never closed. Each Chat or Edit
+makes one claim (`handoff-mirror.ts`) just before it can open a tab, and
+claims the note's text tabs that appear while the opening step runs and for
+500 ms after it: `showTextDocument`, or Cursor's own Edit, which Edit's
+override-only attempt and its fallback share. When `showTextDocument` reveals
+a tab the reader had (the same group, or any group with
+`workbench.editor.revealIfOpen`), nothing is claimed and dismiss closes
+nothing; the reader stays on that tab. A claim holds the `Tab` objects, not a
+column number: closing an earlier column renumbers the columns but keeps the
+tab. A mirror the reader drags to another group is a different `Tab` in
+VS Code's API, so it counts as gone and stays open, rather than guessing
+which tab it became and risking the reader's own. It cannot be followed
+without guessing: VS Code 1.148's extension host fires one
+`onDidChangeTabs` per tab operation, with a single tab in `opened`, `closed`
+or `changed`, so a move is an `opened` tab in the new group, a `changed`,
+then a `closed` tab in the old group, in three events (a real mouse drag and
+the move-editor commands alike), and nothing in the API ties the new tab to
+the old one. A newer Edit on the same
+note inherits the claim of the one it replaces. Dismiss never opens a tab to
+close the prompt bar: with the mirror gone it runs in the note's text editor
+only if that is already active, else the id is stashed for the next Ctrl+K,
+whose clearing shows the note once to run the command and closes that tab
+again. Verified Edit
 stores Cursor's prompt-bar id and dismiss runs `aipopup.action.closePromptBar`
 before closing the mirror; leftover bars make the next `modal.generate` reuse
 them and return undefined (Host GUI: "Cursor Edit is unavailable"). When the

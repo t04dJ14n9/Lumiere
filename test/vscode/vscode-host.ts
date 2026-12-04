@@ -18,8 +18,20 @@ export interface VsCodeHost {
 }
 
 /**
+ * The VS Code release the downloaded build is pinned to, from
+ * `test/vscode/vscode-version` (CI keys its cache on that file). "stable"
+ * would change under the suites whenever VS Code ships; bump the file instead.
+ */
+const PINNED_VERSION = readFileSync(
+  path.join(__dirname, "vscode-version"),
+  "utf8",
+).trim();
+/** Tries for a download that fails on the network; the tests never retry. */
+const DOWNLOAD_ATTEMPTS = 3;
+
+/**
  * The build to test: `executable` (VSCODE_EXECUTABLE: an installed VS Code
- * or a fork such as Cursor), else the installed VS Code, else the stable
+ * or a fork such as Cursor), else the installed VS Code, else the pinned
  * build downloaded into `downloadPath`.
  */
 export async function resolveVsCode(options: {
@@ -31,10 +43,7 @@ export async function resolveVsCode(options: {
     options.executable ??
     (existsSync(installed)
       ? installed
-      : await downloadAndUnzipVSCode({
-          version: "stable",
-          cachePath: options.downloadPath,
-        }));
+      : await downloadPinned(options.downloadPath));
   // Newer macOS builds name the binary "Code"; the downloader still reports "Electron".
   if (!existsSync(executable)) {
     executable = path.join(path.dirname(executable), "Code");
@@ -65,6 +74,37 @@ export async function resolveVsCode(options: {
     cli,
     options: launchOptions(resources),
   };
+}
+
+/**
+ * The pinned build, from the cache if it is there, else downloaded. The
+ * downloader asks the update server to validate even a cached version, so a
+ * Linux build already unpacked (CI restores it from its cache) is used as it
+ * is, and a run needs no network.
+ */
+async function downloadPinned(cachePath: string): Promise<string> {
+  const unpacked = path.join(
+    cachePath,
+    `vscode-linux-${process.arch}-${PINNED_VERSION}`,
+    "code",
+  );
+  if (process.platform === "linux" && existsSync(unpacked)) {
+    return unpacked;
+  }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadAndUnzipVSCode({
+        version: PINNED_VERSION,
+        cachePath,
+      });
+    } catch (error) {
+      if (attempt >= DOWNLOAD_ATTEMPTS) {
+        throw error;
+      }
+      console.warn(`VS Code download failed (try ${attempt}):`, error);
+      await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+    }
+  }
 }
 
 /**

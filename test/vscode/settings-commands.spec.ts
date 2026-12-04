@@ -373,7 +373,14 @@ test("Change Setting… lists every setting by plugin and edits the picked one b
     // String: any text.
     await expect(page.locator(".quick-input-widget")).toBeHidden();
     await changeSetting(page, "new note folder", "New note folder");
+    // The input box replaces the picker in the same widget: type only once
+    // its prompt shows, or the text lands in the closing picker and the box
+    // opens empty.
+    await expect(page.locator(".quick-input-message")).toContainText(
+      "newNoteFolder",
+    );
     await input.fill("Inbox");
+    await expect(input).toHaveValue("Inbox");
     await page.keyboard.press("Enter");
     await expect
       .poll(() => userKeys()[key("files.newNoteFolder")])

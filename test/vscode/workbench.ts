@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page, Frame, Locator } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -23,14 +23,82 @@ export async function closeEditorGroups(page: Page) {
   // A spec that typed into the note and then restored the file leaves the
   // editor dirty: discard its buffer when VS Code asks.
   // The discard prompt may arrive after the palette has already closed.
-  await expect(async () => {
-    if (await dialog.isVisible()) {
-      await dialog.getByRole("button", { name: /Don.t Save/ }).click();
-    }
-    await expect(page.locator(".tabs-container .tab")).toHaveCount(0, {
-      timeout: 500,
+  try {
+    await expect(async () => {
+      if (await dialog.isVisible()) {
+        await dialog.getByRole("button", { name: /Don.t Save/ }).click();
+      }
+      await expect(page.locator(".tabs-container .tab")).toHaveCount(0, {
+        timeout: 500,
+      });
+    }).toPass({ timeout: 10000 });
+  } catch (error) {
+    await reportOpenEditors(page);
+    throw error;
+  }
+}
+
+/**
+ * Runs only after closeEditorGroups failed: a tab stayed with no prompt, and
+ * the traces cannot say which tab or why (CI run 47087100606, twice). Print
+ * what the workbench shows, and attach it with a screenshot. A failing report
+ * never hides the failure it describes.
+ */
+async function reportOpenEditors(page: Page) {
+  const within = <T>(work: Promise<T>) =>
+    Promise.race([
+      work,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("timed out after 5s")), 5000),
+      ),
+    ]);
+  try {
+    const state = await within(
+      page.evaluate(() => {
+        const text = (element: Element) =>
+          (element as HTMLElement).innerText.trim().slice(0, 300);
+        const quickInput = document.querySelector(".quick-input-widget");
+        return {
+          tabs: [...document.querySelectorAll(".tabs-container .tab")].map(
+            (tab) => ({
+              label: tab.getAttribute("aria-label"),
+              classes: tab.className,
+              isDirty: tab.classList.contains("dirty"),
+              isPinned: tab.classList.contains("sticky"),
+            }),
+          ),
+          groups: document.querySelectorAll(".editor-group-container").length,
+          dialogs: [...document.querySelectorAll(".monaco-dialog-box")].map(
+            (dialog) => ({
+              text: text(dialog),
+              isShown: dialog.getClientRects().length > 0,
+            }),
+          ),
+          notifications: [
+            ...document.querySelectorAll(".notification-list-item"),
+          ].map(text),
+          quickInput: {
+            isShown:
+              quickInput !== null &&
+              getComputedStyle(quickInput).display !== "none",
+            value: quickInput?.querySelector("input")?.value ?? null,
+          },
+        };
+      }),
+    );
+    const json = JSON.stringify(state, null, 2);
+    console.log(`Native: editors left open after Close All\n${json}`);
+    await test.info().attach("editors-left-open.json", {
+      body: json,
+      contentType: "application/json",
     });
-  }).toPass({ timeout: 10000 });
+    await test.info().attach("editors-left-open.png", {
+      body: await within(page.screenshot({ timeout: 5000 })),
+      contentType: "image/png",
+    });
+  } catch (error) {
+    console.log(`Native: could not describe the open editors: ${error}`);
+  }
 }
 /**
  * Opens a note (Note.md by default) in Lumiere and returns its
@@ -161,6 +229,18 @@ export function nativeTextEditor(page: Page, lineText: string): Locator {
 }
 export function readNote(): string {
   return readFileSync(path.join(paths.workspace, "Note.md"), "utf8");
+}
+
+/**
+ * Waits until VS Code has finished saving the open note: its tab no longer
+ * shows the unsaved dot. The saved text is on disk a few milliseconds before
+ * VS Code records the file's new version (modified time and size) as the one
+ * it holds. A program that writes the file in that gap has its write taken for
+ * the save's own, and VS Code never reloads it, in its text editor as much as
+ * in Lumiere. Wait for this before a spec edits the file from outside.
+ */
+export async function expectSavedInVsCode(page: Page): Promise<void> {
+  await expect(page.locator(".tabs-container .tab.dirty")).toHaveCount(0);
 }
 export async function closeBrowser(browser: Browser) {
   await Promise.race([

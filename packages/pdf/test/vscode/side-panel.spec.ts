@@ -81,7 +81,15 @@ async function closeFloatingWindow(
   try {
     if (!floating.window.isClosed()) {
       await floating.window.bringToFront();
-      await floating.window.keyboard.press("ControlOrMeta+w");
+      // Closing its last editor closes the window, at times before the
+      // key is let go: the press then fails because it worked.
+      await floating.window.keyboard
+        .press("ControlOrMeta+w")
+        .catch((error: unknown) => {
+          if (!floating.window.isClosed()) {
+            throw error;
+          }
+        });
       await expect.poll(() => floating.window.isClosed()).toBe(true);
     }
   } finally {

@@ -1,6 +1,7 @@
 import { useRender } from "@embedpdf/react/render";
 import { useDocuments } from "@embedpdf/react/runtime";
-import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ItemRange } from "../../shared/list-window";
 import {
   drawOrder,

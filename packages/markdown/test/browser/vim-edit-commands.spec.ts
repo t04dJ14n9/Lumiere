@@ -12,7 +12,7 @@ async function openVim(page: Page, source: string) {
 }
 
 async function text(page: Page) {
-  return page.evaluate(() => window.harness.text);
+  return page.evaluate(() => window.harness.shownText);
 }
 
 async function expectText(page: Page, expected: string) {
@@ -140,7 +140,7 @@ test.describe("Vim normal-mode edit command audit", () => {
     await page.keyboard.press(">");
     await expect
       .poll(async () => {
-        const value = await text(page);
+        const value = (await text(page)) ?? "";
         return value.startsWith("\t") || value.startsWith("  ");
       })
       .toBe(true);

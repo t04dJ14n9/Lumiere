@@ -1,4 +1,4 @@
-import test, { beforeEach } from "node:test";
+import test, { beforeEach, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import Module, { createRequire } from "node:module";
 import type * as Reclaim from "../../../src/host/reclaim";
@@ -18,6 +18,7 @@ import {
 import {
   confirmActiveEditor,
   handOffSelection,
+  type HandoffSurface,
 } from "../../../src/plugins/cursorBridge/handoff";
 
 const { viewType } = MARKDOWN_EDITOR;
@@ -134,6 +135,8 @@ const registeredProviders: {
 }[] = [];
 const settings = new Map<string, unknown>();
 let beforeOpen: (() => Promise<void>) | undefined;
+/** `workbench.editor.revealIfOpen`: showTextDocument reveals another group's tab. */
+let revealIfOpen = false;
 let afterCommand: (() => void | Promise<void>) | undefined;
 let serial = 0;
 let note: string;
@@ -144,6 +147,7 @@ const vscode = {
   Position,
   Range,
   Selection,
+  ViewColumn: { Active: -1, Beside: -2, One: 1, Two: 2, Three: 3 },
   TextEditorSelectionChangeKind: { Keyboard: 1, Mouse: 2, Command: 3 },
   ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
   DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
@@ -204,27 +208,61 @@ const vscode = {
     onDidChangeTextEditorVisibleRanges: visibleRangesChanged.event,
     activeTextEditor: undefined as TextEditor | undefined,
     visibleTextEditors: [] as TextEditor[],
+    /**
+     * As VS Code opens a text editor: a new tab in the requested group (the
+     * active one when no column is given), the note's text tab when that
+     * group already has one, and with `workbench.editor.revealIfOpen` the
+     * one in another group. `viewColumn: Active` is the same as omitting it.
+     */
     async showTextDocument(
       document: TextEditor["document"],
       options: {
         selection?: Range;
         preview?: boolean;
         preserveFocus?: boolean;
+        viewColumn?: number;
       },
     ) {
+      const { tabGroups } = vscode.window;
+      const requested = options.viewColumn;
+      const wanted =
+        requested === undefined || requested === vscode.ViewColumn.Active
+          ? tabGroups.activeTabGroup
+          : (tabGroups.all.find(
+              (candidate) => candidate.viewColumn === requested,
+            ) ?? tabGroups.activeTabGroup);
+      const isNote = (tab: Tab) =>
+        tab.input instanceof TabInputText &&
+        tab.input.uri.toString() === document.uri.toString();
+      const revealed = revealIfOpen
+        ? tabGroups.all.find((candidate) => candidate.tabs.some(isNote))
+        : undefined;
+      const targetGroup = wanted.tabs.some(isNote)
+        ? wanted
+        : (revealed ?? wanted);
+      let match = targetGroup.tabs.find(isNote);
+      if (!match) {
+        match = {
+          input: new TabInputText(document.uri),
+          label: document.uri.path.split("/").at(-1)!,
+          isDirty: false,
+          isPreview: false,
+          group: targetGroup,
+        };
+        targetGroup.tabs.push(match);
+        tabsChanged.fire({ opened: [match], changed: [], closed: [] });
+      }
       const editor = {
         document,
+        viewColumn: targetGroup.viewColumn,
         selection:
           options.selection ??
           new Range(new Position(0, 0), new Position(0, 0)),
       };
       vscode.window.activeTextEditor = editor;
-      const match = group.tabs.find((tab) => {
-        const input = tab.input as { uri?: Uri } | undefined;
-        return input?.uri?.toString() === document.uri.toString();
-      });
-      if (match && !options.preserveFocus) {
-        group.activeTab = match;
+      if (!options.preserveFocus) {
+        targetGroup.activeTab = match;
+        tabGroups.activeTabGroup = targetGroup;
       }
       return editor;
     },
@@ -233,9 +271,22 @@ const vscode = {
       activeTabGroup: group,
       onDidChangeTabGroups: () => ({ dispose() {} }),
       onDidChangeTabs: tabsChanged.event,
-      async close(tab: Tab) {
-        assert.equal(tab.isDirty, false, "dirty tabs must survive the handoff");
-        group.tabs = group.tabs.filter((candidate) => candidate !== tab);
+      /** Like VS Code, throws for a tab that is no longer open. */
+      async close(target: Tab | Tab[]) {
+        for (const tab of Array.isArray(target) ? target : [target]) {
+          const owner = vscode.window.tabGroups.all.find((candidate) =>
+            candidate.tabs.includes(tab),
+          );
+          if (!owner) {
+            throw new Error("Tab close: Invalid tab not found!");
+          }
+          assert.equal(
+            tab.isDirty,
+            false,
+            "dirty tabs must survive the handoff",
+          );
+          owner.tabs = owner.tabs.filter((candidate) => candidate !== tab);
+        }
       },
     },
     registerCustomEditorProvider(
@@ -310,10 +361,13 @@ beforeEach(() => {
   registeredProviders.length = 0;
   group.tabs = [];
   group.activeTab = undefined;
+  group.viewColumn = 1;
   vscode.window.tabGroups.all = [group];
+  vscode.window.tabGroups.activeTabGroup = group;
   vscode.window.activeTextEditor = undefined;
   vscode.window.visibleTextEditors = [];
   beforeOpen = undefined;
+  revealIfOpen = false;
   afterCommand = undefined;
   vscode.env.appName = "Cursor";
   settings.clear();
@@ -347,6 +401,23 @@ function cursorTab(uri = note) {
   group.activeTab = tab;
   return tab;
 }
+
+const mirrorRange = {
+  start: { line: 0, character: 0 },
+  end: { line: 0, character: 1 },
+};
+
+/**
+ * Hand the note off as Chat and Edit do: the text tab show() opens is the
+ * claim's mirror. Text tabs the test made first are the reader's.
+ */
+async function openMirror(surface: HandoffSurface) {
+  const claim = surface.claimMirror(note);
+  await surface.show(await surface.open(note), mirrorRange, claim);
+  return claim;
+}
+
+const isTextTab = (tab: Tab) => tab.input instanceof TabInputText;
 
 function lumiereTab(uri = note) {
   const tab = cursorTab(uri);
@@ -1131,10 +1202,11 @@ test("Cursor handoff surface forces language markdown on open and show", async (
   const native = documents.find((d) => d.uri.toString() === note);
   assert.equal(native?.languageId, "markdown");
   assert.equal(opened.uri, note);
-  const editor = await surface.show(opened, {
-    start: { line: 0, character: 0 },
-    end: { line: 0, character: 1 },
-  });
+  const editor = await surface.show(
+    opened,
+    mirrorRange,
+    surface.claimMirror(note),
+  );
   assert.equal(editor.document.uri, note);
   assert.equal(
     documents.find((d) => d.uri.toString() === note)?.languageId,
@@ -1144,11 +1216,9 @@ test("Cursor handoff surface forces language markdown on open and show", async (
 
 test("dismiss reopens Lumiere when only the mirror tab remains", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
+  const claim = await openMirror(surface);
   vscode.window.activeTextEditor = undefined;
-  await surface.dismiss(note);
+  await surface.dismiss(note, { claim });
   assert.equal(
     group.tabs.some((tab) => tab.input instanceof TabInputText),
     false,
@@ -1170,13 +1240,11 @@ test("dismiss reopens Lumiere when only the mirror tab remains", async () => {
 
 test("dismiss puts Live Preview back behind the tab the reader moved on to", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
+  const claim = await openMirror(surface);
   const other = cursorTab("file:///vault/Other.md");
   other.input = new TabInputText(Uri.parse("file:///vault/Other.md"));
   vscode.window.activeTextEditor = undefined;
-  await surface.dismiss(note);
+  await surface.dismiss(note, { claim });
   assert.deepEqual(group.tabs, [other]);
   assert.deepEqual(commands, [
     [
@@ -1190,32 +1258,32 @@ test("dismiss puts Live Preview back behind the tab the reader moved on to", asy
 
 test("dismiss leaves a note closed when the reader closed its mirror", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = await openMirror(surface);
+  const mirror = group.tabs.find(isTextTab)!;
+  group.tabs = [];
+  tabsChanged.fire({ opened: [], changed: [], closed: [mirror] });
   vscode.window.activeTextEditor = undefined;
-  await surface.dismiss(note);
+  await surface.dismiss(note, { claim });
   assert.deepEqual(commands, [], "Close All must not bring the note back");
 });
 
 test("dismiss with restore:false closes a remaining mirror without reopening", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
+  const claim = await openMirror(surface);
   const other = cursorTab("file:///vault/Other.md");
   other.input = new TabInputText(Uri.parse("file:///vault/Other.md"));
   group.activeTab = other;
   vscode.window.activeTextEditor = undefined;
-  await surface.dismiss(note, { restore: false });
+  await surface.dismiss(note, { restore: false, claim });
   assert.deepEqual(group.tabs, [other]);
   assert.deepEqual(commands, [], "reader-closed dismiss must not openWith");
 });
 
 test("dismiss with promptId closes Cursor's prompt bar before the mirror", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
-  group.activeTab = mirror;
+  const claim = await openMirror(surface);
   vscode.window.activeTextEditor = {
+    viewColumn: 1,
     document: {
       uri: Uri.parse(note),
       isDirty: false,
@@ -1225,7 +1293,11 @@ test("dismiss with promptId closes Cursor's prompt bar before the mirror", async
     },
     selection: new Range(new Position(0, 0), new Position(0, 0)),
   };
-  await surface.dismiss(note, { restore: true, promptId: "prompt-abc" });
+  await surface.dismiss(note, {
+    restore: true,
+    promptId: "prompt-abc",
+    claim,
+  });
   assert.deepEqual(commands[0], [
     "aipopup.action.closePromptBar",
     "prompt-abc",
@@ -1242,9 +1314,7 @@ test("dismiss with promptId closes Cursor's prompt bar before the mirror", async
 
 test("dismiss with promptId preserves reader focus after closing the prompt", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
+  const claim = await openMirror(surface);
   const other = cursorTab("file:///vault/Other.md");
   other.input = new TabInputCustom(
     Uri.parse("file:///vault/Other.md"),
@@ -1252,7 +1322,11 @@ test("dismiss with promptId preserves reader focus after closing the prompt", as
   );
   group.activeTab = other;
   vscode.window.activeTextEditor = undefined;
-  await surface.dismiss(note, { restore: true, promptId: "prompt-bg" });
+  await surface.dismiss(note, {
+    restore: true,
+    promptId: "prompt-bg",
+    claim,
+  });
   assert.deepEqual(commands[0], ["aipopup.action.closePromptBar", "prompt-bg"]);
   assert.deepEqual(commands.at(-1), [
     "vscode.openWith",
@@ -1279,9 +1353,7 @@ test("dismiss with restore:false stashes promptId when the mirror is already gon
 
 test("dismiss closes the mirror tab by identity while another tab is active", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
+  const claim = await openMirror(surface);
   const other = cursorTab("file:///vault/Other.md");
   other.input = new TabInputCustom(
     Uri.parse("file:///vault/Other.md"),
@@ -1299,7 +1371,7 @@ test("dismiss closes the mirror tab by identity while another tab is active", as
     },
     selection: new Range(new Position(0, 0), new Position(0, 0)),
   };
-  await surface.dismiss(note);
+  await surface.dismiss(note, { claim });
   assert.deepEqual(group.tabs, [other], "only the mirror tab closes");
   assert.deepEqual(commands, [
     [
@@ -1314,11 +1386,9 @@ test("dismiss closes the mirror tab by identity while another tab is active", as
 test("dismiss does not reopen Lumiere when a Live Preview sibling remains", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   lumiereTab();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
+  const claim = await openMirror(surface);
   vscode.window.activeTextEditor = undefined;
-  await surface.dismiss(note);
+  await surface.dismiss(note, { claim });
   assert.equal(
     group.tabs.some((tab) => tab.input instanceof TabInputCustom),
     true,
@@ -1330,10 +1400,7 @@ test("dismiss→Lumiere preserves selection and exact top visible line", async (
   const { nativeOpeningSelection } =
     await import("../../../src/host/native-selection-open");
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
-  group.activeTab = mirror;
+  const claim = await openMirror(surface);
   const lines = Array.from({ length: 40 }, (_, i) => `Line ${i}`);
   const body = lines.join("\n");
   const topLine = 12;
@@ -1362,7 +1429,7 @@ test("dismiss→Lumiere preserves selection and exact top visible line", async (
     during = nativeOpeningSelection(note, 1);
   };
 
-  await surface.dismiss(note, { restore: true });
+  await surface.dismiss(note, { restore: true, claim });
 
   assert.deepEqual(
     during,
@@ -1383,10 +1450,7 @@ test("dismiss captures mirror range when Chat stole focus but mirror tab remains
   const { nativeOpeningSelection } =
     await import("../../../src/host/native-selection-open");
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
-  group.activeTab = mirror;
+  const claim = await openMirror(surface);
   const lines = Array.from({ length: 40 }, (_, i) => `Line ${i}`);
   const body = lines.join("\n");
   const topLine = 12;
@@ -1418,7 +1482,7 @@ test("dismiss captures mirror range when Chat stole focus but mirror tab remains
     during = nativeOpeningSelection(note, 1);
   };
 
-  await surface.dismiss(note, { restore: true });
+  await surface.dismiss(note, { restore: true, claim });
 
   assert.deepEqual(
     during,
@@ -1439,19 +1503,17 @@ test("dismiss restores the mirror's own selection when the note is also open nat
   const { nativeOpeningSelection } =
     await import("../../../src/host/native-selection-open");
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
   const native = cursorTab();
   native.input = new TabInputText(Uri.parse(note));
   native.isDirty = false;
-  // The mirror is the note's first text tab in column 1; the same note is
-  // also open natively in column 2.
+  // The reader has the note open natively in column 2; the handoff's mirror
+  // opens in the active column 1.
   const beside = { viewColumn: 2, tabs: [native], activeTab: native };
   native.group = beside;
-  group.tabs = [mirror];
-  group.activeTab = mirror;
+  group.tabs = [];
+  group.activeTab = undefined;
   vscode.window.tabGroups.all.push(beside);
+  const claim = await openMirror(surface);
   const lines = Array.from({ length: 40 }, (_, i) => `Line ${i}`);
   const body = lines.join("\n");
   const offsetAt = (position: Position) =>
@@ -1492,7 +1554,7 @@ test("dismiss restores the mirror's own selection when the note is also open nat
     during = nativeOpeningSelection(note, 1);
   };
 
-  await surface.dismiss(note, { restore: true });
+  await surface.dismiss(note, { restore: true, claim });
 
   assert.deepEqual(
     during,
@@ -1507,13 +1569,425 @@ test("dismiss restores the mirror's own selection when the note is also open nat
   assert.deepEqual(beside.tabs, [native]);
 });
 
+/** A text tab of the note that appears in `column`, as Cursor's own Edit opens it. */
+function openTextTab(column: typeof group) {
+  const tab: Tab = {
+    input: new TabInputText(Uri.parse(note)),
+    label: Uri.parse(note).path.split("/").at(-1)!,
+    isDirty: false,
+    isPreview: false,
+    group: column,
+  };
+  column.tabs.push(tab);
+  column.activeTab = tab;
+  return tab;
+}
+
+/** A group beside the first, as a second editor column. */
+function addColumn(viewColumn: number, tabs: Tab[] = []) {
+  const column = {
+    viewColumn,
+    tabs,
+    activeTab: tabs.at(-1) as Tab | undefined,
+  };
+  for (const tab of tabs) {
+    tab.group = column;
+  }
+  vscode.window.tabGroups.all.push(column);
+  return column;
+}
+
+/** The reader's own Open as Text tab of the note, with unsaved edits. */
+function readerTextTab() {
+  const tab = cursorTab();
+  tab.input = new TabInputText(Uri.parse(note));
+  tab.isDirty = true;
+  return tab;
+}
+
+const noteEditorAt = (viewColumn: number): TextEditor => ({
+  viewColumn,
+  document: {
+    uri: Uri.parse(note),
+    isDirty: true,
+    version: 1,
+    getText: () => "abcdef",
+    positionAt: (offset) => new Position(0, offset),
+    offsetAt: (position) => position.character,
+  },
+  selection: new Range(new Position(0, 0), new Position(0, 1)),
+  visibleRanges: [new Range(new Position(0, 0), new Position(5, 0))],
+});
+
+test("dismiss closes only the later-column mirror and leaves a dirty earlier-column text tab", async () => {
+  const { nativeOpeningSelection } =
+    await import("../../../src/host/native-selection-open");
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  const claim = await openMirror(surface);
+  assert.equal(
+    vscode.window.activeTextEditor?.viewColumn,
+    2,
+    "show() opens the mirror in the active column",
+  );
+  const mirror = beside.tabs.find(isTextTab)!;
+  assert.notEqual(mirror, reader);
+  const lines = Array.from({ length: 40 }, (_, i) => `Line ${i}`);
+  const offsetAt = (position: Position) =>
+    lines
+      .slice(0, position.line)
+      .reduce((length, value) => length + value.length + 1, 0) +
+    position.character;
+  const editorAt = (
+    viewColumn: number,
+    selection: Range,
+    topLine: number,
+  ): TextEditor => ({
+    ...noteEditorAt(viewColumn),
+    document: {
+      ...noteEditorAt(viewColumn).document,
+      getText: () => lines.join("\n"),
+      offsetAt,
+    },
+    selection,
+    visibleRanges: [new Range(new Position(topLine, 0), new Position(30, 0))],
+  });
+  const mirrorSelection = new Range(new Position(18, 0), new Position(18, 4));
+  const mirrorEditor = editorAt(2, mirrorSelection, 12);
+  const readerEditor = editorAt(
+    1,
+    new Range(new Position(3, 1), new Position(3, 2)),
+    1,
+  );
+  // The reader is looking at their Open as Text tab in column 1 when dismiss
+  // runs; the mirror is still the active tab of its own group.
+  vscode.window.tabGroups.activeTabGroup = group;
+  vscode.window.activeTextEditor = readerEditor;
+  vscode.window.visibleTextEditors = [readerEditor, mirrorEditor];
+
+  let during: { anchor: number; head: number; topLine?: number } | undefined;
+  afterCommand = () => {
+    during = nativeOpeningSelection(note, 2);
+  };
+
+  await surface.dismiss(note, { restore: true, claim });
+
+  assert.deepEqual(
+    during,
+    {
+      anchor: offsetAt(mirrorSelection.start),
+      head: offsetAt(mirrorSelection.end),
+      topLine: 12,
+    },
+    "restore the mirror's selection in its own column, not the earlier tab's",
+  );
+  assert.deepEqual(group.tabs, [reader], "the dirty Open as Text tab remains");
+  assert.equal(reader.isDirty, true);
+  assert.deepEqual(beside.tabs, [], "only the later-column mirror was closed");
+  assert.deepEqual(commands.at(-1), [
+    "vscode.openWith",
+    note,
+    viewType,
+    { viewColumn: 2, preview: false, preserveFocus: true, background: false },
+  ]);
+});
+
+test("dismiss with promptId still leaves a dirty earlier-column text tab", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  const claim = await openMirror(surface);
+  vscode.window.tabGroups.activeTabGroup = group;
+  vscode.window.activeTextEditor = noteEditorAt(1);
+
+  await surface.dismiss(note, {
+    restore: true,
+    promptId: "prompt-col",
+    claim,
+  });
+
+  assert.deepEqual(commands[0], [
+    "aipopup.action.closePromptBar",
+    "prompt-col",
+  ]);
+  assert.deepEqual(group.tabs, [reader], "dirty earlier-column tab must stay");
+  assert.equal(reader.isDirty, true);
+  assert.deepEqual(beside.tabs, [], "only the handoff mirror was closed");
+  assert.deepEqual(
+    commands.find((entry) => entry[0] === "vscode.openWith"),
+    [
+      "vscode.openWith",
+      note,
+      viewType,
+      { viewColumn: 2, preview: false, preserveFocus: true, background: false },
+    ],
+  );
+});
+
+test("dismiss closes nothing when show() revealed the reader's tab in another column", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  revealIfOpen = true;
+  const claim = await openMirror(surface);
+  assert.equal(
+    vscode.window.activeTextEditor?.viewColumn,
+    1,
+    "workbench.editor.revealIfOpen reveals the reader's tab, even in Active",
+  );
+
+  await surface.dismiss(note, { restore: true, claim });
+
+  assert.deepEqual(group.tabs, [reader], "the revealed tab is the reader's");
+  assert.deepEqual(beside.tabs, []);
+  assert.deepEqual(commands, [], "no mirror closed, so nothing to restore");
+});
+
+test("dismiss closes nothing when the group already had the reader's text tab", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  lumiereTab();
+  const reader = readerTextTab();
+  const claim = await openMirror(surface);
+  assert.deepEqual(group.tabs.filter(isTextTab), [reader], "show() reused it");
+
+  await surface.dismiss(note, { restore: true, claim });
+
+  assert.equal(group.tabs.includes(reader), true);
+  assert.deepEqual(commands, []);
+});
+
+test("dismiss without a claim closes no text tab", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  await surface.dismiss(note, { restore: true });
+  assert.deepEqual(group.tabs, [reader]);
+  assert.deepEqual(commands, []);
+});
+
+test("dismiss follows the mirror when the reader closes an earlier column", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  cursorTab("file:///vault/Other.md").input = new TabInputText(
+    Uri.parse("file:///vault/Other.md"),
+  );
+  const beside = addColumn(2);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  const claim = await openMirror(surface);
+  const reader = readerTextTab();
+  const third = addColumn(3, [reader]);
+  third.tabs = [reader];
+  group.tabs = group.tabs.filter((tab) => tab !== reader);
+  // Closing column 1 renumbers the rest: the mirror's column becomes 1 and
+  // the reader's tab takes the column the mirror used to have.
+  vscode.window.tabGroups.all = [beside, third];
+  beside.viewColumn = 1;
+  third.viewColumn = 2;
+
+  await surface.dismiss(note, { restore: true, claim });
+
+  assert.deepEqual(third.tabs, [reader], "the reader's tab is not the mirror");
+  assert.equal(reader.isDirty, true);
+  assert.deepEqual(beside.tabs, []);
+  assert.deepEqual(
+    (commands.at(-1)?.[3] as { viewColumn: number }).viewColumn,
+    1,
+    "Live Preview returns to the mirror's column as it is now",
+  );
+});
+
+test("dismiss leaves a mirror the reader dragged to another group", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const beside = addColumn(2);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  const claim = await openMirror(surface);
+  // VS Code reports a move between groups as a different Tab.
+  const dragged = { ...beside.tabs[0]!, group };
+  beside.tabs = [];
+  group.tabs = [dragged];
+
+  await surface.dismiss(note, { restore: true, claim });
+
+  assert.deepEqual(group.tabs, [dragged], "an unknown tab is never closed");
+  assert.deepEqual(commands, []);
+});
+
+test("two handoffs on one note each close only the tab they opened", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const first = await openMirror(surface);
+  const mirror = group.tabs.find(isTextTab)!;
+  const second = await openMirror(surface);
+  assert.deepEqual(group.tabs.filter(isTextTab), [mirror], "show() reused it");
+
+  await surface.dismiss(note, { restore: false, claim: second });
+  assert.deepEqual(group.tabs, [mirror], "the second handoff opened no tab");
+
+  await surface.dismiss(note, { restore: false, claim: first });
+  assert.deepEqual(group.tabs, []);
+});
+
+test("an Edit that replaces another inherits the tab the first one opened", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const first = await openMirror(surface);
+  const second = surface.claimMirror(note, first);
+  first.release();
+
+  await surface.dismiss(note, { restore: false, claim: second });
+
+  assert.deepEqual(group.tabs, []);
+});
+
+test("the claim sees a tab Cursor opens itself, in any column", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  const claim = surface.claimMirror(note);
+  await claim.track(async () => {
+    tabsChanged.fire({
+      opened: [openTextTab(beside)],
+      changed: [],
+      closed: [],
+    });
+  });
+
+  await surface.dismiss(note, { restore: false, claim });
+
+  assert.deepEqual(group.tabs, [reader]);
+  assert.deepEqual(beside.tabs, []);
+});
+
+test("the claim gets a tab that arrives just after the step, but not one opened later", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  const third = addColumn(3);
+  const claim = surface.claimMirror(note);
+  await claim.track(async () => undefined);
+  tabsChanged.fire({ opened: [openTextTab(beside)], changed: [], closed: [] });
+  t.mock.timers.tick(500);
+  assert.equal(tabsChanged.listeners.size, 0, "the claim stopped watching");
+  const later = openTextTab(third);
+  tabsChanged.fire({ opened: [later], changed: [], closed: [] });
+
+  await surface.dismiss(note, { restore: false, claim });
+
+  assert.deepEqual(beside.tabs, [], "the late tab was the handoff's");
+  assert.deepEqual(third.tabs, [later], "a tab opened after the window is not");
+  assert.deepEqual(group.tabs, [reader]);
+});
+
+test("one claim spans Cursor's own Edit and the handoff after it", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  const claim = surface.claimMirror(note);
+  // A. Cursor opens a tab, then reports no prompt bar.
+  await claim.track(async () => {
+    tabsChanged.fire({
+      opened: [openTextTab(beside)],
+      changed: [],
+      closed: [],
+    });
+  });
+  // B. The handoff then shows the note in the active column 1.
+  vscode.window.tabGroups.activeTabGroup = group;
+  group.tabs = [];
+  group.activeTab = undefined;
+  await surface.show(await surface.open(note), mirrorRange, claim);
+
+  await surface.dismiss(note, { restore: false, claim });
+
+  assert.deepEqual(beside.tabs, [], "the orphan A left is closed too");
+  assert.deepEqual(group.tabs, [], "and so is the tab B opened");
+  assert.equal(reader.isDirty, true);
+});
+
+test("dismiss with a promptId opens no tab when the mirror is gone", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  const claim = await openMirror(surface);
+  beside.tabs = [];
+  vscode.window.tabGroups.activeTabGroup = group;
+  vscode.window.activeTextEditor = undefined;
+
+  await surface.dismiss(note, {
+    restore: true,
+    promptId: "prompt-gone",
+    claim,
+  });
+
+  assert.deepEqual(commands, [], "no tab is shown to close the bar");
+  assert.deepEqual(group.tabs, [reader]);
+  assert.deepEqual(beside.tabs, []);
+  await surface.clearStaleEditPrompt?.(note);
+  assert.deepEqual(commands, [
+    ["aipopup.action.closePromptBar", "prompt-gone"],
+  ]);
+});
+
+test("clearing a stashed prompt bar before the next handoff leaves no stray text tab", async (t) => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  t.after(() => host.reclaim.handoffLease.clear(note));
+  documents.push({
+    uri: Uri.parse(note),
+    isDirty: false,
+    version: 1,
+    getText: () => "abcdef",
+    positionAt: (offset: number) => new Position(0, offset),
+  } as TextEditor["document"]);
+  const lumiere = lumiereTab();
+  // The reader closed the mirror with Ctrl+W: its prompt bar id is stashed.
+  await surface.dismiss(note, { restore: false, promptId: "prompt-stale" });
+  vscode.window.activeTextEditor = undefined;
+
+  // The next Chat clears it first, which has to show the note as text.
+  const handoff = await handOffSelection(surface, note, {
+    from: 2,
+    to: 4,
+    text: "cd",
+    version: 1,
+  });
+  assert.equal(handoff.ok, true);
+  assert.deepEqual(commands, [
+    ["aipopup.action.closePromptBar", "prompt-stale"],
+  ]);
+  if (!handoff.ok) {
+    return;
+  }
+
+  await surface.dismiss(note, { restore: true, claim: handoff.claim });
+
+  assert.deepEqual(group.tabs.filter(isTextTab), [], "no text tab is left");
+  assert.deepEqual(group.tabs, [lumiere]);
+});
+
+test("dismiss with a promptId closes the bar in the note's editor when the mirror is gone", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  readerTextTab();
+  const claim = surface.claimMirror(note);
+  vscode.window.activeTextEditor = noteEditorAt(1);
+
+  await surface.dismiss(note, {
+    restore: true,
+    promptId: "prompt-here",
+    claim,
+  });
+
+  assert.deepEqual(commands, [
+    ["aipopup.action.closePromptBar", "prompt-here"],
+  ]);
+});
+
 test("dismiss falls back to the visible note editor when none sits in the mirror's column", async () => {
   const { nativeOpeningSelection } =
     await import("../../../src/host/native-selection-open");
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const mirror = cursorTab();
-  mirror.input = new TabInputText(Uri.parse(note));
-  mirror.isDirty = false;
+  const claim = await openMirror(surface);
   const lines = Array.from({ length: 10 }, (_, i) => `Line ${i}`);
   const offsetAt = (position: Position) =>
     lines
@@ -1522,6 +1996,7 @@ test("dismiss falls back to the visible note editor when none sits in the mirror
     position.character;
   const selection = new Range(new Position(4, 0), new Position(4, 2));
   // Only editors in other columns (or without one) are visible.
+  vscode.window.activeTextEditor = undefined;
   vscode.window.visibleTextEditors = [
     {
       viewColumn: 3,
@@ -1543,7 +2018,7 @@ test("dismiss falls back to the visible note editor when none sits in the mirror
     during = nativeOpeningSelection(note, 1);
   };
 
-  await surface.dismiss(note, { restore: true });
+  await surface.dismiss(note, { restore: true, claim });
 
   assert.deepEqual(during, {
     anchor: offsetAt(selection.start),
@@ -1618,6 +2093,23 @@ function editMirror() {
   return editor;
 }
 
+/**
+ * Cursor's Edit opened the note's text tab (`editMirror`) and the handoff's
+ * claim holds it. A text tab a test made before this is the reader's.
+ */
+async function claimedEditMirror() {
+  const claim = host.cursorHandoff
+    .createCursorHandoffSurface()
+    .claimMirror(note);
+  const editor = await claim.track(async () => {
+    const shown = editMirror();
+    tabsChanged.fire({ opened: [group.tabs.at(-1)!], changed: [], closed: [] });
+    return shown;
+  });
+  claim.release();
+  return { claim, editor };
+}
+
 function fakePromptProbe(initiallyVisible = false) {
   const listeners = new Set<(visible: boolean) => void>();
   return {
@@ -1639,15 +2131,15 @@ function fakePromptProbe(initiallyVisible = false) {
 }
 
 for (const dismissal of ["X", "Esc"] as const) {
-  test(`Edit-end when-probe detects ${dismissal} with the same active editor and 46 visible lines`, (t) => {
+  test(`Edit-end when-probe detects ${dismissal} with the same active editor and 46 visible lines`, async (t) => {
     t.mock.timers.enable({ apis: ["Date", "setInterval"] });
-    const editor = editMirror();
+    const { claim, editor } = await claimedEditMirror();
     editor.visibleRanges = [new Range(new Position(0, 0), new Position(45, 0))];
     const probe = fakePromptProbe();
     let ended = 0;
     const watcher = host.cursorHandoff
       .createCursorHandoffSurface()
-      .watchEditEnd(note, () => ended++, probe);
+      .watchEditEnd(note, () => ended++, probe, claim);
     t.after(() => watcher.dispose());
     probe.change(false);
     assert.equal(ended, 0, "an initially hidden probe is not completion");
@@ -1668,14 +2160,14 @@ for (const dismissal of ["X", "Esc"] as const) {
   });
 }
 
-test("Edit-end when-probe detects a close entirely within the tab opening grace", (t) => {
+test("Edit-end when-probe detects a close entirely within the tab opening grace", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval"] });
-  editMirror();
+  const { claim } = await claimedEditMirror();
   const probe = fakePromptProbe();
   let ended = 0;
   const watcher = host.cursorHandoff
     .createCursorHandoffSurface()
-    .watchEditEnd(note, () => ended++, probe);
+    .watchEditEnd(note, () => ended++, probe, claim);
   t.after(() => watcher.dispose());
   probe.change(true);
   t.mock.timers.tick(100);
@@ -1683,27 +2175,27 @@ test("Edit-end when-probe detects a close entirely within the tab opening grace"
   assert.equal(ended, 1);
 });
 
-test("Edit-end when-probe accepts an already visible prompt at registration", (t) => {
-  editMirror();
+test("Edit-end when-probe accepts an already visible prompt at registration", async (t) => {
+  const { claim } = await claimedEditMirror();
   const probe = fakePromptProbe(true);
   let ended = 0;
   const watcher = host.cursorHandoff
     .createCursorHandoffSurface()
-    .watchEditEnd(note, () => ended++, probe);
+    .watchEditEnd(note, () => ended++, probe, claim);
   t.after(() => watcher.dispose());
   assert.equal(ended, 0);
   probe.change(false);
   assert.equal(ended, 1);
 });
 
-test("Edit-end waits through focus cycles and viewport changes while the probe stays visible", (t) => {
+test("Edit-end waits through focus cycles and viewport changes while the probe stays visible", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval"] });
-  const editor = editMirror();
+  const { claim, editor } = await claimedEditMirror();
   const probe = fakePromptProbe();
   let ended = 0;
   const watcher = host.cursorHandoff
     .createCursorHandoffSurface()
-    .watchEditEnd(note, () => ended++, probe);
+    .watchEditEnd(note, () => ended++, probe, claim);
   t.after(() => watcher.dispose());
   probe.change(true);
   t.mock.timers.tick(500);
@@ -1724,9 +2216,9 @@ test("Edit-end waits through focus cycles and viewport changes while the probe s
   assert.equal(ended, 1);
 });
 
-test("Edit-end tab backup ignores the show transition during opening grace", (t) => {
+test("Edit-end tab backup ignores the show transition during opening grace", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-  editMirror();
+  const { claim } = await claimedEditMirror();
   const probe = fakePromptProbe();
   let ended = 0;
   let restore: boolean | undefined;
@@ -1737,6 +2229,7 @@ test("Edit-end tab backup ignores the show transition during opening grace", (t)
       restore = end.restore;
     },
     probe,
+    claim,
   );
   t.after(() => watcher.dispose());
   group.activeTab = group.tabs[0];
@@ -1756,9 +2249,9 @@ for (const hardEnd of [
   "custom sibling",
   "other tab with stale editor",
 ] as const) {
-  test(`Edit-end watcher observes ${hardEnd} even without a tab event`, (t) => {
+  test(`Edit-end watcher observes ${hardEnd} even without a tab event`, async (t) => {
     t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-    const editor = editMirror();
+    const { claim, editor } = await claimedEditMirror();
     let ended = 0;
     let restore: boolean | undefined;
     const watcher = host.cursorHandoff
@@ -1770,6 +2263,7 @@ for (const hardEnd of [
           restore = end.restore;
         },
         fakePromptProbe(),
+        claim,
       );
     t.after(() => watcher.dispose());
     t.mock.timers.tick(500);
@@ -1797,9 +2291,9 @@ for (const hardEnd of [
   });
 }
 
-test("Edit-end treats a closed mirror tab as reader-closed without restore", (t) => {
+test("Edit-end treats a closed mirror tab as reader-closed without restore", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-  editMirror();
+  const { claim } = await claimedEditMirror();
   let ended = 0;
   let restore: boolean | undefined;
   const watcher = host.cursorHandoff.createCursorHandoffSurface().watchEditEnd(
@@ -1809,6 +2303,7 @@ test("Edit-end treats a closed mirror tab as reader-closed without restore", (t)
       restore = end.restore;
     },
     fakePromptProbe(),
+    claim,
   );
   t.after(() => watcher.dispose());
   t.mock.timers.tick(500);
@@ -1820,9 +2315,9 @@ test("Edit-end treats a closed mirror tab as reader-closed without restore", (t)
   assert.equal(restore, false);
 });
 
-test("Edit-end leave that loses the mirror before settle does not restore", (t) => {
+test("Edit-end leave that loses the mirror before settle does not restore", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-  editMirror();
+  const { claim } = await claimedEditMirror();
   let ended = 0;
   let restore: boolean | undefined;
   const watcher = host.cursorHandoff.createCursorHandoffSurface().watchEditEnd(
@@ -1832,6 +2327,7 @@ test("Edit-end leave that loses the mirror before settle does not restore", (t) 
       restore = end.restore;
     },
     fakePromptProbe(),
+    claim,
   );
   t.after(() => watcher.dispose());
   t.mock.timers.tick(500);
@@ -1848,14 +2344,194 @@ test("Edit-end leave that loses the mirror before settle does not restore", (t) 
   assert.equal(restore, false);
 });
 
-test("Edit-end watcher cancellation removes listeners and its interval", (t) => {
+/**
+ * The Edit-end watcher beside a text tab of the note the reader had before the
+ * handoff, in another group: the claim's mirror sits in the first group.
+ */
+async function watchBesideReaderTab(t: TestContext) {
+  t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+  const beside = addColumn(2);
+  const reader = openTextTab(beside);
+  const { claim } = await claimedEditMirror();
+  const mirror = group.tabs.find(isTextTab)!;
+  const end: { count: number; restore?: boolean } = { count: 0 };
+  const watcher = host.cursorHandoff.createCursorHandoffSurface().watchEditEnd(
+    note,
+    ({ restore }) => {
+      end.count++;
+      end.restore = restore;
+    },
+    fakePromptProbe(),
+    claim,
+  );
+  t.after(() => watcher.dispose());
+  t.mock.timers.tick(500);
+  return { beside, reader, mirror, end };
+}
+
+test("Edit-end does not end when the reader closes their own text tab of the note", async (t) => {
+  const { beside, reader, end } = await watchBesideReaderTab(t);
+  beside.tabs = [];
+  beside.activeTab = undefined;
+  tabsChanged.fire({ opened: [], changed: [], closed: [reader] });
+  t.mock.timers.tick(1000);
+  assert.equal(end.count, 0, "the reader's tab was never the mirror");
+});
+
+test("Edit-end ends as left when the reader goes to their own text tab of the note", async (t) => {
+  const { beside, reader, end } = await watchBesideReaderTab(t);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  beside.activeTab = reader;
+  // Poll sample then leave settle (nested mock timers need separate ticks).
+  t.mock.timers.tick(250);
+  t.mock.timers.tick(50);
+  assert.equal(end.count, 1, "the note's text editor alone is not the mirror");
+  assert.equal(end.restore, true, "the mirror is still open to dismiss");
+});
+
+test("Edit-end ends as reader-closed when only the reader's text tab of the note is left", async (t) => {
+  const { reader, mirror, end } = await watchBesideReaderTab(t);
+  group.tabs = group.tabs.filter((tab) => tab !== mirror);
+  group.activeTab = group.tabs[0];
+  t.mock.timers.tick(250);
+  assert.equal(end.count, 1, "the reader's tab does not keep the Edit alive");
+  assert.equal(end.restore, false);
+  assert.equal(reader.group.tabs.includes(reader), true);
+});
+
+/**
+ * The Edit ran in a text tab of the note the reader already had: show()
+ * reused it (same group) or revealed it (`workbench.editor.revealIfOpen`), so
+ * the handoff's claim holds no tab. `away` is where the reader goes to leave.
+ */
+async function watchReusedReaderTab(t: TestContext, inOtherGroup: boolean) {
+  t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const away = lumiereTab();
+  let reader: Tab;
+  if (inOtherGroup) {
+    reader = openTextTab(addColumn(2));
+    revealIfOpen = true;
+  } else {
+    reader = readerTextTab();
+  }
+  const claim = await openMirror(surface);
+  assert.equal(
+    vscode.window.tabGroups.activeTabGroup.activeTab,
+    reader,
+    "the Edit runs in the reader's own tab",
+  );
+  const end: { count: number; restore?: boolean } = { count: 0 };
+  const watcher = surface.watchEditEnd(
+    note,
+    ({ restore }) => {
+      end.count++;
+      end.restore = restore;
+    },
+    fakePromptProbe(),
+    claim,
+  );
+  t.after(() => watcher.dispose());
+  // Past the opening grace and a long while after: the Edit is still going on.
+  t.mock.timers.tick(500);
+  t.mock.timers.tick(5000);
+  return { reader, away, end };
+}
+
+for (const where of [
+  { name: "in the same group", inOtherGroup: false },
+  { name: "revealed in another group", inOtherGroup: true },
+]) {
+  test(`Edit-end stays while the reader's own tab it ran in is active, ${where.name}, and ends without restore when the reader switches away`, async (t) => {
+    const { reader, away, end } = await watchReusedReaderTab(
+      t,
+      where.inOtherGroup,
+    );
+    assert.equal(end.count, 0, "the control stays while the tab is active");
+
+    vscode.window.tabGroups.activeTabGroup = group;
+    group.activeTab = away;
+    vscode.window.activeTextEditor = undefined;
+    // Poll sample then leave settle (nested mock timers need separate ticks).
+    t.mock.timers.tick(250);
+    t.mock.timers.tick(50);
+    assert.equal(end.count, 1, "leaving the tab ends the Edit");
+    assert.equal(end.restore, false, "nothing of the reader's to restore");
+    assert.equal(
+      vscode.window.tabGroups.all.some((tab) => tab.tabs.includes(reader)),
+      true,
+      "the reader's tab is still open",
+    );
+  });
+}
+
+test("Edit-end stays while the reader's own tab it ran in is open, and ends without restore when the reader closes it", async (t) => {
+  const { reader, away, end } = await watchReusedReaderTab(t, false);
+  assert.equal(end.count, 0);
+
+  group.tabs = group.tabs.filter((tab) => tab !== reader);
+  group.activeTab = away;
+  tabsChanged.fire({ opened: [], changed: [], closed: [reader] });
+  assert.equal(end.count, 1);
+  assert.equal(end.restore, false);
+});
+
+test("Edit-end has no tab to watch when the handoff opened none and no reader tab is active", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+  lumiereTab();
+  const reader = openTextTab(addColumn(2));
+  vscode.window.tabGroups.activeTabGroup = group;
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = surface.claimMirror(note);
+  await claim.track(async () => undefined);
+  let restore: boolean | undefined;
+  let ended = 0;
+  const watcher = surface.watchEditEnd(
+    note,
+    (end) => {
+      ended++;
+      restore = end.restore;
+    },
+    fakePromptProbe(),
+    claim,
+  );
+  t.after(() => watcher.dispose());
+  t.mock.timers.tick(499);
+  assert.equal(ended, 0, "the opening grace comes first");
+  t.mock.timers.tick(251);
+  assert.equal(ended, 1, "an inactive reader tab is not the Edit's tab");
+  assert.equal(restore, false);
+  assert.equal(reader.group.tabs.includes(reader), true);
+});
+
+test("Edit-end keeps a mirror that Cursor opens late in the claim's window", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = surface.claimMirror(note);
+  await claim.track(async () => undefined);
+  let ended = 0;
+  const watcher = surface.watchEditEnd(
+    note,
+    () => ended++,
+    fakePromptProbe(),
+    claim,
+  );
+  t.after(() => watcher.dispose());
+  t.mock.timers.tick(300);
+  const mirror = openTextTab(group);
+  tabsChanged.fire({ opened: [mirror], changed: [], closed: [] });
+  t.mock.timers.tick(1500);
+  assert.equal(ended, 0, "the late tab was claimed before the first verdict");
+});
+
+test("Edit-end watcher cancellation removes listeners and its interval", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval"] });
-  const editor = editMirror();
+  const { claim, editor } = await claimedEditMirror();
   const probe = fakePromptProbe();
   let ended = 0;
   const watcher = host.cursorHandoff
     .createCursorHandoffSurface()
-    .watchEditEnd(note, () => ended++, probe);
+    .watchEditEnd(note, () => ended++, probe, claim);
   vscode.window.activeTextEditor = undefined;
   t.mock.timers.tick(500);
   probe.change(true);

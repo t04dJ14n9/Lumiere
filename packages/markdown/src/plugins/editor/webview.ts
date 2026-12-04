@@ -22,6 +22,7 @@ import type { Context, Plugin, Infer } from "@workshop/core";
 import type {} from "../document/api";
 import type {} from "../dialect/api";
 import { protocol, type viewState } from "./protocol";
+import { registerSelectionCapture } from "./selection-capture";
 import { createEditorService } from "./service";
 import { registerViewPersistence } from "./persistence";
 import { createViewState } from "./view-state";
@@ -31,6 +32,7 @@ import { findExtension, openFind } from "./find";
 import { keepFindKey } from "./find-keys";
 import { keepSelectAllInEditor } from "./select-all";
 import { keepEditKeys } from "./edit-keys";
+import { copyEditorSelection, cutEditorSelection } from "./copy-selection";
 import {
   defaultKeymap,
   deleteCharBackward,
@@ -153,23 +155,8 @@ function registerEditKeyOwnership(ctx: Context, view: EditorView): void {
       selectAll: () => {
         selectAll(view);
       },
-      cut: () => {
-        if (view.state.readOnly) {
-          return false;
-        }
-        if (view.state.selection.ranges.every((range) => range.empty)) {
-          return false;
-        }
-        view.focus();
-        return view.dom.ownerDocument.execCommand("cut");
-      },
-      copy: () => {
-        if (view.state.selection.ranges.every((range) => range.empty)) {
-          return false;
-        }
-        view.focus();
-        return view.dom.ownerDocument.execCommand("copy");
-      },
+      cut: () => cutEditorSelection(view),
+      copy: () => copyEditorSelection(view),
       paste: () => {
         if (view.state.readOnly) {
           return false;
@@ -335,33 +322,6 @@ function registerSyncStatus(ctx: Context, parent: HTMLElement): void {
   ctx.on("document/syncStatus", (message) => {
     status.textContent = message;
   });
-}
-
-function registerSelectionCapture(ctx: Context, view: EditorView): void {
-  ctx.effect(() =>
-    ctx.rpc.handle(protocol, "captureCursor", async () => {
-      await ctx.document.flush();
-      return {
-        head:
-          ctx.bail("editor/projectSelection")?.to ??
-          view.state.selection.main.head,
-        version: getSyncedVersion(view.state),
-      };
-    }),
-  );
-  ctx.effect(() =>
-    ctx.rpc.handle(protocol, "captureSelection", async () => {
-      await ctx.document.flush();
-      const { from, to } =
-        ctx.bail("editor/projectSelection") ?? view.state.selection.main;
-      return {
-        from,
-        to,
-        version: getSyncedVersion(view.state),
-        text: view.state.sliceDoc(from, to),
-      };
-    }),
-  );
 }
 
 function registerReveal(ctx: Context, view: EditorView): void {

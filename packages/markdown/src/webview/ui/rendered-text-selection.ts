@@ -62,6 +62,32 @@ function elementOf(node: Node): Element | null {
 }
 
 /**
+ * Whether the browser's selection is text the reader selected inside one
+ * rendered block of `editor`: a diagram's labels, rendered math, a callout's
+ * prose. CodeMirror ignores events inside a block's widget, so it never sees
+ * such a selection and its own stays whatever it was before. A table cell's
+ * nested editor keeps its selection, and one that starts outside the block
+ * is CodeMirror's.
+ */
+export function selectsRenderedBlockText(
+  editor: Element,
+  selection: Selection | null,
+): boolean {
+  if (!selection || selection.isCollapsed) {
+    return false;
+  }
+  const shell = blockOf(editor, selection.anchorNode);
+  return shell !== null && shell === blockOf(editor, selection.focusNode);
+}
+
+function blockOf(editor: Element, node: Node | null): Element | null {
+  const element = node ? elementOf(node) : null;
+  return element?.closest(".cm-editor") === editor
+    ? element.closest(".hybrid-block")
+    : null;
+}
+
+/**
  * Whether a key leaves a rendered-text selection as it is: a modifier on its
  * own, or Copy (Cmd/Ctrl+C), whose `copy` event this plugin answers.
  */

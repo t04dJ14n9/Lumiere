@@ -57,11 +57,10 @@ function halfLeading(view: EditorView, head: number, glyphHeight: number) {
 
 /**
  * The caret's vertical extent in client pixels. The built-in editor's caret
- * fills the whole line box, so it takes the selection's row band; where there
- * is none (no rendered line), CodeMirror's glyph box plus the line's
- * half-leading. The band differs from the glyph box plus half-leading on a
- * row that inline code makes taller, where the caret would otherwise stop
- * short of the tint around it.
+ * fills the whole line box, so it takes the line's row band (the selection's
+ * row with its leading kept); where there is none (no rendered line),
+ * CodeMirror's glyph box plus the line's half-leading. The band differs from
+ * the glyph box plus half-leading on a row that inline code makes taller.
  */
 function caretBand(
   view: EditorView,

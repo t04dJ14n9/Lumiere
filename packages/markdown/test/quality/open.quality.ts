@@ -9,6 +9,7 @@ import { mermaidNote } from "../support/mermaid-note";
 import { note as blocksNote } from "../support/perf-note";
 import { budgets, record } from "./budgets";
 import { browserFactor, openNote } from "./page";
+import { medians, sample } from "./samples";
 
 const notes = {
   small: () => blocksNote(24),
@@ -21,13 +22,27 @@ for (const [name, source] of Object.entries(notes) as [
   () => string,
 ][]) {
   test(`a ${name} note paints soon after it opens`, async ({ page }) => {
-    const opened = await openNote(page, source());
+    const text = source();
+    const runs = await sample(async () => {
+      const opened = await openNote(page, text);
+      return {
+        firstPaint: opened.firstPaint,
+        featuresAfterPaint: opened.features - opened.firstPaint,
+        redraws: opened.redraws,
+      };
+    });
+    const { firstPaint, featuresAfterPaint, redraws } = medians(runs);
     const factor = await browserFactor(page);
-    const featuresAfterPaint = opened.features - opened.firstPaint;
-    record("open", { note: name, ...opened, featuresAfterPaint, factor });
-    expect(opened.firstPaint).toBeLessThanOrEqual(
-      budgets.firstPaintMs[name] * factor,
-    );
+    record("open", {
+      note: name,
+      firstPaint,
+      featuresAfterPaint,
+      redraws,
+      runs,
+      factor,
+    });
+    expect(redraws).toBe(budgets.redrawsOnOpen);
+    expect(firstPaint).toBeLessThanOrEqual(budgets.firstPaintMs[name] * factor);
     expect(featuresAfterPaint).toBeLessThanOrEqual(
       budgets.featuresAfterPaintMs * factor,
     );
@@ -117,30 +132,98 @@ function frontmatterNote(count: number): string {
 test("a note with 100 properties loads its features and flushes quickly", async ({
   page,
 }) => {
-  const opened = await openNote(page, frontmatterNote(100));
-  const factor = await browserFactor(page);
-  const featuresAfterPaint = opened.features - opened.firstPaint;
-  // Saving and every caret capture flush the document, which commits each
-  // property input first.
-  const flushes = await page.evaluate(async () => {
-    const times: number[] = [];
-    for (let flush = 0; flush < 3; flush++) {
-      const started = performance.now();
-      await window.harness.capture();
-      times.push(performance.now() - started);
-    }
-    return times;
+  const text = frontmatterNote(100);
+  const runs = await sample(async () => {
+    const opened = await openNote(page, text);
+    // Saving and every caret capture flush the document, which commits each
+    // property input first.
+    const flushes = await page.evaluate(async () => {
+      const times: number[] = [];
+      for (let flush = 0; flush < 3; flush++) {
+        const started = performance.now();
+        await window.harness.capture();
+        times.push(performance.now() - started);
+      }
+      return times;
+    });
+    return {
+      featuresAfterPaint: opened.features - opened.firstPaint,
+      redraws: opened.redraws,
+      worstFlush: Math.max(...flushes),
+    };
   });
-  const worstFlush = Math.max(...flushes);
+  const { featuresAfterPaint, redraws, worstFlush } = medians(runs);
+  const factor = await browserFactor(page);
   record("open", {
     note: "frontmatter100",
-    ...opened,
     featuresAfterPaint,
+    redraws,
     worstFlush,
+    runs,
     factor,
   });
+  expect(redraws).toBe(budgets.redrawsOnOpen);
   expect(featuresAfterPaint).toBeLessThanOrEqual(
     budgets.featuresAfterPaintMs * factor,
   );
   expect(worstFlush).toBeLessThanOrEqual(budgets.frontmatterFlushMs * factor);
+});
+
+/**
+ * A vault with Obsidian's property types (`.obsidian/types.json`) answers
+ * every note with them, so the answer is never what the editor starts with.
+ * A note without a properties block has nothing to show them in.
+ */
+test("a vault's property types redraw no block of a note without properties", async ({
+  page,
+}) => {
+  const opened = await openNote(page, blocksNote(24), {
+    propertyTypes: { status: "text", due: "date", tags: "tags" },
+  });
+  record("open", { note: "typedVault", redraws: opened.redraws });
+  expect(opened.redraws).toBe(budgets.redrawsOnOpen);
+});
+
+/**
+ * The same vault, and a note stored collapsed, for a note that has a
+ * properties block, which does show both. The answers differ from what the
+ * editor starts with, and still no block is drawn again: the sheet takes
+ * them, and shows them.
+ */
+test("a vault's property types and a collapsed sheet redraw no block of a note with properties", async ({
+  page,
+}) => {
+  const text = `---\nrating: 3\nstatus: open\ndue: 2026-12-03\ntags:\n  - a\n  - b\n---\n\n${blocksNote(24)}`;
+  const runs = await sample(async () => {
+    const opened = await openNote(page, text, {
+      propertyTypes: { rating: "text", due: "date", tags: "tags" },
+      propertiesCollapsed: true,
+    });
+    return {
+      featuresAfterPaint: opened.features - opened.firstPaint,
+      redraws: opened.redraws,
+    };
+  });
+  const { featuresAfterPaint, redraws } = medians(runs);
+  const factor = await browserFactor(page);
+  record("open", {
+    note: "typedCollapsedSheet",
+    featuresAfterPaint,
+    redraws,
+    runs,
+    factor,
+  });
+  // Nothing drawn again, and the sheet is not left as the editor started:
+  // `rating: 3` is a number until the vault says it is text.
+  await expect(page.locator('[data-property-input="rating"]')).toHaveAttribute(
+    "data-property-kind",
+    "text",
+  );
+  await expect(page.locator(".hybrid-properties .properties")).toHaveClass(
+    /is-collapsed/,
+  );
+  expect(redraws).toBe(budgets.redrawsOnOpen);
+  expect(featuresAfterPaint).toBeLessThanOrEqual(
+    budgets.featuresAfterPaintMs * factor,
+  );
 });

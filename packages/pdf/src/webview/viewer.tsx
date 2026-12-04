@@ -1,7 +1,9 @@
 import { Scrollbar, Stage } from "@embedpdf/react/stage";
-import React, { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEndDragsReleasedOutside } from "./drag-release";
 import { usePagedDragNavigate } from "./paged-drag-navigate";
+import { useSelectionEdgeScroll } from "./selection-edge-scroll";
 import { usePagedWheel } from "./paged-wheel";
 import { useNavigation } from "./navigation";
 import { useOutline } from "./outline";
@@ -250,6 +252,13 @@ function useDocumentInput(
     mode: choices.scrollMode,
     direction: choices.scrollDirection,
     step: navigation.step,
+  });
+  useSelectionEdgeScroll({
+    mode: choices.scrollMode,
+    direction: choices.scrollDirection,
+    step: (delta) => navigation.dragStep(delta, choices.scrollDirection),
+    stageElement: () =>
+      documentArea.current?.querySelector(".viewport") ?? null,
   });
   useViewLayout(choices, smooth);
   useEndDragsReleasedOutside();

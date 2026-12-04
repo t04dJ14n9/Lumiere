@@ -13,6 +13,7 @@ gate (AGENTS.md, "Merge gate").
 | A flick straight after opening a 40-section note with diagrams: worst frame and frames over 50 ms | `scroll.quality.ts` | Stalls in the first scroll (125 to 151 ms frames before #410) |
 | Scrolling and jumping through a 1 MB note: longest task | `scroll.quality.ts` | Parsing the whole note inside a scroll update (139 ms before #410) |
 | First paint, and every feature loaded, for a small note, a 16,000-block note and a note with diagrams | `open.quality.ts` | Slower opening in the webview |
+| Times every block is drawn again while a note opens, with a vault's property types and a collapsed sheet, in a note with and without properties | `open.quality.ts` | The host's answers about property types and the collapsed sheet redrawing every block twice on every open (#937) |
 | The real Markdown host on an in-memory vault of 3,000 and 30,000 files: bytes sent to an open note per vault change, host work per change, and `ready` in the large vault | `large-vault.test.ts` | Work that grows with the vault (megabytes per change and seconds of host time in the CVM's 126,000-file vault, October 2026) |
 
 The first check looks after a straight wheel. Axis-locked scrolling's listener
@@ -35,8 +36,9 @@ fastest of nine parses of a fixed 74 KB note (`calibration.ts`, and
 time. A fast machine is never given more time than the reference.
 
 Raise a budget only with the owner's approval and the measurement that
-shows why. A timing check that fails once and passes on its retry is
-reported as flaky; rerun before merging instead of raising the budget.
+shows why. A timing check measures five runs and judges their median
+(`samples.ts`), so one run slowed by the machine cannot fail it; there are no
+retries. Each record in `quality.json` keeps every run under `runs`.
 
 ## Running
 

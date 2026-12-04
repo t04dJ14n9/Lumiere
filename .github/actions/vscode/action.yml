@@ -1,0 +1,33 @@
+name: Set up the real-VS Code suites
+description: >-
+  What `pnpm test:vscode` needs on a fresh Ubuntu runner: Xvfb for the test
+  window's private display, the libraries VS Code's Electron loads, and the
+  PDF suite's generated fixtures. Runs after ./.github/actions/setup.
+runs:
+  using: composite
+  steps:
+    # Playwright's Chromium dependencies cover most of Electron's; VS Code
+    # also loads libxkbfile and libsecret.
+    - name: Install Xvfb and VS Code's system dependencies
+      shell: bash
+      run: |
+        pnpm exec playwright install-deps chromium
+        sudo apt-get install -y --no-install-recommends xvfb libxkbfile1 libsecret-1-0
+    # Ubuntu 24.04 lets AppArmor deny unprivileged user namespaces, which
+    # Electron's sandbox needs: VS Code then exits before it opens a window.
+    - name: Allow Electron's sandbox
+      shell: bash
+      run: |
+        if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        fi
+    # The pinned VS Code build, downloaded once per version; both harnesses
+    # use the copy in the repository's .vscode-test.
+    - name: Cache the pinned VS Code build
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .vscode-test/vscode-*
+        key: vscode-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('test/vscode/vscode-version') }}
+    - name: Generate the PDF fixtures
+      shell: bash
+      run: pnpm --filter @workshop/pdf fixtures

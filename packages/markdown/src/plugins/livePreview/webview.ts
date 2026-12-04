@@ -59,7 +59,12 @@ export const livePreviewWebview: Plugin<{
     // One extension flush for engine + fallback block renderers (4 extends).
     const batch = ctx.editor.batch ?? ((fn) => fn());
     batch(() => {
-      const service = registerEngine(ctx, config.mode, modeReporter(ctx));
+      const service = registerEngine(
+        ctx,
+        config.mode,
+        modeReporter(ctx),
+        config.propertiesCollapsed === true,
+      );
       ctx.provide("livePreview", service);
       registerRenderInvalidation(ctx, service);
       registerFallbackBlocks(ctx);
@@ -75,6 +80,7 @@ function registerEngine(
   ctx: Context,
   initialMode: "source" | "livePreview",
   reportMode: (mode: "source" | "livePreview") => void,
+  propertiesCollapsed: boolean,
 ): LivePreview {
   const view = ctx.editor.view;
   const compartment = new Compartment();
@@ -115,6 +121,7 @@ function registerEngine(
     get mode() {
       return mode;
     },
+    propertiesCollapsed,
     setMode(next: "source" | "livePreview") {
       mode = next;
       ctx.editor.mode = next;

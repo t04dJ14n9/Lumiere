@@ -32,8 +32,9 @@
       only: no copied code, CSS or assets)
 - [ ] No secrets, API keys (for example `DEEPSEEK_API_KEY`), tokens or the
       owner's vaults in the diff, fixtures or VSIX
-- [ ] IMPLEMENTATION_PLAN.md, docs/HANDOVER.md or CHANGELOG.md updated where
-      relevant
+- [ ] IMPLEMENTATION_PLAN.md or docs/HANDOVER.md updated where relevant, and
+      a `changes/<branch>.md` entry for what users see (never CHANGELOG.md
+      itself: changes/README.md)
 
 ## Screenshots
 

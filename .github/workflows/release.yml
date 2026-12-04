@@ -123,9 +123,43 @@ jobs:
       - name: pnpm test:quality
         run: pnpm test:quality
 
+  # The same real-VS Code suites as CI's vscode job (ci.yml).
+  vscode-suite:
+    name: vscode (${{ matrix.suite }})
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: markdown, config: test/vscode/playwright.config.ts }
+          - {
+              suite: pdf,
+              config: packages/pdf/test/vscode/playwright.config.ts,
+            }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/vscode
+      - name: Build
+        run: pnpm build
+      - name: pnpm test:vscode (${{ matrix.suite }})
+        run: pnpm exec playwright test -c ${{ matrix.config }}
+
+  vscode:
+    name: vscode
+    needs: vscode-suite
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every real-VS Code suite passed
+        run: test "${{ needs.vscode-suite.result }}" = success
+
   release:
     name: release
-    needs: [tag, browser, quality]
+    needs: [tag, browser, quality, vscode]
     environment: vscode-marketplace
     runs-on: ${{ fromJSON(vars.RELEASE_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 15

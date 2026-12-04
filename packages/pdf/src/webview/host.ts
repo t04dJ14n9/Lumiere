@@ -9,6 +9,7 @@ import { HostInbox } from "../shared/host-inbox";
 import { rememberAnnotationLoad } from "./annotation-load-state";
 import { rememberPageColors } from "./page-colors";
 import { createLoadReceiver, fetchPdfBytes } from "./load";
+import { keyboardTaker } from "./keyboard-taker";
 import { prepareSidePanel } from "./side-panel/state";
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
@@ -76,6 +77,10 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
         prepareSidePanel(message.sidePanel);
         receiveBytes(message);
       } else {
+        if (message.type === "refocused") {
+          keyboard.expect(event.source);
+          return;
+        }
         if (message.type === "pageColors") {
           // The engine draws its first pictures in these colours, before the
           // viewer is there to hear the message from the inbox.
@@ -87,3 +92,5 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
   );
   postToHost({ type: "ready" });
 }
+
+const keyboard = keyboardTaker(window);

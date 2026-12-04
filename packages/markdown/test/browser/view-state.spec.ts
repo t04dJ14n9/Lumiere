@@ -21,11 +21,11 @@ test("restoring a pane retains backward selection without changing source or his
   await page.keyboard.press("Shift+ArrowRight");
   await page.keyboard.type("X");
   await expect
-    .poll(() => page.evaluate(() => window.harness.text))
+    .poll(() => page.evaluate(() => window.harness.shownText))
     .toBe(source.replace("Original", "OX"));
   await page.keyboard.press("ControlOrMeta+z");
   await expect
-    .poll(() => page.evaluate(() => window.harness.text))
+    .poll(() => page.evaluate(() => window.harness.shownText))
     .toBe(source);
 });
 test("captured Source mode follows the current view and restores without document edits", async ({

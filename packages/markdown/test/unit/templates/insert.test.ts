@@ -5,8 +5,10 @@ import type { TextEdit } from "../../../src/shared/host";
 import {
   insertAtCaret,
   insertAtSelection,
+  insertTemplate,
 } from "../../../src/plugins/templates/insert";
 import { SourceCoordinates } from "../../../src/shared/document/coordinates";
+import { projectedRange } from "../../../src/plugins/editor/capture-range";
 import { fakeDocument } from "../../support/vscode-fake";
 
 function panelWith(options: {
@@ -16,6 +18,8 @@ function panelWith(options: {
   /** The selection's head, when it is not `selection.to`. */
   head?: number;
   version?: number;
+  /** A typographic mermaid mapping, as editor/projectSelection would return. */
+  projected?: { from: number; to: number };
 }) {
   const calls: { method: string; params: unknown }[] = [];
   const order: string[] = [];
@@ -37,15 +41,29 @@ function panelWith(options: {
     rpc: {
       call: async (_protocol: unknown, method: string, params: unknown) => {
         calls.push({ method, params });
-        if (method === "captureCursor") {
+        if (method === "captureCursor" || method === "captureSelection") {
+          const projected = projectedRange(
+            (params ?? {}) as { project?: boolean },
+            () => undefined,
+            () => options.projected,
+          );
+          const range = projected ?? {
+            from: options.selection.from,
+            to: options.selection.to,
+          };
+          const head = projected?.to ?? options.head ?? options.selection.to;
+          if (method === "captureCursor") {
+            return { head, version: options.selection.version };
+          }
+          const text = options.text.replace(/\r\n/g, "\n");
           return {
-            head: options.head ?? options.selection.to,
+            from: range.from,
+            to: range.to,
             version: options.selection.version,
+            text: text.slice(range.from, range.to),
           };
         }
-        return method === "captureSelection"
-          ? { ...options.selection, text: "" }
-          : true;
+        return true;
       },
     },
   } as unknown as EditorPanel;
@@ -198,5 +216,64 @@ test("Insert Current Date goes in at the selection's head and keeps the selected
   assert.deepEqual(calls.at(-1), {
     method: "reveal",
     params: { from: 11, to: 11, focus: true, version: 2 },
+  });
+});
+
+const MERMAID_NOTE = `Intro
+
+\`\`\`mermaid
+flowchart LR
+  intake[Intake request] --> review[Review the draft]
+\`\`\`
+
+After
+`;
+
+test("Insert Template does not replace a projected mermaid label", async () => {
+  const editor = MERMAID_NOTE.replace(/\r\n/g, "\n");
+  const labelFrom = editor.indexOf("Review the draft");
+  const labelTo = labelFrom + "Review the draft".length;
+  const caret = editor.indexOf("After");
+  const { panel, calls } = panelWith({
+    text: editor,
+    selection: { from: caret, to: caret, version: 3 },
+    projected: { from: labelFrom, to: labelTo },
+  });
+  const edits: TextEdit[] = [];
+  const outcome = await insertTemplate(
+    { apply: async (_document, next) => (edits.push(...next), true) },
+    panel,
+    "New body",
+  );
+  assert.deepEqual(outcome, { isInserted: true });
+  assert.deepEqual(edits, [{ from: caret, to: caret, insert: "New body" }]);
+  assert.equal(editor.slice(labelFrom, labelTo), "Review the draft");
+  assert.deepEqual(calls[0], {
+    method: "captureSelection",
+    params: { project: false },
+  });
+});
+
+test("Insert current date/time does not write at a projected mermaid label", async () => {
+  const editor = MERMAID_NOTE.replace(/\r\n/g, "\n");
+  const labelFrom = editor.indexOf("Review the draft");
+  const labelTo = labelFrom + "Review the draft".length;
+  const caret = editor.indexOf("After");
+  const { panel, calls } = panelWith({
+    text: editor,
+    selection: { from: caret, to: caret, version: 3 },
+    projected: { from: labelFrom, to: labelTo },
+  });
+  const edits: TextEdit[] = [];
+  const isInserted = await insertAtCaret(
+    { apply: async (_document, next) => (edits.push(...next), true) },
+    panel,
+    "2026-12-02",
+  );
+  assert.equal(isInserted, true);
+  assert.deepEqual(edits, [{ from: caret, to: caret, insert: "2026-12-02" }]);
+  assert.deepEqual(calls[0], {
+    method: "captureCursor",
+    params: { project: false },
   });
 });

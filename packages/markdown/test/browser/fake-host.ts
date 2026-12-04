@@ -21,6 +21,7 @@ import { protocol as resourcesProtocol } from "../../src/plugins/resources/proto
 import { protocol as vimProtocol } from "../../src/plugins/vim/protocol";
 import { bootstrap } from "../../src/webview/bootstrap";
 import { setTitle } from "../../src/plugins/inlineTitle/widget";
+import { renderRevision } from "../../src/plugins/livePreview/blocks";
 import { markdownParser } from "../../src/markdown/dialect";
 import { calibrationNote } from "../quality/calibration-note";
 export class BrowserHost {
@@ -39,6 +40,8 @@ export class BrowserHost {
   propertyTypes: PropertyTypes = {};
   propertyNames: string[] = ["status", "list"];
   propertiesCollapsed = false;
+  /** How many times the host has answered the editor's questions about the property types and the collapsed sheet. */
+  propertyAnswers = 0;
   snippets: string[] = [];
   /** Editor settings sent to the editor; set before `open`. */
   editorSettings: Record<string, unknown> = {};
@@ -74,6 +77,26 @@ export class BrowserHost {
     );
   }
 
+  /**
+   * The note's text once every open editor shows it, else undefined. `text`
+   * is the host's document, which an undo or redo (owned by the host, as the
+   * TextDocument owns it in VS Code) changes before the webviews hear of it.
+   * A test that clicks or types after waiting on `text` alone can act on the
+   * editor's old lines, and the arriving change then moves what it did.
+   */
+  get shownText(): string | undefined {
+    // Live Preview injects the editor; a preset without it has no view to ask.
+    const shown = this.views.map((context) => {
+      const fiber = [...context.plugins].find(
+        (plugin) => plugin.definition.name === "livePreview",
+      );
+      return fiber
+        ? fiber.context?.editor.view.state.doc.toString()
+        : this.text;
+    });
+    return shown.every((text) => text === this.text) ? this.text : undefined;
+  }
+
   /** Push an inline-title value (browser remount / height probes). */
   applyTitle(title: string, error?: string): void {
     const fiber = [...this.views[0]!.plugins].find(
@@ -86,6 +109,25 @@ export class BrowserHost {
     view.dispatch({
       effects: setTitle.of(error === undefined ? { title } : { title, error }),
     });
+  }
+
+  /**
+   * How many times every block of the open note has been drawn again
+   * (`render/changed`) since the editor started. Opening a note draws none.
+   */
+  redraws(panel = 0): number {
+    const fiber = [...this.views[panel]!.plugins].find(
+      (plugin) => plugin.definition.name === "livePreview",
+    );
+    return fiber?.context?.editor.view.state.field(renderRevision, false) ?? 0;
+  }
+
+  /** The vault's property types changed (an edit of `types.json`): tell the open editors. */
+  changePropertyTypes(types: PropertyTypes): void {
+    this.propertyTypes = types;
+    this.endpoints.forEach((endpoint) =>
+      endpoint.notify(propertiesProtocol, "types", types),
+    );
   }
 
   /** Tell open editors the repository changed (a commit, a stage). */
@@ -271,7 +313,10 @@ export class BrowserHost {
       const uri = `file:///fixture/${name}.md`;
       return { kind: "note" as const, source: uri, url: uri, text: body };
     });
-    host.handle(propertiesProtocol, "types", () => this.propertyTypes);
+    host.handle(propertiesProtocol, "types", () => {
+      this.propertyAnswers++;
+      return this.propertyTypes;
+    });
     host.handle(propertiesProtocol, "names", () => [
       ...new Set([
         ...this.propertyNames,
@@ -292,11 +337,10 @@ export class BrowserHost {
       );
       return types;
     });
-    host.handle(
-      propertiesProtocol,
-      "collapsed",
-      () => this.propertiesCollapsed,
-    );
+    host.handle(propertiesProtocol, "collapsed", () => {
+      this.propertyAnswers++;
+      return this.propertiesCollapsed;
+    });
     host.handle(propertiesProtocol, "setCollapsed", ({ collapsed }) => {
       this.propertiesCollapsed = collapsed;
       this.endpoints.forEach((endpoint) =>

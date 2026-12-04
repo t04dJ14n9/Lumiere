@@ -11,9 +11,9 @@ export default defineConfig({
   testMatch: "*.quality.ts",
   timeout: 180_000,
   workers: 1,
-  // A timing check that fails once and passes again is reported as flaky;
-  // two failures in a row fail the run.
-  retries: 1,
+  // No retries: a timing check judges the median of several runs
+  // (samples.ts), so one slow run cannot fail it.
+  retries: 0,
   use: {
     headless: true,
     viewport: { width: 1280, height: 900 },

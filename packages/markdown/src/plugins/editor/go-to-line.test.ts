@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lineStartOffset, parseLineInput } from "./go-to-line";
+import type { Selections } from "./api";
+import { currentLine, lineStartOffset, parseLineInput } from "./go-to-line";
 
 test("parseLineInput clamps digits to the document and rejects junk", () => {
   assert.equal(parseLineInput("7", 12), 7);
@@ -28,4 +29,40 @@ test("lineStartOffset respects CRLF source offsets", () => {
   assert.equal(lineStartOffset(source, 1), 0);
   assert.equal(lineStartOffset(source, 2), 5);
   assert.equal(lineStartOffset(source, 3), 10);
+});
+
+function selectionsReturning(
+  result: { startLine: number } | undefined | Error,
+): { selections: Selections; calls: unknown[] } {
+  const calls: unknown[] = [];
+  const selections = {
+    capture: async (_id: string, _token: unknown, options: unknown) => {
+      calls.push(options);
+      if (result instanceof Error) {
+        throw result;
+      }
+      return result;
+    },
+  } as unknown as Selections;
+  return { selections, calls };
+}
+
+test("the offered line is read from the editor's own selection, not a diagram's", async () => {
+  const { selections, calls } = selectionsReturning({ startLine: 9 });
+  assert.equal(await currentLine(selections, "panel"), 9);
+  assert.deepEqual(calls, [{ project: false }]);
+});
+
+test("the offered line is 1 with no selection or when the webview cannot say", async () => {
+  assert.equal(
+    await currentLine(selectionsReturning(undefined).selections, "panel"),
+    1,
+  );
+  assert.equal(
+    await currentLine(
+      selectionsReturning(new Error("not ready")).selections,
+      "panel",
+    ),
+    1,
+  );
 });
