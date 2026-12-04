@@ -55,6 +55,7 @@ export function bindImageZoom(options: ImageZoom): void {
   const surface = imageSurface({
     host,
     image,
+    container: pass.container,
     authorWidth,
     store: zooms.store,
     key,
@@ -113,17 +114,21 @@ export function bindImageZoom(options: ImageZoom): void {
  * keeps them zoomed out, where its host keeps the room the bar needs
  * (`ZOOM_BAR_ROOM`), so they stay whole and clickable.
  */
-function imageSurface(parts: {
+interface ImageSurfaceParts {
   host: HTMLElement;
   image: HTMLImageElement;
+  container: HTMLElement;
   authorWidth: number | undefined;
   store: ZoomStore;
   key: string;
-}): ZoomSurface {
-  const { host, image, authorWidth, store, key } = parts;
+}
+
+function imageSurface(parts: ImageSurfaceParts): ZoomSurface {
+  const { host, image, authorWidth } = parts;
   const bar = barChrome(host, image, authorWidth);
   let base: number | undefined;
   let isDrawn = false;
+  let restoreReserve: (() => void) | undefined;
   return {
     element: image,
     scroller: host,
@@ -136,31 +141,22 @@ function imageSurface(parts: {
           image.style.width = "";
           image.style.maxWidth = "";
           image.style.height = "";
+          restoreReserve?.();
+          restoreReserve = undefined;
           isDrawn = false;
         }
         base = undefined;
         bar.markTight();
         return;
       }
-      if (base === undefined) {
-        // A reader's zoom of an image not yet zoomed is where its width at 100 %
-        // can be read; a drawing made with a zoom already set takes it from the store.
-        const shown = fromUser ? image.getBoundingClientRect().width : 0;
-        base =
-          (fromUser ? undefined : store.baseOf(key)) ??
-          imageBaseWidth({
-            shown,
-            authorWidth,
-            naturalWidth: image.naturalWidth,
-          });
-        if (base !== undefined && shown > 0) {
-          store.setBase(key, base);
-        }
-      }
+      base ??= inclusionWidth(parts, fromUser);
       if (base === undefined) {
         return;
       }
       const style = imageZoomStyle(base, percent);
+      if (!isDrawn) {
+        restoreReserve = releaseInlineReserve(parts.container);
+      }
       host.style.width = style.host;
       image.style.width = style.image;
       image.style.maxWidth = "none";
@@ -171,6 +167,44 @@ function imageSurface(parts: {
     },
     // An image already shrinks to the column, so it never needs more than 100 %.
     fit: () => ZOOM_DEFAULT,
+  };
+}
+
+function inclusionWidth(
+  {
+    image,
+    authorWidth,
+    store,
+    key,
+  }: Pick<ImageSurfaceParts, "image" | "authorWidth" | "store" | "key">,
+  fromUser: boolean,
+) {
+  // Only an interaction may measure the unzoomed image. On remount use the
+  // inclusion's saved measurement or its authored/intrinsic width.
+  const shown = fromUser ? image.getBoundingClientRect().width : 0;
+  const base =
+    (fromUser ? undefined : store.baseOf(key)) ??
+    imageBaseWidth({ shown, authorWidth, naturalWidth: image.naturalWidth });
+  if (base !== undefined && shown > 0) {
+    store.setBase(key, base);
+  }
+  return base;
+}
+
+/** A |WxH inline widget reserves its written height while unresolved. Once
+ * zoomed, it must follow the drawing, not hold the next line at that floor.
+ * The pass (not an ancestor search) owns the reserve: an image inside an
+ * embedded note must never change the outer note widget's styles. */
+function releaseInlineReserve(
+  container: HTMLElement,
+): (() => void) | undefined {
+  const height = container.style.minHeight;
+  if (!height || !container.classList.contains("md-inline-render")) {
+    return undefined;
+  }
+  container.style.minHeight = "";
+  return () => {
+    container.style.minHeight = height;
   };
 }
 

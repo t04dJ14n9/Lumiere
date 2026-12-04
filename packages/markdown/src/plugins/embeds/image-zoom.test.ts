@@ -24,6 +24,7 @@ interface Shown {
   renderedWidth?: number;
   naturalHeight?: number;
   isComplete?: boolean;
+  inlineReserve?: number;
   key?: string;
   zooms?: ImageZooms;
 }
@@ -74,9 +75,14 @@ function bind(window: DomWindow, shown: Shown = {}) {
   };
   const lifetime = new AbortController();
   const measured: string[] = [];
+  const pass = passIn(window, host, measured);
+  if (shown.inlineReserve !== undefined) {
+    pass.container.className = "md-inline-render";
+    pass.container.style.minHeight = `${shown.inlineReserve}px`;
+  }
   bindImageZoom({
     zooms,
-    pass: passIn(window, host, measured),
+    pass,
     host,
     image,
     actions,
@@ -457,6 +463,37 @@ test("a 120 px square at 25% draws at 30 px inside the larger toolbar host", () 
     assert.equal(host.style.minWidth, "100px");
     assert.equal(image.style.width, "min(30px, 100%)");
     assert.equal(image.style.height, "auto");
+  });
+});
+
+test("zooming an inline |400x400 releases its 416px height reserve until reset or teardown", () => {
+  withDom("", (window) => {
+    const { host, image, lifetime, press, zooms } = bind(window, {
+      authorWidth: 400,
+      authorHeight: 400,
+      inlineReserve: 416,
+    });
+    const widget = host.parentElement!;
+    assert.equal(widget.style.minHeight, "416px");
+    zooms.store.set("file:///vault/a.png", 50);
+    assert.equal(image.style.width, drawn(400, 0.5).image);
+    assert.equal(widget.style.minHeight, "");
+    press("out");
+    press("reset");
+    assert.equal(widget.style.minHeight, "416px");
+    press("out");
+    lifetime.abort();
+    assert.equal(widget.style.minHeight, "416px");
+  });
+});
+
+test("an image rendered by a nested pass never releases an enclosing inline widget's reserve", () => {
+  withDom("", (window) => {
+    const { host, press } = bind(window);
+    const outer = host.closest<HTMLElement>(".md-inline-render")!;
+    outer.style.minHeight = "416px";
+    press("out");
+    assert.equal(outer.style.minHeight, "416px");
   });
 });
 
