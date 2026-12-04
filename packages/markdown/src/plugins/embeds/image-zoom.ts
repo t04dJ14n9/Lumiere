@@ -139,7 +139,7 @@ function imageSurface(parts: {
           isDrawn = false;
         }
         base = undefined;
-        bar.markTight(base);
+        bar.markTight();
         return;
       }
       if (base === undefined) {
@@ -166,7 +166,7 @@ function imageSurface(parts: {
       image.style.maxWidth = "none";
       image.style.height = "auto";
       isDrawn = true;
-      bar.markTight(base);
+      bar.markTight();
       bar.keepRoom(base, percent);
     },
     // An image already shrinks to the column, so it never needs more than 100 %.
@@ -176,8 +176,8 @@ function imageSurface(parts: {
 
 /**
  * What the zoom does to the bar's room in the host: `markTight` for an image
- * too small for the buttons at 100 % (`base`: the width measured then, else
- * what its source and its own size say), and `keepRoom` for a zoomed-out one.
+ * too small for the buttons at 100 %, and `keepRoom` when the drawing at
+ * the current zoom is too small to hold those buttons.
  */
 function barChrome(
   host: HTMLElement,
@@ -186,13 +186,16 @@ function barChrome(
 ) {
   const ratio = (): number =>
     image.naturalWidth > 0 ? image.naturalHeight / image.naturalWidth : 0;
+  const compactAtMount = host.classList.contains("image-embed-compact");
   return {
-    markTight(base: number | undefined): void {
-      const width = base ?? authorWidth ?? image.naturalWidth;
+    markTight(): void {
+      const width = authorWidth ?? image.naturalWidth;
       const written = Number(image.getAttribute("height"));
-      const height =
-        base === undefined && written > 0 ? written : width * ratio();
-      host.classList.toggle("image-embed-tight", !zoomBarFits(width, height));
+      const height = written > 0 ? written : width * ratio();
+      host.classList.toggle(
+        "image-embed-tight",
+        compactAtMount || !zoomBarFits(width, height),
+      );
     },
     keepRoom(base: number, percent: number): void {
       const width = (base * percent) / 100;

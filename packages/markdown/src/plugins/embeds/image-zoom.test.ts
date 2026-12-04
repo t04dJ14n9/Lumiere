@@ -19,6 +19,7 @@ interface Shown {
   naturalWidth?: number;
   /** The width attribute the source wrote: `|300` or `![alt|300](a.png)`. */
   authorWidth?: number;
+  authorHeight?: number;
   /** What the image is drawn at now: the layout's answer. 0: not laid out. */
   renderedWidth?: number;
   naturalHeight?: number;
@@ -51,6 +52,9 @@ function bind(window: DomWindow, shown: Shown = {}) {
   const reads = { natural: 0, layout: 0 };
   if (shown.authorWidth !== undefined) {
     image.setAttribute("width", String(shown.authorWidth));
+  }
+  if (shown.authorHeight !== undefined) {
+    image.setAttribute("height", String(shown.authorHeight));
   }
   Object.defineProperty(image, "naturalWidth", {
     get: () => {
@@ -256,7 +260,7 @@ test("Ctrl+wheel over the image zooms it, and the size keys' source is not invol
 });
 
 test("the zoom buttons show with the bar, also for the keyboard, and a small image keeps Inspect alone", () => {
-  assert.match(
+  assert.doesNotMatch(
     css,
     /\.image-embed\.image-embed-compact \.mw-zoom\s*\{[^}]*display:\s*none/s,
   );
@@ -268,7 +272,7 @@ test("the zoom buttons show with the bar, also for the keyboard, and a small ima
   );
   assert.match(
     css,
-    /\.image-embed:not\([^)]*\) \.embed-actions\s*\{[^}]*flex-wrap:\s*wrap[^}]*max-width:\s*calc\(100% - 16px\)/s,
+    /\.image-embed:not\([^)]*\) \.embed-actions:has\(\.mw-zoom\)\s*\{[^}]*flex-wrap:\s*wrap[^}]*max-width:\s*calc\(100% - 16px\)/s,
   );
   // A zoom button reached by Tab shows the bar, as the Inspect button does.
   assert.match(
@@ -363,6 +367,31 @@ test("a short image has Inspect alone too, however wide", () => {
   withDom("", (window) => {
     const { host } = bind(window, { naturalWidth: 300, naturalHeight: 60 });
     assert.equal(tight(host), true);
+  });
+});
+
+test("a banner written tall keeps Reset and Fit when zoom reveals its natural proportions", () => {
+  withDom("", (window) => {
+    const { actions, host, press } = bind(window, {
+      authorWidth: 200,
+      authorHeight: 160,
+      naturalWidth: 400,
+      naturalHeight: 40,
+      renderedWidth: 200,
+    });
+    const style = window.document.createElement("style");
+    style.textContent = css;
+    window.document.head.append(style);
+    const controls = actions.querySelector<HTMLElement>(".mw-zoom")!;
+    assert.notEqual(window.getComputedStyle(controls).display, "none");
+    press("in");
+    assert.equal(tight(host), false);
+    assert.equal(host.style.minHeight, "88px");
+    // A late image load updates Inspect's compact styling from the drawn height.
+    host.classList.add("image-embed-compact");
+    assert.notEqual(window.getComputedStyle(controls).display, "none");
+    press("fit");
+    assert.equal(label(actions), "100%");
   });
 });
 

@@ -210,10 +210,8 @@
     background-color: var(--vscode-toolbar-hoverBackground, var(--hover));
   }
 }
-.image-embed.image-embed-compact .mw-zoom {
-  display: none;
-}
-/* Too small for the bar to wrap inside it: Inspect alone (image-zoom.ts). */
+/* Use its size at 100%, not the compact styling a later load can set on the
+ * zoomed drawing: Reset and Fit must still be there (image-zoom.ts). */
 .image-embed.image-embed-tight .mw-zoom {
   display: none;
 }
@@ -224,7 +222,7 @@
  * own layout is untouched: only the bar's size and rows change, and only when
  * the image is narrower than the bar.
  */
-.image-embed:not(.image-embed-compact, .image-embed-tight) .embed-actions {
+.image-embed:not(.image-embed-tight) .embed-actions:has(.mw-zoom) {
   flex-wrap: wrap;
   justify-content: flex-end;
   max-width: calc(100% - 16px);
