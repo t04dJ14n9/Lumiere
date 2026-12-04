@@ -1,7 +1,7 @@
 import { isUnzoomed, stepZoom, zoomByFactor } from "../../shared/zoom";
 import type { ZoomStore } from "../../shared/zoom-store";
-import { anchoredScrollLeft } from "../../shared/zoom-width";
 import { wheelZoomFactor } from "../../shared/wheel-zoom";
+import { WheelZoomAnchor } from "./wheel-zoom-anchor";
 import { invalidateWidgetHeight } from "./widget-measure";
 import { zoomActionOf, type ZoomControls } from "./zoom-controls";
 
@@ -64,7 +64,7 @@ export function bindZoom(binding: ZoomBinding): (event: WheelEvent) => void {
     },
     { signal },
   );
-  return (event) => zoomWithWheel(binding, event);
+  return wheelZoomGesture(binding);
 }
 
 function zoomFrom(
@@ -82,22 +82,27 @@ function zoomFrom(
 }
 
 /** Zoom by the wheel's delta, keeping the point under the pointer in place. */
-function zoomWithWheel(
-  { store, key, surface }: ZoomBinding,
-  event: WheelEvent,
-): void {
-  const current = store.zoomOf(key);
-  const next = zoomByFactor(current, wheelZoomFactor(event));
-  if (next === current) {
-    return;
-  }
-  const before = surface.element.getBoundingClientRect();
-  store.set(key, next);
-  const after = surface.element.getBoundingClientRect();
-  surface.scroller.scrollLeft = anchoredScrollLeft({
-    scrollLeft: surface.scroller.scrollLeft,
-    pointerX: event.clientX - before.left,
-    before: before.width,
-    after: after.width,
-  });
+function wheelZoomGesture({ store, key, surface, signal }: ZoomBinding) {
+  let anchor: WheelZoomAnchor | undefined;
+  let lastZoom: number | undefined;
+  let lastEvent = -Infinity;
+  return (event: WheelEvent): void => {
+    const current = store.zoomOf(key);
+    const next = zoomByFactor(current, wheelZoomFactor(event));
+    if (next === current || signal.aborted) {
+      return;
+    }
+    if (!anchor || lastZoom !== current || event.timeStamp - lastEvent >= 250) {
+      anchor = new WheelZoomAnchor(surface);
+    }
+    lastEvent = event.timeStamp;
+    lastZoom = next;
+    const settle = anchor.beforeZoom(
+      { x: event.clientX, y: event.clientY },
+      next / current,
+      () => !signal.aborted && store.zoomOf(key) === next,
+    );
+    store.set(key, next);
+    settle();
+  };
 }

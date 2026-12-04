@@ -18,7 +18,7 @@ function fakeSurface(window: DomWindow, fitsAt = 100) {
   };
   element.getBoundingClientRect = () => {
     log.reads++;
-    return { left: 0, width: 400 } as DOMRect;
+    return { left: 0, top: 0, width: 400, height: 200 } as DOMRect;
   };
   const surface: ZoomSurface = {
     apply: (percent, fromUser) => {
@@ -240,18 +240,30 @@ test("after its lifetime ends a binding no longer follows its key or its buttons
   });
 });
 
-test("a wheel zooms in proportion to its delta and keeps the point under the pointer", () => {
+test("wheel ticks in one gesture share geometry, and the next gesture starts from the new layout", () => {
   withDom("", (window) => {
-    const { wheel, store, key, log, scroller } = setup(window);
-    wheel({
-      deltaY: -100,
-      deltaMode: 0,
-      clientX: 100,
-    } as unknown as WheelEvent);
+    const { wheel, store, key, log, scroller, surface } = setup(window);
+    const pane = window.document.createElement("div");
+    pane.className = "cm-scroller";
+    pane.append(scroller);
+    scroller.append(surface.element);
+    const tick = (timeStamp: number) =>
+      wheel({
+        deltaY: -100,
+        deltaMode: 0,
+        clientX: 100,
+        clientY: 200,
+        timeStamp,
+      } as WheelEvent);
+    tick(10);
     assert.equal(store.zoomOf(key), 116.18);
     assert.deepEqual(log.applied, [116.18]);
-    // Before and after read the same fake width: nothing to scroll by.
-    assert.equal(scroller.scrollLeft, 0);
+    assert.ok(Math.abs(scroller.scrollLeft - 16.18) < 0.01);
+    assert.ok(Math.abs(pane.scrollTop - 32.36) < 0.01);
+    tick(20);
+    tick(30);
+    assert.equal(log.reads, 1);
+    tick(400);
     assert.equal(log.reads, 2);
   });
 });

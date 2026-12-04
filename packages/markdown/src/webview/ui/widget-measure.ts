@@ -2,13 +2,17 @@ import { EditorView } from "@codemirror/view";
 
 /** Before requesting a measure for a resize inside a mounted widget. */
 export function invalidateWidgetHeight(element: Element): void {
-  // In the pinned CM, findFromDOM recognises the editor root or a CM tile,
-  // not an arbitrary descendant of a widget (such as an image or SVG).
-  const editor = element.closest<HTMLElement>(".cm-editor");
-  const view = editor && EditorView.findFromDOM(editor);
+  const view = widgetEditor(element);
   if (view) {
     mustMeasureLines(view);
   }
+}
+
+export function widgetEditor(element: Element): EditorView | null {
+  // In the pinned CM, findFromDOM recognises the editor root or a CM tile,
+  // not an arbitrary descendant of a widget (such as an image or SVG).
+  const editor = element.closest<HTMLElement>(".cm-editor");
+  return editor && EditorView.findFromDOM(editor);
 }
 
 /**
