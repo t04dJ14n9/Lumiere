@@ -9894,3 +9894,10 @@ a reader tab elsewhere. Dismiss now takes just the unique new tab present
 during the step (in the returned editor's column for `show`). A delayed tab
 notification is distinct from a tab first seen after return: the latter can
 keep Edit alive but is never closed. The host unit tests pass; no GUI run.
+
+The leave watcher also reproduced a focus jump: with Live Preview still
+open, prompt cleanup showed the mirror again after a switch to another
+column. Cleanup now runs the prompt command in the already active text
+editor of the note or defers it, instead of focusing another column. Tab
+close preserves focus, as does restoring Live Preview if the reader moves
+while the prompt closes. Covered with the host fake, not a Cursor window.

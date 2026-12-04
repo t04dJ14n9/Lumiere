@@ -1727,6 +1727,84 @@ test("dismiss with promptId still leaves a dirty earlier-column text tab", async
   );
 });
 
+for (const destination of ["same note", "different note"] as const) {
+  test(`leaving Edit for a ${destination} in another column never refocuses the mirror`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
+    const surface = host.cursorHandoff.createCursorHandoffSurface();
+    const preview = lumiereTab();
+    group.tabs = [];
+    const beside = addColumn(2, [preview]);
+    const reader = readerTextTab();
+    if (destination === "different note") {
+      reader.input = new TabInputText(Uri.parse("file:///vault/Other.md"));
+    }
+    vscode.window.tabGroups.activeTabGroup = beside;
+    const claim = await openMirror(surface);
+    let cleanup: Promise<void> | undefined;
+    const watcher = surface.watchEditEnd(
+      note,
+      (end) => {
+        cleanup = surface.dismiss(note, {
+          ...end,
+          promptId: "prompt-leave",
+          claim,
+        });
+      },
+      fakePromptProbe(),
+      claim,
+    );
+    t.after(() => watcher.dispose());
+    t.mock.timers.tick(500);
+    const show = t.mock.method(vscode.window, "showTextDocument");
+    const readerEditor = noteEditorAt(1);
+    readerEditor.document.uri = (reader.input as TabInputText).uri;
+    vscode.window.tabGroups.activeTabGroup = group;
+    vscode.window.activeTextEditor = readerEditor;
+    activeEditorChanged.fire(readerEditor);
+    t.mock.timers.tick(50);
+    assert.ok(cleanup, "leaving the mirror triggers dismissal");
+    await cleanup;
+
+    assert.equal(show.mock.callCount(), 0, "no focus change even temporarily");
+    assert.equal(vscode.window.tabGroups.activeTabGroup, group);
+    assert.equal(vscode.window.activeTextEditor, readerEditor);
+    assert.deepEqual(group.tabs, [reader]);
+    assert.deepEqual(beside.tabs, [preview]);
+    if (destination === "different note") {
+      assert.deepEqual(commands, [], "the prompt is deferred");
+      await surface.clearStaleEditPrompt?.(note);
+    }
+    assert.deepEqual(commands, [
+      ["aipopup.action.closePromptBar", "prompt-leave"],
+    ]);
+  });
+}
+
+test("restoring Live Preview preserves a column switch during prompt cleanup", async () => {
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const reader = readerTextTab();
+  const beside = addColumn(2);
+  vscode.window.tabGroups.activeTabGroup = beside;
+  const claim = await openMirror(surface);
+  afterCommand = () => {
+    vscode.window.tabGroups.activeTabGroup = group;
+    vscode.window.activeTextEditor = noteEditorAt(1);
+  };
+  await surface.dismiss(note, { promptId: "prompt-switch", claim });
+  assert.deepEqual(group.tabs, [reader]);
+  assert.deepEqual(commands.at(-1), [
+    "vscode.openWith",
+    note,
+    viewType,
+    {
+      viewColumn: 2,
+      preview: false,
+      preserveFocus: true,
+      background: false,
+    },
+  ]);
+});
+
 test("dismiss closes nothing when show() revealed the reader's tab in another column", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   const reader = readerTextTab();

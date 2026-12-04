@@ -146,4 +146,7 @@ stores Cursor's prompt-bar id and dismiss runs `aipopup.action.closePromptBar`
 before closing the mirror; leftover bars make the next `modal.generate` reuse
 them and return undefined (Host GUI: "Cursor Edit is unavailable"). When the
 reader already closed the mirror, the id is cleared on the next Ctrl+K instead
-of flashing the note open. Obsidian has no equivalent native Cursor handoff.
+of flashing the note open. Cleanup never focuses a different column to close
+the prompt. If the reader switched columns, it runs the command only in an
+already active text editor of the note, otherwise it defers it. Obsidian has
+no equivalent native Cursor handoff.

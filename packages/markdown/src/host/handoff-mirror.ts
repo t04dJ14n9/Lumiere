@@ -150,7 +150,10 @@ export class TabClaim implements MirrorClaim {
       return undefined;
     }
     const place = placeOf(newest);
-    await vscode.window.tabGroups.close(open.map(({ tab }) => tab));
+    await vscode.window.tabGroups.close(
+      open.map(({ tab }) => tab),
+      true,
+    );
     return place;
   }
 
