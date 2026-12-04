@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.1.48 (2026-12-04)
+
+- Markdown: splitting a note just after Cursor Chat or Edit opens its text
+  tab no longer closes your split when the handoff ends. If two text tabs
+  open during the same step, Lumiere leaves both open.
+- Markdown: leaving Cursor Edit for another column keeps the keyboard in
+  that column while Lumiere closes the Edit tab.
+- Markdown: when Cursor Edit retries in a text tab you already had open,
+  Edit stays active there even if the first attempt opened a temporary tab.
+- PDF: when reading sideways, dragging a selection onto a word at the edge
+  stops at that word instead of jumping to the last line of the page.
+- PDF: pressing Escape to clear a selection stops the page from scrolling
+  or turning, even while the mouse button is still down.
+- PDF: after a selection drag turns a page, brushing the opposite edge
+  no longer turns it straight back. Hold that edge for 450 ms to turn.
+- PDF: holding a selection at the edge of a page whose text cannot be
+  read no longer makes the viewer try to load its text on every frame.
+- Markdown: right-click the Properties heading or drag a row by its type
+  icon as soon as a note opens. Neither action needs a collapse and expand
+  first.
+- Markdown: collapsing or expanding Properties in one panel updates the
+  scroll height in another panel of the same note, even when you have
+  scrolled past Properties there.
+- Markdown: a label selected in a rendered Mermaid diagram lets go when the
+  caret moves. Before, moving the caret with the arrow keys did nothing while
+  a label was selected, and a Vim motion moved it but left the label
+  highlighted too, so the note showed two selections at once.
+- Markdown: after you clear a Mermaid label selection, right-clicking blank
+  space in the diagram no longer offers Copy link to this.
+
 ## 0.1.47 (2026-12-03)
 
 - PDF: a text selection runs on past the screen. Holding a selection drag

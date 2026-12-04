@@ -2,6 +2,23 @@
 
 ## 0.1.0 (unreleased)
 
+- Splitting a note just after Cursor Chat or Edit opens its text tab no
+  longer closes your split when the handoff ends. If two text tabs open
+  during the same step, Lumiere leaves both open.
+- Leaving Cursor Edit for another column keeps the keyboard in that column
+  while Lumiere closes the Edit tab.
+- When Cursor Edit retries in a text tab you already had open, Edit stays
+  active there even if the first attempt opened a temporary tab.
+
+- Fixed: a label selected in a rendered Mermaid diagram stayed selected when
+  the caret moved. Arrow, Home, End and Page keys were dropped while the
+  browser's selection sat in the diagram, and a Vim motion moved the caret
+  but the remembered label was put back, so two selections showed at once.
+  A caret key now lets the label go first, and any move of the editor's own
+  selection forgets it.
+- Fixed: right-clicking blank space in a Mermaid diagram still offered Copy
+  link to this after the label selection was cleared.
+
 - Fixed: Ctrl/Cmd+C on text selected in a rendered Mermaid diagram copied
   the editor's own, older selection when it held one, and cleared the
   diagram's. Ctrl/Cmd+X cut that older selection, removing text the reader
