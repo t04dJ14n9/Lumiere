@@ -210,7 +210,9 @@ export class AnnotationSave {
       this.releaseSaveHold();
       return;
     }
-    if (!diskMatches) {
+    // The watcher may have read a replacement after the hash took its
+    // snapshot. The dialog's hold keeps the load current, not the disk.
+    if (!diskMatches || this.source.hasHeldChange) {
       this.reportConflict(message, "The PDF was modified on disk.");
       return;
     }

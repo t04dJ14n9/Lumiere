@@ -142,6 +142,11 @@ export class PdfSource {
     }
   }
 
+  /** The watcher found a replacement but has not reloaded the viewer yet. */
+  get hasHeldChange(): boolean {
+    return this.heldChange;
+  }
+
   /**
    * Release one `deferChanges` hold. When `deliver` is true and a change
    * arrived during the hold, notify the editor so it can reload.
