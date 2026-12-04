@@ -16,6 +16,7 @@ import {
 import { command } from "../../../../test/vscode/palette";
 import { pageAtTop, pageFit, type Point } from "./pdf-geometry";
 import { chooseNativeItem, labels, nativeContextMenu } from "./native-menu";
+import { readExpectedPaste } from "./paste-readback";
 export {
   focusViewer,
   pageAtTop,
@@ -194,10 +195,13 @@ export function withoutSpaces(text: string): string {
 }
 
 /**
- * Paste the OS clipboard into notes.md and return its text (Copy link is
- * clipboard-only; it no longer opens agent chat).
+ * Paste the OS clipboard into notes.md and wait for the expected saved text.
  */
-export async function pastedClipboard(page: Page): Promise<string> {
+export async function pastedClipboard(
+  page: Page,
+  expected: string,
+  reportMismatch?: (error: unknown) => void,
+): Promise<string> {
   const notes = `${paths.workspace}/notes.md`;
   writeFileSync(notes, "");
   await openFile(page, "notes.md");
@@ -207,24 +211,21 @@ export async function pastedClipboard(page: Page): Promise<string> {
   // Save until the file has the text: a save pressed before the editor has
   // applied the paste saves nothing and leaves the note dirty, which later
   // blocks closing the editors.
-  await expect
-    .poll(async () => {
-      await page.keyboard.press("ControlOrMeta+s");
-      try {
-        return readFileSync(notes, "utf8");
-      } catch {
-        return "";
-      }
-    })
-    .not.toBe("");
-  const pasted = readFileSync(notes, "utf8");
-  // Empty the note through the editor, so its link to the PDF does not paint
-  // a backlink overlay in later specs.
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.press("Delete");
-  await page.keyboard.press("ControlOrMeta+s");
-  await expect.poll(() => readFileSync(notes, "utf8")).toBe("");
-  return pasted;
+  try {
+    return await readExpectedPaste(
+      () => page.keyboard.press("ControlOrMeta+s"),
+      () => readFileSync(notes, "utf8"),
+      expected,
+      reportMismatch,
+    );
+  } finally {
+    // Empty the note through the editor, so its link to the PDF does not paint
+    // a backlink overlay in later specs, even if the clipboard check failed.
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect.poll(() => readFileSync(notes, "utf8")).toBe("");
+  }
 }
 
 /**
