@@ -2,6 +2,7 @@ import { isUnzoomed, stepZoom, zoomByFactor } from "../../shared/zoom";
 import type { ZoomStore } from "../../shared/zoom-store";
 import { anchoredScrollLeft } from "../../shared/zoom-width";
 import { wheelZoomFactor } from "../../shared/wheel-zoom";
+import { invalidateWidgetHeight } from "./widget-measure";
 import { zoomActionOf, type ZoomControls } from "./zoom-controls";
 
 /** What a diagram or an image does to show a zoom. */
@@ -47,6 +48,7 @@ export function bindZoom(binding: ZoomBinding): (event: WheelEvent) => void {
   const stop = store.subscribe(key, (percent) => {
     surface.apply(percent, true);
     controls.show(percent);
+    invalidateWidgetHeight(surface.element);
     binding.measure();
   });
   signal.addEventListener("abort", stop, { once: true });

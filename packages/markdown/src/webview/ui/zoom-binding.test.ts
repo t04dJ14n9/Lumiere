@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { EditorState } from "@codemirror/state";
+import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import { withDom, type DomWindow } from "../../../test/support/jsdom-globals";
 import { ZoomStore } from "../../shared/zoom-store";
 import { bindZoom, type ZoomSurface } from "./zoom-binding";
@@ -76,6 +78,50 @@ test("at 100 % nothing is drawn, read or measured", () => {
     assert.deepEqual(log.applied, []);
     assert.equal(log.reads, 0);
     assert.deepEqual(measured, []);
+  });
+});
+
+test("zooming inside a mounted CM widget dirties its line heights even after its reserve is gone", () => {
+  withDom("", (window) => {
+    const { surface, press } = setup(window);
+    class Diagram extends WidgetType {
+      toDOM() {
+        return surface.scroller as HTMLElement;
+      }
+    }
+    surface.scroller.append(surface.element);
+    window.requestAnimationFrame = () => 1;
+    window.cancelAnimationFrame = () => {};
+    const original = globalThis.MutationObserver;
+    globalThis.MutationObserver = window.MutationObserver;
+    let view: EditorView | undefined;
+    try {
+      view = new EditorView({
+        state: EditorState.create({
+          doc: "fence\nfirst line below",
+          extensions: EditorView.decorations.of(
+            Decoration.set([
+              Decoration.replace({ widget: new Diagram(), block: true }).range(
+                0,
+                5,
+              ),
+            ]),
+          ),
+        }),
+        parent: window.document.body,
+      });
+      // In a short note .cm-content is still as tall as the pane. CM's
+      // normal measure won't call measureVisibleLineHeights without this flag.
+      const { viewState } = view as unknown as {
+        viewState: { mustMeasureContent: boolean };
+      };
+      viewState.mustMeasureContent = false;
+      press("out");
+      assert.equal(viewState.mustMeasureContent, true);
+    } finally {
+      view?.destroy();
+      globalThis.MutationObserver = original;
+    }
   });
 });
 
