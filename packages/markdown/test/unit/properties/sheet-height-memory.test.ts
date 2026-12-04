@@ -52,3 +52,19 @@ test("the opening's heights are forgotten when it is over", () => {
   forgetSheetHeights();
   assert.equal(rememberedSheetHeight(SOURCE), undefined);
 });
+
+test("a sheet made before the collapsed state changed estimates from the state it has now", () => {
+  forgetSheetHeights();
+  let collapsed = false;
+  const live = {
+    propertyEditor: { collapsed: () => collapsed },
+  } as unknown as PropertyContext;
+  const widget = new PropertyWidget(SOURCE, live, false);
+  const expanded = widget.estimatedHeight;
+  // Scrolled out of the page, the widget is not reconciled when the host
+  // says the note is stored collapsed; it must not keep the old estimate.
+  collapsed = true;
+  const now = widget.estimatedHeight;
+  assert.ok(now < expanded, `${now} is shorter than ${expanded}`);
+  assert.equal(now, new PropertyWidget(SOURCE, live, false).estimatedHeight);
+});

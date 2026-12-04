@@ -1,4 +1,5 @@
 import type { Context, Infer, Plugin } from "@workshop/core";
+import { ZoomStore } from "../../shared/zoom-store";
 import type {} from "../editor/api";
 import type {} from "../livePreview/api";
 import type {} from "../render/api";
@@ -7,13 +8,14 @@ import {
   FENCED_PREVIEW,
   MarkdownBlock,
 } from "../../webview/ui/markdown-widget";
-import { DiagramRenderer } from "./renderer";
-import { watchMermaidTheme } from "./theme";
+import { ZoomWheel } from "../../webview/ui/zoom-wheel";
 import { diagramSelection } from "./diagram-selection";
 import { bindDiagramZoom } from "./diagram-zoom";
 import { config } from "./manifest";
-import { ZoomStore } from "../../shared/zoom-store";
-import { ZoomWheel } from "../../webview/ui/zoom-wheel";
+import { DiagramRenderer } from "./renderer";
+import { diagramSourceSelection, projectDiagramSelection } from "./selection";
+import { watchMermaidTheme } from "./theme";
+
 export function diagramLanguage(info: string): boolean {
   return info.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";
 }
@@ -60,6 +62,7 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
     ctx.effect(() => () => renderer.dispose());
     ctx.effect(() => watchMermaidTheme(() => ctx.emit("render/changed")));
     ctx.effect(() => ctx.editor.extend(diagramSelection()));
+    ctx.effect(() => ctx.editor.extend(diagramSourceSelection()));
     const started = {
       store: new ZoomStore(options.zoom),
       wheel: new ZoomWheel(),
@@ -71,6 +74,15 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
     ctx.effect(() => started.wheel.listen(ctx.editor.view.dom));
     registerDiagramBlocks(ctx);
     registerDiagramFences(ctx, renderer, started);
+    // Copy link to this and agent captures on text selected in a
+    // rendered diagram get the label's source, not CodeMirror's caret.
+    // The mapping is remembered if the command palette or a CodeMirror
+    // update clears the typographic DOM selection. Writers such as
+    // Insert Template opt out of this projection, and it is not
+    // `editor/projectSelection`, which other readers (paste) also call.
+    ctx.on("editor/projectDiagramSelection", () =>
+      projectDiagramSelection(ctx.editor.view),
+    );
   },
 };
 

@@ -5,6 +5,7 @@ import {
   handOffSelection,
   prepareNativeMirror,
   type HandoffSurface,
+  type MirrorClaim,
   type NativeDocument,
   type NativeEditor,
 } from "../../../src/plugins/cursorBridge/handoff";
@@ -66,6 +67,8 @@ function fixture(text: string, version = 1) {
     },
     isActive: () => state.isActive,
   };
+  const claim: MirrorClaim = { track: async (open) => open(), release() {} };
+  const shown: MirrorClaim[] = [];
   const surface: HandoffSurface = {
     acquireLease: (uri) => {
       const lease = leases.acquire(uri);
@@ -78,18 +81,20 @@ function fixture(text: string, version = 1) {
       };
     },
     nativeUri: (uri) => uri,
+    claimMirror: () => claim,
     async warm() {},
     async open() {
       return document;
     },
-    async show(_document, range) {
+    async show(_document, range, shownClaim) {
+      shown.push(shownClaim);
       state.range = range;
       return editor;
     },
     async dismiss() {},
     watchEditEnd: () => ({ dispose() {} }),
   };
-  return { state, leases, released, surface, document, editor };
+  return { state, leases, released, surface, document, editor, claim, shown };
 }
 
 test("handoff acquires a lease and mirrors a CRLF selection", async () => {
@@ -107,6 +112,11 @@ test("handoff acquires a lease and mirrors a CRLF selection", async () => {
   if (result.ok) {
     assert.deepEqual(result.editor.selection.start, positionAt(text, 5));
     assert.deepEqual(result.editor.selection.end, positionAt(text, 8));
+    assert.equal(
+      result.claim,
+      f.claim,
+      "dismiss needs the claim show ran under",
+    );
   }
 });
 
@@ -174,7 +184,7 @@ test("handoff releases the lease when the mirrored selection is wrong", async ()
     text: "cd",
     version: 1,
   });
-  assert.deepEqual(result, { ok: false, reason: "inactive" });
+  assert.deepEqual(result, { ok: false, reason: "inactive", claim: f.claim });
   assert.equal(f.leases.has(note), false);
   assert.deepEqual(f.released, [note]);
 });
@@ -188,9 +198,10 @@ test("handoff requires the mirrored editor to be active", async () => {
     text: "cd",
     version: 1,
   });
-  assert.deepEqual(result, { ok: false, reason: "inactive" });
+  assert.deepEqual(result, { ok: false, reason: "inactive", claim: f.claim });
   assert.equal(f.leases.has(note), false);
   assert.deepEqual(f.released, [note]);
+  assert.deepEqual(f.shown, [f.claim], "show runs under the handoff's claim");
 });
 
 test("handoff releases the lease on an out-of-bounds range", async () => {

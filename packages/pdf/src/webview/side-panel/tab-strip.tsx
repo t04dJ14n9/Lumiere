@@ -1,4 +1,5 @@
-import React, { useRef } from "react";
+import type React from "react";
+import { useRef } from "react";
 import { SIDE_PANEL_TABS, type SidePanelTab } from "../../shared/side-panel";
 import { t } from "@workshop/l10n";
 

@@ -15,6 +15,7 @@ import {
   prepareNativeMirror,
   type HandoffLease,
   type HandoffSurface,
+  type MirrorClaim,
   type SelectionSnapshot,
 } from "./handoff";
 import { contributionId } from "../../shared/setting-schema";
@@ -34,6 +35,8 @@ export interface CursorBridgeConfig {
 }
 
 interface EditMirrorCleanup {
+  /** The text tabs this Edit opened; an Edit that replaces it inherits them. */
+  readonly claim: MirrorClaim;
   arm(promptId?: string): void;
   abandon(end?: { restore?: boolean }): Promise<void>;
   dispose(): void;
@@ -169,18 +172,14 @@ async function runChatWithSelection(
   }
   const confirmed = confirmActiveEditor(handoff.editor, uri, selection);
   if (!confirmed.ok) {
-    await abandonEditHandoff(config.surface, uri, handoff.lease, {
-      restore: true,
-    });
+    await abandonChatMirror(config.surface, uri, handoff);
     ctx.dialogs.error(mirrorProblem(confirmed.reason));
     return;
   }
   try {
     await runChat(ctx, selection.text, commands);
   } finally {
-    await abandonEditHandoff(config.surface, uri, handoff.lease, {
-      restore: true,
-    });
+    await abandonChatMirror(config.surface, uri, handoff);
   }
 }
 
@@ -205,15 +204,16 @@ async function runEdit(
     return;
   }
   const cleanup = createEditMirrorCleanup(config, uri, prepared.lease);
+  const { claim } = cleanup;
   const target = {
     uri: config.surface.nativeUri(uri),
     range: prepared.range,
   };
-  // A. Override-only: no pre-handoff showTextDocument.
-  const overridePrompt = await openCursorEdit(
-    ctx.hostCommands.execute,
-    commands,
-    target,
+  // A. Override-only: no pre-handoff showTextDocument. Cursor opens the text
+  // tab itself, in a column of its choosing; the claim sees it appear. One
+  // claim spans A and B, so a tab A left behind is closed with B's.
+  const overridePrompt = await claim.track(() =>
+    openCursorEdit(ctx.hostCommands.execute, commands, target),
   );
   if (overridePrompt) {
     prepared.lease.promote();
@@ -222,7 +222,11 @@ async function runEdit(
   }
   // B. Handoff then Edit — give Cursor a focused native text editor.
   try {
-    const editor = await config.surface.show(prepared.document, prepared.range);
+    const editor = await config.surface.show(
+      prepared.document,
+      prepared.range,
+      claim,
+    );
     const confirmed = confirmActiveEditor(editor, uri, selection);
     if (!confirmed.ok) {
       await cleanup.abandon();
@@ -329,29 +333,65 @@ function hideDismissStatus(session: BridgeSession, uri: string): void {
   }
 }
 
+/**
+ * Watch for the end of an armed Edit and show the dismiss control. Returns
+ * what undoes both, or undefined when the session already ended while the
+ * watcher was being registered.
+ */
+function armEditEnd(
+  session: BridgeSession,
+  mirror: { uri: string; claim: MirrorClaim },
+  onEnd: (end: { restore: boolean }) => void,
+  isFinished: () => boolean,
+): (() => void) | undefined {
+  const { uri, claim } = mirror;
+  const watcher = session.surface.watchEditEnd(
+    uri,
+    onEnd,
+    session.promptProbe.visibility,
+    claim,
+  );
+  // A surface may report an already-ended session during registration.
+  if (isFinished()) {
+    watcher.dispose();
+    return undefined;
+  }
+  // Primary UX: explicit status-bar dismiss. Cursor Edit Selection has no
+  // public end event; X/Esc alone may leave the mirror until click/tab-leave.
+  showDismissStatus(session, uri);
+  // Optional when-probe backup: may never become visible on this host.
+  const disarmProbe = session.promptProbe.arm();
+  return () => {
+    watcher.dispose();
+    disarmProbe();
+  };
+}
+
 /** One owner per URI: stale callbacks must never close a newer Edit mirror. */
 function createEditMirrorCleanup(
   session: BridgeSession,
   uri: string,
   lease: HandoffLease,
 ): EditMirrorCleanup {
-  session.editMirrors.get(uri)?.dispose();
+  // The replaced Edit's tab stays open when it is disposed without dismiss.
+  const replaced = session.editMirrors.get(uri);
+  const claim = session.surface.claimMirror(uri, replaced?.claim);
+  replaced?.dispose();
   let isFinished = false;
   let promptId: string | undefined;
-  let watcher: { dispose(): void } | undefined;
-  let disarmProbe: (() => void) | undefined;
+  let disarm: (() => void) | undefined;
   const stopWatching = () => {
     if (isFinished) {
       return false;
     }
     isFinished = true;
-    watcher?.dispose();
-    disarmProbe?.();
+    disarm?.();
     hideDismissStatus(session, uri);
     session.editMirrors.delete(uri);
     return true;
   };
   const cleanup: EditMirrorCleanup = {
+    claim,
     arm(id?: string) {
       if (isFinished) {
         return;
@@ -359,34 +399,27 @@ function createEditMirrorCleanup(
       if (id) {
         promptId = id;
       }
-      watcher = session.surface.watchEditEnd(
-        uri,
+      disarm = armEditEnd(
+        session,
+        { uri, claim },
         (end) => {
           void cleanup.abandon(end);
         },
-        session.promptProbe.visibility,
+        () => isFinished,
       );
-      // A surface may report an already-ended session during registration.
-      if (isFinished) {
-        watcher.dispose();
-        return;
-      }
-      // Primary UX: explicit status-bar dismiss. Cursor Edit Selection has no
-      // public end event; X/Esc alone may leave the mirror until click/tab-leave.
-      showDismissStatus(session, uri);
-      // Optional when-probe backup: may never become visible on this host.
-      disarmProbe = session.promptProbe.arm();
     },
     async abandon(end?: { restore?: boolean }) {
       if (stopWatching()) {
         await abandonEditHandoff(session.surface, uri, lease, {
           ...(end?.restore !== undefined ? { restore: end.restore } : {}),
           ...(promptId ? { promptId } : {}),
+          claim,
         });
       }
     },
     dispose() {
       if (stopWatching()) {
+        claim.release();
         lease.release();
       }
     },
@@ -412,6 +445,7 @@ async function commandSet(
 
 const unusedSurface: HandoffSurface = {
   acquireLease: () => ({ promote() {}, release() {} }),
+  claimMirror: () => ({ track: async (open) => open(), release() {} }),
   nativeUri: (uri) => uri,
   async warm() {},
   async open() {

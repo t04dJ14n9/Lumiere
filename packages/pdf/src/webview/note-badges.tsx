@@ -5,7 +5,8 @@ import {
   type Annotation,
 } from "@embedpdf/react/annotation";
 import { Anchored } from "@embedpdf/react/anchored";
-import React, { useMemo } from "react";
+import type React from "react";
+import { useMemo } from "react";
 import { showsNoteBadge } from "../shared/mark-note";
 import { NOTE_KEY_ATTRIBUTE } from "./note-card-target";
 

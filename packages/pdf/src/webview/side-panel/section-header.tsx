@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 
 /**
  * The line over a tab's list, as VS Code draws a view's title in the side

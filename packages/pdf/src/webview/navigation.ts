@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fromViewRect, type PageRect } from "../shared/geometry";
 import type { PdfLocation } from "../shared/pdf-location";
 import type { ReadingPosition } from "../shared/reading-position";
-import type { ScrollMode } from "../shared/view-settings";
+import type { ScrollDirection, ScrollMode } from "../shared/view-settings";
 import { nativeZoom } from "./reading-position";
 import { NavigationIntent } from "../shared/navigation-intent";
 import { useStageApi, type StageApi } from "./stage-capability";
@@ -86,6 +86,18 @@ export function useNavigation(scrollMode: ScrollMode, smooth: boolean) {
     goToPage: (page: number, top?: number) => show({ page }, top),
     step: (delta: 1 | -1, keepPlace = false): void =>
       stepPage(stage, { delta, keepPlace, behavior }),
+    /**
+     * A page turn made by a selection drag held at an edge. Going back lands
+     * at the end of the page, where the drag goes on reading, as the Stage's
+     * own back-turn at the top does; Previous Page lands at its start.
+     */
+    dragStep: (delta: 1 | -1, direction: ScrollDirection): void =>
+      stepPage(stage, {
+        delta,
+        keepPlace: false,
+        behavior,
+        endOf: direction === "horizontal" ? "x" : "y",
+      }),
   };
 }
 
@@ -179,9 +191,15 @@ function revealBox(
  */
 function stepPage(
   stage: StageApi,
-  move: { delta: 1 | -1; keepPlace: boolean; behavior: ScrollBehaviorKind },
+  move: {
+    delta: 1 | -1;
+    keepPlace: boolean;
+    behavior: ScrollBehaviorKind;
+    /** Going back, arrive at the end of the page along this axis. */
+    endOf?: "x" | "y";
+  },
 ): void {
-  const { delta, keepPlace, behavior } = move;
+  const { delta, keepPlace, behavior, endOf } = move;
   if (!(delta > 0 ? stage.canGoNext() : stage.canGoPrevious())) {
     return;
   }
@@ -192,7 +210,11 @@ function stepPage(
   if (delta > 0) {
     stage.nextPage({ behavior: how });
   } else {
-    stage.previousPage({ behavior: how });
+    stage.previousPage(
+      endOf
+        ? { behavior: how, arrivalAlign: { [endOf]: "end" } }
+        : { behavior: how },
+    );
   }
   if (here?.kind === "xyz" && (here.x || here.y)) {
     stage.reveal(stage.getCurrentPageIndex(), {

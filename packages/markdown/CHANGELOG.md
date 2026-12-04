@@ -2,19 +2,45 @@
 
 ## 0.1.0 (unreleased)
 
-- Added: a Mermaid diagram or an image in Live Preview zooms in place from
-  25 % to 400 %: `−`, the zoom (click it to reset), `+` and Fit join
-  Inspect, and Ctrl or Cmd with the wheel zooms under the pointer. The zoom
-  changes the layout width, is kept in the webview for the session only (it
-  belongs to the diagram's source or the image's file, so editing a
-  diagram's source starts it at the default again), and is never written to
-  the file. `lumiere.markdown.diagrams.zoom` sets the zoom diagrams start
-  at, applied immediately; images start at 100 %. The selected image's
-  `+`, `-` and `0` keys still resize its source. An image zooms from the
-  width it shows (including `![alt|120](a.png)` of a smaller picture) and
-  keeps that width when the widget is drawn again, and the bar wraps inside
-  a narrow image instead of being cut off and stays whole when the image is
-  zoomed out.
+- Fixed: Ctrl/Cmd+C on text selected in a rendered Mermaid diagram copied
+  the editor's own, older selection when it held one, and cleared the
+  diagram's. Ctrl/Cmd+X cut that older selection, removing text the reader
+  was not looking at. CodeMirror never sees a selection inside a rendered
+  block, so Copy now takes the browser's selection when both its ends lie in
+  one block, and Cut copies it and removes nothing. An empty selection is
+  still left to Vim's Ctrl+C and Ctrl+X.
+
+- Fixed: the Cursor Edit-end watcher took any text tab of the note for the
+  Edit mirror, so a text tab the reader had in another group kept the Edit
+  alive after the mirror closed, and switching to it did not count as leaving.
+  It now watches the tab the handoff opened (its claim), as dismiss does. A
+  mirror dragged to another group is still left alone: VS Code reports a move
+  as separate `opened` and `closed` events, so the new tab cannot be tied to
+  the old one without guessing.
+
+- Fixed: **Copy link to this** on text selected in a rendered Mermaid
+  diagram copied nothing. CodeMirror ignores a selection inside a widget,
+  so `captureSelection` returned its caret (often empty). Opening the
+  command palette, or a CodeMirror update, can also clear that typographic
+  selection before the command runs. The diagrams plugin now answers
+  `editor/projectDiagramSelection`: the selected label's source when it is
+  written once in the fence (whitespace ignored, as Mermaid draws a wrapped
+  label's lines with no space between), else the diagram's whole source
+  (also when the selection touches more than one node, as a mindmap's
+  neighbouring lines would otherwise match narrowly), and remembers that
+  mapping if the live DOM selection is later cleared, until the reader
+  clicks elsewhere. Copy link and agent captures use that projection;
+  **Insert Template**, Insert current date/time, **Go to Line** and every
+  other command use the editor's real selection and caret. A fence inside a
+  blockquote or list item spans every `CodeText` child, so a later-line
+  label still maps to its source.
+
+- Fixed: dismissing a Cursor Chat or Edit handoff closed the first text tab
+  of the note it found, so an Open as Text tab in another column (with unsaved
+  changes) could be closed, or prompt to save, instead of the handoff's own
+  mirror. Dismiss now closes only the tab that handoff opened, tracked by
+  identity rather than column number, and none at all when Cursor reused a
+  text tab the reader had (#982).
 
 - Fixed: since #984 the caret took the selection tint's typographic band
   and stopped short of the line (19 px on a 24 px line in VS Code), unlike

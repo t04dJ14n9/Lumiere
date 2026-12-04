@@ -81,3 +81,29 @@ export function unionBounds(
   }
   return union;
 }
+
+/**
+ * Where the first and the last drawn characters of a page are, as page points
+ * to hit them with: inside the character's box, on the side away from its
+ * neighbour (the first's left side, the last's right), so that a box next to
+ * it, which may overlap, does not claim the point. Undefined for a page with
+ * nothing drawn.
+ */
+export function textEnds(
+  layout: TextLayout,
+):
+  | { first: { x: number; y: number }; last: { x: number; y: number } }
+  | undefined {
+  const boxes = charBounds(layout);
+  const drawn = boxes.flatMap((bounds) => (bounds ? [bounds] : []));
+  const first = drawn[0];
+  const last = drawn.at(-1);
+  if (!first || !last) {
+    return undefined;
+  }
+  const along = (bounds: Bounds, share: number) => ({
+    x: bounds[0] + (bounds[2] - bounds[0]) * share,
+    y: (bounds[1] + bounds[3]) / 2,
+  });
+  return { first: along(first, 0.25), last: along(last, 0.75) };
+}

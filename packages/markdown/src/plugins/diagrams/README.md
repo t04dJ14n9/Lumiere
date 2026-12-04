@@ -46,11 +46,13 @@ Pass and plugin disposal restore the source and prevent late results from writin
 - `diagram-dialog.ts`: inspect lightbox (zoom/pan); clones via `cloneDiagramSvg`.
 - `diagram-zoom.ts` / `diagram-zoom.test.ts`: the zoom buttons and Ctrl or Cmd with the wheel on a drawn diagram; sets the SVG's layout width from its own attributes (nothing is read at 100 %) and puts it back as Mermaid drew it.
 - Shared with Embeds, which zooms images the same way: `src/shared/zoom.ts` (range, steps, Fit), `zoom-store.ts` (the per-note zooms), `zoom-width.ts` (the widths and the scroll anchor), `wheel-zoom.ts` (how much a wheel event or trackpad pinch zooms: in proportion to its delta, a mouse notch is 15 %; the lightbox uses it too), and `src/webview/ui/zoom-controls.ts`, `zoom-binding.ts`, `zoom-wheel.ts` (the buttons, what they do, and the wheel listener).
+- `selection.ts` / `selection.test.ts`: maps text selected in a rendered diagram to its source in the fence (the whole fence when it touches several nodes), for Copy link to this and agent captures. The mapping is remembered if the command palette or a CodeMirror update clears the typographic DOM selection. Commands that write into the note use the editor's real selection.
 - `diagrams.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
 
 ## Services, events and settings
 
-Injects `livePreview` and `render`, and optionally `rpc`; provides no services. Listens to `render/fence`;
+Injects `editor`, `livePreview` and `render`, and optionally `rpc`; provides no services. Listens to `render/fence`
+and answers `editor/projectDiagramSelection` for a selection inside a rendered diagram;
 emits `render/changed` when the editor palette changes. `lumiere.markdown.plugins.diagrams.enabled` defaults to true.
 `lumiere.markdown.diagrams.zoom` (percent, 25 to 400, default 100) is the zoom a diagram starts at; it applies
 immediately, to every diagram that has not been zoomed since the note opened. Images have no such setting: they start at 100 %.

@@ -11,8 +11,10 @@ import {
   type NativeOpenRange,
 } from "./native-selection-open";
 import { nativeViewportTopLine } from "./reclaim-selection";
+import { TabClaim, type MirrorPlace } from "./handoff-mirror";
 import type {
   HandoffSurface,
+  MirrorClaim,
   NativeDocument,
   NativeEditor,
 } from "../plugins/cursorBridge/handoff";
@@ -43,103 +45,177 @@ export function createCursorHandoffSurface(): HandoffSurface {
       const document = await openMarkdownDocument(vscode.Uri.parse(uri));
       return wrapDocument(document);
     },
-    async show(document, range) {
-      const native = await openMarkdownDocument(vscode.Uri.parse(document.uri));
-      const editor = await vscode.window.showTextDocument(native, {
-        preview: false,
-        preserveFocus: false,
-        selection: new vscode.Range(
-          new vscode.Position(range.start.line, range.start.character),
-          new vscode.Position(range.end.line, range.end.character),
-        ),
-      });
-      return wrapEditor(editor);
+    claimMirror(uri, inherited) {
+      return new TabClaim(vscode.Uri.parse(uri).toString(), inherited);
     },
+    show: showMirror,
     dismiss: dismissMirror,
     clearStaleEditPrompt,
   };
 }
 
+/**
+ * Show the note as text with the selection. showTextDocument opens a new tab
+ * in the active group, reuses the note's text tab when that group already has
+ * one, and, with `workbench.editor.revealIfOpen`, reveals one in another
+ * group. Only the tab it opens is this handoff's mirror (`claim` sees it
+ * appear), so a text tab the reader already had is never closed on dismiss.
+ */
+async function showMirror(
+  document: NativeDocument,
+  range: {
+    start: { line: number; character: number };
+    end: { line: number; character: number };
+  },
+  claim: MirrorClaim,
+): Promise<NativeEditor> {
+  const native = await openMarkdownDocument(vscode.Uri.parse(document.uri));
+  const editor = await claim.track(() =>
+    vscode.window.showTextDocument(native, {
+      preview: false,
+      preserveFocus: false,
+      selection: new vscode.Range(
+        new vscode.Position(range.start.line, range.start.character),
+        new vscode.Position(range.end.line, range.end.character),
+      ),
+    }),
+  );
+  return wrapEditor(editor);
+}
+
 async function dismissMirror(
   uri: string,
-  options?: { restore?: boolean; promptId?: string },
+  options?: { restore?: boolean; promptId?: string; claim?: MirrorClaim },
 ): Promise<void> {
   const target = vscode.Uri.parse(uri);
   const targetKey = target.toString();
   const restore = options?.restore ?? true;
+  // Only the tabs this handoff opened are ever closed. Without a claim, or
+  // once its tab is gone, there is nothing to close.
+  const claim = options?.claim instanceof TabClaim ? options.claim : undefined;
+  claim?.release();
   // Reader focus before any prompt-close focus steal (C2 preserveFocus).
-  const readerFocus = mirrorFocusState(targetKey);
-  const mirrorPresent = readerFocus !== undefined;
+  const readerFocus = claim?.place();
 
   if (options?.promptId) {
-    if (mirrorPresent || restore) {
-      // Close Cursor's prompt bar while a code editor can still be focused.
-      // Leftover bars make the next modal.generate reuse them and return
-      // undefined → "Cursor Edit is unavailable".
-      await closeCursorPromptBar(options.promptId, target);
-      staleEditPrompts.delete(targetKey);
-    } else {
-      // Mirror already gone (Ctrl+W / Close All): do not flash the note back
-      // open; clear the bar on the next Ctrl+K instead.
-      staleEditPrompts.set(targetKey, options.promptId);
-    }
+    await closeEditPrompt(options.promptId, target, {
+      restore,
+      mirrorColumn: readerFocus?.viewColumn,
+    });
   }
 
-  // Capture selection + top visible line before the mirror tab closes.
-  const restoreRange = restore ? captureMirrorOpenRange(targetKey) : undefined;
-  const closed = await closeMirrorEditor(targetKey);
+  const { closed, restoreRange } = await closeMirror(claim, targetKey, restore);
   // Closing the note's only view puts Live Preview back in its place, behind
   // any tab the reader moved on to. A mirror the reader closed stays closed.
   if (restore && closed && !hasLumiereTab(targetKey)) {
-    const column = closed.viewColumn;
-    const open = () =>
-      vscode.commands.executeCommand(
-        "vscode.openWith",
-        target,
-        MARKDOWN_EDITOR.viewType,
-        {
-          viewColumn: column,
-          preview: false,
-          // Use pre-cleanup reader focus, not focus after prompt-bar close.
-          preserveFocus: !(readerFocus?.focused ?? closed.focused),
-          background: !(readerFocus?.shown ?? closed.shown),
-        },
-      );
-    if (restoreRange) {
-      await withNativeSelectionOpen(
-        targetKey,
-        column,
-        () => restoreRange,
-        open,
-      );
-    } else {
-      await open();
-    }
+    await reopenLivePreview(target, { closed, readerFocus, restoreRange });
   }
+}
+
+/** Capture selection + top visible line for Live Preview, then close the mirror. */
+async function closeMirror(
+  claim: TabClaim | undefined,
+  targetKey: string,
+  restore: boolean,
+): Promise<{
+  closed: MirrorPlace | undefined;
+  restoreRange: NativeOpenRange | undefined;
+}> {
+  const column = claim?.place()?.viewColumn;
+  const restoreRange =
+    restore && column !== undefined
+      ? captureMirrorOpenRange(targetKey, column)
+      : undefined;
+  return { closed: await claim?.close(), restoreRange };
+}
+
+/** Put Live Preview back where the closed mirror was, keeping the reader's focus. */
+async function reopenLivePreview(
+  target: vscode.Uri,
+  mirror: {
+    closed: MirrorPlace;
+    readerFocus: MirrorPlace | undefined;
+    restoreRange: NativeOpenRange | undefined;
+  },
+): Promise<void> {
+  const { closed, readerFocus, restoreRange } = mirror;
+  const mirrorColumn = closed.viewColumn;
+  const open = () =>
+    vscode.commands.executeCommand(
+      "vscode.openWith",
+      target,
+      MARKDOWN_EDITOR.viewType,
+      {
+        viewColumn: mirrorColumn,
+        preview: false,
+        // Use pre-cleanup reader focus, not focus after prompt-bar close.
+        preserveFocus: !(readerFocus?.focused ?? closed.focused),
+        background: !(readerFocus?.shown ?? closed.shown),
+      },
+    );
+  if (restoreRange) {
+    await withNativeSelectionOpen(
+      target.toString(),
+      mirrorColumn,
+      () => restoreRange,
+      open,
+    );
+  } else {
+    await open();
+  }
+}
+
+/**
+ * Close Cursor's prompt bar before the mirror goes. Dismiss never opens a
+ * new tab to do it: when the mirror is gone (Ctrl+W / Close All, or the reader
+ * moved it), the bar closes in the note's text editor only if that is
+ * already the active one; otherwise it is cleared on the next Ctrl+K.
+ */
+async function closeEditPrompt(
+  promptId: string,
+  target: vscode.Uri,
+  mirror: { restore: boolean; mirrorColumn: vscode.ViewColumn | undefined },
+): Promise<void> {
+  const targetKey = target.toString();
+  if (mirror.mirrorColumn !== undefined) {
+    // Close the bar while a code editor can still be focused. Leftover bars
+    // make the next modal.generate reuse them and return undefined → "Cursor
+    // Edit is unavailable".
+    await closeCursorPromptBar(promptId, target, mirror.mirrorColumn);
+  } else if (mirror.restore && isNoteActiveTextEditor(targetKey)) {
+    await closeCursorPromptBar(promptId, target);
+  } else {
+    // Do not flash the note back open: clear the bar on the next Ctrl+K.
+    staleEditPrompts.set(targetKey, promptId);
+    return;
+  }
+  staleEditPrompts.delete(targetKey);
+}
+
+function isNoteActiveTextEditor(targetKey: string): boolean {
+  return vscode.window.activeTextEditor?.document.uri.toString() === targetKey;
 }
 
 /**
  * Mirror text editor: the note's editor in the mirror's own column, else the
  * active one, else any still-visible one. The same note can also be open
  * natively in another column; its selection and scroll are not the mirror's,
- * so the column wins over focus. `column` is unknown when the mirror's tab
- * could not be found, and the focus-based guess is the only signal left.
+ * so the column wins over focus. The focus-based guess is the fallback when
+ * the host reports no editor of the note in that column.
  */
 function mirrorTextEditor(
   targetKey: string,
-  column: vscode.ViewColumn | undefined,
+  column: vscode.ViewColumn,
 ): vscode.TextEditor | undefined {
   const active = vscode.window.activeTextEditor;
   const isNote = (candidate: vscode.TextEditor) =>
     candidate.document.uri.toString() === targetKey;
-  if (column !== undefined) {
-    const inColumn = [
-      ...(active ? [active] : []),
-      ...vscode.window.visibleTextEditors,
-    ].find((candidate) => isNote(candidate) && candidate.viewColumn === column);
-    if (inColumn) {
-      return inColumn;
-    }
+  const inColumn = [
+    ...(active ? [active] : []),
+    ...vscode.window.visibleTextEditors,
+  ].find((candidate) => isNote(candidate) && candidate.viewColumn === column);
+  if (inColumn) {
+    return inColumn;
   }
   if (active && isNote(active)) {
     return active;
@@ -150,15 +226,10 @@ function mirrorTextEditor(
 /** Selection + top-line pin for Live Preview after Chat/Edit dismiss. */
 function captureMirrorOpenRange(
   targetKey: string,
+  column: vscode.ViewColumn,
 ): NativeOpenRange | undefined {
   // Chat may steal focus before dismiss; do not require activeTextEditor.
-  // This runs before closeMirrorEditor, so ask mirrorFocusState for the tab
-  // that scan will close: both take the note's first text tab, and no await
-  // separates them.
-  const editor = mirrorTextEditor(
-    targetKey,
-    mirrorFocusState(targetKey)?.viewColumn,
-  );
+  const editor = mirrorTextEditor(targetKey, column);
   if (!editor) {
     return undefined;
   }
@@ -187,90 +258,55 @@ function clearStaleEditPrompt(uri: string): void | Promise<void> {
 
 /**
  * Cursor's Close Prompt Bar needs an active code editor for the note. Focus
- * the mirror when another tab (or a custom editor) is active.
+ * the mirror when another tab (or a custom editor) is active. A text tab that
+ * has to be opened only to run the command is closed again afterwards: no
+ * handoff claims it, so it would stay open as a stray.
  */
 async function closeCursorPromptBar(
   promptId: string,
   uri: vscode.Uri,
+  column?: vscode.ViewColumn,
 ): Promise<void> {
   const targetKey = uri.toString();
   const active = vscode.window.activeTextEditor;
-  if (active?.document.uri.toString() !== targetKey) {
-    try {
-      const document = await openMarkdownDocument(uri);
-      await vscode.window.showTextDocument(document, {
-        preview: false,
-        preserveFocus: false,
-      });
-    } catch {
+  const activeIsMirror =
+    active?.document.uri.toString() === targetKey &&
+    (column === undefined || active.viewColumn === column);
+  const opened = new TabClaim(targetKey);
+  try {
+    if (!activeIsMirror && !(await focusNote(uri, column, opened))) {
       return;
     }
-  }
-  try {
     await vscode.commands.executeCommand(
       CURSOR_COMMANDS.closePromptBar,
       promptId,
     );
   } catch {
     // Best-effort; mirror dismiss still proceeds.
+  } finally {
+    await opened.close();
   }
 }
 
-interface MirrorFocus {
-  readonly viewColumn: vscode.ViewColumn;
-  readonly shown: boolean;
-  readonly focused: boolean;
-}
-
-/** Where the mirror sits and whether the reader is looking at it. */
-function mirrorFocusState(targetKey: string): MirrorFocus | undefined {
-  for (const group of vscode.window.tabGroups.all) {
-    for (const tab of group.tabs) {
-      if (
-        tab.input instanceof vscode.TabInputText &&
-        tab.input.uri.toString() === targetKey
-      ) {
-        const shown = group.activeTab === tab;
-        const focused =
-          shown && group === vscode.window.tabGroups.activeTabGroup;
-        return { viewColumn: group.viewColumn, shown, focused };
-      }
-    }
+/** Show the note as text so a command can run in it; false when it cannot. */
+async function focusNote(
+  uri: vscode.Uri,
+  column: vscode.ViewColumn | undefined,
+  opened: TabClaim,
+): Promise<boolean> {
+  try {
+    const document = await openMarkdownDocument(uri);
+    await opened.track(() =>
+      vscode.window.showTextDocument(document, {
+        preview: false,
+        preserveFocus: false,
+        ...(column !== undefined ? { viewColumn: column } : {}),
+      }),
+    );
+    return true;
+  } catch {
+    return false;
   }
-  return undefined;
-}
-
-interface ClosedMirror {
-  readonly viewColumn: vscode.ViewColumn;
-  /** The mirror was its group's active tab. */
-  readonly shown: boolean;
-  /** …and that group was the active one. */
-  readonly focused: boolean;
-}
-
-/**
- * Close the mirror's text tab by identity. Do not use closeActiveEditor: when
- * a custom editor has focus, activeTextEditor can still point at the mirror,
- * and closeActiveEditor would close the wrong tab.
- */
-async function closeMirrorEditor(
-  targetKey: string,
-): Promise<ClosedMirror | undefined> {
-  for (const group of vscode.window.tabGroups.all) {
-    for (const tab of group.tabs) {
-      if (
-        tab.input instanceof vscode.TabInputText &&
-        tab.input.uri.toString() === targetKey
-      ) {
-        const shown = group.activeTab === tab;
-        const focused =
-          shown && group === vscode.window.tabGroups.activeTabGroup;
-        await vscode.window.tabGroups.close(tab);
-        return { viewColumn: group.viewColumn, shown, focused };
-      }
-    }
-  }
-  return undefined;
 }
 
 /**

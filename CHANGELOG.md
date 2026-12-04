@@ -1,15 +1,68 @@
 # Changelog
 
-## Unreleased
+## 0.1.47 (2026-12-03)
 
-- Markdown: a Mermaid diagram or an image in Live Preview can be zoomed in
-  place, from 25 % to 400 %, with `−`, the zoom (click it to go back), `+`
-  and Fit beside Inspect, or with Ctrl or Cmd and the wheel (or a trackpad
-  pinch); a plain wheel still scrolls the note. The zoom lasts until the
-  note closes, stays across scrolling and theme changes, and is never
-  written to the file. The new `lumiere.markdown.diagrams.zoom` setting
-  (25-400, default 100) is the zoom diagrams start at and applies at once;
-  images start at 100 %.
+- PDF: a text selection runs on past the screen. Holding a selection drag
+  at the viewer's top or bottom edge (left or right when pages run
+  sideways) scrolls the view, faster the closer to the edge, at the same
+  speed on any display, and the selection follows, over as many pages as
+  you hold it. In page-by-page scrolling the page scrolls to its end and
+  then turns after a short hold, and keeps turning while held; going back
+  lands at the end of the previous page. Held past a page's text, in a
+  margin or below a page shorter than the window, the selection runs to
+  the end of that page's text (the start, at the top edge). A drag that
+  starts on text at the edge selects as before: it scrolls only once the
+  pointer has been away from the edge, or past it. Before, a drag that
+  began on text never moved the view. The scroll stops when the button is
+  released, the tool changes, or the window loses focus. VS Code reports
+  nothing once the pointer is outside the window, so a button released
+  there is not seen: the scroll goes on until the pointer comes back, or
+  the document ends.
+- Markdown: Ctrl/Cmd+C on text you select in a rendered Mermaid diagram puts
+  that text on the clipboard. When the note held an older selection, the key
+  copied that one instead and cleared the diagram's. Ctrl/Cmd+X with a label
+  selected now only copies it, where it removed the older selection.
+- PDF: after a view command from the palette or a status bar entry, the
+  arrow keys reach the PDF again on a busy machine too. The viewer took the
+  keyboard before VS Code had finished focusing it, and VS Code then pulled
+  it back out of reach until a click.
+- Markdown: opening a note no longer draws every block again. The host's
+  answers about property types and whether the Properties block is
+  collapsed redrew all blocks, twice, on every open, even when they matched
+  what the editor already held and even in a note without properties. An
+  answer that matches is now ignored, and one that differs (a vault with
+  property types, a block stored collapsed) changes only the Properties
+  block; a block stored collapsed is drawn collapsed from the start.
+  Collapsing or expanding the Properties block, or a change of the vault's
+  property types, no longer draws every block again either.
+- Markdown: in Cursor, the end of an Edit is now judged on the text tab that
+  Edit opened, not on any text tab of the same note. A text tab of the note
+  you have open in another column no longer keeps the Edit mirror and the
+  **Return to Lumiere** control alive after the Edit's own tab closes, and
+  moving to that tab counts as leaving the Edit. When Cursor runs the Edit
+  in a text tab you already had, the control stays while you are in that tab
+  and goes when you leave or close it; that tab is never closed.
+- Markdown: **Copy link to this** works on text selected in a rendered
+  Mermaid diagram, including from the command palette. It links the
+  label's line in the diagram's source and quotes the label as written
+  there. A selection across several nodes, or a label written more than
+  once, links the whole diagram. **Insert Template**, Insert current
+  date/time and **Go to Line** keep the editor's real selection and caret,
+  and do not write into or read a projected Mermaid label or fence. A
+  Mermaid fence inside a blockquote or list item maps a later-line label
+  to its source, not only the first line of the fence.
+
+## 0.1.46 (2026-12-03)
+
+- PDF: after **Go to Page**, a view command from the palette, or a title or
+  status bar button, the arrow keys again turn pages every time. VS Code
+  could drop the keyboard on its way back to the PDF on a busy machine, and
+  the keys did nothing until a click on the page.
+- Markdown: in Cursor, dismissing Chat or Edit closes only the text tab that
+  handoff opened. It no longer closes, or asks to save, another text tab of
+  the same note, such as an Open as Text tab with unsaved changes in another
+  column, and it follows the tab when columns renumber. A text tab you
+  already had that Cursor reuses is left open.
 
 ## 0.1.45 (2026-12-02)
 
