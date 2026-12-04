@@ -260,17 +260,17 @@ function restoreKeptDom(view: EditorView): void {
 }
 
 function stampMermaidMenuContext(view: EditorView, event: Event): void {
+  const target = event.target;
+  const shell =
+    target instanceof Element ? target.closest(".hybrid-diagram") : null;
   if (!projectDiagramSelection(view)) {
+    // Let the editor's current menu context win over a previous label's.
+    shell?.removeAttribute("data-vscode-context");
     return;
   }
   const context = menuContext(true);
   view.dom.setAttribute("data-vscode-context", context);
-  const target = event.target;
-  const shell =
-    target instanceof Element ? target.closest(".hybrid-diagram") : null;
-  if (shell) {
-    shell.setAttribute("data-vscode-context", context);
-  }
+  shell?.setAttribute("data-vscode-context", context);
 }
 
 /**

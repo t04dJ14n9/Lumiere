@@ -4,3 +4,5 @@
   but the remembered label was put back, so two selections showed at once.
   A caret key now lets the label go first, and any move of the editor's own
   selection forgets it.
+- Fixed: right-clicking blank space in a Mermaid diagram still offered Copy
+  link to this after the label selection was cleared.
