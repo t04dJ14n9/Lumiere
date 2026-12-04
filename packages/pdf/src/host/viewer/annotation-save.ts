@@ -20,6 +20,14 @@ export interface PdfWriteConflict {
   bookmarksFrom?: string | undefined;
 }
 
+/** A failed overwrite retains its payload, not permission to replace any later revision. */
+export interface UnwrittenKeep {
+  conflict: PdfWriteConflict;
+  targetHash: string | undefined;
+}
+
+export type KeepResult = "written" | "conflict" | "discarded" | UnwrittenKeep;
+
 /** Collaborator for in-place annotation overwrite on the open PDF. */
 export class AnnotationSave {
   dirty: AnnotationDirty = "clean";
@@ -82,9 +90,30 @@ export class AnnotationSave {
     return true;
   }
 
-  /** Write the conflict's bytes over the file; whether they were written. */
-  keepMine(conflict: PdfWriteConflict): Promise<boolean> {
-    return this.enqueue(() => this.keepMineNow(conflict));
+  /** Check Retry's target in the write queue, immediately before using the retained bytes. */
+  keepMine(
+    conflict: PdfWriteConflict,
+    pendingRetry?: () => UnwrittenKeep | undefined,
+  ): Promise<KeepResult> {
+    return this.enqueue(async () => {
+      const targetHash = await this.source.diskHash().catch(() => undefined);
+      const retry = pendingRetry?.();
+      if (pendingRetry && !retry) {
+        return "discarded";
+      }
+      if (
+        retry &&
+        (!targetHash ||
+          targetHash !== retry.targetHash ||
+          this.source.hasHeldChange)
+      ) {
+        this.deps.conflict(conflict);
+        return "conflict";
+      }
+      return (await this.keepMineNow(conflict))
+        ? "written"
+        : { conflict, targetHash };
+    });
   }
 
   save(

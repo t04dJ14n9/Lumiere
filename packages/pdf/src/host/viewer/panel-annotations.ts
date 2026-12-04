@@ -2,7 +2,12 @@ import { t } from "@workshop/l10n";
 import type { AnnotationViewerMessage } from "../../shared/annotation-messages";
 import type { HostMessage } from "../../shared/messages";
 import { Emitter, type Subscription } from "../events";
-import { AnnotationSave, type PdfWriteConflict } from "./annotation-save";
+import {
+  AnnotationSave,
+  type KeepResult,
+  type PdfWriteConflict,
+  type UnwrittenKeep,
+} from "./annotation-save";
 import { AnnotationStore, type StoreChange } from "./annotation-store";
 import type { ViewerLoads } from "./loads";
 import type { ViewerPanelHost } from "./panel-types";
@@ -33,7 +38,7 @@ export class PanelAnnotations implements Subscription {
    * ends or fails. A reload may replace the load they were made on before
    * Retry runs, and then they exist nowhere else.
    */
-  private unwrittenKeep: PdfWriteConflict | undefined;
+  private unwrittenKeep: UnwrittenKeep | undefined;
 
   constructor(
     fileUri: string,
@@ -151,9 +156,11 @@ export class PanelAnnotations implements Subscription {
   retry(): void {
     if (this.failure === "pdf") {
       const kept = this.unwrittenKeep;
-      if (kept && !this.deps.loads.isCurrent(kept.load)) {
+      if (kept && !this.deps.loads.isCurrent(kept.conflict.load)) {
         this.source.deferChanges();
-        void this.keepMine(kept);
+        void this.keepMine(kept.conflict, () =>
+          this.unwrittenKeep === kept ? kept : undefined,
+        );
         return;
       }
       this.write("pdf");
@@ -162,23 +169,33 @@ export class PanelAnnotations implements Subscription {
     this.deps.post({ type: "annotationRetry", load: this.deps.loads.current });
   }
 
-  async keepMine(conflict: PdfWriteConflict): Promise<void> {
-    let wrote = false;
+  async keepMine(
+    conflict: PdfWriteConflict,
+    pendingRetry?: () => UnwrittenKeep | undefined,
+  ): Promise<void> {
+    let result: KeepResult | undefined;
     try {
-      wrote = await this.save.keepMine(conflict);
+      result = await this.save.keepMine(conflict, pendingRetry);
+      if (result === "conflict" || result === "discarded") {
+        return;
+      }
       // A failure ends in `fail`, which drops the bytes: keep them for Retry.
-      this.unwrittenKeep = wrote ? undefined : conflict;
+      this.unwrittenKeep = result === "written" ? undefined : result;
       // A watcher reload may already have replaced the load; show the kept
       // bytes. Not after a failed write: the file is still the other
       // program's, and the load that is on its way is what the viewer gets.
-      if (wrote && !this.deps.loads.isCurrent(conflict.load)) {
+      if (result === "written" && !this.deps.loads.isCurrent(conflict.load)) {
         await this.deps.reload();
       }
     } finally {
       // The write replaced every change held until now. One held since is
       // another program's, newer than the kept bytes. After a failed write
       // the viewer stays as it is, so Retry still has the annotations.
-      this.source.resumeChanges(wrote);
+      if (result !== "conflict") {
+        this.source.resumeChanges(
+          result === "written" || result === "discarded",
+        );
+      }
     }
   }
 

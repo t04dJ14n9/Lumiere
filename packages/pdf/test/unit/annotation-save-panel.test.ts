@@ -1732,7 +1732,7 @@ test("the annotation file watched stays that of the bytes shown when an older lo
  * A file whose first writes fail, with a viewer that has a load of the disk's
  * bytes: Keep mine over it fails, and Retry then runs while it can write.
  */
-function keepMineThatFailsOnce() {
+function keepMineThatFailsOnce(beforeHash?: () => Promise<void>) {
   let disk = INITIAL;
   let failWrites = true;
   let holdStore = false;
@@ -1745,7 +1745,10 @@ function keepMineThatFailsOnce() {
       fileReads += 1;
       return disk;
     },
-    hash: async () => sha(disk),
+    hash: async () => {
+      await beforeHash?.();
+      return sha(disk);
+    },
     writeAtomic: async (_uri, bytes) => {
       if (failWrites) {
         throw new Error("EACCES: permission denied");
@@ -1854,6 +1857,13 @@ test("Retry never writes the cached annotated PDF over a third revision without 
     third,
     "consent to replace the second revision is spent",
   );
+  assert.equal(conflicts.length, 2, "Retry must offer a new choice");
+  await keepMineThenDismiss(panel, conflicts[1]!);
+  assert.deepEqual(
+    run.disk(),
+    run.kept,
+    "the new Keep mine still has A's annotations",
+  );
 });
 
 test("Retry after a failed Keep mine does not write bytes the reader then chose Reload over", async () => {
@@ -1874,6 +1884,29 @@ test("Retry after a failed Keep mine does not write bytes the reader then chose 
     [...bytesOf(9)],
     "the bytes the reader chose Reload over are not written",
   );
+});
+
+test("Reload can discard a retained overwrite while Retry is checking its target", async () => {
+  const checking = gate();
+  const resume = gate();
+  let stall = false;
+  const run = keepMineThatFailsOnce(async () => {
+    if (stall) {
+      checking.release();
+      await resume.wait;
+    }
+  });
+  await run.receive({ type: "ready" });
+  run.replaceOnDisk(bytesOf(9));
+  await run.panel.reloadFromDisk();
+  await run.keepMineFails(1);
+  stall = true;
+  const retrying = run.retryWhereTheViewerShowsTheDisk({ expectKept: false });
+  await checking.wait;
+  await run.panel.reloadFromDisk();
+  resume.release();
+  await retrying;
+  assert.deepEqual(run.disk(), bytesOf(9));
 });
 
 test("a failed Keep mine does not resync over a reload already on its way, and Retry still writes what the reader kept", async () => {
