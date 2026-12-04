@@ -9913,3 +9913,9 @@ settings inventory pins the default and includes a manual split-editor
 scenario. `pnpm check` passed (5,784 unit tests passed; the optional PDF test
 requiring `/tmp/paper.pdf` skipped). No browser, quality or native suite was
 run for this verification.
+
+The pinned workbench's `setViewVisibleKeepingEditorWidth` can give a closed
+side bar's width to Chat instead of the editor. An unchanged viewport then
+cannot distinguish an already hidden bar from a visible one. The setting
+description in both languages names that consequence; a longer paint wait
+would not fix it.

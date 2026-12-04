@@ -32,7 +32,11 @@ clauses; `getContextKeyInfo` returns definitions, not current values.
 
 The host estimates whether a part was open from the painted viewport before
 and after closing it. An unrelated or delayed resize can still misidentify a
-part. Before each close the host records what to reopen in workspace storage.
+part. Even with no delay, [VS Code can give a side bar's freed width to Chat](https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/src/vs/workbench/browser/layout.ts#L2125-L2146)
+instead of the editor. Its viewport then looks exactly as if the side bar was
+hidden all along, so Inspect will not reopen it.
+
+Before each close the host records what to reopen in workspace storage.
 If the note disappears during measurement it reopens the unconfirmed part,
 which can show a previously hidden part. Closing Inspect, leaving the tab,
 turning the setting off or stopping the plugin unwinds the changes; a new

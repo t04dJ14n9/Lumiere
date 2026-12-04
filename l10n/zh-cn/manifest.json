@@ -253,7 +253,7 @@
   "config.lumiere.markdown.debug.logging.description": "在 Lumiere 输出通道中记录插件加载/停止耗时和调试消息。",
   "config.lumiere.markdown.editor.autosave.description": "笔记在 Lumiere 中打开时，于最后一次编辑 2 秒后自动保存，与 Obsidian 一致。关闭后仅通过“保存”来保存。当 VS Code 的 files.autoSave 开启时，由它来保存笔记；尚无文件的笔记（未命名）永远不会以这种方式保存。",
   "config.lumiere.markdown.editor.dragScrollSpeed.description": "文本选择在编辑器边缘附近自动滚动的速度倍数（1–10）。默认值：4；1 恢复为 CodeMirror 的原始速度。在实时预览和源码模式中立即生效。",
-  "config.lumiere.markdown.editor.expandInspector.description": "查看图像或图表时隐藏主侧栏、辅助侧栏和面板，保留编辑器组布局。由于 VS Code 不向扩展提供这些区域的可见状态，关闭查看器时可能无法完全恢复原布局。",
+  "config.lumiere.markdown.editor.expandInspector.description": "查看图像或图表时隐藏主侧栏、辅助侧栏和面板，保留编辑器组布局。VS Code 不向扩展提供这些区域原先的可见状态，因此关闭查看器后，聊天区旁的侧栏可能仍然隐藏。",
   "config.lumiere.markdown.editor.firstPaintSnapshot.description": "在编辑器的首个 HTML 中绘制笔记的首屏，使文本在编辑器加载完成之前就已显示，并在替换为实时编辑器时不发生位移。源码模式、居中页面、内联标题以及装订线特殊的笔记会跳过此行为。对更改后打开的笔记生效。",
   "config.lumiere.markdown.editor.fontSize.description": "笔记文本的字号，单位为像素（Obsidian 默认为 16）。标题、代码、表格、行号、属性和脚注会随之缩放。它会替代笔记的 editor.fontSize；字体仍遵循 editor.fontFamily。",
   "config.lumiere.markdown.editor.lineHeight.description": "笔记文本的行高，为字号的倍数（Obsidian 默认为 1.5）。它会替代笔记的 editor.lineHeight。",

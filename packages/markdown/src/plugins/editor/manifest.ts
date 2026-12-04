@@ -8,7 +8,7 @@ export const config = Schema.object({
   expandInspector: Schema.boolean()
     .default(false)
     .description(
-      "Hide the side bars and panel when inspecting an image or diagram. Editor groups stay as they are. Restoring the previous layout is best effort because VS Code does not report which parts were visible.",
+      "Hide the side bars and panel when inspecting an image or diagram. Editor groups stay as they are. VS Code does not report which parts were visible, so a side bar next to Chat can stay hidden after you close Inspect.",
     ),
   /** Reopen notes Cursor's Preview | Markdown switch sends to the text editor. */
   reclaimTextEditor: Schema.union(["auto", "on", "off"]).default("auto"),
