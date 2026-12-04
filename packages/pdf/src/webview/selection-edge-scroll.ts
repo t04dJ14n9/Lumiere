@@ -82,7 +82,13 @@ export function useSelectionEdgeScroll(input: SelectionEdgeScrollInput): void {
           });
         }
       }),
-      selection.onChanged(() => drag?.selectionChanged()),
+      selection.onChanged(({ range }) => {
+        if (range) {
+          drag?.selectionChanged();
+        } else {
+          stop();
+        }
+      }),
       interaction.onGestureEnded(stop),
       interaction.onGestureCancelled(stop),
       // The hub drops a gesture on a tool change without reporting it.
