@@ -1,3 +1,8 @@
+import {
+  PANEL_CONTROL_IDS,
+  type PanelControlId,
+} from "../../../shared/panel-controls";
+
 /**
  * The order of the viewer's status bar entries, and the priorities that
  * keep it.
@@ -9,39 +14,13 @@
  * disappear first, and an entry moves whenever one to its right changes
  * width.
  */
-export type StatusBarEntryId =
-  | "historyBack"
-  | "historyForward"
-  | "find"
-  | "view"
-  | "pageColors"
-  | "page"
-  | "previousPage"
-  | "nextPage"
-  | "zoom"
-  | "zoomOut"
-  | "zoomIn";
+export type StatusBarEntryId = PanelControlId;
 
 /**
- * Left to right. Former chrome title actions (history) sit left of find.
- * Page colors is near View, left of page/zoom so
- * page and zoom stay rightmost.
- * Each label is left of its buttons so a width change does not move a
- * button the reader clicks again.
+ * Left to right: the order of the controls the side panel's strip shows too
+ * (`PANEL_CONTROL_IDS`, which says why it is this one).
  */
-export const STATUS_BAR_ORDER: readonly StatusBarEntryId[] = [
-  "historyBack",
-  "historyForward",
-  "find",
-  "view",
-  "pageColors",
-  "page",
-  "previousPage",
-  "nextPage",
-  "zoom",
-  "zoomOut",
-  "zoomIn",
-];
+export const STATUS_BAR_ORDER: readonly StatusBarEntryId[] = PANEL_CONTROL_IDS;
 
 /**
  * The rightmost entry's priority: below what extensions usually give theirs

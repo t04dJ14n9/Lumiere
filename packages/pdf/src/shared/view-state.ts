@@ -274,12 +274,14 @@ export function parseZoomInput(text: string): number | undefined {
 }
 
 /** "Page 4 / 15", as the status bar shows it. */
-export function pageLabel(view: ViewState): string {
+export function pageLabel(view: Pick<ViewState, "page" | "pageCount">): string {
   return t("Page {0} / {1}", view.page, view.pageCount);
 }
 
 /** "Fit Width (164%)", "Fit Page (80%)" or "125%". */
-export function zoomLabel(view: ViewState): string {
+export function zoomLabel(
+  view: Pick<ViewState, "fit" | "zoomPercent">,
+): string {
   if (view.fit === "width") {
     return t("Fit Width ({0}%)", view.zoomPercent);
   }
