@@ -41,6 +41,10 @@ slim bar of the web and iPad apps, now on the `hosts-snapshot-2026-11-21`
 branch). All choices are also available as PDF
 commands and in the PDF context menu, including when the toolbar is hidden.
 
+In a PDF moved into its own window, which has no status bar, the side panel's
+foot shows the same controls (page, zoom, **View**, find, history, page colours)
+and each runs the status bar entry's command for that editor.
+
 - **Fit width** fits the document's widest page or spread; **Fit page**
   fits the document's largest page/spread dimensions. **Actual size** selects 100%. Type a custom
   percentage in the existing zoom field or zoom picker.
