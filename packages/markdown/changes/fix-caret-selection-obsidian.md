@@ -14,3 +14,7 @@
   Mermaid labels keep the opaque accent mix, and high-contrast themes the
   accent tint. The `obsidian` Vim caret takes `editorCursor.foreground`
   instead of `button.background`.
+- Fixed: changing `vim.caretStyle` redraws the caret and the selection at
+  once (the profile is compared on every update), and the caret layer
+  clears a variable the new appearance does not set, such as the
+  `codemirror` caret colours, instead of keeping the old profile's.

@@ -37,6 +37,9 @@ class CaretView {
   private readonly layer: HTMLElement;
   private appearance: CaretAppearance;
   private appearanceKey = "";
+  /** The profile and variables `appearance` was drawn with. */
+  private profile: VimCaretProfile | undefined;
+  private variables: Record<string, string> = {};
   private unwatch: (() => void) | undefined;
   private isExplicitMove = true;
   private restartsBlink = true;
@@ -72,11 +75,7 @@ class CaretView {
       update.selectionSet ||
       update.docChanged ||
       update.focusChanged;
-    if (
-      activeChange ||
-      update.startState.facet(editorSettings) !==
-        update.state.facet(editorSettings)
-    ) {
+    if (activeChange || this.isAppearanceStale(update)) {
       this.appearance = this.applyAppearance();
     }
     this.restartsBlink ||= activeChange;
@@ -88,6 +87,20 @@ class CaretView {
     ) {
       this.view.requestMeasure(this.measurement);
     }
+  }
+
+  /**
+   * Whether the settings or the source's profile are not what the appearance
+   * was drawn with. The profile is a setting the source reads on demand (Vim's
+   * `lumiere.markdown.vim.caretStyle`), so a change reaches the view only as an
+   * update that carries nothing else.
+   */
+  private isAppearanceStale(update: ViewUpdate): boolean {
+    return (
+      update.startState.facet(editorSettings) !==
+        update.state.facet(editorSettings) ||
+      profileOf(this.source, this.view) !== this.profile
+    );
   }
 
   /**
@@ -139,9 +152,17 @@ class CaretView {
       this.view.dom.dataset.caretMode = mode;
       this.view.dom.dataset.caretStyle = appearance.style;
       this.view.dom.dataset.caretProfile = profile;
+      this.profile = profile;
+      // A variable the new look does not set must not keep the old one's value.
+      for (const property of Object.keys(this.variables)) {
+        if (!(property in appearance.variables)) {
+          this.layer.style.removeProperty(property);
+        }
+      }
       for (const [property, value] of Object.entries(appearance.variables)) {
         this.layer.style.setProperty(property, value);
       }
+      this.variables = appearance.variables;
     }
     return appearance;
   }

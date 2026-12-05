@@ -299,10 +299,7 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
     content: view.contentDOM.getBoundingClientRect(),
     lines: [],
   };
-  // Only a caret that fills its line (VS Code's, `vscodevim`) leaves the
-  // character under Vim's visual cursor untinted. Obsidian's block is shorter
-  // than the row and the tint runs on under it, its edge flush with the block's.
-  const visual = caretModeOf(view) === "visual" && caretFillsLine(view);
+  const visual = blockTakesCharacter(view);
   const out: RectangleMarker[] = [];
   for (const selected of view.state.selection.ranges) {
     const cursorCell = visual && blockCoversCharacter(view, selected);
@@ -314,6 +311,16 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
     return out;
   }
   return joinedMarkers(out, geometry.lines);
+}
+
+/**
+ * Whether Vim's visual block cursor takes the character it is on out of the
+ * tint. Only a caret that fills its line (VS Code's, `vscodevim`) does:
+ * Obsidian's block is shorter than the row and the tint runs on under it, its
+ * edge flush with the block's.
+ */
+function blockTakesCharacter(view: EditorView): boolean {
+  return caretModeOf(view) === "visual" && caretFillsLine(view);
 }
 
 /**
@@ -378,13 +385,31 @@ function spanMarkers(
   return out;
 }
 
+/** What each editor's selection was last judged to draw about the cursor block. */
+const blockTookCharacter = new WeakMap<EditorView, boolean>();
+
+/**
+ * Whether the selection is drawn again. The caret's profile is a setting its
+ * source reads on demand (`lumiere.markdown.vim.caretStyle`) and the mode a
+ * state it reports, so a change of either, which decides whether the tint
+ * leaves the cursor's character, arrives as an update with nothing else in it.
+ */
+export function selectionNeedsRedraw(update: ViewUpdate): boolean {
+  const takes = blockTakesCharacter(update.view);
+  const blockChanged = (blockTookCharacter.get(update.view) ?? false) !== takes;
+  blockTookCharacter.set(update.view, takes);
+  return (
+    blockChanged ||
+    update.docChanged ||
+    update.selectionSet ||
+    update.viewportChanged ||
+    update.geometryChanged
+  );
+}
+
 export const selectionLayer: Extension = layer({
   above: false,
   class: "mw-selection-layer",
   markers: selectionMarkers,
-  update: (update: ViewUpdate) =>
-    update.docChanged ||
-    update.selectionSet ||
-    update.viewportChanged ||
-    update.geometryChanged,
+  update: selectionNeedsRedraw,
 });

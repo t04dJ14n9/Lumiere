@@ -14,3 +14,7 @@
   light ones) and the text stays readable. Vim's block cursor is the
   theme's cursor colour instead of the button accent. High-contrast themes
   keep the outline-friendly accent tint.
+- Markdown: switching `lumiere.markdown.vim.caretStyle` while Vim is on now
+  redraws the cursor and the selection at once, instead of after the next
+  keypress, and a cursor colour one style sets (`codemirror`) no longer
+  stays after switching to another, or when Vim leaves normal mode for insert.
