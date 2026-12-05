@@ -190,7 +190,7 @@ export class DiagramRenderer {
       const diagramType = mermaid.detectType(noteSource);
       // Mermaid drops a label's `<h_t, k_t>` as an unknown tag; only its copy
       // of the source is rewritten, the cache key and the note keep the text.
-      const source = escapeLabelAngles(noteSource, diagramType);
+      const source = escapeLabelAngles(noteSource, diagramType, trusted);
       isSankey = diagramType === "sankey";
       const id = `${this.prefix}-${++this.sequence}`;
       const limit = mermaid.mermaidAPI.getSiteConfig().maxTextSize ?? 50_000;
@@ -214,11 +214,17 @@ export class DiagramRenderer {
       }
       // Keep <foreignObject> whatever the trust: journey sections and event
       // modeling boxes draw their labels there even with htmlLabels off. DOMPurify still strips active content inside it.
+      // `$$...$$` is KaTeX's MathML in an HTML label, so MathML is kept once the
+      // vault is allowed, and only then.
+      const keep = {
+        allowForeignObject: true,
+        ...(trusted ? { allowMathMl: true } : {}),
+      };
       if (this.sanitize) {
-        return this.sanitize(result.svg, { allowForeignObject: true });
+        return this.sanitize(result.svg, keep);
       }
       return typeof window !== "undefined"
-        ? sanitizeGraphics(result.svg, { allowForeignObject: true })
+        ? sanitizeGraphics(result.svg, keep)
         : result.svg;
     } finally {
       stage?.remove();

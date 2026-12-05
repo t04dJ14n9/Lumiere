@@ -11,6 +11,11 @@
  * journey diagrams and breaks the parse, and pie, quadrant, xychart and
  * others draw it as `&lt;`. Mermaid turns `#lt;` into a placeholder before it
  * parses and back when it draws, and every type listed below draws it as `<`.
+ *
+ * A `$$...$$` span is KaTeX only with HTML labels on, and Mermaid hands it to
+ * KaTeX with `<` as `&lt;`, a parse error that takes the whole diagram. There
+ * the span's brackets are written as KaTeX's own `\lt` and `\gt`. With HTML
+ * labels off the span is drawn as typed, so it is text like the rest.
  */
 
 /**
@@ -160,19 +165,27 @@ const ANGLE = /[<>]/;
 
 const MATH_SPAN = /(\$\$[\s\S]*?\$\$)/;
 
+/** A bracket, with the space KaTeX needs after a control word that meets a letter. */
+const LATEX_ANGLE = /([<>])(\s?)/g;
+
 const ENTITIES: Record<string, string> = { "<": "#lt;", ">": "#gt;" };
 
 /**
  * `source`, a diagram of Mermaid type `diagramType` (`mermaid.detectType`),
  * with each `<` and `>` inside a double-quoted string written as an entity,
- * except in an HTML tag (`<br/>`, `<b>`...) and in a `$$...$$` math span.
- * Comments, directives, front matter, accessibility text, and everything
- * outside quotes (arrows, shape brackets, relations) stay as written.
+ * except in an HTML tag (`<br/>`, `<b>`...). With `htmlLabels` on (an allowed
+ * vault) those in a `$$...$$` math span are `\lt` and `\gt` instead. Comments,
+ * directives, front matter, accessibility text, and everything outside quotes
+ * (arrows, shape brackets, relations) stay as written.
  *
  * A source with no bracket inside quotes, or of another type, comes back as
  * the same string, having been scanned once and never rebuilt.
  */
-export function escapeLabelAngles(source: string, diagramType: string): string {
+export function escapeLabelAngles(
+  source: string,
+  diagramType: string,
+  htmlLabels = false,
+): string {
   if (!ENTITY_LABEL_DIAGRAMS.has(diagramType) || !ANGLE.test(source)) {
     return source;
   }
@@ -184,7 +197,9 @@ export function escapeLabelAngles(source: string, diagramType: string): string {
   let copied = 0;
   for (let found = quotes.exec(source); found; found = quotes.exec(source)) {
     const token = found[0];
-    const escaped = token.startsWith('"') ? escapeQuoted(token) : token;
+    const escaped = token.startsWith('"')
+      ? escapeQuoted(token, htmlLabels)
+      : token;
     if (escaped !== token) {
       rewritten =
         (rewritten ?? "") + source.slice(copied, found.index) + escaped;
@@ -194,14 +209,27 @@ export function escapeLabelAngles(source: string, diagramType: string): string {
   return rewritten === undefined ? source : rewritten + source.slice(copied);
 }
 
-function escapeQuoted(quoted: string): string {
+function escapeQuoted(quoted: string, htmlLabels: boolean): string {
   if (!ANGLE.test(quoted)) {
     return quoted;
   }
+  if (!htmlLabels) {
+    return escapeText(quoted);
+  }
   return quoted
     .split(MATH_SPAN)
-    .map((part, index) => (index % 2 === 1 ? part : escapeText(part)))
+    .map((part, index) =>
+      index % 2 === 1 ? escapeMath(part) : escapeText(part),
+    )
     .join("");
+}
+
+function escapeMath(span: string): string {
+  return span.replace(
+    LATEX_ANGLE,
+    (_match, angle: string, space: string) =>
+      `${angle === "<" ? "\\lt" : "\\gt"}${space || " "}`,
+  );
 }
 
 function escapeText(text: string): string {

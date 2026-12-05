@@ -42,6 +42,7 @@ Pass and plugin disposal restore the source and prevent late results from writin
 - `renderer.ts`: Mermaid engine calls, `.internal-link` node wiring, per-render cancellation and cleanup.
 - `label-angles.ts` / `label-angles.test.ts`: writes the `<` and `>` typed inside a double-quoted label as `#lt;` and `#gt;` in the copy of the source Mermaid draws, for the diagram types measured to read the codes.
 - `renderer-labels.test.ts`: the source Mermaid is handed, the cache key, and that the escape's diagram types are Mermaid's ids.
+- `renderer-math.test.ts`: the sanitizer keeps MathML for an allowed vault's render and no other.
 - `mount-queue.ts`: the render queue (start on mount, one at a time, ahead of the reader and nearest first) and the SVG cache.
 - `diagrams.test.ts` / `mount-queue.test.ts`: language recognition, editing, and render-queue coverage.
 - `clone-svg.ts` / `clone-svg.test.ts`: lightbox SVG clone keeps a unique id and rewrites Mermaid `#id`-scoped theme CSS.
@@ -92,8 +93,7 @@ reset its replacement’s theme or trust configuration.
 `"k >= 1"` and `"residual -> Attention"` read as written. Mermaid itself drops `<h_t, k_t>` as an unknown tag, and until Allow
 a lone `>` (`k >= 1` reads `k = 1`). Before drawing, the diagram's source (never the note) has each such bracket written as
 Mermaid's entity codes `#lt;` and `#gt;`, except in an HTML tag (`<br/>`, `<b>`, `<a href='...'>`, `<img src='...'>`, `<div>`,
-`<ul><li>`, `<table>`: the elements Mermaid draws as such once Allow is given, with single-quoted attributes) and in `$$...$$`
-spans. Comments, `%%{...}%%` directives, front matter, `accTitle:` and `accDescr:` text, and everything outside quotes (arrows,
+`<ul><li>`, `<table>`: the elements Mermaid draws as such once Allow is given, with single-quoted attributes). Comments, `%%{...}%%` directives, front matter, `accTitle:` and `accDescr:` text, and everything outside quotes (arrows,
 shape brackets) are left as written. A string runs to its closing quote, over lines, as in Mermaid. It is not `&lt;`: its `;` ends
 a statement in sequence, class, state and user journey diagrams, and pie, quadrant, xychart and others draw it as `&lt;`. Only
 the diagram types measured to draw `#lt;` as `<` (Mermaid 12.4) are rewritten: flowchart, sequence, class, state, ER, mind map,
@@ -101,6 +101,16 @@ pie, quadrant, xychart, requirement, kanban, block, architecture, gitGraph, C4, 
 treeView and Ishikawa. A sankey fails to parse the code, so it keeps Mermaid's own reading (a quoted `<m, n>` is dropped and a
 `>` is drawn as `&gt;`), as do the types not measured. A label with no quotes (`A[k >= 1]`) goes to Mermaid as typed, so its `>`
 is lost until Allow, as before. The render cache is keyed by the note's own source.
+Math in a label, `"$$\alpha_t = \sigma(\langle h_t, k_t \rangle / \sqrt{d})$$"`, is KaTeX and needs HTML labels: it draws once Allow
+is given (flowchart, sequence, class, state, mind map and the like) and reads as typed before it. Mermaid draws it as MathML, so a
+render of an allowed vault, and only that, keeps MathML (`allowMathMl` of `graphicsSanitizerOptions`, DOMPurify's MathML profile:
+no `maction`, `annotation-xml` or other element that holds script or HTML; the usual event-attribute and URL checks apply, and a
+`<style>` inside math is removed). Any other render drops MathML as before. Mermaid hands a span to KaTeX with its `<` as `&lt;`, a
+parse error that failed the whole diagram right after Allow, so with HTML labels on a `<` or `>` in a `$$...$$` span of a quoted
+string is written as KaTeX's `\lt` and `\gt` (set as `<` and `>`) in the copy Mermaid draws, and the text around the span follows
+the rule above. Without HTML labels the span is drawn as typed, so its brackets are entity codes like the rest. Limits: a label
+with no quotes (`A[$$a < b$$]`) is not rewritten and still fails after Allow, so quote it; and a class diagram, which hands its
+math to KaTeX even before Allow, fails on a `<` in a span until Allow.
 Inline Mermaid sizing follows Obsidian per-type `useMaxWidth` (false for flowchart/sequence/git/er; true for gantt/journey/class/state/pie). The fence is contained to the column (`contain: inline-size`) and scrolls horizontally when the native SVG is wider; height grows with the diagram. Do not shrink the SVG via CSS `max-width: 100%`, and do not let the SVG widen the note (the pane would clip it).
 
 No Iconify icon packs are bundled, to keep the VSIX small: Mermaid's built-in
