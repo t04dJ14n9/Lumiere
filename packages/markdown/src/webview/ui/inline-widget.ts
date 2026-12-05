@@ -72,8 +72,15 @@ export class MarkdownInline extends WidgetType {
       });
     return node;
   }
-  /** A plain click this widget handles is its own; others drive the editor. */
+  /**
+   * A plain click this widget handles is its own; others drive the editor.
+   * A key pressed on one of its buttons (an image's zoom or Inspect) is the
+   * button's: Enter must not split the line, nor Tab indent it.
+   */
   override ignoreEvent(event: Event): boolean {
+    if (isKeyOnControl(event)) {
+      return true;
+    }
     return (
       Boolean(this.click) &&
       (event.type === "selectionchange" || isPlainClick(event))
@@ -120,12 +127,24 @@ function unwrapParagraph(node: HTMLElement): void {
   }
 }
 
+/** What takes the keyboard focus inside rendered content, and its keys. */
+const KEYBOARD_CONTROL = "button, input, select, textarea";
+
 /** A link, button or field inside the content, which keeps its own clicks. */
 function onControl(node: HTMLElement, target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
     node.contains(target) &&
     target.closest("a, button, input, [data-href]") !== null
+  );
+}
+
+/** A keyboard event whose target is a button or field inside the content. */
+function isKeyOnControl(event: Event): boolean {
+  return (
+    event.type.startsWith("key") &&
+    event.target instanceof Element &&
+    event.target.closest(KEYBOARD_CONTROL) !== null
   );
 }
 
