@@ -272,19 +272,22 @@ and an image's Inspect in `Embeds.md`, then the Vault Graph.
 3. With the Terminal open in the panel and the note focused, close the
    dialog: the focus is in the note, not in the terminal (typing goes to the
    note).
-4. With the dialog open, press Ctrl+B (the shortcuts still reach VS Code) so the
-   primary side bar opens, then close the dialog: the primary side bar is
-   still open, not closed again.
+4. With all three open, open the dialog, then press Ctrl+B (the shortcut still
+   reaches VS Code) so the primary side bar opens, and close the dialog: the
+   primary side bar is still open, not closed again, and the other two are
+   back.
 5. Open the Vault Graph (**Open Vault Graph**) with all three open: they
    close. Hide and show the graph's tab: nothing changes. Close the tab: they
    come back. Do the same with a note's Inspect dialog open in another group:
    closing one view leaves the parts closed; closing the last opens them.
-6. Close the note's tab, or move it, with its dialog open: the parts come
-   back. Open a dialog and **Developer: Reload Webviews**: the parts come back.
+6. Close the note's tab with its dialog open: the parts come back. Open a
+   dialog and run **Developer: Reload Webviews**: the parts come back. Move
+   the note's tab to another editor group with the dialog open: the dialog
+   stays open and the parts stay closed until it closes.
 7. Panel maximized (**View: Toggle Maximized Panel**), then **Open Vault
-   Graph** from the palette: when the graph closes, the panel is as it was
-   (`workbench.panel.opensMaximized` is `preserve`, the default; `always` and
-   `never` decide it for you).
+   Graph** from the palette: while the graph is open the panel is closed; when
+   it closes the panel is open again but no longer maximized (the editor is
+   visible).
 8. Known limit: **Move Editor into New Window** with the note, then Inspect
    in that window: the main window's parts close and stay closed afterwards
    (Lumiere cannot see that window's size change). Reopen them with their keys.

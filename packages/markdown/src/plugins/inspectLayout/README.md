@@ -28,10 +28,8 @@ part: `workbench.action.closeSidebar`, `closeAuxiliaryBar` and `closePanel`.
 To open a part again, the host toggles it (`toggleSidebarVisibility`,
 `toggleAuxiliaryBar`, `togglePanel`) and checks the view got smaller. If it got
 bigger, the toggle closed a part the reader had opened again meanwhile, and the
-host toggles it back. A panel that was maximized is closed un-maximized and, on
-reopening, comes back as `workbench.panel.opensMaximized` says (`preserve`,
-the default, restores it). Opening the secondary side bar or the panel focuses
-it, so the editor group gets the focus back afterwards
+host toggles it back. Opening the secondary side bar or the panel focuses it, so
+the editor group gets the focus back afterwards
 (`workbench.action.focusActiveEditorGroup`).
 
 The dialog or the graph opens first. The closing runs beside it: a dialog
@@ -49,6 +47,9 @@ How each way of finishing opens the parts again:
   panel's view. The webview is gone, so there is nothing to measure.
 - **The graph's panel is disposed (or the plugin stops):** the session ends
   its view. Its page is gone.
+- **The note's tab moves to another group** (or window position): this does not
+  finish anything. The webview lives on with its dialog open and the parts stay
+  closed until the dialog closes.
 
 With no webview left to measure, a toggle cannot be checked, and one could
 close a part the reader opened again. The host opens each part with
@@ -56,8 +57,9 @@ close a part the reader opened again. The host opens each part with
 they open a part that is closed and leave an open one open.
 
 **Fallback.** If the webview never answers (or it is gone before it could),
-the parts are closed without being measured and every one of them is opened
+the parts it could not measure are closed anyway and every one of them is opened
 again at the finish, including a part that was closed before the view opened.
+A part measured before the webview stopped answering keeps its measured result.
 
 Zen Mode is not used. It has no command that enters it (only one that toggles
 it, which would switch off a Zen Mode the reader is already in), and its
@@ -105,4 +107,11 @@ The host half injects `editors` and the host service `hostCommands`, provides
 - A panel's size and a side bar's width come back as VS Code remembers them;
   Lumiere does not restore them itself. Editor groups are never maximized or
   rearranged.
+- **A maximized panel comes back open but not maximized.** It hides the editor,
+  so only the Vault Graph can be opened while it is maximized; VS Code 1.148
+  un-maximizes the panel then (checked in a real window), and Lumiere does not
+  maximize it again.
+- A Vault Graph tab behind another keeps the parts closed until it is closed.
+  The graph's page needs WebGL 2: where it cannot draw, it never reports
+  `ready` and no part is closed.
 - The unmeasured fallback reopens a part that was closed before (see above).
