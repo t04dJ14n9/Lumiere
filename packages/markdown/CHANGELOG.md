@@ -2,6 +2,93 @@
 
 ## 0.1.0 (unreleased)
 
+- Added: a Mermaid diagram or an image in Live Preview zooms in place from
+  25 % to 400 %: `−`, the zoom (click it to reset), `+` and Fit join
+  Inspect, and Ctrl or Cmd with the wheel zooms under the pointer. The zoom
+  changes the layout width, is kept in the webview for the session only (it
+  belongs to the diagram's source or the image's link and written size, so editing a
+  diagram's source starts it at the default again), and is never written to
+  the file. `lumiere.markdown.diagrams.zoom` sets the zoom diagrams start
+  at, applied immediately; images start at 100 %. The selected image's
+  `+`, `-` and `0` keys still resize its source. An image zooms from the
+  width it shows (including `![alt|120](a.png)` of a smaller picture) and
+  keeps that width when the widget is drawn again, and the bar wraps inside
+  a narrow image instead of being cut off and stays whole when the image is
+  zoomed out.
+
+- Markdown: render standalone Markdown links in Text and List properties as
+  clickable links while keeping raw link syntax editable and copyable.
+
+- The note menu's **Copy link to this** is now titled **Copy Link for
+  Agents**, to tell it from the new Copy Link for Notes. Its command id and
+  its `copyLinkForAgent.target` setting are unchanged.
+- New **Copy Link for Notes** in the note's right-click menu, under Copy Link
+  for Agents: the selected lines quoted with `>`, a blank line, then a
+  Markdown link that reopens them, `[Note, lines 12-18](/notes/Note.md#L12-L18)`
+  (`[Note, line 12](…#L12)` for one line). It only copies (no agent chat, no
+  setting), also shows with the agent bridge plugin off, asks to save as Copy
+  Link for Agents does, and needs the note inside a workspace folder.
+
+- Added: allowed Mermaid renders keep KaTeX MathML in labels. The sanitizer
+  strips event handlers, unsafe URLs, `maction`, `annotation-xml`, and style
+  elements and attributes inside math. Other renders still drop MathML.
+- Fixed: quoted math comparisons on Mermaid paths that sanitize TeX before
+  typesetting use `\lt` and `\gt` in the render copy. Before Allow, math spans
+  keep their source spelling. Unquoted labels on affected paths need explicit
+  TeX commands or quotes around the label. In TeX text mode, use `\textless`
+  and `\textgreater`.
+- Added: diagrams with label math offer Allow while HTML labels are disabled.
+
+- Added: Inspect views (a Mermaid diagram's or an image's dialog, and the
+  Vault Graph) close VS Code's side bars and panel while they are open and
+  open the ones that were open again when they finish. The new core plugin
+  `inspectLayout` measures the view to tell which parts were open (a
+  panel at the bottom changes its height, one at the side its width), keeps
+  one record for every open view, and without an answer from the webview
+  reopens all three parts. Zen Mode is not used. Known limit: a note in a
+  separate window cannot be measured, so the main window's parts stay closed.
+
+- Fixed: Mermaid dropped a quoted label's `<h_t, k_t>` as an unknown HTML tag,
+  with HTML labels on or off, and, before Allow, a lone `>` (`k >= 1` read
+  `k = 1`). The diagram's source, never the note, now has the `<` and `>`
+  inside double-quoted strings written as Mermaid's entity codes `#lt;` and
+  `#gt;` before it is drawn, except in HTML tags (`<br/>`, `<b>`, `<a>`,
+  `<img>`, `<div>`, lists, tables...) and `$$...$$` spans. Comments, front
+  matter, `accTitle:` and `accDescr:` and everything outside quotes are left
+  alone. Only the diagram types measured to draw the codes are rewritten;
+  sankey, which fails to parse them, and the types not measured keep
+  Mermaid's own reading.
+
+- Fixed: Look Up in a note's right-click menu did nothing in a remote window
+  (Remote SSH, a dev container), because the extension host there is not
+  macOS even when the note is drawn on a Mac. The webview now says whether it
+  runs on macOS (a required `mac` field of the `lookUp` request), and the host
+  opens the Dictionary app when the note, or the host, is on macOS.
+
+- Markdown: repeated chat links to lines in an open note return to Lumiere
+  at the requested line when in-place text-editor reclaim is enabled.
+
+- Changed: the Live Preview selection fills each row's line-height box
+  with square corners (it hugged the glyphs with rounded corners), and the
+  caret (Vim off, Vim normal, visual and insert) is the character's font
+  box high, centred in its row, as in Obsidian. `vim.caretStyle:
+  "vscodevim"` keeps the full-line-height caret and leaves the character
+  under Vim's visual block untinted. A native caret with Vim off follows
+  Obsidian's.
+- Changed: the selection takes VS Code's `editor.selectionBackground` and
+  `editor.inactiveSelectionBackground`, still drawn in front of the text,
+  screen-blended on dark themes and multiplied on light ones. The layer
+  blends only with what CodeMirror's scroller paints, so over plain text it
+  shows VS Code's colour as it is, and over a code block, inline code or a
+  highlight it lightens (darkens) that background instead of vanishing.
+  Mermaid labels keep the opaque accent mix, and high-contrast themes the
+  accent tint. The `obsidian` Vim caret takes `editorCursor.foreground`
+  instead of `button.background`.
+- Fixed: changing `vim.caretStyle` redraws the caret and the selection at
+  once (the profile is compared on every update), and the caret layer
+  clears a variable the new appearance does not set, such as the
+  `codemirror` caret colours, instead of keeping the old profile's.
+
 - Fixed: a Vim visual selection whose cursor is on a character Live Preview
   replaces with a widget (a list bullet, task checkbox, inline math, image
   or embed) left that widget untinted; so did one covering a whole table

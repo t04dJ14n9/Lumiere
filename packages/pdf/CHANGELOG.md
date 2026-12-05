@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- The viewer's **Copy link to this** is now titled **Copy Link for Agents**,
+  to tell it from the new Copy Link for Notes. Its command id and its
+  `copyLinkForAgent.target` setting are unchanged.
+- **Copy Link for Notes** in the viewer's right-click menu, under Copy Link
+  for Agents: the selected text quoted with `>`, a blank line, then a
+  Markdown link a note can follow, `[p. 4](/papers/attention.pdf#page=4)`,
+  one per selected page (with `&viewrect=…` for a region when regions are
+  enabled). With nothing selected it copies the reading page's link. It
+  only copies (no agent chat, no setting), and needs the PDF inside a
+  workspace folder: a note cannot open a PDF outside its own.
+
+- **Side panel controls.** The panel ends in a strip with the status bar's
+  eleven controls, in its order, with its icons, labels and tooltips; the page,
+  the zoom and the page colours are live, and in a narrow panel the strip wraps
+  without overflowing. A press sends only the control's name (`panelControl`,
+  checked against a fixed list) and the extension runs that control's command
+  on the panel the press came from, so it acts on that PDF even when another
+  one is active. The `pageColors` message now carries the setting as well as
+  the paper. Shown while the panel is open and `lumiere.pdf.toolbar.mode` is
+  not `none`.
+
+- **macOS Look Up in a remote window.** In Remote SSH or a dev container
+  the extension host is not macOS even when the viewer is drawn on a Mac, so
+  the hard press and the right-click Look Up did nothing there. Each viewer
+  page now says whether it runs on macOS (a required boolean `mac` on its
+  `ready` message), and Look Up is on for that viewer when the setting is on
+  and the viewer, or the extension host, is on macOS. The extension still
+  builds the `dict://` URL from a checked word and hands it to
+  `vscode.env.openExternal`, which VS Code runs on the Mac.
+
 - **Annotation dates.** The side panel's Annotations list shows when each
   mark was made (the time for today's, the day for this year's, the full
   date before), and its tooltip gives the date and time.

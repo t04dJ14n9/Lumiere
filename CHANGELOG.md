@@ -1,5 +1,101 @@
 # Changelog
 
+## 0.1.50 (2026-12-05)
+
+- Markdown: a Mermaid diagram or an image in Live Preview can be zoomed in
+  place, from 25 % to 400 %, with `−`, the zoom (click it to go back), `+`
+  and Fit beside Inspect, or with Ctrl or Cmd and the wheel (or a trackpad
+  pinch); a plain wheel still scrolls the note. The zoom lasts until the
+  note closes, stays across scrolling and theme changes, and is never
+  written to the file. The new `lumiere.markdown.diagrams.zoom` setting
+  (25-400, default 100) is the zoom diagrams start at and applies at once;
+  images start at 100 %.
+- PDF: **Keep mine** on a Save-into-PDF conflict still writes the annotated
+  file after the automatic disk-change reload would have started. The
+  Reload / Keep mine dialog holds that reload until you choose, and a
+  confirmed overwrite is no longer dropped in silence if a reload has
+  already begun. If Keep mine cannot write, **Retry** keeps the annotated
+  bytes and asks again if the file has changed since that attempt. Save into This
+  PDF on a PDF that is not open says so instead of holding reloads. After a
+  save, the viewer no longer ends up showing another program's version of
+  the file that your save had just replaced, and a failed save into the PDF
+  is reported even when the file changed while the confirm was open.
+  Save confirmation applies only to the PDF you saw when it opened.
+  Oversized annotated exports now report the size limit and leave reloads working.
+- Markdown: render standalone Markdown links in Text and List properties as
+  clickable links while keeping raw link syntax editable and copyable.
+- Markdown: the note menu's **Copy link to this** is now titled **Copy Link
+  for Agents**, to tell it from the new Copy Link for Notes. Its command id
+  and its `copyLinkForAgent.target` setting are unchanged, so keybindings and
+  settings keep working.
+- PDF: the viewer's **Copy link to this** is now titled **Copy Link for
+  Agents**, with the same unchanged command id and setting.
+- PDF: new **Copy Link for Notes** in the viewer's right-click menu, under
+  Copy Link for Agents. It copies the selected text quoted with `>`, then a
+  Markdown link a note can follow (`[p. 4](/papers/attention.pdf#page=4)`,
+  one per selected page), or just the reading page's link when nothing is
+  selected. It only copies, and needs the PDF to be inside a workspace
+  folder.
+- Markdown: new **Copy Link for Notes** in the note's right-click menu, under
+  Copy Link for Agents: the selected lines quoted with `>`, a blank line, then
+  a Markdown link that reopens them, `[Note, lines 12-18](/notes/Note.md#L12-L18)`.
+  It only copies, also shows with the agent bridge plugin off, and needs the
+  note inside a workspace folder.
+- Markdown: allowing Mermaid HTML labels for a vault now displays `$$...$$`
+  math in diagrams with KaTeX support. Bare comparisons such as `"$$a < b$$"`
+  work in quoted flowchart labels.
+- Markdown: diagrams with label math offer the existing Allow button under the
+  diagram while HTML labels are disabled.
+- Markdown: while a diagram or image is open in its Inspect dialog, or the
+  Vault Graph is open, VS Code's primary side bar, secondary side bar and
+  panel are closed, so the view has the window's width and height. When the
+  view closes, by any route, the parts that were open come back and the
+  editor keeps the focus. Which parts were open is read from how the view's
+  size changes, since VS Code does not say; two views open at once share one
+  record. A note in a separate window cannot be measured: the main window's
+  parts close and stay closed there. There is no setting.
+- PDF: the side panel now ends in a strip with the status bar's controls
+  (history back and forward, find, View, page colours, the page, previous and
+  next page, the zoom, zoom out and in), so a PDF moved into a window of its
+  own, which has no status bar, can be worked from the panel. Each does what
+  its status bar entry does for that PDF, even while another PDF is active.
+  It is shown while the panel is open, unless `lumiere.pdf.toolbar.mode` is
+  `none`.
+- Markdown: a `<` or `>` typed inside a double-quoted Mermaid label now shows
+  as typed, in flowcharts, sequence, class, state, ER and most other
+  diagrams. Before, `"sigma(<h_t, k_t>/sqrt(d))"` lost the `<h_t, k_t>` (it
+  was taken for an HTML tag) and, until Allow, `"k >= 1"` read `k = 1`. HTML
+  tags such as `<br/>`, `<b>` and `<a href='...'>` still work, and the note
+  itself is not changed.
+- Markdown: on a Mac, Look Up in a note's right-click menu now opens the
+  Dictionary app in a Remote SSH or dev container window too. Before, it
+  showed in the menu and did nothing there.
+- PDF: on a Mac, macOS Look Up (the hard press on a word, and Look Up in the
+  right-click menu) is now switched on in a Remote SSH or dev container
+  window too. Before, the extension turned it off there.
+- Markdown: repeated chat links to lines in an open note return to Lumiere
+  at the requested line when in-place text-editor reclaim is enabled.
+- Markdown: the selection and the cursor blend together as in Obsidian.
+  The selection fills each row's whole line height, with square corners
+  and no gap between lines (a heading's space above it stays untinted),
+  and the cursor is as tall as the character, centred in its row, so it
+  sits inside the selection instead of poking out above and below. The
+  same holds for Vim's block cursor; in Vim's visual mode the selection
+  now runs on under the block. Setting `lumiere.markdown.vim.caretStyle`
+  to `vscodevim` keeps VS Code's full-height cursors.
+- Markdown: the selection and the cursor take VS Code's own colours. Over
+  plain text the selection is your theme's `editor.selectionBackground`
+  (and `editor.inactiveSelectionBackground` when the editor is not
+  focused), as in VS Code's editor; over a code block, inline code or a
+  highlight it tints that background (lighter on dark themes, darker on
+  light ones) and the text stays readable. Vim's block cursor is the
+  theme's cursor colour instead of the button accent. High-contrast themes
+  keep the outline-friendly accent tint.
+- Markdown: switching `lumiere.markdown.vim.caretStyle` while Vim is on now
+  redraws the cursor and the selection at once, instead of after the next
+  keypress, and a cursor colour one style sets (`codemirror`) no longer
+  stays after switching to another, or when Vim leaves normal mode for insert.
+
 ## 0.1.49 (2026-12-04)
 
 - Markdown: in Vim's visual mode, with the cursor on the start of a list
