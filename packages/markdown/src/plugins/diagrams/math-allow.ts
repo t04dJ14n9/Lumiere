@@ -1,5 +1,5 @@
-import { errorMessage } from "../../shared/errors";
 import { t } from "@workshop/l10n";
+import { errorMessage } from "../../shared/errors";
 
 /** The Allow button of the error guard, wired to `onAllow`. */
 function createAllowActions(doc: Document, onAllow: () => void): HTMLElement {

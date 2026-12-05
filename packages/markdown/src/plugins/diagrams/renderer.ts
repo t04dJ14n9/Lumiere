@@ -1,4 +1,3 @@
-import { sourceHasMath } from "./label-source";
 import type { Logger } from "@workshop/core";
 import {
   RENDER_PENDING_ATTRIBUTE,
@@ -14,6 +13,7 @@ import { MermaidQueue } from "./mount-queue";
 import { bindDiagramInspector } from "./diagram-dialog";
 import { defaultSankeyNodeColors } from "./sankey";
 import { escapeLabelAngles } from "./label-angles";
+import { sourceHasMath } from "./label-source";
 import { showMermaidGuard, showMathAllow } from "./math-allow";
 import { mermaidTransaction } from "./mermaid-session";
 import {
@@ -380,5 +380,3 @@ function bindMermaidInternalLinkNode(
     options,
   );
 }
-
-export { showMermaidGuard, type MermaidGuardOptions } from "./math-allow";

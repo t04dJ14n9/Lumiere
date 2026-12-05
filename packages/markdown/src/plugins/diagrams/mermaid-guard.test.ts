@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {
   mermaidInternalLinkTarget,
   placeOfMermaidClick,
-  showMermaidGuard,
   wireMermaidInternalLinks,
 } from "./renderer";
+import { showMermaidGuard } from "./math-allow";
 import { createMermaidTrust, MERMAID_TRUST_KEY } from "./trust";
 import { FLOWCHART_WRAPPING_WIDTH } from "./theme";
 

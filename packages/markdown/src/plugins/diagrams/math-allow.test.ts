@@ -1,9 +1,8 @@
-import { sourceHasMath } from "./label-source";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { showMermaidGuard } from "./renderer";
-import { showMathAllow } from "./math-allow";
+import { sourceHasMath } from "./label-source";
+import { showMathAllow, showMermaidGuard } from "./math-allow";
 
 test("a source with a $$...$$ span in a label has math", () => {
   for (const source of [
