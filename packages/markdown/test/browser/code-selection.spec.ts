@@ -134,11 +134,11 @@ for (const dark of [false, true]) {
           },
           { bytes: [...pixels], point },
         );
-        // VS Code's selection colour (#264f78 / #add6ff) over the code-block
-        // background (#282828 / #f2f3f5): lighten on dark keeps each channel's
-        // larger value, darken on light its smaller one. Beside the editor
-        // background it is the colour itself, as in VS Code.
-        const expected = dark ? [40, 79, 120] : [173, 214, 245];
+        // VS Code's selection colour (#264f78 / #add6ff), screened on dark
+        // themes and multiplied on light ones onto the code block's
+        // background (#282828 / #f2f3f5), which is painted inside the
+        // layer's group (base.css).
+        const expected = codeBlockPixel(dark);
         pixel.forEach((channel, index) =>
           expect(Math.abs(channel - expected[index]!)).toBeLessThanOrEqual(2),
         );
@@ -157,4 +157,16 @@ for (const dark of [false, true]) {
       }
     });
   }
+}
+
+/** The selection's pixel over the code block, worked out from the blend. */
+function codeBlockPixel(dark: boolean): number[] {
+  const selection = dark ? [38, 79, 120] : [173, 214, 255];
+  const block = dark ? [40, 40, 40] : [242, 243, 245];
+  return selection.map((layer, index) => {
+    const under = block[index]!;
+    return dark
+      ? 255 - ((255 - layer) * (255 - under)) / 255
+      : (layer * under) / 255;
+  });
 }

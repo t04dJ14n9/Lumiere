@@ -6,9 +6,11 @@
   same holds for Vim's block cursor; in Vim's visual mode the selection
   now runs on under the block. Setting `lumiere.markdown.vim.caretStyle`
   to `vscodevim` keeps VS Code's full-height cursors.
-- Markdown: the selection and the cursor take VS Code's own colours. The
-  selection is your theme's `editor.selectionBackground` (and
-  `editor.inactiveSelectionBackground` when the editor is not focused),
-  looking as it does in VS Code's editor, and Vim's block cursor is the
+- Markdown: the selection and the cursor take VS Code's own colours. Over
+  plain text the selection is your theme's `editor.selectionBackground`
+  (and `editor.inactiveSelectionBackground` when the editor is not
+  focused), as in VS Code's editor; over a code block, inline code or a
+  highlight it tints that background (lighter on dark themes, darker on
+  light ones) and the text stays readable. Vim's block cursor is the
   theme's cursor colour instead of the button accent. High-contrast themes
   keep the outline-friendly accent tint.

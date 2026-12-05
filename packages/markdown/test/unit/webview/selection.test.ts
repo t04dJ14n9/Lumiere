@@ -21,10 +21,10 @@ test("the selection layer is drawn above line backgrounds and blended, not dimmi
   assert.ok(layer, "selection layer rule");
   assert.match(layer[1] ?? "", /z-index: 1 !important/);
   assert.match(layer[1] ?? "", /mix-blend-mode: var\(--selection-blend\)/);
-  // VS Code's colour, laid over the background as VS Code lays it.
-  assert.match(base, /body\.vscode-dark \{ --selection-blend: lighten; \}/);
-  assert.match(base, /body\.vscode-light \{ --selection-blend: darken; \}/);
-  // The accent tint (high contrast, or no VS Code colours) keeps its blend.
+  // Screen on dark themes, multiply on light ones, whatever the colour:
+  // either only lightens (darkens) a painted background, so the selection
+  // never vanishes over one, as lighten (darken) could.
+  assert.doesNotMatch(base, /--selection-blend: (?:lighten|darken)/);
   assert.match(base, /:root \{[^}]*--selection-blend: screen;/);
   assert.match(
     base,
@@ -54,6 +54,13 @@ test("the selection is VS Code's selection colour, with a see-through accent tin
     /\.cm-focused \.cm-selectionBackground,[^{]*\{\s*background: var\(--selection-tint\);/,
   );
   assert.doesNotMatch(base, /selectionBackground[^{]*\{\s*[^}]*opacity/);
+  // A Mermaid label's lines overlap: it keeps the opaque accent mix, never
+  // a theme's colour, which may be see-through and double where they meet.
+  assert.doesNotMatch(
+    base,
+    /--selection-solid: var\(--vscode-editor-selectionBackground/,
+  );
+  assert.match(base, /--selection-solid: var\(--selection-accent-solid\)/);
 });
 
 test("the drawn selection has square corners, as in Obsidian", () => {

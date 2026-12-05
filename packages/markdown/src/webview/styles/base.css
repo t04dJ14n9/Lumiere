@@ -154,13 +154,16 @@ button {
  * `editor.inactiveSelectionBackground` while the editor is not focused.
  * CodeMirror draws the selection layer behind the text (z-index -2), where
  * opaque line backgrounds (a code block's) hide it, so it goes in front of
- * the text and is blended: `lighten` on dark themes, `darken` on light ones.
- * Over a background darker (on light themes, lighter) than the colour, either
- * paints exactly the colour laid over it, a translucent one included, as
- * VS Code shows it, while the glyphs, lighter (darker) than the colour, keep
- * their own colours. High-contrast themes, whose selection VS Code outlines
- * rather than fills, and a page without VS Code's colours keep a see-through
- * accent tint (33 % on dark, 20 % on light), screen- and multiply-blended.
+ * the text and is blended: screen on dark themes, multiply on light ones.
+ * The layer blends only with what is painted in CodeMirror's scroller (it
+ * is a stacking context, so an isolated group): the editor background is
+ * painted outside it, so over plain text the layer shows its colour as it
+ * is, exactly as VS Code shows it, a see-through one included. Over a
+ * background painted inside (a code block, inline code, a highlight) screen
+ * lightens and multiply darkens it, so the selection shows there too, and
+ * glyphs keep their contrast. High-contrast themes, whose selection VS Code
+ * outlines rather than fills, and a page without VS Code's colours keep a
+ * see-through accent tint (33 % on dark, 20 % on light).
  */
 :root {
   --selection-accent: var(--vscode-focusBorder, var(--accent));
@@ -209,9 +212,9 @@ body.vscode-high-contrast-light {
 }
 /*
  * VS Code sets its colours on every page it shows; the accent tint is only
- * their fallback. A Mermaid label takes the selection colour as it is: with
- * a theme whose colour is see-through, the lines of a multi-line label
- * overlap a little where it doubles.
+ * their fallback. A Mermaid label keeps the opaque accent mix
+ * (`--selection-solid`, diagrams.css): its lines overlap, and a theme's
+ * see-through selection colour would double where they do.
  */
 body.vscode-dark,
 body.vscode-light {
@@ -223,16 +226,6 @@ body.vscode-light {
     --vscode-editor-inactiveSelectionBackground,
     var(--selection-accent-inactive)
   );
-  --selection-solid: var(
-    --vscode-editor-selectionBackground,
-    var(--selection-accent-solid)
-  );
-}
-body.vscode-dark {
-  --selection-blend: lighten;
-}
-body.vscode-light {
-  --selection-blend: darken;
 }
 /* CodeMirror's full-width selection; editor/selection-layer.ts draws ours. */
 #app .mw-editor > .cm-scroller > .cm-selectionLayer {
