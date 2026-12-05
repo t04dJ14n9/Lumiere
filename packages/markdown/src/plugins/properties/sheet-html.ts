@@ -20,15 +20,8 @@ import type {
 import { propertyIcon, propertyFlairIcon } from "../../webview/ui/icons";
 import { validTag } from "../../markdown/tags/grammar";
 import { attr, escape } from "../../markdown/html/helpers";
-import { createRenderer } from "../../markdown/html";
+import { propertyLink } from "./property-link";
 import { t } from "@workshop/l10n";
-
-/** Defer markdown-it plugin setup until a wiki-link value needs inline HTML. */
-let renderInlineFn: ((source: string) => string) | undefined;
-function renderInline(source: string): string {
-  renderInlineFn ??= createRenderer().renderInline;
-  return renderInlineFn(source);
-}
 
 interface PropertyRowOptions {
   kind: PropertyKind;
@@ -175,12 +168,7 @@ function editableValue(
 ): string {
   const { kind } = options;
   if (kind === "list" || kind === "tags" || kind === "aliases") {
-    return editableList(
-      value,
-      key,
-      options.listPreviewCount,
-      options.listExpanded,
-    );
+    return editableList(value, key, options);
   }
   if (kind === "checkbox") {
     return `<input type="checkbox" data-property="${escape(key)}" class="metadata-input-checkbox" tabindex="-1"${value === true ? " checked" : ""}${attr("aria-label", key)}>`;
@@ -188,8 +176,9 @@ function editableValue(
   const text = propertyInputText(value);
   if (kind === "text") {
     const input = `<div class="metadata-input-longtext" contenteditable="true" role="textbox" tabindex="-1"${attr("data-placeholder", t("Empty"))}${attr("aria-label", key)}${attr("data-property-input", key)} data-property-kind="text">${escape(text)}</div>`;
-    if (/^\[\[[^\n]+\]\]$/.test(text)) {
-      return `<span class="metadata-link" data-property-display>${renderInline(text)}<button type="button" tabindex="-1" class="metadata-property-link-flair" data-property-edit${attr("aria-label", t("Edit {0}", key))}>${propertyFlairIcon("pencil")}</button></span>${input.replace("<div ", "<div hidden ")}`;
+    const link = typeof value === "string" ? propertyLink(value) : undefined;
+    if (link) {
+      return `<span class="metadata-link" data-property-display>${link}<button type="button" tabindex="-1" class="metadata-property-link-flair" data-property-edit${attr("aria-label", t("Edit {0}", key))}>${propertyFlairIcon("pencil")}</button></span>${input.replace("<div ", "<div hidden ")}`;
     }
     return input;
   }
@@ -204,8 +193,11 @@ function editableValue(
 function editableList(
   value: unknown,
   key: string,
-  previewCount: number,
-  expanded: boolean,
+  {
+    kind,
+    listPreviewCount: previewCount,
+    listExpanded: expanded,
+  }: Pick<PropertyRowOptions, "kind" | "listPreviewCount" | "listExpanded">,
 ): string {
   const values = value === null || value === undefined ? [] : asList(value);
   // 0 shows every item, as Obsidian does.
@@ -213,8 +205,8 @@ function editableList(
   const chips = values
     .map((item, index) => {
       const raw = propertyInputText(item);
-      const text = key.toLowerCase() === "tags" ? raw.replace(/^#/, "") : raw;
-      const label = pillLabel(text, key.toLowerCase() === "tags");
+      const text = kind === "tags" ? raw.replace(/^#/, "") : raw;
+      const label = pillLabel(text, kind);
       const extra =
         capped && index >= previewCount
           ? " hidden data-property-chip-extra"
@@ -229,12 +221,14 @@ function editableList(
   return `<div class="property-list multi-select-container"${attr("data-property-list", key)}>${chips}${more}<div class="multi-select-input" contenteditable="true" role="textbox" tabindex="-1" data-property-list-input${attr("aria-label", t("Add item to {0}", key))}${values.length ? "" : attr("data-placeholder", t("Empty"))}></div></div>`;
 }
 
-function pillLabel(text: string, isTags: boolean): string {
-  if (isTags && validTag(text)) {
+function pillLabel(text: string, kind: PropertyKind): string {
+  if (kind === "tags" && validTag(text)) {
     return `<button type="button" tabindex="-1" class="md-tag"${attr("data-tag", text)}${attr("aria-label", t("Search tag #{0}", text))}>${escape(text)}</button>`;
   }
-  if (/^\[\[[^\n]+\]\]$/.test(text)) {
-    return `<span class="metadata-link">${renderInline(text)}</span>`;
+  const link =
+    kind === "list" || text.startsWith("[[") ? propertyLink(text) : undefined;
+  if (link) {
+    return `<span class="metadata-link">${link}</span>`;
   }
   return `<span>${escape(text)}</span>`;
 }

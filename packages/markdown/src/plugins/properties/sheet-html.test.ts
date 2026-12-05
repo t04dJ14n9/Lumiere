@@ -319,3 +319,53 @@ test("sheet heading and add control use Obsidian class aliases and lucide-plus",
   assert.match(html, /data-lucide="plus"/);
   assert.doesNotMatch(html, /＋/);
 });
+
+test("only a standalone safe link gets link controls in a text field or list", () => {
+  for (const raw of [
+    "[draft] (local.md)",
+    "before [doc](a.md)",
+    "[doc](a.md) after",
+    "[one](a.md) [two](b.md)",
+    "[doc](unclosed",
+    "[doc](bad path)",
+    "![preview](remote.png)",
+    '<a href="https://example.org">raw HTML</a>',
+    "[doc](javascript:alert(1))",
+    "[doc](command:some.command)",
+    "[doc](data:image/png;base64,aaa)",
+  ]) {
+    const value = JSON.stringify(raw);
+    const html = renderProperties(
+      `---\ntext: ${value}\nitems: [${value}]\n---`,
+    );
+    assert.doesNotMatch(
+      html,
+      /class="metadata-link"|data-property-edit|<a\b|<img\b/,
+      raw,
+    );
+  }
+});
+
+test("a list with a Text type mismatch keeps its warning and text editor", () => {
+  const html = renderProperties('---\nlink: ["[PDF](./paper.pdf)"]\n---', {
+    link: "text",
+  });
+  assert.match(html, /metadata-property-warning-icon" role=/);
+  assert.doesNotMatch(html, /class="metadata-link"/);
+});
+
+test("HTML in Markdown link labels is escaped even before sheet sanitization", () => {
+  const html = renderProperties(
+    `---\nlink: '[<img src=x onerror=alert(1)>](docs/a.md)'\n---`,
+  );
+  assert.match(html, /class="metadata-link"/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;<\/a>/);
+  assert.doesNotMatch(html, /<img\b/);
+});
+
+test("tags and aliases retain their own pill text for Markdown link syntax", () => {
+  const html = renderProperties(
+    `---\ntags: ['#[label](url)']\naliases: ['[label](url)']\n---`,
+  );
+  assert.doesNotMatch(html, /class="metadata-link"/);
+});

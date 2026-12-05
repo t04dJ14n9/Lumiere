@@ -71,10 +71,10 @@ test("rendered links with a direct code child and trailing text zero the chip's 
   assert.match(linkedCode, /padding-block:\s*0\s*;/);
 });
 
-test("unresolved links keep a dotted underline via border-bottom-style", () => {
+test("unresolved body and property links share a dotted underline", () => {
   const block = rule(
     linksCss,
-    ".md-link-rendered.is-unresolved,\n.markdown-rendered a.is-unresolved",
+    ".md-link-rendered.is-unresolved,\n.metadata-link a.is-unresolved,\n.markdown-rendered a.is-unresolved",
   );
   assert.match(block, /border-bottom-style:\s*dotted/);
   assert.doesNotMatch(block, /text-decoration-style/);

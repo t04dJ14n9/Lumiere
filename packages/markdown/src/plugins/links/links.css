@@ -1,5 +1,6 @@
 /* Wikilinks and Markdown links that do not resolve are dimmed, as in Obsidian. */
 .md-link-rendered.is-unresolved,
+.metadata-link a.is-unresolved,
 .markdown-rendered a.is-unresolved {
   opacity: 0.7;
   border-bottom-style: dotted;
