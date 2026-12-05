@@ -11,14 +11,22 @@
 export function reportWebviewFocus(
   target: Window,
   report: (hasFocus: boolean) => void,
+  focusWithin?: (event: FocusEvent) => void,
 ): () => void {
-  const focus = () => report(true);
+  const focus = (event: FocusEvent) => {
+    if (event.target === target) {
+      report(true);
+    } else {
+      focusWithin?.(event);
+    }
+  };
   const blur = () => report(false);
-  target.addEventListener("focus", focus);
+  const capture = { capture: true };
+  target.addEventListener("focus", focus, capture);
   target.addEventListener("blur", blur);
   report(target.document.hasFocus());
   return () => {
-    target.removeEventListener("focus", focus);
+    target.removeEventListener("focus", focus, capture);
     target.removeEventListener("blur", blur);
   };
 }

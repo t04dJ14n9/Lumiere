@@ -1,4 +1,4 @@
-import type { Context, Plugin } from "@workshop/core";
+import type { Context, Infer, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../livePreview/api";
 import type {} from "../render/api";
@@ -8,17 +8,32 @@ import {
   MarkdownBlock,
 } from "../../webview/ui/markdown-widget";
 import { diagramSelection } from "./diagram-selection";
-import { DiagramRenderer } from "./renderer";
+import { config } from "./manifest";
+import { InlineDiagrams } from "./inline-diagrams";
 import { diagramSourceSelection, projectDiagramSelection } from "./selection";
 import { watchMermaidTheme } from "./theme";
+
 export function diagramLanguage(info: string): boolean {
   return info.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";
 }
-export const diagramsWebview: Plugin = {
+const renderers = new WeakMap<Context, InlineDiagrams>();
+
+export const diagramsWebview: Plugin<Infer<typeof config>> = {
   name: "diagrams",
+  config,
   inject: { required: ["livePreview", "render", "editor"], optional: ["rpc"] },
-  apply(ctx) {
-    const renderer = new DiagramRenderer(
+  // A new default reaches the diagrams the reader has not zoomed; the zooms
+  // they have made stay, so a change of setting restarts nothing.
+  reconfigure(ctx, options) {
+    const started = renderers.get(ctx);
+    if (!started) {
+      return false;
+    }
+    started.setDefault(options.zoom);
+    return true;
+  },
+  apply(ctx, options) {
+    const renderer = new InlineDiagrams(
       ctx.logger,
       undefined,
       (target, place, pass) => {
@@ -35,11 +50,18 @@ export const diagramsWebview: Plugin = {
           .catch((error) => ctx.logger.warn("Open diagram link failed", error));
       },
     );
-    ctx.effect(() => () => renderer.dispose());
+    renderers.set(ctx, renderer);
+    if (options.zoom !== 100) {
+      renderer.setDefault(options.zoom);
+    }
+    ctx.effect(() => () => {
+      renderers.delete(ctx);
+      renderer.dispose();
+    });
     ctx.effect(() => watchMermaidTheme(() => ctx.emit("render/changed")));
     ctx.effect(() => ctx.editor.extend(diagramSelection()));
     ctx.effect(() => ctx.editor.extend(diagramSourceSelection()));
-    registerDiagramBlocks(ctx);
+    registerDiagramBlocks(ctx, renderer);
     registerDiagramFences(ctx, renderer);
     // Copy link to this and agent captures on text selected in a
     // rendered diagram get the label's source, not CodeMirror's caret.
@@ -53,10 +75,15 @@ export const diagramsWebview: Plugin = {
   },
 };
 
-function registerDiagramBlocks(ctx: Context): void {
+function registerDiagramBlocks(ctx: Context, renderer: InlineDiagrams): void {
   ctx.effect(() =>
     ctx.livePreview.block({
       kind: "diagram",
+      actions: {
+        selector:
+          '.hybrid-diagram, pre[data-fence="mermaid"], .nested-diagram-inspect',
+        prepare: (shell) => renderer.prepare(shell, ctx.editor.view.dom),
+      },
       nodes: ["FencedCode"],
       editing: "reveal",
       match(node, state) {
@@ -72,7 +99,7 @@ function registerDiagramBlocks(ctx: Context): void {
   );
 }
 
-function registerDiagramFences(ctx: Context, renderer: DiagramRenderer): void {
+function registerDiagramFences(ctx: Context, renderer: InlineDiagrams): void {
   ctx.on("render/fence", (fence, pass) => {
     if (!diagramLanguage(fence.language)) {
       return undefined;

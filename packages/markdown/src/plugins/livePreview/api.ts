@@ -60,6 +60,11 @@ export interface InlineRenderer {
 }
 export interface BlockRenderer {
   kind: string;
+  /** Optional chrome for rendered content (also inside another kind of block). */
+  actions?: {
+    selector: string;
+    prepare(surface: EditorView["dom"]): void;
+  };
   /** Optional complete list of node names that `match` may accept. */
   nodes?: readonly string[];
   match(node: SyntaxNodeRef, state: EditorState): boolean;

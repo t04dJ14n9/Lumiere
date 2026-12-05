@@ -11,14 +11,9 @@ import type { EditorState, SelectionRange } from "@codemirror/state";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { documentTree } from "./document-tree";
 import { inlineHtmlEnd } from "./inline-html";
-import type { BlockRenderer, InlineContext, InlineRenderer } from "./api";
+import type { InlineContext, InlineRenderer } from "./api";
 import { editTouches, isPlainTextEdit } from "./plain-edit";
-export const blockRenderers = Facet.define<
-  BlockRenderer,
-  readonly BlockRenderer[]
->({
-  combine: (values) => values,
-});
+export { blockRenderers } from "../../webview/ui/rendered-interaction";
 export const inlineRenderers = Facet.define<
   InlineRenderer,
   readonly InlineRenderer[]

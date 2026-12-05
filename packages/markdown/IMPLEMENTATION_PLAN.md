@@ -10008,3 +10008,76 @@ Verification: 81 tests in the two affected files passed under Vitest; the
 package's native PDF unit suite passed 1,382 with one optional fixture absent.
 Workspace typecheck, lint and localization checks passed. Browser, quality,
 and VS Code suites were reserved for the separate runner.
+
+## Inline zoom integration (4 December 2026)
+
+Mermaid fences register one renderer. Its drawn SVG gets the session zoom
+controls, while the editor's diagram selection extensions still handle label
+selection and source projection. Image zoom remains in Embeds. The merge
+leaves the Properties redraw and PDF keyboard-focus fixes unchanged.
+
+Verification: `pnpm check` passed, including 4,388 Markdown unit tests.
+The browser, quality and real-VS Code suites were not run for this merge.
+
+The inline zoom review moved controls to the first pointer, focus or modified
+wheel interaction. Existing editor listeners route to the registered renderer;
+ordinary drawing installs no zoom listeners, stores, controls or subscriptions.
+A non-100 Mermaid default changes the drawn SVG without a second measure.
+
+Callout and transcluded Mermaid fences now use the same default and source
+zoom as standalone fences, with controls beside the individual fence's Inspect
+button. Image zoom belongs to the inclusion. Zoom changes invalidate widget
+heights, wheel gestures anchor both axes, and zoom labels are not note text.
+Unit regressions cover these paths; the narrow split geometry case extends
+`mermaid-toolbar-overlap.spec.ts` and needs a browser run.
+
+Verification after the ten review fixes: `pnpm check` passed on Linux,
+including all 4,406 Markdown unit tests. Browser, quality and real-VS Code
+suites were left to the separate suite runner.
+
+## Inline zoom, round-2 review fixes (5 December 2026)
+
+Each finding of the second review of #1011 got its own commit:
+
+- **Keyboard on an inline image's buttons.** With focus on `+` and the
+  caret in the line, Enter split the line, and Tab indented it. The inline
+  widget now ignores key events from its buttons and fields, and the Tab
+  capture leaves a focused button alone. A throwaway browser check (not
+  committed) reproduced the inserted line break before the fix. After it,
+  Enter and Space pressed `+` (100, then 110, then 125 %), the text was
+  unchanged, and Tab moved the focus to Fit. Inspect had the same gap on
+  main.
+- **Image zoom keyed by link.** The owner chose to key an image's zoom by its
+  link and written size, as a diagram's is keyed by its source.
+  - This fixes the reused inline widget, the sorted table, the revealed
+    callout and the off-screen reload in one change, since each of them drew
+    the image with other DOM.
+  - `widget-occurrence.ts` and the shell-reuse guards it needed are gone.
+  - Two identical links now show one zoom (manual test step 8 updated).
+- **Size keys on a zoomed image.** They step from the width the image shows
+  (`|200` at 200 % becomes `|425`). `+` never shrinks an image zoomed past
+  the column.
+- **Bar room at a large font.** It scales with the font of the image's line,
+  read once when the buttons are set up. At 40 px, a 100 px image shows
+  Inspect alone, and a 300 px image at 25 % keeps every button inside.
+  Checked in the browser harness.
+- **Touch on nested diagrams.** Recorded as a limit, which Inspect inside a
+  callout already had, rather than given a new reveal mechanism.
+
+## Inline zoom, Codex review fixes (5 December 2026)
+
+A Codex review of #1011 (the third review round) found six issues; each fix
+is its own commit, with a unit test that failed first:
+
+- **Table keys.** Space on a zoom button in a table cell opened the selected
+  cell and typed into it. The table keyboard now leaves keys whose target is
+  a button or field in a cell's rendered content.
+- **Relative links.** The image key is now the file its link resolved to
+  (`data-file`), not the link text.
+- **Other drawings.** Drawings of a zoomed key are set up when it leaves
+  100 %, so the one the reader did not hover follows it too.
+- **Size keys.** A size key resets the zoom of the key it writes to, so a
+  zoomed `|200` stepped back to 200 ends at 200 px.
+- **Font.** The bar's font is read again each time the bar is sized.
+- **The round-1 browser test** ("all seven actions fit a narrow diagram at
+  a large note font"): the owner approved keeping it (5 December 2026).

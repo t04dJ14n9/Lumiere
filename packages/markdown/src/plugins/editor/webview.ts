@@ -1,4 +1,5 @@
 import { registerJumpRecorder } from "./jump-webview";
+import { prepareRenderedActions } from "../../webview/ui/rendered-interaction";
 import { selectionLayer } from "./selection-layer";
 import { sideInset } from "./side-inset";
 import { afterLayout } from "./layout";
@@ -138,7 +139,7 @@ export const editorWebview: Plugin<EditorConfig> = {
     ctx.effect(() => keepSelectAllInEditor(view.dom.ownerDocument));
     registerEditKeyOwnership(ctx, view);
     registerFindKeyOwnership(ctx, view);
-    registerWebviewFocus(ctx);
+    registerWebviewFocus(ctx, view);
     if (!focusOpensKeyboard()) {
       view.focus();
     }
@@ -368,15 +369,18 @@ function registerReveal(ctx: Context, view: EditorView): void {
   );
 }
 
-function registerWebviewFocus(ctx: Context): void {
+function registerWebviewFocus(ctx: Context, view: EditorView): void {
   ctx.effect(() =>
-    reportWebviewFocus(window, (hasFocus) =>
-      ctx.rpc.notify(
-        protocol,
-        "focusChanged",
-        { hasFocus },
-        { coalesce: true },
-      ),
+    reportWebviewFocus(
+      window,
+      (hasFocus) =>
+        ctx.rpc.notify(
+          protocol,
+          "focusChanged",
+          { hasFocus },
+          { coalesce: true },
+        ),
+      (event) => prepareRenderedActions(view, event),
     ),
   );
 }

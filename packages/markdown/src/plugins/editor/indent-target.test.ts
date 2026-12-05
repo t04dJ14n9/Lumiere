@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withDom } from "../../../test/support/jsdom-globals";
 import { isNoteBodyIndentTarget, type IndentTargetView } from "./indent-target";
 
 type Stub = {
@@ -117,5 +118,23 @@ test("isNoteBodyIndentTarget: table cell / property inputs are excluded", () => 
   assert.equal(
     isNoteBodyIndentTarget(view, prop as unknown as EventTarget),
     false,
+  );
+});
+
+test("isNoteBodyIndentTarget: a button inside an inline widget keeps Tab", () => {
+  withDom(
+    `<div class="cm-editor"><div class="cm-content"><div class="cm-line">prose <span class="md-inline-render"><span class="embed-actions"><button>+</button></span></span></div></div></div>`,
+    (window) => {
+      const document = window.document;
+      const content = document.querySelector(".cm-content")!;
+      const view = viewOf(
+        content as unknown as Stub,
+        document.querySelector(".cm-editor") as unknown as Stub,
+      );
+      const button = document.querySelector("button")!;
+      assert.equal(isNoteBodyIndentTarget(view, button), false);
+      const line = document.querySelector(".cm-line")!;
+      assert.equal(isNoteBodyIndentTarget(view, line.firstChild), true);
+    },
   );
 });

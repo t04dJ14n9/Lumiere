@@ -8,6 +8,7 @@ import {
 } from "../../markdown/tables/model";
 import { initialCellSelection } from "./cell-editor";
 import { TableKeyboard } from "./keyboard";
+import { withDom } from "../../../test/support/jsdom-globals";
 import type { TableGrid } from "./grid";
 import type { CellProjection } from "./projection";
 import type { TableSelection } from "./selection";
@@ -114,4 +115,48 @@ test("initialCellSelection keeps normal-mode Vim carets collapsed and on the las
     anchor: 0,
     head: 0,
   });
+});
+
+test("a key on a button inside a rendered cell is the button's; the grid's typing still opens the cell", () => {
+  withDom(
+    `<div class="table-editor"><div class="table-cell-content"><span class="image-embed"><span class="embed-actions"><button data-zoom="in">+</button></span></span></div></div>`,
+    (window) => {
+      const keyOn = (target: Element, key: string) => {
+        let seen: KeyboardEvent | undefined;
+        target.addEventListener(
+          "keydown",
+          (event) => (seen = event as KeyboardEvent),
+          { once: true },
+        );
+        target.dispatchEvent(
+          new window.KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        return seen!;
+      };
+      const button = window.document.querySelector("button")!;
+      for (const key of [" ", "Enter", "a"]) {
+        const { keyboard, opened } = gridKeyboardFixture({
+          anchor: left,
+          head: left,
+        });
+        const event = keyOn(button, key);
+        keyboard.keyDown(event);
+        assert.deepEqual(opened, [], key);
+        assert.equal(event.defaultPrevented, false, key);
+      }
+      // Typing with the grid focused (after a row handle's selection) opens it.
+      const { keyboard, opened } = gridKeyboardFixture({
+        anchor: left,
+        head: left,
+      });
+      keyboard.keyDown(
+        keyOn(window.document.querySelector(".table-editor")!, "a"),
+      );
+      assert.equal(opened.length, 1);
+    },
+  );
 });

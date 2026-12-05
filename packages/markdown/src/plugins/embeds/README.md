@@ -99,6 +99,9 @@ read past.
 - `image-anchor.ts`: which embed a rendered image shows, from where CodeMirror reports it (a block over its whole line or below it, an image in place of its source or after it, abutting images told apart).
 - `image-click-pin.ts`: scrolls a clicked block image back under the pointer once its source shows above it; never against another scroll: it ends at the image's first drawing after the release, and corrects nothing once the note has scrolled since the press, whatever scrolled it.
 - `image-size.ts`: an image's written size and the resize steps.
+- `image-zoom.ts` / `image-zoom.test.ts`: the zoom buttons and Ctrl or Cmd with the wheel on an image in the note, over the shared zoom code described in the Diagrams README. View only: it never writes the source or the size keys' size.
+- `image-zoom-key.ts` / `image-zoom-key.test.ts`: what an image's zoom is kept under, the file its link resolved to (`data-file`, set when it is drawn) and its written size, whatever widget draws it.
+- `pass-images.ts` / `pass-images.test.ts`: finds the image's owning pass on interaction and restores a zoomed key's zoom on remount, also for an image drawn again off screen; when a key leaves 100 %, sets up its other drawings so they show the zoom too. A fresh note mounts Inspect alone, with no zoom listener or extra image-load measure.
 - `estimated-height.ts`: CodeMirror height-map reserve for off-viewport remounts (inline embeds use `persistent` decorations so the reserve stays outside the viewport).
 - `image-dialog.ts`: inspector dialog, remembered scale and focus lifetime. Like the diagram inspector, it announces when it opens and closes (`src/webview/ui/inspect-view.ts`) so VS Code's side bars and panel are closed while it is open.
 - `image-selection-keys.ts`: maps a key press to a selected image's key (`+`, `-`, `0`, …).
@@ -162,6 +165,48 @@ document closes with the last embed of it. Rendering still runs in the
 editor's own thread: its page allows no worker (no `worker-src`), so a large
 page at a high zoom can hold up typing while it draws. WebM recovery supports VP8/VP9 and Opus/Vorbis when the host
 MediaSource supports them. Visual and playback parity await owner comparison. Images show their source at the caret as Obsidian 1.12 did, not as 1.13+ (owner request 2026-11-21; docs/OBSIDIAN_REVEAL_RULES.md, "Intentional divergence: images"). The scroll that keeps a clicked block image under the pointer needs room to scroll, and may leave its source line above the top of the pane. Image embeds use Obsidian's `.embed-actions` frosted bar (inspect control; VS Code tokens). While an image's inspector is open, VS Code's primary and secondary side bars and panel are closed and come back when it closes, however it closes ([Inspect layout](../inspectLayout/README.md)).
+
+An image in a Live Preview block or line can be zoomed in place, from 25 % to 400 %: `−`, the
+zoom (click it for 100 %), `+` and **Fit** sit in that bar to the left of Inspect, and
+Ctrl or Cmd with the wheel (or a pinch) zooms where the pointer is; a plain wheel still scrolls
+the note. The zoom multiplies the width the image shows at 100 %, however its size came
+about (`|300`, `![alt|300](a.png)`, its own, the column): that width is measured once, when the
+reader first leaves 100 %, kept with the zoom in the note's store while the image stays zoomed
+(so a widget drawn again, after scrolling away and back, is zoomed from the same width and does
+not jump) and forgotten on return to 100 %, so a later resize is measured again. Nothing is read
+while the note is drawn: an image drawn with a zoom set that was never measured uses the width
+written in its source, else its own. Nothing is animated, and an image at 100 % is drawn exactly
+as before with no layout read. The zoom belongs to the file the image's link resolved to and its
+written size, as a diagram's belongs to its source (the same relative link in notes in two
+folders names two files): two images of one file with the same written size show the same
+zoom, whichever one is zoomed, and keep it when CodeMirror, a sorted table or a revealed callout draws them
+with other DOM; a different written size is another zoom. Two such images drawn at different
+widths at 100 % (one in a narrow table cell) share the width kept for drawing them again.
+The zoom changes the layout width (the height follows): its box is as wide as the image, up to
+the column, and what is wider than the column scrolls sideways inside that box. It lasts until the note
+closes, in the webview's memory only (never written to the file), is kept when the image is
+drawn again, and resets when its written dimensions change. Images always
+start at 100 % (the `lumiere.markdown.diagrams.zoom` setting is for diagrams). It is not
+the selected image's `+`, `-` and `0` keys, which still write the size into the source and
+read the size the image now shows, so after zooming they resize from the zoomed width
+(`|200` shown at 200 % becomes `|425`); `+` leaves an image zoomed past the column as it is
+rather than shrink it. A size key ends the image at the size it writes: it resets the zoom of
+the key it writes to, so a zoomed `|200` stepped back to 200 is drawn at 200 px, and another
+drawing of that file at that size goes back to 100 % with it.
+Limits: **Fit** is 100 %, since an image already shrinks to the column; a written height
+(`|300x200`) gives way to the image's own proportions while it is zoomed; the
+buttons scroll with a zoomed image inside its box; the bar wraps inside a narrow image
+(rows, right-aligned, so none of it runs out of the image); whether the buttons show is
+decided at 100 %: an image under 100 px wide or 80 px high there shows Inspect alone at every
+zoom (a small image under 72 px keeps Obsidian's smaller bar), though the wheel still zooms
+it, and one that has the buttons keeps them zoomed out, where its box keeps at least 100 by
+88 px (blank beside or under a smaller image) so the bar stays whole and clickable. Those
+sizes are for a 16 px note font: the bar is sized in em, so they grow with a larger font
+(250 by 200 px at 40 px), read from the image's line each time its bar is sized (when its
+buttons are set up, and on each zoom), so after a font change an image nobody zooms keeps
+the bar it had until it is drawn again; and
+a hover preview has no zoom. As
+with diagrams, the first wheel event of a Ctrl or Cmd gesture cannot be cancelled.
 
 An HTML file is a card, not the page: no live page appears in a note, whatever
 the syntax, unlike Embed HTML, HTML Embed, Local HTML Embed and HTML Widget Embed,

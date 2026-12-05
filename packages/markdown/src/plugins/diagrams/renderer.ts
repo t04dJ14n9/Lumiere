@@ -41,6 +41,13 @@ export type MermaidLinkOpen = (
   pass: RenderPass,
 ) => void;
 
+export interface DiagramDrawing {
+  fence: Fence;
+  pass: RenderPass;
+  signal: AbortSignal;
+  dispose(): void;
+}
+
 function createMermaidStagingElement(): HTMLElement | undefined {
   if (typeof document === "undefined" || !document.body) {
     return undefined;
@@ -60,7 +67,8 @@ export class DiagramRenderer {
   private readonly prefix = `mw-${Array.from(crypto.getRandomValues(new Uint32Array(2)), (value) => value.toString(16)).join("-")}`;
   private sequence = 0;
   private readonly mermaidOwner = Symbol("diagram-renderer");
-  private readonly liveDiagrams = new Map<() => void, () => void>();
+  protected readonly drawings = new Map<HTMLElement, DiagramDrawing>();
+  protected onDrawn?: (drawing: DiagramDrawing) => void;
   private readonly trust: MermaidTrust;
   private readonly openLink: MermaidLinkOpen | undefined;
   private readonly sanitize:
@@ -89,7 +97,7 @@ export class DiagramRenderer {
     let failure: HTMLElement | undefined;
     let cancelSchedule = () => {};
     const cleanup = () => {
-      if (!this.liveDiagrams.delete(cleanup)) {
+      if (events.signal.aborted) {
         return;
       }
       cancelSchedule();
@@ -97,11 +105,10 @@ export class DiagramRenderer {
       fence.element.removeAttribute?.(RENDER_PENDING_ATTRIBUTE);
       fence.element.innerHTML = original;
       failure?.remove();
+      this.drawings.delete(fence.element);
     };
-    this.liveDiagrams.set(cleanup, () => {
-      cleanup();
-      this.render(fence, pass);
-    });
+    const drawing = { fence, pass, signal: events.signal, dispose: cleanup };
+    this.drawings.set(fence.element, drawing);
     fence.element.setAttribute?.(RENDER_PENDING_ATTRIBUTE, "");
     cancelSchedule = this.queue.schedule(fence.element, fence.source, {
       onSvg: (svg) => {
@@ -120,6 +127,7 @@ export class DiagramRenderer {
         if (!this.trust.isTrusted() && sourceHasMath(fence.source)) {
           failure = showMathAllow(fence.element, () => this.allowVault());
         }
+        this.onDrawn?.(drawing);
         pass.measure();
       },
       onError: (error) => {
@@ -138,16 +146,17 @@ export class DiagramRenderer {
 
   dispose(): void {
     this.queue.dispose();
-    for (const cleanup of this.liveDiagrams.keys()) {
-      cleanup();
+    for (const drawing of this.drawings.values()) {
+      drawing.dispose();
     }
   }
 
   private allowVault(): void {
     this.trust.allow();
     // Redrawing replaces each registration, including jobs waiting for a frame.
-    for (const redraw of [...this.liveDiagrams.values()]) {
-      redraw();
+    for (const drawing of [...this.drawings.values()]) {
+      drawing.dispose();
+      this.render(drawing.fence, drawing.pass);
     }
   }
 

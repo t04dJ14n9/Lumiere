@@ -1,4 +1,5 @@
 import { observeReader } from "./navigation";
+import { prepareRenderedActions } from "../../webview/ui/rendered-interaction";
 import { afterLayout } from "./layout";
 import { getSyncedVersion } from "@codemirror/collab";
 import { EditorView } from "@codemirror/view";
@@ -79,8 +80,11 @@ class JumpRecorder {
       for (const event of ["wheel", "pointerdown", "keydown", "touchstart"]) {
         editor.view.dom.addEventListener(
           event,
-          () => {
+          (input) => {
             this.generation++;
+            if (event === "wheel" || event === "pointerdown") {
+              prepareRenderedActions(editor.view, input);
+            }
           },
           // Passive: a blocking wheel listener makes every scroll wait
           // for the main thread.

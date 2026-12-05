@@ -1,5 +1,5 @@
 import { cloneDiagramSvg } from "./clone-svg";
-import { wheelZoomFactor } from "./wheel-zoom";
+import { wheelZoomFactor } from "../../shared/wheel-zoom";
 import { announceInspectView } from "../../webview/ui/inspect-view";
 import { t } from "@workshop/l10n";
 
@@ -45,12 +45,19 @@ export function bindDiagramInspector(
   const inspect = doc.createElement("button");
   inspect.type = "button";
   inspect.className = "inspect-diagram";
-  inspect.textContent = t("Inspect");
+  inspect.dataset.label = t("Inspect");
   inspect.setAttribute("aria-label", t("Inspect diagram"));
   inspect.setAttribute("title", t("View in larger window"));
   // Place Inspect with Copy and Edit on the shell, not in the scrolling fence.
-  const chrome = host.closest(".hybrid-block") ?? host;
-  chrome.append(inspect);
+  const chrome = host.closest(".hybrid-block, .md-inline-render");
+  if (chrome && !chrome.classList.contains("hybrid-diagram")) {
+    // A callout or transclusion can contain several scrollable fences.
+    // Keep each Inspect attached to its own drawing, outside the scrollport.
+    inspect.classList.add("nested-diagram-inspect");
+    host.before(inspect);
+  } else {
+    (chrome ?? host).append(inspect);
+  }
   const inspector = new DiagramInspector(inspect, svg);
   // Only Inspect opens the inspector: a double-click on the diagram does
   // nothing, so selecting a label's text never throws up a full-screen view.

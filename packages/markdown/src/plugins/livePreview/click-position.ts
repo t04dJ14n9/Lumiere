@@ -3,6 +3,7 @@ import type { EditorState } from "@codemirror/state";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { MouseSelectionStyle, ViewUpdate } from "@codemirror/view";
 import { CLICK_DRAG_PX, latchClickDrag } from "../../webview/ui/block-pointer";
+import { prepareRenderedActions } from "../../webview/ui/rendered-interaction";
 
 /**
  * Map a screen point to a document offset via the browser caret API.
@@ -105,6 +106,7 @@ type Press = {
  */
 class ClickPositionSync {
   private press: Press | null = null;
+  private lastHover?: EventTarget | null;
   private readonly doc: Document;
 
   constructor(private readonly view: EditorView) {
@@ -129,6 +131,9 @@ class ClickPositionSync {
   private readonly onMove = (event: MouseEvent): void => {
     if (this.press) {
       latchClickDrag(this.press, event.clientX, event.clientY, CLICK_DRAG_PX);
+    } else if (this.lastHover !== event.target) {
+      this.lastHover = event.target;
+      prepareRenderedActions(this.view, event);
     }
   };
 

@@ -8,7 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { open } from "./harness";
+import { open, settleBlocks } from "./harness";
 
 const WIDE_FLOW = `flowchart LR
   start([Start]) --> intake[Intake request]
@@ -307,6 +307,54 @@ test("narrow viewports still keep the chrome row clear of the nodes", async ({
   await chromeAt(page, "Intake request", 1);
   await shoot(page, "wide-480-scrolled-end");
   await assertNoOverlap(page, "Intake request", true);
+});
+
+test("all seven actions fit a narrow diagram at a large note font", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 350, height: 720 });
+  await open(page, mermaidNote(WIDE_FLOW));
+  await page.evaluate(() => window.harness.configureEditor({ fontSize: 24 }));
+  await reveal(page, "after");
+  await waitForDiagram(page, "Intake request");
+  const shell = page.locator(".hybrid-block.hybrid-diagram");
+  await expect(shell).toHaveCSS("font-size", "24px");
+  await settleBlocks(page);
+  const fence = shell.locator("pre");
+  const drawingTop = () =>
+    shell.evaluate(
+      (el) =>
+        el.querySelector("pre")!.getBoundingClientRect().top -
+        el.getBoundingClientRect().top,
+    );
+  const before = await drawingTop();
+  await fence.locator("svg").hover({ position: { x: 10, y: 10 } });
+  const actions = shell.locator(
+    ".mw-zoom button, .inspect-diagram, .copy-code, .edit-block",
+  );
+  await expect(actions).toHaveCount(7);
+  expect(await drawingTop()).toBe(before);
+  const unreachable = await actions.evaluateAll((buttons) => {
+    const diagram = buttons[0]!.closest(".hybrid-diagram")!;
+    const bounds = diagram.getBoundingClientRect();
+    const svgTop = diagram.querySelector("pre")!.getBoundingClientRect().top;
+    return buttons
+      .filter((button) => {
+        const box = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        );
+        return (
+          box.left < Math.max(bounds.left, 0) - 0.5 ||
+          box.right > Math.min(bounds.right, window.innerWidth) + 0.5 ||
+          box.bottom > svgTop + 0.5 ||
+          !button.contains(hit)
+        );
+      })
+      .map((button) => button.getAttribute("aria-label"));
+  });
+  expect(unreachable).toEqual([]);
 });
 
 test("a short mermaid diagram keeps its buttons off the nodes", async ({

@@ -110,6 +110,9 @@
 .image-embed img {
   max-width: 100%;
 }
+.image-embed .inspect-image::before {
+  content: "⤢";
+}
 .image-embed .embed-actions {
   position: absolute;
   top: 8px;
@@ -172,6 +175,61 @@
 .image-embed .embed-action:focus-visible {
   outline: 2px solid var(--vscode-focusBorder, #7799ff);
   outline-offset: -2px;
+}
+/* A button of the bar reached by Tab shows the whole bar. */
+.image-embed .embed-actions:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+/*
+ * The zoom buttons (zoom-controls.css) sit in the same frosted bar, to the
+ * left of Inspect, and show and hide with it. Their text is smaller than the
+ * note's. A small image (compact, tight) has room for Inspect alone: Ctrl or
+ * Cmd with the wheel still zooms it.
+ */
+.image-embed .embed-actions .mw-zoom {
+  gap: 2px;
+  margin-inline-end: 2px;
+  font-size: 0.75em;
+}
+.image-embed .embed-actions .mw-zoom button {
+  height: auto;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--vscode-editor-foreground, var(--accent));
+  background: transparent;
+  line-height: 1;
+}
+.image-embed .embed-actions .mw-zoom button[data-zoom="reset"] {
+  min-width: 3.6em;
+}
+@media (hover: hover) {
+  .image-embed .embed-actions .mw-zoom button:hover:not(:disabled) {
+    background-color: var(--vscode-toolbar-hoverBackground, var(--hover));
+  }
+}
+/* Use its size at 100%, not the compact styling a later load can set on the
+ * zoomed drawing: Reset and Fit must still be there (image-zoom.ts). */
+.image-embed.image-embed-tight .mw-zoom {
+  display: none;
+}
+/*
+ * The bar is anchored at the image's right edge and the host clips what runs
+ * out of its box, so on an image narrower than the bar the bar wraps inside
+ * the image (rows, right-aligned) instead of losing its start. The block's
+ * own layout is untouched: only the bar's size and rows change, and only when
+ * the image is narrower than the bar.
+ */
+.image-embed:not(.image-embed-tight) .embed-actions:has(.mw-zoom) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 16px);
+}
+.image-embed .embed-actions .mw-zoom {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* Note embeds: a bordered excerpt with a link to the note. */

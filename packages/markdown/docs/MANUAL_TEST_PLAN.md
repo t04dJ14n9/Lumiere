@@ -482,6 +482,25 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    "Interactive HTML is disabled in Restricted Mode", and **Open** opens the
    file as text. Record whether `workbench.action.browser.open` with the file's
    address opens the file beside (Open Link to Side).
+8. Zoom: hover an image in a block and in a sentence: `−`, `100%`, `+` and
+   Fit show in the frosted bar left of ⤢ (an image under 100 px wide or
+   80 px high shows only ⤢; at a 40 px note font, under 250 by 200 px).
+   `+` zooms from the width the image shows
+   (`|200` and `![alt|120](a.png)` of a 40 px picture both count), `−`
+   steps back, the `100%` button and Fit return to 100 %. A plain wheel
+   scrolls the note; Ctrl or Cmd with the wheel zooms the image where the
+   pointer is, and a zoomed image wider than the column scrolls sideways
+   inside its box. The zoom survives scrolling the image out of view and
+   back. Include the same file twice with the same link: zooming either
+   one zooms both (a link shows one zoom); with different written widths
+   each zooms on its own. Sort a table with the same image in two rows,
+   and reveal a callout holding a zoomed image: the zoom stays. Click the image:
+   `+`, `-` and `0` still resize it in the source as before (from the
+   zoomed width). On a 120 px image the bar wraps into rows inside the image
+   and none of it is cut off; zoom it out to 25 %: the buttons stay, whole and
+   clickable, in a box that keeps 100 by 88 px. Zoom a column-wide image to
+   150 %, scroll far away and back: it has the same size. Reopen the note:
+   images are at 100 %.
 
 ### onlineVideos
 
@@ -627,6 +646,20 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 1. Both diagrams render; the invalid one shows an error and stays
    editable. The theme follows VS Code's light or dark theme.
 2. Turn the plugin off: the fences show as code; on: they render again.
+3. Zoom: hover a rendered flowchart: `−`, `100%`, `+` and Fit show left of
+   Inspect, Copy and Edit and hide with them (and show for a keyboard focus
+   on them). `+` goes to 110 %, then 125 %; `−` steps back; the `100%` button
+   goes back to the starting zoom; Fit on a diagram wider than the note's
+   column shrinks it to the column, and on one that already fits sets 100 %.
+   At 25 % `−` and at 400 % `+` are disabled. A plain wheel over the diagram
+   scrolls the note; Ctrl or Cmd with the wheel (or a pinch) zooms it where
+   the pointer is, and the text below moves with it. A zoomed diagram wider
+   than the column scrolls sideways. Scroll the diagram out of view and back,
+   and switch the colour theme: it keeps its zoom. Edit its source: it
+   starts at the default again. Close and reopen the note: every diagram is
+   at the starting zoom, and the file is unchanged. Change
+   `lumiere.markdown.diagrams.zoom` to 150 with the note open: diagrams that
+   were not zoomed go to 150 % at once and the zoomed ones stay.
 
 ### codeBlocks
 
@@ -1514,6 +1547,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.autoPair.markdown` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.backlinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.backlinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `lumiere.markdown.diagrams.zoom` | `100` | number (25-400); with a note open, set it to 150 and confirm diagrams that were not zoomed go to 150 % at once (images stay at 100 %) and a diagram zoomed with its buttons keeps its zoom; set 1000 by hand and confirm 400 %, `abc` and confirm 100 %; then reset the override. |
 | `lumiere.markdown.editor.defaultMode` | `"livePreview"` | livePreview / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.editor.readableLineLength` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.editor.reclaimTextEditor` | `"auto"` | auto / on / off; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

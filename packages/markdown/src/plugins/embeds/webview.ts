@@ -20,7 +20,7 @@ import type { EditorView } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
 import { MarkdownInline } from "../../webview/ui/inline-widget";
 import { protocol as links } from "../links/protocol";
-import { enhanceEmbeds, type PassEmbeds } from "./post-process";
+import { enhanceEmbeds } from "./post-process";
 import { forgetEmbedResources } from "./resource-cache";
 import { forgetPdfDocuments } from "./pdf-documents";
 import { wikilinkEdit } from "../../markdown/wikilink-edit";
@@ -31,6 +31,7 @@ import {
   inlineEmbedClick,
 } from "./clicks";
 import { imageSelection } from "./image-selection";
+import { EmbedPasses } from "./pass-images";
 import { decorateImage } from "./image-reveal";
 import { IMAGE_AFTER_SOURCE } from "./image-anchor";
 import type { RenderService } from "../render/api";
@@ -59,9 +60,11 @@ export const embedsWebview: Plugin = {
       }
       cleanups.clear();
     });
-    registerEmbedRenderers(ctx);
-    ctx.effect(() => ctx.editor.extend(imageSelection()));
-    registerEmbedContent(ctx, cleanups);
+    const content = registerEmbedContent(ctx, cleanups);
+    registerEmbedRenderers(ctx, content.prepareImage);
+    ctx.effect(() =>
+      ctx.editor.extend(imageSelection({ resetZoom: content.resetZoom })),
+    );
     registerInsertion(ctx);
   },
 };
@@ -173,7 +176,10 @@ function registerHtmlEmbedBlock(ctx: Context): void {
   );
 }
 
-function registerEmbedRenderers(ctx: Context): void {
+function registerEmbedRenderers(
+  ctx: Context,
+  prepareImage: (host: HTMLElement) => void,
+): void {
   const claimedHeight = claimedHeightOf(ctx);
   const widget = (block: RenderBlock) =>
     new EmbedBlock(
@@ -204,6 +210,7 @@ function registerEmbedRenderers(ctx: Context): void {
       nodes: ["Paragraph"],
       editing: "reveal",
       editingPreview: { sourceClass: "md-image-source" },
+      actions: { selector: ".image-embed", prepare: prepareImage },
       match(node, state) {
         const source = soleEmbed(node, state);
         return source !== undefined && embedsImage(source);
@@ -211,6 +218,13 @@ function registerEmbedRenderers(ctx: Context): void {
       widget,
     }),
   );
+  registerInlineEmbeds(ctx, claimedHeight);
+}
+
+function registerInlineEmbeds(
+  ctx: Context,
+  claimedHeight: ClaimedHeight,
+): void {
   ctx.effect(() =>
     ctx.livePreview.inline({
       nodes: ["WikiEmbed", "Image"],
@@ -331,8 +345,7 @@ class EmbedInline extends MarkdownInline {
   }
 }
 
-function registerEmbedContent(ctx: Context, cleanups: Set<() => void>): void {
-  const passes = new Set<PassEmbeds>();
+function registerResourceRefresh(ctx: Context, passes: EmbedPasses): void {
   ctx.on("resources/changed", () => {
     forgetEmbedResources(ctx.resources);
     forgetPdfDocuments();
@@ -340,7 +353,7 @@ function registerEmbedContent(ctx: Context, cleanups: Set<() => void>): void {
   // Every pass, nested note embeds included: inline embeds keep their DOM
   // when the page renders again, so `render/changed` would not reach them.
   ctx.on("resources/found", () => {
-    for (const embeds of [...passes]) {
+    for (const embeds of [...passes.values()]) {
       embeds.retryMissing();
     }
   });
@@ -349,10 +362,24 @@ function registerEmbedContent(ctx: Context, cleanups: Set<() => void>): void {
   ctx.on("resources/modified", (sources) => {
     forgetEmbedResources(ctx.resources);
     const changed = new Set(sources);
-    for (const embeds of [...passes]) {
+    for (const embeds of [...passes.values()]) {
       embeds.reload(changed);
     }
   });
+}
+
+/** What the image zooms are reached by: an image's setup, and a zoom's reset by its key. */
+interface EmbedContent {
+  prepareImage(host: HTMLElement): void;
+  resetZoom(key: string): void;
+}
+
+function registerEmbedContent(
+  ctx: Context,
+  cleanups: Set<() => void>,
+): EmbedContent {
+  const passes = new EmbedPasses();
+  registerResourceRefresh(ctx, passes);
   ctx.on("render/postProcess", (pass) => {
     convertHtmlEmbedBlocks(pass.container);
     if (
@@ -365,6 +392,7 @@ function registerEmbedContent(ctx: Context, cleanups: Set<() => void>): void {
       pass,
       render: ctx.render,
       resources: ctx.resources,
+      passes,
       open: (target, wiki, asText = false) => {
         void ctx.rpc
           .call(links, "open", {
@@ -379,15 +407,21 @@ function registerEmbedContent(ctx: Context, cleanups: Set<() => void>): void {
           .catch((error) => ctx.logger.warn("Open embed failed", error));
       },
     });
-    passes.add(embeds);
+    passes.set(pass.container, embeds);
     const cleanup = () => {
       embeds.dispose();
-      passes.delete(embeds);
+      if (passes.get(pass.container) === embeds) {
+        passes.delete(pass.container);
+      }
       cleanups.delete(cleanup);
     };
     cleanups.add(cleanup);
     pass.onDispose(cleanup);
   });
+  return {
+    prepareImage: (host) => passes.prepare(host, ctx.editor.view.dom, cleanups),
+    resetZoom: (key) => passes.zooms?.store.reset(key),
+  };
 }
 
 function registerInsertion(ctx: Context): void {

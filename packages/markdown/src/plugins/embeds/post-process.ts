@@ -6,6 +6,8 @@ import { ImageLoadError } from "./missing";
 import { EmbedErrors } from "./embed-errors";
 import { ImageStandIns } from "./stand-in";
 import { inspectImage } from "./image-dialog";
+import type { ImageZooms } from "./image-zoom";
+import { prepareImageActions, type EmbedPasses } from "./pass-images";
 import { IMAGE_EMBED, mountImageEmbedActions } from "./embed-actions";
 import { embeddedNote } from "./note";
 import { renderBaseEmbed } from "./base-embed";
@@ -20,6 +22,8 @@ interface EmbedOptions {
   pass: RenderPass;
   render: RenderService;
   resources: Resources;
+  /** The note's image zooms; without them images show no zoom. */
+  passes?: EmbedPasses;
   open(target: string, wiki: boolean, asText?: boolean): void;
 }
 
@@ -30,6 +34,7 @@ export function embedIsWiki(node: { dataset: { wiki?: string } }): boolean {
 
 /** A render pass's embeds, as the plugin keeps them. */
 export interface PassEmbeds {
+  prepareImage(host: HTMLElement, zooms: ImageZooms, restore?: boolean): void;
   /** Load again the embeds whose file could not be loaded: it may be there now. */
   retryMissing(): void;
   /** Load again the embeds showing these files (URIs): they changed. */
@@ -86,6 +91,15 @@ class EmbedPass implements PassEmbeds {
     for (const node of missing) {
       this.show(node);
     }
+  }
+
+  prepareImage(host: HTMLElement, zooms: ImageZooms, restore = false): void {
+    prepareImageActions(
+      host,
+      zooms,
+      { pass: this.options.pass, lives: this.lives },
+      restore,
+    );
   }
 
   dispose(): void {
@@ -270,6 +284,8 @@ class EmbedPass implements PassEmbeds {
     const image =
       node instanceof HTMLImageElement ? node : document.createElement("img");
     image.src = resource.url;
+    // The file its link resolved to: its zoom's key (image-zoom-key.ts).
+    image.dataset.file = resource.source;
     image.alt ||= target;
     image.removeAttribute?.("loading");
     image.decoding = "async";
@@ -299,14 +315,13 @@ class EmbedPass implements PassEmbeds {
     if (image !== node) {
       node.replaceChildren(image);
     }
-    this.mountImageInspect(node, image, target, wiki);
+    this.mountImageInspect(node, image, { target, wiki });
   }
 
   private mountImageInspect(
     node: HTMLElement,
     image: HTMLImageElement,
-    target: string,
-    wiki: boolean,
+    { target, wiki }: { target: string; wiki: boolean },
   ): void {
     // Markdown <img data-resource> has no embed span; wrap so .image-embed
     // chrome never tags the line/paragraph (that split selection into bands).
@@ -330,9 +345,11 @@ class EmbedPass implements PassEmbeds {
     const inspect = document.createElement("button");
     inspect.type = "button";
     inspect.className = "inspect-image";
-    inspect.textContent = "⤢";
     inspect.setAttribute("aria-label", t("Inspect image: {0}", image.alt));
     const actions = mountImageEmbedActions(image, host, inspect);
+    if (this.options.passes?.zooms) {
+      this.prepareImage(host, this.options.passes.zooms, true);
+    }
     this.lives.onRelease(node, () => {
       actions.remove();
       if (host !== node && host.parentNode) {

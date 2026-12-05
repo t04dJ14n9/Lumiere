@@ -53,6 +53,11 @@ export function isNoteBodyIndentTarget(
   if (element.closest(nestedIndentOwner)) {
     return false;
   }
+  // A focused button in a line's rendered content (an image's zoom and
+  // Inspect buttons) keeps Tab, which moves the focus on.
+  if (element.closest("button")) {
+    return false;
+  }
   // Property Add / table add-row buttons live in contentDOM widgets but
   // outside `.cm-line`; requiring a line keeps BH-040 focus Tab working.
   if (!element.closest(".cm-line")) {

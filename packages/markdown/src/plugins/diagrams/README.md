@@ -34,7 +34,7 @@ Pass and plugin disposal restore the source and prevent late results from writin
 
 ## Files
 
-- `manifest.ts`: feature metadata and default enablement.
+- `manifest.ts`: feature metadata, default enablement and the `zoom` setting; `manifest.test.ts`: its default and range.
 - `webview.ts`: language recognition, block and fence registrations, and link opening.
 - `sankey.ts` / `sankey.test.ts`: normalized Sankey node defaults through Mermaid configuration, preserving authored precedence.
 - `theme.ts` / `theme.test.ts`: editor-derived defaults (flat classic look, category colors), palette identity and theme-change observation.
@@ -49,8 +49,10 @@ Pass and plugin disposal restore the source and prevent late results from writin
 - `diagrams.test.ts` / `mount-queue.test.ts`: language recognition, editing, and render-queue coverage.
 - `clone-svg.ts` / `clone-svg.test.ts`: lightbox SVG clone keeps a unique id and rewrites Mermaid `#id`-scoped theme CSS.
 - `diagram-dialog.ts`: inspect lightbox (zoom/pan); clones via `cloneDiagramSvg`. It announces itself open (after `showModal()`) and closed (from its one `close()`) through `src/webview/ui/inspect-view.ts`, so the Inspect layout plugin closes VS Code's side bars and panel while it is open.
+- `diagram-zoom.ts` / `diagram-zoom.test.ts`: the zoom buttons and Ctrl or Cmd with the wheel on a drawn diagram; sets the SVG's layout width from its own attributes (nothing is read at 100 %) and puts it back as Mermaid drew it.
+- `inline-diagrams.ts` / `inline-diagrams.test.ts`: restores session widths and applies changed defaults; controls and the wheel listener wait for the first interaction with a drawing.
+- Shared with Embeds, which zooms images the same way: `src/shared/zoom.ts` (range, steps, Fit), `zoom-store.ts` (the per-note zooms), `zoom-width.ts` (the widths and the scroll anchor), `wheel-zoom.ts` (how much a wheel event or trackpad pinch zooms: in proportion to its delta, a mouse notch is 15 %; the lightbox uses it too), and `src/webview/ui/zoom-controls.ts`, `zoom-binding.ts`, `zoom-wheel.ts` (the buttons, what they do, and the wheel listener).
 - `selection.ts` / `selection.test.ts`: maps text selected in a rendered diagram to its source in the fence (the whole fence when it touches several nodes), for Copy link to this and agent captures. The mapping is remembered if the command palette or a CodeMirror update clears the typographic DOM selection. Commands that write into the note use the editor's real selection.
-- `wheel-zoom.ts`: how much a wheel event or trackpad pinch zooms the lightbox (in proportion to its delta; a mouse notch is 15 %).
 - `diagrams.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
 
 ## Services, events and settings
@@ -58,6 +60,8 @@ Pass and plugin disposal restore the source and prevent late results from writin
 Injects `editor`, `livePreview` and `render`, and optionally `rpc`; provides no services. Listens to `render/fence`
 and answers `editor/projectDiagramSelection` for a selection inside a rendered diagram;
 emits `render/changed` when the editor palette changes. `lumiere.markdown.plugins.diagrams.enabled` defaults to true.
+`lumiere.markdown.diagrams.zoom` (percent, 25 to 400, default 100) is the zoom a diagram starts at; it applies
+immediately, to every diagram that has not been zoomed since the note opened. Images have no such setting: they start at 100 %.
 No commands or default keybindings.
 
 ## Limits and differences from Obsidian
@@ -124,6 +128,45 @@ error guard's own chrome, says "Math needs HTML labels. Allow them for this vaul
 Allow trusts the vault and redraws the editor’s live diagrams, including queued renders. Diagram types without KaTeX support still display the formula as text. Before Allow, a class diagram with `<` or `>` in label math fails with Mermaid's KaTeX error, in the guard with its Allow button. A diagram without math, a diagram of an
 allowed vault, and a diagram that fails to draw (the guard) are unchanged.
 Inline Mermaid sizing follows Obsidian per-type `useMaxWidth` (false for flowchart/sequence/git/er; true for gantt/journey/class/state/pie). The fence is contained to the column (`contain: inline-size`) and scrolls horizontally when the native SVG is wider; height grows with the diagram. Do not shrink the SVG via CSS `max-width: 100%`, and do not let the SVG widen the note (the pane would clip it).
+
+A diagram in the note can be zoomed in place, from 25 % to 400 %, without
+opening the inspector: `−`, the zoom (click it to go back to the default), `+` and
+**Fit** sit beside Inspect, Copy and Edit and show and hide with them, and Ctrl or
+Cmd with the wheel (or a trackpad pinch) zooms where the pointer is. A plain wheel
+still scrolls the note. `+` and `−` step through 25, 33, 50, 67, 75, 90, 100, 110,
+125, 150, 175, 200, 250, 300 and 400 %; the wheel zooms continuously. Fit shrinks a
+diagram wider than the column to the column's width, and sets 100 % when it
+already fits. A zoom changes the diagram's layout width (its height follows), not a
+transform, so the text below moves with it and a diagram wider than the column
+scrolls sideways as a wide one does. Nothing is animated, and a diagram at
+100 % zoom is drawn exactly as before: no styles are added and the layout is not
+read.
+
+The zoom lasts until the note closes and is kept in the webview's memory only: it is
+never written to the file or to VS Code's state. It survives CodeMirror unmounting
+and mounting the block again, and a theme change that draws the diagram again. It
+belongs to the diagram's source text, so two diagrams with identical source zoom
+together, and editing the source gives a different diagram that starts at the default
+zoom again. Changing `lumiere.markdown.diagrams.zoom` moves only the diagrams that were not zoomed
+(including one whose zoom button was clicked to reset it). The Vault Graph panel and
+the inspector keep their own zoom.
+
+Inside a callout or an embedded note, each drawn fence has its own Inspect
+button. Its zoom controls appear beside that button on interaction; the
+diagram obeys the same live default and source-keyed zoom as a standalone fence.
+They show on hover or keyboard focus only: on a touch screen without a pointer
+that hovers, neither they nor that Inspect button can be revealed, since a tap
+there selects the outer block's source. Inspect inside a callout had the same
+limit before zoom.
+
+Wheel zoom cannot cancel the first wheel event of a gesture: the page listens
+passively until a Ctrl or Cmd wheel is seen (a scrolling listener that can cancel
+would hold up every scroll, which the quality budgets forbid), so that first event
+zooms the diagram and the browser may zoom the page as well; the following events
+are cancelled. A diagram type that fills the column up to a maximum width
+(`width="100%"` with a `max-width`: Gantt, journey, class, state, pie) is zoomed
+from that: at 100 % it is the width it has, and a zoom multiplies it, so in a
+column narrower than its maximum width 100 % is the narrower width.
 
 No Iconify icon packs are bundled, to keep the VSIX small: Mermaid's built-in
 icons (architecture's `server`, `database`, …, treeView's folder and file
