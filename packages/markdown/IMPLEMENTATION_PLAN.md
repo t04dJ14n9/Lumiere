@@ -10219,3 +10219,12 @@ and 3 are not changed, because both already exist on main (8f1a4370).
 
 Verification: `pnpm check` passed, including 4,285 Markdown unit tests. No
 browser, quality or VS Code suite was run for these fixes.
+
+## Repeated chat line links in an open note (2026-12-05)
+
+VS Code can activate a second text tab for a note before delivering the caret
+requested by a chat link. When in-place reclaim is enabled, Lumiere waits for
+the command selection on this path and reveals it in the existing panel.
+An isolated VS Code 1.148.0 run verified repeated jumps to lines 32 and 38,
+a jump to line 1, and an already-open second note. Open as Text kept the
+native editor on a subsequent command jump.

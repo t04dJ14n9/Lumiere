@@ -8,6 +8,7 @@ import type { NavigationIntent } from "../shared/host";
 import { openRange, withNativeSelectionOpen } from "./native-selection-open";
 import { nativeSelectionRange as readNativeSelectionRange } from "./reclaim-selection";
 import {
+  hasLumiereTabInGroup,
   kindOf,
   labelUri,
   reclaimKey,
@@ -182,6 +183,7 @@ async function reopen(
   }
   const { column } = request;
   refreshRequestSelection(native, uri, request);
+  const reusesPanel = hasLumiereTabInGroup(native, uri);
   const open = () =>
     vscode.commands.executeCommand("vscode.openWith", target, viewType, {
       viewColumn: column,
@@ -189,12 +191,13 @@ async function reopen(
     });
   await withNativeSelectionOpen(uri, column, () => openRange(request), open);
   // A topLine pin is applied by placeOpeningSelection (y:"start"). Centering
-  // via revealOpened would move that line off the top of the viewport.
+  // via revealOpened would move that line off the top of a new panel. A reused
+  // panel never reads openingSelection, so it needs the explicit reveal.
   if (
     navigation &&
     request.intent &&
     request.at !== undefined &&
-    request.topLine === undefined
+    (reusesPanel || request.topLine === undefined)
   ) {
     request.delivering = true;
     refreshRequestSelection(native, uri, request);
