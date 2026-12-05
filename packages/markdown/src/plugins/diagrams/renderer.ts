@@ -13,6 +13,7 @@ import { createMermaidTrust, type MermaidTrust } from "./trust";
 import { MermaidQueue } from "./mount-queue";
 import { bindDiagramInspector } from "./diagram-dialog";
 import { defaultSankeyNodeColors } from "./sankey";
+import { escapeLabelAngles } from "./label-angles";
 import { mermaidTransaction } from "./mermaid-session";
 import {
   readMermaidPalette,
@@ -172,7 +173,7 @@ export class DiagramRenderer {
   }
 
   private async drawMermaidSvg(
-    source: string,
+    noteSource: string,
     appearance: MermaidAppearance,
     initialize: boolean,
   ): Promise<string> {
@@ -186,7 +187,11 @@ export class DiagramRenderer {
     const stage = createMermaidStagingElement();
     let isSankey = false;
     try {
-      isSankey = mermaid.detectType(source) === "sankey";
+      const diagramType = mermaid.detectType(noteSource);
+      // Mermaid drops a label's `<h_t, k_t>` as an unknown tag; only its copy
+      // of the source is rewritten, the cache key and the note keep the text.
+      const source = escapeLabelAngles(noteSource, diagramType);
+      isSankey = diagramType === "sankey";
       const id = `${this.prefix}-${++this.sequence}`;
       const limit = mermaid.mermaidAPI.getSiteConfig().maxTextSize ?? 50_000;
       // Raw length bounds cleaned length. For larger raw documents, only the

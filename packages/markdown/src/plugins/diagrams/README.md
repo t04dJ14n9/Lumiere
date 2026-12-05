@@ -40,6 +40,8 @@ Pass and plugin disposal restore the source and prevent late results from writin
 - `theme.ts` / `theme.test.ts`: editor-derived defaults (flat classic look, category colors), palette identity and theme-change observation.
 - `mermaid-session.ts`: serializes complete Mermaid configuration/render transactions across renderer disposal and recreation, retaining only owner tokens.
 - `renderer.ts`: Mermaid engine calls, `.internal-link` node wiring, per-render cancellation and cleanup.
+- `label-angles.ts` / `label-angles.test.ts`: writes the `<` and `>` typed inside a double-quoted label as `#lt;` and `#gt;` in the copy of the source Mermaid draws, for the diagram types measured to read the codes.
+- `renderer-labels.test.ts`: the source Mermaid is handed, the cache key, and that the escape's diagram types are Mermaid's ids.
 - `mount-queue.ts`: the render queue (start on mount, one at a time, ahead of the reader and nearest first) and the SVG cache.
 - `diagrams.test.ts` / `mount-queue.test.ts`: language recognition, editing, and render-queue coverage.
 - `clone-svg.ts` / `clone-svg.test.ts`: lightbox SVG clone keeps a unique id and rewrites Mermaid `#id`-scoped theme CSS.
@@ -86,6 +88,19 @@ transaction is serialized across plugin lifetimes, so a disposed renderer cannot
 reset its replacement’s theme or trust configuration.
 `--font-mermaid` follows the note text font (`--text-font`, Obsidian `--font-text`). A failed render uses Obsidian's
 `mermaid-wrapper.is-guarded` chrome (title, error, Allow, source). Allow persists vault trust (`lumiere.mermaid-vault-trust`, Obsidian `mermaid-vault-trust`) and retries with `htmlLabels: true`; SVG output is still sanitized. Untrusted renders keep `htmlLabels: false`.
+`<` and `>` typed inside a double-quoted label keep their text, with HTML labels on or off: `"sigma(<h_t, k_t>/sqrt(d))"`,
+`"k >= 1"` and `"residual -> Attention"` read as written. Mermaid itself drops `<h_t, k_t>` as an unknown tag, and until Allow
+a lone `>` (`k >= 1` reads `k = 1`). Before drawing, the diagram's source (never the note) has each such bracket written as
+Mermaid's entity codes `#lt;` and `#gt;`, except in an HTML tag (`<br/>`, `<b>`, `<a href='...'>`, `<img src='...'>`, `<div>`,
+`<ul><li>`, `<table>`: the elements Mermaid draws as such once Allow is given, with single-quoted attributes) and in `$$...$$`
+spans. Comments, `%%{...}%%` directives, front matter, `accTitle:` and `accDescr:` text, and everything outside quotes (arrows,
+shape brackets) are left as written. A string runs to its closing quote, over lines, as in Mermaid. It is not `&lt;`: its `;` ends
+a statement in sequence, class, state and user journey diagrams, and pie, quadrant, xychart and others draw it as `&lt;`. Only
+the diagram types measured to draw `#lt;` as `<` (Mermaid 12.4) are rewritten: flowchart, sequence, class, state, ER, mind map,
+pie, quadrant, xychart, requirement, kanban, block, architecture, gitGraph, C4, treemap, packet, user journey, timeline, gantt,
+treeView and Ishikawa. A sankey fails to parse the code, so it keeps Mermaid's own reading (a quoted `<m, n>` is dropped and a
+`>` is drawn as `&gt;`), as do the types not measured. A label with no quotes (`A[k >= 1]`) goes to Mermaid as typed, so its `>`
+is lost until Allow, as before. The render cache is keyed by the note's own source.
 Inline Mermaid sizing follows Obsidian per-type `useMaxWidth` (false for flowchart/sequence/git/er; true for gantt/journey/class/state/pie). The fence is contained to the column (`contain: inline-size`) and scrolls horizontally when the native SVG is wider; height grows with the diagram. Do not shrink the SVG via CSS `max-width: 100%`, and do not let the SVG widen the note (the pane would clip it).
 
 No Iconify icon packs are bundled, to keep the VSIX small: Mermaid's built-in
