@@ -117,6 +117,10 @@ the inspector keep their own zoom.
 Inside a callout or an embedded note, each drawn fence has its own Inspect
 button. Its zoom controls appear beside that button on interaction; the
 diagram obeys the same live default and source-keyed zoom as a standalone fence.
+They show on hover or keyboard focus only: on a touch screen without a pointer
+that hovers, neither they nor that Inspect button can be revealed, since a tap
+there selects the outer block's source. Inspect inside a callout had the same
+limit before zoom.
 
 Wheel zoom cannot cancel the first wheel event of a gesture: the page listens
 passively until a Ctrl or Cmd wheel is seen (a scrolling listener that can cancel
