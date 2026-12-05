@@ -166,8 +166,8 @@ A Markdown plugin lives in `packages/markdown/src/plugins/<id>/`:
 
 A plugin's two halves are two `Plugin` values with the same `name`: one runs in
 the extension host and one in the webview. A plugin with one surface has one
-file. There are 10 core plugins (document, editor, dialect, commands,
-livePreview, render, resources, vault, markers, publicApi), 34 editor features
+file. There are 11 core plugins (document, editor, dialect, commands,
+livePreview, render, resources, vault, markers, inspectLayout, publicApi), 34 editor features
 and 14 window features (Explorer views, the quick switcher, the status bar, the
 Git diff editor, the graph and the like; nearly all have no editor half).
 

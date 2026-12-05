@@ -31,6 +31,8 @@ export type Capability =
   | "views"
   /** Shows status bar entries. */
   | "statusBar"
+  /** Closes and reopens the window's side bars and panel. */
+  | "layout"
   /** Reads the vault index of notes, links and tags. */
   | "vaultIndex"
   /** Opens notes or moves the caret to a location. */

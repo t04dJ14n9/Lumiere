@@ -34,18 +34,30 @@ the vault.
 - `collect.ts`: the vault's notes and indexing completeness.
 - `snapshot.ts`: the payload the panel is allowed to receive.
 - `settings.ts`: clamped window settings.
+- `inspect.ts`: the panel's one Inspect view, as the window's layout record sees it.
 - `session.ts`: one panel, its endpoint and rebuilds.
 - `host.ts`: commands and vault listeners.
 - `html.ts`: the panel document and its content security policy.
 - `project.test.ts`, `scope.test.ts`, `snapshot.test.ts`: builder, scope and admission.
 
 The panel script and layout worker live in `src/webview/graph/` and are not
-part of the editor bundle.
+part of the editor bundle. The panel's page answers the host's size questions
+(`src/webview/ui/view-size.ts`).
+
+While the graph panel is open, VS Code's primary and secondary side bars and
+panel are closed, so the graph has the window's room. The session reports the
+panel as an Inspect view when its page first says `ready` (a page that is ready
+again, because the panel was hidden and shown, is the same view) and ends it
+when the panel is disposed; the parts that were open come back then. The
+record is shared with the notes' Inspect dialogs, so the parts open when the
+last view finishes ([Inspect layout](../inspectLayout/README.md)). The panel is
+gone by then, so its reopening is not measured: it opens each part with a
+command that leaves an open part open.
 
 ## Services, events and settings
 
 Injects the host services `hostCommands`, `dialogs`, `views`, `activeEditor`
-and `settings`, and `vaults`. Provides nothing. Listens to `vault/changed` and
+and `settings`, and `vaults` and `inspectLayout`. Provides nothing. Listens to `vault/changed` and
 `vault/resolved`. Commands are `lumiere.markdown.graph.open` and
 `lumiere.markdown.graph.chooseVault` (vault picker). Settings:
 `lumiere.markdown.graph.maxNodes` (2000), `maxEdges` (20000), `defaultMode`

@@ -14,6 +14,7 @@ export const graphHost: Plugin = {
       "views",
       "dialogs",
       "activeEditor",
+      "inspectLayout",
     ],
   },
   apply(ctx) {

@@ -26,6 +26,7 @@ product choices for VS Code, not parity claims.
 | publicApi | Versioned extension API, plugin management, and **Open Copied Agent Reference** | Explicit `@path#lines`/full-URI navigation; native chat clicks and global cross-extension history are unchanged |
 | vault | Index of every note: link resolution like Obsidian's, resolved and unresolved links, tags, aliases, headings, blocks | `.obsidian` marks a vault; without it the workspace folder is the vault. 50,000-note cap (other files capped apart); hidden folders, `node_modules` and, in VS Code, `files.exclude` skipped |
 | resources | Contained file access for embeds and previews | Files outside the vault and escaping symlinks are refused |
+| inspectLayout | While a diagram or image is open in its Inspect dialog, or the Vault Graph is open, VS Code's side bars and panel are closed so the view has the window's room, and the ones that were open come back afterwards | Which parts were open is read from how the view's size changes, since VS Code does not say; a note in a separate window cannot be measured, so the main window's parts stay closed afterwards. No setting; Zen Mode is not used |
 
 ## Features (on by default unless noted)
 

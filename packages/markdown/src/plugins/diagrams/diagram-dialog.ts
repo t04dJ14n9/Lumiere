@@ -1,5 +1,6 @@
 import { cloneDiagramSvg } from "./clone-svg";
 import { wheelZoomFactor } from "./wheel-zoom";
+import { announceInspectView } from "../../webview/ui/inspect-view";
 import { t } from "@workshop/l10n";
 
 interface Point {
@@ -75,6 +76,8 @@ class DiagramInspector {
   private controls?: ReturnType<typeof createDiagramToolbar>;
   private clone?: SVGSVGElement;
   private area?: HTMLElement;
+  /** Tells the inspectLayout plugin the dialog closed; set while it is open. */
+  private announceClosed?: () => void;
 
   constructor(
     private readonly trigger: HTMLButtonElement,
@@ -92,6 +95,8 @@ class DiagramInspector {
     delete this.clone;
     delete this.area;
     delete this.controls;
+    this.announceClosed?.();
+    delete this.announceClosed;
     if (
       restoreFocus &&
       this.trigger.isConnected &&
@@ -124,6 +129,8 @@ class DiagramInspector {
     document.body.append(parts.dialog);
     this.bindEvents(parts.dialog, parts.area, this.abort.signal);
     parts.dialog.showModal?.();
+    // After the dialog is up: hiding the window's side bars never delays it.
+    this.announceClosed = announceInspectView(parts.dialog);
     this.update();
     parts.area.focus?.();
   }

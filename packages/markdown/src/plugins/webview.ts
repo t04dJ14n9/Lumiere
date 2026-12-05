@@ -40,5 +40,6 @@ export { cursorBridgeWebview } from "./cursorBridge/webview";
 export { lookUpWebview } from "./lookUp/webview";
 export { outlineWebview } from "./outline/webview";
 export { markersWebview } from "./markers/webview";
+export { inspectLayoutWebview } from "./inspectLayout/webview";
 
 export { gitBlameWebview } from "./gitBlame/webview";
