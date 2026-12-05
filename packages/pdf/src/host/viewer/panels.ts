@@ -45,6 +45,9 @@ export abstract class PdfViewerPanels<P extends PdfViewerPanel> {
   private readonly opened = new Emitter<P>();
   /** Fires when an editor opens. */
   readonly onDidOpen = this.opened.event;
+  private readonly clientReported = new Emitter<P>();
+  /** Fires when an editor's viewer says whether it runs on macOS (`panel.lookUp`). */
+  readonly onDidReportClient = this.clientReported.event;
   private readonly handlers = new Map<PluginMessage["type"], AnyHandler<P>>();
   private toolbar: () => ToolbarSettings = () => DEFAULT_TOOLBAR_SETTINGS;
   /** Each context key's value as last set. */
@@ -113,6 +116,7 @@ export abstract class PdfViewerPanels<P extends PdfViewerPanel> {
     }
     this.changed.dispose();
     this.opened.dispose();
+    this.clientReported.dispose();
     this.handlers.clear();
   }
 
@@ -129,6 +133,7 @@ export abstract class PdfViewerPanels<P extends PdfViewerPanel> {
           this.publish();
         }
       }),
+      panel.lookUp.onDidReportClient(() => this.clientReported.fire(panel)),
       lifecycle.onDispose(() => {
         this.forget(panel);
         this.update();

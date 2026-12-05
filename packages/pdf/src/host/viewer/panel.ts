@@ -14,6 +14,7 @@ import type { PdfSelection } from "../../shared/selection";
 import type { ToolbarSettings } from "../../shared/toolbar-settings";
 import type { ViewerAction, ViewState } from "../../shared/view-state";
 import type { ReadingPosition } from "../../shared/reading-position";
+import { PanelLookUp } from "./panel-look-up";
 import { PanelPosition } from "./panel-position";
 import type { EffectivePageColors } from "../../shared/page-colors";
 import type { ViewSettings } from "../../shared/view-settings";
@@ -86,7 +87,11 @@ export class PdfViewerPanel {
   private readonly selectionState = new PdfSelectionState();
   private readonly navigation: PdfNavigation;
   private readonly disposables: Subscription[] = [];
-  private lookUp = false;
+  /** macOS Look Up in this viewer (the pdfLookUp plugin switches it). */
+  readonly lookUp = new PanelLookUp(
+    (message) => this.post(message),
+    () => this.loads.loading,
+  );
   /** Vault Markdown → PDF backlink overlays for this pane. */
   readonly backlinks = new PdfBacklinkOutlet(
     (m) => this.post(m),
@@ -148,6 +153,7 @@ export class PdfViewerPanel {
     this.disposables.push(
       this.changed,
       this.selected,
+      this.lookUp,
       this.annotations,
       this.source,
       { dispose: stopReceiving },
@@ -293,18 +299,6 @@ export class PdfViewerPanel {
       : awaitSelectionReport(this.selected.event, ask, timeoutMs);
   }
 
-  /** Turn macOS Look Up on or off in the viewer (it is off until the plugin says). */
-  requestLookUp(): void {
-    if (this.lookUp && !this.loads.loading) {
-      this.post({ type: "lookUpRequest" });
-    }
-  }
-
-  setLookUp(enabled: boolean): void {
-    this.lookUp = enabled;
-    this.post({ type: "lookUp", enabled });
-  }
-
   /** Zen mode is on or off: status bar is hidden by VS Code; controls are command-only. */
   setZen(on: boolean): void {
     this.zen = on;
@@ -353,7 +347,7 @@ export class PdfViewerPanel {
   private async apply(message: ViewerMessage): Promise<void> {
     switch (message.type) {
       case "ready":
-        await this.onReady();
+        await this.onReady(message.mac);
         break;
       case "patch":
         this.onPatch(message);
@@ -389,7 +383,8 @@ export class PdfViewerPanel {
   }
 
   /** A new viewer page: its patch versions start again (load numbers do not). */
-  private async onReady(): Promise<void> {
+  private async onReady(mac: boolean): Promise<void> {
+    this.lookUp.reportClient(mac);
     this.history.newViewer();
     this.patchVersion = 0;
     this.lastJump = 0;
@@ -494,7 +489,7 @@ export class PdfViewerPanel {
       toolbar: this.toolbar,
       pageColorsMode: this.pageColorsMode,
       historyState: this.historyButtons.current,
-      lookUp: this.lookUp,
+      lookUp: this.lookUp.on,
       backlinks: this.backlinks,
       bookmarks: this.bookmarks,
       zen: this.zen,

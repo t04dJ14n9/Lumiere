@@ -81,6 +81,7 @@ test("a PDF opened from a link with a #page fragment is the active one", () => {
       onDidDispose: subscription,
     },
     onDidChange: subscription,
+    lookUp: { onDidReportClient: subscription },
     sidePanel: { current: { open: false } },
     dispose: () => undefined,
   };
@@ -99,6 +100,7 @@ function panelOf(file: Uri, viewColumn: number) {
       onDidDispose: subscription,
     },
     onDidChange: subscription,
+    lookUp: { onDidReportClient: subscription },
     dispose: () => undefined,
   };
 }
@@ -163,6 +165,7 @@ test("a view report sets only the context keys whose values changed", () => {
       changed = listener;
       return subscription();
     },
+    lookUp: { onDidReportClient: subscription },
     dispose: () => undefined,
   } as unknown as never;
   const panels = new Panels();
@@ -201,6 +204,7 @@ test("the title button follows whether the active editor's side panel is open", 
       changed = listener;
       return subscription();
     },
+    lookUp: { onDidReportClient: subscription },
     dispose: () => undefined,
   } as unknown as never;
   const panels = new Panels();
@@ -213,4 +217,44 @@ test("the title button follows whether the active editor's side panel is open", 
   const count = set.length;
   changed();
   assert.equal(set.length, count);
+});
+
+test("each viewer's report of where it runs reaches the registry with its own panel", () => {
+  class Panels extends PdfViewerPanels<never> {
+    constructor() {
+      super(() => undefined);
+    }
+    open(panel: never): void {
+      this.track(panel, { onState: subscription, onDispose: subscription });
+    }
+    protected findActive(): never | undefined {
+      return undefined;
+    }
+  }
+  const reports: (() => void)[] = [];
+  const panel = (name: string) =>
+    ({
+      name,
+      view: undefined,
+      outline: [],
+      sidePanel: { current: { open: false } },
+      onDidChange: subscription,
+      lookUp: {
+        onDidReportClient: (listener: () => void) => {
+          reports.push(listener);
+          return subscription();
+        },
+      },
+      dispose: () => undefined,
+    }) as unknown as never;
+  const panels = new Panels();
+  const heard: string[] = [];
+  panels.onDidReportClient((reported) =>
+    heard.push((reported as { name: string }).name),
+  );
+  panels.open(panel("first"));
+  panels.open(panel("second"));
+  reports[1]!();
+  reports[0]!();
+  assert.deepEqual(heard, ["second", "first"]);
 });

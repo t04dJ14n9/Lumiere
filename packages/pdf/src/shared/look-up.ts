@@ -37,7 +37,39 @@ export function lookUpUrl(word: string): string {
   return `dict://${encodeURIComponent(word)}`;
 }
 
-/** Whether Look Up applies: macOS only, and the setting on. */
-export function lookUpEnabled(platform: string, setting: boolean): boolean {
-  return platform === "darwin" && setting;
+/**
+ * The parts of `navigator` that name the OS a page runs on. Both are read
+ * because neither is everywhere: `userAgentData.platform` is Chromium's
+ * ("macOS"), `platform` is the older one ("MacIntel", also on Apple silicon).
+ */
+export interface ClientPlatform {
+  readonly platform?: string;
+  readonly userAgentData?: { readonly platform?: string };
+}
+
+/** Whether the viewer runs on macOS, where the Dictionary app is. */
+export function isMacClient(client: ClientPlatform): boolean {
+  return [client.userAgentData?.platform, client.platform].some((name) =>
+    /^mac/iu.test(name ?? ""),
+  );
+}
+
+/**
+ * Whether Look Up applies: the setting is on, and the viewer runs on macOS
+ * or the extension host itself does. The viewer's OS is what matters,
+ * because VS Code opens the Dictionary URL on the machine that shows the
+ * viewer; in a remote window (SSH, a container) the extension host is
+ * Linux while the viewer is on the reader's Mac. A Mac host counts too, so a
+ * local Mac does not depend on the viewer's report.
+ */
+export function lookUpEnabled(where: {
+  /** The OS the extension host runs on, as Node's `process.platform` names it. */
+  hostPlatform: string;
+  /** Whether the viewer says it runs on macOS (`ready`). */
+  clientIsMac: boolean;
+  setting: boolean;
+}): boolean {
+  return (
+    where.setting && (where.clientIsMac || where.hostPlatform === "darwin")
+  );
 }

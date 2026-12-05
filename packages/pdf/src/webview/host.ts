@@ -2,6 +2,7 @@
  * The viewer's side of the conversation with the extension. See
  * `shared/messages.ts` for the message flow.
  */
+import { isMacClient } from "../shared/look-up";
 import type { HostMessage, ViewerPatch } from "../shared/messages";
 import { createOutbox, type OutgoingMessage } from "./outbox";
 import { prepareReadingPosition } from "./reading-position";
@@ -27,6 +28,15 @@ export function currentHostGeneration(): number {
 /** Send a message (after any pending state report). */
 export function postToHost(message: OutgoingMessage): void {
   outbox.post(message);
+}
+
+/**
+ * Ask the extension for the PDF, saying whether this page runs on macOS: the
+ * extension host may be on another OS (a remote window), and macOS Look Up
+ * goes by where the viewer is.
+ */
+export function postReady(): void {
+  postToHost({ type: "ready", mac: isMacClient(navigator) });
 }
 
 /** Report a change in the viewer's state; changes are batched per frame. */
@@ -90,7 +100,7 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
       }
     },
   );
-  postToHost({ type: "ready" });
+  postReady();
 }
 
 const keyboard = keyboardTaker(window);

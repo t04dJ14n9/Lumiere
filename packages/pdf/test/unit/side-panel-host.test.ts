@@ -78,7 +78,7 @@ test("an editor starts with the panel as the last one was left, and closed when 
 
 test("each load carries the panel's state, so the viewer opens as it was left", async () => {
   const h = open(OPEN);
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   const load = h.posted.find((message) => message.type === "load");
   assert.ok(load && load.type === "load");
   assert.deepEqual(load.sidePanel, OPEN);
@@ -86,7 +86,7 @@ test("each load carries the panel's state, so the viewer opens as it was left", 
 
 test("what the reader chooses in the viewer is kept, remembered for the next editor and announced, without being sent back", async () => {
   const h = open();
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   const before = h.events.changes;
   await h.receive({
     type: "sidePanel",
@@ -139,8 +139,8 @@ test("a toggle keeps the width and the tab the reader chose", () => {
 test("a viewer made anew, for a changed file or a shown tab, is sent the state as it is now", async () => {
   const h = open();
   h.panel.sidePanel.toggle();
-  await h.receive({ type: "ready" });
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
+  await h.receive({ type: "ready", mac: false });
   const loads = h.posted.filter((message) => message.type === "load");
   assert.equal(loads.length, 2);
   for (const load of loads) {
@@ -160,7 +160,7 @@ test("the bookmarks the extension reads are sent to the viewer, and again to a v
     },
   ];
   // Nothing was read yet: nothing to say to a new viewer.
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   assert.equal(h.posted.filter((m) => m.type === "bookmarks").length, 0);
   const sha256 = h.panel.sha256!;
   h.panel.bookmarks.set(items, sha256);
@@ -172,7 +172,7 @@ test("the bookmarks the extension reads are sent to the viewer, and again to a v
       { type: "bookmarks", items: [], problem: "Cannot use the file." },
     ],
   );
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   await flush();
   const messages = h.posted.filter((m) => m.type === "bookmarks");
   assert.equal(messages.length, 3);
@@ -185,7 +185,7 @@ test("the bookmarks the extension reads are sent to the viewer, and again to a v
 
 test("Back and Forward being possible is told to the viewer and the menus, once per change, and again to a new viewer", async () => {
   const h = open();
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   const before = h.events.changes;
   h.panel.historyButtons.set(true, false);
   h.panel.historyButtons.set(true, false);
@@ -193,7 +193,7 @@ test("Back and Forward being possible is told to the viewer and the menus, once 
   assert.equal(h.panel.historyButtons.forward, false);
   assert.equal(h.events.changes, before + 1);
   assert.equal(h.posted.filter((m) => m.type === "historyState").length, 2);
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   assert.deepEqual(h.posted.filter((m) => m.type === "historyState").at(-1), {
     type: "historyState",
     back: true,
@@ -213,7 +213,7 @@ test("bookmarks read for other bytes are not sent again to a viewer that has new
       created: "2026-11-23T08:00:00.000Z",
     },
   ];
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   h.panel.bookmarks.set(items, h.panel.sha256!);
   let stale = 0;
   h.panel.bookmarks.onStale(() => {
@@ -234,7 +234,7 @@ test("bookmarks read for other bytes are not sent again to a viewer that has new
   h.panel.bookmarks.set([], h.panel.sha256!);
   assert.equal(sent(), before + 2);
   // Once read for the new bytes, they are sent as usual to a new viewer.
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   assert.equal(stale, 1);
   assert.equal(sent(), before + 3);
 });

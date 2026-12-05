@@ -336,6 +336,21 @@ test("a Look Up message carries one plain word, or none, and whether to open it"
   );
 });
 
+test("a ready message says whether the viewer runs on macOS, and nothing else passes", () => {
+  assert.deepEqual(parseViewerMessage({ type: "ready", mac: true }), {
+    type: "ready",
+    mac: true,
+  });
+  assert.deepEqual(parseViewerMessage({ type: "ready", mac: false }), {
+    type: "ready",
+    mac: false,
+  });
+  assert.equal(parseViewerMessage({ type: "ready" }), undefined);
+  for (const mac of ["true", 1, null, undefined, {}]) {
+    assert.equal(parseViewerMessage({ type: "ready", mac }), undefined);
+  }
+});
+
 test("zen messages: the viewer says whether Exit zen was pressed", () => {
   assert.deepEqual(parseViewerMessage({ type: "zen", exit: true }), {
     type: "zen",

@@ -2,7 +2,8 @@
  * Every message between the extension (host) and the PDF viewer (webview).
  *
  *   host                              viewer
- *    │  ◄──────────── ready               the page has loaded
+ *    │  ◄──────────── ready { mac }       the page has loaded, and whether it
+ *    │                                    runs on macOS (where Look Up opens)
  *    │  load { load, data | url } ──►     the PDF bytes, numbered: in the
  *    │                                    message, or at a URL on the host
  *    │                                    (PdfDelivery)
@@ -111,7 +112,12 @@ export interface ViewerPatch {
 }
 
 export type ViewerMessage =
-  | { type: "ready" }
+  /**
+   * The page is up and wants the PDF. `mac` is whether it runs on macOS: the
+   * extension host may be elsewhere (a remote window), and macOS Look Up goes
+   * by where the viewer is.
+   */
+  | { type: "ready"; mac: boolean }
   | {
       type: "historyJump";
       load: number;
@@ -252,7 +258,10 @@ const VIEWER_PARSERS: Readonly<
       : undefined,
   historyCaptured: parseHistoryReport,
   historyRestored: parseHistoryReport,
-  ready: () => ({ type: "ready" }),
+  ready: (message) =>
+    typeof message.mac === "boolean"
+      ? { type: "ready", mac: message.mac }
+      : undefined,
   copyLinkForAgent: () => ({ type: "copyLinkForAgent" }),
   toggleOutline: () => ({ type: "toggleOutline" }),
   patch: (message) => parsePatchMessage(message),

@@ -20,7 +20,7 @@ import {
   useEngineFailure,
 } from "./engine-failure";
 import { engineHealth } from "./engine-health";
-import { postToHost } from "./host";
+import { postReady, postToHost } from "./host";
 import { PasswordPrompt } from "./password-prompt";
 import { DOCUMENT_ID, viewerPlugins } from "./plugins";
 import { Viewer } from "./viewer";
@@ -311,7 +311,7 @@ function OpenFailed({
  */
 function reload(host: EngineHost<ViewerEngine>): void {
   host.restart();
-  postToHost({ type: "ready" });
+  postReady();
 }
 
 /**
