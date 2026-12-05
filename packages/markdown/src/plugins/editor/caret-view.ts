@@ -5,6 +5,7 @@ import {
   caretAppearance,
   type CaretAppearance,
   type CaretSettings,
+  type VimCaretProfile,
 } from "./caret";
 import { measureCarets, type CaretGeometry } from "./caret-geometry";
 import { editorSettings } from "./settings";
@@ -13,19 +14,32 @@ interface CaretSource extends CaretModeSource {
   settings(view: EditorView): CaretSettings;
 }
 
+/**
+ * Vim off: the native caret is drawn as Obsidian's. `lumiere.markdown.vim.caretStyle`
+ * belongs to the Vim plugin and is not read without it.
+ */
 const nativeSource: CaretSource = {
   mode: () => "typing",
+  profile: () => "obsidian",
   settings: (view) => view.state.facet(editorSettings),
 };
 const caretSource = Facet.define<CaretSource, CaretSource>({
   combine: (values) => values.at(-1) ?? nativeSource,
 });
 
+/** A modal source that gives no profile keeps the legacy VSCodeVim shapes. */
+function profileOf(source: CaretSource, view: EditorView): VimCaretProfile {
+  return source.profile?.(view) ?? "vscodevim";
+}
+
 class CaretView {
   private source: CaretSource;
   private readonly layer: HTMLElement;
   private appearance: CaretAppearance;
   private appearanceKey = "";
+  /** The profile and variables `appearance` was drawn with. */
+  private profile: VimCaretProfile | undefined;
+  private variables: Record<string, string> = {};
   private unwatch: (() => void) | undefined;
   private isExplicitMove = true;
   private restartsBlink = true;
@@ -61,11 +75,7 @@ class CaretView {
       update.selectionSet ||
       update.docChanged ||
       update.focusChanged;
-    if (
-      activeChange ||
-      update.startState.facet(editorSettings) !==
-        update.state.facet(editorSettings)
-    ) {
+    if (activeChange || this.isAppearanceStale(update)) {
       this.appearance = this.applyAppearance();
     }
     this.restartsBlink ||= activeChange;
@@ -77,6 +87,20 @@ class CaretView {
     ) {
       this.view.requestMeasure(this.measurement);
     }
+  }
+
+  /**
+   * Whether the settings or the source's profile are not what the appearance
+   * was drawn with. The profile is a setting the source reads on demand (Vim's
+   * `lumiere.markdown.vim.caretStyle`), so a change reaches the view only as an
+   * update that carries nothing else.
+   */
+  private isAppearanceStale(update: ViewUpdate): boolean {
+    return (
+      update.startState.facet(editorSettings) !==
+        update.state.facet(editorSettings) ||
+      profileOf(this.source, this.view) !== this.profile
+    );
   }
 
   /**
@@ -110,7 +134,7 @@ class CaretView {
 
   private applyAppearance(): CaretAppearance {
     const mode = this.source.mode(this.view);
-    const profile = this.source.profile?.(this.view) ?? "vscodevim";
+    const profile = profileOf(this.source, this.view);
     const appearance = caretAppearance(
       this.source.settings(this.view),
       mode,
@@ -128,9 +152,17 @@ class CaretView {
       this.view.dom.dataset.caretMode = mode;
       this.view.dom.dataset.caretStyle = appearance.style;
       this.view.dom.dataset.caretProfile = profile;
+      this.profile = profile;
+      // A variable the new look does not set must not keep the old one's value.
+      for (const property of Object.keys(this.variables)) {
+        if (!(property in appearance.variables)) {
+          this.layer.style.removeProperty(property);
+        }
+      }
       for (const [property, value] of Object.entries(appearance.variables)) {
         this.layer.style.setProperty(property, value);
       }
+      this.variables = appearance.variables;
     }
     return appearance;
   }
@@ -190,6 +222,15 @@ const caretView = ViewPlugin.fromClass(CaretView);
 /** The caret's current mode: `typing` unless a modal source (Vim) says otherwise. */
 export function caretModeOf(view: EditorView): CaretMode {
   return view.state.facet(caretSource).mode(view);
+}
+
+/**
+ * Whether the caret fills its line box (`vscodevim`) instead of being as tall
+ * as the character's font box, which the selection layer's Vim visual tint
+ * depends on.
+ */
+export function caretFillsLine(view: EditorView): boolean {
+  return profileOf(view.state.facet(caretSource), view) === "vscodevim";
 }
 
 /** The same plugin instance draws typing carets and any injected modal source. */

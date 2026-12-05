@@ -9,7 +9,20 @@ Recovered from `/workspace/obsidian-rea/recovered/application/{app.js,app.css}`:
 - Theme injects `.cm-fat-cursor` with focused `background: var(--interactive-accent)` and `color: var(--text-on-accent)`; unfocused glyph transparent.
 - `.cm-animate-fat-cursor` blinks with `animation: blink 1.06s steps(1) infinite` (hard on/off).
 - Fat cursor drawn while not in insert (overwrite / normal / visual use the fat layer).
-- Lumiere maps accent → `--vscode-button-background` / on-accent → `--vscode-button-foreground` under the `obsidian` profile.
+- Lumiere keeps the shape and the blink under the `obsidian` profile, but not the accent: its block is a see-through tint of VS Code's `editorCursor.foreground`, as every Lumiere caret is (owner decision, 2026-12-05, with the selection in `editor.selectionBackground`).
+
+Heights (Obsidian 1.15.1, 16 px font, line height 1.5, measured from pixels,
+2026-12-05): the selection tint fills each row's 24 px line-height box with
+square corners, rows meeting; a caret (Vim off, collapsed or at a selection's
+head) is a thin line as tall as the character's font box (18.5 px, 30 px on a
+25.9 px heading), centred in the row, so it never leaves the tint. The Vim
+block is also font-box tall, and in visual mode its outer edge is flush with the
+tint's edge. Lumiere's `obsidian` and `codemirror` profiles, and the native
+caret with Vim off, draw that (the glyph box CodeMirror reports for the
+character, kept inside its row). `vscodevim` keeps the built-in editor's carets,
+which fill the whole line box, and the tint leaves the character under the
+visual block to it. `lumiere.markdown.vim.caretStyle` belongs to the Vim
+plugin, so with Vim off the native caret always takes the Obsidian height.
 
 The installed reference is now Obsidian 1.15.0. A static read of its shipped
 `app.js` and `app.css` (2026-11-21; nothing was run) finds the same fat-caret

@@ -1,10 +1,11 @@
 /**
- * Multi-line selections as Obsidian 1.14.4 draws them
- * (/workspace/plans/multiline-selection-findings.md): the tint hugs each
- * line's text with a short stub for the line break, empty lines get a thin
- * stub, code blocks are tinted only on their code, and revealed HTML, quotes
- * and lists look like Obsidian's source. A mouse drag keeps everything
- * rendered until the button is released.
+ * Multi-line selections as Obsidian draws them (1.14.4:
+ * /workspace/plans/multiline-selection-findings.md; row heights and corners
+ * measured on 1.15.1): the tint fills each row's line-height box, with square
+ * corners, and runs to just past the line's text with a short stub for the
+ * line break; empty lines get a thin stub, code blocks are tinted only on
+ * their code, and revealed HTML, quotes and lists look like Obsidian's source.
+ * A mouse drag keeps everything rendered until the button is released.
  */
 import { test, expect, type Page } from "@playwright/test";
 import { open } from "./harness";
@@ -303,41 +304,20 @@ const bands = (page: Page, n: number) =>
     });
   });
 
-/** Font-box metrics of a line, used to assert the tint hugs the glyphs. */
-const typographicMetrics = (page: Page, n: number) =>
+/** A line's content box (its padding left out), where the tint is drawn. */
+const lineMetrics = (page: Page, n: number) =>
   line(page, n).evaluate((element) => {
     const style = getComputedStyle(element);
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d")!;
-    ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const m = ctx.measureText("Hg文");
-    const fontHeight =
-      m.fontBoundingBoxAscent + m.fontBoundingBoxDescent ||
-      parseFloat(style.fontSize);
     const box = element.getBoundingClientRect();
     const padTop = parseFloat(style.paddingTop) || 0;
     const padBottom = parseFloat(style.paddingBottom) || 0;
     return {
-      fontHeight,
-      lineHeight: parseFloat(style.lineHeight),
+      lineTop: box.top,
+      lineBottom: box.bottom,
       contentTop: box.top + padTop,
       contentBottom: box.bottom - padBottom,
     };
   });
-
-/** The typographic band inside a layout row, leading removed. */
-function typographicRow(
-  row: { top: number; bottom: number },
-  metrics: { fontHeight: number; lineHeight: number },
-): { top: number; bottom: number } {
-  const height = row.bottom - row.top;
-  if (!(metrics.lineHeight > 0) || height <= metrics.fontHeight + 0.5) {
-    return { top: row.top, bottom: row.bottom };
-  }
-  const font = metrics.fontHeight * (height / metrics.lineHeight);
-  const inset = height > font + 0.5 ? (height - font) / 2 : 0;
-  return { top: row.top + inset, bottom: row.bottom - inset };
-}
 
 const LONG = "abcdefghijklmnopqrstuvwxyzabcdefghij";
 const WRAPPED = `tiny ${LONG} ${LONG} ${LONG} done`;
@@ -359,7 +339,7 @@ const CASES = [
 ];
 for (const c of CASES) {
   for (const kind of ["paragraph", "heading", "code"] as const) {
-    test(`wrapped ${kind} rows (${c.name}): every band covers its row's text, top to bottom`, async ({
+    test(`wrapped ${kind} rows (${c.name}): every band fills its row's line-height box`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 420, height: 900 });
@@ -394,16 +374,16 @@ for (const c of CASES) {
       await select(page, from, from + lineText.length + 1);
       const measured = await bands(page, n);
       expect(measured.length, "visual rows").toBeGreaterThanOrEqual(3);
-      const metrics = await typographicMetrics(page, n);
+      const metrics = await lineMetrics(page, n);
       measured.forEach(({ text, tint }, i) => {
         const label = `row ${i + 1}`;
         expect(tint, label).not.toBeNull();
-        const typo = typographicRow(text, metrics);
-        // Vertical: the band covers the typographic font box (not the taller
-        // line box, whose leading used to sit empty above the glyphs).
-        expect(tint!.top, `${label} top`).toBeLessThanOrEqual(typo.top + 0.5);
+        // Vertical: the band covers the row's text boxes top to bottom, and
+        // reaches past them into the row's leading (Obsidian's rows are as
+        // tall as the line-height, not as the glyphs).
+        expect(tint!.top, `${label} top`).toBeLessThanOrEqual(text.top + 0.5);
         expect(tint!.bottom, `${label} bottom`).toBeGreaterThanOrEqual(
-          typo.bottom - 0.5,
+          text.bottom - 0.5,
         );
         // Horizontal, both sides: starts at the text, ends just past it.
         expect(Math.abs(tint!.left - text.left), `${label} left`).toBeLessThan(
@@ -412,19 +392,27 @@ for (const c of CASES) {
         expect(tint!.right - text.right, `${label} right`).toBeGreaterThan(-1);
         expect(tint!.right - text.right, `${label} right`).toBeLessThan(14);
       });
-      // The first band hugs the typographic top: no empty leading above the
-      // font box, and a heading's padding-top stays untinted.
+      // The rows fill the whole line-height box: the first starts at the
+      // content top (a heading's padding-top stays untinted) and the last
+      // ends at the content bottom.
       const first = measured[0]!;
-      const firstTypo = typographicRow(first.text, metrics);
-      expect(first.tint!.top, "hug typographic top").toBeGreaterThanOrEqual(
-        firstTypo.top - 1.5,
-      );
-      expect(first.tint!.top, "hug typographic top").toBeLessThanOrEqual(
-        firstTypo.top + 2,
-      );
-      expect(first.tint!.top, "below line padding").toBeGreaterThanOrEqual(
-        metrics.contentTop - 1,
-      );
+      const last = measured[measured.length - 1]!;
+      expect(
+        Math.abs(first.tint!.top - metrics.contentTop),
+        "first row starts at the content top",
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(last.tint!.bottom - metrics.contentBottom),
+        "last row ends at the content bottom",
+      ).toBeLessThan(1);
+      // The leading above the glyphs is tinted, as in Obsidian (where the
+      // line height leaves any: not a heading's, nor a 1.2 line height's).
+      if (c.lh >= 1.5 && kind !== "heading") {
+        expect(
+          first.text.top - first.tint!.top,
+          "leading above the glyphs is tinted",
+        ).toBeGreaterThan(0.4);
+      }
       // Consecutive bands meet: no gap and no overlap between rows.
       for (let i = 1; i < measured.length; i++) {
         const gap = measured[i]!.tint!.top - measured[i - 1]!.tint!.bottom;
@@ -448,10 +436,7 @@ const selectionMarks = (page: Page) =>
         right: r.right,
         top: r.top,
         bottom: r.bottom,
-        square: [...m.classList]
-          .filter((c) => c.startsWith("mw-selection-square-"))
-          .map((c) => c.slice("mw-selection-square-".length))
-          .sort(),
+        radius: getComputedStyle(m).borderTopLeftRadius,
       };
     }),
   );
@@ -493,7 +478,7 @@ const NESTED = [
   "",
 ].join("\n");
 
-test("a nested list selection hugs the glyphs and stays one outline", async ({
+test("a nested list selection fills each row's line-height box with square corners and stays one outline", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 420, height: 700 });
@@ -529,12 +514,16 @@ test("a nested list selection hugs the glyphs and stays one outline", async ({
     6,
   );
 
-  const metrics = await typographicMetrics(page, 1);
-  const parentTypoTop =
-    metrics.contentTop + (metrics.lineHeight - metrics.fontHeight) / 2;
+  // The tint fills the parent's line box (a list line's 1.2 px padding is
+  // within the slack the layer ignores), not just the glyphs.
+  const metrics = await lineMetrics(page, 1);
   const top = Math.min(...parentMarks.map((m) => m.top));
-  expect(top, "hug parent glyphs").toBeGreaterThanOrEqual(parentTypoTop - 1.5);
-  expect(top, "hug parent glyphs").toBeLessThanOrEqual(parentTypoTop + 2);
+  expect(
+    Math.abs(top - metrics.lineTop),
+    "fills the parent's row",
+  ).toBeLessThan(1);
+  // No rounding: every corner is square, as in Obsidian.
+  expect(marks.map((m) => m.radius)).toEqual(marks.map(() => "0px"));
 });
 
 /**
@@ -613,7 +602,7 @@ for (const direction of ["back onto", "forward onto"] as const) {
   });
 }
 
-test("a CJK nested list selection is still one ink-hugging outline", async ({
+test("a CJK nested list selection is still one outline filling its rows", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 420, height: 700 });
@@ -628,12 +617,11 @@ test("a CJK nested list selection is still one ink-hugging outline", async ({
   const marks = await selectionMarks(page);
   expect(marks.length).toBeGreaterThanOrEqual(3);
   expect(oneOutline(marks), JSON.stringify(marks)).toBe(true);
-  const metrics = await typographicMetrics(page, 1);
-  const typoTop =
-    metrics.contentTop + (metrics.lineHeight - metrics.fontHeight) / 2;
+  const metrics = await lineMetrics(page, 1);
   const top = Math.min(...marks.map((m) => m.top));
-  expect(top, "CJK hug").toBeGreaterThanOrEqual(typoTop - 1.5);
-  expect(top, "CJK hug").toBeLessThanOrEqual(typoTop + 2);
+  expect(Math.abs(top - metrics.lineTop), "fills the first row").toBeLessThan(
+    1,
+  );
 });
 
 test("same-indent numbered lists still join into one outline", async ({
@@ -659,7 +647,7 @@ test("same-indent numbered lists still join into one outline", async ({
   );
 });
 
-test("a heading's space above the title stays untinted and the text is hugged", async ({
+test("a heading's space above the title stays untinted and its line-height box is tinted", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 700, height: 500 });
@@ -672,15 +660,15 @@ test("a heading's space above the title stays untinted and the text is hugged", 
   const marks = await selectionMarks(page);
   const headingMarks = marks.filter((m) => m.bottom - m.top > 0);
   expect(headingMarks.length).toBeGreaterThan(0);
-  const metrics = await typographicMetrics(page, 3);
+  const metrics = await lineMetrics(page, 3);
   const top = Math.min(...headingMarks.map((m) => m.top));
   expect(top, "not in heading padding").toBeGreaterThanOrEqual(
     metrics.contentTop - 1,
   );
-  const typoTop =
-    metrics.contentTop + (metrics.lineHeight - metrics.fontHeight) / 2;
-  expect(top, "heading typographic hug").toBeGreaterThanOrEqual(typoTop - 1.5);
-  expect(top, "heading typographic hug").toBeLessThanOrEqual(typoTop + 2);
+  // The tint starts at the content top: the leading above the glyphs is tinted.
+  expect(top, "fills the line-height box").toBeLessThanOrEqual(
+    metrics.contentTop + 1,
+  );
   const pad = await heading.evaluate((element) =>
     parseFloat(getComputedStyle(element).paddingTop),
   );

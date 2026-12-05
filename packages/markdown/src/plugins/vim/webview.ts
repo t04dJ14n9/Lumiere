@@ -55,7 +55,8 @@ export const vimWebview: Plugin<Infer<typeof config>> = {
       return false;
     }
     slot.profile = options.caretStyle;
-    // Refresh the caret layer (profile is read on the next appearance pass).
+    // The caret and the selection compare the profile on every update, so an
+    // empty transaction redraws both.
     ctx.editor.view.dispatch({});
     return true;
   },

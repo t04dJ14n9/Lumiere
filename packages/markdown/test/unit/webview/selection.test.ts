@@ -20,10 +20,15 @@ test("the selection layer is drawn above line backgrounds and blended, not dimmi
     );
   assert.ok(layer, "selection layer rule");
   assert.match(layer[1] ?? "", /z-index: 1 !important/);
-  assert.match(layer[1] ?? "", /mix-blend-mode: screen/);
+  assert.match(layer[1] ?? "", /mix-blend-mode: var\(--selection-blend\)/);
+  // Screen on dark themes, multiply on light ones, whatever the colour:
+  // either only lightens (darkens) a painted background, so the selection
+  // never vanishes over one, as lighten (darken) could.
+  assert.doesNotMatch(base, /--selection-blend: (?:lighten|darken)/);
+  assert.match(base, /:root \{[^}]*--selection-blend: screen;/);
   assert.match(
     base,
-    /body\.vscode-light #app \.cm-editor :is\(\.cm-selectionLayer, \.mw-selection-layer\),[^{]*\{\s*mix-blend-mode: multiply;/,
+    /body\.vscode-light, body\.vscode-high-contrast-light \{[^}]*--selection-blend: multiply;/,
   );
   assert.match(
     base,
@@ -31,20 +36,42 @@ test("the selection layer is drawn above line backgrounds and blended, not dimmi
   );
 });
 
-test("the selection is a see-through accent tint: 33% on dark, 20% on light", () => {
+test("the selection is VS Code's selection colour, with a see-through accent tint as fallback", () => {
   assert.match(
     base,
-    /--selection-tint: color-mix\(in oklch, var\(--selection-accent\) 33%, transparent\)/,
+    /body\.vscode-dark, body\.vscode-light \{ --selection-tint: var\(--vscode-editor-selectionBackground, var\(--selection-accent-tint\)\); --selection-tint-inactive: var\(--vscode-editor-inactiveSelectionBackground, var\(--selection-accent-inactive\)\);/,
   );
   assert.match(
     base,
-    /--selection-tint: color-mix\(in oklch, var\(--selection-accent\) 20%, transparent\)/,
+    /--selection-accent-tint: color-mix\(in oklch, var\(--selection-accent\) 33%, transparent\)/,
+  );
+  assert.match(
+    base,
+    /--selection-accent-tint: color-mix\(in oklch, var\(--selection-accent\) 20%, transparent\)/,
   );
   assert.match(
     base,
     /\.cm-focused \.cm-selectionBackground,[^{]*\{\s*background: var\(--selection-tint\);/,
   );
   assert.doesNotMatch(base, /selectionBackground[^{]*\{\s*[^}]*opacity/);
+  // A Mermaid label's lines overlap: it keeps the opaque accent mix, never
+  // a theme's colour, which may be see-through and double where they meet.
+  assert.doesNotMatch(
+    base,
+    /--selection-solid: var\(--vscode-editor-selectionBackground/,
+  );
+  assert.match(base, /--selection-solid: var\(--selection-accent-solid\)/);
+});
+
+test("the drawn selection has square corners, as in Obsidian", () => {
+  assert.doesNotMatch(base, /mw-selection-square/);
+  const rules = [
+    ...base.matchAll(/([^{}]*selectionBackground[^{}]*)\{([^}]*)\}/g),
+  ];
+  assert.ok(rules.length > 0, "selection background rules");
+  for (const [, selector, body] of rules) {
+    assert.doesNotMatch(body ?? "", /radius/, selector);
+  }
 });
 
 test("a focused field in the note takes the selection tint over CodeMirror's Highlight", () => {

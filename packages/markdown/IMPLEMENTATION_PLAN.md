@@ -10081,3 +10081,141 @@ is its own commit, with a unit test that failed first:
 - **Font.** The bar's font is read again each time the bar is sized.
 - **The round-1 browser test** ("all seven actions fit a narrow diagram at
   a large note font"): the owner approved keeping it (5 December 2026).
+
+## The selection and the caret blend as in Obsidian (owner decision, 2026-12-05)
+
+Owner report: "the cursor and the text selection box do not blend in
+smoothly". In Live Preview the tint hugged the glyphs (19 px on a 24 px line,
+#984) with 4 px rounded corners (#955), while the caret filled the whole 24 px
+line box (#1008), so at a selection's end the caret overhung the tint by about
+2.5 px above and below. The owner chose to match Obsidian.
+
+Measured on Obsidian 1.15.1 (16 px font, line height 1.5; from screenshot
+pixels): the tint fills each row's line-height box (24 px), not the glyph box
+and not the line's padding; consecutive plain rows touch, and gaps appear only
+where a line has padding (a heading's top, a list line); the corners are
+square; a non-final row runs a space-wide stub past its last character. The
+caret (Vim off, collapsed or at a selection's head) is a thin line as tall as
+the character's font box (18.5 px; 30 px on a 25.9 px heading), centred in
+its row, so it never leaves the tint. The Vim block is also font-box tall; in
+visual mode the tint runs on under it, its outer edge flush with the block's.
+
+Done, in two commits:
+
+- Selection: the first row's top and the last row's bottom are the line's
+  content box again, so rows tile the line-height box and a heading's padding
+  stays untinted. Removed: glyph tightening (`selection-ink.ts`,
+  `tightenTextRect`, `typographicHeight`), `lineHeightRow`, `shapeSelection`,
+  `squareAtCarets`, `SELECTION_RADIUS`, the `mw-selection-square-*` classes and
+  the radius rules in `base.css`, and the text-to-text half of `closeSeams`
+  (rows meet by themselves; the widget half stays). Kept: a list line's tint
+  starts at its marker (#955); the list-indent spacer does not stretch a row
+  and inline images and formulas are measured through their replaced
+  descendants (#984).
+- Caret: `CaretAppearance.fillsLine` is true only for the `vscodevim` profile.
+  Every other caret is the glyph box CodeMirror reports for the character,
+  cut to its row (`withinRow`). A native caret with Vim off has no profile
+  (it used to fall back to `vscodevim`) and now follows Obsidian's; the
+  `vim.caretStyle` setting belongs to the Vim plugin and is not read without
+  it. In Vim's visual mode only a line-filling caret leaves the character
+  under the block untinted: Obsidian's shorter block would otherwise leave
+  notches above and below it.
+
+Specs that asserted the reversed behaviour changed with it:
+`multiline-selection.spec.ts` (wrapped rows, nested and CJK lists, a heading:
+the band fills the line-height box; the unused `square` field became a
+border-radius check), `selection-inline.spec.ts` (the band fills the line box
+instead of hugging the content) and `gutter-selection.spec.ts` (Vim's block no
+longer takes the empty line's stub under the default profile). A unit test pins
+that the selection CSS has no radius. `test/vscode/vim-caret.spec.ts` and
+`vim-caret-vscodevim.spec.ts` set `caretStyle: "vscodevim"` and are unchanged.
+
+Not matched: a list line's 1.2 px vertical padding is within the 2 px the
+layer ignores, so it is tinted and list rows meet; Obsidian leaves it, which
+shows as a 2.4 px gap between list rows. The vscodevim tint rule (the character
+under the visual block left untinted) has no browser spec of its own; it is the
+pre-existing behaviour behind a profile test.
+
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 514 passed,
+PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test passed.
+`pnpm test:vscode`: Markdown 32 passed, PDF 30 passed and 2 skipped.
+Before and after screenshots of a one-line selection, a two-line selection and
+Vim visual mode (dark theme, 4x) were taken in the browser harness.
+
+### VS Code's selection and cursor colours (5 December 2026)
+
+The owner asked for the selection and cursor colours of VS Code's built-in
+editor. On light and dark themes the selection is now
+`editor.selectionBackground`, or `editor.inactiveSelectionBackground`
+without the focus. It is still drawn in front of the text, blended with
+`lighten` on dark themes and `darken` on light ones. The `obsidian` Vim
+block takes `editorCursor.foreground`. High-contrast themes keep the accent
+tint.
+
+A throwaway harness screenshot used Dark Modern and Light Modern's colours.
+It shows #264f78 and #add6ff as exactly those pixels, with the background
+around them unchanged.
+
+Verification:
+- `pnpm check` passed, including 4,280 Markdown unit tests.
+- `pnpm test:browser`: Markdown 514 and PDF 250 passed.
+- `pnpm test:quality`: 11 passed.
+- `pnpm test:vscode` was not rerun after the colour commit (CSS and caret
+  variables only). Before it, it passed: Markdown 32, PDF 30, 2 skipped.
+
+### Selection colours, Codex review fixes (5 December 2026)
+
+A Codex review of #1033 found that `lighten` and `darken` let a selection
+vanish over a background painted in CodeMirror's scroller when the theme's
+colour is darker (lighter) than it, and that Mermaid labels took a theme's
+see-through colour. The layer is now screened on dark themes and multiplied
+on light ones and still takes VS Code's colours; Mermaid labels keep the
+opaque accent mix.
+
+The scroller is a stacking context, so the layer blends only with what it
+paints. A first attempt that derived the layer's colour from the editor
+background was dropped before it was pushed: in the browser harness it
+showed that derived colour itself over plain text. With the theme's colour
+as the layer, plain text measures exactly #264f78 / #3a3d41 (Dark Modern)
+and #add6ff / #e5ebf1 (Light Modern), a translucent #3392ff44 is that token
+laid over the background, and a #202020 selection on #404040 shows as
+#202020. Over inline code and highlights the selection changes the
+background in every theme tried.
+
+Findings 4 and 6 and the PARITY nit of that review are fixed below; findings 2
+and 3 are not changed, because both already exist on main (8f1a4370).
+
+### Caret and selection, Codex review fixes, second round (5 December 2026)
+
+- Finding 6: a `CaretModeSource` that names no `profile` is VSCodeVim-shaped
+  again, as its documentation says. Lumiere's own Vim-off source names
+  `obsidian`, so the native caret keeps Obsidian's height. The unit test for the
+  fallback fails on the previous commit.
+- Finding 4: `CaretView` compares the source's profile with the one it drew
+  with on every update, the selection layer's update predicate redraws when the
+  cursor block starts or stops taking its character from the tint (a profile or
+  a mode change), and the caret layer removes a variable the new appearance does
+  not set. `caret-view.test.ts` fails on the previous commit, and on main:
+  a `codemirror` caret keeps its profile and its `--caret-foreground` after a
+  switch, and after normal mode gives way to insert. On main the `obsidian`
+  profile's accent override stayed the same way, so the variable leak is older
+  than this change; the stale selection cut-out is new, because main's tint
+  ignored the profile.
+- PARITY: the caret height comparison with Obsidian is a manual screenshot
+  measurement. The browser specs assert the tint heights and a caret's left
+  position and width, not its height.
+- Finding 2 (a wrapped row's boundary beside a tall inline) is not changed.
+  `visualRows` puts the boundary at the midpoint of the gap between two rows'
+  boxes on main as well. A probe of `visualRows` with a 48 px first row (glyphs
+  at y=15..33) and a 64 px inline starting at y=48 gives bands ending at 40 on
+  main and at 40.5 here, where the wrap is at 48. What this change moved is only
+  the first row's top and the last row's bottom. A fix has to know each row's
+  leading, which the boxes alone do not give.
+- Finding 3 (a notch around the `vscodevim` visual block beside a tall inline)
+  is not changed. `isPlausibleRow` is untouched and rejects a 64 px row beside a
+  19 px glyph on main as well, so the caret falls back to about 24 px, and
+  main's tint left the character's whole column out for every profile in visual
+  mode. This change narrows it to `vscodevim`.
+
+Verification: `pnpm check` passed, including 4,285 Markdown unit tests. No
+browser, quality or VS Code suite was run for these fixes.

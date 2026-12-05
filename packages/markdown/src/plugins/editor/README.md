@@ -83,7 +83,14 @@ to arrow-key and pointer moves (in a modal editor only to pointer moves), while
 `on` also animates typing and deletion. Carets sit on whole pixels counted from
 the line's text start and blink with VS Code's own timings (a hard 500 ms
 blink; 0.5 s smooth/phase/expand for 20 half cycles), measured in the built-in
-editor and VSCodeVim (`docs/vim-caret.md`).
+editor and VSCodeVim (`docs/vim-caret.md`). As in Obsidian, a caret is as tall
+as the character's font box and centred in its row (2.5 px in from a 24 px
+row's edges), so it sits inside the selection tint, which fills the row's
+whole line-height box; with Vim off the native caret always follows this. The
+Vim plugin's `lumiere.markdown.vim.caretStyle: vscodevim` keeps VS Code's
+carets instead: they fill the whole line box, and the tint leaves the character
+under Vim's visual block to it. A modal source that names no `profile` keeps
+those VSCodeVim shapes; only Lumiere's own Vim-off source asks for Obsidian's.
 
 The page's first HTML carries the note's first screen (`snapshot.ts`), so its
 text is painted before the editor's script has loaded, as in Obsidian. The host
@@ -135,13 +142,13 @@ arrive before the editor's own listener are kept and replayed by
 - `caret.ts`: pure mode/settings mapping to caret dimensions and CSS variables.
 - `caret-settings.ts`: validated native cursor fields and manifest keys.
 - `caret-view.ts`: persistent caret DOM, modal sources and their cleanup.
-- `caret-geometry.ts`: character/glyph/font measurements relative to the scroller; the caret is as tall as the selection row it sits on.
+- `caret-geometry.ts`: character/glyph/font measurements relative to the scroller; the caret is the character's font box inside its row (`vscodevim`: the whole row, the line box).
 - `caret.css`: theme colours, cursor shapes, blinking and movement transitions.
 - `caret.test.ts`: native and modal cursor mapping units.
-- `selection-layer.ts`: the drawn selection, hugging each row's text, as in Obsidian. The editor service's `selection` hands it to nested editors (a table cell's), which draw theirs the same way.
-- `selection-rows.ts`: a line's visual rows, measured from typographic layout (leading removed) for the selection, and the caret's band, which keeps the line's full height like the built-in caret.
-- `selection-shape.ts` / `selection-shape.test.ts`: joined runs, rounded outer corners, typographic gaps closed where selected lines already touch, and list lines tinted from the marker, not the indentation.
-- `selection-ink.ts` / `selection-ink.test.ts`: typographic tightening of a layout box to the font's bounding box.
+- `caret-view.test.ts`: a modal source's profile and mode changes reach the caret layer, and a variable the new look does not set is cleared.
+- `selection-layer.ts`: the drawn selection as in Obsidian: square-cornered rows, each as tall as its line-height box (a heading's padding stays untinted, consecutive lines meet) and as wide as its text. The editor service's `selection` hands it to nested editors (a table cell's), which draw theirs the same way. It is drawn again when the cursor block starts or stops taking its character from the tint, which a change of Vim's caret profile does without any other update.
+- `selection-rows.ts` / `selection-rows.test.ts`: a line's visual rows, measured from the browser's layout and tiled to the line box, for the selection, and the row band a line-filling caret takes.
+- `selection-shape.ts` / `selection-shape.test.ts`: a line's text joined with its break stub, rows closed against a rendered widget, and list lines tinted from the marker, not the indentation.
 - Browser and real-editor specs: `test/browser/vim-caret.spec.ts` (settings), `test/browser/vim-caret-geometry.spec.ts` (graphemes, ligatures, lifecycle), `test/browser/vim-caret-vscodevim.spec.ts` (VSCodeVim's pixel rules and timings), `test/vscode/vim-caret.spec.ts` and `test/vscode/vim-caret-vscodevim.spec.ts` (against the built-in caret).
 - `api.ts`: editor, panel, menu, view-state and event contracts; the
   `backgroundUpdate` annotation, which marks a transaction that only publishes

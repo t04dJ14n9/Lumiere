@@ -3,7 +3,7 @@ import type { Extension } from "@codemirror/state";
 import { BlockType, RectangleMarker, layer } from "@codemirror/view";
 import type { BlockInfo, EditorView, ViewUpdate } from "@codemirror/view";
 import { caretCharacterPosition } from "./caret";
-import { caretModeOf } from "./caret-view";
+import { caretFillsLine, caretModeOf } from "./caret-view";
 import { tintedSpans, type Span } from "./cursor-cell";
 import { paintsBox, widgetElement } from "./block-geometry";
 import {
@@ -18,10 +18,8 @@ import {
 } from "./selection-rows";
 import {
   closeSeams,
+  joinTouchingRuns,
   listIndentEnd,
-  shapeSelection,
-  squareAtCarets,
-  type CaretPoint,
   type LineBox,
 } from "./selection-shape";
 
@@ -42,11 +40,13 @@ function listIndentOf(view: EditorView, block: BlockInfo): number {
 }
 
 /**
- * The selection drawn as Obsidian's native selection looks: on each line it
- * hugs the text, then a short stub (about a space) stands for the line break
- * it includes; an empty line gets a thin stub. There is no full-width band,
- * and a code block's background shows untinted around its code. Rendered
- * block widgets inside the selection are tinted whole.
+ * The selection drawn as Obsidian's native selection looks: square-cornered
+ * rectangles, each row as tall as its line-height box (a heading's padding
+ * stays untinted, consecutive lines meet), as wide as its text, then a short
+ * stub (about a space) stands for the line break it includes; an empty line
+ * gets a thin stub. There is no full-width band, and a code block's
+ * background shows untinted around its code. Rendered block widgets inside
+ * the selection are tinted whole.
  *
  * CodeMirror's own selection layer (drawSelection) stays for its hidden
  * native-selection handling, and is hidden in base.css. Its hide-native
@@ -78,7 +78,7 @@ interface Geometry {
 
 /**
  * The text from `from` to `to` (inside one text block), one rectangle per
- * contiguous run on each visual row, as tall as that row. A wrapped line is
+ * contiguous run on each visual row, as tall as that row's line-height box. A wrapped line is
  * tinted only on its text, row by row; runs that the browser lays out apart
  * (bidirectional text) stay apart.
  */
@@ -93,7 +93,7 @@ function textMarkers(
     return [];
   }
   const runsByRow = new Map<Row, { left: number; right: number }[]>();
-  for (const rect of flowRects(range, view.scaleY)) {
+  for (const rect of flowRects(range)) {
     if (rect.width <= 0) {
       continue;
     }
@@ -299,7 +299,7 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
     content: view.contentDOM.getBoundingClientRect(),
     lines: [],
   };
-  const visual = caretModeOf(view) === "visual";
+  const visual = blockTakesCharacter(view);
   const out: RectangleMarker[] = [];
   for (const selected of view.state.selection.ranges) {
     const cursorCell = visual && blockCoversCharacter(view, selected);
@@ -310,7 +310,17 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
   if (out.length === 0) {
     return out;
   }
-  return roundedMarkers(out, caretPoints(view, geometry), geometry.lines);
+  return joinedMarkers(out, geometry.lines);
+}
+
+/**
+ * Whether Vim's visual block cursor takes the character it is on out of the
+ * tint. Only a caret that fills its line (VS Code's, `vscodevim`) does:
+ * Obsidian's block is shorter than the row and the tint runs on under it, its
+ * edge flush with the block's.
+ */
+function blockTakesCharacter(view: EditorView): boolean {
+  return caretModeOf(view) === "visual" && caretFillsLine(view);
 }
 
 /**
@@ -334,42 +344,12 @@ function blockCoversCharacter(
 }
 
 /**
- * Where each non-empty selection meets its caret. Outside Vim's visual mode
- * that is the head. In visual mode the block cursor covers the character at
- * the head and the tint stops at that character's edge, so both of its edges
- * count.
+ * The markers with a line's text and its break stub joined into one
+ * rectangle, and the rows next to a rendered widget closed against it
+ * (selection-shape.ts).
  */
-function caretPoints(view: EditorView, geometry: Geometry): CaretPoint[] {
-  const visual = caretModeOf(view) === "visual";
-  const length = view.state.doc.length;
-  const points: CaretPoint[] = [];
-  for (const range of view.state.selection.ranges) {
-    if (range.empty) {
-      continue;
-    }
-    const at = visual
-      ? [range.head - 1, range.head, range.head + 1]
-      : [range.head];
-    for (const pos of at) {
-      const coords = pos >= 0 && pos <= length ? view.coordsAtPos(pos) : null;
-      if (coords) {
-        points.push({
-          x: coords.left - geometry.origin.left,
-          y: (coords.top + coords.bottom) / 2 - geometry.origin.top,
-        });
-      }
-    }
-  }
-  return points;
-}
-
-/**
- * The markers joined and given rounded outer corners (selection-shape.ts),
- * square on the side where a caret meets them.
- */
-function roundedMarkers(
+function joinedMarkers(
   markers: RectangleMarker[],
-  carets: CaretPoint[],
   lines: LineBox[],
 ): RectangleMarker[] {
   const boxes = markers.map((marker) => ({
@@ -378,23 +358,9 @@ function roundedMarkers(
     width: marker.width ?? 0,
     height: marker.height,
   }));
-  const shaped = squareAtCarets(
-    shapeSelection(closeSeams(boxes, lines)),
-    carets,
-    2,
-  );
-  return shaped.map(
+  return joinTouchingRuns(closeSeams(boxes, lines)).map(
     (box) =>
-      new RectangleMarker(
-        [
-          CLASS,
-          ...box.square.map((corner) => `mw-selection-square-${corner}`),
-        ].join(" "),
-        box.left,
-        box.top,
-        box.width,
-        box.height,
-      ),
+      new RectangleMarker(CLASS, box.left, box.top, box.width, box.height),
   );
 }
 
@@ -419,13 +385,31 @@ function spanMarkers(
   return out;
 }
 
+/** What each editor's selection was last judged to draw about the cursor block. */
+const blockTookCharacter = new WeakMap<EditorView, boolean>();
+
+/**
+ * Whether the selection is drawn again. The caret's profile is a setting its
+ * source reads on demand (`lumiere.markdown.vim.caretStyle`) and the mode a
+ * state it reports, so a change of either, which decides whether the tint
+ * leaves the cursor's character, arrives as an update with nothing else in it.
+ */
+export function selectionNeedsRedraw(update: ViewUpdate): boolean {
+  const takes = blockTakesCharacter(update.view);
+  const blockChanged = (blockTookCharacter.get(update.view) ?? false) !== takes;
+  blockTookCharacter.set(update.view, takes);
+  return (
+    blockChanged ||
+    update.docChanged ||
+    update.selectionSet ||
+    update.viewportChanged ||
+    update.geometryChanged
+  );
+}
+
 export const selectionLayer: Extension = layer({
   above: false,
   class: "mw-selection-layer",
   markers: selectionMarkers,
-  update: (update: ViewUpdate) =>
-    update.docChanged ||
-    update.selectionSet ||
-    update.viewportChanged ||
-    update.geometryChanged,
+  update: selectionNeedsRedraw,
 });

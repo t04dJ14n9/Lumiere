@@ -99,9 +99,13 @@ and `editor.cursorWidth` apply there. Setting `lumiere.markdown.vim.caretStyle`
 
 | Value        | Look                                                                                             |
 | ------------ | ------------------------------------------------------------------------------------------------ |
-| `obsidian`   | CodeMirror fat caret as in Obsidian 1.14.4 (REA; 1.15.0's code reads the same): accent fill, on-accent glyph, 1.06s step blink |
+| `obsidian`   | CodeMirror fat caret as in Obsidian 1.14.4 (REA; 1.15.0's code reads the same), 1.06s step blink, in VS Code's cursor colour instead of Obsidian's accent |
 | `vscodevim`  | Measured VSCodeVim shapes (block, half-block operator-pending, thin visual end caret)            |
 | `codemirror` | Stock CM-vim fat caret with inverse editor colours                                               |
+
+`obsidian` and `codemirror` carets are as tall as the character's font box,
+centred in the row inside the selection tint (the visual block's outer edge is
+flush with the tint's); `vscodevim` fills the whole line box like VS Code's.
 
 Native blinking and smooth movement apply for `vscodevim`; Obsidian/CM profiles
 pin the fat-caret blink. `explicit` smooth movement animates a click but not a

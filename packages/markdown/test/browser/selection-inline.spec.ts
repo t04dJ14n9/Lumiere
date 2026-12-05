@@ -4,10 +4,10 @@
  * checkboxes, footnote references, mixed inline content and right-to-left
  * runs. Atomic inline content counts as one box: its internals (SVG paths,
  * glyph groups) never become rows. Every unwrapped line gets exactly one
- * band, hugging the typographic text and any taller replaced widget (an
- * image, a formula, a checkbox), and covering that content left to right.
- * The oracle is the known layout (in-flow children), not the layer's row
- * grouping. The tint no longer fills leftover line-height leading.
+ * band, filling the line's line-height box (which a taller replaced widget,
+ * an image, a formula or a checkbox, stretches) and covering the content
+ * left to right. The oracle is the known layout (in-flow children), not the
+ * layer's row grouping.
  */
 import { test, expect, type Page } from "@playwright/test";
 import { open } from "./harness";
@@ -179,7 +179,7 @@ for (const [name, text] of Object.entries(LINES)) {
     }
     expect(m.marks.length).toBeGreaterThan(0);
     expect(m.content.top, "content").toBeLessThan(m.content.bottom);
-    // Exactly one band, hugging typographic text and any taller widget.
+    // Exactly one band, filling the line-height box (and any taller widget).
     expect(new Set(m.marks.map((r) => Math.round(r.top))).size, "bands").toBe(
       1,
     );
@@ -190,15 +190,20 @@ for (const [name, text] of Object.entries(LINES)) {
       expect(r.bottom, "covers content bottom").toBeGreaterThanOrEqual(
         m.content.bottom - 1,
       );
-      // No empty leading band above the glyphs (the #979 hug). A taller
-      // widget's box is the content top, so the tint still starts with it.
-      expect(r.top, "hug content top").toBeGreaterThanOrEqual(
-        m.content.top - 1.5,
+      // The band fills the line box, as Obsidian's does (the few pixels of
+      // a list line's padding aside), leading above and below the glyphs
+      // included; it must not run past it.
+      expect(r.top, "starts at the line box").toBeGreaterThanOrEqual(
+        m.box.top - 1,
       );
-      // The band may extend toward the next line at a seam; it must not
-      // run past this line's box, or sit short of the content.
+      expect(r.top, "starts at the line box").toBeLessThanOrEqual(
+        m.box.top + 2,
+      );
       expect(r.bottom, "inside the line box").toBeLessThanOrEqual(
         m.box.bottom + 1,
+      );
+      expect(r.bottom, "ends at the line box").toBeGreaterThanOrEqual(
+        m.box.bottom - 2,
       );
     }
     // Affirmative horizontal coverage: the tint runs, merged, cover the
@@ -264,8 +269,8 @@ test("block math: the rendered formula is tinted as one box while dragging", asy
       })),
     };
   });
-  // One marker covers the formula, not one per glyph. A typographic
-  // band from the text above may also meet the formula's visible top.
+  // One marker covers the formula, not one per glyph. A band
+  // from the text above may also meet the formula's visible top.
   const covering = result.marks.filter(
     (mark) =>
       mark.top <= result.box.top + 1 &&

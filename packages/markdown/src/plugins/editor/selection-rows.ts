@@ -1,8 +1,10 @@
 import { BlockType, type BlockInfo, type EditorView } from "@codemirror/view";
 import { paintsBox, spacing } from "./block-geometry";
-import { clusterRows, tightenTextRect } from "./selection-ink";
 
-/** A text block's visual rows; the selection tint and the caret share them. */
+/**
+ * A text block's visual rows: the line-height boxes the selection tint fills,
+ * and the rows a line caret that fills its line is drawn in.
+ */
 export interface Row {
   top: number;
   bottom: number;
@@ -84,8 +86,12 @@ function atomic(element: Element): boolean {
   );
 }
 
-/** Atom boxes: typographic font box, or in-flow replaced descendants. */
-function atomRects(element: Element, scaleY = 1): DOMRect[] {
+/**
+ * Atom boxes. A wrapper's own boxes are only the line's strut, so an image or
+ * formula that overflows it is measured through its in-flow replaced
+ * descendants, which keeps the row they make taller covered.
+ */
+function atomRects(element: Element): DOMRect[] {
   const style = getComputedStyle(element);
   const painted = paintsBox(style);
   const rects = shrinkAtomPadding(element, style, painted);
@@ -93,9 +99,7 @@ function atomRects(element: Element, scaleY = 1): DOMRect[] {
     return rects;
   }
   const ink = replacedInk(element);
-  return ink.length > 0
-    ? ink
-    : rects.map((rect) => tightenTextRect(rect, style, scaleY));
+  return ink.length > 0 ? ink : rects;
 }
 
 /** In-flow replaced/math boxes of `element`, or of itself when it is one. */
@@ -189,23 +193,16 @@ function enclosingAtom(
  * Layout boxes of text and atomic inlines in `range`, skipping out-of-flow
  * subtrees. An inline formula contributes its box, not its SVG glyphs.
  */
-export function flowRects(range: Range, scaleY = 1): DOMRect[] {
+export function flowRects(range: Range): DOMRect[] {
   const root = range.commonAncestorContainer;
   const cache = new Map<Element, boolean>();
   const rects: DOMRect[] = [];
   const doc = root.ownerDocument ?? document;
   const enclosing = enclosingAtom(root, cache);
   if (enclosing !== undefined) {
-    return enclosing ? atomRects(enclosing, scaleY) : [];
+    return enclosing ? atomRects(enclosing) : [];
   }
-  const ctx: Flow = {
-    range,
-    part: doc.createRange(),
-    cache,
-    rects,
-    scaleY,
-    root,
-  };
+  const ctx: Flow = { range, part: doc.createRange(), cache, rects, root };
   const visit = (node: Node): void => {
     if (!range.intersectsNode(node)) {
       return;
@@ -230,46 +227,35 @@ interface Flow {
   part: Range;
   cache: Map<Element, boolean>;
   rects: DOMRect[];
-  scaleY: number;
   root: Node;
 }
 
-/** Skip out-of-flow, spacers and atoms; record empty typographic boxes. */
+/** Skip out-of-flow, spacers and atoms; record empty elements' boxes. */
 function skipElement(node: Element, ctx: Flow): boolean {
   if (node !== ctx.root) {
     if (outOfFlow(node, ctx.cache) || layoutSpacer(node)) {
       return true;
     }
     if (atomic(node)) {
-      ctx.rects.push(...atomRects(node, ctx.scaleY));
+      ctx.rects.push(...atomRects(node));
       return true;
     }
   }
   if (node.firstChild || node === ctx.root) {
     return false;
   }
-  const style = getComputedStyle(node);
-  for (const rect of node.getClientRects()) {
-    ctx.rects.push(
-      paintsBox(style) ? rect : tightenTextRect(rect, style, ctx.scaleY),
-    );
-  }
+  ctx.rects.push(...node.getClientRects());
   return true;
 }
 
 function pushTextRects(node: Node, ctx: Flow): void {
-  const { range, part, rects, scaleY } = ctx;
+  const { range, part, rects } = ctx;
   part.setStart(node, node === range.startContainer ? range.startOffset : 0);
   part.setEnd(
     node,
     node === range.endContainer ? range.endOffset : (node as Text).length,
   );
-  const style = node.parentElement
-    ? getComputedStyle(node.parentElement)
-    : undefined;
-  for (const rect of part.getClientRects()) {
-    rects.push(style ? tightenTextRect(rect, style, scaleY) : rect);
-  }
+  rects.push(...part.getClientRects());
 }
 
 /** The rendered .cm-line for a text block, if it is in the DOM. */
@@ -299,26 +285,49 @@ export function lineContentBox(
   return { top, bottom: box ? box.bottom - pad.bottom : top + block.height };
 }
 
+/** Group layout boxes into rows by vertical overlap, top to bottom. */
+export function clusterRows(
+  boxes: { top: number; bottom: number }[],
+): { top: number; bottom: number }[] {
+  const rows: { top: number; bottom: number }[] = [];
+  for (const box of [...boxes].sort((a, b) => a.top - b.top)) {
+    const mid = (box.top + box.bottom) / 2;
+    const row = rows.find((row) => mid >= row.top && mid <= row.bottom);
+    if (row) {
+      row.top = Math.min(row.top, box.top);
+      row.bottom = Math.max(row.bottom, box.bottom);
+    } else {
+      rows.push({ top: box.top, bottom: box.bottom });
+    }
+  }
+  return rows.sort((a, b) => a.top - b.top);
+}
+
 /**
- * Visual rows: typographic boxes clustered by overlap, mid-gap tiled
- * between wraps, taller inlines kept. Neighbouring lines are seamed later.
+ * A text block's visual rows, measured from the browser's own layout: the
+ * line's boxes are grouped into rows by vertical overlap, and each row's band
+ * runs from the midpoint of the gap above it to the midpoint of the gap below
+ * (the line box's edges for the first and last), so the bands tile the line
+ * exactly, whatever the font, size or line height, and a row with a taller
+ * inline (a formula, an image) gets its real height. The line box is the
+ * line-height box, without the padding a heading keeps above its text, so
+ * the bands of consecutive plain lines meet, as Obsidian's do.
  */
 export function visualRows(view: EditorView, block: BlockInfo): Row[] {
+  // The line's own box, not the height map: CodeMirror's block heights can
+  // still be estimates when the layer measures, which stretched the last
+  // band past the line.
   const { top, bottom } = lineContentBox(view, block);
   const range = domRange(view, block.from, block.to);
-  const boxes = range
-    ? flowRects(range, view.scaleY).filter((r) => r.height > 0)
-    : [];
+  const boxes = range ? flowRects(range).filter((r) => r.height > 0) : [];
   const rows = clusterRows(boxes);
   if (rows.length === 0) {
     return [{ top, bottom, content: [] }];
   }
-  // Hug the typographic box on the first and last rows; tile mid-gaps
-  // between wrapped rows so they stay one outline.
   const bands: Row[] = rows.map((row, i) => ({
-    top: i === 0 ? row.top : (rows[i - 1]!.bottom + row.top) / 2,
+    top: i === 0 ? top : (rows[i - 1]!.bottom + row.top) / 2,
     bottom:
-      i === rows.length - 1 ? row.bottom : (row.bottom + rows[i + 1]!.top) / 2,
+      i === rows.length - 1 ? bottom : (row.bottom + rows[i + 1]!.top) / 2,
     content: [],
   }));
   for (const box of boxes) {
@@ -339,11 +348,10 @@ export function rowOf(rows: Row[], box: { top: number; bottom: number }): Row {
 }
 
 /**
- * The caret's band around `glyph` at `pos`: the whole line box on a one-row
- * line, else the visual row that holds the glyph, stretched to the line box
- * on the first and last rows. The built-in editor's caret fills the line
- * height, so the caret keeps the leading the selection tint hugs away (#1007).
- * Null off a rendered text line.
+ * The row band around `glyph` at `pos`: the whole line box on a one-row line,
+ * else the visual row that holds the glyph. The built-in editor's caret
+ * fills the line height, so a caret that does the same (`vscodevim`) is
+ * drawn in it. Null off a rendered text line.
  */
 export function rowBandAt(
   view: EditorView,
@@ -373,27 +381,7 @@ export function rowBandAt(
   ) {
     return box;
   }
-  return lineHeightRow(visualRows(view, block), glyph, box);
-}
-
-/**
- * The row of `rows` that holds `glyph`, with the first row reaching up to the
- * line box's top and the last down to its bottom. `rows` hug the text, but
- * the caret fills the line height like the built-in editor's.
- */
-export function lineHeightRow(
-  rows: readonly Row[],
-  glyph: { top: number; bottom: number },
-  line: { top: number; bottom: number },
-): { top: number; bottom: number } {
-  const row = rowOf([...rows], glyph);
-  return {
-    top: row === rows[0] ? Math.min(line.top, row.top) : row.top,
-    bottom:
-      row === rows[rows.length - 1]
-        ? Math.max(line.bottom, row.bottom)
-        : row.bottom,
-  };
+  return rowOf(visualRows(view, block), glyph);
 }
 
 /** The line's computed line-height in pixels, or undefined for `normal`. */

@@ -150,48 +150,81 @@ button {
   border-left-color: var(--vscode-editorCursor-foreground, currentColor);
 }
 /*
- * Selection, after Obsidian: a see-through accent tint (33% on dark themes,
- * 20% on light ones) that shows over code blocks and other line backgrounds.
+ * Selection, in VS Code's own colours: `editor.selectionBackground`, and
+ * `editor.inactiveSelectionBackground` while the editor is not focused.
  * CodeMirror draws the selection layer behind the text (z-index -2), where
- * opaque line backgrounds hide it, so it goes in front of the text and is
- * blended: screen on dark themes and multiply on light ones tint the
- * background while glyphs keep full opacity and their syntax colours.
+ * opaque line backgrounds (a code block's) hide it, so it goes in front of
+ * the text and is blended: screen on dark themes, multiply on light ones.
+ * The layer blends only with what is painted in CodeMirror's scroller (it
+ * is a stacking context, so an isolated group): the editor background is
+ * painted outside it, so over plain text the layer shows its colour as it
+ * is, exactly as VS Code shows it, a see-through one included. Over a
+ * background painted inside (a code block, inline code, a highlight) screen
+ * lightens and multiply darkens it, so the selection shows there too, and
+ * glyphs keep their contrast. High-contrast themes, whose selection VS Code
+ * outlines rather than fills, and a page without VS Code's colours keep a
+ * see-through accent tint (33 % on dark, 20 % on light).
  */
 :root {
   --selection-accent: var(--vscode-focusBorder, var(--accent));
-  --selection-tint: color-mix(
+  --selection-accent-tint: color-mix(
     in oklch,
     var(--selection-accent) 33%,
     transparent
   );
-  --selection-tint-inactive: color-mix(
+  --selection-accent-inactive: color-mix(
     in oklch,
     var(--selection-accent) 18%,
     transparent
   );
   /* The tint already laid over the editor background (diagrams.css). */
-  --selection-solid: color-mix(
+  --selection-accent-solid: color-mix(
     in oklch,
     var(--selection-accent) 33%,
     var(--vscode-editor-background, #fff)
   );
+  --selection-tint: var(--selection-accent-tint);
+  --selection-tint-inactive: var(--selection-accent-inactive);
+  --selection-solid: var(--selection-accent-solid);
+  --selection-blend: screen;
 }
 body.vscode-light,
 body.vscode-high-contrast-light {
-  --selection-tint: color-mix(
+  --selection-accent-tint: color-mix(
     in oklch,
     var(--selection-accent) 20%,
     transparent
   );
-  --selection-tint-inactive: color-mix(
+  --selection-accent-inactive: color-mix(
     in oklch,
     var(--selection-accent) 11%,
     transparent
   );
-  --selection-solid: color-mix(
+  --selection-accent-solid: color-mix(
     in oklch,
     var(--selection-accent) 20%,
     var(--vscode-editor-background, #fff)
+  );
+  --selection-tint: var(--selection-accent-tint);
+  --selection-tint-inactive: var(--selection-accent-inactive);
+  --selection-solid: var(--selection-accent-solid);
+  --selection-blend: multiply;
+}
+/*
+ * VS Code sets its colours on every page it shows; the accent tint is only
+ * their fallback. A Mermaid label keeps the opaque accent mix
+ * (`--selection-solid`, diagrams.css): its lines overlap, and a theme's
+ * see-through selection colour would double where they do.
+ */
+body.vscode-dark,
+body.vscode-light {
+  --selection-tint: var(
+    --vscode-editor-selectionBackground,
+    var(--selection-accent-tint)
+  );
+  --selection-tint-inactive: var(
+    --vscode-editor-inactiveSelectionBackground,
+    var(--selection-accent-inactive)
   );
 }
 /* CodeMirror's full-width selection; editor/selection-layer.ts draws ours. */
@@ -200,41 +233,14 @@ body.vscode-high-contrast-light {
 }
 #app .cm-editor :is(.cm-selectionLayer, .mw-selection-layer) {
   z-index: 1 !important; /* CodeMirror's base theme puts it at -2 */
-  mix-blend-mode: screen;
+  mix-blend-mode: var(--selection-blend);
   pointer-events: none;
 }
 #app .cm-editor :is(.cm-selectionLayer, .mw-selection-layer):empty {
   display: none;
 }
-body.vscode-light #app .cm-editor :is(.cm-selectionLayer, .mw-selection-layer),
-body.vscode-high-contrast-light
-  #app
-  .cm-editor
-  :is(.cm-selectionLayer, .mw-selection-layer) {
-  mix-blend-mode: multiply;
-}
 #app .cm-selectionBackground {
   background: var(--selection-tint-inactive);
-}
-/*
- * Rounded selection; the radius matches SELECTION_RADIUS in
- * editor/selection-shape.ts, which squares the corners a neighbouring row
- * continues so a multi-line selection rounds only on its outline.
- */
-#app .mw-selection-layer .cm-selectionBackground {
-  border-radius: 4px;
-}
-#app .mw-selection-layer .mw-selection-square-tl {
-  border-top-left-radius: 0;
-}
-#app .mw-selection-layer .mw-selection-square-tr {
-  border-top-right-radius: 0;
-}
-#app .mw-selection-layer .mw-selection-square-bl {
-  border-bottom-left-radius: 0;
-}
-#app .mw-selection-layer .mw-selection-square-br {
-  border-bottom-right-radius: 0;
 }
 #app .cm-editor.cm-focused .cm-selectionBackground,
 #app .cm-content ::selection {

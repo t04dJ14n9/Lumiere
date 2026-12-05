@@ -38,6 +38,12 @@ export type CaretShape = CursorStyle | "half-block";
 
 export interface CaretAppearance {
   style: CaretShape;
+  /**
+   * Whether the caret fills its whole line box, as VS Code's built-in carets
+   * do (`vscodevim`). Otherwise it is as tall as the character's font box and
+   * centred in its row, inside the selection tint, as in Obsidian.
+   */
+  fillsLine: boolean;
   /** Also draw a one-pixel caret at the active end of each selection (Vim visual). */
   endCaret: boolean;
   width: number | "character";
@@ -183,13 +189,10 @@ export function caretAppearance(
     variables["--caret-count"] = obsidianBlink.count;
     variables["--caret-direction"] = obsidianBlink.direction;
   }
-  if (modal && profile === "obsidian") {
-    // Map Obsidian --interactive-accent / --text-on-accent onto VS Code tokens.
-    variables["--caret-foreground"] =
-      "var(--vscode-button-background, #0e639c)";
-    variables["--caret-background"] =
-      "var(--vscode-button-foreground, #ffffff)";
-  } else if (modal && profile === "codemirror") {
+  // The obsidian profile keeps VS Code's cursor colours (editorCursor), as
+  // the line caret does: Obsidian's accent block read as another colour
+  // scheme beside VS Code's selection (owner decision, 2026-12-05).
+  if (modal && profile === "codemirror") {
     variables["--caret-foreground"] =
       "var(--vscode-editor-foreground, var(--vscode-editorCursor-foreground, #222))";
     variables["--caret-background"] = "var(--vscode-editor-background, #fff)";
@@ -200,6 +203,7 @@ export function caretAppearance(
   }
   return {
     style,
+    fillsLine: profile === "vscodevim",
     // VSCodeVim draws a thin end caret in visual; Obsidian/CM fat cursor does not.
     endCaret: mode === "visual" && profile === "vscodevim",
     ...dimensions(style, settings.cursorWidth),

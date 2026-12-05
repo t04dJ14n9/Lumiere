@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Text } from "@codemirror/state";
+import { EditorState, Text } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import { caretAppearance, caretCharacterPosition } from "./caret";
+import { caretExtension, caretFillsLine } from "./caret-view";
 import type {
   CaretAppearance,
   CaretMode,
@@ -219,8 +221,9 @@ test("native caret settings validate at the host/webview schema and fall back fo
     cursorSmoothCaretAnimation: "explicit",
     cursorWidth: 4,
   });
-  assert.deepEqual(caretAppearance(settings, "typing"), {
+  assert.deepEqual(caretAppearance(settings, "typing", true, "obsidian"), {
     style: "block-outline",
+    fillsLine: false,
     endCaret: false,
     width: "character",
     height: "character",
@@ -245,16 +248,15 @@ test("native caret settings validate at the host/webview schema and fall back fo
   assert.equal(fallback.cursorWidth, 0);
 });
 
-test("obsidian profile uses accent fat block and 1.06s blink; no visual end caret", () => {
+test("obsidian profile uses a fat block in VS Code's cursor colours and a 1.06s blink; no visual end caret", () => {
   const appearance = caretAppearance(base, "normal", true, "obsidian");
   assert.equal(appearance.style, "block");
   assert.equal(appearance.endCaret, false);
   assert.equal(appearance.variables["--caret-duration"], "1.06s");
   assert.equal(appearance.variables["--caret-timing"], "step-end");
-  assert.match(
-    appearance.variables["--caret-foreground"] ?? "",
-    /button-background/,
-  );
+  // No override: caret.css takes --vscode-editorCursor-foreground/background.
+  assert.equal(appearance.variables["--caret-foreground"], undefined);
+  assert.equal(appearance.variables["--caret-background"], undefined);
   const visual = caretAppearance(base, "visual", true, "obsidian");
   assert.equal(visual.endCaret, false);
   const pending = caretAppearance(base, "pending", true, "obsidian");
@@ -294,4 +296,38 @@ test("insert mode ignores vim caret profile and follows native cursorStyle", () 
       profile,
     );
   }
+});
+
+test("only the vscodevim profile fills the line, in every mode", () => {
+  for (const mode of modes) {
+    const fills = (profile: "obsidian" | "vscodevim" | "codemirror") =>
+      caretAppearance(base, mode, true, profile).fillsLine;
+    assert.equal(fills("vscodevim"), true, `vscodevim ${mode}`);
+    assert.equal(fills("obsidian"), false, `obsidian ${mode}`);
+    assert.equal(fills("codemirror"), false, `codemirror ${mode}`);
+  }
+});
+
+test("a modal source that gives no profile keeps VSCodeVim's full-line shapes", () => {
+  const withSource = (source: object) =>
+    ({ state: { facet: () => source } }) as unknown as EditorView;
+  assert.equal(caretFillsLine(withSource({ mode: () => "normal" })), true);
+  assert.equal(
+    caretFillsLine(
+      withSource({ mode: () => "normal", profile: () => "obsidian" }),
+    ),
+    false,
+  );
+  assert.equal(
+    caretFillsLine(
+      withSource({ mode: () => "normal", profile: () => "vscodevim" }),
+    ),
+    true,
+  );
+});
+
+test("Lumiere's own native caret (Vim off) is Obsidian's: it does not fill the line", () => {
+  // No source is provided, so the facet's built-in one answers.
+  const state = EditorState.create({ extensions: caretExtension() });
+  assert.equal(caretFillsLine({ state } as unknown as EditorView), false);
 });
