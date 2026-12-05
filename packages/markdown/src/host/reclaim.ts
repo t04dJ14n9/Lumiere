@@ -26,7 +26,13 @@ import {
   usesTextFirstRoute,
   routesMarkdownThroughText,
 } from "./workspace-editor-heal";
-import { kindOf, labelUri, tabModel, uriOf } from "./reclaim-tabs";
+import {
+  hasLumiereTabInGroup,
+  kindOf,
+  labelUri,
+  tabModel,
+  uriOf,
+} from "./reclaim-tabs";
 import {
   FIRST_ACTIVATION_KEY,
   notesToReopen,
@@ -82,10 +88,10 @@ export function registerReclaim(
   });
   const judge = createReclaimJudge({
     recentTransfers,
+
     swaps,
     workspaceDefault,
-    schedule: (tab, swap) =>
-      scheduler.schedule(tab, swap.uri, swap.after === "text"),
+    schedule: scheduler.schedule,
   });
   const tabs = vscode.window.tabGroups.onDidChangeTabs((event) => {
     const ended = [...event.closed, ...event.opened, ...event.changed]
@@ -130,14 +136,14 @@ export function registerReclaim(
 function reopenOnFirstActivation(
   memory: vscode.Memento | undefined,
   workspaceDefault: boolean,
-  schedule: (tab: vscode.Tab, uri: string, fromText: boolean) => void,
+  schedule: ReturnType<typeof createReclaimScheduler>["schedule"],
 ): void {
   if (!memory || memory.get(FIRST_ACTIVATION_KEY, false)) {
     return;
   }
   void memory.update(FIRST_ACTIVATION_KEY, true);
   for (const { tab, uri } of firstActivationNotes(workspaceDefault)) {
-    schedule(tab, uri, true);
+    schedule(tab, uri, "text");
   }
 }
 
@@ -183,7 +189,7 @@ function createReclaimJudge(options: {
   recentTransfers: Bypass;
   swaps: TabSwaps<vscode.Tab>;
   workspaceDefault: () => boolean;
-  schedule: (tab: vscode.Tab, swap: TabSwap) => void;
+  schedule: ReturnType<typeof createReclaimScheduler>["schedule"];
 }) {
   return ({ tab, swap }: { tab: vscode.Tab; swap: TabSwap }) => {
     if (handoffLease.has(swap.uri)) {
@@ -196,24 +202,13 @@ function createReclaimJudge(options: {
       swap.after,
     );
     if (!shouldReclaim(swap, context)) {
-      // Off: keep text skips. On: no keep for unbidden workbench→text, and no
-      // keep for none→text that failed only as unassociated (missing
-      // workspaceEditor with associations already `"default"`).
-      const unbiddenInPlace =
-        context.reclaimInPlace && swap.before === "workbench";
-      const unassociatedNewText =
-        context.enabled &&
-        swap.before === "none" &&
-        !context.associated(swap.uri);
-      const keep =
-        swap.after === "text" &&
-        isReclaimableNote(swap.uri) &&
-        (hasNativeOptOut(swap.uri) ||
-          isMarkdownAbsentOnDisk(swap.uri) ||
-          (!unbiddenInPlace && !unassociatedNewText));
-      if (keep) {
-        readerText.keep(swap.uri);
-      }
+      keepSkippedText(swap, context);
+      return;
+    }
+    // showTextDocument opens a sibling tab before reporting the requested line.
+    // Let its command deliver the caret, including a jump to the first line.
+    if (context.reclaimInPlace && isNewTextSibling(tab, swap)) {
+      options.schedule(tab, swap.uri, "command");
       return;
     }
     const hasTarget = hasSelectionTarget(nativeSelectionRange(tab, swap.uri));
@@ -230,6 +225,39 @@ function createReclaimJudge(options: {
       }
       return;
     }
-    options.schedule(tab, swap);
+    options.schedule(
+      tab,
+      swap.uri,
+      swap.after === "text" ? "text" : "immediate",
+    );
   };
+}
+
+function isNewTextSibling(tab: vscode.Tab, swap: TabSwap): boolean {
+  return (
+    swap.after === "text" &&
+    swap.before === "none" &&
+    hasLumiereTabInGroup(tab, swap.uri)
+  );
+}
+
+function keepSkippedText(
+  swap: TabSwap,
+  context: ReturnType<typeof reclaimContext>,
+): void {
+  // Off: keep text skips. On: no keep for unbidden workbench→text, and no
+  // keep for none→text that failed only as unassociated (missing
+  // workspaceEditor with associations already `"default"`).
+  const unbiddenInPlace = context.reclaimInPlace && swap.before === "workbench";
+  const unassociatedNewText =
+    context.enabled && swap.before === "none" && !context.associated(swap.uri);
+  const keep =
+    swap.after === "text" &&
+    isReclaimableNote(swap.uri) &&
+    (hasNativeOptOut(swap.uri) ||
+      isMarkdownAbsentOnDisk(swap.uri) ||
+      (!unbiddenInPlace && !unassociatedNewText));
+  if (keep) {
+    readerText.keep(swap.uri);
+  }
 }

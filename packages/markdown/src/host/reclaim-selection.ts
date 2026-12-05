@@ -72,79 +72,84 @@ const EDITOR_REPORT_TIMEOUT_MS = 250;
 const RANGE_SETTLE_MS = 40;
 
 interface PendingWait {
-  uri: string;
   fallback: ReturnType<typeof setTimeout>;
   settling: boolean;
+  waitForCommand: boolean;
 }
 
-/** Swaps the pending wait's report timeout for the short settle, once. */
-function startSettle(
-  timers: Set<ReturnType<typeof setTimeout>>,
-  pending: PendingWait,
-  open: () => void,
-): void {
-  pending.settling = true;
-  clearTimeout(pending.fallback);
-  timers.delete(pending.fallback);
-  pending.fallback = scheduleTimer(timers, open, RANGE_SETTLE_MS);
+type SelectionWait = "immediate" | "text" | "command";
+
+function pendingWait(open: () => void, waitForCommand: boolean): PendingWait {
+  return {
+    fallback: setTimeout(open, EDITOR_REPORT_TIMEOUT_MS),
+    settling: false,
+    waitForCommand,
+  };
 }
 
-export function createReclaimScheduler(options: {
+type ScheduleOptions = {
   open: (tab: vscode.Tab, uri: string) => void;
   readSelection: (tab: vscode.Tab, uri: string) => NativeSelection | undefined;
   waitForTextSelection: () => boolean;
-}) {
-  const timers = new Set<ReturnType<typeof setTimeout>>();
+};
+
+export function createReclaimScheduler(options: ScheduleOptions) {
   const waiting = new Map<string, PendingWait>();
-  const ready = (tab: vscode.Tab, uri: string, force = false): void => {
+  const finish = (tab: vscode.Tab, uri: string): void => {
     const key = reclaimKey(uri, tab.group.viewColumn);
     const pending = waiting.get(key);
-    if (!pending || pending.uri !== uri) {
-      return;
+    if (pending) {
+      clearTimeout(pending.fallback);
+      waiting.delete(key);
+      options.open(tab, uri);
+    }
+  };
+  const ready = (tab: vscode.Tab, uri: string, command = false): boolean => {
+    const pending = waiting.get(reclaimKey(uri, tab.group.viewColumn));
+    if (!pending) {
+      return false;
     }
     const selection = options.readSelection(tab, uri);
-    if (!force && !hasRangeSelection(selection)) {
-      if (selection && !pending.settling) {
-        // The editor has reported but holds no Search match yet: give the
-        // range one settle instead of the full report timeout.
-        startSettle(timers, pending, () => ready(tab, uri, true));
-      }
-      return;
+    if (pending.waitForCommand ? command : hasRangeSelection(selection)) {
+      finish(tab, uri);
+      return true;
     }
-    waiting.delete(key);
-    clearTimeout(pending.fallback);
-    timers.delete(pending.fallback);
-    options.open(tab, uri);
+    if (!pending.waitForCommand && selection && !pending.settling) {
+      pending.settling = true;
+      clearTimeout(pending.fallback);
+      pending.fallback = setTimeout(() => finish(tab, uri), RANGE_SETTLE_MS);
+    }
+    return false;
   };
-  const schedule = (tab: vscode.Tab, uri: string, wait: boolean): void => {
-    if (!wait || !options.waitForTextSelection()) {
-      options.open(tab, uri);
-      return;
-    }
-    if (hasRangeSelection(options.readSelection(tab, uri))) {
-      options.open(tab, uri);
-      return;
-    }
-    // VS Code publishes the text tab before Search applies its range. Wait for
-    // the matching active editor; the fallback keeps nonstandard hosts moving.
-    // Key by uri+column so a Tab rebuild during the wait still hits ready().
+  const schedule = (
+    tab: vscode.Tab,
+    uri: string,
+    mode: SelectionWait,
+  ): void => {
     const key = reclaimKey(uri, tab.group.viewColumn);
-    const fallback = scheduleTimer(
-      timers,
-      () => ready(tab, uri, true),
-      EDITOR_REPORT_TIMEOUT_MS,
+    clearTimeout(waiting.get(key)?.fallback);
+    if (
+      mode === "immediate" ||
+      (mode === "text" && !options.waitForTextSelection())
+    ) {
+      waiting.delete(key);
+      options.open(tab, uri);
+      return;
+    }
+    // VS Code can rebuild a Tab object before the matching caret arrives.
+    waiting.set(
+      key,
+      pendingWait(() => finish(tab, uri), mode === "command"),
     );
-    waiting.set(key, { uri, fallback, settling: false });
-    scheduleTimer(timers, () => ready(tab, uri), 0);
+    ready(tab, uri);
   };
   return {
     schedule,
     ready,
     dispose() {
-      for (const timer of timers) {
-        clearTimeout(timer);
+      for (const pending of waiting.values()) {
+        clearTimeout(pending.fallback);
       }
-      timers.clear();
       waiting.clear();
     },
   };
@@ -152,7 +157,7 @@ export function createReclaimScheduler(options: {
 
 export function registerSelectionReclaim(options: {
   capture: (tab: vscode.Tab, uri: string) => void;
-  ready: (tab: vscode.Tab, uri: string) => void;
+  ready: (tab: vscode.Tab, uri: string, command?: boolean) => boolean;
   shouldTransfer: (tab: vscode.Tab, uri: string) => boolean;
   transfer: (tab: vscode.Tab, uri: string) => void;
 }): vscode.Disposable {
@@ -162,15 +167,14 @@ export function registerSelectionReclaim(options: {
     }
     const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
     const uri = event.textEditor.document.uri.toString();
+    const command = event.kind === vscode.TextEditorSelectionChangeKind.Command;
     if (tab) {
-      options.ready(tab, uri);
       options.capture(tab, uri);
+      if (options.ready(tab, uri, command)) {
+        return;
+      }
     }
-    if (
-      event.kind === vscode.TextEditorSelectionChangeKind.Command &&
-      tab &&
-      options.shouldTransfer(tab, uri)
-    ) {
+    if (command && tab && options.shouldTransfer(tab, uri)) {
       options.transfer(tab, uri);
     }
   });
@@ -185,17 +189,4 @@ export function registerSelectionReclaim(options: {
     }
   });
   return vscode.Disposable.from(selection, activation);
-}
-
-function scheduleTimer(
-  timers: Set<ReturnType<typeof setTimeout>>,
-  run: () => void,
-  delay: number,
-): ReturnType<typeof setTimeout> {
-  const timer = setTimeout(() => {
-    timers.delete(timer);
-    run();
-  }, delay);
-  timers.add(timer);
-  return timer;
 }
