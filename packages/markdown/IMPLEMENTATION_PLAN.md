@@ -9962,3 +9962,9 @@ unit tests. No browser, quality or VS Code suite was run for this change.
 A sanitizer regression test found inline styles surviving on MathML. Allowed
 renders now strip style attributes on math and its descendants as well as
 nested style elements. The diagram's own SVG styling stays available.
+
+With Mermaid 12.4 in jsdom, a flowchart database stored `$$a &lt; b$$` and
+KaTeX rejected the ampersand. TeX relation commands produced MathML operators.
+Quoted-label tests caught changes to the shipped spelling of math spans before
+Allow and in literal-text diagrams. Only the affected trusted math paths now
+rewrite them.

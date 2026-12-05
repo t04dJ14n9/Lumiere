@@ -12,10 +12,10 @@
  * others draw it as `&lt;`. Mermaid turns `#lt;` into a placeholder before it
  * parses and back when it draws, and every type listed below draws it as `<`.
  *
- * A `$$...$$` span is KaTeX only with HTML labels on, and Mermaid hands it to
- * KaTeX with `<` as `&lt;`, a parse error that takes the whole diagram. There
- * the span's brackets are written as KaTeX's own `\lt` and `\gt`. With HTML
- * labels off the span is drawn as typed, so it is text like the rest.
+ * Flowchart and other HTML label renderers sanitize label text before KaTeX
+ * sees it. DOMPurify serializes a bare less-than sign as `&lt;` there, and
+ * KaTeX treats the ampersand as an alignment tab. Use TeX relation commands
+ * only on those paths. Other renderers keep the authored math span.
  */
 
 /**
@@ -50,6 +50,10 @@ const ENTITY_LABEL_DIAGRAMS: ReadonlySet<string> = new Set([
   "treeView",
   "ishikawa",
 ]);
+
+/** Mermaid 12.4 label paths that sanitize the TeX input before typesetting. */
+const SANITIZED_MATH_DIAGRAMS =
+  /^(?:flowchart(?:-v2|-elk)?|classDiagram|stateDiagram|mindmap|requirement|kanban|block)$/;
 
 /**
  * The HTML elements a label may hold. In a vault that is allowed, Mermaid draws
@@ -174,7 +178,8 @@ const ENTITIES: Record<string, string> = { "<": "#lt;", ">": "#gt;" };
  * `source`, a diagram of Mermaid type `diagramType` (`mermaid.detectType`),
  * with each `<` and `>` inside a double-quoted string written as an entity,
  * except in an HTML tag (`<br/>`, `<b>`...). With `htmlLabels` on (an allowed
- * vault) those in a `$$...$$` math span are `\lt` and `\gt` instead. Comments,
+ * vault) those in a `$$...$$` span that KaTeX draws are `\lt` and `\gt`
+ * instead, or left alone where KaTeX takes them as typed. Comments,
  * directives, front matter, accessibility text, and everything outside quotes
  * (arrows, shape brackets, relations) stay as written.
  *
@@ -191,6 +196,7 @@ export function escapeLabelAngles(
   }
   // The expression is shared and global: restart it, and finish the loop, so
   // no other call sees where this one stopped.
+  const rewriteMath = htmlLabels && SANITIZED_MATH_DIAGRAMS.test(diagramType);
   const quotes = SKIPPED_OR_QUOTED;
   quotes.lastIndex = FRONT_MATTER.exec(source)?.[0].length ?? 0;
   let rewritten: string | undefined;
@@ -198,7 +204,7 @@ export function escapeLabelAngles(
   for (let found = quotes.exec(source); found; found = quotes.exec(source)) {
     const token = found[0];
     const escaped = token.startsWith('"')
-      ? escapeQuoted(token, htmlLabels)
+      ? escapeQuoted(token, rewriteMath)
       : token;
     if (escaped !== token) {
       rewritten =
@@ -209,18 +215,18 @@ export function escapeLabelAngles(
   return rewritten === undefined ? source : rewritten + source.slice(copied);
 }
 
-function escapeQuoted(quoted: string, htmlLabels: boolean): string {
+function escapeQuoted(quoted: string, rewriteMath: boolean): string {
   if (!ANGLE.test(quoted)) {
     return quoted;
   }
-  if (!htmlLabels) {
-    return escapeText(quoted);
-  }
   return quoted
     .split(MATH_SPAN)
-    .map((part, index) =>
-      index % 2 === 1 ? escapeMath(part) : escapeText(part),
-    )
+    .map((part, index) => {
+      if (index % 2 === 0) {
+        return escapeText(part);
+      }
+      return rewriteMath ? escapeMath(part) : part;
+    })
     .join("");
 }
 

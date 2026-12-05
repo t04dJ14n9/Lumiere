@@ -148,11 +148,33 @@ test("with HTML labels on, a span in a string with no bracket, or one outside qu
   assert.equal(escapeLabelAngles(source, "flowchart-v2", true), source);
 });
 
+test("sequence and ER pass `<` to KaTeX as typed, so their math spans are left alone", () => {
+  for (const type of ["sequence", "er"]) {
+    const source = 'x["$$a < b$$ and c > d $$e -> f$$"]';
+    assert.equal(
+      escapeLabelAngles(source, type, true),
+      'x["$$a < b$$ and c #gt; d $$e -> f$$"]',
+      type,
+    );
+  }
+});
+
+test("a type that draws no math keeps the authored span, with HTML labels on", () => {
+  // `\lt` would be drawn as typed: pie, gantt and the like have no KaTeX.
+  for (const type of ["pie", "gantt", "gitGraph"]) {
+    assert.equal(
+      escapeLabelAngles('x["$$a < b$$ and c > d"]', type, true),
+      'x["$$a < b$$ and c #gt; d"]',
+      type,
+    );
+  }
+});
+
 test("with HTML labels off, a math span is the text it is typed as", () => {
-  // The span is drawn as typed there, and a lone `>` would be dropped.
+  // Preserve the source passed by the shipped quoted-label escape.
   assert.equal(
     escapeFlowchart('A["$$a < b$$ and c > d $$x -> y$$"]'),
-    'A["$$a #lt; b$$ and c #gt; d $$x -#gt; y$$"]',
+    'A["$$a < b$$ and c #gt; d $$x -> y$$"]',
   );
   const onlyMath = 'A["$$\\langle h, k \\rangle$$"]';
   assert.equal(escapeFlowchart(onlyMath), onlyMath);

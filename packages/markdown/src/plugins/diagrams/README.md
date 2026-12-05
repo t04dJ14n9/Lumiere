@@ -102,16 +102,16 @@ pie, quadrant, xychart, requirement, kanban, block, architecture, gitGraph, C4, 
 treeView and Ishikawa. A sankey fails to parse the code, so it keeps Mermaid's own reading (a quoted `<m, n>` is dropped and a
 `>` is drawn as `&gt;`), as do the types not measured. A label with no quotes (`A[k >= 1]`) goes to Mermaid as typed, so its `>`
 is lost until Allow, as before. The render cache is keyed by the note's own source.
-Math in a label, `"$$\alpha_t = \sigma(\langle h_t, k_t \rangle / \sqrt{d})$$"`, is KaTeX and needs HTML labels: it draws once Allow
-is given (flowchart, sequence, class, state, mind map and the like) and reads as typed before it. Mermaid draws it as MathML, so a
-render of an allowed vault, and only that, keeps MathML (`allowMathMl` of `graphicsSanitizerOptions`, DOMPurify's MathML profile:
-no `maction`, `annotation-xml` or other element that holds script or HTML; the usual event-attribute and URL checks apply, and a
-`<style>` inside math is removed). Any other render drops MathML as before. Mermaid hands a span to KaTeX with its `<` as `&lt;`, a
-parse error that failed the whole diagram right after Allow, so with HTML labels on a `<` or `>` in a `$$...$$` span of a quoted
-string is written as KaTeX's `\lt` and `\gt` (set as `<` and `>`) in the copy Mermaid draws, and the text around the span follows
-the rule above. Without HTML labels the span is drawn as typed, so its brackets are entity codes like the rest. Limits: a label
-with no quotes (`A[$$a < b$$]`) is not rewritten and still fails after Allow, so quote it; and a class diagram, which hands its
-math to KaTeX even before Allow, fails on a `<` in a span until Allow.
+Mermaid types with KaTeX support, including flowcharts, sequence, class, state and mind maps, can typeset
+label math such as `"$$a < b$$"` after Allow. Only an allowed render enables DOMPurify's MathML profile.
+The sanitizer removes event handlers, unsafe URLs, `maction`, `annotation-xml`, and style elements and
+attributes inside math.
+
+Mermaid 12.4's flowchart database sanitizes label text before typesetting, so KaTeX can receive
+`a &lt; b` and fail at the ampersand. In double-quoted labels on affected paths, Lumiere writes the
+math operators as `\lt` and `\gt` in the render copy. Sequence and ER accept bare angles directly.
+Before Allow, and for types that display the formula as text, math spans go to Mermaid as typed.
+In unquoted labels on affected paths, write the TeX commands yourself or quote the label.
 Until Allow, a diagram whose source has a `$$...$$` span (not in a `%%` comment) is drawn as before, and a line under it, in the
 error guard's own chrome, says "Math needs HTML labels. Allow them for this vault to draw it." with the guard's Allow button.
 Allow trusts the vault and draws the diagram again, as the guard does, and the line goes. A diagram without math, a diagram of an
