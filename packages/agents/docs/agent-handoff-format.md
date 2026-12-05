@@ -72,10 +72,10 @@ on a line of its own.
 
 **Copy Link for Notes** is not an agent format: it puts a quote and a
 Markdown link on the clipboard, for pasting into a note, and never sends
-anything to an agent chat. Both products share the quote
-(`blockquote` in `src/handoff.ts`, the same `> ` quoting as above: an empty
-line is a bare `>`, no trailing newline) and the shape: the quote, a blank
-line, the link, then one `\n`. The link's path is `/` plus the file's path in
+anything to an agent chat. Both products quote as above (an empty line is a
+bare `>`, no trailing newline; `blockquote` in `src/handoff.ts` for notes,
+the same function in the PDF's `agent-text.ts`) and share the shape: the
+quote, a blank line, the link, then one `\n`. The link's path is `/` plus the file's path in
 its own workspace folder, each segment percent-encoded, so Lumiere reads it
 back from the vault root.
 

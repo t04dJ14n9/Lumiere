@@ -159,13 +159,13 @@ export class AgentHandoff {
       config.preset !== "obsidian" ||
       config.features?.agentBridge?.enabled === false
     ) {
-      throw new RpcError("PluginDisabled", "Copy Link for Agent is disabled");
+      throw new RpcError("PluginDisabled", "Copy Link for Agents is disabled");
     }
   }
   private assertActive(panel: EditorPanel, token?: Cancellation): void {
     this.assertEnabled(panel);
     if (token?.cancelled || !this.options.editors.all().includes(panel)) {
-      throw new RpcError("Cancelled", "Copy Link for Agent cancelled");
+      throw new RpcError("Cancelled", "Copy Link for Agents cancelled");
     }
   }
 }

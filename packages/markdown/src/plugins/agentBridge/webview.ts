@@ -14,7 +14,7 @@ export const agentBridgeWebview: Plugin = {
     };
     const copyNow = () => {
       void copy().catch((error) =>
-        ctx.logger.warn("Copy Link for Agent failed", error),
+        ctx.logger.warn("Copy Link for Agents failed", error),
       );
     };
     ctx.effect(() => ctx.commands.register("copyLinkForAgent", copy));
