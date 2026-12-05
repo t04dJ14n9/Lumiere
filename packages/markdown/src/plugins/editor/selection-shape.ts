@@ -1,8 +1,9 @@
 /**
  * The shape of the drawn selection, as pure geometry: which rectangles join
- * into one, which of their corners round, and where a list line's tint
- * starts. selection-layer.ts measures the rectangles; this decides how they
- * look, so it is testable without a DOM.
+ * into one, where a rendered widget's neighbours meet it, and where a list
+ * line's tint starts. selection-layer.ts measures the rectangles; this
+ * decides how they look, so it is testable without a DOM. The corners are
+ * square, as in Obsidian.
  */
 
 export interface Box {
@@ -11,9 +12,6 @@ export interface Box {
   width: number;
   height: number;
 }
-
-/** The corner radius in selection.css, which also bounds a "covered" corner. */
-export const SELECTION_RADIUS = 4;
 
 /** Measured edges of adjacent rows and runs differ by subpixel rounding. */
 const TOUCH = 1;
@@ -51,71 +49,25 @@ function inLine(box: Box, line: LineBox): boolean {
 }
 
 /**
- * Extend typographic bands so they meet at the shared edge of neighbouring
- * selected lines. A real gap (a heading's padding) is left alone: only lines
- * whose content boxes already touch define a seam.
+ * Extend the bands next to a still-rendered widget so they meet it. The text
+ * rows already fill their line-height boxes, so consecutive text lines meet
+ * on their own, and a real gap (a heading's padding) stays open; only a
+ * widget's painted edge can sit apart from the line above it.
  */
 export function closeSeams(boxes: Box[], lines: LineBox[]): Box[] {
   if (boxes.length === 0 || lines.length < 2) {
     return boxes;
   }
   const out = boxes.map((box) => ({ ...box }));
-  const sorted = [...lines].sort((a, b) => a.top - b.top);
-  for (let i = 1; i < sorted.length; i++) {
-    const above = sorted[i - 1]!;
-    const below = sorted[i]!;
-    if (
-      above.widget ||
-      below.widget ||
-      Math.abs(below.top - above.bottom) >= TOUCH
-    ) {
-      continue;
-    }
-    closeSeam(out, above, below);
-  }
-  closeWidgetSeams(out, sorted);
+  closeWidgetSeams(
+    out,
+    [...lines].sort((a, b) => a.top - b.top),
+  );
   return out;
 }
 
 /**
- * Close typographic gaps that straddle the shared edge of two touching lines.
- * Only the last row of the line above and the first row of the line below
- * move: pulling every wrapped row to the seam stretched a long last row
- * across the shorter ones, so they no longer hugged their own text.
- */
-function closeSeam(boxes: Box[], above: LineBox, below: LineBox): void {
-  const y = (above.bottom + below.top) / 2;
-  const uppers = boxes.filter((box) => inLine(box, above));
-  const lowers = boxes.filter((box) => inLine(box, below));
-  if (uppers.length === 0 || lowers.length === 0) {
-    return;
-  }
-  const lastBottom = Math.max(...uppers.map((box) => box.top + box.height));
-  const firstTop = Math.min(...lowers.map((box) => box.top));
-  const facingUpper = uppers.filter(
-    (box) => Math.abs(box.top + box.height - lastBottom) < TOUCH,
-  );
-  const facingLower = lowers.filter(
-    (box) => Math.abs(box.top - firstTop) < TOUCH,
-  );
-  for (const upper of facingUpper) {
-    for (const lower of facingLower) {
-      if (!overlapsX(upper, lower)) {
-        continue;
-      }
-      const bottom = upper.top + upper.height;
-      if (bottom >= lower.top - 0.1) {
-        continue;
-      }
-      upper.height = y - upper.top;
-      lower.height += lower.top - y;
-      lower.top = y;
-    }
-  }
-}
-
-/**
- * Close typographic leading against a following still-rendered widget.
+ * Close the gap against a following still-rendered widget.
  * A selected empty line between the text and the widget is part of the
  * seam: the text band itself meets the widget, even when the empty-line
  * stub and the widget do not overlap horizontally (a centred formula),
@@ -267,12 +219,6 @@ function stretchBoxes(
   }
 }
 
-/** One rounded selection rectangle and the corners another one covers. */
-export interface ShapedBox extends Box {
-  /** `tl`, `tr`, `bl`, `br`: corners that stay square. */
-  square: string[];
-}
-
 /**
  * Join runs on the same row that touch: a line's text and the stub for its
  * line break are drawn as two rectangles but read as one band, and rounding
@@ -298,49 +244,6 @@ export function joinTouchingRuns(boxes: Box[]): Box[] {
   return out;
 }
 
-/** Whether `other` sits directly on `edge` (the top or bottom) of `box`. */
-function touches(box: Box, other: Box, edge: "top" | "bottom"): boolean {
-  return edge === "top"
-    ? Math.abs(other.top + other.height - box.top) < TOUCH
-    : Math.abs(box.top + box.height - other.top) < TOUCH;
-}
-
-/** Whether `other` spans at least a radius inward from `box`'s left or right corner. */
-function coversCorner(box: Box, other: Box, side: "left" | "right"): boolean {
-  const right = box.left + box.width;
-  const otherRight = other.left + other.width;
-  return side === "left"
-    ? other.left <= box.left + 0.5 && otherRight >= box.left + SELECTION_RADIUS
-    : otherRight >= right - 0.5 && other.left <= right - SELECTION_RADIUS;
-}
-
-/**
- * Round each rectangle's corners except where a rectangle on the row above
- * or below continues past it, so a multi-line selection reads as one block
- * with rounded outer corners, like VS Code's and Obsidian's.
- */
-export function shapeSelection(boxes: Box[]): ShapedBox[] {
-  const joined = joinTouchingRuns(boxes);
-  return joined.map((box) => {
-    const square: string[] = [];
-    for (const [edge, prefix] of [
-      ["top", "t"],
-      ["bottom", "b"],
-    ] as const) {
-      const neighbours = joined.filter(
-        (other) => other !== box && touches(box, other, edge),
-      );
-      if (neighbours.some((other) => coversCorner(box, other, "left"))) {
-        square.push(`${prefix}l`);
-      }
-      if (neighbours.some((other) => coversCorner(box, other, "right"))) {
-        square.push(`${prefix}r`);
-      }
-    }
-    return { ...box, square };
-  });
-}
-
 /** A list item's marker after its indentation: `-`, `*`, `+`, `1.` or `1)`. */
 const LIST_ITEM = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
 
@@ -352,40 +255,4 @@ const LIST_ITEM = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
  */
 export function listIndentEnd(lineText: string): number {
   return LIST_ITEM.exec(lineText)?.[1]?.length ?? 0;
-}
-
-/** Where a selection's caret sits, in the same coordinates as the boxes. */
-export interface CaretPoint {
-  x: number;
-  y: number;
-}
-
-/**
- * Square the corners on the side where a caret meets the selection, as VS
- * Code does: a rounded corner beside the caret leaves a notch between the
- * caret and the tint. `tolerance` covers a Vim visual selection, which tints
- * the character under the caret, so the caret can sit up to one character
- * inside the box's edge.
- */
-export function squareAtCarets(
-  boxes: ShapedBox[],
-  carets: CaretPoint[],
-  tolerance: number,
-): ShapedBox[] {
-  return boxes.map((box) => {
-    const square = new Set(box.square);
-    const right = box.left + box.width;
-    for (const caret of carets) {
-      if (caret.y < box.top || caret.y > box.top + box.height) {
-        continue;
-      }
-      if (Math.abs(caret.x - box.left) <= tolerance) {
-        square.add("tl").add("bl");
-      }
-      if (Math.abs(caret.x - right) <= tolerance) {
-        square.add("tr").add("br");
-      }
-    }
-    return { ...box, square: [...square] };
-  });
 }

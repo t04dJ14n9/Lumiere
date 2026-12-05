@@ -47,6 +47,17 @@ test("the selection is a see-through accent tint: 33% on dark, 20% on light", ()
   assert.doesNotMatch(base, /selectionBackground[^{]*\{\s*[^}]*opacity/);
 });
 
+test("the drawn selection has square corners, as in Obsidian", () => {
+  assert.doesNotMatch(base, /mw-selection-square/);
+  const rules = [
+    ...base.matchAll(/([^{}]*selectionBackground[^{}]*)\{([^}]*)\}/g),
+  ];
+  assert.ok(rules.length > 0, "selection background rules");
+  for (const [, selector, body] of rules) {
+    assert.doesNotMatch(body ?? "", /radius/, selector);
+  }
+});
+
 test("a focused field in the note takes the selection tint over CodeMirror's Highlight", () => {
   // drawSelection gives what is focused inside the content (a Properties
   // field, the inline title, a cell's editor) `Highlight !important`.
