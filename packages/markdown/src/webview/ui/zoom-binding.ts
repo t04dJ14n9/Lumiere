@@ -22,7 +22,7 @@ export interface ZoomSurface {
 
 export interface ZoomBinding {
   store: ZoomStore;
-  /** What the zoom is kept under: the diagram's source or the image inclusion. */
+  /** What the zoom is kept under: the diagram's source or the image's link. */
   key: string;
   surface: ZoomSurface;
   controls: ZoomControls;

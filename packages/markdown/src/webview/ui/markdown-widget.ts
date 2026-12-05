@@ -16,7 +16,6 @@ import {
   watchMarkdownBlock,
 } from "./markdown-block-height";
 import { selectRenderedSource } from "./source-selection";
-import { canReuseWidgetShell } from "./widget-occurrence";
 import { t } from "@workshop/l10n";
 
 /** A span of a block's source, as offsets into it. */
@@ -206,10 +205,7 @@ export class MarkdownBlock extends WidgetType {
     // The pool alone keeps finished blocks, so its limit bounds what stays
     // in memory; a widget holding its last block kept every diagram alive.
     const reusable = takePooledShell(this.render, poolKey);
-    if (
-      reusable &&
-      canReuseWidgetShell(reusable.shell, view, this.block.from)
-    ) {
+    if (reusable) {
       reusable.currentView = view;
       this.mountShell(view, reusable, poolKey);
       announceRemount(reusable.body);

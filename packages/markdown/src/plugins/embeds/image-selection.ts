@@ -17,10 +17,6 @@ import { setImageSelectedChrome } from "./image-resize-corner";
 import { embedOfImage, type Range } from "./image-anchor";
 import { imageKeyFromEvent } from "./image-selection-keys";
 import { ClickedImagePin } from "./image-click-pin";
-import {
-  forgetWidgetOccurrences,
-  moveWidgetOccurrences,
-} from "../../webview/ui/widget-occurrence";
 
 export { imageKeyFromEvent } from "./image-selection-keys";
 
@@ -358,9 +354,6 @@ const selectedClass = ViewPlugin.define((view) => {
   view.contentDOM.addEventListener("keydown", onKeydown, true);
   return {
     update(update) {
-      if (update.docChanged) {
-        moveWidgetOccurrences(view, update.changes);
-      }
       pin.update(update);
       const before = update.startState.field(selectedImage);
       const after = update.state.field(selectedImage);
@@ -369,7 +362,6 @@ const selectedClass = ViewPlugin.define((view) => {
       }
     },
     destroy() {
-      forgetWidgetOccurrences(view);
       redrawn.disconnect();
       view.contentDOM.removeEventListener("mousedown", onClick, {
         capture: true,

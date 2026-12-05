@@ -26,7 +26,7 @@ export interface ImageZoom {
   image: HTMLImageElement;
   /** The frosted bar that holds the image's Inspect button. */
   actions: HTMLElement;
-  /** The source inclusion (imageInclusionKey), not the file it resolves to. */
+  /** The image's link and written size (`imageZoomKey`). */
   key: string;
   signal: AbortSignal;
 }
@@ -154,7 +154,7 @@ function imageSurface(parts: ImageSurfaceParts): ZoomSurface {
         bar.markTight();
         return;
       }
-      base ??= inclusionWidth(parts, fromUser);
+      base ??= unzoomedWidth(parts, fromUser);
       if (base === undefined) {
         return;
       }
@@ -175,7 +175,7 @@ function imageSurface(parts: ImageSurfaceParts): ZoomSurface {
   };
 }
 
-function inclusionWidth(
+function unzoomedWidth(
   {
     image,
     authorWidth,
@@ -185,7 +185,7 @@ function inclusionWidth(
   fromUser: boolean,
 ) {
   // Only an interaction may measure the unzoomed image. On remount use the
-  // inclusion's saved measurement or its authored/intrinsic width.
+  // key's saved measurement or its authored/intrinsic width.
   const shown = fromUser ? image.getBoundingClientRect().width : 0;
   const base =
     (fromUser ? undefined : store.baseOf(key)) ??

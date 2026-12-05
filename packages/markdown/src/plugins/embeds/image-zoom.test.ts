@@ -202,7 +202,7 @@ test("Fit sets 100 %: an image already shrinks to the column", () => {
   });
 });
 
-test("the same file in separate inclusions zooms independently, including a wider remount", () => {
+test("two links (another written size) zoom independently, including a wider remount", () => {
   withDom("", (window) => {
     const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
     const narrow = { zooms, key: "first", renderedWidth: 120 };
@@ -524,7 +524,7 @@ test("an image drawn again while zoomed is the width it was, not its own width t
   });
 });
 
-test("the stored width is forgotten when the inclusion returns to 100 %", () => {
+test("the stored width is forgotten when the link returns to 100 %", () => {
   withDom("", (window) => {
     const zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
     const shown = { zooms, naturalWidth: 1200, renderedWidth: 700 };

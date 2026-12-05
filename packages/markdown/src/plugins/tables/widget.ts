@@ -1,5 +1,4 @@
 import { WidgetType, type EditorView } from "@codemirror/view";
-import { canReuseWidgetShell } from "../../webview/ui/widget-occurrence";
 import type { RenderBlock } from "../livePreview/api";
 import { TableController } from "./controller";
 import type { TableEnvironment } from "./environment";
@@ -80,19 +79,14 @@ export function evictDisconnectedTables(environment: TableEnvironment): void {
 
 function takeRetainedTable(
   environment: TableEnvironment,
-  block: RenderBlock,
-  view: EditorView,
+  source: string,
 ): RetainedTable | undefined {
   const pool = retainedPools.get(environment);
   if (!pool) {
     return undefined;
   }
   for (const entry of pool) {
-    if (
-      !entry.mounted &&
-      entry.source === block.source &&
-      canReuseWidgetShell(entry.root, view, block.from)
-    ) {
+    if (!entry.mounted && entry.source === source) {
       pool.delete(entry);
       pool.add(entry);
       return entry;
@@ -144,7 +138,7 @@ export class TableWidget extends WidgetType {
     );
   }
   override toDOM(view: EditorView): HTMLElement {
-    const retained = takeRetainedTable(this.environment, this.block, view);
+    const retained = takeRetainedTable(this.environment, this.block.source);
     if (retained) {
       retained.mounted = true;
       const force = retained.revision !== this.revision;

@@ -1,8 +1,9 @@
+import { isUnzoomed } from "../../shared/zoom";
 import { ZoomStore } from "../../shared/zoom-store";
 import { ZoomWheel } from "../../webview/ui/zoom-wheel";
 import type { RenderPass } from "../render/api";
 import type { EmbedLives } from "./embed-lives";
-import { imageInclusionKey } from "./image-inclusion";
+import { imageZoomKey } from "./image-zoom-key";
 import { bindImageZoom, type ImageZooms } from "./image-zoom";
 import type { PassEmbeds } from "./post-process";
 
@@ -41,8 +42,8 @@ export function prepareImageActions(
   if (!actions || !image || actions.querySelector(".mw-zoom")) {
     return;
   }
-  const key = imageInclusionKey(image, !restore);
-  if (key === undefined || (restore && zooms.store.zoomOf(key) === 100)) {
+  const key = imageZoomKey(image);
+  if (restore && isUnzoomed(zooms.store.zoomOf(key))) {
     return;
   }
   const node = image.hasAttribute("data-resource") ? image : host;

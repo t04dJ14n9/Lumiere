@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -55,4 +55,70 @@ test("the first load is measured once, and only the image interacted with acquir
       }
     },
   );
+});
+
+const LINK = "data:image/png;base64,AAAA";
+
+/** A Live Preview block of images whose embeds the plugin enhanced. */
+function block(t: TestContext, passes: EmbedPasses, attach: Element | null) {
+  const container = document.createElement("section");
+  container.className = "hybrid-block";
+  container.innerHTML = `<span data-resource="${LINK}"></span><span data-resource="${LINK}"></span>`;
+  attach?.append(container);
+  const embeds = enhanceEmbeds({
+    pass: { container, measure: t.mock.fn() } as unknown as RenderPass,
+    resources: {} as Resources,
+    render: {} as RenderService,
+    passes,
+    open() {},
+  });
+  passes.set(container, embeds);
+  return {
+    embeds,
+    hosts: [...container.querySelectorAll<HTMLElement>(".image-embed")],
+  };
+}
+
+const zoomLabel = (host: Element) =>
+  host.querySelector<HTMLElement>("[data-zoom=reset]")?.dataset.zoomLabel;
+
+test("two images with the same link show one zoom, whichever is zoomed", (t) => {
+  withDom('<main class="cm-content"></main>', () => {
+    const root = document.querySelector("main")!;
+    const passes = new EmbedPasses();
+    const cleanups = new Set<() => void>();
+    const { embeds, hosts } = block(t, passes, root);
+    passes.prepare(hosts[0]!, root, cleanups);
+    passes.prepare(hosts[1]!, root, cleanups);
+    hosts[1]!
+      .querySelector<HTMLElement>("[data-zoom=in]")!
+      .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    assert.equal(zoomLabel(hosts[0]!), "110%");
+    assert.equal(zoomLabel(hosts[1]!), "110%");
+    embeds.dispose();
+    for (const stop of cleanups) {
+      stop();
+    }
+  });
+});
+
+test("an image drawn again off screen (its file reloaded) keeps its link's zoom and buttons", (t) => {
+  withDom('<main class="cm-content"></main>', () => {
+    const root = document.querySelector("main")!;
+    const passes = new EmbedPasses();
+    const cleanups = new Set<() => void>();
+    const first = block(t, passes, root);
+    passes.prepare(first.hosts[0]!, root, cleanups);
+    first.hosts[0]!.querySelector<HTMLElement>("[data-zoom=in]")!.dispatchEvent(
+      new window.MouseEvent("click", { bubbles: true }),
+    );
+    // Drawn again while its widget is out of the document.
+    const again = block(t, passes, null);
+    assert.equal(zoomLabel(again.hosts[0]!), "110%");
+    first.embeds.dispose();
+    again.embeds.dispose();
+    for (const stop of cleanups) {
+      stop();
+    }
+  });
 });
