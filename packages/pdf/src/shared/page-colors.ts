@@ -16,6 +16,17 @@ const PAGE_COLORS_SETTINGS: readonly PageColorsSetting[] = [
 ];
 export const DEFAULT_PAGE_COLORS: PageColorsSetting = "follow";
 
+/** The setting, and the paper it makes now (Follow resolved by the editor's theme). */
+export interface PageColorsState {
+  setting: PageColorsSetting;
+  effective: EffectivePageColors;
+}
+
+export const DEFAULT_PAGE_COLORS_STATE: PageColorsState = {
+  setting: DEFAULT_PAGE_COLORS,
+  effective: "normal",
+};
+
 /**
  * VS Code `ColorThemeKind` numeric values (shared has no `vscode` import):
  * Light=1, Dark=2, HighContrast=3, HighContrastLight=4.
@@ -57,4 +68,29 @@ export function pageColorsLabel(setting: PageColorsSetting): string {
     case "dark":
       return t("Dark");
   }
+}
+
+/**
+ * A `pageColors` message's state, read field by field: an unknown setting is
+ * Follow and an unknown paper is Normal.
+ */
+export function parsePageColorsState(value: unknown): PageColorsState {
+  if (typeof value !== "object" || value === null) {
+    return DEFAULT_PAGE_COLORS_STATE;
+  }
+  const { setting, effective } = value as Record<string, unknown>;
+  return {
+    setting: parsePageColors(setting),
+    effective: effective === "dark" ? "dark" : "normal",
+  };
+}
+
+/** What the page colors control shows: the setting, with the paper Follow makes now. */
+export function pageColorsText({
+  setting,
+  effective,
+}: PageColorsState): string {
+  return setting === "follow"
+    ? t("Follow ({0})", pageColorsLabel(effective))
+    : pageColorsLabel(setting);
 }

@@ -81,6 +81,7 @@ export function Viewer(): React.JSX.Element {
           jumpTo={navigation.jumpTo}
           currentPage={navigation.currentPage}
           outline={view.outline}
+          controls={{ mode: toolbar.mode, navigation, history }}
         />
         <div className="document" ref={view.documentArea}>
           {search.isOpen && (

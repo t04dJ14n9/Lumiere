@@ -18,7 +18,8 @@ export type PluginMessage = Extract<
       | "historyJump"
       | "historyTraverse"
       | "bookmarkAction"
-      | "openBacklinkNote";
+      | "openBacklinkNote"
+      | "panelControl";
   }
 >;
 

@@ -331,6 +331,22 @@ with the PDF wherever it is.
   order: its icon, its colour, the text it marks (read from the page, for the
   rows in view), its note, and its page. A click goes to the mark and flashes its box.
   Links, popups' anchors and form fields are not listed.
+- **Controls at the foot.** A floating window has no status bar either, so the
+  panel ends in a strip with the status bar's eleven controls, in its order,
+  with its icons, labels and tooltips: history back and forward, find, View,
+  page colours (Follow, Normal, Dark), **Page 4 / 15**, previous and next page,
+  the zoom, zoom out and zoom in. The page, the zoom and the page colours are
+  live, and a button that cannot act (Next on the last page, Back with
+  nowhere to go) is dimmed but stays in the Tab order. Each does what its
+  status bar entry does, for this editor, even while another PDF is the
+  active one: the viewer only says which control was pressed
+  (`panelControl`), and the extension runs that control's command on the
+  panel the press came from (never a command the viewer names). Go to Page,
+  the zoom picker and View open as from the status bar. In a narrow panel the
+  strip wraps, keeping a label with its buttons, and cuts text that does not
+  fit short (the tooltip has it whole). It is shown while the panel is open
+  and `lumiere.pdf.toolbar.mode` is not `none`; it ignores
+  `statusBarButtons`, and zen mode does not hide it.
 - **Looks like VS Code.** It uses only VS Code's theme variables (`sideBar.*`,
   `sideBarSectionHeader.*`, `list.*`, `tree.indentGuidesStroke`, `focusBorder`,
   `sash.hoverBorder`, `panelTitle.*`, `badge.*`) and its fonts, with codicons for
@@ -353,7 +369,9 @@ with the PDF wherever it is.
   `aria-activedescendant`.
 
 **Limits.** The panel's state is not kept across a VS Code restart for a PDF
-editor of its own (the last choice starts it). Search results and attachments
+editor of its own (the last choice starts it). Every press in the strip goes
+through the extension host, so in a remote window each waits for a round trip
+to it. Search results and attachments
 are not here yet. The Outline tab follows the cursor at each move, and takes
 the setting at the next move after it changes.
 
@@ -409,13 +427,16 @@ zoom and View.
 
 ![Cursor: page, zoom and find in the status bar](docs/images/toolbar-cursor.png)
 
+A PDF in a window of its own has no status bar; its [side panel](#side-panel)
+ends in a strip with the same controls.
+
 ## Settings
 
 **PDF: Open Settings** opens the Settings editor on this extension; **PDF: Change Setting…** lists every setting and edits it by type; there are also toggles for smooth scrolling and keyboard shortcuts. See [docs/settings.md](docs/settings.md).
 
 ## Zen mode
 
-**PDF: Enter Zen Mode** (`Ctrl+Alt+Z`, `Ctrl+Cmd+Z` on macOS) is VS Code's Zen Mode for the PDF. The status bar is hidden while it lasts, so the PDF controls are the keyboard shortcuts and the command palette; the same key, **PDF: Exit Zen Mode** or Escape Escape leaves it. See [docs/zen.md](docs/zen.md); not tried in Cursor.
+**PDF: Enter Zen Mode** (`Ctrl+Alt+Z`, `Ctrl+Cmd+Z` on macOS) is VS Code's Zen Mode for the PDF. The status bar is hidden while it lasts, so the PDF controls are the keyboard shortcuts and the command palette (and the strip at the foot of the viewer's [side panel](#side-panel), if you leave it open: zen does not hide it); the same key, **PDF: Exit Zen Mode** or Escape Escape leaves it. See [docs/zen.md](docs/zen.md); not tried in Cursor.
 
 ## macOS Look Up
 
@@ -609,6 +630,8 @@ src/
 │   ├── outline-sections.ts  a PDF's bookmarks as a flat list of pages and titles
 │   ├── zoom-steps.ts     the zoom levels the buttons and keys step through
 │   ├── side-panel.ts, side-panel-messages.ts  the panel's state, and its messages
+│   ├── panel-controls.ts  the eleven controls the status bar and the side panel's
+│   │                     strip share: order, icons, text, tooltips, commands
 │   ├── list-window.ts, thumbnails.ts, tree-keys.ts, outline-tree.ts,
 │   │                     annotation-rows.ts  what the panel's lists show and do
 │   ├── view-state.ts     page and zoom reported by the viewer; view actions

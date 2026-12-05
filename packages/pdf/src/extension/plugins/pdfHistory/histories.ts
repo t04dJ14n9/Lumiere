@@ -13,6 +13,11 @@ interface PanelHistory {
   history: JumpHistory<PdfHistoryEntry>;
   /** A Back or Forward is running; another one waits for it. */
   busy: boolean;
+  /**
+   * The running Back or Forward was asked for by this editor's own side
+   * panel, so it goes on while another editor is the active one.
+   */
+  fromOwnPanel: boolean;
   /** Advanced by anything that makes a running traversal stale. */
   generation: number;
   inheritedDeparture?: boolean;
@@ -40,7 +45,7 @@ export class PdfHistories {
   /** The active editor changed: a restore in an editor left behind is cancelled. */
   panelsChanged(): void {
     for (const [panel, state] of this.states) {
-      if (state.busy && this.panels.active !== panel) {
+      if (state.busy && this.leftBehind(panel, state)) {
         state.generation++;
         panel.cancelHistoryRestore();
       }
@@ -48,10 +53,16 @@ export class PdfHistories {
     this.publish();
   }
 
-  /** Go back or forward in `panel`'s history; false when nothing moved. */
+  /**
+   * Go back or forward in `panel`'s history; false when nothing moved. Only
+   * the active editor's moves, unless its own side panel asked
+   * (`fromOwnPanel`): the click there, not VS Code's active editor, says
+   * which editor the reader means.
+   */
   async traverse(
     panel: PdfPanel | undefined,
     direction: Direction,
+    options: { fromOwnPanel?: boolean } = {},
   ): Promise<boolean> {
     if (!panel) {
       return false;
@@ -61,13 +72,20 @@ export class PdfHistories {
       return false;
     }
     state.busy = true;
+    state.fromOwnPanel = options.fromOwnPanel === true;
     this.publish();
     try {
       return await this.move(panel, state, direction);
     } finally {
       state.busy = false;
+      state.fromOwnPanel = false;
       this.publish();
     }
+  }
+
+  /** Another editor is the active one, and this one's Back or Forward did not come from its side panel. */
+  private leftBehind(panel: PdfPanel, state: PanelHistory): boolean {
+    return !state.fromOwnPanel && this.panels.active !== panel;
   }
 
   dispose(): void {
@@ -123,7 +141,7 @@ export class PdfHistories {
   ): Promise<boolean> {
     // The capture flushes any deliberate jump still settling in the viewer.
     const current = await panel.capturePosition();
-    if (!current || this.panels.active !== panel || !this.states.has(panel)) {
+    if (!current || this.leftBehind(panel, state) || !this.states.has(panel)) {
       return false;
     }
     if (current.previousRestoreStarted === false && !state.inheritedDeparture) {
@@ -146,7 +164,7 @@ export class PdfHistories {
     if (
       !actual ||
       state.generation !== generation ||
-      this.panels.active !== panel
+      this.leftBehind(panel, state)
     ) {
       state.history.cancel(transition.token);
       return false;
@@ -163,6 +181,7 @@ export class PdfHistories {
           clone: cloneHistoryEntry,
         }),
         busy: false,
+        fromOwnPanel: false,
         generation: 0,
       };
       this.states.set(panel, state);

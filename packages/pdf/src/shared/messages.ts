@@ -32,7 +32,10 @@
  *    │  ◄──────────── openBacklinkNote   click a backlink overlay → open note
  *    │  sidePanel / bookmarks ►           the side panel's state and the PDF's
  *    │  ◄──────────── sidePanel,          bookmarks, and the reader's changes to
- *    │                bookmarkAction      them (see side-panel-messages.ts)
+ *    │                bookmarkAction,     them; panelControl is a button of the
+ *    │                panelControl        strip at the panel's foot, which the
+ *    │                                    host runs as the status bar entry
+ *    │                                    does (see side-panel-messages.ts)
  *
  * State reports are batched: the viewer collects what changed for a frame
  * and sends one `patch` (only the latest of each part), so scrolling or a
@@ -65,6 +68,7 @@ import {
   type OpenBacklinkNoteMessage,
   type PdfBacklinksHostMessage,
 } from "./backlink-messages";
+import type { PageColorsState } from "./page-colors";
 import type { PdfLocation } from "./pdf-location";
 import { parseSelection, type PdfSelection } from "./selection";
 import type { SidePanelState } from "./side-panel";
@@ -209,8 +213,16 @@ export type HostMessage =
   /** The extension gave the keyboard back to the viewer's editor (see `takeKeyboard` in webview/host.ts). */
   | { type: "refocused" }
   | { type: "viewSettings"; settings: ViewSettings }
-  /** Host-resolved page colors; webview must not re-derive theme kind. */
-  | { type: "pageColors"; effective: "normal" | "dark" }
+  /**
+   * Host-resolved page colors; webview must not re-derive theme kind. The
+   * setting comes too, for the side panel's page colors control to say
+   * "Follow (Dark)" as the status bar does.
+   */
+  | {
+      type: "pageColors";
+      effective: PageColorsState["effective"];
+      setting?: PageColorsState["setting"];
+    }
   | AnnotationHostMessage
   | SidePanelHostMessage
   | PdfBacklinksHostMessage;

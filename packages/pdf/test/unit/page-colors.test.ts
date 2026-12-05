@@ -3,7 +3,10 @@ import { test } from "node:test";
 import {
   cyclePageColors,
   DEFAULT_PAGE_COLORS,
+  DEFAULT_PAGE_COLORS_STATE,
+  pageColorsText,
   parsePageColors,
+  parsePageColorsState,
   resolveEffective,
   type PageColorsSetting,
   type ThemeKind,
@@ -47,4 +50,56 @@ test("cycle order is Follow → Normal → Dark → Follow", () => {
     current = cyclePageColors(current);
   }
   assert.deepEqual(order, ["follow", "normal", "dark", "follow"]);
+});
+
+test("the page colors control shows the setting, and for Follow the paper it makes", () => {
+  assert.equal(
+    pageColorsText({ setting: "follow", effective: "dark" }),
+    "Follow (Dark)",
+  );
+  assert.equal(
+    pageColorsText({ setting: "follow", effective: "normal" }),
+    "Follow (Normal)",
+  );
+  assert.equal(pageColorsText({ setting: "dark", effective: "dark" }), "Dark");
+  assert.equal(
+    pageColorsText({ setting: "normal", effective: "normal" }),
+    "Normal",
+  );
+});
+
+test("a page colors message is read field by field: an unknown setting is Follow, an unknown paper is Normal", () => {
+  assert.deepEqual(
+    parsePageColorsState({ setting: "dark", effective: "dark" }),
+    {
+      setting: "dark",
+      effective: "dark",
+    },
+  );
+  assert.deepEqual(
+    parsePageColorsState({ setting: "follow", effective: "dark" }),
+    {
+      setting: "follow",
+      effective: "dark",
+    },
+  );
+  for (const bad of [
+    undefined,
+    null,
+    "dark",
+    1,
+    {},
+    { setting: 3, effective: "blue" },
+  ]) {
+    assert.deepEqual(
+      parsePageColorsState(bad),
+      DEFAULT_PAGE_COLORS_STATE,
+      String(bad),
+    );
+  }
+  // An old host's message has the paper alone: it is the paper, under Follow.
+  assert.deepEqual(parsePageColorsState({ effective: "dark" }), {
+    setting: "follow",
+    effective: "dark",
+  });
 });

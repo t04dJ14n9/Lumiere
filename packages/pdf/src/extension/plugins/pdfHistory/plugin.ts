@@ -1,7 +1,6 @@
-import * as vscode from "vscode";
 import type { Plugin } from "@workshop/core";
 import type {} from "../services";
-import { HISTORY_COMMAND_IDS } from "../../../shared/command-ids";
+import { registerHistoryCommands } from "./commands";
 import { PdfHistories } from "./histories";
 import manifest from "./manifest";
 
@@ -28,18 +27,7 @@ export const pdfHistoryPlugin: Plugin = {
       panels.onDidChange(() => histories.panelsChanged()),
       "listener",
     );
-    ctx.own(
-      vscode.commands.registerCommand(HISTORY_COMMAND_IDS.historyBack, () =>
-        histories.traverse(panels.active, "back"),
-      ),
-      "command",
-    );
-    ctx.own(
-      vscode.commands.registerCommand(HISTORY_COMMAND_IDS.historyForward, () =>
-        histories.traverse(panels.active, "forward"),
-      ),
-      "command",
-    );
+    ctx.own(registerHistoryCommands(panels, histories), "command");
     histories.publish();
   },
 };

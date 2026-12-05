@@ -15,7 +15,10 @@ import type { ToolbarSettings } from "../../shared/toolbar-settings";
 import type { ViewerAction, ViewState } from "../../shared/view-state";
 import type { ReadingPosition } from "../../shared/reading-position";
 import { PanelPosition } from "./panel-position";
-import type { EffectivePageColors } from "../../shared/page-colors";
+import {
+  DEFAULT_PAGE_COLORS_STATE,
+  type PageColorsState,
+} from "../../shared/page-colors";
 import type { ViewSettings } from "../../shared/view-settings";
 import { Emitter, type Subscription } from "../events";
 import { HistoryRequests } from "./history-requests";
@@ -101,7 +104,7 @@ export class PdfViewerPanel {
   private readonly position: PanelPosition;
   private settings: ViewSettings;
   private toolbar: ToolbarSettings;
-  private pageColorsMode: EffectivePageColors = "normal";
+  private pageColorsState: PageColorsState = { ...DEFAULT_PAGE_COLORS_STATE };
   private lastJump = 0;
   private readonly history = new HistoryRequests((m) => this.post(m));
   /** What the buttons and menus on the editor read of this one. */
@@ -200,14 +203,14 @@ export class PdfViewerPanel {
     this.cancelHistoryRestore();
   }
 
-  get pageColors(): EffectivePageColors {
-    return this.pageColorsMode;
+  get pageColors(): PageColorsState {
+    return this.pageColorsState;
   }
 
-  /** Effective page colors for the viewer (host owns Follow resolution). */
-  setPageColors(effective: EffectivePageColors): void {
-    this.pageColorsMode = effective;
-    this.post({ type: "pageColors", effective });
+  /** The page colors setting and the paper it makes, for the viewer (host owns Follow resolution). */
+  setPageColors(state: PageColorsState): void {
+    this.pageColorsState = state;
+    this.post({ type: "pageColors", ...state });
   }
 
   cancelHistoryRestore(): void {
@@ -492,7 +495,7 @@ export class PdfViewerPanel {
     rehydrateViewerChrome({
       post: (message) => this.post(message),
       toolbar: this.toolbar,
-      pageColorsMode: this.pageColorsMode,
+      pageColors: this.pageColorsState,
       historyState: this.historyButtons.current,
       lookUp: this.lookUp,
       backlinks: this.backlinks,

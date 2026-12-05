@@ -8,6 +8,7 @@ import { prepareReadingPosition } from "./reading-position";
 import { HostInbox } from "../shared/host-inbox";
 import { rememberAnnotationLoad } from "./annotation-load-state";
 import { rememberPageColors } from "./page-colors";
+import { rememberPageColorsState } from "./page-colors-control";
 import { createLoadReceiver, fetchPdfBytes } from "./load";
 import { keyboardTaker } from "./keyboard-taker";
 import { prepareSidePanel } from "./side-panel/state";
@@ -85,6 +86,7 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
           // The engine draws its first pictures in these colours, before the
           // viewer is there to hear the message from the inbox.
           rememberPageColors(message.effective);
+          rememberPageColorsState(message);
         }
         inbox.receive(message);
       }
