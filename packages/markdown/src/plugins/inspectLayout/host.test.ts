@@ -29,8 +29,10 @@ function openParts(screen: LayoutScreen): ScreenPart[] {
 /** A note panel whose webview reports the screen's size, as VS Code would resize it. */
 function notePanel(id: string, screen: LayoutScreen) {
   const pair = rpcPair();
+  let reads = 0;
   const view = {
     get innerWidth() {
+      reads += 1;
       return screen.size().width;
     },
     get innerHeight() {
@@ -41,7 +43,7 @@ function notePanel(id: string, screen: LayoutScreen) {
   } as unknown as SizedWindow;
   serveViewSize(pair.client, view);
   const panel = { id, rpc: pair.host } as unknown as EditorPanel;
-  return { panel, webview: pair.client, pair };
+  return { panel, webview: pair.client, pair, asked: () => reads };
 }
 
 async function windowWith(screen: LayoutScreen) {
@@ -120,9 +122,10 @@ test("closing the note while its view is open opens the parts again, without ask
   await settle();
   // The reader had opened the side bar again; opening it must not close it.
   screen.open.sideBar = true;
-  await note.pair.dispose();
+  const asked = note.asked();
   close(note.panel);
   await settle();
+  assert.equal(note.asked(), asked, "a closing note is not asked its size");
   assert.deepEqual(openParts(screen), ["sideBar", "auxiliaryBar", "panel"]);
   assert.ok(!screen.commands.some((command) => command.includes("toggle")));
   await root.dispose();

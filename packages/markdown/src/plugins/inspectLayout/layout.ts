@@ -1,5 +1,7 @@
+import type { Endpoint } from "../../shared/rpc/endpoint";
 import type { InspectLayout, ViewMeter } from "./api";
 import { grew, measuredPart } from "./decision";
+import { rpcMeter } from "./meter";
 import { FOCUS_EDITOR, LAYOUT_PARTS } from "./parts";
 import type { LayoutPart } from "./parts";
 
@@ -38,6 +40,10 @@ class LayoutLedger implements InspectLayout {
       this.enqueue(() => this.hide());
     }
     return () => this.finish(view);
+  }
+
+  meterOver(endpoint: Endpoint): ViewMeter {
+    return rpcMeter(endpoint);
   }
 
   dispose(): void {

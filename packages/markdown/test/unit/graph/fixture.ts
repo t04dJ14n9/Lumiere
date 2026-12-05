@@ -9,6 +9,8 @@ import { contributionId } from "../../../src/shared/setting-schema";
 import { Endpoint } from "../../../src/shared/rpc/endpoint";
 import type { Clock, Transport } from "../../../src/shared/rpc/endpoint";
 import { fakeHost } from "../../support/vscode-fake";
+import type { InspectLayout } from "../../../src/plugins/inspectLayout/api";
+import { rpcMeter } from "../../../src/plugins/inspectLayout/meter";
 import { memoryVaults, uriOf } from "../views/fakes";
 
 export const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -101,7 +103,10 @@ export const VIEW = {
 };
 
 /** The graph plugin over one in-memory vault, with each opened panel recorded. */
-export async function graphFixture(notes: Record<string, string>) {
+export async function graphFixture(
+  notes: Record<string, string>,
+  layout: InspectLayout = { open: () => () => {}, meterOver: rpcMeter },
+) {
   const memory = memoryVaults(notes);
   const panels: FakeGraphPanel[] = [];
   const commands = new Map<string, (...args: unknown[]) => unknown>();
@@ -128,6 +133,7 @@ export async function graphFixture(notes: Record<string, string>) {
   });
   provideHostServices(root, host);
   root.provide("vaults", memory.vaults);
+  root.provide("inspectLayout", layout);
   root.plugin(graphHost);
   await root.settled();
   return {

@@ -4,6 +4,7 @@ import { isCurrentGeneration } from "../../plugins/graph/admission";
 import type { GraphSnapshot } from "../../plugins/graph/snapshot";
 import { Endpoint } from "../../shared/rpc/endpoint";
 import { webviewTransport } from "../transport";
+import { serveViewSize } from "../ui/view-size";
 import { mountCanvas } from "./canvas";
 import { mountChrome } from "./chrome";
 import { readPersisted } from "./persist";
@@ -46,6 +47,8 @@ const rpc = new Endpoint(
   { session: crypto.getRandomValues(new Uint32Array(4)).join("-") },
 );
 
+// Before `ready`, so the host can measure the page as soon as it knows it.
+serveViewSize(rpc, window);
 rpc.on(protocol, "snapshot", (snapshot) => {
   if (!isCurrentGeneration(applied, snapshot.generation)) {
     return;

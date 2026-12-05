@@ -1,3 +1,5 @@
+import type { Endpoint } from "../../shared/rpc/endpoint";
+
 /** How big a view's webview is, as the webview reports it (`innerWidth`, `innerHeight`). */
 export interface ViewSize {
   readonly width: number;
@@ -32,6 +34,12 @@ export interface InspectLayout {
    * route; calling it again does nothing.
    */
   open(meter: ViewMeter): () => void;
+  /**
+   * A meter for a webview reached over `endpoint`, which serves the
+   * inspectLayout protocol's questions (`serveViewSize`). For a view that
+   * has an endpoint of its own, as the graph's panel does.
+   */
+  meterOver(endpoint: Endpoint): ViewMeter;
 }
 
 declare module "@workshop/core" {

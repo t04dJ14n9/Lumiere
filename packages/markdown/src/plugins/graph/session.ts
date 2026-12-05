@@ -10,6 +10,8 @@ import { collectNotes } from "./collect";
 import { emptyFilters } from "./filters";
 import type { GraphFilters } from "./filters";
 import { graphPanelHtml } from "./html";
+import { createGraphInspect } from "./inspect";
+import type { GraphInspect } from "./inspect";
 import { protocol } from "./protocol";
 import { readGraphSettings } from "./settings";
 import { emptySnapshot, presentSnapshot } from "./snapshot";
@@ -42,6 +44,8 @@ interface SessionState {
   admitted: Set<string>;
   timer: ReturnType<typeof setTimeout> | undefined;
   ticket: number;
+  /** The panel's claim on the window's side bars and panel while it is open. */
+  inspect: GraphInspect;
 }
 
 export interface GraphSession {
@@ -77,6 +81,7 @@ export function createGraphSession(ctx: Context): GraphSession {
     admitted: new Set(),
     timer: undefined,
     ticket: 0,
+    inspect: createGraphInspect(ctx.inspectLayout),
   };
   return {
     open: () => openPanel(state, false),
@@ -151,6 +156,8 @@ function registerPanel(
         applyView(state, params);
       }
       void publish(state);
+      // After the drawing is on its way: the side bars never delay it.
+      state.inspect.begin(endpoint);
       return {};
     }),
     endpoint.handle(protocol, "view", (params) => {
@@ -347,6 +354,7 @@ function detach(state: SessionState, endpoint: Endpoint | undefined): void {
     return;
   }
   const release = state.release;
+  state.inspect.end();
   state.panel = undefined;
   state.endpoint = undefined;
   state.release = undefined;

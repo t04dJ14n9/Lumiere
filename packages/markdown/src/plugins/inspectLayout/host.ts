@@ -1,9 +1,9 @@
 import type { Context, Disposer, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import type { PanelPort } from "../../shared/host";
+import type { Endpoint } from "../../shared/rpc/endpoint";
 import type { InspectLayout } from "./api";
 import { createInspectLayout } from "./layout";
-import { rpcMeter } from "./meter";
 import { protocol } from "./protocol";
 
 /**
@@ -29,13 +29,20 @@ export const inspectLayoutHost: Plugin = {
   },
 };
 
+/** One note panel's open Inspect view. */
+interface PanelView {
+  finish(): void;
+  /** The panel's webview is gone: there is nothing to ask when the view finishes. */
+  markGone(): void;
+}
+
 /** Each note panel's view, by panel: a panel has one open at a time. */
 function servePanels(ctx: Context, layout: InspectLayout): void {
-  const finishes = new Map<string, () => void>();
+  const views = new Map<string, PanelView>();
   const handlers = new Map<string, Disposer[]>();
   const finish = (id: string) => {
-    finishes.get(id)?.();
-    finishes.delete(id);
+    views.get(id)?.finish();
+    views.delete(id);
   };
   const register = (id: string) => {
     const panel = ctx.editors.all().find((candidate) => candidate.id === id);
@@ -44,14 +51,15 @@ function servePanels(ctx: Context, layout: InspectLayout): void {
     }
     handlers.set(id, [
       panel.rpc.on(protocol, "opened", () => {
-        if (!finishes.has(id)) {
-          finishes.set(id, layout.open(rpcMeter(panel.rpc)));
+        if (!views.has(id)) {
+          views.set(id, openView(layout, panel.rpc));
         }
       }),
       panel.rpc.on(protocol, "closed", () => finish(id)),
     ]);
   };
   const forget = (panel: PanelPort) => {
+    views.get(panel.id)?.markGone();
     finish(panel.id);
     for (const stop of handlers.get(panel.id) ?? []) {
       void stop();
@@ -63,7 +71,7 @@ function servePanels(ctx: Context, layout: InspectLayout): void {
   // A webview that starts over has lost its dialog without saying so.
   ctx.on("editor/ready", (panel) => finish(panel.id));
   ctx.effect(() => () => {
-    for (const id of [...finishes.keys()]) {
+    for (const id of [...views.keys()]) {
       finish(id);
     }
     for (const stops of handlers.values()) {
@@ -76,4 +84,19 @@ function servePanels(ctx: Context, layout: InspectLayout): void {
   for (const panel of ctx.editors.all()) {
     register(panel.id);
   }
+}
+
+function openView(layout: InspectLayout, rpc: Endpoint): PanelView {
+  const meter = layout.meterOver(rpc);
+  let gone = false;
+  const finish = layout.open({
+    size: () => (gone ? Promise.resolve(undefined) : meter.size()),
+    change: (from) => (gone ? Promise.resolve(undefined) : meter.change(from)),
+  });
+  return {
+    finish,
+    markGone() {
+      gone = true;
+    },
+  };
 }
