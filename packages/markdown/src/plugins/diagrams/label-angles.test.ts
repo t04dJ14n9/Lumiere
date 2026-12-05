@@ -103,13 +103,86 @@ test("tags that are no text for a label are written out, not drawn", () => {
   );
 });
 
-test("math spans in a label are left alone", () => {
+/** The escape for a flowchart whose vault is allowed: HTML labels, so KaTeX. */
+function escapeAllowed(source: string): string {
+  return escapeLabelAngles(source, "flowchart-v2", true);
+}
+
+test("with HTML labels on, a < or > in a math span is written as KaTeX's \\lt and \\gt", () => {
+  // Mermaid hands the span to KaTeX with `<` as `&lt;`, a parse error.
+  assert.equal(
+    escapeAllowed('A["$$a < b$$ and c > d $$x -> y$$"]'),
+    'A["$$a \\lt b$$ and c #gt; d $$x -\\gt y$$"]',
+  );
+  // KaTeX needs a space after a control word that meets a letter.
+  assert.equal(escapeAllowed('A["$$a<b>c$$"]'), 'A["$$a\\lt b\\gt c$$"]');
+  assert.equal(
+    escapeAllowed('A["$$\\left<x\\right>$$"]'),
+    'A["$$\\left\\lt x\\right\\gt $$"]',
+  );
+  // Two relations in a row, as in `a <= b`, are set tight as they are in TeX.
+  assert.equal(escapeAllowed('A["$$a <= b$$"]'), 'A["$$a \\lt = b$$"]');
+});
+
+test("with HTML labels on, a math span without a bracket, and its \\lt, are left alone", () => {
+  for (const span of [
+    "$$\\langle h, k \\rangle$$",
+    "$$a \\lt b \\gt c$$",
+    "$$\\frac{a}{b}$$",
+  ]) {
+    const source = `A["${span}"]`;
+    assert.equal(escapeAllowed(source), source);
+  }
+});
+
+test("with HTML labels on, only the span is LaTeX: the text around it is entity codes", () => {
+  assert.equal(
+    escapeAllowed('A["k >= 1 $$a < b$$ <h_t, k_t> <br/> $$c > d$$ x<y"]'),
+    'A["k #gt;= 1 $$a \\lt b$$ #lt;h_t, k_t#gt; <br/> $$c \\gt d$$ x#lt;y"]',
+  );
+});
+
+test("with HTML labels on, a span in a string with no bracket, or one outside quotes, is untouched", () => {
+  const source =
+    'flowchart LR\n  A["$$x^2$$"] --> B[$$a < b$$]\n  %% $$c < d$$\n  C["no"]';
+  assert.equal(escapeLabelAngles(source, "flowchart-v2", true), source);
+});
+
+test("sequence and ER pass `<` to KaTeX as typed, so their math spans are left alone", () => {
+  for (const type of ["sequence", "er"]) {
+    const source = 'x["$$a < b$$ and c > d $$e -> f$$"]';
+    assert.equal(
+      escapeLabelAngles(source, type, true),
+      'x["$$a < b$$ and c #gt; d $$e -> f$$"]',
+      type,
+    );
+  }
+});
+
+test("a type that draws no math keeps the authored span, with HTML labels on", () => {
+  // `\lt` would be drawn as typed: pie, gantt and the like have no KaTeX.
+  for (const type of ["pie", "gantt", "gitGraph"]) {
+    assert.equal(
+      escapeLabelAngles('x["$$a < b$$ and c > d"]', type, true),
+      'x["$$a < b$$ and c #gt; d"]',
+      type,
+    );
+  }
+});
+
+test("with HTML labels off, a math span is the text it is typed as", () => {
+  // Preserve the source passed by the shipped quoted-label escape.
   assert.equal(
     escapeFlowchart('A["$$a < b$$ and c > d $$x -> y$$"]'),
     'A["$$a < b$$ and c #gt; d $$x -> y$$"]',
   );
-  const onlyMath = 'A["$$\\langle h, k \\rangle < 1$$"]';
+  const onlyMath = 'A["$$\\langle h, k \\rangle$$"]';
   assert.equal(escapeFlowchart(onlyMath), onlyMath);
+});
+
+test("escaping a math span twice changes nothing more", () => {
+  const once = escapeAllowed('A["$$a < b$$ and c > d"]');
+  assert.equal(escapeAllowed(once), once);
 });
 
 test("a source with no bracket inside quotes is returned as is", () => {

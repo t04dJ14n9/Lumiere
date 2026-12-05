@@ -36,6 +36,10 @@ test("diagrams.css styles Obsidian mermaid-guard-actions Allow control", () => {
   assert.match(rule(".mermaid-guard-actions button"), /cursor:\s*pointer/);
 });
 
+test("diagrams.css sets the math note, under a diagram, in the guard's chrome", () => {
+  assert.match(rule(".mermaid-wrapper.mermaid-math-note"), /margin-top:/);
+});
+
 test("diagrams.css styles Mermaid internal-link nodes with pointer cursor", () => {
   assert.match(
     rule('pre[data-fence="mermaid"] svg .internal-link tspan'),

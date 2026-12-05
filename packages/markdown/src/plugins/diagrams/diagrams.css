@@ -82,6 +82,10 @@ pre[data-fence="mermaid"] .edgeLabel {
   border-radius: 8px;
   text-align: start;
 }
+/* The line under a diagram whose math waits for Allow: the guard's chrome. */
+.mermaid-wrapper.mermaid-math-note {
+  margin-top: 8px;
+}
 .mermaid-guard-header {
   display: flex;
   align-items: center;

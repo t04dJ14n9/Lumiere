@@ -9956,3 +9956,30 @@ requires a change to the editor.
 
 Verification: workspace typecheck and lint passed, as did all 4,274 Markdown
 unit tests. No browser, quality or VS Code suite was run for this change.
+
+## 2026-12-05 — Mermaid label math
+
+A sanitizer regression test found inline styles surviving on MathML. Allowed
+renders now strip style attributes on math and its descendants as well as
+nested style elements. The diagram's own SVG styling stays available.
+
+With Mermaid 12.4 in jsdom, a flowchart database stored `$$a &lt; b$$` and
+KaTeX rejected the ampersand. TeX relation commands produced MathML operators.
+Quoted-label tests caught changes to the shipped spelling of math spans before
+Allow and in literal-text diagrams. Only the affected trusted math paths now
+rewrite them.
+
+The Allow prompt now shares the quoted-label scanner's comment and metadata
+boundaries. Two regression tests exposed a prompt for a front-matter title and
+a second mounted diagram retaining its untrusted render after Allow.
+
+A browser check drew label math after Allow in flowchart, sequence, class,
+state, requirement, kanban, block, mind map and ER diagrams. Before Allow, a
+class diagram with `<` or `>` in label math fails with Mermaid's KaTeX error,
+in the guard with its Allow button, since its math goes to Mermaid as typed.
+
+Verification: `pnpm check` passed with 4,342 Markdown unit tests, as did
+`pnpm test:browser` (Markdown 514, PDF 250) and `pnpm test:quality` (11).
+`pnpm test:vscode` passed on a rerun (Markdown 32, PDF 30, 2 skipped). In its
+first run, the three specs after the window reload failed under load from
+another worktree.
