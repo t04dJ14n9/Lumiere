@@ -197,7 +197,10 @@ buttons scroll with a zoomed image inside its box; the bar wraps inside a narrow
 decided at 100 %: an image under 100 px wide or 80 px high there shows Inspect alone at every
 zoom (a small image under 72 px keeps Obsidian's smaller bar), though the wheel still zooms
 it, and one that has the buttons keeps them zoomed out, where its box keeps at least 100 by
-88 px (blank beside or under a smaller image) so the bar stays whole and clickable; and
+88 px (blank beside or under a smaller image) so the bar stays whole and clickable. Those
+sizes are for a 16 px note font: the bar is sized in em, so they grow with a larger font
+(250 by 200 px at 40 px), read once from the image's line when its buttons are first set up;
+and
 a hover preview has no zoom. As
 with diagrams, the first wheel event of a Ctrl or Cmd gesture cannot be cancelled.
 

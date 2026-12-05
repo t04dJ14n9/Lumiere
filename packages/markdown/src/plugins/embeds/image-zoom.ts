@@ -2,10 +2,10 @@ import type { RenderPass } from "../render/api";
 import { ZOOM_DEFAULT, isUnzoomed } from "../../shared/zoom";
 import type { ZoomStore } from "../../shared/zoom-store";
 import {
-  ZOOM_BAR_ROOM,
   imageBaseWidth,
   imageZoomStyle,
   zoomBarFits,
+  zoomBarRoom,
 } from "../../shared/zoom-width";
 import { bindZoom, type ZoomSurface } from "../../webview/ui/zoom-binding";
 import { createZoomControls } from "../../webview/ui/zoom-controls";
@@ -123,7 +123,8 @@ export function bindImageZoom(options: ImageZoom): void {
  * source and its own size, nothing measured) is marked `image-embed-tight`
  * and shows its Inspect button alone, at every zoom. One that has the buttons
  * keeps them zoomed out, where its host keeps the room the bar needs
- * (`ZOOM_BAR_ROOM`), so they stay whole and clickable.
+ * (`zoomBarRoom`), so they stay whole and clickable. Both follow the note's
+ * font where the image is drawn, since the bar is sized in em.
  */
 interface ImageSurfaceParts {
   host: HTMLElement;
@@ -234,6 +235,13 @@ function barChrome(
   const ratio = (): number =>
     image.naturalWidth > 0 ? image.naturalHeight / image.naturalWidth : 0;
   const compactAtMount = host.classList.contains("image-embed-compact");
+  // Read once, when the bar is first sized: on a reader's interaction, or
+  // for an image drawn already zoomed; never for one drawn at 100 %.
+  let font: number | undefined;
+  const fontSize = (): number =>
+    (font ??= parseFloat(
+      host.ownerDocument.defaultView?.getComputedStyle(host).fontSize ?? "",
+    ));
   return {
     markTight(): void {
       const width = authorWidth ?? image.naturalWidth;
@@ -241,16 +249,17 @@ function barChrome(
       const height = written > 0 ? written : width * ratio();
       host.classList.toggle(
         "image-embed-tight",
-        compactAtMount || !zoomBarFits(width, height),
+        compactAtMount || !zoomBarFits(width, height, fontSize()),
       );
     },
     keepRoom(base: number, percent: number): void {
       const width = (base * percent) / 100;
       const isTooSmall =
         !host.classList.contains("image-embed-tight") &&
-        !zoomBarFits(width, width * ratio());
-      host.style.minWidth = isTooSmall ? `${ZOOM_BAR_ROOM.width}px` : "";
-      host.style.minHeight = isTooSmall ? `${ZOOM_BAR_ROOM.height}px` : "";
+        !zoomBarFits(width, width * ratio(), fontSize());
+      const room = zoomBarRoom(fontSize());
+      host.style.minWidth = isTooSmall ? `${room.width}px` : "";
+      host.style.minHeight = isTooSmall ? `${room.height}px` : "";
     },
   };
 }

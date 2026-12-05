@@ -111,26 +111,51 @@ export function imageZoomStyle(
   return { host: shown, image: `min(${pixels}px, ${Math.max(100, percent)}%)` };
 }
 
-/** The smallest image that holds the zoom buttons: its bar wraps in three rows of 72 px inside it. */
+/**
+ * The smallest image that holds the zoom buttons at a 16 px note font: their
+ * bar wraps in three rows of 72 px inside it.
+ */
 const BAR_MIN_WIDTH = 100;
 const BAR_MIN_HEIGHT = 80;
+/** The room under and around the bar: the host's 7 px under the image and the bar's 8 px margin. */
+const BAR_ROOM_HEIGHT = 88;
+/** The note font the sizes above were measured at. */
+const BAR_FONT_SIZE = 16;
 
 /**
- * The room, in px, the host of an image needs for that bar: the image's
- * minimum plus the host's 7 px under it and the bar's 8 px margin.
+ * How much larger the bar is at `fontSize` px: its text and buttons are sized
+ * in em, so it grows with the note's font (at 40 px, Reset alone is 108 px
+ * wide). A smaller font keeps the 16 px sizes, since the padding is in px.
  */
-export const ZOOM_BAR_ROOM = { width: BAR_MIN_WIDTH, height: 88 } as const;
+function barScale(fontSize: number): number {
+  return fontSize > BAR_FONT_SIZE ? fontSize / BAR_FONT_SIZE : 1;
+}
+
+/** The room, in px, the host of an image needs for that bar at `fontSize`. */
+export function zoomBarRoom(fontSize: number = BAR_FONT_SIZE): {
+  width: number;
+  height: number;
+} {
+  const scale = barScale(fontSize);
+  return { width: BAR_MIN_WIDTH * scale, height: BAR_ROOM_HEIGHT * scale };
+}
 
 /**
  * Whether an image shown `width` by `height` px (0: not known yet) has room
- * for the zoom buttons. It is asked of the size at 100 %: an image that is
- * too small then shows its Inspect button alone at every zoom, and one that
- * has the buttons keeps them (see `ZOOM_BAR_ROOM`).
+ * for the zoom buttons, at a note font of `fontSize` px. It is asked of the
+ * size at 100 %: an image that is too small then shows its Inspect button
+ * alone at every zoom, and one that has the buttons keeps them (see
+ * `zoomBarRoom`).
  */
-export function zoomBarFits(width: number, height: number): boolean {
+export function zoomBarFits(
+  width: number,
+  height: number,
+  fontSize: number = BAR_FONT_SIZE,
+): boolean {
+  const scale = barScale(fontSize);
   return (
-    !(width > 0 && width < BAR_MIN_WIDTH) &&
-    !(height > 0 && height < BAR_MIN_HEIGHT)
+    !(width > 0 && width < BAR_MIN_WIDTH * scale) &&
+    !(height > 0 && height < BAR_MIN_HEIGHT * scale)
   );
 }
 

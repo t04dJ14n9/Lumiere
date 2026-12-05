@@ -4,7 +4,7 @@ import {
   anchoredScrollLeft,
   imageBaseWidth,
   imageZoomStyle,
-  ZOOM_BAR_ROOM,
+  zoomBarRoom,
   svgBaseWidth,
   viewBoxWidth,
   zoomBarFits,
@@ -185,6 +185,19 @@ test("a size that is not known yet does not take the buttons away", () => {
 });
 
 test("the room kept for a zoomed-out bar is at least the smallest image that holds it", () => {
-  assert.equal(zoomBarFits(ZOOM_BAR_ROOM.width, ZOOM_BAR_ROOM.height), true);
-  assert.equal(zoomBarFits(ZOOM_BAR_ROOM.width - 1, 500), false);
+  for (const font of [16, 40]) {
+    const room = zoomBarRoom(font);
+    assert.equal(zoomBarFits(room.width, room.height, font), true, `${font}`);
+    assert.equal(zoomBarFits(room.width - 1, 500, font), false, `${font}`);
+  }
+  assert.deepEqual(zoomBarRoom(16), { width: 100, height: 88 });
+});
+
+test("the bar grows with the note's font, and so does the image that holds it", () => {
+  // At 40 px the reset button alone is 108 px wide (3.6em of 30 px).
+  assert.equal(zoomBarFits(100, 100, 40), false);
+  assert.equal(zoomBarFits(250, 200, 40), true);
+  // A smaller font keeps the 16 px sizes: the buttons' padding does not shrink.
+  assert.equal(zoomBarFits(99, 200, 12), false);
+  assert.equal(zoomBarFits(100, 80, 12), true);
 });

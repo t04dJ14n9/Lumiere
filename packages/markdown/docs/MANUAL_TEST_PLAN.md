@@ -443,7 +443,8 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    address opens the file beside (Open Link to Side).
 8. Zoom: hover an image in a block and in a sentence: `−`, `100%`, `+` and
    Fit show in the frosted bar left of ⤢ (an image under 100 px wide or
-   80 px high shows only ⤢). `+` zooms from the width the image shows
+   80 px high shows only ⤢; at a 40 px note font, under 250 by 200 px).
+   `+` zooms from the width the image shows
    (`|200` and `![alt|120](a.png)` of a 40 px picture both count), `−`
    steps back, the `100%` button and Fit return to 100 %. A plain wheel
    scrolls the note; Ctrl or Cmd with the wheel zooms the image where the

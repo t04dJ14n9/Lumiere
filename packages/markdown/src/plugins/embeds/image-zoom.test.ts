@@ -25,6 +25,8 @@ interface Shown {
   naturalHeight?: number;
   isComplete?: boolean;
   inlineReserve?: number;
+  /** The note's font size where the image is drawn, in px. */
+  fontSize?: number;
   key?: string;
   zooms?: ImageZooms;
 }
@@ -48,6 +50,9 @@ function bind(window: DomWindow, shown: Shown = {}) {
   wrap.innerHTML = IMAGE;
   window.document.body.append(wrap);
   const host = wrap.querySelector(".image-embed") as HTMLElement;
+  if (shown.fontSize !== undefined) {
+    host.style.fontSize = `${shown.fontSize}px`;
+  }
   const image = host.querySelector("img") as HTMLImageElement;
   const actions = host.querySelector(".embed-actions") as HTMLElement;
   const reads = { natural: 0, layout: 0 };
@@ -365,6 +370,21 @@ test("an image with room for the bar has the zoom buttons, and one too small has
     assert.equal(
       tight(bind(window, { naturalWidth: 1200, authorWidth: 80 }).host),
       true,
+    );
+  });
+});
+
+test("at a large note font, an image too small for the larger bar has Inspect alone", () => {
+  withDom("", (window) => {
+    const shown = { naturalWidth: 40, authorWidth: 100, fontSize: 40 };
+    assert.equal(
+      bind(window, shown).host.classList.contains("image-embed-tight"),
+      true,
+    );
+    const wide = { naturalWidth: 400, authorWidth: 300, fontSize: 40 };
+    assert.equal(
+      bind(window, wide).host.classList.contains("image-embed-tight"),
+      false,
     );
   });
 });
