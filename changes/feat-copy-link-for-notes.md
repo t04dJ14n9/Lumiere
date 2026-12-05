@@ -4,3 +4,9 @@
   settings keep working.
 - PDF: the viewer's **Copy link to this** is now titled **Copy Link for
   Agents**, with the same unchanged command id and setting.
+- PDF: new **Copy Link for Notes** in the viewer's right-click menu, under
+  Copy Link for Agents. It copies the selected text quoted with `>`, then a
+  Markdown link a note can follow (`[p. 4](/papers/attention.pdf#page=4)`,
+  one per selected page), or just the reading page's link when nothing is
+  selected. It only copies, and needs the PDF to be inside a workspace
+  folder.

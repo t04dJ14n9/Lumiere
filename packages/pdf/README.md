@@ -193,6 +193,28 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   `lumiere.pdf.regions.enabled` is on. Contract:
   `packages/agents/docs/agent-handoff-format.md`.
 
+- **Copy Link for Notes.** The right-click menu's next item, for writing
+  your own notes rather than prompting an agent. With text selected, the
+  clipboard gets the quote first, then a Markdown link a note can follow, and
+  a newline:
+
+  ```text
+  > selected text
+
+  [p. 3](/papers/paper.pdf#page=3)
+  ```
+
+  Pasted into a note, the link opens the PDF at that page and shows as a
+  backlink overlay. With nothing selected, it copies the reading page's link
+  alone. Clipboard only: it never opens an agent chat, and it has no setting
+  of its own. The path is the PDF's path in its workspace folder behind a
+  leading `/`, which Lumiere's Markdown resolves from the vault root, so it
+  needs the PDF to be inside a workspace folder (outside one, it says so and
+  copies nothing); in a multi-root workspace it is relative to the PDF's own
+  folder, and reaches the PDF only from notes in that folder. A vault that
+  starts below the workspace folder (a nested `.obsidian`) resolves `/` from
+  there instead, so the link does not open.
+
 - **Open Location.** **PDF: Open Location…** takes a link an agent printed and
   opens that page with the box highlighted.
 
@@ -463,6 +485,23 @@ Context** names the same file as the region's `regionImagePath`; Copy Link
 for Agents itself does not put the image path on the clipboard. See
 `packages/agents/docs/agent-handoff-format.md`.
 
+## What Copy Link for Notes puts on the clipboard
+
+```text
+> Scaled dot-product attention
+
+[p. 3](/papers/attention.pdf#page=3)
+```
+
+The quote is the one Copy Link for Agents writes (every line quoted with `> `,
+an empty line a bare `>`), then a blank line, then the link, then a newline.
+A selection across pages has one link per page on the one line, separated by
+`, ` (`[p. 4](…#page=4), [p. 5](…#page=5)`). A region adds `&viewrect=…` when
+regions are enabled, as the agent text does. With nothing selected it is the
+reading page's link alone. A path with spaces, `#` or parentheses is
+percent-encoded, so the destination stays one token. There is no
+`#:~:text=` fragment: the quote above the link carries the words.
+
 ## Agent bridge (MCP, experimental, off by default)
 
 Instead of pasting, an agent can ask the viewer for what you have selected.
@@ -599,6 +638,7 @@ src/
 │   ├── selection.ts      text and region selections
 │   ├── pdf-location.ts   page + viewrect links (RFC 8118)
 │   ├── agent-text.ts     the text Copy Link for Agents hands over
+│   ├── note-link-text.ts the Markdown Copy Link for Notes copies
 │   ├── agent-target.ts   which agent chat Copy Link for Agents opens
 │   ├── note-reference.ts the @note#lines text the agent bridge returns
 │   │                     (shared format: packages/agents/docs/agent-handoff-format.md)

@@ -181,6 +181,7 @@
   "command.lumiere.pdf.changeSetting.title": "更改设置…",
   "command.lumiere.pdf.continuousScroll.title": "连续滚动",
   "command.lumiere.pdf.copyLinkForAgent.title": "复制供代理使用的链接",
+  "command.lumiere.pdf.copyLinkForNotes.title": "复制供笔记使用的链接",
   "command.lumiere.pdf.copyMcpSetup.title": "复制适用于 Claude Code / Codex 的 MCP 设置…",
   "command.lumiere.pdf.cyclePageColors.title": "循环切换页面颜色",
   "command.lumiere.pdf.deleteAnnotation.title": "删除批注",

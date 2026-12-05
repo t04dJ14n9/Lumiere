@@ -89,6 +89,55 @@ test("Copy Link for Agents is the only agent command; Copy for Agent and Ask Age
   );
 });
 
+test("Copy Link for Notes sits right after Copy Link for Agents, on the same condition, and is not an agent command", () => {
+  const menu = contributes.menus["webview/context"] ?? [];
+  const entry = (command: string) =>
+    menu.find((item) => item.command === command) as
+      { when?: string; group?: string } | undefined;
+  const agents = entry("lumiere.pdf.copyLinkForAgent");
+  const notes = entry("lumiere.pdf.copyLinkForNotes");
+  assert.ok(agents && notes, "both items are on webview/context");
+  assert.equal(notes.when, agents.when);
+  assert.equal(agents.group, "0_agent@1");
+  assert.equal(notes.group, "0_agent@2");
+  // Nothing else in the group takes the slot between them or ahead of the next.
+  const groupOrders = menu
+    .map((item) => (item as { group?: string }).group)
+    .filter((group) => group?.startsWith("0_agent@"));
+  assert.equal(new Set(groupOrders).size, groupOrders.length, "one per slot");
+  const command = contributes.commands.find(
+    (item) => item.command === "lumiere.pdf.copyLinkForNotes",
+  );
+  assert.equal(command?.title, "Copy Link for Notes");
+  assert.equal(
+    command?.enablement,
+    contributes.commands.find(
+      (item) => item.command === "lumiere.pdf.copyLinkForAgent",
+    )?.enablement,
+  );
+  // Like the agent item: out of the palette and the title bar, and no keys.
+  const palette = (contributes.menus["commandPalette"] ?? []).find(
+    (item) => item.command === "lumiere.pdf.copyLinkForNotes",
+  );
+  assert.equal(palette?.when, "false");
+  assert.ok(
+    !(contributes.menus["editor/title"] ?? []).some(
+      (item) => item.command === "lumiere.pdf.copyLinkForNotes",
+    ),
+  );
+  assert.ok(
+    !(contributes.keybindings ?? []).some(
+      (item) => item.command === "lumiere.pdf.copyLinkForNotes",
+    ),
+  );
+  // It never reaches an agent chat, so it has no target setting of its own.
+  assert.ok(
+    !Object.keys(contributes.configuration.properties).some((key) =>
+      key.includes("copyLinkForNotes"),
+    ),
+  );
+});
+
 test("every default shortcut is scoped to the PDF viewer, to non-input focus and to the opt-out setting", () => {
   const bindings = (contributes.keybindings ?? []) as {
     key: string;

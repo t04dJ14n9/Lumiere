@@ -17,6 +17,11 @@ are specific to the PDF code. Read README.md for the layout and CAPABILITIES.md 
   `openAgentChat`); with no selection, copy the reading page's locator. UI entry is webview context menu (enabled whenever the
   PDF is active). The structured selection envelope is a separate contract
   (`docs/bridge-envelope.md`, command `vscodeEmbedPdf.bridge.envelope`).
+- Copy Link for Notes (`lumiere.pdf.copyLinkForNotes`, `shared/note-link-text.ts`
+  and `extension/plugins/pdf/note-link.ts`) is the viewer's, not the agent
+  bridge's: a quote, a blank line and `[p. N](/path.pdf#page=N)` links a note
+  can follow, a newline. Clipboard only, no target setting; a PDF outside
+  every workspace folder gets a warning, as no note could open its link.
 - Features are plugins (`src/extension/plugins/<id>/`, listed in
   `catalog.ts`). Register every VS Code resource through the plugin's scope
   so it is released when the plugin stops; `test/unit/plugin-leaks.test.ts`

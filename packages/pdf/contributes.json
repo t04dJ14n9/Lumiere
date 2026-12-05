@@ -115,6 +115,12 @@
       "enablement": "lumiere.pdf.pdfActive"
     },
     {
+      "command": "lumiere.pdf.copyLinkForNotes",
+      "title": "Copy Link for Notes",
+      "category": "PDF",
+      "enablement": "lumiere.pdf.pdfActive"
+    },
+    {
       "command": "vscodeEmbedPdf.bridge.envelope",
       "title": "Selection Envelope",
       "category": "PDF"
@@ -709,6 +715,10 @@
         "when": "false"
       },
       {
+        "command": "lumiere.pdf.copyLinkForNotes",
+        "when": "false"
+      },
+      {
         "command": "lumiere.pdf.deleteAnnotation",
         "when": "false"
       },
@@ -938,12 +948,17 @@
       {
         "command": "lumiere.pdf.lookUp",
         "when": "webviewId == 'lumiere.pdf.viewer' && isMac && config.lumiere.pdf.lookUp.enabled",
-        "group": "0_agent@2"
+        "group": "0_agent@3"
       },
       {
         "command": "lumiere.pdf.copyLinkForAgent",
         "when": "webviewId == 'lumiere.pdf.viewer'",
         "group": "0_agent@1"
+      },
+      {
+        "command": "lumiere.pdf.copyLinkForNotes",
+        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "group": "0_agent@2"
       },
       {
         "command": "lumiere.pdf.highlightSelection",

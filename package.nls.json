@@ -181,6 +181,7 @@
   "command.lumiere.pdf.changeSetting.title": "Change Setting…",
   "command.lumiere.pdf.continuousScroll.title": "Continuous Scrolling",
   "command.lumiere.pdf.copyLinkForAgent.title": "Copy Link for Agents",
+  "command.lumiere.pdf.copyLinkForNotes.title": "Copy Link for Notes",
   "command.lumiere.pdf.copyMcpSetup.title": "Copy MCP Setup for Claude Code / Codex…",
   "command.lumiere.pdf.cyclePageColors.title": "Cycle Page Colors",
   "command.lumiere.pdf.deleteAnnotation.title": "Delete Annotation",

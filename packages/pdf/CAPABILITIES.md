@@ -8,7 +8,7 @@ in [README.md](README.md). Highlight **store** is vault Markdown (Chrome
 
 | Plugin | What it does | Notes |
 | --- | --- | --- |
-| pdf | Custom editor, panels, Open Location, native links | Tracks editors per panel |
+| pdf | Custom editor, panels, Open Location, native links, **Copy Link for Notes** → clipboard quote and Markdown page link | Tracks editors per panel; clipboard only, needs the PDF in a workspace folder |
 | agentBridge | **Copy Link for Agents** → clipboard `@` locator and quote; MCP bridge (opt-in) | Clipboard only — does not open agent chat |
 | ideContext | IDE Context delivery of a selection | Separate from Copy Link for Agents |
 | pdfAnnotations | Context menu on selected text: Highlight, Underline, Strikeout, Squiggly (side by side), Highlight with Note; on a mark: Edit Note…, Change Color ▸, Delete Annotation. A mark's note shows in a hover card as Markdown and is written in it (`webview/note-card.tsx`). Kept in `<annotations.folder>/<sha256>.json` (default `.lumiere/pdf-annotations`); Save Annotations into This PDF, Export Annotated Copy… | The PDF is written only by Save into This PDF, never under `annotations.protectedFolders` |
@@ -26,6 +26,7 @@ in [README.md](README.md). Highlight **store** is vault Markdown (Chrome
 ## Product rules (locked)
 
 - Copy Link for Agents: `@path#page=N`, then the quoted text when text is selected, then a newline; the locator alone otherwise. Never PDF++ `selection=`, never RFC `search=`. `viewrect=` only when regions are enabled.
+- Copy Link for Notes: the quoted text when text is selected, a blank line, then `[p. N](/path.pdf#page=N)` (a leading `/`, the path in the PDF's workspace folder), then a newline; the link alone otherwise. One link per selected page; `viewrect=` only when regions are enabled; no `#:~:text=`. Never sent to an agent chat.
 - Passage highlights = Markdown links in notes; overlays ignore Del/Backspace.
 - No Annotate mode or button: marks are made and changed from the webview context menu only (`webview/mark-menu.ts`), and only Lumiere's own marks answer it; the reading tool never selects, moves or deletes one.
 - A mark's note is Markdown, rendered with raw HTML and images off and only web and mail links (`shared/mark-note.ts`); it opens through the `openExternal` message, which the host checks again. Notes are written in the viewer's card, not in a VS Code prompt, so every host gets the same editor.
