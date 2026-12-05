@@ -10016,3 +10016,24 @@ PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test passed.
 `pnpm test:vscode`: Markdown 32 passed, PDF 30 passed and 2 skipped.
 Before and after screenshots of a one-line selection, a two-line selection and
 Vim visual mode (dark theme, 4x) were taken in the browser harness.
+
+### VS Code's selection and cursor colours (5 December 2026)
+
+The owner asked for the selection and cursor colours of VS Code's built-in
+editor. On light and dark themes the selection is now
+`editor.selectionBackground`, or `editor.inactiveSelectionBackground`
+without the focus. It is still drawn in front of the text, blended with
+`lighten` on dark themes and `darken` on light ones. The `obsidian` Vim
+block takes `editorCursor.foreground`. High-contrast themes keep the accent
+tint.
+
+A throwaway harness screenshot used Dark Modern and Light Modern's colours.
+It shows #264f78 and #add6ff as exactly those pixels, with the background
+around them unchanged.
+
+Verification:
+- `pnpm check` passed, including 4,280 Markdown unit tests.
+- `pnpm test:browser`: Markdown 514 and PDF 250 passed.
+- `pnpm test:quality`: 11 passed.
+- `pnpm test:vscode` was not rerun after the colour commit (CSS and caret
+  variables only). Before it, it passed: Markdown 32, PDF 30, 2 skipped.
