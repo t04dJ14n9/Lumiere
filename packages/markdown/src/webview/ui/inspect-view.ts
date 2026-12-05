@@ -16,10 +16,12 @@ export const INSPECT_VIEW_CLOSED = "lumiere:inspect-view-closed";
  */
 export function announceInspectView(view: object): () => void {
   const announce = (type: string) => {
-    if (typeof document === "undefined" || typeof CustomEvent === "undefined") {
+    if (typeof document === "undefined") {
       return;
     }
-    document.dispatchEvent(new CustomEvent(type, { detail: view }));
+    // The document's own event class: the page's, even if the script is not.
+    const Announcement = document.defaultView?.CustomEvent ?? CustomEvent;
+    document.dispatchEvent(new Announcement(type, { detail: view }));
   };
   announce(INSPECT_VIEW_OPENED);
   let finished = false;

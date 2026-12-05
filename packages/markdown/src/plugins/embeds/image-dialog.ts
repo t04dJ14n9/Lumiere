@@ -1,4 +1,5 @@
 import { imageControls } from "./image";
+import { announceInspectView } from "../../webview/ui/inspect-view";
 import { t } from "@workshop/l10n";
 
 interface InspectorOptions {
@@ -26,6 +27,8 @@ class ImageInspector {
   private dialog?: HTMLDialogElement;
   private abort?: AbortController;
   private saved: unknown;
+  /** Tells the inspectLayout plugin the dialog closed; set while it is open. */
+  private announceClosed: (() => void) | undefined;
   constructor(private readonly options: InspectorOptions) {}
 
   close(restoreFocus = true): void {
@@ -36,6 +39,8 @@ class ImageInspector {
     this.dialog.close();
     this.dialog.remove();
     delete this.dialog;
+    this.announceClosed?.();
+    this.announceClosed = undefined;
     if (
       restoreFocus &&
       this.options.trigger.isConnected &&
@@ -74,6 +79,8 @@ class ImageInspector {
     this.bindLifetime(parts, this.abort.signal);
     image.src = this.options.url;
     this.dialog.showModal();
+    // After the dialog is up: hiding the window's side bars never delays it.
+    this.announceClosed = announceInspectView(this.dialog);
     area.focus();
   }
 
