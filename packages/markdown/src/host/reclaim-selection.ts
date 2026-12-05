@@ -93,6 +93,13 @@ type ScheduleOptions = {
   waitForTextSelection: () => boolean;
 };
 
+function clearPendingWaits(waiting: Map<string, PendingWait>): void {
+  for (const pending of waiting.values()) {
+    clearTimeout(pending.fallback);
+  }
+  waiting.clear();
+}
+
 export function createReclaimScheduler(options: ScheduleOptions) {
   const waiting = new Map<string, PendingWait>();
   const finish = (tab: vscode.Tab, uri: string): void => {
@@ -137,21 +144,22 @@ export function createReclaimScheduler(options: ScheduleOptions) {
       return;
     }
     // VS Code can rebuild a Tab object before the matching caret arrives.
-    waiting.set(
-      key,
-      pendingWait(() => finish(tab, uri), mode === "command"),
-    );
-    ready(tab, uri);
+    const pending = pendingWait(() => finish(tab, uri), mode === "command");
+    waiting.set(key, pending);
+    if (mode === "text" && !ready(tab, uri)) {
+      // Search may set the initial selection after the tab event, without
+      // emitting another notification. Sample it on the next turn as well.
+      setTimeout(() => {
+        if (waiting.get(key) === pending) {
+          ready(tab, uri);
+        }
+      }, 0);
+    }
   };
   return {
     schedule,
     ready,
-    dispose() {
-      for (const pending of waiting.values()) {
-        clearTimeout(pending.fallback);
-      }
-      waiting.clear();
-    },
+    dispose: () => clearPendingWaits(waiting),
   };
 }
 
