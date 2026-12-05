@@ -10057,5 +10057,40 @@ laid over the background, and a #202020 selection on #404040 shows as
 #202020. Over inline code and highlights the selection changes the
 background in every theme tried.
 
-Findings 2, 3, 4 and 6 and the PARITY nit of that review are not addressed
-here.
+Findings 4 and 6 and the PARITY nit of that review are fixed below; findings 2
+and 3 are not changed, because both already exist on main (8f1a4370).
+
+### Caret and selection, Codex review fixes, second round (5 December 2026)
+
+- Finding 6: a `CaretModeSource` that names no `profile` is VSCodeVim-shaped
+  again, as its documentation says. Lumiere's own Vim-off source names
+  `obsidian`, so the native caret keeps Obsidian's height. The unit test for the
+  fallback fails on the previous commit.
+- Finding 4: `CaretView` compares the source's profile with the one it drew
+  with on every update, the selection layer's update predicate redraws when the
+  cursor block starts or stops taking its character from the tint (a profile or
+  a mode change), and the caret layer removes a variable the new appearance does
+  not set. `caret-view.test.ts` fails on the previous commit, and on main:
+  a `codemirror` caret keeps its profile and its `--caret-foreground` after a
+  switch, and after normal mode gives way to insert. On main the `obsidian`
+  profile's accent override stayed the same way, so the variable leak is older
+  than this change; the stale selection cut-out is new, because main's tint
+  ignored the profile.
+- PARITY: the caret height comparison with Obsidian is a manual screenshot
+  measurement. The browser specs assert the tint heights and a caret's left
+  position and width, not its height.
+- Finding 2 (a wrapped row's boundary beside a tall inline) is not changed.
+  `visualRows` puts the boundary at the midpoint of the gap between two rows'
+  boxes on main as well. A probe of `visualRows` with a 48 px first row (glyphs
+  at y=15..33) and a 64 px inline starting at y=48 gives bands ending at 40 on
+  main and at 40.5 here, where the wrap is at 48. What this change moved is only
+  the first row's top and the last row's bottom. A fix has to know each row's
+  leading, which the boxes alone do not give.
+- Finding 3 (a notch around the `vscodevim` visual block beside a tall inline)
+  is not changed. `isPlausibleRow` is untouched and rejects a 64 px row beside a
+  19 px glyph on main as well, so the caret falls back to about 24 px, and
+  main's tint left the character's whole column out for every profile in visual
+  mode. This change narrows it to `vscodevim`.
+
+Verification: `pnpm check` passed, including 4,285 Markdown unit tests. No
+browser, quality or VS Code suite was run for these fixes.
