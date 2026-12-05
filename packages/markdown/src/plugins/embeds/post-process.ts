@@ -284,6 +284,8 @@ class EmbedPass implements PassEmbeds {
     const image =
       node instanceof HTMLImageElement ? node : document.createElement("img");
     image.src = resource.url;
+    // The file its link resolved to: its zoom's key (image-zoom-key.ts).
+    image.dataset.file = resource.source;
     image.alt ||= target;
     image.removeAttribute?.("loading");
     image.decoding = "async";

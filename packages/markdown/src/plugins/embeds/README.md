@@ -100,7 +100,7 @@ read past.
 - `image-click-pin.ts`: scrolls a clicked block image back under the pointer once its source shows above it; never against another scroll: it ends at the image's first drawing after the release, and corrects nothing once the note has scrolled since the press, whatever scrolled it.
 - `image-size.ts`: an image's written size and the resize steps.
 - `image-zoom.ts` / `image-zoom.test.ts`: the zoom buttons and Ctrl or Cmd with the wheel on an image in the note, over the shared zoom code described in the Diagrams README. View only: it never writes the source or the size keys' size.
-- `image-zoom-key.ts` / `image-zoom-key.test.ts`: what an image's zoom is kept under, its link and written size, whatever widget draws it.
+- `image-zoom-key.ts` / `image-zoom-key.test.ts`: what an image's zoom is kept under, the file its link resolved to (`data-file`, set when it is drawn) and its written size, whatever widget draws it.
 - `pass-images.ts` / `pass-images.test.ts`: finds the image's owning pass on interaction and restores a zoomed link's zoom on remount, also for an image drawn again off screen. A fresh note mounts Inspect alone, with no zoom listener or extra image-load measure.
 - `estimated-height.ts`: CodeMirror height-map reserve for off-viewport remounts (inline embeds use `persistent` decorations so the reserve stays outside the viewport).
 - `image-dialog.ts`: inspector dialog, remembered scale and focus lifetime.
@@ -176,9 +176,10 @@ reader first leaves 100 %, kept with the zoom in the note's store while the imag
 not jump) and forgotten on return to 100 %, so a later resize is measured again. Nothing is read
 while the note is drawn: an image drawn with a zoom set that was never measured uses the width
 written in its source, else its own. Nothing is animated, and an image at 100 % is drawn exactly
-as before with no layout read. The zoom belongs to the image's link and written size, as a
-diagram's belongs to its source: two images with the same link show the same zoom, whichever
-one is zoomed, and keep it when CodeMirror, a sorted table or a revealed callout draws them
+as before with no layout read. The zoom belongs to the file the image's link resolved to and its
+written size, as a diagram's belongs to its source (the same relative link in notes in two
+folders names two files): two images of one file with the same written size show the same
+zoom, whichever one is zoomed, and keep it when CodeMirror, a sorted table or a revealed callout draws them
 with other DOM; a different written size is another zoom. Two such images drawn at different
 widths at 100 % (one in a narrow table cell) share the width kept for drawing them again.
 The zoom changes the layout width (the height follows): its box is as wide as the image, up to

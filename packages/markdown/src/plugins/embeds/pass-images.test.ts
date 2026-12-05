@@ -122,3 +122,37 @@ test("an image drawn again off screen (its file reloaded) keeps its link's zoom 
     }
   });
 });
+
+test("an image drawn from a vault file carries the file its link resolved to", (t) => {
+  withDom('<main class="cm-content"></main>', () => {
+    const root = document.querySelector("main")!;
+    const container = document.createElement("section");
+    container.className = "hybrid-block";
+    container.innerHTML = `<span data-resource="plot.png"></span>`;
+    root.append(container);
+    // Resolved already (a peek), so the image is drawn synchronously.
+    const resources = {
+      peek: () => ({
+        kind: "image",
+        source: "file:///vault/A/plot.png",
+        url: "https://webview.test/A/plot.png",
+      }),
+    } as unknown as Resources;
+    const embeds = enhanceEmbeds({
+      pass: {
+        container,
+        measure: t.mock.fn(),
+        documentUri: "file:///vault/A/note.md",
+      } as unknown as RenderPass,
+      resources,
+      render: {} as RenderService,
+      passes: new EmbedPasses(),
+      open() {},
+    });
+    assert.equal(
+      container.querySelector("img")?.dataset.file,
+      "file:///vault/A/plot.png",
+    );
+    embeds.dispose();
+  });
+});
