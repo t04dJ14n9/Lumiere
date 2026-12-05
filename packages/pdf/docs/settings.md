@@ -8,7 +8,7 @@ Every setting of this extension can be changed without opening a settings file.
 | **PDF: Change Setting…** | Lists *all* of the extension's settings, grouped, with the current value and the description; picking one edits it by its type (below). |
 | **PDF: Toggle Smooth Scrolling** | Flips `view.smoothScrolling` (from what is in effect now, also when it followed the editor). |
 | **PDF: Toggle Keyboard Shortcuts** | Flips `keyboardShortcuts`. |
-| **PDF: Choose Toolbar Location…** | `toolbar.mode` (`chrome` status bar or `none`). |
+| **PDF: Choose Toolbar Location…** | `toolbar.mode` (`chrome` status bar or `none`; `none` also hides the side panel's strip of controls). |
 | **PDF: Cycle Page Colors** | `pageColors` (Follow → Normal → Dark). Dark paper is drawn by the engine, on every page and tile (see `embedpdf-page-colors-patch.md`). |
 | **PDF: Set Default Zoom… / Page Layout… / Scrolling…** | `view.defaultZoom`, `view.pageLayout`, `view.scrollMode`. |
 
