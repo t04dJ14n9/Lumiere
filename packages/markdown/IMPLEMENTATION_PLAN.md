@@ -10011,3 +10011,21 @@ Each finding of the second review of #1011 got its own commit:
   Checked in the browser harness.
 - **Touch on nested diagrams.** Recorded as a limit, which Inspect inside a
   callout already had, rather than given a new reveal mechanism.
+
+## Inline zoom, Codex review fixes (5 December 2026)
+
+A Codex review of #1011 (the third review round) found six issues; each fix
+is its own commit, with a unit test that failed first:
+
+- **Table keys.** Space on a zoom button in a table cell opened the selected
+  cell and typed into it. The table keyboard now leaves keys whose target is
+  a button or field in a cell's rendered content.
+- **Relative links.** The image key is now the file its link resolved to
+  (`data-file`), not the link text.
+- **Other drawings.** Drawings of a zoomed key are set up when it leaves
+  100 %, so the one the reader did not hover follows it too.
+- **Size keys.** A size key resets the zoom of the key it writes to, so a
+  zoomed `|200` stepped back to 200 ends at 200 px.
+- **Font.** The bar's font is read again each time the bar is sized.
+- **The round-1 browser test** ("all seven actions fit a narrow diagram at
+  a large note font"): the owner approved keeping it (5 December 2026).
