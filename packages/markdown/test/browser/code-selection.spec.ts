@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
 import { mkdirSync } from "node:fs";
 import { open } from "./harness";
@@ -88,51 +88,11 @@ for (const dark of [false, true]) {
           return data.getData("text/plain");
         });
         expect(copied).toBe(source.slice(from, to));
-        const point = await page
-          .locator(".cm-line", { hasText: "const alpha" })
-          .evaluate((line) => {
-            // The space after `const`: selected, and no glyph pixels. The
-            // selection hugs the text, so the line's right side is untinted.
-            const walker = document.createTreeWalker(
-              line,
-              NodeFilter.SHOW_TEXT,
-            );
-            let offset = 0;
-            let node: Node | null;
-            while ((node = walker.nextNode())) {
-              const text = node.nodeValue ?? "";
-              const index = 5 - offset;
-              if (index >= 0 && index < text.length && text[index] === " ") {
-                const range = document.createRange();
-                range.setStart(node, index);
-                range.setEnd(node, index + 1);
-                const rect = range.getBoundingClientRect();
-                return {
-                  x: Math.floor((rect.left + rect.right) / 2),
-                  y: Math.floor((rect.top + rect.bottom) / 2),
-                };
-              }
-              offset += text.length;
-            }
-            throw new Error("no space after const");
-          });
-        const pixels = await page.screenshot();
-        const pixel = await page.evaluate(
-          async ({ bytes, point }) => {
-            const bitmap = await createImageBitmap(
-              new Blob([new Uint8Array(bytes)], { type: "image/png" }),
-            );
-            const canvas = document.createElement("canvas");
-            canvas.width = bitmap.width;
-            canvas.height = bitmap.height;
-            const context = canvas.getContext("2d")!;
-            context.drawImage(bitmap, 0, 0);
-            return [...context.getImageData(point.x, point.y, 1, 1).data].slice(
-              0,
-              3,
-            );
-          },
-          { bytes: [...pixels], point },
+        // The space after `const`: selected, and no glyph pixels. The
+        // selection hugs the text, so the line's right side is untinted.
+        const pixel = await pixelAt(
+          page,
+          await spaceCentre(page, "const alpha", 5),
         );
         // VS Code's selection colour (#264f78 / #add6ff), screened on dark
         // themes and multiplied on light ones onto the code block's
@@ -142,6 +102,20 @@ for (const dark of [false, true]) {
         pixel.forEach((channel, index) =>
           expect(Math.abs(channel - expected[index]!)).toBeLessThanOrEqual(2),
         );
+        if (crossing) {
+          // Over plain text the layer has nothing painted under it in its
+          // group: it shows VS Code's colour exactly, as VS Code does.
+          const plain = await pixelAt(
+            page,
+            await spaceCentre(page, "Before the code.", 6),
+          );
+          const selection = dark ? [38, 79, 120] : [173, 214, 255];
+          plain.forEach((channel, index) =>
+            expect(Math.abs(channel - selection[index]!)).toBeLessThanOrEqual(
+              2,
+            ),
+          );
+        }
         // Optional review screenshots: SELECTION_SHOTS=<dir>.
         const dir = process.env.SELECTION_SHOTS;
         if (!dir) {
@@ -169,4 +143,54 @@ function codeBlockPixel(dark: boolean): number[] {
       ? 255 - ((255 - layer) * (255 - under)) / 255
       : (layer * under) / 255;
   });
+}
+
+/** The centre of the space at `index` in the line that shows `lineText`. */
+function spaceCentre(page: Page, lineText: string, index: number) {
+  return page
+    .locator(".cm-line", { hasText: lineText })
+    .evaluate((line, at) => {
+      // The line's text may be split across token spans.
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      let offset = 0;
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const text = node.nodeValue ?? "";
+        const local = at - offset;
+        if (local >= 0 && local < text.length && text[local] === " ") {
+          const range = document.createRange();
+          range.setStart(node, local);
+          range.setEnd(node, local + 1);
+          const rect = range.getBoundingClientRect();
+          return {
+            x: Math.floor((rect.left + rect.right) / 2),
+            y: Math.floor((rect.top + rect.bottom) / 2),
+          };
+        }
+        offset += text.length;
+      }
+      throw new Error(`no space at ${at}`);
+    }, index);
+}
+
+/** The screenshot's colour at `point`, as [r, g, b]. */
+async function pixelAt(
+  page: Page,
+  point: { x: number; y: number },
+): Promise<number[]> {
+  const pixels = await page.screenshot();
+  return page.evaluate(
+    async ({ bytes, point }) => {
+      const bitmap = await createImageBitmap(
+        new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      return [...context.getImageData(point.x, point.y, 1, 1).data].slice(0, 3);
+    },
+    { bytes: [...pixels], point },
+  );
 }
