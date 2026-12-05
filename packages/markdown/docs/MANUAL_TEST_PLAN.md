@@ -1005,7 +1005,7 @@ Off by default.
 
 ### copyLinkForAgent
 
-1. Select lines and run **Copy Link for Agent** (palette, editor
+1. Select lines and run **Copy Link for Agents** (palette, editor
    context menu, selection menu): the clipboard holds `@path#start-end`
    (`#N` for one line), a blank line and the passage quoted with `> ` (or
    the only agent chat receives it), with a notice saying where it went.
@@ -1016,11 +1016,11 @@ Off by default.
    owner decision; Ctrl+C copies plain text).
 4. On macOS, in VS Code and in Cursor, with only a caret in a paragraph,
    two-finger click (then Ctrl-click) a word: the word is selected and the
-   first menu already lists Copy Link for Agent, which copies that word's
+   first menu already lists Copy Link for Agents, which copies that word's
    line. Two-finger click inside an existing multi-line selection, on plain
    text and on a rendered link in it: the selection stays and the menu
    lists the item. On Windows or Linux, right-click with only a caret: the
-   menu has no Copy Link for Agent.
+   menu has no Copy Link for Agents.
 
 ### lookUp
 
@@ -1029,7 +1029,7 @@ in VS Code and in Cursor.
 
 1. Two-finger click (then Ctrl-click) a word in a paragraph, a heading, bold
    text, a rendered link's label, a list item and a quote. The menu lists
-   **Look Up** right after Copy Link for Agent; choosing it opens the
+   **Look Up** right after Copy Link for Agents; choosing it opens the
    Dictionary app at that word, without its punctuation ("word," looks up
    "word"), and the note is unchanged.
 2. Select one word, two-finger click inside it: Look Up looks up that word.
@@ -1253,7 +1253,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 
 | Command | Default keys | Procedure and expected outcome |
 | --- | --- | --- |
-| `lumiere.markdown.copyLinkForAgent` — Copy Link for Agent | unbound | On a disposable fixture, run Copy Link for Agent; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.copyLinkForAgent` — Copy Link for Agents | unbound | On a disposable fixture, run Copy Link for Agents; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.backlinks.sortByAlphabetical` — ✓ File name (A to Z) | unbound | On a disposable fixture, run ✓ File name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.backlinks.sortByAlphabeticalReverse` — ✓ File name (Z to A) | unbound | On a disposable fixture, run ✓ File name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.backlinks.sortByModifiedTime` — ✓ Modified time (new to old) | unbound | On a disposable fixture, run ✓ Modified time (new to old); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |

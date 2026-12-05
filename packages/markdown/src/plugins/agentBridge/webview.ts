@@ -20,7 +20,7 @@ export const agentBridgeWebview: Plugin = {
     ctx.effect(() => ctx.commands.register("copyLinkForAgent", copy));
     // Always first in the selection / table context menu (user standing rule).
     ctx.on("editor/selectionMenu", (items) => [
-      { label: t("Copy link to this"), run: copyNow },
+      { label: t("Copy Link for Agents"), run: copyNow },
       ...items,
     ]);
   },

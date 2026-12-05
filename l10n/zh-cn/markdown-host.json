@@ -19,7 +19,7 @@
   "Command failed.": "命令失败。",
   "Copied the bridge envelope. No agent was started.": "已复制桥接信封。未启动任何代理。",
   "Copy Text Only": "仅复制文本",
-  "Copy link to this": "复制指向此处的链接",
+  "Copy Link for Agents": "复制供代理使用的链接",
   "Copy only": "仅复制",
   "Could not build the bridge envelope.": "无法构建桥接信封。",
   "Could not create note": "无法创建笔记",

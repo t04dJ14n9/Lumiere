@@ -1,6 +1,6 @@
 # Bridge
 
-Builds a versioned JSON envelope for the current selection: who the source is, how to reopen it, the selected text, when it was captured, and which revision it came from. Copy Bridge Envelope puts that JSON on the clipboard and does not open a chat. Copy Link for Agent remains the separate `agentBridge` command.
+Builds a versioned JSON envelope for the current selection: who the source is, how to reopen it, the selected text, when it was captured, and which revision it came from. Copy Bridge Envelope puts that JSON on the clipboard and does not open a chat. Copy Link for Agents remains the separate `agentBridge` command.
 
 ## How it works
 
@@ -24,4 +24,4 @@ The active Lumiere selection becomes an envelope (`producer: markdown`). A saved
 
 - This is not an Obsidian feature. The envelope is a workbench protocol, not wiki metadata.
 - The plugin does not start an agent and does not share navigation history with Lumiere PDF or a browser.
-- Clipboard text for Copy Link for Agent stays the LLM Wiki `@path#lines` wording. The JSON envelope is a second command.
+- Clipboard text for Copy Link for Agents stays the LLM Wiki `@path#lines` wording. The JSON envelope is a second command.

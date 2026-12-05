@@ -633,7 +633,7 @@ type Envelope =
   replace an unsent one of the same method, and leave together as one
   `batch` whose `version` grows per endpoint. A receiver drops a batch whose
   version is not above the last one it applied. Any other envelope sends
-  the pending batch first, so a request (Copy Link for Agent, a flush) never
+  the pending batch first, so a request (Copy Link for Agents, a flush) never
   overtakes the state it depends on. Document updates are not coalesced:
   they carry their own document versions and every one must arrive.
 - Every method has a params schema and a result schema (§5.6). Invalid input is
@@ -1205,7 +1205,7 @@ Rules:
   (Copy for Agent was removed by owner decision, §17). **Toggle Outline** goes away
   (§13 outline).
 - The right-click menu uses VS Code's `webview/context` menu with
-  `webviewSection` for static commands (formatting, Copy Link for Agent),
+  `webviewSection` for static commands (formatting, Copy Link for Agents),
   after VS Code's own Cut, Copy and Paste, as Obsidian's menu starts with them.
   Formatting sits in submenus, as Obsidian's editor menu groups it: Format,
   Highlight (the colours) and Insert (`src/shared/editor-menus.ts`; a
@@ -1398,12 +1398,12 @@ The host `links` plugin owns one pipeline:
        (`lumiere.markdown.files.newNoteFolder`) and open it, as Obsidian
        does.
 
-## 17. Copy Link for Agent (`agentBridge` plugin)
+## 17. Copy Link for Agents (`agentBridge` plugin)
 
 Owner decision (2026-10-09): the Copy for Agent command, Mod+Alt+C, its
 title button and menu items are removed; plain Ctrl/Cmd+C copies text.
 The single remaining action was then renamed **Copy Link for Agent** (it
-was Ask Agent about Selection); it keeps producing the text below, copies
+was Ask Agent about Selection; its title is now Copy Link for Agents); it keeps producing the text below, copies
 it, and opens a chat only when the editor's own chat is the only agent or
 `copyLinkForAgent.target` forces one. Nothing was published, so the
 command and setting are `copyLinkForAgent` (formerly `copyForAgent`,
@@ -1424,7 +1424,7 @@ Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
   reference uses the full URI. Lines are 1-based, from source offsets (a
   selection ending at column 0 excludes that line, as now).
 - Line numbers must match the file on disk. With unsaved changes, interactive
-  Copy Link for Agent offers **Save and Copy**, **Copy Text Only** or **Cancel**, as
+  Copy Link for Agents offers **Save and Copy**, **Copy Text Only** or **Cancel**, as
   PDF Workbench does.
 - The selection is captured from the webview with `editor.captureSelection`
   after a flush, and is rejected if the document version moved (as
@@ -1435,7 +1435,7 @@ Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
 
 ### 17.1 Bridge envelope
 
-Copy Link for Agent still copies the text above and may open a chat. A
+Copy Link for Agents still copies the text above and may open a chat. A
 separate `bridge` plugin publishes a versioned JSON envelope
 (`docs/bridge-envelope.md`) for the same selection and does not open a
 chat. Agent PDF Viewer stays a second extension: `vscodeEmbedPdf.bridge.envelope`

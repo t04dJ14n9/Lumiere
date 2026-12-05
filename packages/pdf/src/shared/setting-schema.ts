@@ -60,7 +60,7 @@ const words = (text: string): string =>
 /** The picker's heading for each first part of a key; the names are translated when shown. */
 const GROUP_NAMES: Readonly<Record<string, () => string>> = {
   outline: () => t("Outline"),
-  copyLinkForAgent: () => t("Copy Link For Agent"),
+  copyLinkForAgent: () => t("Copy Link For Agents"),
   regionImageCache: () => t("Region Image Cache"),
   regions: () => t("Regions"),
   toolbar: () => t("Toolbar"),

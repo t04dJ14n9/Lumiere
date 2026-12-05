@@ -202,7 +202,7 @@ test("editor title actions zoom, fit and switch the selection tool", async ({
 
   const at = await pagePoint(viewer, 1);
   await selectText(page, viewer, at(74, TEXT_MIDLINE), at(205, TEXT_MIDLINE));
-  await contextMenu(page, at(100, TEXT_MIDLINE), "Copy link to this");
+  await contextMenu(page, at(100, TEXT_MIDLINE), "Copy Link for Agents");
   await pastedClipboard(page, `@${PDF}#page=1\n\n> Synthetic page 1\n`);
 });
 

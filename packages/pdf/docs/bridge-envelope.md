@@ -2,7 +2,7 @@
 
 Lumiere and Lumiere PDF stay separate extensions. Each
 publishes a command that returns the user's current selection as one
-versioned envelope. This is not the Copy Link for Agent clipboard text
+versioned envelope. This is not the Copy Link for Agents clipboard text
 (`docs/agent-handoff-format.md` is unchanged).
 
 | Command | Producer |

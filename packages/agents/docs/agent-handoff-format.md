@@ -1,7 +1,7 @@
 # Agent handoff format
 
 Lumiere and Lumiere PDF both hand a selection to an agent with
-**Copy Link for Agent**, and agents (and skills written for them) should read
+**Copy Link for Agents**, and agents (and skills written for them) should read
 one format. This file and `test/fixtures/agent-handoff-format.json` define it
 once, for both products; each product's unit tests check its formatter
 against the fixture.
@@ -66,7 +66,7 @@ on a line of its own.
 - No `Source:` / `Sources:` prefix, no PDF SHA-256 line, no cite
   instruction, and no region-image path on the clipboard. File revision
   hashing remains on the structured bridge envelope / MCP side when needed.
-- In the UI, Copy Link for Agent is only on the PDF webview context menu.
+- In the UI, Copy Link for Agents is only on the PDF webview context menu.
 
 ## Changing the format
 

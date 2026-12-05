@@ -485,18 +485,18 @@ extension host                                       webview (React, EmbedPDF + 
 
 `packages/agents` (pure) defines, once, what both products hand to agents:
 
-- **The reference and quote** Copy link to this writes: `@notes/a.md#12-18` or
+- **The reference and quote** Copy Link for Agents writes: `@notes/a.md#12-18` or
   `@papers/a.pdf#page=3`, a blank line, the passage quoted with `> `
   ([agent-handoff-format.md](../packages/agents/docs/agent-handoff-format.md)).
   Its wording stays compatible with LLM Wiki.
 - **The IDE context packet** (the active note or PDF, the selection, open tabs,
   diagnostics), scrubbed and truncated before it is rendered.
 
-Each product has plugins that deliver them. In Markdown: `agentBridge` (Copy link
-to this, with `copyLinkForAgent.target` choosing Cursor's chat, VS Code's chat,
+Each product has plugins that deliver them. In Markdown: `agentBridge` (Copy Link
+for Agents, with `copyLinkForAgent.target` choosing Cursor's chat, VS Code's chat,
 Claude Code, Codex or only the clipboard), `ideContext` (Copy and Send IDE
 Context), `bridge` (a versioned JSON selection envelope) and `cursorBridge`
-(Cmd/Ctrl+L and K in Cursor). In Lumiere PDF: `agentBridge` (Copy link to this,
+(Cmd/Ctrl+L and K in Cursor). In Lumiere PDF: `agentBridge` (Copy Link for Agents,
 which only copies), `ideContext`, and an opt-in MCP server
 (`lumiere.pdf.agentBridge.enabled`, off by default: 127.0.0.1 only, a random
 port, a bearer token in a header) whose tools return the PDF and note selections,

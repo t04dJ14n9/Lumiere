@@ -76,7 +76,7 @@ test("webview/context gates on webviewId (not activeCustomEditorId)", async () =
   const copyLink = actions.find(
     (action) => action.command === "lumiere.markdown.copyLinkForAgent",
   );
-  assert.ok(copyLink, "Copy link to this on webview/context");
+  assert.ok(copyLink, "Copy Link for Agents on webview/context");
   assert.match(copyLink.when, /webviewId == 'lumiere\.markdown\.editor'/);
   assert.ok(!copyLink.when.includes("activeCustomEditorId"));
   assert.ok(copyLink.when.includes("lumiere.markdown.hasSelection"));
@@ -89,13 +89,13 @@ test("webview/context gates on webviewId (not activeCustomEditorId)", async () =
   assert.ok(!bold.when.includes("activeCustomEditorId"));
 });
 
-test("Copy link to this is the note menu label (matches PDF)", async () => {
+test("Copy Link for Agents is the note menu label (matches PDF)", async () => {
   const generated = await contributions();
   const command = generated.commands.find(
     (entry) => entry.command === "lumiere.markdown.copyLinkForAgent",
   );
   assert.ok(command);
-  assert.equal(command.title, "Copy link to this");
+  assert.equal(command.title, "Copy Link for Agents");
 });
 
 test("Rename Heading… is in the note's menu on a heading line while its plugin is on", async () => {

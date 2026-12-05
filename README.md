@@ -156,9 +156,9 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
 
 ### Agents
 
-![Selecting a sentence in the paper and choosing Copy link to this from its context menu, then pasting into a note beside it: an @path#page=1 link and the quoted passage.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/pdf-copy-link.gif)
+![Selecting a sentence in the paper and choosing Copy Link for Agents from its context menu, then pasting into a note beside it: an @path#page=1 link and the quoted passage.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/pdf-copy-link.gif)
 
-- **Copy link to this.** In a note it copies an `@notes/a.md#12-18` link to
+- **Copy Link for Agents.** In a note it copies an `@notes/a.md#12-18` link to
   the selected lines and the passage quoted under it (a note with unsaved
   changes asks to save first, so the lines match the file). In a PDF it copies
   `@papers/a.pdf#page=3` and the selected text. Both formats are defined once
@@ -167,7 +167,7 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   `lumiere.markdown.copyLinkForAgent.target` sends the passage to Cursor's
   chat, VS Code's chat, Claude Code or Codex. The default, `auto`, opens a
   chat only when the editor's own chat is the only agent installed, because an
-  extension cannot see which agent you use. A PDF's Copy link only copies.
+  extension cannot see which agent you use. A PDF's Copy Link for Agents only copies.
 - **Open Copied Agent Reference** opens the lines that the `@path#lines`
   reference on your clipboard names, and the PDF's **Open Location…** opens
   the page that a pasted locator or link names.
