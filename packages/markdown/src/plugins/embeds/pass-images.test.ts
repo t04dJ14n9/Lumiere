@@ -162,3 +162,35 @@ test("an image drawn from a vault file carries the file its link resolved to", (
     embeds.dispose();
   });
 });
+
+test("the other drawings are looked for when the zoom leaves 100 %, not on every step", (t) => {
+  withDom('<main class="cm-content"></main>', () => {
+    const root = document.querySelector("main")!;
+    const passes = new EmbedPasses();
+    const cleanups = new Set<() => void>();
+    const { embeds, hosts } = block(t, passes, root);
+    passes.prepare(hosts[1]!, root, cleanups);
+    const container = [...passes.keys()][0]!;
+    const original = container.querySelectorAll.bind(container);
+    let scans = 0;
+    container.querySelectorAll = ((selector: string) => {
+      scans += selector === ".image-embed > img" ? 1 : 0;
+      return original(selector);
+    }) as typeof container.querySelectorAll;
+    const press = (zoom: string) =>
+      hosts[1]!
+        .querySelector<HTMLElement>(`[data-zoom=${zoom}]`)!
+        .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    press("in");
+    press("in");
+    press("in");
+    assert.equal(scans, 1);
+    press("reset");
+    press("in");
+    assert.equal(scans, 2);
+    embeds.dispose();
+    for (const cleanup of cleanups) {
+      cleanup();
+    }
+  });
+});

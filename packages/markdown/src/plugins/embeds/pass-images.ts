@@ -61,10 +61,15 @@ export class EmbedPasses extends Map<HTMLElement, PassEmbeds> {
     if (!key || this.followed.has(key)) {
       return;
     }
+    // Only when it leaves 100 %: from then on every drawing of the key is
+    // set up and follows it, and one drawn later is drawn zoomed.
+    let wasZoomed = !isUnzoomed(zooms.store.zoomOf(key));
     const stop = zooms.store.subscribe(key, (percent) => {
-      if (!isUnzoomed(percent)) {
+      const isZoomed = !isUnzoomed(percent);
+      if (isZoomed && !wasZoomed) {
         this.setUpDrawingsOf(key, zooms);
       }
+      wasZoomed = isZoomed;
     });
     this.followed.set(key, stop);
   }
