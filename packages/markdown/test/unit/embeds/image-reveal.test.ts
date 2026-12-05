@@ -27,6 +27,7 @@ import { embedsWebview } from "../../../src/plugins/embeds/webview";
 import {
   editingImage,
   imageKeyFromEvent,
+  imageZoomReset,
   runSelectedImageKey,
   selectedImage,
   selectImage,
@@ -36,6 +37,7 @@ import {
   verticalBlock,
 } from "../../../src/plugins/livePreview/motion";
 import { fixture } from "../features/fixture";
+import { zoomKeyOf } from "../../../src/plugins/embeds/image-zoom-key";
 
 type Renderers = Extension;
 
@@ -271,6 +273,7 @@ function viewOf(initial: EditorState, width: number, isZoomed = false) {
               : null,
           getBoundingClientRect: () => ({ width }),
           hasAttribute: (name: string) => isZoomed && name === "data-zoomed",
+          dataset: { file: "file:///vault/a.png" },
         },
       ],
     },
@@ -356,6 +359,50 @@ test("a zoomed image resizes from the width it shows, and + never makes it small
         resized("![[a.png|400]]", 1000, "-"),
         "aa ![[a.png|775]] zz",
       );
+    } finally {
+      globalThis.getComputedStyle = original;
+    }
+  }));
+
+test("a size key ends the image at the width it writes: the zoom of that key is reset", () =>
+  withRenderers((renderers) => {
+    const original = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = (() => ({
+      paddingLeft: "0",
+      paddingRight: "0",
+    })) as unknown as typeof getComputedStyle;
+    try {
+      const run = (source: string, shown: number, key: "+" | "-" | "0") => {
+        const reset: string[] = [];
+        const image = { from: 3, to: 3 + source.length };
+        const state = editorState(
+          renderers,
+          `aa ${source} zz`,
+          EditorSelection.single(image.from),
+          {
+            extensions: [
+              selectedImage,
+              editingImage,
+              imageZoomReset.of((zoomKey) => reset.push(zoomKey)),
+            ],
+          },
+        ).update({ effects: selectImage.of(image) }).state;
+        const view = viewOf(state, shown, true);
+        assert.equal(runSelectedImageKey(view, key), true, key);
+        return { text: view.state.doc.toString(), reset };
+      };
+      // |200 at 110 % shows 220 px; `-` steps back to |200, the same link,
+      // which must then be drawn at 200 px, not stay at 110 %.
+      assert.deepEqual(run("![[a.png|200]]", 220, "-"), {
+        text: "aa ![[a.png|200]] zz",
+        reset: [zoomKeyOf("file:///vault/a.png", "200", null)],
+      });
+      assert.deepEqual(run("![[a.png|200]]", 400, "+").reset, [
+        zoomKeyOf("file:///vault/a.png", "425", null),
+      ]);
+      assert.deepEqual(run("![[a.png|200]]", 400, "0").reset, [
+        zoomKeyOf("file:///vault/a.png", null, null),
+      ]);
     } finally {
       globalThis.getComputedStyle = original;
     }

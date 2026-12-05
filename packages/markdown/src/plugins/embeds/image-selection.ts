@@ -1,4 +1,5 @@
 import {
+  Facet,
   Prec,
   StateEffect,
   StateField,
@@ -11,6 +12,7 @@ import {
   steppedWidth,
   targetRange,
   withWidth,
+  writtenHeight,
   writtenWidth,
 } from "./image-size";
 import { setImageSelectedChrome } from "./image-resize-corner";
@@ -18,6 +20,7 @@ import { embedOfImage, type Range } from "./image-anchor";
 import { imageKeyFromEvent } from "./image-selection-keys";
 import { ClickedImagePin } from "./image-click-pin";
 import { ZOOMED_IMAGE } from "./image-zoom";
+import { imageFile, zoomKeyOf } from "./image-zoom-key";
 
 export { imageKeyFromEvent } from "./image-selection-keys";
 
@@ -158,6 +161,7 @@ function resize(view: EditorView, change: 1 | -1 | 0): boolean {
     }
   }
   const insert = withWidth(source, width);
+  resetZoomOfWritten(view, range, insert);
   view.dispatch({
     changes: { from: range.from, to: range.to, insert },
     effects: selectImage.of({
@@ -166,6 +170,32 @@ function resize(view: EditorView, change: 1 | -1 | 0): boolean {
     }),
   });
   return true;
+}
+
+/**
+ * What the embeds plugin forgets an image zoom with (by its key,
+ * image-zoom-key.ts). A size key ends the image at the size it writes, so
+ * the zoom of the key it writes to is reset: written back to the same size
+ * (a zoomed `|200` stepped down to 200), it would otherwise stay zoomed.
+ * Another drawing of that file at that size goes back to 100 % with it.
+ */
+export const imageZoomReset = Facet.define<(key: string) => void>();
+
+function resetZoomOfWritten(view: EditorView, range: Range, written: string) {
+  const resets = view.state.facet(imageZoomReset);
+  const image = resets.length > 0 ? imagesOf(view, range)[0] : undefined;
+  if (!image) {
+    return;
+  }
+  const height = writtenHeight(written);
+  const key = zoomKeyOf(
+    imageFile(image),
+    writtenWidth(written)?.toString() ?? null,
+    height === undefined ? null : String(height),
+  );
+  for (const reset of resets) {
+    reset(key);
+  }
 }
 
 /** Enter selects the file name; Tab selects the alias / size segment. */
@@ -406,8 +436,11 @@ const selectedClass = ViewPlugin.define((view) => {
  * drag-to-resize is still `+`/`-` only. Keys also bind in a capture-phase
  * keydown so Vim cannot swallow them while the image is selected (BH-006).
  */
-export function imageSelection(): Extension {
+export function imageSelection(
+  options: { resetZoom?: (key: string) => void } = {},
+): Extension {
   return [
+    options.resetZoom ? imageZoomReset.of(options.resetZoom) : [],
     selectedImage,
     editingImage,
     selectedClass,

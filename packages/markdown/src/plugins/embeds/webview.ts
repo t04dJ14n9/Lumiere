@@ -60,9 +60,11 @@ export const embedsWebview: Plugin = {
       }
       cleanups.clear();
     });
-    const prepareImage = registerEmbedContent(ctx, cleanups);
-    registerEmbedRenderers(ctx, prepareImage);
-    ctx.effect(() => ctx.editor.extend(imageSelection()));
+    const content = registerEmbedContent(ctx, cleanups);
+    registerEmbedRenderers(ctx, content.prepareImage);
+    ctx.effect(() =>
+      ctx.editor.extend(imageSelection({ resetZoom: content.resetZoom })),
+    );
     registerInsertion(ctx);
   },
 };
@@ -366,10 +368,16 @@ function registerResourceRefresh(ctx: Context, passes: EmbedPasses): void {
   });
 }
 
+/** What the image zooms are reached by: an image's setup, and a zoom's reset by its key. */
+interface EmbedContent {
+  prepareImage(host: HTMLElement): void;
+  resetZoom(key: string): void;
+}
+
 function registerEmbedContent(
   ctx: Context,
   cleanups: Set<() => void>,
-): (host: HTMLElement) => void {
+): EmbedContent {
   const passes = new EmbedPasses();
   registerResourceRefresh(ctx, passes);
   ctx.on("render/postProcess", (pass) => {
@@ -410,7 +418,10 @@ function registerEmbedContent(
     cleanups.add(cleanup);
     pass.onDispose(cleanup);
   });
-  return (host) => passes.prepare(host, ctx.editor.view.dom, cleanups);
+  return {
+    prepareImage: (host) => passes.prepare(host, ctx.editor.view.dom, cleanups),
+    resetZoom: (key) => passes.zooms?.store.reset(key),
+  };
 }
 
 function registerInsertion(ctx: Context): void {

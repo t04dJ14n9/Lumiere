@@ -189,8 +189,10 @@ drawn again, and resets when its written dimensions change. Images always
 start at 100 % (the `lumiere.markdown.diagrams.zoom` setting is for diagrams). It is not
 the selected image's `+`, `-` and `0` keys, which still write the size into the source and
 read the size the image now shows, so after zooming they resize from the zoomed width
-(`|200` shown at 200 % becomes `|425`, drawn at 425 px: the new size is another link, at
-100 %); `+` leaves an image zoomed past the column as it is rather than shrink it.
+(`|200` shown at 200 % becomes `|425`); `+` leaves an image zoomed past the column as it is
+rather than shrink it. A size key ends the image at the size it writes: it resets the zoom of
+the key it writes to, so a zoomed `|200` stepped back to 200 is drawn at 200 px, and another
+drawing of that file at that size goes back to 100 % with it.
 Limits: **Fit** is 100 %, since an image already shrinks to the column; a written height
 (`|300x200`) gives way to the image's own proportions while it is zoomed; the
 buttons scroll with a zoomed image inside its box; the bar wraps inside a narrow image
