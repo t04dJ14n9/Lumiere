@@ -14,6 +14,7 @@ import { MermaidQueue } from "./mount-queue";
 import { bindDiagramInspector } from "./diagram-dialog";
 import { defaultSankeyNodeColors } from "./sankey";
 import { escapeLabelAngles } from "./label-angles";
+import { createAllowActions, showMathAllow, sourceHasMath } from "./math-allow";
 import { mermaidTransaction } from "./mermaid-session";
 import {
   readMermaidPalette,
@@ -96,6 +97,12 @@ export class DiagramRenderer {
       this.cleanups.delete(cleanup);
     };
     this.cleanups.add(cleanup);
+    const allowAndRetry = () => {
+      this.trust.allow();
+      // Puts the fence back as it was found, without the note or the guard.
+      cleanup();
+      this.render(fence, pass);
+    };
     fence.element.setAttribute?.(RENDER_PENDING_ATTRIBUTE, "");
     cancelSchedule = this.queue.schedule(fence.element, fence.source, {
       onSvg: (svg) => {
@@ -110,6 +117,10 @@ export class DiagramRenderer {
           );
         }
         bindDiagramInspector(fence.element, events.signal);
+        // Its math reads as typed until HTML labels are on: say so, with Allow.
+        if (!this.trust.isTrusted() && sourceHasMath(fence.source)) {
+          failure = showMathAllow(fence.element, allowAndRetry);
+        }
         pass.measure();
       },
       onError: (error) => {
@@ -117,12 +128,7 @@ export class DiagramRenderer {
         // Obsidian-style guarded chrome: title, error, Allow, and source.
         failure = showMermaidGuard(fence.element, error, fence.source, {
           showAllow: !this.trust.isTrusted(),
-          onAllow: () => {
-            this.trust.allow();
-            failure?.remove();
-            failure = undefined;
-            this.render(fence, pass);
-          },
+          onAllow: allowAndRetry,
         });
         pass.measure();
         this.logger.warn("Diagram rendering failed", error);
@@ -404,22 +410,7 @@ export function showMermaidGuard(
   header.append(text);
 
   if (options.showAllow && options.onAllow) {
-    const actions = doc.createElement("div");
-    actions.className = "mermaid-guard-actions";
-    const allow = doc.createElement("button");
-    allow.type = "button";
-    allow.textContent = t("Allow");
-    allow.setAttribute(
-      "aria-label",
-      t("Allow Mermaid HTML labels for this vault"),
-    );
-    allow.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      options.onAllow?.();
-    });
-    actions.append(allow);
-    header.append(actions);
+    header.append(createAllowActions(doc, options.onAllow));
   }
 
   const sourceBox = doc.createElement("div");
