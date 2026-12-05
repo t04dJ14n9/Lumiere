@@ -1,5 +1,6 @@
 import createDOMPurify, {
   type Config,
+  type UponSanitizeAttributeHook,
   type UponSanitizeElementHook,
 } from "dompurify";
 
@@ -76,6 +77,12 @@ const dropMathStyle: UponSanitizeElementHook = (node, data) => {
   }
 };
 
+const dropMathStyleAttribute: UponSanitizeAttributeHook = (element, data) => {
+  if (data.attrName === "style" && element.closest("math")) {
+    data.keepAttr = false;
+  }
+};
+
 /** Generated graphics are still untrusted: strip active content and event attributes. */
 export function sanitizeGraphics(
   html: string,
@@ -88,9 +95,11 @@ export function sanitizeGraphics(
   }
   // The purifier is shared: the hook lives for this one synchronous call.
   purifier.addHook("uponSanitizeElement", dropMathStyle);
+  purifier.addHook("uponSanitizeAttribute", dropMathStyleAttribute);
   try {
     return purifier.sanitize(html, config);
   } finally {
+    purifier.removeHook("uponSanitizeAttribute", dropMathStyleAttribute);
     purifier.removeHook("uponSanitizeElement", dropMathStyle);
   }
 }

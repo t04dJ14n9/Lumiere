@@ -9956,3 +9956,9 @@ requires a change to the editor.
 
 Verification: workspace typecheck and lint passed, as did all 4,274 Markdown
 unit tests. No browser, quality or VS Code suite was run for this change.
+
+## 2026-12-05 — Mermaid label math
+
+A sanitizer regression test found inline styles surviving on MathML. Allowed
+renders now strip style attributes on math and its descendants as well as
+nested style elements. The diagram's own SVG styling stays available.

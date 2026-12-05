@@ -311,6 +311,17 @@ test("hostile MathML is dropped whole when the caller does not ask for MathML", 
   });
 });
 
+test("inline styles are stripped from math and its descendants", () => {
+  withDocument((document) => {
+    const input = foreignObject(
+      '<math style="color:red"><mtext><span style="color:red">x</span></mtext></math>',
+    );
+    const clean = reparse(document, sanitizeGraphics(input, MATH));
+    assert.equal(clean.querySelector("math")?.textContent, "x");
+    assert.equal(clean.querySelector("math[style], math [style]"), null);
+  });
+});
+
 test("a style outside math is kept as before when the caller asks for MathML", () => {
   withDocument((document) => {
     const label = foreignObject(`<style>.x{color:red}</style><span>a</span>`);
