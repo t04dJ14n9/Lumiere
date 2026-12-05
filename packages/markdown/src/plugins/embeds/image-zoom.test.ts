@@ -389,6 +389,17 @@ test("at a large note font, an image too small for the larger bar has Inspect al
   });
 });
 
+test("a font changed after the buttons were set up is read again on the next zoom", () => {
+  withDom("", (window) => {
+    const shown = { naturalWidth: 400, authorWidth: 120, fontSize: 16 };
+    const { host, press } = bind(window, shown);
+    assert.equal(host.classList.contains("image-embed-tight"), false);
+    host.style.fontSize = "40px";
+    press("in");
+    assert.equal(host.classList.contains("image-embed-tight"), true);
+  });
+});
+
 test("a short image has Inspect alone too, however wide", () => {
   withDom("", (window) => {
     const { host } = bind(window, { naturalWidth: 300, naturalHeight: 60 });

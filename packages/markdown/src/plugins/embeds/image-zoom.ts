@@ -235,13 +235,14 @@ function barChrome(
   const ratio = (): number =>
     image.naturalWidth > 0 ? image.naturalHeight / image.naturalWidth : 0;
   const compactAtMount = host.classList.contains("image-embed-compact");
-  // Read once, when the bar is first sized: on a reader's interaction, or
-  // for an image drawn already zoomed; never for one drawn at 100 %.
-  let font: number | undefined;
+  // Read each time the bar is sized: on a reader's interaction or zoom, or
+  // for an image drawn already zoomed; never for one drawn at 100 %. Not kept,
+  // so a font changed since is the one used (an image nobody zooms keeps the
+  // bar it was given until it is drawn again).
   const fontSize = (): number =>
-    (font ??= parseFloat(
+    parseFloat(
       host.ownerDocument.defaultView?.getComputedStyle(host).fontSize ?? "",
-    ));
+    );
   return {
     markTight(): void {
       const width = authorWidth ?? image.naturalWidth;
@@ -254,10 +255,11 @@ function barChrome(
     },
     keepRoom(base: number, percent: number): void {
       const width = (base * percent) / 100;
+      const font = fontSize();
       const isTooSmall =
         !host.classList.contains("image-embed-tight") &&
-        !zoomBarFits(width, width * ratio(), fontSize());
-      const room = zoomBarRoom(fontSize());
+        !zoomBarFits(width, width * ratio(), font);
+      const room = zoomBarRoom(font);
       host.style.minWidth = isTooSmall ? `${room.width}px` : "";
       host.style.minHeight = isTooSmall ? `${room.height}px` : "";
     },

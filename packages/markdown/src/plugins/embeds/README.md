@@ -202,8 +202,9 @@ zoom (a small image under 72 px keeps Obsidian's smaller bar), though the wheel 
 it, and one that has the buttons keeps them zoomed out, where its box keeps at least 100 by
 88 px (blank beside or under a smaller image) so the bar stays whole and clickable. Those
 sizes are for a 16 px note font: the bar is sized in em, so they grow with a larger font
-(250 by 200 px at 40 px), read once from the image's line when its buttons are first set up;
-and
+(250 by 200 px at 40 px), read from the image's line each time its bar is sized (when its
+buttons are set up, and on each zoom), so after a font change an image nobody zooms keeps
+the bar it had until it is drawn again; and
 a hover preview has no zoom. As
 with diagrams, the first wheel event of a Ctrl or Cmd gesture cannot be cancelled.
 
