@@ -150,49 +150,89 @@ button {
   border-left-color: var(--vscode-editorCursor-foreground, currentColor);
 }
 /*
- * Selection, after Obsidian: a see-through accent tint (33% on dark themes,
- * 20% on light ones) that shows over code blocks and other line backgrounds.
+ * Selection, in VS Code's own colours: `editor.selectionBackground`, and
+ * `editor.inactiveSelectionBackground` while the editor is not focused.
  * CodeMirror draws the selection layer behind the text (z-index -2), where
- * opaque line backgrounds hide it, so it goes in front of the text and is
- * blended: screen on dark themes and multiply on light ones tint the
- * background while glyphs keep full opacity and their syntax colours.
+ * opaque line backgrounds (a code block's) hide it, so it goes in front of
+ * the text and is blended: `lighten` on dark themes, `darken` on light ones.
+ * Over a background darker (on light themes, lighter) than the colour, either
+ * paints exactly the colour laid over it, a translucent one included, as
+ * VS Code shows it, while the glyphs, lighter (darker) than the colour, keep
+ * their own colours. High-contrast themes, whose selection VS Code outlines
+ * rather than fills, and a page without VS Code's colours keep a see-through
+ * accent tint (33 % on dark, 20 % on light), screen- and multiply-blended.
  */
 :root {
   --selection-accent: var(--vscode-focusBorder, var(--accent));
-  --selection-tint: color-mix(
+  --selection-accent-tint: color-mix(
     in oklch,
     var(--selection-accent) 33%,
     transparent
   );
-  --selection-tint-inactive: color-mix(
+  --selection-accent-inactive: color-mix(
     in oklch,
     var(--selection-accent) 18%,
     transparent
   );
   /* The tint already laid over the editor background (diagrams.css). */
-  --selection-solid: color-mix(
+  --selection-accent-solid: color-mix(
     in oklch,
     var(--selection-accent) 33%,
     var(--vscode-editor-background, #fff)
   );
+  --selection-tint: var(--selection-accent-tint);
+  --selection-tint-inactive: var(--selection-accent-inactive);
+  --selection-solid: var(--selection-accent-solid);
+  --selection-blend: screen;
 }
 body.vscode-light,
 body.vscode-high-contrast-light {
-  --selection-tint: color-mix(
+  --selection-accent-tint: color-mix(
     in oklch,
     var(--selection-accent) 20%,
     transparent
   );
-  --selection-tint-inactive: color-mix(
+  --selection-accent-inactive: color-mix(
     in oklch,
     var(--selection-accent) 11%,
     transparent
   );
-  --selection-solid: color-mix(
+  --selection-accent-solid: color-mix(
     in oklch,
     var(--selection-accent) 20%,
     var(--vscode-editor-background, #fff)
   );
+  --selection-tint: var(--selection-accent-tint);
+  --selection-tint-inactive: var(--selection-accent-inactive);
+  --selection-solid: var(--selection-accent-solid);
+  --selection-blend: multiply;
+}
+/*
+ * VS Code sets its colours on every page it shows; the accent tint is only
+ * their fallback. A Mermaid label takes the selection colour as it is: with
+ * a theme whose colour is see-through, the lines of a multi-line label
+ * overlap a little where it doubles.
+ */
+body.vscode-dark,
+body.vscode-light {
+  --selection-tint: var(
+    --vscode-editor-selectionBackground,
+    var(--selection-accent-tint)
+  );
+  --selection-tint-inactive: var(
+    --vscode-editor-inactiveSelectionBackground,
+    var(--selection-accent-inactive)
+  );
+  --selection-solid: var(
+    --vscode-editor-selectionBackground,
+    var(--selection-accent-solid)
+  );
+}
+body.vscode-dark {
+  --selection-blend: lighten;
+}
+body.vscode-light {
+  --selection-blend: darken;
 }
 /* CodeMirror's full-width selection; editor/selection-layer.ts draws ours. */
 #app .mw-editor > .cm-scroller > .cm-selectionLayer {
@@ -200,18 +240,11 @@ body.vscode-high-contrast-light {
 }
 #app .cm-editor :is(.cm-selectionLayer, .mw-selection-layer) {
   z-index: 1 !important; /* CodeMirror's base theme puts it at -2 */
-  mix-blend-mode: screen;
+  mix-blend-mode: var(--selection-blend);
   pointer-events: none;
 }
 #app .cm-editor :is(.cm-selectionLayer, .mw-selection-layer):empty {
   display: none;
-}
-body.vscode-light #app .cm-editor :is(.cm-selectionLayer, .mw-selection-layer),
-body.vscode-high-contrast-light
-  #app
-  .cm-editor
-  :is(.cm-selectionLayer, .mw-selection-layer) {
-  mix-blend-mode: multiply;
 }
 #app .cm-selectionBackground {
   background: var(--selection-tint-inactive);

@@ -248,16 +248,15 @@ test("native caret settings validate at the host/webview schema and fall back fo
   assert.equal(fallback.cursorWidth, 0);
 });
 
-test("obsidian profile uses accent fat block and 1.06s blink; no visual end caret", () => {
+test("obsidian profile uses a fat block in VS Code's cursor colours and a 1.06s blink; no visual end caret", () => {
   const appearance = caretAppearance(base, "normal", true, "obsidian");
   assert.equal(appearance.style, "block");
   assert.equal(appearance.endCaret, false);
   assert.equal(appearance.variables["--caret-duration"], "1.06s");
   assert.equal(appearance.variables["--caret-timing"], "step-end");
-  assert.match(
-    appearance.variables["--caret-foreground"] ?? "",
-    /button-background/,
-  );
+  // No override: caret.css takes --vscode-editorCursor-foreground/background.
+  assert.equal(appearance.variables["--caret-foreground"], undefined);
+  assert.equal(appearance.variables["--caret-background"], undefined);
   const visual = caretAppearance(base, "visual", true, "obsidian");
   assert.equal(visual.endCaret, false);
   const pending = caretAppearance(base, "pending", true, "obsidian");

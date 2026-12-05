@@ -9,7 +9,7 @@ Recovered from `/workspace/obsidian-rea/recovered/application/{app.js,app.css}`:
 - Theme injects `.cm-fat-cursor` with focused `background: var(--interactive-accent)` and `color: var(--text-on-accent)`; unfocused glyph transparent.
 - `.cm-animate-fat-cursor` blinks with `animation: blink 1.06s steps(1) infinite` (hard on/off).
 - Fat cursor drawn while not in insert (overwrite / normal / visual use the fat layer).
-- Lumiere maps accent → `--vscode-button-background` / on-accent → `--vscode-button-foreground` under the `obsidian` profile.
+- Lumiere keeps the shape and the blink under the `obsidian` profile, but not the accent: its block is a see-through tint of VS Code's `editorCursor.foreground`, as every Lumiere caret is (owner decision, 2026-12-05, with the selection in `editor.selectionBackground`).
 
 Heights (Obsidian 1.15.1, 16 px font, line height 1.5, measured from pixels,
 2026-12-05): the selection tint fills each row's 24 px line-height box with

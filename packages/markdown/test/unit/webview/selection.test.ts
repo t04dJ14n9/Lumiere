@@ -20,10 +20,15 @@ test("the selection layer is drawn above line backgrounds and blended, not dimmi
     );
   assert.ok(layer, "selection layer rule");
   assert.match(layer[1] ?? "", /z-index: 1 !important/);
-  assert.match(layer[1] ?? "", /mix-blend-mode: screen/);
+  assert.match(layer[1] ?? "", /mix-blend-mode: var\(--selection-blend\)/);
+  // VS Code's colour, laid over the background as VS Code lays it.
+  assert.match(base, /body\.vscode-dark \{ --selection-blend: lighten; \}/);
+  assert.match(base, /body\.vscode-light \{ --selection-blend: darken; \}/);
+  // The accent tint (high contrast, or no VS Code colours) keeps its blend.
+  assert.match(base, /:root \{[^}]*--selection-blend: screen;/);
   assert.match(
     base,
-    /body\.vscode-light #app \.cm-editor :is\(\.cm-selectionLayer, \.mw-selection-layer\),[^{]*\{\s*mix-blend-mode: multiply;/,
+    /body\.vscode-light, body\.vscode-high-contrast-light \{[^}]*--selection-blend: multiply;/,
   );
   assert.match(
     base,
@@ -31,14 +36,18 @@ test("the selection layer is drawn above line backgrounds and blended, not dimmi
   );
 });
 
-test("the selection is a see-through accent tint: 33% on dark, 20% on light", () => {
+test("the selection is VS Code's selection colour, with a see-through accent tint as fallback", () => {
   assert.match(
     base,
-    /--selection-tint: color-mix\(in oklch, var\(--selection-accent\) 33%, transparent\)/,
+    /body\.vscode-dark, body\.vscode-light \{ --selection-tint: var\(--vscode-editor-selectionBackground, var\(--selection-accent-tint\)\); --selection-tint-inactive: var\(--vscode-editor-inactiveSelectionBackground, var\(--selection-accent-inactive\)\);/,
   );
   assert.match(
     base,
-    /--selection-tint: color-mix\(in oklch, var\(--selection-accent\) 20%, transparent\)/,
+    /--selection-accent-tint: color-mix\(in oklch, var\(--selection-accent\) 33%, transparent\)/,
+  );
+  assert.match(
+    base,
+    /--selection-accent-tint: color-mix\(in oklch, var\(--selection-accent\) 20%, transparent\)/,
   );
   assert.match(
     base,

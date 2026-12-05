@@ -134,9 +134,11 @@ for (const dark of [false, true]) {
           },
           { bytes: [...pixels], point },
         );
-        // 62633ed's see-through accent tint over the code-block background
-        // (#282828 / #f2f3f5): screen-blended on dark, multiplied on light.
-        const expected = dark ? [75, 71, 102] : [217, 215, 239];
+        // VS Code's selection colour (#264f78 / #add6ff) over the code-block
+        // background (#282828 / #f2f3f5): lighten on dark keeps each channel's
+        // larger value, darken on light its smaller one. Beside the editor
+        // background it is the colour itself, as in VS Code.
+        const expected = dark ? [40, 79, 120] : [173, 214, 245];
         pixel.forEach((channel, index) =>
           expect(Math.abs(channel - expected[index]!)).toBeLessThanOrEqual(2),
         );

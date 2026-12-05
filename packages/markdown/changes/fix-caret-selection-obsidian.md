@@ -5,3 +5,9 @@
   "vscodevim"` keeps the full-line-height caret and leaves the character
   under Vim's visual block untinted. A native caret with Vim off follows
   Obsidian's.
+- Changed: the selection takes VS Code's `editor.selectionBackground` and
+  `editor.inactiveSelectionBackground`, drawn in front of the text with
+  `lighten` (dark themes) or `darken` (light themes), which paints exactly
+  that colour over the background while glyphs keep theirs; high-contrast
+  themes keep the accent tint. The `obsidian` Vim caret takes
+  `editorCursor.foreground` instead of `button.background`.

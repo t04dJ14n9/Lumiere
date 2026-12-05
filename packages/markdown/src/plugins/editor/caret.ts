@@ -189,13 +189,10 @@ export function caretAppearance(
     variables["--caret-count"] = obsidianBlink.count;
     variables["--caret-direction"] = obsidianBlink.direction;
   }
-  if (modal && profile === "obsidian") {
-    // Map Obsidian --interactive-accent / --text-on-accent onto VS Code tokens.
-    variables["--caret-foreground"] =
-      "var(--vscode-button-background, #0e639c)";
-    variables["--caret-background"] =
-      "var(--vscode-button-foreground, #ffffff)";
-  } else if (modal && profile === "codemirror") {
+  // The obsidian profile keeps VS Code's cursor colours (editorCursor), as
+  // the line caret does: Obsidian's accent block read as another colour
+  // scheme beside VS Code's selection (owner decision, 2026-12-05).
+  if (modal && profile === "codemirror") {
     variables["--caret-foreground"] =
       "var(--vscode-editor-foreground, var(--vscode-editorCursor-foreground, #222))";
     variables["--caret-background"] = "var(--vscode-editor-background, #fff)";
