@@ -196,6 +196,8 @@
   "Tweet": "推文",
   "Tweet {0}": "推文 {0}",
   "Type a line number between 1 and {0}": "键入介于 1 和 {0} 之间的行号",
+  "Link and passage copied: paste them into your note.": "已复制链接和所选内容：请将它们粘贴到你的笔记中。",
+  "A note can only open another note in its workspace folder, so Copy Link for Notes needs this note to be in one.": "笔记只能打开其工作区文件夹内的其他笔记，因此“复制供笔记使用的链接”要求此笔记位于某个工作区文件夹中。",
   "Type mismatch, expected {0}": "类型不匹配，应为{0}",
   "Type of {0}: {1}": "{0} 的类型：{1}",
   "Unable to find “{0}” in this note": "在此笔记中找不到“{0}”",

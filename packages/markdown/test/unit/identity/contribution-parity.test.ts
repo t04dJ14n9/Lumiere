@@ -24,6 +24,7 @@ import { ideContextHost } from "../../../src/plugins/ideContext/host";
 import { registerMarkdownAssociation } from "../../../src/plugins/editor/associations";
 import { registerToggleTextEditor } from "../../../src/plugins/editor/toggle-text-editor";
 import { registerGoToLine } from "../../../src/plugins/editor/go-to-line";
+import { registerCopyLinkForNotes } from "../../../src/plugins/editor/note-link";
 import { registerEditorActions } from "../../../src/plugins/editor/actions-host";
 import { editorHost } from "../../../src/plugins/editor/host";
 import { registerJumpHistory } from "../../../src/plugins/editor/jump-host";
@@ -256,6 +257,7 @@ function directRegistrations(selections: Selections): Plugin {
       registerMarkdownAssociation(ctx);
       registerToggleTextEditor(ctx, ctx.editors);
       registerGoToLine(ctx, ctx.editors);
+      registerCopyLinkForNotes(ctx, ctx.editors, selections);
       registerJumpHistory(ctx, ctx.editors);
       registerEditorActions(ctx, ctx.editors, selections);
       registerPluginManagement(ctx, {} as never, {} as never);

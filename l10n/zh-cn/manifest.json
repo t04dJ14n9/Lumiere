@@ -17,6 +17,7 @@
   "command.lumiere.markdown.close.title": "关闭",
   "command.lumiere.markdown.consumeVimHostShortcut.title": "拦截 Vim 宿主快捷键",
   "command.lumiere.markdown.copyLinkForAgent.title": "复制供代理使用的链接",
+  "command.lumiere.markdown.copyLinkForNotes.title": "复制供笔记使用的链接",
   "command.lumiere.markdown.cursorBridge.chat.title": "以所选内容开始 Cursor 聊天",
   "command.lumiere.markdown.cursorBridge.dismissEditMirror.title": "返回 Lumiere",
   "command.lumiere.markdown.cursorBridge.edit.title": "Cursor 编辑所选内容",

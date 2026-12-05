@@ -17,6 +17,7 @@
   "command.lumiere.markdown.close.title": "Close",
   "command.lumiere.markdown.consumeVimHostShortcut.title": "Consume Vim Host Shortcut",
   "command.lumiere.markdown.copyLinkForAgent.title": "Copy Link for Agents",
+  "command.lumiere.markdown.copyLinkForNotes.title": "Copy Link for Notes",
   "command.lumiere.markdown.cursorBridge.chat.title": "Cursor Chat with Selection",
   "command.lumiere.markdown.cursorBridge.dismissEditMirror.title": "Return to Lumiere",
   "command.lumiere.markdown.cursorBridge.edit.title": "Cursor Edit Selection",

@@ -189,6 +189,24 @@ do not install a VSIX or use the owner's profile.
    Reset the setting afterwards. Human assessment of the default feel is
    part of this owner-run scenario.
 
+10. Copy Link for Notes (disposable vault with `notes/Note.md`, a file whose
+    name has spaces and brackets, and a note outside every workspace folder).
+    Select lines 12 to 18 and right-click: the item sits right after Copy Link
+    for Agents. Run it: the clipboard holds the selected lines each prefixed
+    with `> `, a blank line, `[Note, lines 12-18](/notes/Note.md#L12-L18)` and a
+    newline, and a notice says it was copied. Select one line: the link reads
+    `[Note, line 12](/notes/Note.md#L12)`. Paste into a note in the same vault
+    and click the link: the note opens with those lines selected. Repeat with
+    the file with spaces and brackets (the link stays one clickable link, the
+    label shows the name without `.md`), with the agent bridge plugin switched
+    off or the minimal preset (the item still shows and works; Copy Link for
+    Agents does not), and with only a caret (no item on Windows or Linux).
+    With unsaved changes the prompt offers Save and Copy, Copy Text Only and
+    Cancel, as for Copy Link for Agents. The note outside every workspace
+    folder shows a warning and copies nothing. The clipboard is never sent to
+    an agent chat. Open the palette: Copy Link for Notes is there beside Copy
+    Link for Agents, with no key.
+
 ### dialect, render and livePreview
 
 The Markdown syntax, the HTML renderer and Live Preview's reveal-at-caret.
@@ -1254,6 +1272,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | Command | Default keys | Procedure and expected outcome |
 | --- | --- | --- |
 | `lumiere.markdown.copyLinkForAgent` — Copy Link for Agents | unbound | On a disposable fixture, run Copy Link for Agents; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.copyLinkForNotes` — Copy Link for Notes | unbound | Run Copy Link for Notes as in the editor scenarios above (scenario 10): quote, blank line and a link that reopens the note at those lines; clipboard only. |
 | `lumiere.markdown.backlinks.sortByAlphabetical` — ✓ File name (A to Z) | unbound | On a disposable fixture, run ✓ File name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.backlinks.sortByAlphabeticalReverse` — ✓ File name (Z to A) | unbound | On a disposable fixture, run ✓ File name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.backlinks.sortByModifiedTime` — ✓ Modified time (new to old) | unbound | On a disposable fixture, run ✓ Modified time (new to old); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |

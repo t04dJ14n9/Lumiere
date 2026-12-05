@@ -81,6 +81,7 @@ export default defineManifest({
     "keybindings",
     "navigation",
     "statusBar",
+    "clipboard",
   ],
   // They decide how the note shares its file with VS Code's text editor.
   settingNeeds: {
@@ -100,6 +101,9 @@ export default defineManifest({
       },
       { id: "titleActions", title: "Note Actions", icon: "$(zap)" },
       { id: "selectionActions", title: "Selection Actions" },
+      // Not an agent feature: it lives here, not in `agentBridge`, so it
+      // works and shows with the agent bridge off (and in the minimal preset).
+      { id: "copyLinkForNotes", title: "Copy Link for Notes" },
       {
         id: "useForMarkdownInWorkspace",
         title: "Use Lumiere for Markdown in This Workspace",
@@ -168,10 +172,17 @@ export default defineManifest({
         group: "navigation",
       },
       {
+        // Right after Copy Link for Agents (0_agent@1), on the same condition.
+        command: "copyLinkForNotes",
+        location: "webview/context",
+        when: "webviewSection == 'markdownContent' && lumiere.markdown.hasSelection",
+        group: "0_agent@2",
+      },
+      {
         command: "selectionActions",
         location: "webview/context",
         when: "webviewSection == 'markdownContent' && lumiere.markdown.hasSelection && lumiere.markdown.hasSelectionActions",
-        group: "0_agent@2",
+        group: "0_agent@3",
       },
     ],
   },

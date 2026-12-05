@@ -223,6 +223,11 @@
         "category": "Lumiere"
       },
       {
+        "command": "lumiere.markdown.copyLinkForNotes",
+        "title": "%command.lumiere.markdown.copyLinkForNotes.title%",
+        "category": "Lumiere"
+      },
+      {
         "command": "lumiere.markdown.useForMarkdownInWorkspace",
         "title": "%command.lumiere.markdown.useForMarkdownInWorkspace.title%",
         "category": "Lumiere"
@@ -1896,6 +1901,10 @@
           "when": "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor"
         },
         {
+          "command": "lumiere.markdown.copyLinkForNotes",
+          "when": "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor"
+        },
+        {
           "command": "lumiere.markdown.useForMarkdownInWorkspace"
         },
         {
@@ -2667,9 +2676,14 @@
           "group": "0_agent@1"
         },
         {
+          "command": "lumiere.markdown.copyLinkForNotes",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor && webviewSection == 'markdownContent' && lumiere.markdown.hasSelection",
+          "group": "0_agent@2"
+        },
+        {
           "command": "lumiere.markdown.selectionActions",
           "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor && webviewSection == 'markdownContent' && lumiere.markdown.hasSelection && lumiere.markdown.hasSelectionActions",
-          "group": "0_agent@2"
+          "group": "0_agent@3"
         },
         {
           "command": "lumiere.markdown.renameHeading",
@@ -2679,7 +2693,7 @@
         {
           "command": "lumiere.markdown.lookUp",
           "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.lookUp && isMac && webviewSection == 'markdownContent'",
-          "group": "0_agent@3"
+          "group": "0_agent@4"
         },
         {
           "submenu": "lumiere.markdown.menu.format",

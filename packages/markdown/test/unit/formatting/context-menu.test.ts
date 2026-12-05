@@ -27,6 +27,7 @@ test("the note's menu groups formatting into Format, Highlight and Insert submen
       .filter((command) => command.startsWith("lumiere.markdown.")),
     [
       "lumiere.markdown.copyLinkForAgent",
+      "lumiere.markdown.copyLinkForNotes",
       "lumiere.markdown.selectionActions",
       "lumiere.markdown.renameHeading",
       "lumiere.markdown.lookUp",
