@@ -10037,3 +10037,25 @@ Verification:
 - `pnpm test:quality`: 11 passed.
 - `pnpm test:vscode` was not rerun after the colour commit (CSS and caret
   variables only). Before it, it passed: Markdown 32, PDF 30, 2 skipped.
+
+### Selection colours, Codex review fixes (5 December 2026)
+
+A Codex review of #1033 found that `lighten` and `darken` let a selection
+vanish over a background painted in CodeMirror's scroller when the theme's
+colour is darker (lighter) than it, and that Mermaid labels took a theme's
+see-through colour. The layer is now screened on dark themes and multiplied
+on light ones and still takes VS Code's colours; Mermaid labels keep the
+opaque accent mix.
+
+The scroller is a stacking context, so the layer blends only with what it
+paints. A first attempt that derived the layer's colour from the editor
+background was dropped before it was pushed: in the browser harness it
+showed that derived colour itself over plain text. With the theme's colour
+as the layer, plain text measures exactly #264f78 / #3a3d41 (Dark Modern)
+and #add6ff / #e5ebf1 (Light Modern), a translucent #3392ff44 is that token
+laid over the background, and a #202020 selection on #404040 shows as
+#202020. Over inline code and highlights the selection changes the
+background in every theme tried.
+
+Findings 2, 3, 4 and 6 and the PARITY nit of that review are not addressed
+here.
