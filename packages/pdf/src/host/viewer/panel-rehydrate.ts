@@ -1,6 +1,9 @@
-import type { HostMessage } from "../../shared/messages";
+import type { HostMessage, PdfDelivery } from "../../shared/messages";
 import type { PageColorsState } from "../../shared/page-colors";
+import type { ReadingPosition } from "../../shared/reading-position";
+import type { SidePanelState } from "../../shared/side-panel";
 import type { ToolbarSettings } from "../../shared/toolbar-settings";
+import type { ViewSettings } from "../../shared/view-settings";
 import type { BookmarkOutlet } from "./bookmark-outlet";
 import type { PdfBacklinkOutlet } from "./pdf-backlinks";
 
@@ -27,4 +30,38 @@ export function rehydrateViewerChrome(args: {
   if (args.zen) {
     post({ type: "zen", on: true });
   }
+}
+
+/** Send a load and restore chrome a rebuilt page would otherwise lose. */
+export function postLoadThenRehydrate(args: {
+  post: (message: HostMessage) => void;
+  id: number;
+  delivery: PdfDelivery;
+  settings: ViewSettings;
+  sha256: string;
+  position?: ReadingPosition | undefined;
+  annotations?: string | undefined;
+  sidePanel: SidePanelState;
+  toolbar: ToolbarSettings;
+  pageColors: PageColorsState;
+  historyState: { back: boolean; forward: boolean };
+  lookUp: boolean;
+  backlinks: PdfBacklinkOutlet;
+  bookmarks: BookmarkOutlet;
+  zen: boolean;
+}): void {
+  const { post } = args;
+  post({
+    type: "load",
+    load: args.id,
+    ...args.delivery,
+    settings: args.settings,
+    sha256: args.sha256,
+    ...(args.position ? { position: args.position } : {}),
+    ...(args.annotations === undefined
+      ? {}
+      : { annotations: args.annotations }),
+    sidePanel: args.sidePanel,
+  });
+  rehydrateViewerChrome(args);
 }

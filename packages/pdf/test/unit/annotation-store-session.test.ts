@@ -6,6 +6,7 @@ import type {
 } from "@embedpdf/react/annotation";
 import type { DocumentsCapability } from "@embedpdf/react/runtime";
 import { annotationKey } from "@embedpdf/engine-core/public";
+import { parseViewerMessage } from "../../src/shared/messages";
 import {
   parseAnnotations,
   serializeAnnotations,
@@ -280,6 +281,44 @@ test("the PDF with its annotations goes to the host as an overwrite or as a copy
     assert.ok(message.data instanceof ArrayBuffer);
     assert.deepEqual([...new Uint8Array(message.data)], [80, 68, 70]);
   }
+});
+
+test("an oversized PDF export reports an actionable failure the host accepts", async () => {
+  const { session, posted } = open();
+  session.restore(true);
+  const bytes = new Uint8Array(512_000_001);
+  const documents = {
+    download: async () => bytes,
+  } as unknown as DocumentsCapability;
+  for (const to of ["pdf", "copy"] as const) {
+    session.writePdf(documents, to);
+    await until(() => posted.length === 1);
+    const reply = parseViewerMessage(posted.pop());
+    assert.equal(
+      reply?.type,
+      to === "pdf" ? "annotationWriteFailed" : "annotationSaveFailed",
+    );
+    assert.ok(
+      reply && "message" in reply && /larg|limit|MB/u.test(reply.message),
+    );
+  }
+});
+
+test("a PDF export that fails is told apart from a copy that fails", async () => {
+  const { session, posted } = open();
+  session.restore(true);
+  const documents = {
+    download: async () => {
+      throw new Error("no engine");
+    },
+  } as unknown as DocumentsCapability;
+  session.writePdf(documents, "pdf");
+  session.writePdf(documents, "copy");
+  await until(() => posted.length === 2);
+  assert.deepEqual(posted, [
+    { type: "annotationWriteFailed", load: 3, message: "no engine" },
+    { type: "annotationSaveFailed", load: 3, message: "no engine" },
+  ]);
 });
 
 /** A document whose PDF downloads at once, and the PDF writes it sent. */

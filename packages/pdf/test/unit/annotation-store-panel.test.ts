@@ -17,6 +17,7 @@ import {
 } from "../../src/shared/annotation-store";
 import { mergeAnnotationFile } from "../../src/shared/annotation-merge";
 import { bundle, refOn } from "./support/bundle";
+import { openedViewReport } from "./support/open-viewer";
 
 const PDF = new Uint8Array([37, 80, 68, 70]); // %PDF
 const PDF_SHA = createHash("sha256").update(PDF).digest("hex");
@@ -266,6 +267,7 @@ test("a store save is filed under the hash the viewer names, when that is its by
     writeAtomic: async () => ({ sha256: SAVED_SHA }),
   });
   await receive({ type: "ready", mac: false });
+  await receive(openedViewReport(load().load, 1));
   panel.writeAnnotations("pdf");
   await receive({
     type: "annotationSave",
@@ -472,6 +474,7 @@ test("a store that cannot be read still opens the PDF, and says why", async () =
 test("Export Annotated Copy and Save into This PDF ask the viewer, and its copy reaches the extension", async () => {
   const { panel, posted, receive, load } = open(memoryStore().store);
   await receive({ type: "ready", mac: false });
+  await receive(openedViewReport(load().load, 1));
   panel.writeAnnotations("copy");
   panel.writeAnnotations("pdf");
   assert.deepEqual(posted.slice(-2), [

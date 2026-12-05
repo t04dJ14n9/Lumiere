@@ -42,3 +42,22 @@ test("parseViewerMessage rejects annotationSave without hash", () => {
     undefined,
   );
 });
+
+test("parseViewerMessage accepts annotationWriteFailed, and checks its load and message", () => {
+  assert.deepEqual(
+    parseViewerMessage({
+      type: "annotationWriteFailed",
+      load: 2,
+      message: "no engine",
+    }),
+    { type: "annotationWriteFailed", load: 2, message: "no engine" },
+  );
+  for (const bad of [
+    { type: "annotationWriteFailed", message: "no engine" },
+    { type: "annotationWriteFailed", load: 0, message: "no engine" },
+    { type: "annotationWriteFailed", load: 2 },
+    { type: "annotationWriteFailed", load: 2, message: "x".repeat(2001) },
+  ]) {
+    assert.equal(parseViewerMessage(bad), undefined);
+  }
+});

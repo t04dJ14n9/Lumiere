@@ -9983,3 +9983,28 @@ Verification: `pnpm check` passed with 4,342 Markdown unit tests, as did
 `pnpm test:vscode` passed on a rerun (Markdown 32, PDF 30, 2 skipped). In its
 first run, the three specs after the window reload failed under load from
 another worktree.
+
+### PDF Save and Keep mine — round-three fixes, 2026-12-04
+
+All six findings from [PR #985](https://github.com/t04dJ14n9/Lumiere/pull/985)
+reproduced in unit tests before the fixes (`6b357a6b`, integrated with main).
+The same scenarios on `origin/main` (`74e61b87`) distinguished these cases:
+
+- Save wrote over a change already read by the watcher only with the PR's
+  confirmation hold. Both versions could trust a stale hash during debounce.
+- On both versions, confirmation opened on A could request and write B's
+  export. Main had no hold; on the PR a rejected reply could release it.
+- Only the PR retried cached A over C. Both versions could request a fresh
+  export of an unrelated load after a write failure. Retry now rechecks the
+  disk target for retained bytes and only re-exports the original load.
+- Only the PR's Keep mine resync reused a pre-rename byte read; main did
+  not write during that reload. The post-write reader now opens the new file.
+- Only the PR held back a repaired PDF after a rebuilt page's read failed.
+  A new page now invalidates its predecessor's request before reading.
+- Both dropped oversized exports silently; only the PR then stranded reloads.
+  The viewer reports the existing size limit through the validated failure path.
+
+Verification: 81 tests in the two affected files passed under Vitest; the
+package's native PDF unit suite passed 1,382 with one optional fixture absent.
+Workspace typecheck, lint and localization checks passed. Browser, quality,
+and VS Code suites were reserved for the separate runner.

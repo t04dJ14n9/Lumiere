@@ -36,7 +36,7 @@ import { PdfBacklinkOutlet } from "./pdf-backlinks";
 import { BookmarkOutlet } from "./bookmark-outlet";
 import { HistoryButtons } from "./panel-history-buttons";
 import { PanelSidePanel } from "./panel-side-panel";
-import { rehydrateViewerChrome } from "./panel-rehydrate";
+import { postLoadThenRehydrate } from "./panel-rehydrate";
 import { awaitSelectionReport } from "./selection-report";
 import type { ViewerPanelHost, ViewerPanelOptions } from "./panel-types";
 export type {
@@ -146,6 +146,7 @@ export class PdfViewerPanel {
     this.annotations = new PanelAnnotations(fileUri, host, this.source, {
       loads: this.loads,
       post: (message) => this.post(message),
+      reload: () => this.load(true),
     });
     this.onAnnotationConflict = this.annotations.conflict.event;
     this.onAnnotationSaveFailed = this.annotations.failed.event;
@@ -322,6 +323,7 @@ export class PdfViewerPanel {
   }
 
   async reloadFromDisk(): Promise<void> {
+    this.annotations.discardHeldReload();
     await this.load();
   }
 
@@ -388,6 +390,8 @@ export class PdfViewerPanel {
   /** A new viewer page: its patch versions start again (load numbers do not). */
   private async onReady(mac: boolean): Promise<void> {
     this.lookUp.reportClient(mac);
+    this.loads.newViewer();
+    this.annotations.newViewer();
     this.history.newViewer();
     this.patchVersion = 0;
     this.lastJump = 0;
@@ -433,6 +437,7 @@ export class PdfViewerPanel {
     }
     if (view) {
       this.view = view;
+      this.loads.viewReported();
       this.position.viewed(view);
     }
     if (selection) {
@@ -448,9 +453,9 @@ export class PdfViewerPanel {
     }
   }
 
-  /** Send the file to the viewer, which (re)opens it. */
-  private async load(): Promise<void> {
-    const attempt = this.loads.begin();
+  /** Send the file to the viewer, which (re)opens it; `replacesOlder`: see `ViewerLoads.begin`. */
+  private async load(replacesOlder = false): Promise<void> {
+    const attempt = this.loads.begin(replacesOlder);
     this.history.cancelAll();
     this.lastJump = 0;
     this.navigation.unload();
@@ -467,28 +472,21 @@ export class PdfViewerPanel {
       }
       return;
     }
-    this.loads.readingStore();
-    const annotations = await this.annotations.read(bytes.sha256);
-    this.loads.storeRead();
+    const annotations = await this.annotations.read(bytes.sha256, attempt);
+    if (!this.loads.claim(attempt)) {
+      return;
+    }
     const load = this.loads.next();
     this.annotations.loaded(load, bytes.sha256);
-    this.post({
-      type: "load",
-      load,
-      ...this.webview.deliver(bytes.data, load),
+    postLoadThenRehydrate({
+      post: (message) => this.post(message),
+      id: load,
+      delivery: this.webview.deliver(bytes.data, load),
       settings: this.settings,
       sha256: bytes.sha256,
-      ...(this.position.current ? { position: this.position.current } : {}),
-      ...(annotations === undefined ? {} : { annotations }),
+      position: this.position.current,
+      annotations,
       sidePanel: this.sidePanel.current,
-    });
-    this.history.newViewer();
-    this.loads.finished();
-    this.navigation.loadedNow();
-    // A rebuilt page starts from the original HTML attributes. Rehydrate
-    // changes made since the panel opened, after load retires its old inbox.
-    rehydrateViewerChrome({
-      post: (message) => this.post(message),
       toolbar: this.toolbar,
       pageColors: this.pageColorsState,
       historyState: this.historyButtons.current,
@@ -497,6 +495,9 @@ export class PdfViewerPanel {
       bookmarks: this.bookmarks,
       zen: this.zen,
     });
+    this.history.newViewer();
+    this.loads.finished();
+    this.navigation.loadedNow();
   }
 
   private post(message: HostMessage): void {

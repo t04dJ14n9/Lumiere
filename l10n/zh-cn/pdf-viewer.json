@@ -70,6 +70,7 @@
   "The PDF engine stopped working: {0}": "PDF 引擎已停止工作：{0}",
   "The PDF engine's worker stopped.": "PDF 引擎的工作线程已停止。",
   "The PDF viewer failed to start: {0}": "PDF 查看器启动失败：{0}",
+  "The annotated PDF exceeds the {0} MB export limit.": "带批注的 PDF 超过了 {0} MB 的导出上限。",
   "The annotation file kept for this PDF could not be read. It is left as it is, and annotations made now are not saved to it.": "为此 PDF 保存的批注文件无法读取。该文件将保持原样，现在添加的批注不会保存到其中。",
   "The annotation file kept for this PDF could not be restored ({0}). It is left as it is, and annotations made now are not saved to it.": "为此 PDF 保存的批注文件无法恢复（{0}）。该文件将保持原样，现在添加的批注不会保存到其中。",
   "The annotation file kept for this PDF was saved by another editor in a form this viewer cannot show. It is left as it is, and annotations made now are not saved to it.": "为此 PDF 保存的批注文件由另一个编辑器以此查看器无法显示的形式保存。该文件将保持原样，现在添加的批注不会保存到其中。",

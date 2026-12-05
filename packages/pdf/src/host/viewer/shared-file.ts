@@ -61,6 +61,16 @@ export class SharedPdfFile {
     return this.inFlight;
   }
 
+  /** After a rename the next reader must open the new file, even before its watch event. */
+  invalidateRead(): void {
+    this.inFlight = undefined;
+  }
+
+  /** Changes are numbered on notification, before the debounced read starts. */
+  get changeVersion(): number {
+    return this.generation;
+  }
+
   /**
    * Hand `changed` each settled change on disk, read once for every
    * subscriber. The file is watched while anyone subscribes.
@@ -82,7 +92,7 @@ export class SharedPdfFile {
 
   private onChange(): void {
     // A read under way began before this change: later reads start again.
-    this.inFlight = undefined;
+    this.invalidateRead();
     this.generation++;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.readChange(), RELOAD_DELAY_MS);

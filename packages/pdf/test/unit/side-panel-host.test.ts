@@ -246,7 +246,7 @@ test("bookmarks read for other bytes are not sent again to a viewer that has new
 
 test("a control of the strip is handed to the plugin that runs it, once, and an invalid one is not", async () => {
   const h = open();
-  await h.receive({ type: "ready" });
+  await h.receive({ type: "ready", mac: false });
   await h.receive({ type: "panelControl", control: "nextPage" });
   await h.receive({ type: "panelControl", control: "lumiere.pdf.nextPage" });
   await h.receive({ type: "panelControl", control: "constructor" });

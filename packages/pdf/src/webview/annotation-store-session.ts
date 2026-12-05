@@ -345,7 +345,13 @@ export class StoreSession {
         );
       } catch (error) {
         this.pdfWrites.delete(write);
-        this.failed(state.load, error);
+        // The host waits for a PDF it asked for to overwrite the file: tell it
+        // apart from a copy or the annotation file, which it does not wait for.
+        this.failed(
+          state.load,
+          error,
+          to === "pdf" ? "annotationWriteFailed" : "annotationSaveFailed",
+        );
       }
     });
   }
@@ -368,12 +374,13 @@ export class StoreSession {
       .catch(() => undefined);
   }
 
-  private failed(load: number, error: unknown): void {
-    this.host.post({
-      type: "annotationSaveFailed",
-      load,
-      message: describe(error),
-    });
+  private failed(
+    load: number,
+    error: unknown,
+    type:
+      "annotationSaveFailed" | "annotationWriteFailed" = "annotationSaveFailed",
+  ): void {
+    this.host.post({ type, load, message: describe(error) });
   }
 
   private error(message: string): void {

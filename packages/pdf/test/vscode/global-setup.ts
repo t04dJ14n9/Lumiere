@@ -63,6 +63,8 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
         "workbench.editorAssociations": { "*.md": "default" },
         // DOM-driven tests need VS Code-rendered menus, including on macOS.
         "window.menuStyle": "custom",
+        // And VS Code-rendered dialogs: a native one is out of Playwright's reach.
+        "window.dialogStyle": "custom",
         "security.workspace.trust.enabled": restrictedMode,
         ...(restrictedMode
           ? {
