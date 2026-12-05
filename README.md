@@ -163,6 +163,10 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   changes asks to save first, so the lines match the file). In a PDF it copies
   `@papers/a.pdf#page=3` and the selected text. Both formats are defined once
   in [packages/agents](packages/agents/docs/agent-handoff-format.md).
+- **Copy Link for Notes.** Not for agents: it copies the selection quoted with
+  `>` and a Markdown link a note can follow, `[Note, lines 12-18](/notes/Note.md#L12-L18)`
+  for a note, `[p. 4](/papers/attention.pdf#page=4)` for a PDF. It sits right
+  after Copy Link for Agents, only copies, and works with the agent bridge off.
 - **Straight into the chat, if you want it.** For notes,
   `lumiere.markdown.copyLinkForAgent.target` sends the passage to Cursor's
   chat, VS Code's chat, Claude Code or Codex. The default, `auto`, opens a

@@ -51,6 +51,12 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
   when the editor's own chat is the only agent, or when
   `lumiere.markdown.copyLinkForAgent.target` picks one. Plain Ctrl/Cmd+C
   copies text.
+- **Copy Link for Notes** (right-click a selection, just below Copy Link for
+  Agents) copies the passage quoted with `>`, a blank line and a Markdown
+  link that reopens those lines, `[Note, lines 12-18](/notes/Note.md#L12-L18)`,
+  for pasting into another note. It only copies, and shows even when the
+  agent bridge plugin or the Obsidian preset is off. The note must be inside
+  a workspace folder.
 - **Copy Bridge Envelope** copies the
   versioned JSON selection (`docs/bridge-envelope.md`). Agent PDF Viewer
   is optional.

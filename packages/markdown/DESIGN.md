@@ -1442,6 +1442,51 @@ chat. Agent PDF Viewer stays a second extension: `vscodeEmbedPdf.bridge.envelope
 is called only when that command is registered. The envelope is a workbench
 protocol, not note metadata, and it is not a shared Back/Forward history.
 
+### 17.2 Copy Link for Notes (`editor` plugin)
+
+**Copy Link for Notes** (`lumiere.markdown.copyLinkForNotes`) is the sibling
+for pasting into a note rather than an agent chat. It lives in the core
+`editor` plugin, not in `agentBridge`: it is not an agent feature, so it
+shows and works when the agent bridge is off and in the minimal preset (its
+menu clause is `lumiere.markdown.plugin.editor`, which is on for every active
+panel; the agent item's is `plugin.agentBridge`). It is a host-only command
+(`editor/note-link.ts`, registered with the other host-only editor commands),
+so it adds nothing to startup or the webview.
+
+```text
+> First selected line
+>
+> Third selected line
+
+[Note, lines 12-18](/notes/Note.md#L12-L18)
+```
+
+- The selection is the agent command's snapshot (`Selections.capture`), so
+  the lines are the same: a selection ending at column 0 excludes that line.
+  One line is `[Note, line 12](/notes/Note.md#L12)`.
+- The quote is `blockquote` from `@workshop/agents/handoff`, the same `> `
+  quoting as the agent payload. The format is pure (`shared/note-link.ts`).
+- The path is `/` plus the note's path in its workspace folder (the nearest
+  one when folders nest), each segment percent-encoded with `encodeLinkPath`
+  so spaces and parentheses cannot end the link. A leading `/` is read from the
+  vault root, which is the nearest `.obsidian` folder above the note or else
+  the workspace folder. The link is exact when the vault root is the workspace
+  folder; a `.obsidian` folder nested between the note and the workspace
+  folder makes the link resolve from that folder and miss the note (the
+  workspace-relative path is what the owner specified; the command does not
+  look the vault root up).
+- The label is the file name without `.md`, with `[`, `]` and `\` escaped.
+  `test/unit/note-link.test.ts` reads each copied link back through
+  `nativeLinks`, `localFragment` and `noteLineFragment` and checks it names the
+  same path and lines.
+- With unsaved changes or an untitled note it asks as Copy Link for Agents
+  does (Save and Copy, Copy Text Only, Cancel). A note outside every
+  workspace folder gets a notice and nothing is copied, since no link could
+  open it.
+- Clipboard only, no setting, no key. The menu item is the second item of the
+  note's first context-menu section (`0_agent@2`), ahead of Selection Actions
+  and Look Up.
+
 ## 18. Public API v1 and outside extensions
 
 ### 18.1 Shape

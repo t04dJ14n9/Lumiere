@@ -47,6 +47,10 @@ to editor open/close and configuration changes; saving awaits
 (no shortcut; selection menu and editor context menu).
 `lumiere.markdown.copyLinkForAgent.target` forces the agent.
 
+Copy Link for Notes (a quote and a link that reopens the lines, for pasting
+into a note) is not an agent feature, so it lives in the `editor` plugin and
+shows with this plugin off; its menu item follows this one (`0_agent@2`).
+
 ## Limits and differences from Obsidian
 
 An untitled document cannot supply a disk reference until saved and reopened as

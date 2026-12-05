@@ -10,3 +10,8 @@
   one per selected page), or just the reading page's link when nothing is
   selected. It only copies, and needs the PDF to be inside a workspace
   folder.
+- Markdown: new **Copy Link for Notes** in the note's right-click menu, under
+  Copy Link for Agents: the selected lines quoted with `>`, a blank line, then
+  a Markdown link that reopens them, `[Note, lines 12-18](/notes/Note.md#L12-L18)`.
+  It only copies, also shows with the agent bridge plugin off, and needs the
+  note inside a workspace folder.

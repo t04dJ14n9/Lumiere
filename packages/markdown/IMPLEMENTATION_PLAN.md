@@ -9956,3 +9956,29 @@ requires a change to the editor.
 
 Verification: workspace typecheck and lint passed, as did all 4,274 Markdown
 unit tests. No browser, quality or VS Code suite was run for this change.
+
+## Copy Link for Notes in a note (2026-12-05)
+
+Added **Copy Link for Notes** (`lumiere.markdown.copyLinkForNotes`) beside Copy
+Link for Agents, which is now titled **Copy Link for Agents** everywhere it is
+shown (command id and `copyLinkForAgent.target` unchanged). It copies the
+selected lines quoted with `>`, a blank line and a link,
+`[Note, lines 12-18](/notes/Note.md#L12-L18)`, and never reaches an agent chat.
+
+It is a host-only command of the core `editor` plugin (`editor/note-link.ts`),
+not of `agentBridge`: its menu clause is `plugin.editor`, which stays on while
+the agent bridge plugin is off or the minimal preset is chosen, and nothing
+loads in the webview or at startup. The text is the pure `shared/note-link.ts`;
+the quote is `blockquote`, now exported by `@workshop/agents/handoff` and used
+by `notePayload` with the same output. The unsaved and untitled prompts repeat
+Copy Link for Agents' (Save and Copy, Copy Text Only, Cancel); a note outside
+every workspace folder gets a notice and nothing is copied.
+
+`note-link.test.ts` reads each copied link back through `nativeLinks`,
+`localFragment` and `noteLineFragment` (and the editor's `linkParts`) and
+checks the same path and lines, including names with spaces, parentheses,
+brackets and CJK. `copy-link-for-notes.test.ts` covers the command (clean,
+dirty, untitled, outside a folder, stale selection, agent bridge off), and the
+contribution tests pin the menu position (`0_agent@2`, with Selection Actions
+at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
+suite was run for this change.
