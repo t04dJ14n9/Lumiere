@@ -46,7 +46,7 @@ const text = {
 
 test("Copy Link for Agent asks the viewer for a selection it has not reported, and waits for it", async () => {
   const { panel, messages, receive } = open();
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   assert.equal(panel.selection, undefined);
   const ensured = panel.ensureSelection(5_000);
   assert.ok(messages.some((message) => message.type === "reportSelection"));
@@ -63,7 +63,7 @@ test("Copy Link for Agent asks the viewer for a selection it has not reported, a
 
 test("with no reply it gives up after the timeout; with a selection it asks nothing", async () => {
   const { panel, messages, receive } = open();
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const started = Date.now();
   await panel.ensureSelection(30);
   assert.ok(Date.now() - started >= 25);
@@ -86,7 +86,7 @@ test("with no reply it gives up after the timeout; with a selection it asks noth
 
 test("refreshSelection asks again even with an older selection, and waits for the new one", async () => {
   const { panel, messages, receive } = open();
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   await receive({
     type: "patch",
     version: 1,

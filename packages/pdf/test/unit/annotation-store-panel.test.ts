@@ -109,21 +109,21 @@ test("the annotations kept for the PDF's hash go to the viewer with its bytes", 
   const { kept, store } = memoryStore();
   kept.set(PDF_SHA, '{"version":1,"annotations":[]}');
   const { receive, load } = open(store);
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   assert.equal(load().annotations, '{"version":1,"annotations":[]}');
 });
 
 test("a PDF with no annotations kept loads without any", async () => {
   const { store } = memoryStore();
   const { receive, load } = open(store);
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   assert.equal("annotations" in load(), false);
 });
 
 test("Lumiere's annotations are saved by the hash of the bytes shown, and the PDF is not written", async () => {
   const { kept, calls, store } = memoryStore();
   const { receive, load, pdfWrites } = open(store);
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   await receive({
     type: "annotationStoreSave",
     load: load().load,
@@ -149,8 +149,8 @@ test("Lumiere's annotations are saved by the hash of the bytes shown, and the PD
 test("a save about an earlier load is dropped", async () => {
   const { kept, store } = memoryStore();
   const { receive, load } = open(store);
-  await receive({ type: "ready" });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
+  await receive({ type: "ready", mac: false });
   assert.equal(load().load, 2);
   await receive({
     type: "annotationStoreSave",
@@ -172,7 +172,7 @@ test("a reload that cannot read the PDF leaves the editor on the bytes it shows"
       return PDF;
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   readable = false;
   await panel.reloadFromDisk();
   assert.match(errors.at(-1) ?? "", /EBUSY/u);
@@ -209,7 +209,7 @@ test("a store save sent while a reload reads the PDF is kept under the bytes it 
   let disk = PDF;
   const reads = gatedRead(() => disk);
   const { panel, receive, load } = open(store, { read: reads.read });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   disk = new Uint8Array([37, 80, 68, 70, 45, 50]); // another program's version
   reads.hold();
   const reloading = panel.reloadFromDisk();
@@ -230,7 +230,7 @@ test("a reload of the same bytes gets the annotations saved while it read them",
   const { kept, store } = memoryStore();
   const reads = gatedRead(() => PDF);
   const { panel, receive, load } = open(store, { read: reads.read });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   reads.hold();
   const reloading = panel.reloadFromDisk();
   await receive({
@@ -253,7 +253,7 @@ test("a watcher event that leaves the PDF's bytes as they were does not reload i
       return () => undefined;
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   changed?.(); // touched or synced, same bytes
   await new Promise((resolve) => setTimeout(resolve, 250));
   assert.equal(posted.filter((m) => m.type === "load").length, 1);
@@ -265,7 +265,7 @@ test("a store save is filed under the hash the viewer names, when that is its by
   const { panel, receive, load } = open(store, {
     writeAtomic: async () => ({ sha256: SAVED_SHA }),
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   panel.writeAnnotations("pdf");
   await receive({
     type: "annotationSave",
@@ -322,8 +322,8 @@ async function namesKept(text: string | undefined): Promise<string[]> {
 async function twoPanes(memory = memoryStore()) {
   const one = open(memory.store);
   const two = open(memory.store);
-  await one.receive({ type: "ready" });
-  await two.receive({ type: "ready" });
+  await one.receive({ type: "ready", mac: false });
+  await two.receive({ type: "ready", mac: false });
   const save = (pane: typeof one, text: string | null) =>
     pane.receive({
       type: "annotationStoreSave",
@@ -420,7 +420,7 @@ test("a pane that still shows a mark another pane deleted does not bring it back
 
 test("a host with nowhere to keep annotations says so once", async () => {
   const { receive, load, errors } = open(undefined);
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   await receive({
     type: "annotationStoreSave",
     load: load().load,
@@ -446,7 +446,7 @@ test("a store that cannot be written reports the failure", async () => {
   });
   const failures: string[] = [];
   panel.onAnnotationSaveFailed((message) => failures.push(message));
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   await receive({
     type: "annotationStoreSave",
     load: load().load,
@@ -464,14 +464,14 @@ test("a store that cannot be read still opens the PDF, and says why", async () =
     },
     write: async () => undefined,
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   assert.equal("annotations" in load(), false);
   assert.match(errors[0]!, /permission denied/u);
 });
 
 test("Export Annotated Copy and Save into This PDF ask the viewer, and its copy reaches the extension", async () => {
   const { panel, posted, receive, load } = open(memoryStore().store);
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   panel.writeAnnotations("copy");
   panel.writeAnnotations("pdf");
   assert.deepEqual(posted.slice(-2), [
@@ -581,8 +581,8 @@ test("a pane in another window is sent the file when another window saves it", a
   const { kept, first, second } = twoWindows();
   const one = open(first);
   const two = open(second);
-  await one.receive({ type: "ready" });
-  await two.receive({ type: "ready" });
+  await one.receive({ type: "ready", mac: false });
+  await two.receive({ type: "ready", mac: false });
   await one.receive({
     type: "annotationStoreSave",
     load: one.load().load,
@@ -618,7 +618,7 @@ test("a pane in another window is sent the file when another window saves it", a
 test("a save over another window's write its watcher has not reported shows that write here too", async () => {
   const { kept, first } = twoWindows();
   const one = open(first);
-  await one.receive({ type: "ready" });
+  await one.receive({ type: "ready", mac: false });
   kept.set(PDF_SHA, markB); // another window's write, not yet reported
   await one.receive({
     type: "annotationStoreSave",
@@ -642,7 +642,7 @@ test("a save over another window's write its watcher has not reported shows that
 test("a closed pane stops watching its annotation file", async () => {
   const { watchers, first } = twoWindows();
   const one = open(first);
-  await one.receive({ type: "ready" });
+  await one.receive({ type: "ready", mac: false });
   assert.equal(watchers.size, 1);
   one.panel.dispose();
   assert.equal(watchers.size, 0);
@@ -661,8 +661,8 @@ test("two PDFs with the same bytes in two folders keep apart annotation files", 
   };
   const one = open(store);
   const two = open(store, {}, "file:///other/inbox/paper.pdf");
-  await one.receive({ type: "ready" });
-  await two.receive({ type: "ready" });
+  await one.receive({ type: "ready", mac: false });
+  await two.receive({ type: "ready", mac: false });
   await one.receive({
     type: "annotationStoreSave",
     load: one.load().load,
@@ -689,8 +689,8 @@ test("a save that adds nothing does not write over another window's write that l
       return text;
     },
   });
-  await one.receive({ type: "ready" });
-  await two.receive({ type: "ready" });
+  await one.receive({ type: "ready", mac: false });
+  await two.receive({ type: "ready", mac: false });
   await one.receive({
     type: "annotationStoreSave",
     load: one.load().load,

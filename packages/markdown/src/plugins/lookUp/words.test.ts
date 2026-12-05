@@ -5,6 +5,7 @@ import {
   coreWord,
   isLookUpPlatform,
   isLookUpWord,
+  isMacClient,
   lookUpUrl,
   selectedWord,
   wordAround,
@@ -83,9 +84,51 @@ test("the Dictionary URL encodes the word, so nothing in it can change the URL",
   assert.equal(lookUpUrl("x@evil:1"), "dict://x%40evil%3A1");
 });
 
-test("only macOS has the Dictionary app to open", () => {
-  assert.equal(isLookUpPlatform("darwin"), true);
-  for (const platform of ["linux", "win32", "freebsd", ""]) {
-    assert.equal(isLookUpPlatform(platform), false, platform);
+test("a page is on macOS when Chromium's userAgentData or the older platform says so", () => {
+  assert.equal(isMacClient({ userAgentData: { platform: "macOS" } }), true);
+  assert.equal(isMacClient({ platform: "MacIntel" }), true);
+  assert.equal(
+    isMacClient({ userAgentData: { platform: "macOS" }, platform: "MacIntel" }),
+    true,
+  );
+  // One of the two is enough: userAgentData is Chromium's, platform is not everywhere.
+  assert.equal(
+    isMacClient({ userAgentData: { platform: "" }, platform: "MacARM" }),
+    true,
+  );
+});
+
+test("Windows, Linux, phones and a page that says nothing are not macOS", () => {
+  assert.equal(isMacClient({ platform: "Win32" }), false);
+  assert.equal(isMacClient({ platform: "Linux x86_64" }), false);
+  assert.equal(isMacClient({ platform: "iPhone" }), false);
+  assert.equal(
+    isMacClient({ userAgentData: { platform: "Windows" }, platform: "Win32" }),
+    false,
+  );
+  assert.equal(isMacClient({ userAgentData: {} }), false);
+  assert.equal(isMacClient({}), false);
+});
+
+test("the Dictionary app is there when the note is drawn on macOS, whatever the extension host runs on", () => {
+  // A remote window: Linux extension host, the note on the reader's Mac.
+  for (const hostPlatform of ["linux", "win32", ""]) {
+    assert.equal(
+      isLookUpPlatform({ hostPlatform, clientIsMac: true }),
+      true,
+      hostPlatform,
+    );
+  }
+  // A local Mac does not depend on the webview's report.
+  assert.equal(
+    isLookUpPlatform({ hostPlatform: "darwin", clientIsMac: false }),
+    true,
+  );
+  for (const hostPlatform of ["linux", "win32", "freebsd", ""]) {
+    assert.equal(
+      isLookUpPlatform({ hostPlatform, clientIsMac: false }),
+      false,
+      hostPlatform,
+    );
   }
 });

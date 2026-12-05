@@ -5,6 +5,7 @@ import type {} from "../editor/api";
 import { LOOK_UP_COMMAND } from "./manifest";
 import { menuWord } from "./pointer-word";
 import { protocol } from "./protocol";
+import { isMacClient } from "./words";
 
 /** The word under the note's last context menu; "" when there was none. */
 interface MenuTarget {
@@ -14,7 +15,8 @@ interface MenuTarget {
 /**
  * Look Up in the note's context menu: remembers the word the menu opened
  * on, and asks the host to open it in the Dictionary app when the item is
- * chosen. The host decides whether it can (macOS only).
+ * chosen, saying whether this page runs on macOS (the host may not: in a
+ * remote window it does not). The host decides whether it can.
  */
 export const lookUpWebview: Plugin = {
   name: "lookUp",
@@ -25,7 +27,10 @@ export const lookUpWebview: Plugin = {
     ctx.effect(() =>
       ctx.commands.register(LOOK_UP_COMMAND, async () =>
         target.word
-          ? ctx.rpc.call(protocol, "lookUp", { word: target.word })
+          ? ctx.rpc.call(protocol, "lookUp", {
+              word: target.word,
+              mac: isMacClient(navigator),
+            })
           : false,
       ),
     );

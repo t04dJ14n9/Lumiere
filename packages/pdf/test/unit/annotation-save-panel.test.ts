@@ -88,7 +88,7 @@ function open(files: Partial<PdfFiles> = {}) {
 
 test("annotationSave overwrites and suppresses watcher reload", async () => {
   const { posted, receive, writes, triggerWatch, saveAsked } = open();
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   assert.equal(load.sha256, INITIAL_SHA);
@@ -133,7 +133,7 @@ test("a PDF write reports the rewrite after its result, with the hash it replace
       ),
     });
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   const next = bytesOf(97);
@@ -160,7 +160,7 @@ test("a PDF write that fails reports no rewrite", async () => {
   });
   const rewrites: unknown[] = [];
   panel.onRewritten((change) => rewrites.push(change));
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   await saveAsked(save(load.load, INITIAL_SHA, bytesOf(97)));
@@ -169,7 +169,7 @@ test("a PDF write that fails reports no rewrite", async () => {
 
 test("a save for a load the viewer no longer has gets one failed result and writes nothing", async () => {
   const { posted, receive, writes } = open();
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const before = posted.length;
   await receive(save(999, INITIAL_SHA, bytesOf(97)));
   assert.equal(writes(), 0);
@@ -197,7 +197,7 @@ test("a second save sent before the first one's result is no conflict", async ()
   const { posted, receive, panel, writes, saveAsked } = open();
   const conflicts: unknown[] = [];
   panel.onAnnotationConflict((payload) => conflicts.push(payload));
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   // The viewer still names the file as loaded: the first result is on its way.
@@ -230,7 +230,7 @@ test("overlapping saves reach the disk in the order the viewer sent them", async
       return { sha256: createHash("sha256").update(disk).digest("hex") };
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   const first = saveAsked(save(load.load, INITIAL_SHA, bytesOf(1)));
@@ -247,7 +247,7 @@ test("Keep mine that cannot write reports the failure as a save does", async () 
   });
   const failed: unknown[] = [];
   panel.onAnnotationSaveFailed((message) => failed.push(message));
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   await assert.doesNotReject(
@@ -265,7 +265,7 @@ test("Retry after a failed write into the PDF asks for the PDF write again", asy
       throw new Error("EACCES: permission denied");
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   await saveAsked(save(load.load, INITIAL_SHA, bytesOf(1)));
@@ -283,7 +283,7 @@ test("Retry after a failed Keep mine asks for the PDF write again", async () => 
       throw new Error("EACCES: permission denied");
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   await panel.keepMine({ data: new ArrayBuffer(4), load: load.load, write: 1 });
@@ -305,7 +305,7 @@ test("Retry goes back to the annotation file once the PDF is saved", async () =>
       return { sha256: createHash("sha256").update(bytes).digest("hex") };
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   await saveAsked(save(load.load, INITIAL_SHA, bytesOf(1)));
@@ -327,7 +327,7 @@ test("Retry repeats the annotation file save when that failed after the PDF writ
       },
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   await saveAsked(save(load.load, INITIAL_SHA, bytesOf(1)));
@@ -352,7 +352,7 @@ test("annotationSave conflicts when disk hash diverges", async () => {
   });
   const conflicts: unknown[] = [];
   panel.onAnnotationConflict((payload) => conflicts.push(payload));
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   await saveAsked({
@@ -397,7 +397,7 @@ test("annotationSave suppresses watcher that fires during writeAtomic", async ()
       return { sha256 };
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   const loadsBefore = posted.filter((m) => m.type === "load").length;
@@ -420,7 +420,7 @@ test("annotationSave suppresses watcher that fires during writeAtomic", async ()
 
 test("annotationSave survives create+change watcher pair after self-write", async () => {
   const { posted, receive, writes, triggerWatch, saveAsked } = open();
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   const next = new Uint8Array([37, 80, 68, 70, 45, 99]); // %PDF-c
@@ -480,7 +480,7 @@ test("a save whose disk check outlasts a reload does not overwrite the file the 
   });
   const conflicts: unknown[] = [];
   panel.onAnnotationConflict((payload) => conflicts.push(payload));
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   const saving = saveAsked(save(load.load, INITIAL_SHA, bytesOf(1)));
@@ -517,7 +517,7 @@ test("a save whose disk check read the old file before a reload does not overwri
       return { sha256: createHash("sha256").update(disk).digest("hex") };
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   const saving = saveAsked(save(load.load, INITIAL_SHA, bytesOf(1)));
@@ -536,7 +536,7 @@ test("a save whose disk check read the old file before a reload does not overwri
 
 test("a PDF write the viewer sends without Save into This PDF is refused", async () => {
   const { panel, posted, receive, writes, errors } = open();
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   // An untrusted viewer sends the PDF unasked.
@@ -584,7 +584,7 @@ test("a save after a failed reload never writes over bytes another reload read b
       write: async () => undefined,
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const shown = posted.find((m) => m.type === "load");
   assert.ok(shown && shown.type === "load");
 
@@ -620,7 +620,7 @@ test("a save for a load a reload has replaced is answered with a failed result",
   const { posted, receive, triggerWatch, saveAsked } = open({
     read: async () => disk,
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const first = posted.find((m) => m.type === "load");
   assert.ok(first && first.type === "load");
   disk = bytesOf(9);
@@ -653,7 +653,7 @@ test("a save whose disk check outlasts a reload is answered with a failed result
       return createHash("sha256").update(disk).digest("hex");
     },
   });
-  await receive({ type: "ready" });
+  await receive({ type: "ready", mac: false });
   const first = posted.find((m) => m.type === "load");
   assert.ok(first && first.type === "load");
   const saving = saveAsked(save(first.load, INITIAL_SHA, bytesOf(1)));

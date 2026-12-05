@@ -81,8 +81,8 @@ test("same-file panels keep independent views; closing and reopening restores ex
   );
   const first = open(preferences);
   const second = open(preferences);
-  await first.receive({ type: "ready" });
-  await second.receive({ type: "ready" });
+  await first.receive({ type: "ready", mac: false });
+  await second.receive({ type: "ready", mac: false });
   await first.receive({
     type: "patch",
     version: 1,
@@ -101,7 +101,7 @@ test("same-file panels keep independent views; closing and reopening restores ex
   assert.equal(preferences.position(first.uri)?.page, 3);
   second.panel.dispose();
   const reopened = open(preferences);
-  await reopened.receive({ type: "ready" });
+  await reopened.receive({ type: "ready", mac: false });
   assert.deepEqual(
     reopened.messages.find((message) => message.type === "load")?.position,
     {
@@ -154,14 +154,14 @@ test("recreated webviews receive the current toolbar mode and dock after loading
     { all: [] } as never,
   );
   const viewer = open(preferences);
-  await viewer.receive({ type: "ready" });
+  await viewer.receive({ type: "ready", mac: false });
   for (const toolbar of [
     { mode: "chrome", dock: "bottom" },
     { mode: "none", dock: "right" },
   ] as const) {
     viewer.panel.setToolbar(toolbar);
     viewer.messages.length = 0;
-    await viewer.receive({ type: "ready" });
+    await viewer.receive({ type: "ready", mac: false });
     const loadIndex = viewer.messages.findIndex(
       (message) => message.type === "load",
     );
@@ -185,10 +185,10 @@ test("loads are numbered for the life of the panel, so a new page that also got 
     { all: [] } as never,
   );
   const viewer = open(preferences);
-  await viewer.receive({ type: "ready" });
+  await viewer.receive({ type: "ready", mac: false });
   // A new page (the webview was rebuilt) says ready; the load sent to the old
   // page can reach it too, so it last received load 2, not 1.
-  await viewer.receive({ type: "ready" });
+  await viewer.receive({ type: "ready", mac: false });
   assert.deepEqual(
     viewer.messages.flatMap((message) =>
       message.type === "load" ? [message.load] : [],

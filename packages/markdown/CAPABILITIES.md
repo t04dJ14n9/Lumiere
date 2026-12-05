@@ -69,7 +69,7 @@ product choices for VS Code, not parity claims.
 | vim | Vim mode with `:w`, `:q`, `:u`, `:red` mapped to VS Code | Off by default |
 | pasteHtml | Rich paste as Markdown | Images are not downloaded |
 | agentBridge | **Copy link to this** copies `@path#lines` and the quoted passage, opening a chat only when the editor's own chat is the only agent or a target is set | Not an Obsidian feature. The separate Copy for Agent command was removed (plain Ctrl+C copies text). No public API |
-| lookUp | macOS: **Look Up** in a note's right-click menu opens the word right-clicked (or the selected word) in the Dictionary app | macOS, VS Code and Cursor only; opens the Dictionary app, not the popover; not in the palette |
+| lookUp | macOS: **Look Up** in a note's right-click menu opens the word right-clicked (or the selected word) in the Dictionary app | macOS, VS Code and Cursor only, also in a remote window from a Mac; opens the Dictionary app, not the popover; not in the palette |
 | bridge | **Copy Bridge Envelope** copies a versioned JSON selection. The hidden `bridge.envelope` command returns the same object. Agent PDF Viewer is called only when `vscodeEmbedPdf.bridge.envelope` is registered | Does not open a chat. See `docs/bridge-envelope.md` |
 | attachments | Drop, paste, or HTML-paste images into `files.attachmentFolder` with Obsidian-style timestamp names and embeds | Import Asset / `assets.path` removed |
 | scratch | **New Scratch Note** writes a temporary note in `scratch.folder` | No automatic filing |

@@ -21,7 +21,7 @@ in [README.md](README.md). Highlight **store** is vault Markdown (Chrome
 | pdfToolbar | Chrome / slim controls | |
 | pdfSettings | PDF: Open Settings / Change Setting… | |
 | pdfZen | Enter / Exit Zen Mode | |
-| pdfLookUp | macOS Look Up (force-click / three-finger) | |
+| pdfLookUp | macOS Look Up (force-click / three-finger) | Follows the OS the viewer runs on, so also in a remote window from a Mac |
 
 ## Product rules (locked)
 

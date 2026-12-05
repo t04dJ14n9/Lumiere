@@ -442,8 +442,9 @@ ends in a strip with the same controls.
 
 On macOS, press hard on a word (or tap it with three fingers) for the system's
 Dictionary popover, as in Preview, or right-click a word and choose **Look Up**
-to open it in the Dictionary app. Turn it off with
-`lumiere.pdf.lookUp.enabled`. See [docs/look-up.md](docs/look-up.md) for how the
+to open it in the Dictionary app. It follows the OS the viewer runs on, so it
+is also switched on in a Remote SSH or dev container window from a Mac. Turn
+it off with `lumiere.pdf.lookUp.enabled`. See [docs/look-up.md](docs/look-up.md) for how the
 viewer gives the system a word to find, and what needs a Mac to verify.
 
 ## What Copy link puts on the clipboard

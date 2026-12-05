@@ -11,9 +11,14 @@ export interface DictionaryHost {
 }
 
 /**
- * Answers a note's Look Up: the webview names the word, this half opens it
- * in macOS's Dictionary app. The webview is untrusted, so the word is checked
- * again here and the `dict:` URL is built here; nothing else can be opened.
+ * Answers a note's Look Up: the webview names the word and says whether it
+ * runs on macOS, this half opens the word in macOS's Dictionary app. The
+ * webview is untrusted, so the word is checked again here and the `dict:`
+ * URL is built here; nothing else can be opened. What the webview claims
+ * about its OS only decides whether to ask VS Code to open that URL, which
+ * VS Code does on the machine that draws the note. A webview that lies about
+ * it can at most have `dict:<one word>` tried there, where the system finds
+ * no handler.
  */
 export const lookUpHost: Plugin<{ panel: PanelShell }> = {
   name: "lookUp",
@@ -24,22 +29,26 @@ export const lookUpHost: Plugin<{ panel: PanelShell }> = {
       navigation: ctx.navigation,
     };
     ctx.effect(() =>
-      ctx.rpc.handle(protocol, "lookUp", ({ word }) =>
-        openInDictionary(word, host),
+      ctx.rpc.handle(protocol, "lookUp", (request) =>
+        openInDictionary(request, host),
       ),
     );
   },
 };
 
-/** Opens `word` in the Dictionary app; false off macOS or for anything but one word. */
+/**
+ * Opens `word` in the Dictionary app; false off macOS (neither the webview
+ * nor the host runs on it) or for anything but one word.
+ */
 export async function openInDictionary(
-  word: string,
+  request: { word: string; mac: boolean },
   host: DictionaryHost,
 ): Promise<boolean> {
-  if (!isLookUpPlatform(host.platform) || !isLookUpWord(word)) {
+  const where = { hostPlatform: host.platform, clientIsMac: request.mac };
+  if (!isLookUpPlatform(where) || !isLookUpWord(request.word)) {
     return false;
   }
-  return host.navigation.external(lookUpUrl(word));
+  return host.navigation.external(lookUpUrl(request.word));
 }
 
 /**

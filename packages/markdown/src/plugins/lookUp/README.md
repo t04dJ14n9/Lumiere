@@ -19,18 +19,31 @@ the rendered text with Unicode word boundaries and its punctuation trimmed.
 It reads it then rather than when the item runs, because selecting the word
 moves the caret and Live Preview reveals that line's Markdown, shifting the
 text under the pointer. Choosing the item sends the word to the host half,
-which checks it again, builds the `dict://` URL and opens it with
-`navigation.external`, on macOS only.
+together with whether the webview runs on macOS
+(`navigator.userAgentData.platform`, else `navigator.platform`). The host
+half checks the word again, builds the `dict://` URL and opens it with
+`navigation.external`, when the note is drawn on macOS or the host itself is
+macOS.
+
+The webview's platform decides, not the extension host's, because VS Code
+opens the URL on the machine that draws the note. In a remote window (SSH,
+a container) the extension host is Linux, while the note, the Dictionary
+app and the place `vscode.env.openExternal` opens URLs are all on the
+reader's Mac. The webview is untrusted, but what it claims about its OS
+only decides whether to ask VS Code to open a URL the host built from the
+checked word.
 
 ## Files
 
 - `manifest.ts`: the Look Up command and its menu item (macOS, note text).
-- `protocol.ts`: the validated `lookUp` request.
-- `words.ts`: pure word rules: trimming, one-word selections, word
-  boundaries, the host's check and the Dictionary URL.
+- `protocol.ts`: the validated `lookUp` request: the word and whether the
+  webview runs on macOS.
+- `words.ts`: pure rules: trimming, one-word selections, word boundaries,
+  the host's check, the Dictionary URL and where the Dictionary app is
+  (`isMacClient`, `isLookUpPlatform`).
 - `pointer-word.ts`: the word in the selection or under a point in the DOM.
 - `webview.ts`: records the menu's word and registers the command.
-- `host.ts`: answers the request: macOS and word checks, then the URL.
+- `host.ts`: answers the request: platform and word checks, then the URL.
 
 ## Services, events and settings
 
@@ -45,9 +58,11 @@ keeps the plugin off.
 
 ## Limits and differences from Obsidian
 
-- macOS only: the menu item needs VS Code's `isMac`, and the host opens
-  nothing on another system. In a remote window (SSH, WSL, a container) the
-  extension host is not macOS, so the item shows but does nothing.
+- macOS only: the menu item needs VS Code's `isMac` (the window's own OS,
+  also in a remote window), and the host opens nothing when neither the
+  webview nor the host runs on macOS. In a remote window from a Mac the
+  item works because it follows the webview's OS (above); that rests on
+  reading VS Code's `openExternal` path, and has not been tried on a Mac.
 - VS Code menus cannot name the word, so the item reads "Look Up", not
   macOS's "Look Up “word”"; it opens the Dictionary app rather than the
   popover beside the word.
