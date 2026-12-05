@@ -15,6 +15,7 @@ import {
   type RootContext,
 } from "@workshop/core";
 import type { Editors } from "../../../src/plugins/editor/api";
+import type { InspectLayout } from "../../../src/plugins/inspectLayout/api";
 import type { Vaults } from "../../../src/plugins/vault/api";
 import { commandsHost } from "../../../src/plugins/commands/host";
 import { attachmentsHost } from "../../../src/plugins/attachments/host";
@@ -313,6 +314,7 @@ async function captureRegisteredCommands(): Promise<{
   });
   root.provide("selections", selections);
   root.provide("vaults", {} as Vaults);
+  root.provide("inspectLayout", {} as InspectLayout);
   installHosts(root, manifests, selections);
   await root.settled();
   await tick();
