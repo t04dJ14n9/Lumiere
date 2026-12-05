@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Text } from "@codemirror/state";
+import { EditorState, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { caretAppearance, caretCharacterPosition } from "./caret";
-import { caretFillsLine } from "./caret-view";
+import { caretExtension, caretFillsLine } from "./caret-view";
 import type {
   CaretAppearance,
   CaretMode,
@@ -308,10 +308,10 @@ test("only the vscodevim profile fills the line, in every mode", () => {
   }
 });
 
-test("a native caret (Vim off, no profile) is Obsidian's: it does not fill the line", () => {
+test("a modal source that gives no profile keeps VSCodeVim's full-line shapes", () => {
   const withSource = (source: object) =>
     ({ state: { facet: () => source } }) as unknown as EditorView;
-  assert.equal(caretFillsLine(withSource({ mode: () => "typing" })), false);
+  assert.equal(caretFillsLine(withSource({ mode: () => "normal" })), true);
   assert.equal(
     caretFillsLine(
       withSource({ mode: () => "normal", profile: () => "obsidian" }),
@@ -324,4 +324,10 @@ test("a native caret (Vim off, no profile) is Obsidian's: it does not fill the l
     ),
     true,
   );
+});
+
+test("Lumiere's own native caret (Vim off) is Obsidian's: it does not fill the line", () => {
+  // No source is provided, so the facet's built-in one answers.
+  const state = EditorState.create({ extensions: caretExtension() });
+  assert.equal(caretFillsLine({ state } as unknown as EditorView), false);
 });

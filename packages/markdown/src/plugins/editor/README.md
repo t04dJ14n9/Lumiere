@@ -89,7 +89,8 @@ row's edges), so it sits inside the selection tint, which fills the row's
 whole line-height box; with Vim off the native caret always follows this. The
 Vim plugin's `lumiere.markdown.vim.caretStyle: vscodevim` keeps VS Code's
 carets instead: they fill the whole line box, and the tint leaves the character
-under Vim's visual block to it.
+under Vim's visual block to it. A modal source that names no `profile` keeps
+those VSCodeVim shapes; only Lumiere's own Vim-off source asks for Obsidian's.
 
 The page's first HTML carries the note's first screen (`snapshot.ts`), so its
 text is painted before the editor's script has loaded, as in Obsidian. The host
