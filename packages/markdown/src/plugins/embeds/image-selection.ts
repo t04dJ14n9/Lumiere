@@ -17,6 +17,7 @@ import { setImageSelectedChrome } from "./image-resize-corner";
 import { embedOfImage, type Range } from "./image-anchor";
 import { imageKeyFromEvent } from "./image-selection-keys";
 import { ClickedImagePin } from "./image-click-pin";
+import { ZOOMED_IMAGE } from "./image-zoom";
 
 export { imageKeyFromEvent } from "./image-selection-keys";
 
@@ -118,6 +119,26 @@ function maxWidth(view: EditorView): number {
   );
 }
 
+/**
+ * The width a size key steps from: the written one, else the one the image
+ * shows. A zoomed image shows another width than its source says, so it
+ * steps from the one the reader sees.
+ */
+function currentWidth(
+  view: EditorView,
+  range: Range,
+  source: string,
+): { current: number; isZoomed: boolean } {
+  // The image as shown (a hidden placeholder may share its source).
+  const images = imagesOf(view, range);
+  const shown =
+    Math.max(0, ...images.map((image) => image.getBoundingClientRect().width)) /
+    view.scaleX;
+  const isZoomed = images.some((image) => image.hasAttribute(ZOOMED_IMAGE));
+  const written = isZoomed ? undefined : writtenWidth(source);
+  return { current: written ?? shown, isZoomed };
+}
+
 function resize(view: EditorView, change: 1 | -1 | 0): boolean {
   if (view.state.readOnly) {
     return false;
@@ -129,15 +150,12 @@ function resize(view: EditorView, change: 1 | -1 | 0): boolean {
   const source = view.state.sliceDoc(range.from, range.to);
   let width: number | undefined;
   if (change !== 0) {
-    // The image as shown (a hidden placeholder may share its source).
-    const shown = Math.max(
-      0,
-      ...imagesOf(view, range).map(
-        (image) => image.getBoundingClientRect().width,
-      ),
-    );
-    const current = writtenWidth(source) ?? shown / view.scaleX;
+    const { current, isZoomed } = currentWidth(view, range, source);
     width = steppedWidth(current, change, maxWidth(view));
+    if (isZoomed && change === 1 && width < current) {
+      // Zoomed past the column, + has nowhere to grow: it never shrinks it.
+      return true;
+    }
   }
   const insert = withWidth(source, width);
   view.dispatch({

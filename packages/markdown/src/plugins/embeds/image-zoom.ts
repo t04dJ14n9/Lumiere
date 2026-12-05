@@ -31,6 +31,12 @@ export interface ImageZoom {
   signal: AbortSignal;
 }
 
+/**
+ * On an image while it is zoomed: its size keys then step from the width it
+ * shows, which its written size no longer says (`image-selection.ts`).
+ */
+export const ZOOMED_IMAGE = "data-zoomed";
+
 /** Live Preview's own blocks and lines: a hover preview has no zoom. */
 const LIVE_PREVIEW = ".hybrid-block, .md-inline-render";
 
@@ -146,6 +152,7 @@ function imageSurface(parts: ImageSurfaceParts): ZoomSurface {
           image.style.width = "";
           image.style.maxWidth = "";
           image.style.height = "";
+          image.removeAttribute(ZOOMED_IMAGE);
           restoreReserve?.();
           restoreReserve = undefined;
           isDrawn = false;
@@ -166,6 +173,7 @@ function imageSurface(parts: ImageSurfaceParts): ZoomSurface {
       image.style.width = style.image;
       image.style.maxWidth = "none";
       image.style.height = "auto";
+      image.setAttribute(ZOOMED_IMAGE, "");
       isDrawn = true;
       bar.markTight();
       bar.keepRoom(base, percent);
