@@ -1,5 +1,6 @@
 import { WidgetType } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
+import type { LivePreview } from "../livePreview/api";
 import type { PropertyContext } from "./context";
 import { sanitize } from "./sanitize";
 import {
@@ -24,10 +25,16 @@ const mounted = new WeakMap<HTMLElement, PropertyWidget>();
  * (property types, collapsed state), as `updateDOM` does, without drawing any
  * other block again.
  */
-export function reconcileMountedSheets(view: EditorView): void {
-  for (const dom of view.contentDOM.querySelectorAll<HTMLElement>(
-    ".hybrid-properties",
-  )) {
+export function refreshPropertySheets(
+  view: EditorView,
+  preview: Pick<LivePreview, "updateBlockEstimate">,
+): void {
+  const sheets =
+    view.contentDOM.querySelectorAll<HTMLElement>(".hybrid-properties");
+  if (!sheets.length && view.viewport.from > 0) {
+    preview.updateBlockEstimate?.(0, "properties");
+  }
+  for (const dom of sheets) {
     mounted.get(dom)?.reconcile(dom, view);
   }
 }
@@ -68,7 +75,13 @@ export class PropertyWidget extends WidgetType {
     this.context.bindRenderedProperties?.(container);
     bindPropertyFields(container, this.source, this.context);
     const lists = bindPropertyLists(container, this.source, this.context);
-    const controls = bindPropertyControls(container, this.source, this.context);
+    // CodeMirror attaches the sheet only after toDOM returns.
+    const controls = bindPropertyControls(
+      container,
+      this.source,
+      this.context,
+      view.scrollDOM,
+    );
     const selectAll = keepSelectAllInField(wrapper);
     // WorkVault Sources wrap after first paint; without a resize watch the
     // height map stays at the short first measure and Escape/caret geometry

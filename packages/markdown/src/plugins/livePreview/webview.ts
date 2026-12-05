@@ -23,6 +23,7 @@ import {
   renderRevision,
   refreshRender,
 } from "./blocks";
+import { updateBlockEstimate } from "./block-estimate";
 import { blockDecorations, blockViewportSupport } from "./viewport-decorations";
 import { documentTree, documentTreeParser } from "./document-tree";
 import { forgetSheetHeights } from "../../markdown/properties/sheet-height-memory";
@@ -106,6 +107,7 @@ function registerEngine(
     },
     inlineExtensions: () => [documentTree, persistentNodesCarry, hybridInline],
     position: renderedPosition,
+    updateBlockEstimate: (at, kind) => updateBlockEstimate(view, at, kind),
     visiblePosition,
     verticalPosition: verticalBlock,
     renderedWidgets,

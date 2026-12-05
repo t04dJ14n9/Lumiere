@@ -182,11 +182,11 @@ function index(
   });
   return escaped ? undefined : blocks;
 }
-class GuardedWidget extends WidgetType {
+export class GuardedWidget extends WidgetType {
   constructor(
     readonly block: RenderBlock & { renderer: BlockRenderer },
     readonly widget: WidgetType,
-    readonly revision: number,
+    readonly revision: number | symbol,
     private readonly report: (error: unknown) => void,
   ) {
     super();
@@ -228,6 +228,20 @@ class GuardedWidget extends WidgetType {
   }
   override get estimatedHeight(): number {
     return this.widget.estimatedHeight;
+  }
+  withNewEstimate(): GuardedWidget {
+    // CodeMirror compares the decorations, not the widget's current height.
+    const next = new GuardedWidget(
+      this.block,
+      this.widget,
+      Symbol(),
+      this.report,
+    );
+    const cached = guardedWidgets.get(this.block);
+    if (cached?.widget === this) {
+      cached.widget = next;
+    }
+    return next;
   }
 }
 const guardedWidgets = new WeakMap<

@@ -91,6 +91,8 @@ export interface BlockRenderer {
   estimatedHeight?: number;
 }
 export interface LivePreview {
+  /** Reread one offscreen block's height when its presentation changes outside the text. */
+  updateBlockEstimate?(at: number, kind: string): void;
   /** Persistent widgets intersecting the source range; source overrides and folds are excluded. */
   renderedWidgets?(
     state: EditorState,

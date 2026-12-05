@@ -9885,6 +9885,78 @@ snapshot when the step ends, the three reused-tab specs fail, and with a leave
 that restores, the two switch-away specs fail. Cursor's own Edit
 is not exercised; Host GUI in Cursor is unverified.
 
+## Mermaid menu after a label selection is cleared — 2026-12-04
+
+Opening a menu on a selected label left `hasSelection: true` on the diagram.
+On the next menu in that diagram, if there is no label to capture, the diagrams
+plugin removes its override so the editor's current selection decides. The
+unit test opens a label's menu, clears the selection with a click in prose,
+then opens the menu on blank diagram space. Before the fix the capture range
+was empty but the menu still offered Copy link to this. It now hides the item
+and offers it again for a selection in the prose.
+
+## Cursor handoff regressions — 2026-12-04
+
+Tab ownership now ends at each opening step. Host unit tests reproduced
+dismiss closing a reader's immediate split, a tab first seen after a no-op,
+both candidates during an ambiguous open, and a split when `show` revealed
+a reader tab elsewhere. Dismiss now takes just the unique new tab present
+during the step (in the returned editor's column for `show`). A delayed tab
+notification is distinct from a tab first seen after return: the latter can
+keep Edit alive but is never closed. The host unit tests pass; no GUI run.
+
+The leave watcher also reproduced a focus jump: with Live Preview still
+open, prompt cleanup showed the mirror again after a switch to another
+column. Cleanup now runs the prompt command in the already active text
+editor of the note or defers it, instead of focusing another column. Tab
+close preserves focus, as does restoring Live Preview if the reader moves
+while the prompt closes. Covered with the host fake, not a Cursor window.
+
+The fallback case reproduced in the host fake too: if the first attempt
+opened a temporary tab and `show` then reused the reader's tab, the watcher
+reported an end after 550 ms with the Edit still active. The watcher now
+follows only the final opening step's tab. Two unit tests cover closing the
+temporary tab or switching back to it. Dismiss still closes leftover tabs
+from the failed attempt, never the reader's reused tab.
+
+Verification: `pnpm check` passed, including all 4,283 Markdown unit
+tests. Browser, quality, VS Code and live Cursor checks were not run here.
+
+### 2026-12-04 — Properties controls on first mount
+
+The sheet binds its heading menu and row ordering to the owning editor's
+scroller while it builds the widget. The sheet has no ancestors yet at that
+point. In `first-mount.test.ts`, both a heading right-click and a type-icon
+drag did nothing before the fix; both now work without a second render.
+
+### 2026-12-04 — Properties height in a scrolled-away panel
+
+CodeMirror kept 1,363 px for an offscreen sheet after disclosure from
+another panel changed the sheet's estimate to 69 px. Live Preview now
+updates just that block decoration when the stored height differs.
+`offscreen-height.test.ts` checks collapse and expansion against a real
+CodeMirror height map in jsdom, with no change to the other block or to the
+editor state on a repeated answer.
+
+## Live Preview: test parse handoff across an edit (2026-12-04)
+
+Reproduced the [Windows unit failure](https://github.com/t04dJ14n9/Lumiere/actions/runs/47256383134/job/144784596704)
+by advancing `Date.now()` by 11 ms per read during the edit. CodeMirror maps
+the old parse fragments through the edit, but `LanguageState.apply` gives
+`ParseContext.work` only 20 ms before taking a partial tree. The field had
+published 10,057 characters; the background parse reached 60,078. The edit
+returned 59,972 and reused the unchanged paragraph past 50,000.
+
+The handoff test checks that paragraph's identity at its mapped position.
+Temporarily reparsing the same prefix from scratch failed the identity check
+despite identical syntax. The table-index test had the same timing assumption
+(39,968 instead of 40,000 with a 21 ms clock step); it now checks that more
+tables are indexed and that the count matches the edited prefix. Neither case
+requires a change to the editor.
+
+Verification: workspace typecheck and lint passed, as did all 4,274 Markdown
+unit tests. No browser, quality or VS Code suite was run for this change.
+
 ## Inline zoom integration (4 December 2026)
 
 Mermaid fences register one renderer. Its drawn SVG gets the session zoom
