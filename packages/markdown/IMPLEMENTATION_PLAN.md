@@ -9956,3 +9956,63 @@ requires a change to the editor.
 
 Verification: workspace typecheck and lint passed, as did all 4,274 Markdown
 unit tests. No browser, quality or VS Code suite was run for this change.
+
+## The selection and the caret blend as in Obsidian (owner decision, 2026-12-05)
+
+Owner report: "the cursor and the text selection box do not blend in
+smoothly". In Live Preview the tint hugged the glyphs (19 px on a 24 px line,
+#984) with 4 px rounded corners (#955), while the caret filled the whole 24 px
+line box (#1008), so at a selection's end the caret overhung the tint by about
+2.5 px above and below. The owner chose to match Obsidian.
+
+Measured on Obsidian 1.15.1 (16 px font, line height 1.5; from screenshot
+pixels): the tint fills each row's line-height box (24 px), not the glyph box
+and not the line's padding; consecutive plain rows touch, and gaps appear only
+where a line has padding (a heading's top, a list line); the corners are
+square; a non-final row runs a space-wide stub past its last character. The
+caret (Vim off, collapsed or at a selection's head) is a thin line as tall as
+the character's font box (18.5 px; 30 px on a 25.9 px heading), centred in
+its row, so it never leaves the tint. The Vim block is also font-box tall; in
+visual mode the tint runs on under it, its outer edge flush with the block's.
+
+Done, in two commits:
+
+- Selection: the first row's top and the last row's bottom are the line's
+  content box again, so rows tile the line-height box and a heading's padding
+  stays untinted. Removed: glyph tightening (`selection-ink.ts`,
+  `tightenTextRect`, `typographicHeight`), `lineHeightRow`, `shapeSelection`,
+  `squareAtCarets`, `SELECTION_RADIUS`, the `mw-selection-square-*` classes and
+  the radius rules in `base.css`, and the text-to-text half of `closeSeams`
+  (rows meet by themselves; the widget half stays). Kept: a list line's tint
+  starts at its marker (#955); the list-indent spacer does not stretch a row
+  and inline images and formulas are measured through their replaced
+  descendants (#984).
+- Caret: `CaretAppearance.fillsLine` is true only for the `vscodevim` profile.
+  Every other caret is the glyph box CodeMirror reports for the character,
+  cut to its row (`withinRow`). A native caret with Vim off has no profile
+  (it used to fall back to `vscodevim`) and now follows Obsidian's; the
+  `vim.caretStyle` setting belongs to the Vim plugin and is not read without
+  it. In Vim's visual mode only a line-filling caret leaves the character
+  under the block untinted: Obsidian's shorter block would otherwise leave
+  notches above and below it.
+
+Specs that asserted the reversed behaviour changed with it:
+`multiline-selection.spec.ts` (wrapped rows, nested and CJK lists, a heading:
+the band fills the line-height box; the unused `square` field became a
+border-radius check), `selection-inline.spec.ts` (the band fills the line box
+instead of hugging the content) and `gutter-selection.spec.ts` (Vim's block no
+longer takes the empty line's stub under the default profile). A unit test pins
+that the selection CSS has no radius. `test/vscode/vim-caret.spec.ts` and
+`vim-caret-vscodevim.spec.ts` set `caretStyle: "vscodevim"` and are unchanged.
+
+Not matched: a list line's 1.2 px vertical padding is within the 2 px the
+layer ignores, so it is tinted and list rows meet; Obsidian leaves it, which
+shows as a 2.4 px gap between list rows. The vscodevim tint rule (the character
+under the visual block left untinted) has no browser spec of its own; it is the
+pre-existing behaviour behind a profile test.
+
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 514 passed,
+PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test passed.
+`pnpm test:vscode`: Markdown 32 passed, PDF 30 passed and 2 skipped.
+Before and after screenshots of a one-line selection, a two-line selection and
+Vim visual mode (dark theme, 4x) were taken in the browser harness.
