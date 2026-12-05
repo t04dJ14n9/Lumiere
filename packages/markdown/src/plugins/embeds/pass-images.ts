@@ -11,22 +11,77 @@ import type { PassEmbeds } from "./post-process";
  * Walk up to the nearest pass only when its actions are requested. */
 export class EmbedPasses extends Map<HTMLElement, PassEmbeds> {
   zooms?: ImageZooms;
+  /** The keys whose other drawings follow a zoom, watched from the first one set up, and how to stop. */
+  private readonly followed = new Map<string, () => void>();
 
   prepare(
     host: HTMLElement,
     root: HTMLElement,
     cleanups: Set<() => void>,
   ): void {
+    const embeds = this.ownerOf(host);
+    if (!embeds) {
+      return;
+    }
+    if (!this.zooms) {
+      this.zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
+      const stopWheel = this.zooms.wheel.listen(root);
+      cleanups.add(() => {
+        stopWheel();
+        for (const stop of this.followed.values()) {
+          stop();
+        }
+        this.followed.clear();
+      });
+    }
+    embeds.prepareImage(host, this.zooms);
+    this.follow(host, this.zooms);
+  }
+
+  /** The pass that drew `host`: the nearest one around it. */
+  private ownerOf(host: HTMLElement): PassEmbeds | undefined {
     for (let node: HTMLElement | null = host; node; node = node.parentElement) {
       const embeds = this.get(node);
       if (embeds) {
-        if (!this.zooms) {
-          this.zooms = { store: new ZoomStore(), wheel: new ZoomWheel() };
-          cleanups.add(this.zooms.wheel.listen(root));
-        }
-        embeds.prepareImage(host, this.zooms);
-        return;
+        return embeds;
       }
+    }
+    return undefined;
+  }
+
+  /**
+   * Only an image the reader reached has its buttons and listens to its
+   * key. When that key leaves 100 %, the other drawings of the same file and
+   * size, in any pass, are set up too, so every one of them shows the zoom.
+   * Nothing is watched or searched for a key nobody zoomed.
+   */
+  private follow(host: HTMLElement, zooms: ImageZooms): void {
+    const image = host.querySelector<HTMLImageElement>(":scope > img");
+    const key = image && imageZoomKey(image);
+    if (!key || this.followed.has(key)) {
+      return;
+    }
+    const stop = zooms.store.subscribe(key, (percent) => {
+      if (!isUnzoomed(percent)) {
+        this.setUpDrawingsOf(key, zooms);
+      }
+    });
+    this.followed.set(key, stop);
+  }
+
+  private setUpDrawingsOf(key: string, zooms: ImageZooms): void {
+    const hosts = new Set<HTMLElement>();
+    for (const container of this.keys()) {
+      for (const image of container.querySelectorAll<HTMLImageElement>(
+        ".image-embed > img",
+      )) {
+        if (imageZoomKey(image) === key && image.parentElement) {
+          hosts.add(image.parentElement);
+        }
+      }
+    }
+    for (const host of hosts) {
+      this.ownerOf(host)?.prepareImage(host, zooms, true);
     }
   }
 }

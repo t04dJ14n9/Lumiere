@@ -88,13 +88,19 @@ test("two images with the same link show one zoom, whichever is zoomed", (t) => 
     const passes = new EmbedPasses();
     const cleanups = new Set<() => void>();
     const { embeds, hosts } = block(t, passes, root);
-    passes.prepare(hosts[0]!, root, cleanups);
+    // Only the second is hovered; the first follows its zoom all the same.
     passes.prepare(hosts[1]!, root, cleanups);
+    assert.equal(hosts[0]!.querySelector(".mw-zoom"), null, "nothing at 100 %");
     hosts[1]!
       .querySelector<HTMLElement>("[data-zoom=in]")!
       .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
     assert.equal(zoomLabel(hosts[0]!), "110%");
     assert.equal(zoomLabel(hosts[1]!), "110%");
+    // Back to 100 % from the first: the second follows.
+    hosts[0]!
+      .querySelector<HTMLElement>("[data-zoom=reset]")!
+      .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    assert.equal(zoomLabel(hosts[1]!), "100%");
     embeds.dispose();
     for (const stop of cleanups) {
       stop();
