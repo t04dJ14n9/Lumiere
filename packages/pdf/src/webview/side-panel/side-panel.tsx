@@ -1,6 +1,7 @@
 import type React from "react";
 import type { OutlineItem } from "../../shared/messages";
 import type { PdfLocation } from "../../shared/pdf-location";
+import { showsPanelControls } from "../../shared/panel-controls";
 import {
   clampSidePanelWidth,
   type SidePanelTab,
@@ -8,6 +9,7 @@ import {
 import { AnnotationsTab } from "./annotations-tab";
 import { BookmarksTab } from "./bookmarks-tab";
 import { OutlineTab } from "./outline-tab";
+import { PanelControls, type PanelControlsProps } from "./panel-controls";
 import { Sash } from "./sash";
 import { chooseSidePanel, useSidePanelState } from "./state";
 import { TabStrip, tabId, tabPanelId } from "./tab-strip";
@@ -28,6 +30,8 @@ export interface SidePanelProps {
   currentPage: number;
   /** `undefined` while the PDF's outline is being read. */
   outline: readonly OutlineItem[] | undefined;
+  /** What the strip of controls at the panel's foot shows. */
+  controls: PanelControlsProps;
 }
 
 /**
@@ -36,9 +40,13 @@ export interface SidePanelProps {
  * place. It belongs to the viewer, so it goes with the PDF into a floating
  * window, which has no side bar of its own. Hidden until the reader turns it
  * on (Toggle Side Panel, or the editor title button); it never takes the
- * keyboard unless the reader clicks into it.
+ * keyboard unless the reader clicks into it. A strip of the viewer's controls
+ * (the status bar's, which that window lacks) is at its foot.
  */
-export function SidePanel(props: SidePanelProps): React.JSX.Element | null {
+export function SidePanel({
+  controls,
+  ...props
+}: SidePanelProps): React.JSX.Element | null {
   const state = useSidePanelState();
   const viewerWidth = useViewerWidth();
   if (!state.open) {
@@ -67,6 +75,9 @@ export function SidePanel(props: SidePanelProps): React.JSX.Element | null {
       >
         <TabBody tab={state.tab} width={width} {...props} />
       </div>
+      {showsPanelControls(state.open, controls.mode) && (
+        <PanelControls {...controls} />
+      )}
       <Sash
         width={width}
         onResize={(next) =>
@@ -89,7 +100,10 @@ function TabBody({
   jumpTo,
   currentPage,
   outline,
-}: SidePanelProps & { tab: SidePanelTab; width: number }): React.JSX.Element {
+}: Omit<SidePanelProps, "controls"> & {
+  tab: SidePanelTab;
+  width: number;
+}): React.JSX.Element {
   switch (tab) {
     case "thumbnails":
       return (
