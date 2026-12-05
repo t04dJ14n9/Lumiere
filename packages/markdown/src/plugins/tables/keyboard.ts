@@ -24,6 +24,19 @@ interface KeyboardActions {
   menu(position: CellPosition, point: { x: number; y: number }): void;
 }
 
+/**
+ * A button or field in a cell's rendered content (an image's zoom and Inspect
+ * buttons): its keys are its own. Space and Enter press it; they must not
+ * open the selected cell and type into it.
+ */
+function isRenderedCellControl(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(".table-cell-content") !== null &&
+    target.closest("button, input, select, textarea") !== null
+  );
+}
+
 /** Routes grid keys and cell-boundary movement; ordinary typing stays in the cell. */
 export class TableKeyboard {
   private entryColumn = 0;
@@ -35,7 +48,11 @@ export class TableKeyboard {
   ) {}
 
   keyDown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing) {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      isRenderedCellControl(event.target)
+    ) {
       return;
     }
     const gridSelected = !!this.selection.range && !this.projection.inner;
