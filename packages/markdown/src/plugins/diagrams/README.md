@@ -116,7 +116,7 @@ In unquoted labels on affected paths, write the TeX commands yourself or quote t
 Inside a TeX text group such as `\text{...}`, use `\textless` and `\textgreater` for literal signs.
 Until Allow, a diagram whose source has a `$$...$$` span outside comments, directives and accessibility or front-matter metadata is drawn as before, and a line under it, in the
 error guard's own chrome, says "Math needs HTML labels. Allow them for this vault to draw it." with the guard's Allow button.
-Allow trusts the vault and redraws the editor’s live diagrams, including queued renders. Diagram types without KaTeX support still display the formula as text. A diagram without math, a diagram of an
+Allow trusts the vault and redraws the editor’s live diagrams, including queued renders. Diagram types without KaTeX support still display the formula as text. Before Allow, a class diagram with `<` or `>` in label math fails with Mermaid's KaTeX error, in the guard with its Allow button. A diagram without math, a diagram of an
 allowed vault, and a diagram that fails to draw (the guard) are unchanged.
 Inline Mermaid sizing follows Obsidian per-type `useMaxWidth` (false for flowchart/sequence/git/er; true for gantt/journey/class/state/pie). The fence is contained to the column (`contain: inline-size`) and scrolls horizontally when the native SVG is wider; height grows with the diagram. Do not shrink the SVG via CSS `max-width: 100%`, and do not let the SVG widen the note (the pane would clip it).
 

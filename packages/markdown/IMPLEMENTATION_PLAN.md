@@ -9973,7 +9973,13 @@ The Allow prompt now shares the quoted-label scanner's comment and metadata
 boundaries. Two regression tests exposed a prompt for a front-matter title and
 a second mounted diagram retaining its untrusted render after Allow.
 
-Formatting, lint and types passed. The sandbox denied the tsx CLI's IPC
-socket during `pnpm check`. Running unit files via `node --import tsx`
-passed the diagram and sanitizer files; eight unrelated files failed.
-Contribution and translation checks passed with the same loader.
+A browser check drew label math after Allow in flowchart, sequence, class,
+state, requirement, kanban, block, mind map and ER diagrams. Before Allow, a
+class diagram with `<` or `>` in label math fails with Mermaid's KaTeX error,
+in the guard with its Allow button, since its math goes to Mermaid as typed.
+
+Verification: `pnpm check` passed with 4,342 Markdown unit tests, as did
+`pnpm test:browser` (Markdown 514, PDF 250) and `pnpm test:quality` (11).
+`pnpm test:vscode` passed on a rerun (Markdown 32, PDF 30, 2 skipped). In its
+first run, the three specs after the window reload failed under load from
+another worktree.
