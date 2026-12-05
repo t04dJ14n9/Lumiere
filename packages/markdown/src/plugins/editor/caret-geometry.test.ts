@@ -6,6 +6,7 @@ import { measureCarets } from "./caret-geometry";
 
 const appearance: CaretAppearance = {
   style: "line",
+  fillsLine: false,
   endCaret: false,
   width: 2,
   height: "character",

@@ -38,6 +38,12 @@ export type CaretShape = CursorStyle | "half-block";
 
 export interface CaretAppearance {
   style: CaretShape;
+  /**
+   * Whether the caret fills its whole line box, as VS Code's built-in carets
+   * do (`vscodevim`). Otherwise it is as tall as the character's font box and
+   * centred in its row, inside the selection tint, as in Obsidian.
+   */
+  fillsLine: boolean;
   /** Also draw a one-pixel caret at the active end of each selection (Vim visual). */
   endCaret: boolean;
   width: number | "character";
@@ -200,6 +206,7 @@ export function caretAppearance(
   }
   return {
     style,
+    fillsLine: profile === "vscodevim",
     // VSCodeVim draws a thin end caret in visual; Obsidian/CM fat cursor does not.
     endCaret: mode === "visual" && profile === "vscodevim",
     ...dimensions(style, settings.cursorWidth),

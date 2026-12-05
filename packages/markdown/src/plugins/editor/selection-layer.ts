@@ -3,7 +3,7 @@ import type { Extension } from "@codemirror/state";
 import { BlockType, RectangleMarker, layer } from "@codemirror/view";
 import type { BlockInfo, EditorView, ViewUpdate } from "@codemirror/view";
 import { caretCharacterPosition } from "./caret";
-import { caretModeOf } from "./caret-view";
+import { caretFillsLine, caretModeOf } from "./caret-view";
 import { tintedSpans, type Span } from "./cursor-cell";
 import { paintsBox, widgetElement } from "./block-geometry";
 import {
@@ -299,7 +299,10 @@ export function selectionMarkers(view: EditorView): RectangleMarker[] {
     content: view.contentDOM.getBoundingClientRect(),
     lines: [],
   };
-  const visual = caretModeOf(view) === "visual";
+  // Only a caret that fills its line (VS Code's, `vscodevim`) leaves the
+  // character under Vim's visual cursor untinted. Obsidian's block is shorter
+  // than the row and the tint runs on under it, its edge flush with the block's.
+  const visual = caretModeOf(view) === "visual" && caretFillsLine(view);
   const out: RectangleMarker[] = [];
   for (const selected of view.state.selection.ranges) {
     const cursorCell = visual && blockCoversCharacter(view, selected);

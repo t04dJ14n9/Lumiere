@@ -5,6 +5,7 @@ import {
   caretAppearance,
   type CaretAppearance,
   type CaretSettings,
+  type VimCaretProfile,
 } from "./caret";
 import { measureCarets, type CaretGeometry } from "./caret-geometry";
 import { editorSettings } from "./settings";
@@ -20,6 +21,15 @@ const nativeSource: CaretSource = {
 const caretSource = Facet.define<CaretSource, CaretSource>({
   combine: (values) => values.at(-1) ?? nativeSource,
 });
+
+/**
+ * The caret's profile. A source that gives none (Vim off, where the native
+ * caret is drawn) follows Obsidian's, the default `lumiere.markdown.vim.caretStyle`;
+ * that setting belongs to the Vim plugin and is not read without it.
+ */
+function profileOf(source: CaretSource, view: EditorView): VimCaretProfile {
+  return source.profile?.(view) ?? "obsidian";
+}
 
 class CaretView {
   private source: CaretSource;
@@ -110,7 +120,7 @@ class CaretView {
 
   private applyAppearance(): CaretAppearance {
     const mode = this.source.mode(this.view);
-    const profile = this.source.profile?.(this.view) ?? "vscodevim";
+    const profile = profileOf(this.source, this.view);
     const appearance = caretAppearance(
       this.source.settings(this.view),
       mode,
@@ -190,6 +200,15 @@ const caretView = ViewPlugin.fromClass(CaretView);
 /** The caret's current mode: `typing` unless a modal source (Vim) says otherwise. */
 export function caretModeOf(view: EditorView): CaretMode {
   return view.state.facet(caretSource).mode(view);
+}
+
+/**
+ * Whether the caret fills its line box (`vscodevim`) instead of being as tall
+ * as the character's font box, which the selection layer's Vim visual tint
+ * depends on.
+ */
+export function caretFillsLine(view: EditorView): boolean {
+  return profileOf(view.state.facet(caretSource), view) === "vscodevim";
 }
 
 /** The same plugin instance draws typing carets and any injected modal source. */

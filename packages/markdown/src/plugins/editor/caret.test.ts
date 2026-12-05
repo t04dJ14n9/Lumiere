@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Text } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import { caretAppearance, caretCharacterPosition } from "./caret";
+import { caretFillsLine } from "./caret-view";
 import type {
   CaretAppearance,
   CaretMode,
@@ -219,8 +221,9 @@ test("native caret settings validate at the host/webview schema and fall back fo
     cursorSmoothCaretAnimation: "explicit",
     cursorWidth: 4,
   });
-  assert.deepEqual(caretAppearance(settings, "typing"), {
+  assert.deepEqual(caretAppearance(settings, "typing", true, "obsidian"), {
     style: "block-outline",
+    fillsLine: false,
     endCaret: false,
     width: "character",
     height: "character",
@@ -294,4 +297,32 @@ test("insert mode ignores vim caret profile and follows native cursorStyle", () 
       profile,
     );
   }
+});
+
+test("only the vscodevim profile fills the line, in every mode", () => {
+  for (const mode of modes) {
+    const fills = (profile: "obsidian" | "vscodevim" | "codemirror") =>
+      caretAppearance(base, mode, true, profile).fillsLine;
+    assert.equal(fills("vscodevim"), true, `vscodevim ${mode}`);
+    assert.equal(fills("obsidian"), false, `obsidian ${mode}`);
+    assert.equal(fills("codemirror"), false, `codemirror ${mode}`);
+  }
+});
+
+test("a native caret (Vim off, no profile) is Obsidian's: it does not fill the line", () => {
+  const withSource = (source: object) =>
+    ({ state: { facet: () => source } }) as unknown as EditorView;
+  assert.equal(caretFillsLine(withSource({ mode: () => "typing" })), false);
+  assert.equal(
+    caretFillsLine(
+      withSource({ mode: () => "normal", profile: () => "obsidian" }),
+    ),
+    false,
+  );
+  assert.equal(
+    caretFillsLine(
+      withSource({ mode: () => "normal", profile: () => "vscodevim" }),
+    ),
+    true,
+  );
 });

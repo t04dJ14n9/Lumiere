@@ -57,22 +57,40 @@ function halfLeading(view: EditorView, head: number, glyphHeight: number) {
 
 /**
  * The caret's vertical extent in client pixels. The built-in editor's caret
- * fills the whole line box, so it takes the line's row band (the selection's
- * row with its leading kept); where there is none (no rendered line),
- * CodeMirror's glyph box plus the line's half-leading. The band differs from
- * the glyph box plus half-leading on a row that inline code makes taller.
+ * (`fillsLine`) takes the whole line box: the line's row band, or where there
+ * is none (no rendered line), CodeMirror's glyph box plus the line's
+ * half-leading. The band differs from the glyph box plus half-leading on a
+ * row that inline code makes taller. Otherwise the caret is the character's
+ * font box, which CodeMirror reports as the glyph box: centred in a plain
+ * row, so inside the selection tint, kept within the row where an inline
+ * widget would stretch it past.
  */
 function caretBand(
   view: EditorView,
   head: number,
   position: { top: number; bottom: number },
+  fillsLine: boolean,
 ): { top: number; bottom: number } {
   const band = rowBandAt(view, head, position);
-  if (band && isPlausibleRow(band, position)) {
-    return band;
+  const row = band && isPlausibleRow(band, position) ? band : undefined;
+  if (!fillsLine) {
+    return row ? withinRow(position, row) : position;
+  }
+  if (row) {
+    return row;
   }
   const leading = halfLeading(view, head, position.bottom - position.top);
   return { top: position.top - leading, bottom: position.bottom + leading };
+}
+
+/** `glyph` cut to `row`, or `glyph` itself when none of it is inside. */
+export function withinRow(
+  glyph: { top: number; bottom: number },
+  row: { top: number; bottom: number },
+): { top: number; bottom: number } {
+  const top = Math.max(glyph.top, row.top);
+  const bottom = Math.min(glyph.bottom, row.bottom);
+  return bottom > top ? { top, bottom } : glyph;
 }
 
 /**
@@ -180,7 +198,7 @@ function mainCaret(
     width: appearance.width === "character" ? characterWidth : appearance.width,
     straddles: appearance.style === "line",
   });
-  const band = caretBand(view, head, position);
+  const band = caretBand(view, head, position, appearance.fillsLine);
   const fullHeight = (band.bottom - band.top) / view.scaleY;
   const height =
     appearance.height === "character" ? fullHeight : appearance.height;

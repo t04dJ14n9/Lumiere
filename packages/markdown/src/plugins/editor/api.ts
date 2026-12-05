@@ -96,7 +96,10 @@ export function followNoteReadOnly(
 }
 export interface CaretModeSource {
   mode(view: EditorView): CaretMode;
-  /** Vim caret look; omit for VSCodeVim-shaped modes (legacy). */
+  /**
+   * Vim caret look. Omit for the native caret (Vim off), which is drawn as
+   * Obsidian's: as tall as the character's font box, inside the selection tint.
+   */
   profile?(view: EditorView): VimCaretProfile;
   watch?(view: EditorView, refresh: () => void): () => void;
 }
