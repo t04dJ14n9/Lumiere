@@ -9982,3 +9982,32 @@ Unit regressions cover these paths; the narrow split geometry case extends
 Verification after the ten review fixes: `pnpm check` passed on Linux,
 including all 4,406 Markdown unit tests. Browser, quality and real-VS Code
 suites were left to the separate suite runner.
+
+## Inline zoom, round-2 review fixes (5 December 2026)
+
+Each finding of the second review of #1011 got its own commit:
+
+- **Keyboard on an inline image's buttons.** With focus on `+` and the
+  caret in the line, Enter split the line, and Tab indented it. The inline
+  widget now ignores key events from its buttons and fields, and the Tab
+  capture leaves a focused button alone. A throwaway browser check (not
+  committed) reproduced the inserted line break before the fix. After it,
+  Enter and Space pressed `+` (100, then 110, then 125 %), the text was
+  unchanged, and Tab moved the focus to Fit. Inspect had the same gap on
+  main.
+- **Image zoom keyed by link.** The owner chose to key an image's zoom by its
+  link and written size, as a diagram's is keyed by its source.
+  - This fixes the reused inline widget, the sorted table, the revealed
+    callout and the off-screen reload in one change, since each of them drew
+    the image with other DOM.
+  - `widget-occurrence.ts` and the shell-reuse guards it needed are gone.
+  - Two identical links now show one zoom (manual test step 8 updated).
+- **Size keys on a zoomed image.** They step from the width the image shows
+  (`|200` at 200 % becomes `|425`). `+` never shrinks an image zoomed past
+  the column.
+- **Bar room at a large font.** It scales with the font of the image's line,
+  read once when the buttons are set up. At 40 px, a 100 px image shows
+  Inspect alone, and a 300 px image at 25 % keeps every button inside.
+  Checked in the browser harness.
+- **Touch on nested diagrams.** Recorded as a limit, which Inspect inside a
+  callout already had, rather than given a new reveal mechanism.
