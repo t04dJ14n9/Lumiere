@@ -5,7 +5,6 @@ import {
   pageColorsLabel,
   parsePageColors,
   resolveEffective,
-  type EffectivePageColors,
   type PageColorsState,
   type ThemeKind,
 } from "../../../shared/page-colors";
@@ -22,12 +21,10 @@ function setting(): ReturnType<typeof parsePageColors> {
   return parsePageColors(vscode.workspace.getConfiguration().get(KEY));
 }
 
-/** Effective page colors from the setting and (when Follow) the active theme. */
-function effectivePageColors(): EffectivePageColors {
-  return resolveEffective(setting(), themeKind());
-}
-
-/** The setting and the paper it makes now, as the status bar and the side panel's strip show them. */
+/**
+ * The setting, and the paper it makes now from it and (when Follow) the
+ * active theme: what the status bar and the side panel's strip show.
+ */
 export function currentPageColors(): PageColorsState {
   const current = setting();
   return {
@@ -36,11 +33,11 @@ export function currentPageColors(): PageColorsState {
   };
 }
 
-/** Push the current effective mode to every open viewer. */
+/** Push the current page colors to every open viewer. */
 export function publishPageColors(panels: PdfPanels): void {
-  const effective = effectivePageColors();
+  const state = currentPageColors();
   for (const panel of panels.all) {
-    panel.setPageColors(effective);
+    panel.setPageColors(state);
   }
 }
 
@@ -61,7 +58,7 @@ export async function cycleAndPublish(
 /**
  * Follow setting and theme-kind changes. Theme listeners only matter while
  * Follow is selected; setting changes always republish. New panels get the
- * current effective mode.
+ * current page colors.
  */
 export function watchPageColors(panels: PdfPanels): vscode.Disposable {
   return vscode.Disposable.from(
@@ -76,7 +73,7 @@ export function watchPageColors(panels: PdfPanels): vscode.Disposable {
       }
     }),
     panels.onDidOpen((panel) => {
-      panel.setPageColors(effectivePageColors());
+      panel.setPageColors(currentPageColors());
     }),
   );
 }

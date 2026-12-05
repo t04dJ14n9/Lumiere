@@ -70,6 +70,21 @@ export function pageColorsLabel(setting: PageColorsSetting): string {
   }
 }
 
+/**
+ * A `pageColors` message's state, read field by field: an unknown setting is
+ * Follow and an unknown paper is Normal.
+ */
+export function parsePageColorsState(value: unknown): PageColorsState {
+  if (typeof value !== "object" || value === null) {
+    return DEFAULT_PAGE_COLORS_STATE;
+  }
+  const { setting, effective } = value as Record<string, unknown>;
+  return {
+    setting: parsePageColors(setting),
+    effective: effective === "dark" ? "dark" : "normal",
+  };
+}
+
 /** What the page colors control shows: the setting, with the paper Follow makes now. */
 export function pageColorsText({
   setting,

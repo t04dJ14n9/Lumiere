@@ -1,5 +1,5 @@
 import type { HostMessage } from "../../shared/messages";
-import type { EffectivePageColors } from "../../shared/page-colors";
+import type { PageColorsState } from "../../shared/page-colors";
 import type { ToolbarSettings } from "../../shared/toolbar-settings";
 import type { BookmarkOutlet } from "./bookmark-outlet";
 import type { PdfBacklinkOutlet } from "./pdf-backlinks";
@@ -8,7 +8,7 @@ import type { PdfBacklinkOutlet } from "./pdf-backlinks";
 export function rehydrateViewerChrome(args: {
   post: (message: HostMessage) => void;
   toolbar: ToolbarSettings;
-  pageColorsMode: EffectivePageColors;
+  pageColors: PageColorsState;
   historyState: { back: boolean; forward: boolean };
   lookUp: boolean;
   backlinks: PdfBacklinkOutlet;
@@ -17,7 +17,7 @@ export function rehydrateViewerChrome(args: {
 }): void {
   const { post } = args;
   post({ type: "toolbar", toolbar: args.toolbar });
-  post({ type: "pageColors", effective: args.pageColorsMode });
+  post({ type: "pageColors", ...args.pageColors });
   post({ type: "historyState", ...args.historyState });
   if (args.lookUp) {
     post({ type: "lookUp", enabled: true });

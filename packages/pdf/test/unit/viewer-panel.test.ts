@@ -189,3 +189,32 @@ test("a view action gives the keyboard back, then tells the page to make sure it
   );
   panel.dispose();
 });
+
+test("the page colors the extension sets, the setting and the paper it makes, go to the viewer, and again to a viewer made anew", async () => {
+  const { panel, posted, receive } = open();
+  await receive({ type: "ready" });
+  const sent = () => posted.filter((message) => message.type === "pageColors");
+  // Before the extension says anything: Follow, on white paper.
+  assert.deepEqual(sent().at(-1), {
+    type: "pageColors",
+    setting: "follow",
+    effective: "normal",
+  });
+  panel.setPageColors({ setting: "follow", effective: "dark" });
+  assert.deepEqual(sent().at(-1), {
+    type: "pageColors",
+    setting: "follow",
+    effective: "dark",
+  });
+  panel.setPageColors({ setting: "normal", effective: "normal" });
+  assert.deepEqual(panel.pageColors, {
+    setting: "normal",
+    effective: "normal",
+  });
+  await receive({ type: "ready" });
+  assert.deepEqual(sent().at(-1), {
+    type: "pageColors",
+    setting: "normal",
+    effective: "normal",
+  });
+});
