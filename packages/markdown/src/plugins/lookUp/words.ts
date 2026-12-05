@@ -65,7 +65,35 @@ export function lookUpUrl(word: string): string {
   return `dict://${encodeURIComponent(word)}`;
 }
 
-/** Whether Look Up can open the Dictionary app here: macOS only. */
-export function isLookUpPlatform(platform: string): boolean {
-  return platform === "darwin";
+/**
+ * The parts of `navigator` that name the OS a page is drawn on. Both are
+ * read because neither is everywhere: `userAgentData.platform` is Chromium's
+ * ("macOS"), `platform` is the older one ("MacIntel", also on Apple silicon).
+ */
+export interface ClientPlatform {
+  readonly platform?: string;
+  readonly userAgentData?: { readonly platform?: string };
+}
+
+/** Whether the page is drawn on macOS, where the Dictionary app is. */
+export function isMacClient(client: ClientPlatform): boolean {
+  return [client.userAgentData?.platform, client.platform].some((name) =>
+    /^mac/iu.test(name ?? ""),
+  );
+}
+
+/**
+ * Whether Look Up can open the Dictionary app: the note is drawn on macOS
+ * (the webview says so), or the host itself runs on macOS. VS Code opens a
+ * `dict:` URL on the machine that draws the note, not on the extension
+ * host's, so in a remote window (SSH, a container) the host's platform
+ * alone would be Linux while the Dictionary app is on the reader's Mac.
+ */
+export function isLookUpPlatform(where: {
+  /** The OS the plugins run on, as Node's `process.platform` names it. */
+  hostPlatform: string;
+  /** Whether the webview says it runs on macOS. */
+  clientIsMac: boolean;
+}): boolean {
+  return where.clientIsMac || where.hostPlatform === "darwin";
 }

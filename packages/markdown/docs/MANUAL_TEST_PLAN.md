@@ -1046,6 +1046,10 @@ in VS Code and in Cursor.
    (`test/browser/look-up.spec.ts` guards that).
 5. Turn `lumiere.markdown.plugins.lookUp.enabled` off: the item leaves the
    menu. On Windows or Linux the menu never lists it.
+6. On a Mac, in a Remote SSH window to a Linux machine (Lumiere runs in the
+   extension host there, the note on the Mac), repeat step 1: Look Up is in
+   the menu and opens the Dictionary app on the Mac at that word. Repeat
+   in a dev container window if one is at hand.
 
 ### cursorBridge
 
