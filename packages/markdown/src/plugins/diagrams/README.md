@@ -43,7 +43,7 @@ Pass and plugin disposal restore the source and prevent late results from writin
 - `mount-queue.ts`: the render queue (start on mount, one at a time, ahead of the reader and nearest first) and the SVG cache.
 - `diagrams.test.ts` / `mount-queue.test.ts`: language recognition, editing, and render-queue coverage.
 - `clone-svg.ts` / `clone-svg.test.ts`: lightbox SVG clone keeps a unique id and rewrites Mermaid `#id`-scoped theme CSS.
-- `diagram-dialog.ts`: inspect lightbox (zoom/pan); clones via `cloneDiagramSvg`.
+- `diagram-dialog.ts`: inspect lightbox (zoom/pan); clones via `cloneDiagramSvg`. It announces itself open (after `showModal()`) and closed (from its one `close()`) through `src/webview/ui/inspect-view.ts`, so the Inspect layout plugin closes VS Code's side bars and panel while it is open.
 - `selection.ts` / `selection.test.ts`: maps text selected in a rendered diagram to its source in the fence (the whole fence when it touches several nodes), for Copy link to this and agent captures. The mapping is remembered if the command palette or a CodeMirror update clears the typographic DOM selection. Commands that write into the note use the editor's real selection.
 - `wheel-zoom.ts`: how much a wheel event or trackpad pinch zooms the lightbox (in proportion to its delta; a mouse notch is 15 %).
 - `diagrams.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
@@ -74,6 +74,11 @@ code, CSS or palette is used, and Lumiere's frame and its Inspect, Copy and
 Edit buttons differ from Obsidian's bordered frame and `</>` button.
 The inspector clones the same sanitized SVG. A theme change refreshes inline
 renders and closes an open inspector; reopen it for the refreshed palette.
+While the inspector is open, VS Code's primary and secondary side bars and
+panel are closed, so it has the window's room, and the ones that were open come
+back when it closes, however it closes (see
+[Inspect layout](../inspectLayout/README.md), which also says what a note in a
+separate window gets).
 Sankey node defaults are supplied through Mermaid’s per-node configuration using
 its parsed, normalized CSV IDs; authored `nodeColors` and other frontmatter/init
 styles keep their normal precedence. Temporary per-diagram defaults are restored

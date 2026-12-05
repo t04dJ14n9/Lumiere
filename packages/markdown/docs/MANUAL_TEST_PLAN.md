@@ -253,6 +253,44 @@ Contained file access and the vault index (Obsidian's metadata cache).
 6. Close and reopen the window: links resolve immediately (saved index),
    before indexing finishes.
 
+### inspectLayout
+
+Inspect views close VS Code's primary side bar, secondary side bar and panel
+(the bottom area with Output, Terminal and Problems), and open the ones that
+were open again afterwards. It is a core plugin with no switch, so the "Off
+and on" check above does not apply. Use `Diagrams.md` (a diagram's **Inspect**)
+and an image's Inspect in `Embeds.md`, then the Vault Graph.
+
+1. For each start, open the Inspect dialog, look at what is open, then close
+   the dialog with its Close button, again with Escape, and again with a
+   click outside it. After each, the window is as it was before. The starts:
+   all three open; only the primary side bar open; only the secondary side bar
+   open; only the panel open; all three closed (nothing opens afterwards);
+   the panel on the right (**View: Move Panel Right**).
+2. The dialog appears at once; the parts close beside it, in well under a
+   second. Closing and reopening a part you had open keeps its size.
+3. With the Terminal open in the panel and the note focused, close the
+   dialog: the focus is in the note, not in the terminal (typing goes to the
+   note).
+4. With the dialog open, press Ctrl+B (the shortcuts still reach VS Code) so the
+   primary side bar opens, then close the dialog: the primary side bar is
+   still open, not closed again.
+5. Open the Vault Graph (**Open Vault Graph**) with all three open: they
+   close. Hide and show the graph's tab: nothing changes. Close the tab: they
+   come back. Do the same with a note's Inspect dialog open in another group:
+   closing one view leaves the parts closed; closing the last opens them.
+6. Close the note's tab, or move it, with its dialog open: the parts come
+   back. Open a dialog and **Developer: Reload Webviews**: the parts come back.
+7. Panel maximized (**View: Toggle Maximized Panel**), then **Open Vault
+   Graph** from the palette: when the graph closes, the panel is as it was
+   (`workbench.panel.opensMaximized` is `preserve`, the default; `always` and
+   `never` decide it for you).
+8. Known limit: **Move Editor into New Window** with the note, then Inspect
+   in that window: the main window's parts close and stay closed afterwards
+   (Lumiere cannot see that window's size change). Reopen them with their keys.
+9. Zen Mode is never entered: the window does not go full screen and the
+   editor is not centred.
+
 ### Plugin management
 
 1. Run **Manage Plugins**: Settings opens filtered to the plugin switches.

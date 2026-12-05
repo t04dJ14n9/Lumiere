@@ -100,7 +100,7 @@ read past.
 - `image-click-pin.ts`: scrolls a clicked block image back under the pointer once its source shows above it; never against another scroll: it ends at the image's first drawing after the release, and corrects nothing once the note has scrolled since the press, whatever scrolled it.
 - `image-size.ts`: an image's written size and the resize steps.
 - `estimated-height.ts`: CodeMirror height-map reserve for off-viewport remounts (inline embeds use `persistent` decorations so the reserve stays outside the viewport).
-- `image-dialog.ts`: inspector dialog, remembered scale and focus lifetime.
+- `image-dialog.ts`: inspector dialog, remembered scale and focus lifetime. Like the diagram inspector, it announces when it opens and closes (`src/webview/ui/inspect-view.ts`) so VS Code's side bars and panel are closed while it is open.
 - `image-selection-keys.ts`: maps a key press to a selected image's key (`+`, `-`, `0`, …).
 - `image-resize-corner.ts`: the resize corner drawn on a selected image (visual only; resizing stays on the keys).
 - `embed-actions.ts`: the `.embed-actions` bar around an image's inspect control.
@@ -161,7 +161,7 @@ of that open document. The bytes go once the engine has opened them; the
 document closes with the last embed of it. Rendering still runs in the
 editor's own thread: its page allows no worker (no `worker-src`), so a large
 page at a high zoom can hold up typing while it draws. WebM recovery supports VP8/VP9 and Opus/Vorbis when the host
-MediaSource supports them. Visual and playback parity await owner comparison. Images show their source at the caret as Obsidian 1.12 did, not as 1.13+ (owner request 2026-11-21; docs/OBSIDIAN_REVEAL_RULES.md, "Intentional divergence: images"). The scroll that keeps a clicked block image under the pointer needs room to scroll, and may leave its source line above the top of the pane. Image embeds use Obsidian's `.embed-actions` frosted bar (inspect control; VS Code tokens).
+MediaSource supports them. Visual and playback parity await owner comparison. Images show their source at the caret as Obsidian 1.12 did, not as 1.13+ (owner request 2026-11-21; docs/OBSIDIAN_REVEAL_RULES.md, "Intentional divergence: images"). The scroll that keeps a clicked block image under the pointer needs room to scroll, and may leave its source line above the top of the pane. Image embeds use Obsidian's `.embed-actions` frosted bar (inspect control; VS Code tokens). While an image's inspector is open, VS Code's primary and secondary side bars and panel are closed and come back when it closes, however it closes ([Inspect layout](../inspectLayout/README.md)).
 
 An HTML file is a card, not the page: no live page appears in a note, whatever
 the syntax, unlike Embed HTML, HTML Embed, Local HTML Embed and HTML Widget Embed,
