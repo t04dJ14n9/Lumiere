@@ -32,7 +32,10 @@
  *    │  ◄──────────── openBacklinkNote   click a backlink overlay → open note
  *    │  sidePanel / bookmarks ►           the side panel's state and the PDF's
  *    │  ◄──────────── sidePanel,          bookmarks, and the reader's changes to
- *    │                bookmarkAction      them (see side-panel-messages.ts)
+ *    │                bookmarkAction,     them; panelControl is a button of the
+ *    │                panelControl        strip at the panel's foot, which the
+ *    │                                    host runs as the status bar entry
+ *    │                                    does (see side-panel-messages.ts)
  *
  * State reports are batched: the viewer collects what changed for a frame
  * and sends one `patch` (only the latest of each part), so scrolling or a

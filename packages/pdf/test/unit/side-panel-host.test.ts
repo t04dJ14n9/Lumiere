@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { PdfViewerPanel } from "../../src/host/viewer/panel";
 import type { PdfFiles, PdfWebview } from "../../src/shared/host";
 import type { HostMessage } from "../../src/shared/messages";
+import type { PluginMessage } from "../../src/host/viewer/panel";
 import type { SidePanelState } from "../../src/shared/side-panel";
 import { parseViewSettings } from "../../src/shared/view-settings";
 
@@ -11,6 +12,7 @@ const OPEN: SidePanelState = { open: true, width: 300, tab: "bookmarks" };
 /** The portable panel on a fake page, with a memory for the side panel. */
 function open(initial?: SidePanelState, files: Partial<PdfFiles> = {}) {
   const posted: HostMessage[] = [];
+  const routed: PluginMessage[] = [];
   const remembered: SidePanelState[] = [];
   const events = { changes: 0, refocus: 0 };
   let receive: ((message: unknown) => unknown) | undefined;
@@ -48,7 +50,9 @@ function open(initial?: SidePanelState, files: Partial<PdfFiles> = {}) {
       savePosition: () => undefined,
       ...(initial ? { sidePanel: initial } : {}),
       saveSidePanel: (state) => remembered.push(state),
-      route: async () => undefined,
+      route: async (message) => {
+        routed.push(message);
+      },
     },
   );
   panel.onDidChange(() => {
@@ -57,6 +61,7 @@ function open(initial?: SidePanelState, files: Partial<PdfFiles> = {}) {
   return {
     panel,
     posted,
+    routed,
     remembered,
     events,
     receive: (message: unknown) => receive?.(message),
@@ -237,4 +242,13 @@ test("bookmarks read for other bytes are not sent again to a viewer that has new
   await h.receive({ type: "ready" });
   assert.equal(stale, 1);
   assert.equal(sent(), before + 3);
+});
+
+test("a control of the strip is handed to the plugin that runs it, once, and an invalid one is not", async () => {
+  const h = open();
+  await h.receive({ type: "ready" });
+  await h.receive({ type: "panelControl", control: "nextPage" });
+  await h.receive({ type: "panelControl", control: "lumiere.pdf.nextPage" });
+  await h.receive({ type: "panelControl", control: "constructor" });
+  assert.deepEqual(h.routed, [{ type: "panelControl", control: "nextPage" }]);
 });

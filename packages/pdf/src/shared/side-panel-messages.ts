@@ -8,6 +8,10 @@
  *                                             one of the panel's rows: the
  *                                             extension asks for the title and
  *                                             writes the file, as the commands do
+ *                   panelControl { control }  a button of the strip at the panel's
+ *                                             foot: the extension runs the
+ *                                             control's command on this editor,
+ *                                             as the status bar entry does
  *   host → viewer   sidePanel { state }       a command opened or closed it
  *                   bookmarks { items }       the PDF's bookmarks, as the
  *                                             extension reads them
@@ -15,6 +19,7 @@
  * The state also arrives with `load`, so a viewer opens as it was left.
  */
 import { parseBookmark, type Bookmark } from "./bookmarks";
+import { isPanelControlId, type PanelControlId } from "./panel-controls";
 import { parseSidePanelState, type SidePanelState } from "./side-panel";
 
 export type BookmarkAction =
@@ -22,7 +27,8 @@ export type BookmarkAction =
 
 export type SidePanelViewerMessage =
   | { type: "sidePanel"; state: SidePanelState }
-  | ({ type: "bookmarkAction" } & BookmarkAction);
+  | ({ type: "bookmarkAction" } & BookmarkAction)
+  | { type: "panelControl"; control: PanelControlId };
 
 export type SidePanelHostMessage =
   | { type: "sidePanel"; state: SidePanelState }
@@ -49,6 +55,9 @@ export const SIDE_PANEL_VIEWER_PARSERS: Readonly<
     return state ? { type: "sidePanel", state } : undefined;
   },
   bookmarkAction: parseBookmarkAction,
+  // Only a control's own id: never a command id, which the extension maps itself.
+  panelControl: ({ control }) =>
+    isPanelControlId(control) ? { type: "panelControl", control } : undefined,
 };
 
 function parseBookmarkAction(
