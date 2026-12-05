@@ -43,7 +43,8 @@ Pass and plugin disposal restore the source and prevent late results from writin
 - `label-angles.ts` / `label-angles.test.ts`: writes the `<` and `>` typed inside a double-quoted label as `#lt;` and `#gt;` in the copy of the source Mermaid draws, for the diagram types measured to read the codes.
 - `renderer-labels.test.ts`: the source Mermaid is handed, the cache key, and that the escape's diagram types are Mermaid's ids.
 - `renderer-math.test.ts`: the sanitizer keeps MathML for an allowed vault's render and no other.
-- `math-allow.ts` / `math-allow.test.ts` / `renderer-math-allow.test.ts`: whether a source has `$$...$$` math, and the line with Allow under a diagram whose math waits for HTML labels.
+- `label-source.ts`: shared scanning of quoted labels, comments, directives and metadata.
+- `math-allow.ts` / `math-allow.test.ts` / `renderer-math-allow.test.ts`: error guard and Allow prompt for label math, with detection and redraw tests.
 - `mount-queue.ts`: the render queue (start on mount, one at a time, ahead of the reader and nearest first) and the SVG cache.
 - `diagrams.test.ts` / `mount-queue.test.ts`: language recognition, editing, and render-queue coverage.
 - `clone-svg.ts` / `clone-svg.test.ts`: lightbox SVG clone keeps a unique id and rewrites Mermaid `#id`-scoped theme CSS.
@@ -112,9 +113,10 @@ Mermaid 12.4's flowchart database sanitizes label text before typesetting, so Ka
 math operators as `\lt` and `\gt` in the render copy. Sequence and ER accept bare angles directly.
 Before Allow, and for types that display the formula as text, math spans go to Mermaid as typed.
 In unquoted labels on affected paths, write the TeX commands yourself or quote the label.
-Until Allow, a diagram whose source has a `$$...$$` span (not in a `%%` comment) is drawn as before, and a line under it, in the
+Inside a TeX text group such as `\text{...}`, use `\textless` and `\textgreater` for literal signs.
+Until Allow, a diagram whose source has a `$$...$$` span outside comments, directives and accessibility or front-matter metadata is drawn as before, and a line under it, in the
 error guard's own chrome, says "Math needs HTML labels. Allow them for this vault to draw it." with the guard's Allow button.
-Allow trusts the vault and draws the diagram again, as the guard does, and the line goes. A diagram without math, a diagram of an
+Allow trusts the vault and redraws the editor’s live diagrams, including queued renders. Diagram types without KaTeX support still display the formula as text. A diagram without math, a diagram of an
 allowed vault, and a diagram that fails to draw (the guard) are unchanged.
 Inline Mermaid sizing follows Obsidian per-type `useMaxWidth` (false for flowchart/sequence/git/er; true for gantt/journey/class/state/pie). The fence is contained to the column (`contain: inline-size`) and scrolls horizontally when the native SVG is wider; height grows with the diagram. Do not shrink the SVG via CSS `max-width: 100%`, and do not let the SVG widen the note (the pane would clip it).
 

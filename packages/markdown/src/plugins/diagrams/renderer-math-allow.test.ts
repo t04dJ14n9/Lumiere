@@ -15,7 +15,7 @@ async function withDiagram(
     host: Element;
     drawn: string[];
     trusts: () => boolean;
-    mount: (source: string) => Promise<void>;
+    mount: (source: string, element?: HTMLElement) => Promise<void>;
   }) => Promise<void>,
 ): Promise<void> {
   const dom = new JSDOM("<body></body>");
@@ -61,19 +61,18 @@ async function withDiagram(
   );
   const host = dom.window.document.createElement("pre");
   dom.window.document.body.append(host);
-  const mount = async (source: string) => {
+  const mount = async (source: string, element = host as HTMLElement) => {
     const disposers: Array<() => void> = [];
+    let measure = () => {};
+    const measured = new Promise<void>((resolve) => {
+      measure = resolve;
+    });
     const pass = {
-      measure() {},
+      measure,
       onDispose: (dispose: () => void) => disposers.push(dispose),
     } as unknown as RenderPass;
-    renderer.render(
-      { language: "mermaid", source, element: host } as Fence,
-      pass,
-    );
-    for (let turn = 0; turn < 200 && !host.firstElementChild; turn++) {
-      await setImmediate();
-    }
+    renderer.render({ language: "mermaid", source, element } as Fence, pass);
+    await measured;
   };
   try {
     await run({ host, drawn, trusts: () => trusted, mount });
@@ -93,10 +92,25 @@ async function withDiagram(
   }
 }
 
-async function until(condition: () => boolean): Promise<void> {
-  for (let turn = 0; turn < 200 && !condition(); turn++) {
-    await setImmediate();
+/** The queue may paint on any later frame. Wait for the trusted SVG in the DOM. */
+async function trustedPaint(host: Element): Promise<void> {
+  if (host.querySelector("svg") && !host.querySelector(".mermaid-math-note")) {
+    return;
   }
+  await new Promise<void>((resolve) => {
+    const observer = new host.ownerDocument.defaultView!.MutationObserver(
+      () => {
+        if (
+          host.querySelector("svg") &&
+          !host.querySelector(".mermaid-math-note")
+        ) {
+          observer.disconnect();
+          resolve();
+        }
+      },
+    );
+    observer.observe(host, { childList: true });
+  });
 }
 
 test("a diagram with math, in a vault not allowed, is drawn and offers Allow", async () => {
@@ -122,9 +136,7 @@ test("Allow on the math note trusts the vault and draws the diagram again", asyn
       assert.equal(drawn.length, 1);
       host.querySelector<HTMLElement>(".mermaid-math-note button")!.click();
       assert.equal(trusts(), true);
-      await until(
-        () => drawn.length === 2 && host.querySelector("svg") !== null,
-      );
+      await trustedPaint(host);
       assert.equal(drawn.length, 2);
       // Drawn again, with the note gone and no second one in its place.
       assert.equal(host.querySelectorAll("svg").length, 1);
@@ -167,4 +179,17 @@ test("a diagram with math that fails to draw shows the error guard, with one All
       assert.equal(host.querySelectorAll("button").length, 1);
     },
   );
+});
+
+test("Allow redraws other mounted math diagrams in the same editor", async () => {
+  await withDiagram({ trusted: false }, async ({ host, mount, drawn }) => {
+    const second = host.ownerDocument.createElement("pre");
+    host.after(second);
+    await mount(math("first mounted"));
+    await mount(math("second mounted"), second);
+    host.querySelector<HTMLElement>(".mermaid-math-note button")!.click();
+    await Promise.all([trustedPaint(host), trustedPaint(second)]);
+    assert.equal(drawn.length, 4);
+    assert.equal(second.querySelector(".mermaid-math-note"), null);
+  });
 });

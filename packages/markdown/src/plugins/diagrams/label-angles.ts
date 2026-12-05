@@ -1,3 +1,5 @@
+import { labelTokens } from "./label-source";
+
 /**
  * Keeps the `<` and `>` a reader typed in a quoted Mermaid label.
  *
@@ -152,19 +154,6 @@ const TAG_OR_ANGLE = new RegExp(
   "gi",
 );
 
-/**
- * What is left alone, or looked into, in the order it can start: a `%%{...}%%`
- * directive, a `%%` comment to the end of the line, the free text of
- * `accTitle:` and `accDescr:` (a line, or a `{...}` block), and a
- * double-quoted string. A string runs to its closing quote, over lines, as in
- * Mermaid: pairing the closing quote of a broken label with the next label's
- * opening one would take the arrow between them for text.
- */
-const SKIPPED_OR_QUOTED =
-  /%%\{[\s\S]*?\}%%|%%[^\n]*|^[ \t]*accTitle[ \t]*:[^\n]*|^[ \t]*accDescr[ \t]*(?::[^\n]*|\{[^}]*\})|"[^"]*"/gm;
-
-const FRONT_MATTER = /^\s*---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
-
 const ANGLE = /[<>]/;
 
 const MATH_SPAN = /(\$\$[\s\S]*?\$\$)/;
@@ -194,11 +183,8 @@ export function escapeLabelAngles(
   if (!ENTITY_LABEL_DIAGRAMS.has(diagramType) || !ANGLE.test(source)) {
     return source;
   }
-  // The expression is shared and global: restart it, and finish the loop, so
-  // no other call sees where this one stopped.
   const rewriteMath = htmlLabels && SANITIZED_MATH_DIAGRAMS.test(diagramType);
-  const quotes = SKIPPED_OR_QUOTED;
-  quotes.lastIndex = FRONT_MATTER.exec(source)?.[0].length ?? 0;
+  const quotes = labelTokens(source);
   let rewritten: string | undefined;
   let copied = 0;
   for (let found = quotes.exec(source); found; found = quotes.exec(source)) {

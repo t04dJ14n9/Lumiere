@@ -1,3 +1,4 @@
+import { sourceHasMath } from "./label-source";
 import type { Logger } from "@workshop/core";
 import {
   RENDER_PENDING_ATTRIBUTE,
@@ -8,13 +9,12 @@ import {
   sanitizeGraphics,
   type SanitizeGraphicsOptions,
 } from "../../webview/ui/graphics";
-import { errorMessage } from "../../shared/errors";
 import { createMermaidTrust, type MermaidTrust } from "./trust";
 import { MermaidQueue } from "./mount-queue";
 import { bindDiagramInspector } from "./diagram-dialog";
 import { defaultSankeyNodeColors } from "./sankey";
 import { escapeLabelAngles } from "./label-angles";
-import { createAllowActions, showMathAllow, sourceHasMath } from "./math-allow";
+import { showMermaidGuard, showMathAllow } from "./math-allow";
 import { mermaidTransaction } from "./mermaid-session";
 import {
   readMermaidPalette,
@@ -60,7 +60,7 @@ export class DiagramRenderer {
   private readonly prefix = `mw-${Array.from(crypto.getRandomValues(new Uint32Array(2)), (value) => value.toString(16)).join("-")}`;
   private sequence = 0;
   private readonly mermaidOwner = Symbol("diagram-renderer");
-  private readonly cleanups = new Set<() => void>();
+  private readonly liveDiagrams = new Map<() => void, () => void>();
   private readonly trust: MermaidTrust;
   private readonly openLink: MermaidLinkOpen | undefined;
   private readonly sanitize:
@@ -89,20 +89,19 @@ export class DiagramRenderer {
     let failure: HTMLElement | undefined;
     let cancelSchedule = () => {};
     const cleanup = () => {
+      if (!this.liveDiagrams.delete(cleanup)) {
+        return;
+      }
       cancelSchedule();
       events.abort();
       fence.element.removeAttribute?.(RENDER_PENDING_ATTRIBUTE);
       fence.element.innerHTML = original;
       failure?.remove();
-      this.cleanups.delete(cleanup);
     };
-    this.cleanups.add(cleanup);
-    const allowAndRetry = () => {
-      this.trust.allow();
-      // Puts the fence back as it was found, without the note or the guard.
+    this.liveDiagrams.set(cleanup, () => {
       cleanup();
       this.render(fence, pass);
-    };
+    });
     fence.element.setAttribute?.(RENDER_PENDING_ATTRIBUTE, "");
     cancelSchedule = this.queue.schedule(fence.element, fence.source, {
       onSvg: (svg) => {
@@ -119,7 +118,7 @@ export class DiagramRenderer {
         bindDiagramInspector(fence.element, events.signal);
         // Its math reads as typed until HTML labels are on: say so, with Allow.
         if (!this.trust.isTrusted() && sourceHasMath(fence.source)) {
-          failure = showMathAllow(fence.element, allowAndRetry);
+          failure = showMathAllow(fence.element, () => this.allowVault());
         }
         pass.measure();
       },
@@ -128,7 +127,7 @@ export class DiagramRenderer {
         // Obsidian-style guarded chrome: title, error, Allow, and source.
         failure = showMermaidGuard(fence.element, error, fence.source, {
           showAllow: !this.trust.isTrusted(),
-          onAllow: allowAndRetry,
+          onAllow: () => this.allowVault(),
         });
         pass.measure();
         this.logger.warn("Diagram rendering failed", error);
@@ -139,10 +138,17 @@ export class DiagramRenderer {
 
   dispose(): void {
     this.queue.dispose();
-    for (const cleanup of this.cleanups) {
+    for (const cleanup of this.liveDiagrams.keys()) {
       cleanup();
     }
-    this.cleanups.clear();
+  }
+
+  private allowVault(): void {
+    this.trust.allow();
+    // Redrawing replaces each registration, including jobs waiting for a frame.
+    for (const redraw of [...this.liveDiagrams.values()]) {
+      redraw();
+    }
   }
 
   /** Scheduled jobs keep the palette/trust associated with their cache key. */
@@ -375,55 +381,4 @@ function bindMermaidInternalLinkNode(
   );
 }
 
-export interface MermaidGuardOptions {
-  /** Obsidian shows Allow until the vault is trusted. */
-  showAllow?: boolean;
-  onAllow?: () => void;
-}
-
-/**
- * Obsidian `mermaid-wrapper.is-guarded` chrome when a diagram cannot render
- * (REA app.css ~11494). Allow mirrors `mermaid-vault-trust` + post-processor refresh.
- */
-export function showMermaidGuard(
-  element: HTMLElement,
-  error: unknown,
-  source: string,
-  options: MermaidGuardOptions = {},
-): HTMLElement {
-  const doc = element.ownerDocument;
-  const wrap = doc.createElement("div");
-  wrap.className = "mermaid-wrapper is-guarded";
-  wrap.setAttribute("role", "status");
-
-  const header = doc.createElement("div");
-  header.className = "mermaid-guard-header";
-  const text = doc.createElement("div");
-  text.className = "mermaid-guard-text";
-  const title = doc.createElement("div");
-  title.className = "mermaid-guard-title";
-  title.textContent = t("Mermaid could not draw this diagram");
-  const description = doc.createElement("div");
-  description.className = "mermaid-guard-description";
-  description.textContent = errorMessage(error);
-  text.append(title, description);
-  header.append(text);
-
-  if (options.showAllow && options.onAllow) {
-    header.append(createAllowActions(doc, options.onAllow));
-  }
-
-  const sourceBox = doc.createElement("div");
-  sourceBox.className = "mermaid-guard-source";
-  const pre = doc.createElement("pre");
-  const code = doc.createElement("code");
-  code.className = "language-mermaid";
-  code.textContent = source;
-  pre.append(code);
-  sourceBox.append(pre);
-
-  wrap.append(header, sourceBox);
-  element.replaceChildren(wrap);
-  element.removeAttribute("aria-label");
-  return wrap;
-}
+export { showMermaidGuard, type MermaidGuardOptions } from "./math-allow";

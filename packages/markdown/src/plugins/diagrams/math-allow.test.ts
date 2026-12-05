@@ -1,8 +1,9 @@
+import { sourceHasMath } from "./label-source";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { showMermaidGuard } from "./renderer";
-import { showMathAllow, sourceHasMath } from "./math-allow";
+import { showMathAllow } from "./math-allow";
 
 test("a source with a $$...$$ span in a label has math", () => {
   for (const source of [
@@ -37,6 +38,18 @@ test("math in a comment does not count", () => {
     false,
   );
   assert.equal(sourceHasMath('flowchart LR\n  A["$$x$$"] %% note'), true);
+});
+
+test("metadata and trailing comments do not prompt for HTML labels", () => {
+  for (const source of [
+    '---\ntitle: "$$a$$"\n---\nflowchart LR\n  A --> B',
+    '%%{init: {\n"note": "$$a$$"\n}}%%\nflowchart LR\n  A --> B',
+    'flowchart LR\n  A["ok"] %% "$$a$$"',
+    "flowchart LR\n  accDescr {\n    $$x$$\n  }\n  A --> B",
+  ]) {
+    assert.equal(sourceHasMath(source), false, source);
+  }
+  assert.equal(sourceHasMath('flowchart LR\n  A["%% $$a$$"]'), true);
 });
 
 function host(): { element: HTMLElement; document: Document } {

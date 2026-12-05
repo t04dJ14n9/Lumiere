@@ -9968,3 +9968,12 @@ KaTeX rejected the ampersand. TeX relation commands produced MathML operators.
 Quoted-label tests caught changes to the shipped spelling of math spans before
 Allow and in literal-text diagrams. Only the affected trusted math paths now
 rewrite them.
+
+The Allow prompt now shares the quoted-label scanner's comment and metadata
+boundaries. Two regression tests exposed a prompt for a front-matter title and
+a second mounted diagram retaining its untrusted render after Allow.
+
+Formatting, lint and types passed. The sandbox denied the tsx CLI's IPC
+socket during `pnpm check`. Running unit files via `node --import tsx`
+passed the diagram and sanitizer files; eight unrelated files failed.
+Contribution and translation checks passed with the same loader.
