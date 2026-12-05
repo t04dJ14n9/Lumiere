@@ -1,5 +1,5 @@
 /**
- * Copy link to this on text selected in a rendered Mermaid diagram links the
+ * Copy Link for Agents on text selected in a rendered Mermaid diagram links the
  * label's source in the fence, not the caret CodeMirror kept elsewhere.
  *
  * Fixtures are generic. Do not use real user diagrams.

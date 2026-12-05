@@ -417,7 +417,7 @@ test("agent commands copy a reference or open a reference the user already copie
     generated.commands
       .filter((command) => /agent/i.test(command.command))
       .map((command) => command.title),
-    ["Copy link to this", "Open Copied Agent Reference"],
+    ["Copy Link for Agents", "Open Copied Agent Reference"],
   );
   assert.equal(
     settings.some((key) => key.includes("askAgent")),

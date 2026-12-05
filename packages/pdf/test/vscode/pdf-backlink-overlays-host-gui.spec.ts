@@ -168,7 +168,7 @@ async function openDomContextMenu(
 ): Promise<void> {
   const item = page
     .locator(".monaco-menu")
-    .getByRole("menuitem", { name: "Copy link to this" });
+    .getByRole("menuitem", { name: "Copy Link for Agents" });
   await expect(async () => {
     if (await page.locator(".monaco-menu").count()) {
       await page.keyboard.press("Escape");
@@ -188,7 +188,7 @@ async function openDomContextMenu(
 async function chooseDomCopyLink(page: Page): Promise<void> {
   const item = page
     .locator(".monaco-menu")
-    .getByRole("menuitem", { name: "Copy link to this" });
+    .getByRole("menuitem", { name: "Copy Link for Agents" });
   await item.hover();
   // Menu actions run on mouseup after enter; Enter on the focused row is
   // more reliable under xvfb than a synthetic click.
@@ -238,7 +238,7 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
   const at1 = await pagePoint(viewer, 1);
   const menuLabels = await domContextMenuLabels(page, at1(100, TEXT_MIDLINE));
   evidence.push(`context_menu_labels=${JSON.stringify(menuLabels)}`);
-  expect(menuLabels).toContain("Copy link to this");
+  expect(menuLabels).toContain("Copy Link for Agents");
 
   const expectedLocator = `@${PDF}#page=1\n`;
   const expectedQuote = `${expectedLocator}\n> Synthetic page 1\n`;
@@ -545,7 +545,7 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
     `- **Worktree:** \`${paths.repository}\``,
     `- **Host:** Cursor (\`VSCODE_EXECUTABLE\`) + xvfb`,
     `- **Fixture:** \`${PDF}\` (synthetic)`,
-    "- **Copy link path:** DOM context menu `Copy link to this` (avoids native-menu CDP hang under xvfb)",
+    "- **Copy link path:** DOM context menu `Copy Link for Agents` (avoids native-menu CDP hang under xvfb)",
     "",
     "## Checklist",
     "",

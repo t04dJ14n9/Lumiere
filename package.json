@@ -56,7 +56,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Markdown: remote content and external code processors are disabled, and the Copy Link for Agent target is not read from workspace settings until the folder is trusted. PDF: the viewer renders PDFs in a sandboxed webview, so it works in Restricted Mode; the agent bridge (a local MCP server), the Copy Link for Agent target, the annotations folder and the protected folders are not read from workspace settings until the folder is trusted.",
+      "description": "Markdown: remote content and external code processors are disabled, and the Copy Link for Agents target is not read from workspace settings until the folder is trusted. PDF: the viewer renders PDFs in a sandboxed webview, so it works in Restricted Mode; the agent bridge (a local MCP server), the Copy Link for Agents target, the annotations folder and the protected folders are not read from workspace settings until the folder is trusted.",
       "restrictedConfigurations": [
         "lumiere.markdown.copyLinkForAgent.target",
         "lumiere.pdf.agentBridge.enabled",
@@ -220,6 +220,11 @@
       {
         "command": "lumiere.markdown.selectionActions",
         "title": "%command.lumiere.markdown.selectionActions.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.copyLinkForNotes",
+        "title": "%command.lumiere.markdown.copyLinkForNotes.title%",
         "category": "Lumiere"
       },
       {
@@ -970,6 +975,12 @@
         "title": "%command.lumiere.pdf.copyLinkForAgent.title%",
         "category": "PDF",
         "icon": "$(comment-discussion)",
+        "enablement": "lumiere.pdf.pdfActive"
+      },
+      {
+        "command": "lumiere.pdf.copyLinkForNotes",
+        "title": "%command.lumiere.pdf.copyLinkForNotes.title%",
+        "category": "PDF",
         "enablement": "lumiere.pdf.pdfActive"
       },
       {
@@ -1890,6 +1901,10 @@
           "when": "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor"
         },
         {
+          "command": "lumiere.markdown.copyLinkForNotes",
+          "when": "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor"
+        },
+        {
           "command": "lumiere.markdown.useForMarkdownInWorkspace"
         },
         {
@@ -2425,6 +2440,10 @@
           "when": "false"
         },
         {
+          "command": "lumiere.pdf.copyLinkForNotes",
+          "when": "false"
+        },
+        {
           "command": "lumiere.pdf.deleteAnnotation",
           "when": "false"
         },
@@ -2657,9 +2676,14 @@
           "group": "0_agent@1"
         },
         {
+          "command": "lumiere.markdown.copyLinkForNotes",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor && webviewSection == 'markdownContent' && lumiere.markdown.hasSelection",
+          "group": "0_agent@2"
+        },
+        {
           "command": "lumiere.markdown.selectionActions",
           "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor && webviewSection == 'markdownContent' && lumiere.markdown.hasSelection && lumiere.markdown.hasSelectionActions",
-          "group": "0_agent@2"
+          "group": "0_agent@3"
         },
         {
           "command": "lumiere.markdown.renameHeading",
@@ -2669,7 +2693,7 @@
         {
           "command": "lumiere.markdown.lookUp",
           "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.lookUp && isMac && webviewSection == 'markdownContent'",
-          "group": "0_agent@3"
+          "group": "0_agent@4"
         },
         {
           "submenu": "lumiere.markdown.menu.format",
@@ -2689,12 +2713,17 @@
         {
           "command": "lumiere.pdf.lookUp",
           "when": "webviewId == 'lumiere.pdf.viewer' && isMac && config.lumiere.pdf.lookUp.enabled",
-          "group": "0_agent@2"
+          "group": "0_agent@3"
         },
         {
           "command": "lumiere.pdf.copyLinkForAgent",
           "when": "webviewId == 'lumiere.pdf.viewer'",
           "group": "0_agent@1"
+        },
+        {
+          "command": "lumiere.pdf.copyLinkForNotes",
+          "when": "webviewId == 'lumiere.pdf.viewer'",
+          "group": "0_agent@2"
         },
         {
           "command": "lumiere.pdf.highlightSelection",

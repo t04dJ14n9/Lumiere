@@ -1,6 +1,6 @@
-# Agent bridge (plugin id `agentBridge`; command Copy Link for Agent)
+# Agent bridge (plugin id `agentBridge`; command Copy Link for Agents)
 
-**Copy Link for Agent** copies the selected saved Markdown for an agent: an
+**Copy Link for Agents** copies the selected saved Markdown for an agent: an
 LLM Wiki-compatible `@path#start-end` link, a blank line and the passage
 quoted with `> `, so the agent both reads the exact words and can open the
 note at that range. It opens a chat only when the editor's own chat is the
@@ -28,10 +28,10 @@ the plugin stops.
 
 ## Files
 
-- `manifest.ts`: the Copy Link for Agent command and its editor context menu item.
+- `manifest.ts`: the Copy Link for Agents command and its editor context menu item.
 - `protocol.ts`: validated interactive copy request.
 - `reference.ts`: path policy and LLM Wiki reference formatting.
-- `chat.ts`: picks the agent chat for Copy Link for Agent.
+- `chat.ts`: picks the agent chat for Copy Link for Agents.
 - `agent.ts`: `AgentHandoff`: snapshot validation, dirty prompt and chat hand-off
   (with its clipboard fallback).
 - `host.ts`: resource-enabled panel handler lifetimes.
@@ -43,9 +43,13 @@ Host provides no service, injecting `editors`, `selections` and the host service
 webview injects `editor`, `commands`, `document`, `rpc` and `menu`. Host listens
 to editor open/close and configuration changes; saving awaits
 `document/willSave`. Webview contributes to `editor/selectionMenu`.
-`plugins.agentBridge.enabled` defaults to true. Command: Copy Link for Agent
+`plugins.agentBridge.enabled` defaults to true. Command: Copy Link for Agents
 (no shortcut; selection menu and editor context menu).
 `lumiere.markdown.copyLinkForAgent.target` forces the agent.
+
+Copy Link for Notes (a quote and a link that reopens the lines, for pasting
+into a note) is not an agent feature, so it lives in the `editor` plugin and
+shows with this plugin off; its menu item follows this one (`0_agent@2`).
 
 ## Limits and differences from Obsidian
 
@@ -55,6 +59,6 @@ selections are supported. Saved line references do not export attachments,
 snapshots or chat messages.
 
 Static editor selection actions use VS Code's native webview context menu; table
-actions continue through `editor/selectionMenu`. Copy Link for Agent is always
+actions continue through `editor/selectionMenu`. Copy Link for Agents is always
 prepended so it ranks first in that menu, and the native item uses menu group
 `0_agent@1` (ahead of Selection Actions).

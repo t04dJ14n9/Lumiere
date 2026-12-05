@@ -22,8 +22,11 @@ export interface PdfSource {
   path: string;
 }
 
-/** Quote every line with `> `, matching packages/agents note handoff. */
-function blockquote(text: string): string {
+/**
+ * Quote every line with `> `, matching packages/agents note handoff. Copy
+ * Link for Notes quotes the same way (`note-link-text.ts`).
+ */
+export function blockquote(text: string): string {
   const lines = text.replace(/\r\n?/gu, "\n").replace(/\n+$/u, "").split("\n");
   return lines.map((line) => (line ? `> ${line}` : ">")).join("\n");
 }

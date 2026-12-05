@@ -93,11 +93,11 @@ test("Highlight from the context menu keeps a highlight beside the PDF, and the 
     const at = await pagePoint(viewer, 1);
     await selectText(page, viewer, at(74, TEXT_MIDLINE), at(205, TEXT_MIDLINE));
     const offered = await contextMenuLabels(page, at(140, TEXT_MIDLINE));
-    // The four text marks side by side, beside Copy link to this; no Add
+    // The four text marks side by side, beside Copy Link for Agents; no Add
     // Annotation and no Mark Text submenu.
     expect(offered).toEqual(
       expect.arrayContaining([
-        "Copy link to this",
+        "Copy Link for Agents",
         "Highlight",
         "Underline",
         "Strikeout",

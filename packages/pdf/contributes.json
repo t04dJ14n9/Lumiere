@@ -109,9 +109,15 @@
     },
     {
       "command": "lumiere.pdf.copyLinkForAgent",
-      "title": "Copy link to this",
+      "title": "Copy Link for Agents",
       "category": "PDF",
       "icon": "$(comment-discussion)",
+      "enablement": "lumiere.pdf.pdfActive"
+    },
+    {
+      "command": "lumiere.pdf.copyLinkForNotes",
+      "title": "Copy Link for Notes",
+      "category": "PDF",
       "enablement": "lumiere.pdf.pdfActive"
     },
     {
@@ -709,6 +715,10 @@
         "when": "false"
       },
       {
+        "command": "lumiere.pdf.copyLinkForNotes",
+        "when": "false"
+      },
+      {
         "command": "lumiere.pdf.deleteAnnotation",
         "when": "false"
       },
@@ -938,12 +948,17 @@
       {
         "command": "lumiere.pdf.lookUp",
         "when": "webviewId == 'lumiere.pdf.viewer' && isMac && config.lumiere.pdf.lookUp.enabled",
-        "group": "0_agent@2"
+        "group": "0_agent@3"
       },
       {
         "command": "lumiere.pdf.copyLinkForAgent",
         "when": "webviewId == 'lumiere.pdf.viewer'",
         "group": "0_agent@1"
+      },
+      {
+        "command": "lumiere.pdf.copyLinkForNotes",
+        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "group": "0_agent@2"
       },
       {
         "command": "lumiere.pdf.highlightSelection",
@@ -1136,13 +1151,13 @@
           "Codex: the context attached to the thread as a file.",
           "Only copy the context."
         ],
-        "markdownDescription": "Where **Send IDE Context to Agent…** sends the context. **Copy link to this** never opens an agent chat: it only writes a quote or page link to the clipboard. `cursor` and `chat` remain for older settings and only copy."
+        "markdownDescription": "Where **Send IDE Context to Agent…** sends the context. **Copy Link for Agents** never opens an agent chat: it only writes a quote or page link to the clipboard. `cursor` and `chat` remain for older settings and only copy."
       },
       "lumiere.pdf.regionImageCache.maxSizeMB": {
         "type": "number",
         "default": 100,
         "minimum": 1,
-        "markdownDescription": "The most disk space, in megabytes, that PNG snapshots of selected regions may use in the extension's storage. This is a hard limit: when a new snapshot takes them past it, the least recently used ones are deleted, and a single snapshot larger than the limit is not saved (Copy link to this then copies the link without the image). Values below 1 count as 1."
+        "markdownDescription": "The most disk space, in megabytes, that PNG snapshots of selected regions may use in the extension's storage. This is a hard limit: when a new snapshot takes them past it, the least recently used ones are deleted, and a single snapshot larger than the limit is not saved (Copy Link for Agents then copies the link without the image). Values below 1 count as 1."
       },
       "lumiere.pdf.regions.enabled": {
         "type": "boolean",

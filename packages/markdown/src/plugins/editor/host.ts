@@ -1,5 +1,6 @@
 import { registerJumpHistory } from "./jump-host";
 import { registerGoToLine } from "./go-to-line";
+import { registerCopyLinkForNotes } from "./note-link";
 import { registerEditorActions } from "./actions-host";
 import { registerMarkdownAssociation } from "./associations";
 import { registerToggleTextEditor } from "./toggle-text-editor";
@@ -200,6 +201,7 @@ function provideEditorServices(
   registerEditorActions(ctx, editors, selections);
   registerJumpHistory(ctx, editors, ctx.views);
   registerGoToLine(ctx, editors);
+  registerCopyLinkForNotes(ctx, editors, selections);
   return editors;
 }
 

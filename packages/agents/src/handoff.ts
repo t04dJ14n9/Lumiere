@@ -1,5 +1,5 @@
 /**
- * The text Copy Link for Agent writes for a note selection, as
+ * The text Copy Link for Agents writes for a note selection, as
  * docs/agent-handoff-format.md defines it: Lumiere writes it, and
  * Lumiere PDF's agent bridge returns it for the note selection.
  */
@@ -72,10 +72,19 @@ export function fileUriOfPath(path: string): string {
 }
 
 /**
+ * The selection quoted line by line with `> `: an empty line is a bare `>`,
+ * line endings are `\n` and trailing newlines are dropped. Copy Link for
+ * Notes quotes the same way, ahead of its link.
+ */
+export function blockquote(text: string): string {
+  const lines = text.replace(/\r\n?/gu, "\n").replace(/\n+$/u, "").split("\n");
+  return lines.map((line) => (line ? `> ${line}` : ">")).join("\n");
+}
+
+/**
  * The reference, a blank line, the selection quoted line by line with `> `,
  * then a newline, so a paste into a chat leaves the caret on a line of its own.
  */
 export function notePayload(reference: string, text: string): string {
-  const lines = text.replace(/\r\n?/gu, "\n").replace(/\n+$/u, "").split("\n");
-  return `${reference}\n\n${lines.map((line) => (line ? `> ${line}` : ">")).join("\n")}\n`;
+  return `${reference}\n\n${blockquote(text)}\n`;
 }

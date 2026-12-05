@@ -633,7 +633,7 @@ type Envelope =
   replace an unsent one of the same method, and leave together as one
   `batch` whose `version` grows per endpoint. A receiver drops a batch whose
   version is not above the last one it applied. Any other envelope sends
-  the pending batch first, so a request (Copy Link for Agent, a flush) never
+  the pending batch first, so a request (Copy Link for Agents, a flush) never
   overtakes the state it depends on. Document updates are not coalesced:
   they carry their own document versions and every one must arrive.
 - Every method has a params schema and a result schema (§5.6). Invalid input is
@@ -1205,7 +1205,7 @@ Rules:
   (Copy for Agent was removed by owner decision, §17). **Toggle Outline** goes away
   (§13 outline).
 - The right-click menu uses VS Code's `webview/context` menu with
-  `webviewSection` for static commands (formatting, Copy Link for Agent),
+  `webviewSection` for static commands (formatting, Copy Link for Agents),
   after VS Code's own Cut, Copy and Paste, as Obsidian's menu starts with them.
   Formatting sits in submenus, as Obsidian's editor menu groups it: Format,
   Highlight (the colours) and Insert (`src/shared/editor-menus.ts`; a
@@ -1398,12 +1398,12 @@ The host `links` plugin owns one pipeline:
        (`lumiere.markdown.files.newNoteFolder`) and open it, as Obsidian
        does.
 
-## 17. Copy Link for Agent (`agentBridge` plugin)
+## 17. Copy Link for Agents (`agentBridge` plugin)
 
 Owner decision (2026-10-09): the Copy for Agent command, Mod+Alt+C, its
 title button and menu items are removed; plain Ctrl/Cmd+C copies text.
 The single remaining action was then renamed **Copy Link for Agent** (it
-was Ask Agent about Selection); it keeps producing the text below, copies
+was Ask Agent about Selection; its title is now Copy Link for Agents); it keeps producing the text below, copies
 it, and opens a chat only when the editor's own chat is the only agent or
 `copyLinkForAgent.target` forces one. Nothing was published, so the
 command and setting are `copyLinkForAgent` (formerly `copyForAgent`,
@@ -1424,7 +1424,7 @@ Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
   reference uses the full URI. Lines are 1-based, from source offsets (a
   selection ending at column 0 excludes that line, as now).
 - Line numbers must match the file on disk. With unsaved changes, interactive
-  Copy Link for Agent offers **Save and Copy**, **Copy Text Only** or **Cancel**, as
+  Copy Link for Agents offers **Save and Copy**, **Copy Text Only** or **Cancel**, as
   PDF Workbench does.
 - The selection is captured from the webview with `editor.captureSelection`
   after a flush, and is rejected if the document version moved (as
@@ -1435,12 +1435,61 @@ Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
 
 ### 17.1 Bridge envelope
 
-Copy Link for Agent still copies the text above and may open a chat. A
+Copy Link for Agents still copies the text above and may open a chat. A
 separate `bridge` plugin publishes a versioned JSON envelope
 (`docs/bridge-envelope.md`) for the same selection and does not open a
 chat. Agent PDF Viewer stays a second extension: `vscodeEmbedPdf.bridge.envelope`
 is called only when that command is registered. The envelope is a workbench
 protocol, not note metadata, and it is not a shared Back/Forward history.
+
+### 17.2 Copy Link for Notes (`editor` plugin)
+
+**Copy Link for Notes** (`lumiere.markdown.copyLinkForNotes`) is the sibling
+for pasting into a note rather than an agent chat. It lives in the core
+`editor` plugin, not in `agentBridge`: it is not an agent feature, so it
+shows and works when the agent bridge is off and in the minimal preset (its
+menu clause is `lumiere.markdown.plugin.editor`, which is on for every active
+panel; the agent item's is `plugin.agentBridge`). It is a host-only command
+(`editor/note-link.ts`, registered with the other host-only editor commands),
+so it adds nothing to startup or the webview.
+
+```text
+> First selected line
+>
+> Third selected line
+
+[Note, lines 12-18](/notes/Note.md#L12-L18)
+```
+
+- The selection is the agent command's snapshot (`Selections.capture`), so
+  the lines are the same: a selection ending at column 0 excludes that line.
+  One line is `[Note, line 12](/notes/Note.md#L12)`.
+- The quote is `blockquote` from `@workshop/agents/handoff`, the same `> `
+  quoting as the agent payload. The format is pure (`shared/note-link.ts`).
+- The path is `/` plus the note's path in its workspace folder (the nearest
+  one when folders nest), each segment percent-encoded with `encodeLinkPath`
+  so spaces and parentheses cannot end the link. A leading `/` is read from the
+  vault root, which is the nearest `.obsidian` folder above the note or else
+  the workspace folder. The link is exact when the vault root is the workspace
+  folder; a `.obsidian` folder nested between the note and the workspace
+  folder makes the link resolve from that folder and miss the note (the
+  workspace-relative path is what the owner specified; the command does not
+  look the vault root up). The link reader also refuses a path with a
+  backslash or a control character, so a note with one in its name gets a
+  link Lumiere cannot follow; the label still escapes the backslash.
+- The label is the file name without `.md`, with `[`, `]` and `\` escaped.
+  `test/unit/note-link.test.ts` reads each copied link back through
+  `nativeLinks`, `localFragment` and `noteLineFragment` and checks it names the
+  same path and lines.
+- With unsaved changes or an untitled note it asks as Copy Link for Agents
+  does (Save and Copy, Copy Text Only, Cancel); if the note is still unsaved
+  or untitled after saving, nothing is copied, as Copy Link for Agents
+  refuses with `DocumentDirty`. A note outside every
+  workspace folder gets a notice and nothing is copied, since no link could
+  open it.
+- Clipboard only, no setting, no key. The menu item is the second item of the
+  note's first context-menu section (`0_agent@2`), ahead of Selection Actions
+  and Look Up.
 
 ## 18. Public API v1 and outside extensions
 

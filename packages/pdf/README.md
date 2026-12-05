@@ -3,7 +3,7 @@
 [![CI](https://github.com/t04dJ14n9/vscode-embedPDF/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/vscode-embedPDF/actions/workflows/ci.yml)
 
 A Lumiere PDF viewer for VS Code and Cursor, built on [EmbedPDF](https://www.embedpdf.com/)
-3 and its PDFium engine. Select text and choose **Copy link to this**: the
+3 and its PDFium engine. Select text and choose **Copy Link for Agents**: the
 clipboard gets an `@papers/a.pdf#page=3` locator and the quoted text, ready
 to paste into an agent chat. Opening the PDF paints **backlink overlays**
 from vault Markdown links to it (`[label](papers/a.pdf#page=3#:~:text=…)`). Right-click
@@ -87,16 +87,16 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
   to highlight writes them): the viewer paints
   **backlink overlays** from those links (hover preview, click opens the
-  note; Del ignores overlays). **Copy link to this** copies an `@` locator
+  note; Del ignores overlays). **Copy Link for Agents** copies an `@` locator
   for agents, not such a link. See [CAPABILITIES.md](CAPABILITIES.md).
 - **Annotate from the context menu.** There is no Annotate mode or button.
   Select text and right-click: **Highlight**, **Underline**, **Strikeout**
-  or **Squiggly**, side by side, then **Highlight with Note**; **Copy link
-  to this** hands the text to an agent. The keys are Preview's: ⌃⌘H
+  or **Squiggly**, side by side, then **Highlight with Note**; **Copy Link for
+  Agents** hands the text to an agent. The keys are Preview's: ⌃⌘H
   highlights, ⌃⌘U underlines and ⌃⌘S strikes out the selected text
   (Ctrl+Alt+H / U / S on Windows and Linux). Right-click one of your marks
   for **Edit Note…**, **Change Color** ▸ (six colours; new highlights take the
-  last one picked) and **Delete Annotation**; **Copy link to this** then
+  last one picked) and **Delete Annotation**; **Copy Link for Agents** then
   hands the mark to an agent. A click never selects, moves or deletes a
   mark, and the PDF's own annotations do not answer the menu.
 - **Notes on marks, in Markdown.** Rest the pointer on a mark with a note
@@ -173,8 +173,8 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   `[Methods](paper.pdf#page=5)` with wikilinks off). The extension reads the
   bookmarks with its own PDFium, started on the first request, from PDFs up to
   200 MB, and rereads a PDF only when it changes.
-- **Copy link to this.** Right-click the PDF (or run **PDF: Copy link to
-  this**). With text selected, the clipboard gets the page's `@` locator, a
+- **Copy Link for Agents.** Right-click the PDF (or run **PDF: Copy Link for
+  Agents**). With text selected, the clipboard gets the page's `@` locator, a
   blank line, the quoted text and a newline:
 
   ```text
@@ -192,6 +192,28 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   only copy). Region `viewrect=` locators appear only when
   `lumiere.pdf.regions.enabled` is on. Contract:
   `packages/agents/docs/agent-handoff-format.md`.
+
+- **Copy Link for Notes.** The right-click menu's next item, for writing
+  your own notes rather than prompting an agent. With text selected, the
+  clipboard gets the quote first, then a Markdown link a note can follow, and
+  a newline:
+
+  ```text
+  > selected text
+
+  [p. 3](/papers/paper.pdf#page=3)
+  ```
+
+  Pasted into a note, the link opens the PDF at that page and shows as a
+  backlink overlay. With nothing selected, it copies the reading page's link
+  alone. Clipboard only: it never opens an agent chat, and it has no setting
+  of its own. The path is the PDF's path in its workspace folder behind a
+  leading `/`, which Lumiere's Markdown resolves from the vault root, so it
+  needs the PDF to be inside a workspace folder (outside one, it says so and
+  copies nothing); in a multi-root workspace it is relative to the PDF's own
+  folder, and reaches the PDF only from notes in that folder. A vault that
+  starts below the workspace folder (a nested `.obsidian`) resolves `/` from
+  there instead, so the link does not open.
 
 - **Open Location.** **PDF: Open Location…** takes a link an agent printed and
   opens that page with the box highlighted.
@@ -447,7 +469,7 @@ is also switched on in a Remote SSH or dev container window from a Mac. Turn
 it off with `lumiere.pdf.lookUp.enabled`. See [docs/look-up.md](docs/look-up.md) for how the
 viewer gives the system a word to find, and what needs a Mac to verify.
 
-## What Copy link puts on the clipboard
+## What Copy Link for Agents puts on the clipboard
 
 ```text
 @papers/attention.pdf#page=3
@@ -481,9 +503,26 @@ When **regions are enabled**, a region's locator may include RFC 8118
 `viewrect=left,top,width,height` (PDF points from the page's top-left). MCP
 `get_current_pdf_selection` can still attach a region PNG snapshot from
 extension storage (`workspaceStorage/…/regions`), and **Copy / Send IDE
-Context** names the same file as the region's `regionImagePath`; Copy link
-itself does not put the image path on the clipboard. See
+Context** names the same file as the region's `regionImagePath`; Copy Link
+for Agents itself does not put the image path on the clipboard. See
 `packages/agents/docs/agent-handoff-format.md`.
+
+## What Copy Link for Notes puts on the clipboard
+
+```text
+> Scaled dot-product attention
+
+[p. 3](/papers/attention.pdf#page=3)
+```
+
+The quote is the one Copy Link for Agents writes (every line quoted with `> `,
+an empty line a bare `>`), then a blank line, then the link, then a newline.
+A selection across pages has one link per page on the one line, separated by
+`, ` (`[p. 4](…#page=4), [p. 5](…#page=5)`). A region adds `&viewrect=…` when
+regions are enabled, as the agent text does. With nothing selected it is the
+reading page's link alone. A path with spaces, `#` or parentheses is
+percent-encoded, so the destination stays one token. There is no
+`#:~:text=` fragment: the quote above the link carries the words.
 
 ## Agent bridge (MCP, experimental, off by default)
 
@@ -496,8 +535,8 @@ starts when the folder is trusted.
 
 | Tool                         | What it does                                                                                                                                                                                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_current_pdf_selection`  | The text or region selected in the PDF you last looked at: the same text Copy link to this copies, and for a region its PNG snapshot.                                                                                                                                                           |
-| `get_current_note_selection` | The selection in Lumiere (the same extension), as `@path#lines` and the quoted text (the same text as its Copy link to this; see `packages/agents/docs/agent-handoff-format.md`).                                                                                                              |
+| `get_current_pdf_selection`  | The text or region selected in the PDF you last looked at: the same text Copy Link for Agents copies, and for a region its PNG snapshot.                                                                                                                                                           |
+| `get_current_note_selection` | The selection in Lumiere (the same extension), as `@path#lines` and the quoted text (the same text as its Copy Link for Agents; see `packages/agents/docs/agent-handoff-format.md`).                                                                                                              |
 | `get_ide_context`            | Where you are in Lumiere's notes and PDFs, as JSON (below). Also the resource `lumiere://ide-context`, for agents that can @-mention MCP resources.                                                                                                                                              |
 | `open_pdf_location`          | Opens a `path#page=N&viewrect=…` link in the viewer and says which page it opened. A PDF that is already open is shown where it is (no new tab); otherwise it opens beside the editor you are in. The keyboard focus, the active group and the editor in front do not change. The PDF must be in the workspace.                                                                                                                                        |
 | `get_pdf_info`               | A PDF's page count, the page and zoom you are at, its bookmarks (title, page and depth; the first 200), its SHA-256, and whether it is in `lumiere.pdf.annotations.protectedFolders`. `path` is optional: the last PDF you viewed. Page count, position, bookmarks and hash are those of the **open** viewer; a PDF that is not open reports only that. Document metadata is not read yet. |
@@ -590,7 +629,7 @@ clipboard. `vscodeEmbedPdf.bridge.envelope` returns a Workbench v1 envelope
 (`producer` `"pdf"`) for the PDF you last looked at: the same shape Lumiere's `parseBridgeEnvelope` already consumes (`capturedAt`,
 `source.identity` / `kind` / `media`, `locator`, `view`, `selection`,
 `revision`). Lumiere is the aggregator and may call this command;
-this command does not call Lumiere back. Copy link to this still copies
+this command does not call Lumiere back. Copy Link for Agents still copies
 the same source-link text. See [docs/bridge-envelope.md](docs/bridge-envelope.md).
 
 ## Opening a location from another extension
@@ -620,8 +659,9 @@ src/
 │   ├── messages.ts       every message between extension and viewer, validated
 │   ├── selection.ts      text and region selections
 │   ├── pdf-location.ts   page + viewrect links (RFC 8118)
-│   ├── agent-text.ts     the text Copy link to this hands over
-│   ├── agent-target.ts   which agent chat Copy link to this opens
+│   ├── agent-text.ts     the text Copy Link for Agents hands over
+│   ├── note-link-text.ts the Markdown Copy Link for Notes copies
+│   ├── agent-target.ts   which agent chat Copy Link for Agents opens
 │   ├── note-reference.ts the @note#lines text the agent bridge returns
 │   │                     (shared format: packages/agents/docs/agent-handoff-format.md)
 │   ├── region-text.ts    the text inside a region, line by line
@@ -666,7 +706,7 @@ src/
 │       ├── pdfBookmarks/       Add and Go to Bookmark, the Explorer view, and the
 │       │                       side panel's Bookmarks (panel-feed.ts)
 │       ├── pdfRegions/         region snapshots saved for agents (size-capped)
-│       └── agentBridge/        AgentHandoff (Copy link to this), the agent
+│       └── agentBridge/        AgentHandoff (Copy Link for Agents), the agent
 │                               chat, and the opt-in MCP bridge (mcp/), whose
 │                               server is a separate lazily loaded bundle
 └── webview/     the viewer (React + EmbedPDF), one module per concern

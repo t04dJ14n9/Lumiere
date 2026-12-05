@@ -3,8 +3,9 @@
 What Lumiere and Lumiere PDF hand to coding agents (Claude Code,
 Codex, Cursor, VS Code chat), defined once for both:
 
-- `src/handoff.ts`: the note reference and quoted payload Copy Link for Agent
-  writes (`@notes/a.md#12-18`), per [docs/agent-handoff-format.md](docs/agent-handoff-format.md).
+- `src/handoff.ts`: the note reference and quoted payload Copy Link for Agents
+  writes (`@notes/a.md#12-18`), and the `> ` quote Copy Link for Notes shares,
+  per [docs/agent-handoff-format.md](docs/agent-handoff-format.md).
 - `src/ide-context/`: the IDE context packet (active note or PDF, selection,
   open tabs, diagnostics): gathered, scrubbed, truncated and rendered, per
   [docs/ide-context-packet.md](docs/ide-context-packet.md).

@@ -287,6 +287,60 @@ test("Go to Line owns Ctrl+G for Lumiere panels (BH-033)", async () => {
   );
 });
 
+test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on the editor plugin so it outlives the agent bridge", async () => {
+  const { commands, keybindings, menus, configuration } = await contributions();
+  const notes = "lumiere.markdown.copyLinkForNotes";
+  const agent = "lumiere.markdown.copyLinkForAgent";
+  const title = (id: string) =>
+    commands.find((command) => command.command === id)?.title;
+  assert.equal(title(notes), "Copy Link for Notes");
+  assert.equal(title(agent), "Copy Link for Agents");
+  const menu = menus["webview/context"];
+  const at = (id: string) => menu.findIndex((item) => item.command === id);
+  const agentItem = menu[at(agent)]!;
+  const notesItem = menu[at(notes)]!;
+  // Right after the agent item, in its group at the next order.
+  assert.equal(at(notes), at(agent) + 1);
+  assert.equal(agentItem.group, "0_agent@1");
+  assert.equal(notesItem.group, "0_agent@2");
+  // The same selection and section conditions; only the plugin clause differs,
+  // and it is the editor's, which stays on when the agent bridge is off.
+  const clauses = (when: string) => when.split(" && ");
+  const base = (when: string) =>
+    clauses(when).filter((clause) => !clause.includes(".plugin."));
+  assert.deepEqual(base(notesItem.when), base(agentItem.when));
+  assert.ok(base(notesItem.when).includes("lumiere.markdown.hasSelection"));
+  assert.ok(
+    clauses(agentItem.when).includes("lumiere.markdown.plugin.agentBridge"),
+  );
+  assert.ok(clauses(notesItem.when).includes("lumiere.markdown.plugin.editor"));
+  assert.ok(!notesItem.when.includes("agentBridge"));
+  // The palette mirrors the agent item, with the same plugin swap.
+  const palette = (id: string) =>
+    menus.commandPalette.find((item) => item.command === id)?.when;
+  assert.equal(
+    palette(notes),
+    palette(agent)?.replace("plugin.agentBridge", "plugin.editor"),
+  );
+  // No key, no setting of its own, and nothing sends it to an agent.
+  assert.equal(
+    keybindings.some((binding) => binding.command === notes),
+    false,
+  );
+  assert.equal(
+    Object.keys(configuration.properties).some((key) =>
+      key.includes("copyLinkForNotes"),
+    ),
+    false,
+  );
+  // Look Up and Selection Actions keep their order after it.
+  const group = (id: string) => menu[at(id)]?.group;
+  assert.deepEqual(
+    ["lumiere.markdown.selectionActions", "lumiere.markdown.lookUp"].map(group),
+    ["0_agent@3", "0_agent@4"],
+  );
+});
+
 test("a note's keybindings need the note to have focus, not only to be active", async () => {
   // activeCustomEditorId stays set while focus is in the Explorer or a
   // chat, where Cmd+B must toggle the sidebar rather than bold the note.

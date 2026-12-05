@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  blockquote,
   fileUriOfPath,
   mention,
   noteLocation,
+  notePayload,
   noteReference,
 } from "../src/handoff";
 
@@ -56,5 +58,13 @@ test("a location with a space is quoted as Claude Code reads an @-mention; other
   assert.equal(
     noteReference("file:///My%20Notes/a.md", 3, 3, true),
     '"/My Notes/a.md" (unsaved, lines 3)',
+  );
+});
+
+test("a quote has every line prefixed, an empty one a bare >, and no trailing newline", () => {
+  assert.equal(blockquote("first\r\n\r\nthird\r\n\r\n"), "> first\n>\n> third");
+  assert.equal(
+    notePayload("@notes/a.md#1-3", "first\n\nthird\n"),
+    "@notes/a.md#1-3\n\n> first\n>\n> third\n",
   );
 });

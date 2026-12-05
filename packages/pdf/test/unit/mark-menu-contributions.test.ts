@@ -44,7 +44,7 @@ test("selected text gets Highlight, Underline, Strikeout and Squiggly side by si
   }
 });
 
-test("there is no Add Annotation and no Mark Text submenu: Copy link to this hands text to an agent", () => {
+test("there is no Add Annotation and no Mark Text submenu: Copy Link for Agents hands text to an agent", () => {
   const ids = new Set(contributes().commands.map((entry) => entry.command));
   assert.equal(ids.has("lumiere.pdf.addAnnotation"), false);
   assert.equal(contributes().menus["lumiere.pdf.markText"], undefined);

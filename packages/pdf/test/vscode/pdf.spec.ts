@@ -81,7 +81,7 @@ test("a PDF opens with its outline in the Explorer, shown only while the PDF is 
   await expect(header).toBeVisible();
 });
 
-test("Copy link to this is clipboard @ locator and quote; no agent chat", async ({
+test("Copy Link for Agents is clipboard @ locator and quote; no agent chat", async ({
   workbench: page,
 }) => {
   await openFile(page, PDF);
@@ -93,9 +93,9 @@ test("Copy link to this is clipboard @ locator and quote; no agent chat", async 
   // Enabled whenever the PDF is active — including with nothing selected.
   const unselected = await contextMenuLabels(page, at(100, TEXT_MIDLINE));
   expect(unselected).toContain("Go to Page…");
-  expect(unselected).toContain("Copy link to this");
+  expect(unselected).toContain("Copy Link for Agents");
 
-  await contextMenu(page, at(100, TEXT_MIDLINE), "Copy link to this");
+  await contextMenu(page, at(100, TEXT_MIDLINE), "Copy Link for Agents");
   await pastedClipboard(page, `@${PDF}#page=3\n`);
 
   await page
@@ -109,10 +109,10 @@ test("Copy link to this is clipboard @ locator and quote; no agent chat", async 
   await expect(
     page
       .locator(".editor-actions")
-      .getByRole("button", { name: /^Copy link to this/u }),
+      .getByRole("button", { name: /^Copy Link for Agents/u }),
   ).toHaveCount(0);
 
-  await contextMenu(page, at(100, TEXT_MIDLINE), "Copy link to this");
+  await contextMenu(page, at(100, TEXT_MIDLINE), "Copy Link for Agents");
   await pastedClipboard(page, `@${PDF}#page=3\n\n> Synthetic page 3\n`);
 
   // Regions default off: empty-page drag creates no region.

@@ -135,6 +135,11 @@ export const AGENT_BRIDGE_COMMAND_IDS = {
   envelope: PDF_BRIDGE_ENVELOPE_COMMAND,
 } as const;
 
+/** Copy Link for Notes: Markdown a note can follow. Not an agent command, so not in `AGENT_BRIDGE_COMMAND_IDS`. */
+export const NOTE_LINK_COMMAND_IDS = {
+  copyLinkForNotes: "lumiere.pdf.copyLinkForNotes",
+} as const;
+
 export const RUNTIME_COMMAND_IDS: readonly string[] = [
   ...Object.values(VIEW_COMMAND_IDS),
   ...Object.values(MARK_COMMAND_IDS),
@@ -151,6 +156,7 @@ export const RUNTIME_COMMAND_IDS: readonly string[] = [
   ...Object.values(BOOKMARK_COMMAND_IDS),
   ...Object.values(SIDE_PANEL_COMMAND_IDS),
   ...Object.values(AGENT_BRIDGE_COMMAND_IDS),
+  ...Object.values(NOTE_LINK_COMMAND_IDS),
   ...Object.values(IDE_CONTEXT_COMMAND_IDS),
 ];
 

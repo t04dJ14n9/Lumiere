@@ -34,7 +34,7 @@ test("the selection envelope command is contributed and hidden from the palette"
   );
 });
 
-test("Copy Link for Agent is the only agent command; Copy for Agent and Ask Agent are gone", () => {
+test("Copy Link for Agents is the only agent command; Copy for Agent and Ask Agent are gone", () => {
   const commands = contributes.commands.map((entry) => entry.command);
   assert.ok(commands.includes("lumiere.pdf.copyLinkForAgent"));
   assert.ok(!commands.includes("lumiere.pdf.copyForAgent"));
@@ -54,7 +54,7 @@ test("Copy Link for Agent is the only agent command; Copy for Agent and Ask Agen
     !(contributes.menus["editor/title"] ?? []).some(
       (entry) => entry.command === "lumiere.pdf.copyLinkForAgent",
     ),
-    "editor/title must not list Copy Link for Agent",
+    "editor/title must not list Copy Link for Agents",
   );
   const palette = (contributes.menus["commandPalette"] ?? []).find(
     (entry) => entry.command === "lumiere.pdf.copyLinkForAgent",
@@ -63,26 +63,78 @@ test("Copy Link for Agent is the only agent command; Copy for Agent and Ask Agen
   assert.equal(
     palette?.when,
     "false",
-    "commandPalette hides Copy Link for Agent",
+    "commandPalette hides Copy Link for Agents",
   );
   assert.ok(
     !(contributes.keybindings ?? []).some(
       (entry) => entry.command === "lumiere.pdf.copyForAgent",
     ),
   );
-  // Ask Agent was renamed Copy Link for Agent, then Copy link to this; no
-  // leftover id, title or setting.
+  // Ask Agent was renamed Copy Link for Agent, then Copy link to this, then
+  // Copy Link for Agents; no leftover id, title or setting.
   assert.deepEqual(
     contributes.commands
       .filter((entry) => /agent/iu.test(entry.command))
       .map((entry) => entry.title),
-    ["Copy link to this"],
+    ["Copy Link for Agents"],
   );
-  assert.ok(!JSON.stringify(contributes).includes("Copy Link for Agent"));
+  assert.doesNotMatch(
+    JSON.stringify(contributes),
+    /Copy Link for Agent(?!s)|Copy link to this/u,
+  );
   assert.ok(!JSON.stringify(contributes).includes("askAgent"));
   assert.ok(
     "lumiere.pdf.copyLinkForAgent.target" in
       contributes.configuration.properties,
+  );
+});
+
+test("Copy Link for Notes sits right after Copy Link for Agents, on the same condition, and is not an agent command", () => {
+  const menu = contributes.menus["webview/context"] ?? [];
+  const entry = (command: string) =>
+    menu.find((item) => item.command === command) as
+      { when?: string; group?: string } | undefined;
+  const agents = entry("lumiere.pdf.copyLinkForAgent");
+  const notes = entry("lumiere.pdf.copyLinkForNotes");
+  assert.ok(agents && notes, "both items are on webview/context");
+  assert.equal(notes.when, agents.when);
+  assert.equal(agents.group, "0_agent@1");
+  assert.equal(notes.group, "0_agent@2");
+  // Nothing else in the group takes the slot between them or ahead of the next.
+  const groupOrders = menu
+    .map((item) => (item as { group?: string }).group)
+    .filter((group) => group?.startsWith("0_agent@"));
+  assert.equal(new Set(groupOrders).size, groupOrders.length, "one per slot");
+  const command = contributes.commands.find(
+    (item) => item.command === "lumiere.pdf.copyLinkForNotes",
+  );
+  assert.equal(command?.title, "Copy Link for Notes");
+  assert.equal(
+    command?.enablement,
+    contributes.commands.find(
+      (item) => item.command === "lumiere.pdf.copyLinkForAgent",
+    )?.enablement,
+  );
+  // Like the agent item: out of the palette and the title bar, and no keys.
+  const palette = (contributes.menus["commandPalette"] ?? []).find(
+    (item) => item.command === "lumiere.pdf.copyLinkForNotes",
+  );
+  assert.equal(palette?.when, "false");
+  assert.ok(
+    !(contributes.menus["editor/title"] ?? []).some(
+      (item) => item.command === "lumiere.pdf.copyLinkForNotes",
+    ),
+  );
+  assert.ok(
+    !(contributes.keybindings ?? []).some(
+      (item) => item.command === "lumiere.pdf.copyLinkForNotes",
+    ),
+  );
+  // It never reaches an agent chat, so it has no target setting of its own.
+  assert.ok(
+    !Object.keys(contributes.configuration.properties).some((key) =>
+      key.includes("copyLinkForNotes"),
+    ),
   );
 });
 
@@ -386,7 +438,7 @@ test("PDF location history has distinct commands and does not claim native or Vi
   }
 });
 
-test("Copy link to this is enabled when the PDF is active even without selection", () => {
+test("Copy Link for Agents is enabled when the PDF is active even without selection", () => {
   const command = contributes.commands.find(
     (entry) => entry.command === "lumiere.pdf.copyLinkForAgent",
   );

@@ -22,10 +22,11 @@ export default defineManifest({
         command: "lookUp",
         location: "webview/context",
         when: "isMac && webviewSection == 'markdownContent'",
-        // The first section, after Copy Link for Agent (0_agent@1) and
-        // Selection Actions (0_agent@2), as the PDF's Look Up follows its
-        // Copy Link for Agent; macOS also puts Look Up at a menu's top.
-        group: "0_agent@3",
+        // The first section, after Copy Link for Agents (0_agent@1), Copy
+        // Link for Notes (0_agent@2) and Selection Actions (0_agent@3), as
+        // the PDF's Look Up follows its two copy items; macOS also puts
+        // Look Up at a menu's top.
+        group: "0_agent@4",
       },
     ],
     commands: [

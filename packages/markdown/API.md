@@ -79,8 +79,8 @@ has two editors with two IDs and the same `documentId`.
 | --- | --- |
 | `getSelection(editorId, { token? })` | Waits until the editor's pending edits reach the document, then returns its main selection as a frozen, host-held `SelectionSnapshot` (`from`, `to`, `startLine`, `endLine`, `text`, `version`, `isDirty`, `sourceSha256`), or `undefined` for an empty selection. |
 
-A selection ending at column 0 excludes that line, as Copy Link for Agent does.
-There is no agent API: Copy Link for Agent and Open Copied Agent Reference are
+A selection ending at column 0 excludes that line, as Copy Link for Agents does.
+There is no agent API: Copy Link for Agents and Open Copied Agent Reference are
 commands. The latter accepts the emitted `@path#start-end` reference or a full
 note URI, asks when relative paths match more than one workspace folder, and
 uses `open` with an inclusive line-range target. It does not replace native

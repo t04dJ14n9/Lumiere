@@ -61,7 +61,7 @@ async function renderHooks(root: RootContext) {
 }
 
 // Plugins that only post-process rendered HTML, or only contribute commands
-// and selection-menu items (Copy link to this), or only listen to the
+// and selection-menu items (Copy Link for Agents), or only listen to the
 // editor's DOM (scrollAxisLock), add no editor extensions.
 const noEditorExtensions = new Set([
   "onlineVideos",
@@ -120,7 +120,7 @@ for (const manifest of features) {
     if (manifest.id === "agentBridge") {
       assert.deepEqual(
         activeMenu.map((item) => item.label),
-        ["Copy link to this"],
+        ["Copy Link for Agents"],
       );
       const ranked = await f.root.pipeline("editor/selectionMenu", [
         { label: "Clear selected cells", run: () => {} },
@@ -128,7 +128,7 @@ for (const manifest of features) {
       ]);
       assert.deepEqual(
         ranked.map((item) => item.label),
-        ["Copy link to this", "Clear selected cells", "Cut"],
+        ["Copy Link for Agents", "Clear selected cells", "Cut"],
       );
     }
     if (

@@ -69,6 +69,7 @@
   "Open PDF at Location": "在指定位置打开 PDF",
   "Open a PDF first": "请先打开 PDF",
   "Open a PDF page to copy a link.": "打开一个 PDF 页面以复制链接。",
+  "A note can only open a PDF in its workspace folder, so Copy Link for Notes needs the PDF to be in one.": "笔记只能打开其工作区文件夹内的 PDF，因此“复制供笔记使用的链接”要求该 PDF 位于某个工作区文件夹中。",
   "PDF Find": "PDF 查找",
   "PDF History Back": "PDF 返回上一位置",
   "PDF History Forward": "PDF 前进到下一位置",

@@ -136,6 +136,7 @@ arrive before the editor's own listener are kept and replayed by
 ## Files
 
 - `selection.ts`: host-held frozen selection snapshots, source coordinates and stale validation.
+- `note-link.ts`: the host-only Copy Link for Notes command (clipboard only; it asks to save as Copy Link for Agents does); its text comes from `shared/note-link.ts`.
 
 - `manifest.ts`: core identity, indentation, the note's font size and the native font/caret configuration schema.
 - `font.ts`: the note's font size schema and editor font settings to the note's CSS variables.

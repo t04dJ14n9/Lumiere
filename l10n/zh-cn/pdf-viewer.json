@@ -8,7 +8,7 @@
   "Close (Escape)": "关闭 (Escape)",
   "Close search": "关闭搜索",
   "Continuous": "连续",
-  "Copy Link For Agent": "复制指向此处的链接",
+  "Copy Link For Agents": "复制供代理使用的链接",
   "Could not change the colour: {0}": "无法更改颜色：{0}",
   "Could not change the note: {0}": "无法更改备注：{0}",
   "Could not delete the annotation: {0}": "无法删除批注：{0}",

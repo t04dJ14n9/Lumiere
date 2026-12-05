@@ -53,7 +53,7 @@ If the task is a user / third-party custom plugin, read
 - Each product owns its settings prefix (`lumiere.markdown.`, `lumiere.pdf.`)
   and its commands; one product's settings commands never show or write the
   other's.
-- Keep the Copy Link for Agent reference wording compatible with LLM Wiki
+- Keep the Copy Link for Agents reference wording compatible with LLM Wiki
   (`@path#start-end`). What both products hand to agents (the handoff text,
   the IDE context packet) is defined once, in `packages/agents`.
 - User-facing text follows VS Code's display language. Write it with `t()`
