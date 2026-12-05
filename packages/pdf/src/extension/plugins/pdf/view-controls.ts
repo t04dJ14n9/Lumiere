@@ -7,6 +7,7 @@ import {
 } from "../../../shared/view-options";
 import type { ViewerAction, ViewState } from "../../../shared/view-state";
 import type { PdfPanels } from "./panels";
+import { commandTarget, PanelTarget } from "./panel-target";
 import {
   SETTINGS_COMMAND_IDS,
   VIEW_COMMAND_IDS,
@@ -26,30 +27,37 @@ type Choice = vscode.QuickPickItem & {
 export function registerViewControls(panels: PdfPanels): vscode.Disposable {
   return vscode.commands.registerCommand(
     VIEW_CONTROL_COMMAND_IDS.selectView,
-    () => selectView(panels),
+    (argument?: unknown) => selectView(panels, argument),
   );
 }
 
-/** The View picker: zoom, page layout, scrolling and direction in one list. */
-async function selectView(panels: PdfPanels): Promise<void> {
-  const panel = panels.active;
-  const view = panel?.view;
-  if (!panel || !view) {
+/**
+ * The View picker: zoom, page layout, scrolling and direction in one list,
+ * for the active PDF or the one `argument` names (`PanelTarget`).
+ */
+async function selectView(panels: PdfPanels, argument: unknown): Promise<void> {
+  const target = commandTarget(panels, argument);
+  const view = target?.panel.view;
+  if (!target || !view) {
     return;
   }
+  const { panel } = target;
   const choice = await vscode.window.showQuickPick(viewChoices(view), {
     title: t("PDF View"),
     placeHolder: t("Choose zoom, layout or scrolling"),
   });
-  if (!choice || panels.active !== panel) {
+  if (!choice || !target.isCurrent()) {
     return;
   }
   if (choice.action) {
     panel.act(choice.action);
+  } else if (choice.command) {
+    await vscode.commands.executeCommand(choice.command);
   } else {
-    // "Custom percentage…" opens the zoom picker.
+    // "Custom percentage…" opens the zoom picker, for this editor.
     await vscode.commands.executeCommand(
-      choice.command ?? VIEW_COMMAND_IDS.selectZoom,
+      VIEW_COMMAND_IDS.selectZoom,
+      new PanelTarget(panel),
     );
   }
 }

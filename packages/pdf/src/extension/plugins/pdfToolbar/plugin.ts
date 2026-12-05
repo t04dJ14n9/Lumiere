@@ -11,13 +11,14 @@ import {
   publishPageColors,
   watchPageColors,
 } from "./page-colors";
+import { registerPanelControls } from "./panel-controls";
 import { ToolbarPreferences } from "./preferences";
 import { StatusBar } from "./status-bar";
 
 /**
  * Where the viewer's controls are: the status bar entries for the active PDF
- * (in the `chrome` mode), page colors, the setting's live updates, and the
- * command that picks the mode. Slim and floating viewer bars are removed.
+ * (in the `chrome` mode), the strip in each side panel, page colors, the
+ * setting's live updates, and the command that picks the mode. Slim and floating viewer bars are removed.
  */
 export const pdfToolbarPlugin: Plugin = {
   name: manifest.id,
@@ -40,6 +41,7 @@ export const pdfToolbarPlugin: Plugin = {
       ),
       "message handler",
     );
+    ctx.own(registerPanelControls(panels), "message handler");
     const follow = wireToolbarFollow(ctx, preferences, panels, statusBar);
     registerToolbarCommands(ctx, panels, ctx.pdfSettings);
     ctx.own(watchPageColors(panels), "page colors");

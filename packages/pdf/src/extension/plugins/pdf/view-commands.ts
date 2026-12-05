@@ -10,6 +10,7 @@ import {
 import { VIEW_ACTION_COMMANDS } from "../../../shared/view-commands";
 import { ZOOM_STEPS } from "../../../shared/zoom-steps";
 import type { PdfPanels } from "./panels";
+import { commandTarget } from "./panel-target";
 import {
   SIDE_PANEL_COMMAND_IDS,
   VIEW_COMMAND_IDS,
@@ -18,12 +19,15 @@ import {
 /**
  * The commands behind the viewer's controls, wherever they are: the editor
  * title actions, the status bar, keybindings, the command palette and the
- * viewer's own toolbar. Each acts on the PDF in the active editor.
+ * viewer's own toolbar. Each acts on the PDF in the active editor, or in the
+ * editor a side panel's control names (`PanelTarget`).
  */
 export function registerViewCommands(panels: PdfPanels): vscode.Disposable {
   return vscode.Disposable.from(
     ...VIEW_ACTION_COMMANDS.map(({ id, action }) =>
-      vscode.commands.registerCommand(id, () => panels.active?.act(action)),
+      vscode.commands.registerCommand(id, (argument?: unknown) =>
+        commandTarget(panels, argument)?.panel.act(action),
+      ),
     ),
     // Show and Hide are the same toggle: each is offered only while it applies.
     ...Object.values(SIDE_PANEL_COMMAND_IDS).map((id) =>
@@ -33,27 +37,32 @@ export function registerViewCommands(panels: PdfPanels): vscode.Disposable {
     ),
     vscode.commands.registerCommand(
       VIEW_COMMAND_IDS.goToPage,
-      (page?: unknown) => goToPage(panels, page),
+      (argument?: unknown) => goToPage(panels, argument),
     ),
     vscode.commands.registerCommand(
       VIEW_COMMAND_IDS.selectZoom,
-      (percent?: unknown) => selectZoom(panels, percent),
+      (argument?: unknown) => selectZoom(panels, argument),
     ),
   );
 }
 
 /**
- * Open a page of the active PDF: the one given (by another extension or a
- * keybinding's `args`), else ask for it.
+ * Open a page of the PDF: the one given as `argument` (by another extension or
+ * a keybinding's `args`), else ask for it.
  */
-async function goToPage(panels: PdfPanels, page: unknown): Promise<void> {
-  const panel = panels.active;
-  const view = panel?.view;
-  if (!panel || !view) {
+async function goToPage(panels: PdfPanels, argument: unknown): Promise<void> {
+  const target = commandTarget(panels, argument);
+  const view = target?.panel.view;
+  if (!target || !view) {
     return;
   }
-  if (typeof page === "number" && Number.isSafeInteger(page) && page >= 1) {
-    panel.act({ action: "goToPage", page });
+  const { panel } = target;
+  if (
+    typeof argument === "number" &&
+    Number.isSafeInteger(argument) &&
+    argument >= 1
+  ) {
+    panel.act({ action: "goToPage", page: argument });
     return;
   }
   const text = await vscode.window.showInputBox({
@@ -66,11 +75,11 @@ async function goToPage(panels: PdfPanels, page: unknown): Promise<void> {
         ? t("Type a page number between 1 and {0}", view.pageCount)
         : undefined,
   });
-  const target =
+  const page =
     text === undefined ? undefined : parsePageInput(text, view.pageCount);
   // The editor may have closed while the box was open.
-  if (target !== undefined && panels.active === panel) {
-    panel.act({ action: "goToPage", page: target });
+  if (page !== undefined && target.isCurrent()) {
+    panel.act({ action: "goToPage", page });
   }
 }
 
@@ -86,21 +95,26 @@ const PICKER_ZOOMS = ZOOM_STEPS.filter((step) => step >= 0.5).map((step) =>
 );
 
 /**
- * Pick a zoom for the active PDF: fit width, fit page, a level, or one
- * typed in (such as 140). With a level given, set it without asking.
+ * Pick a zoom for the PDF: fit width, fit page, a level, or one typed in
+ * (such as 140). With a level given as `argument`, set it without asking.
  */
-async function selectZoom(panels: PdfPanels, percent: unknown): Promise<void> {
-  const panel = panels.active;
-  const view = panel?.view;
-  if (!panel || !view) {
+async function selectZoom(panels: PdfPanels, argument: unknown): Promise<void> {
+  const target = commandTarget(panels, argument);
+  const view = target?.panel.view;
+  if (!target || !view) {
     return;
   }
-  if (typeof percent === "number" && Number.isFinite(percent) && percent > 0) {
-    panel.act({ action: "setZoom", percent });
+  const { panel } = target;
+  if (
+    typeof argument === "number" &&
+    Number.isFinite(argument) &&
+    argument > 0
+  ) {
+    panel.act({ action: "setZoom", percent: argument });
     return;
   }
   const choice = await pickZoom(view, zoomItems(view));
-  if (choice && panels.active === panel) {
+  if (choice && target.isCurrent()) {
     panel.act(choice.action);
   }
 }
