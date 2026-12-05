@@ -6,6 +6,7 @@ import {
   parsePageColors,
   resolveEffective,
   type EffectivePageColors,
+  type PageColorsState,
   type ThemeKind,
 } from "../../../shared/page-colors";
 import type { PdfPanels } from "../pdf/panels";
@@ -24,6 +25,15 @@ function setting(): ReturnType<typeof parsePageColors> {
 /** Effective page colors from the setting and (when Follow) the active theme. */
 function effectivePageColors(): EffectivePageColors {
   return resolveEffective(setting(), themeKind());
+}
+
+/** The setting and the paper it makes now, as the status bar and the side panel's strip show them. */
+export function currentPageColors(): PageColorsState {
+  const current = setting();
+  return {
+    setting: current,
+    effective: resolveEffective(current, themeKind()),
+  };
 }
 
 /** Push the current effective mode to every open viewer. */
