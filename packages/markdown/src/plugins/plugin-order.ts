@@ -28,6 +28,8 @@ export const CORE_ORDER = [
   "render",
   "livePreview",
   "markers",
+  // Records what Inspect views closed; the graph injects its service.
+  "inspectLayout",
   "settings",
 ] as const;
 

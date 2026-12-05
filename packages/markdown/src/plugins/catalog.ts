@@ -9,6 +9,7 @@ import render from "./render/manifest";
 import resources from "./resources/manifest";
 import vault from "./vault/manifest";
 import markers from "./markers/manifest";
+import inspectLayout from "./inspectLayout/manifest";
 import type { HostNeed } from "../shared/manifest";
 import agentBridge from "./agentBridge/manifest";
 import ideContext from "./ideContext/manifest";
@@ -147,6 +148,7 @@ export const coreManifests: readonly Manifest[] = [
   resources,
   vault,
   markers,
+  inspectLayout,
 ];
 
 /** Every plugin's manifest: the core, then the features. */

@@ -16,6 +16,7 @@ import type { Endpoint } from "../shared/rpc/endpoint";
 import { protocol } from "../plugins/editor/protocol";
 import { documentWebview } from "../plugins/document/webview";
 import { markersWebview } from "../plugins/markers/webview";
+import { inspectLayoutWebview } from "../plugins/inspectLayout/webview";
 import { editorWebview } from "../plugins/editor/webview";
 import { dialectWebview } from "../plugins/dialect/webview";
 import { commandsWebview } from "../plugins/commands/webview";
@@ -113,6 +114,8 @@ function mountPlugins(
   if (init.preset === "obsidian") {
     root.plugin(resourcesWebview);
     root.plugin(renderWebview, { trusted: init.trusted });
+    // The dialogs that tell it exist only where notes are drawn.
+    root.plugin(inspectLayoutWebview);
     root.plugin(livePreviewWebview, {
       mode: init.mode,
       opening: expectedBlockKinds(init.features),

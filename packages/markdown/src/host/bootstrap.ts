@@ -12,6 +12,7 @@ import {
   inlineTitleHost,
   codeBlocksHost,
   markersHost,
+  inspectLayoutHost,
   agentBridgeHost,
   ideContextHost,
   cursorBridgeHost,
@@ -95,6 +96,7 @@ export async function bootstrap(
     },
   });
   root.plugin(markersHost);
+  root.plugin(inspectLayoutHost);
   root.plugin(codeBlocksHost);
   root.plugin(inlineTitleHost);
   root.plugin(agentBridgeHost);

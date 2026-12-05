@@ -36,6 +36,7 @@ export { cursorBridgePanelHost } from "./cursorBridge/panel-host";
 export { vimHost, vimPanelHost } from "./vim/host";
 export { lookUpHost } from "./lookUp/host";
 export { markersHost } from "./markers/host";
+export { inspectLayoutHost } from "./inspectLayout/host";
 export { codeBlocksHost } from "./codeBlocks/host";
 
 export { obsidianCompatHost } from "./obsidianCompat/host";
