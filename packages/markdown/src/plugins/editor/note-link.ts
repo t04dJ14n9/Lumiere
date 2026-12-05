@@ -84,6 +84,15 @@ async function copyFromPanel(
     await host.clipboard.write(selection.text);
     return true;
   }
+  if (panel.document.isDirty || panel.document.isUntitled) {
+    // Saving did not make this a file with lines to name (an untitled note
+    // stays untitled until its Save As finishes); Copy Link for Agents
+    // refuses the same way.
+    throw new RpcError(
+      "DocumentDirty",
+      "Save the note before creating a link to it",
+    );
+  }
   const path = linkPath(panel, host);
   if (!path) {
     host.dialogs.inform(outsideFolder());

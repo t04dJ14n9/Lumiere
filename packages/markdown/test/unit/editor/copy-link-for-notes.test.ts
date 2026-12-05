@@ -136,6 +136,38 @@ test("an unsaved note asks as Copy Link for Agents does: cancel, copy text only,
   await f.pair.dispose();
 });
 
+test("an untitled note asks too: a link only once saving has made it a file, as Copy Link for Agents refuses until then", async () => {
+  const f = setup();
+  const document = f.panel.document as { uri: string; isUntitled: boolean };
+  document.uri = "untitled:Untitled-1";
+  document.isUntitled = true;
+  f.state.choice = undefined;
+  assert.equal(await copyLinkForNotes(f.options), false);
+  assert.deepEqual(f.asked, [["Save and Copy", "Copy Text Only"]]);
+  f.state.choice = "Copy Text Only";
+  assert.equal(await copyLinkForNotes(f.options), true);
+  assert.equal(f.copied.pop(), "one\ntwo\n");
+  // Saved, but still untitled: nothing is copied and nothing is said, and the
+  // agent command stops at the same point with the same error.
+  f.state.choice = "Save and Copy";
+  assert.equal(await copyLinkForNotes(f.options), false);
+  await assert.rejects(f.agent.copy("panel"), { code: "DocumentDirty" });
+  assert.deepEqual(f.copied, []);
+  assert.deepEqual(f.informed, []);
+  assert.equal((f.warned[0]![1] as RpcError).code, "DocumentDirty");
+  // Saved as a file: the link names it.
+  f.beforeSave(() => {
+    document.isUntitled = false;
+    document.uri = "file:///vault/Note.md";
+  });
+  assert.equal(await copyLinkForNotes(f.options), true);
+  assert.equal(
+    f.copied.pop(),
+    "> one\n> two\n\n[Note, lines 1-2](/Note.md#L1-L2)\n",
+  );
+  await f.pair.dispose();
+});
+
 test("nothing selected copies nothing and says nothing", async () => {
   const f = setup();
   f.state.to = f.state.from;

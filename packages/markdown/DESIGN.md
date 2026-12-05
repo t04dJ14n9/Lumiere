@@ -1474,13 +1474,17 @@ so it adds nothing to startup or the webview.
   folder; a `.obsidian` folder nested between the note and the workspace
   folder makes the link resolve from that folder and miss the note (the
   workspace-relative path is what the owner specified; the command does not
-  look the vault root up).
+  look the vault root up). The link reader also refuses a path with a
+  backslash or a control character, so a note with one in its name gets a
+  link Lumiere cannot follow; the label still escapes the backslash.
 - The label is the file name without `.md`, with `[`, `]` and `\` escaped.
   `test/unit/note-link.test.ts` reads each copied link back through
   `nativeLinks`, `localFragment` and `noteLineFragment` and checks it names the
   same path and lines.
 - With unsaved changes or an untitled note it asks as Copy Link for Agents
-  does (Save and Copy, Copy Text Only, Cancel). A note outside every
+  does (Save and Copy, Copy Text Only, Cancel); if the note is still unsaved
+  or untitled after saving, nothing is copied, as Copy Link for Agents
+  refuses with `DocumentDirty`. A note outside every
   workspace folder gets a notice and nothing is copied, since no link could
   open it.
 - Clipboard only, no setting, no key. The menu item is the second item of the
