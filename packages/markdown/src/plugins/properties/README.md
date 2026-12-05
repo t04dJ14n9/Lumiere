@@ -13,6 +13,8 @@ concurrently edited list. Save participants commit drafts and reject invalid
 input. Nested maps render as Obsidian Unknown (`JSON.stringify`). `sources` is a property like any other, as in Obsidian: a list of links is a List whose links open, a list of maps is Unknown. Lists show every item, as in Obsidian; `properties.listPreviewCount` (default 0, off) caps them behind a disclosure. Unsupported/tagged YAML prefers Source mode. If a settable value's slice cannot
 parse independently, a serialized copy keeps it editable. Blank row/value space
 focuses the value editor; native field, pill and link clicks keep their own actions.
+A Text value or List item containing a single `[label](destination)` or `[[wikilink]]` opens from its label.
+The Text pencil and the pill editor show the original link syntax. Copy item copies that syntax.
 Replaced anchors materialize their external aliases with exact integers.
 Types are a vault-wide registry keyed by
 property name, scoped by the injected vault root (`vault-types.ts`): the
@@ -62,6 +64,8 @@ note opens.
 - `widget.ts`: Live Preview sheet widget lifetime and reuse; its first height
   guess is the skeleton's measured one.
 - `sheet.ts`: DOM reconciliation and draft preservation.
+- `link-status.ts` updates property link styling when vault resolution changes.
+- `property-link.ts` renders standalone Markdown links and wikilinks in property values.
 - `sheet-html.ts`: measured structure, inline widgets, warning and pending-row HTML.
 - `sheet-html.test.ts`: type, escaping, recursive alias and control-rendering units.
 - `sanitize.ts`: property-specific sanitized HTML policy.

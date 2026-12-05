@@ -11,6 +11,7 @@ import { protocol as actions } from "../commands/protocol";
 import { config } from "./manifest";
 import { listPreviewCount } from "../../markdown/properties/list-preview";
 import { protocol } from "./protocol";
+import { propertyLinkStatus, updatePropertyLinkStatus } from "./link-status";
 import { PropertyEditing } from "./editing";
 import { PropertyPresentation } from "./presentation";
 import { refreshPropertySheets } from "./widget";
@@ -217,7 +218,10 @@ function createSheetContext(
   return {
     renderProperty: (key, value, values) =>
       renderers.render(key, value, values),
-    bindRenderedProperties: (root) => renderers.bind(root),
+    bindRenderedProperties: (root) => {
+      renderers.bind(root);
+      updatePropertyLinkStatus(root, ctx.editor.view.state);
+    },
     source: "current",
     propertyEditor: editing.editor("current"),
     listPreviewCount: listUi.listPreviewCount,
@@ -265,6 +269,7 @@ function registerEditorControls(
   const { presentation } = options;
   ctx.effect(() => {
     const stop = ctx.editor.extend([
+      propertyLinkStatus,
       noteCssClassesExtension(),
       options.heading,
       propertyCaretGuard(() => presentation.isWidget),
