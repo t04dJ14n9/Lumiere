@@ -10254,3 +10254,44 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Raw HTML images from the note's folder (2026-12-06)
+
+A README's centred figure, `<p align="center"><img width="90%"
+src="figures/a.png"></p>`, showed as a broken image: the page asked for the
+path at its own address, where no vault file is. Render now turns a raw
+`<img>` whose `src` is a path into the placeholder a Markdown image renders as
+(`data-resource`), in the inert template before the HTML enters the page
+(`render/html-images.ts`), and Embeds resolves it from the note's folder. An
+address (`https:`, `data:`, `//host/`) or `#id` keeps its `src`.
+
+An HTML block is drawn at first paint, before the first-view features load,
+and nothing draws it again on first open (`webview/features.ts`), so Embeds,
+when it starts, emits `render/changed` once if a rendered block already holds
+a placeholder (`embeds/blocks-drawn-before.ts`). In a throwaway harness run
+only the HTML block was drawn twice (tables and callouts once, as before), and
+the figure resolved on all of ten first opens at 90 % of its paragraph,
+centred.
+
+Raw media and `srcset` (same branch). A raw `<video>`, `<audio>`, `<source>`
+or `<track>` `src` path and a `<video>` `poster` move to `data-resource-src`
+and `data-resource-poster`, and Embeds sets the resolved URL on the author's
+own element (`embeds/html-media.ts`), so its `controls`, `loop` and size stay;
+a `<source>` resolved after insertion makes its media element load again. A
+missing file leaves the attribute empty and says why in the element's title.
+Embeds' own player (`showMedia`) is not used: it would nest a second player
+inside the author's. A `srcset` that names a file is dropped (it wins over the
+resolved `src`), as is a `<picture>` source that names a file; density
+selection is lost for such images. In a throwaway harness run a block
+`<video controls loop width>` and a `<video>` whose first `<source>` is missing
+both played on first open, the missing source titled.
+
+Image controls (owner request 2026-12-07). The image's zoom buttons and
+Inspect now look like a Mermaid diagram's: separate bordered, muted buttons
+at 0.6875em, Inspect by name, instead of Obsidian's frosted bar. They stay
+over the image's top-right corner (an image has no reserved row), with an
+opaque background there; an image under 72 px keeps `⤢` so the button does
+not cover it. `embed-actions.test.ts` pins the new look.
+
+Verification: `pnpm check`, both browser suites and the quality checks
+passed. No VS Code suite was run for this change.

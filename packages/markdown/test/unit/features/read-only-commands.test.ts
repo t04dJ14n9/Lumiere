@@ -97,6 +97,7 @@ function fakeView(
       return state;
     },
     dom,
+    contentDOM: { querySelector: () => null },
     dispatch(spec: TransactionSpec) {
       dispatches++;
       state = state.update(spec).state;

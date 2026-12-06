@@ -40,6 +40,8 @@ import type { BlockEditing } from "../../webview/ui/markdown-widget";
 import { writtenHeight } from "./image-size";
 import { embedsHtml, htmlEmbedBlockFile } from "./html-embed-source";
 import { convertHtmlEmbedBlocks } from "./html-embed-block";
+import { redrawBlocksDrawnBeforeEmbeds } from "./blocks-drawn-before";
+import { resolveHtmlMediaPaths } from "./html-media";
 export const embedsWebview: Plugin = {
   name: "embeds",
   inject: {
@@ -66,6 +68,7 @@ export const embedsWebview: Plugin = {
       ctx.editor.extend(imageSelection({ resetZoom: content.resetZoom })),
     );
     registerInsertion(ctx);
+    redrawBlocksDrawnBeforeEmbeds(ctx);
   },
 };
 
@@ -382,6 +385,7 @@ function registerEmbedContent(
   registerResourceRefresh(ctx, passes);
   ctx.on("render/postProcess", (pass) => {
     convertHtmlEmbedBlocks(pass.container);
+    resolveHtmlMediaPaths(pass, ctx.resources);
     if (
       pass.container.querySelectorAll<HTMLElement>("[data-resource]").length ===
       0

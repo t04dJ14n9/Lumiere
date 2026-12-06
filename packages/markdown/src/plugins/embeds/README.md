@@ -82,6 +82,13 @@ read past.
 - `manifest.ts`: enablement and Insert Embed contribution.
 - `webview.ts`: renderer, post-processor and command registrations.
 - `post-process.ts`: resource resolution, per-kind display and pass lifetime.
+- `blocks-drawn-before.ts`: when Embeds starts, draws again the blocks drawn
+  before it whose placeholders it never saw (an HTML block's images and media,
+  drawn at first paint, before the first-view features load); `blocks-drawn-before.test.ts`.
+- `html-media.ts`: gives a raw HTML `<video>`, `<audio>`, `<source>` or
+  `<track>` the file its path names (and a `<video>` its `poster`), on the
+  author's element, controls included; a missing file leaves it empty with
+  the reason in its title; `html-media.test.ts`.
 - `near-viewport.ts`: note, base and PDF embeds wait until they are within
   1,500 px of the editor scroller's visible area (an IntersectionObserver
   rooted at the scroller); images, media, web addresses, and embeds outside
@@ -142,7 +149,8 @@ provides no services. Listens to `render/postProcess`; to
 `resources/found`, which loads again, in place, every embed that said its file
 could not be found; and to `resources/modified`, which loads again, in place,
 every embed showing a file that changed (what it showed stays until the new
-version replaces it); no kernel events emitted.
+version replaces it). Emits `render/changed` once when it starts, only if a
+block drawn before it holds a placeholder (`blocks-drawn-before.ts`).
 Uses Links RPC to open an embedded target. `lumiere.markdown.plugins.embeds.enabled`
 defaults to true. Insert Embed has no default keybinding. Remote media follows
 workspace trust from Render (`render.trusted`, anything else is untrusted), and so does the note an HTML card shows in Restricted Mode. A link Online Videos draws (a tweet's frame, or its card in an untrusted workspace) reserves the height that plugin claims through `render/claimedHeight` (none when the plugin is off) so off-viewport remounts keep that height, and an inline embed of such a link is drawn again when the claim changes. Any other remote link, a removed Online Videos site included, is a remote image: `failed to fetch image` when it is not one. Note embeds reserve a multi-paragraph floor and remember painted height across off-viewport remounts (`estimated-height.ts`).
@@ -164,7 +172,7 @@ of that open document. The bytes go once the engine has opened them; the
 document closes with the last embed of it. Rendering still runs in the
 editor's own thread: its page allows no worker (no `worker-src`), so a large
 page at a high zoom can hold up typing while it draws. WebM recovery supports VP8/VP9 and Opus/Vorbis when the host
-MediaSource supports them. Visual and playback parity await owner comparison. Images show their source at the caret as Obsidian 1.12 did, not as 1.13+ (owner request 2026-11-21; docs/OBSIDIAN_REVEAL_RULES.md, "Intentional divergence: images"). The scroll that keeps a clicked block image under the pointer needs room to scroll, and may leave its source line above the top of the pane. Image embeds use Obsidian's `.embed-actions` frosted bar (inspect control; VS Code tokens). While an image's inspector is open, VS Code's primary and secondary side bars and panel are closed and come back when it closes, however it closes ([Inspect layout](../inspectLayout/README.md)).
+MediaSource supports them. Visual and playback parity await owner comparison. Images show their source at the caret as Obsidian 1.12 did, not as 1.13+ (owner request 2026-11-21; docs/OBSIDIAN_REVEAL_RULES.md, "Intentional divergence: images"). The scroll that keeps a clicked block image under the pointer needs room to scroll, and may leave its source line above the top of the pane. An image's `−`, zoom, `+`, **Fit** and **Inspect** look as they do on a Mermaid diagram (bordered, muted buttons, Inspect by name), floating over the image's top-right corner; an image under 72 px shows Inspect as `⤢`. Obsidian draws them as one frosted bar. While an image's inspector is open, VS Code's primary and secondary side bars and panel are closed and come back when it closes, however it closes ([Inspect layout](../inspectLayout/README.md)).
 
 An image in a Live Preview block or line can be zoomed in place, from 25 % to 400 %: `−`, the
 zoom (click it for 100 %), `+` and **Fit** sit in that bar to the left of Inspect, and

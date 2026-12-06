@@ -35,6 +35,8 @@ export function fixture() {
   const view = {
     dom: new EventTarget(),
     scrollDOM: new EventTarget(),
+    // No rendered block holds an embed placeholder when Embeds starts.
+    contentDOM: { querySelector: () => null },
     get state() {
       return state;
     },

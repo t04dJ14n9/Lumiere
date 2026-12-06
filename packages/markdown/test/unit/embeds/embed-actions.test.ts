@@ -13,7 +13,7 @@ function rule(css: string, selector: string): string {
   return css.slice(start, css.indexOf("}", start));
 }
 
-test("image embeds get Obsidian embed-actions frosted chrome with VS Code tokens", () => {
+test("an image's Zoom, Fit and Inspect buttons look like a Mermaid diagram's", () => {
   const host = rule(embedsCss, ".image-embed");
   assert.match(host, /position:\s*relative/);
 
@@ -21,12 +21,28 @@ test("image embeds get Obsidian embed-actions frosted chrome with VS Code tokens
   assert.match(actions, /position:\s*absolute/);
   assert.match(actions, /inset-inline-end:\s*8px/);
   assert.match(actions, /opacity:\s*0/);
-  assert.match(actions, /backdrop-filter:\s*blur/);
-  assert.match(actions, /box-shadow:/);
-  assert.match(actions, /var\(--vscode-editor-background/);
+  // The diagram's text size and gap, and no frosted bar behind the buttons.
+  assert.match(actions, /font-size:\s*0\.6875em/);
+  assert.match(actions, /gap:\s*4px/);
+  assert.doesNotMatch(actions, /backdrop-filter|box-shadow|background/);
 
+  // Inspect is a bordered, muted button named by its label, as .mw-zoom's.
   const action = rule(embedsCss, ".image-embed .embed-action");
-  assert.match(action, /var\(--vscode-editor-foreground/);
+  assert.match(action, /border:\s*1px solid var\(--line\)/);
+  assert.match(action, /color:\s*var\(--muted\)/);
+  assert.match(action, /line-height:\s*1\.6/);
+  assert.match(
+    rule(embedsCss, ".image-embed .inspect-image::before"),
+    /content:\s*attr\(data-label\)/,
+  );
+  // Over a picture a button is opaque.
+  assert.match(
+    rule(
+      embedsCss,
+      ".image-embed .embed-actions :is(.embed-action, .mw-zoom button)",
+    ),
+    /background:\s*var\(--vscode-editor-background, Canvas\)/,
+  );
 
   const selected = rule(
     embedsCss,
@@ -72,9 +88,9 @@ test("a rendered cell's entire image toolbar leaves the caption untouched", () =
       const actions = cell.querySelector(".embed-actions")!;
       actions.prepend(createZoomControls(document, 200).element);
       assert.equal(cell.textContent, "Alpha");
-      assert.ok(
-        actions.querySelector(".inspect-image")?.getAttribute("aria-label"),
-      );
+      const inspect = actions.querySelector<HTMLElement>(".inspect-image");
+      assert.ok(inspect?.getAttribute("aria-label"));
+      assert.equal(inspect?.dataset.label, "Inspect");
       pass.dispose();
     },
   );
