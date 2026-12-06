@@ -17,6 +17,7 @@ import { EmbedLives } from "./embed-lives";
 import { vaultEmbedResource } from "./resource-cache";
 import { NearViewport, waitsUntilNear } from "./near-viewport";
 import { t } from "@workshop/l10n";
+import { withHtmlMedia } from "./html-media";
 
 interface EmbedOptions {
   pass: RenderPass;
@@ -46,7 +47,7 @@ export interface PassEmbeds {
 export function enhanceEmbeds(options: EmbedOptions): PassEmbeds {
   const embeds = new EmbedPass(options);
   embeds.start();
-  return embeds;
+  return withHtmlMedia(embeds, options);
 }
 
 class EmbedPass implements PassEmbeds {

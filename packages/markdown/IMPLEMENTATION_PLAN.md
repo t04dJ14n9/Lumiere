@@ -10273,8 +10273,8 @@ only the HTML block was drawn twice (tables and callouts once, as before), and
 the figure resolved on all of ten first opens at 90 % of its paragraph,
 centred.
 
-Raw media and `srcset` (same branch). A raw `<video>`, `<audio>`, `<source>`
-or `<track>` `src` path and a `<video>` `poster` move to `data-resource-src`
+Raw media and `srcset` (same branch). A raw `<video>`, `<audio>` or
+`<source>` `src` path and a `<video>` `poster` move to `data-resource-src`
 and `data-resource-poster`, and Embeds sets the resolved URL on the author's
 own element (`embeds/html-media.ts`), so its `controls`, `loop` and size stay;
 a `<source>` resolved after insertion makes its media element load again. A
@@ -10285,6 +10285,19 @@ resolved `src`), as is a `<picture>` source that names a file; density
 selection is lost for such images. In a throwaway harness run a block
 `<video controls loop width>` and a `<video>` whose first `<source>` is missing
 both played on first open, the missing source titled.
+
+Codex review (read-only) found, and this branch fixes: a note could set
+`data-resource-src` itself on a trusted iframe and have Embeds replace its
+checked HTTPS address with a vault file (Render now drops the note's own
+attributes, and Embeds follows them only on media); a `<picture>` whose local
+`<img>` Embeds wraps lost its sources' selection (they are dropped, so the
+image shows as written); `#t=30` was lost and `?v=2` was looked up as part of
+the file name; and raw media did not retry when a missing file arrived or
+reload when it changed (`withHtmlMedia` now runs them with the pass's embeds).
+`<track>` is left unresolved: a caption file is fetched same-origin, and vault
+files come from another origin. Its claim that a nested README resolves
+`figures/a.png` from the vault root first is how Markdown images resolve
+too; unchanged.
 
 Image controls (owner request 2026-12-07). The image's zoom buttons and
 Inspect now look like a Mermaid diagram's: separate bordered, muted buttons

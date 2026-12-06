@@ -110,13 +110,42 @@ test("a srcset of addresses is kept, a data: URL's comma included", () => {
 test("a picture's source that names a file is dropped, so its image shows", () => {
   assert.deepEqual(
     attributes(
-      '<picture><source srcset="a.webp" type="image/webp"><source srcset="https://example.com/a.avif"><img src="a.png"></picture>',
+      '<picture><source srcset="a.webp" type="image/webp"><source srcset="https://example.com/a.avif"><img src="https://example.com/a.png"></picture>',
+      "picture > *",
+      ["srcset", "src"],
+    ),
+    [
+      { srcset: "https://example.com/a.avif", src: null },
+      { srcset: null, src: "https://example.com/a.png" },
+    ],
+  );
+});
+
+test("a picture whose image names a file shows that image, as written", () => {
+  assert.deepEqual(
+    attributes(
+      '<picture><source media="(prefers-color-scheme: dark)" srcset="https://example.com/dark.png"><img src="light.png"></picture>',
       "picture > *",
       ["srcset", "data-resource"],
     ),
+    [{ srcset: null, "data-resource": "light.png" }],
+  );
+});
+
+test("the note's own data-resource-src is dropped, so only Render sets it", () => {
+  assert.deepEqual(
+    attributes(
+      '<iframe src="https://example.com/" data-resource-src="page.html"></iframe><video data-resource-poster="x.png"></video>',
+      "iframe, video",
+      ["src", "data-resource-src", "data-resource-poster"],
+    ),
     [
-      { srcset: "https://example.com/a.avif", "data-resource": null },
-      { srcset: null, "data-resource": "a.png" },
+      {
+        src: "https://example.com/",
+        "data-resource-src": null,
+        "data-resource-poster": null,
+      },
+      { src: null, "data-resource-src": null, "data-resource-poster": null },
     ],
   );
 });
@@ -142,11 +171,12 @@ test("raw media keeps its element; its paths wait for Embeds", () => {
         "data-resource-src": "clips/a.mp4",
         "data-resource-poster": "clips/a.jpg",
       },
+      // A caption track is not resolved (see the README).
       {
-        src: null,
+        src: "a.vtt",
         poster: null,
         controls: null,
-        "data-resource-src": "a.vtt",
+        "data-resource-src": null,
         "data-resource-poster": null,
       },
       {

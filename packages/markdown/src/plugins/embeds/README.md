@@ -85,10 +85,11 @@ read past.
 - `blocks-drawn-before.ts`: when Embeds starts, draws again the blocks drawn
   before it whose placeholders it never saw (an HTML block's images and media,
   drawn at first paint, before the first-view features load); `blocks-drawn-before.test.ts`.
-- `html-media.ts`: gives a raw HTML `<video>`, `<audio>`, `<source>` or
-  `<track>` the file its path names (and a `<video>` its `poster`), on the
-  author's element, controls included; a missing file leaves it empty with
-  the reason in its title; `html-media.test.ts`.
+- `html-media.ts`: gives a raw HTML `<video>`, `<audio>` or `<source>` the
+  file its path names (and a `<video>` its `poster`), on the author's
+  element, controls included, keeping a `#t=` fragment; a missing file leaves
+  it empty with the reason in its title until the host finds it, and a
+  changed file loads again, with the pass's embeds; `html-media.test.ts`.
 - `near-viewport.ts`: note, base and PDF embeds wait until they are within
   1,500 px of the editor scroller's visible area (an IntersectionObserver
   rooted at the scroller); images, media, web addresses, and embeds outside

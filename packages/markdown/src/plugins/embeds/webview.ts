@@ -41,7 +41,7 @@ import { writtenHeight } from "./image-size";
 import { embedsHtml, htmlEmbedBlockFile } from "./html-embed-source";
 import { convertHtmlEmbedBlocks } from "./html-embed-block";
 import { redrawBlocksDrawnBeforeEmbeds } from "./blocks-drawn-before";
-import { resolveHtmlMediaPaths } from "./html-media";
+import { HTML_MEDIA_PATH } from "./html-media";
 export const embedsWebview: Plugin = {
   name: "embeds",
   inject: {
@@ -385,10 +385,9 @@ function registerEmbedContent(
   registerResourceRefresh(ctx, passes);
   ctx.on("render/postProcess", (pass) => {
     convertHtmlEmbedBlocks(pass.container);
-    resolveHtmlMediaPaths(pass, ctx.resources);
     if (
-      pass.container.querySelectorAll<HTMLElement>("[data-resource]").length ===
-      0
+      pass.container.querySelector(`[data-resource], ${HTML_MEDIA_PATH}`) ===
+      null
     ) {
       return;
     }
