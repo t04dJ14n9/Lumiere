@@ -10306,5 +10306,5 @@ over the image's top-right corner (an image has no reserved row), with an
 opaque background there; an image under 72 px keeps `⤢` so the button does
 not cover it. `embed-actions.test.ts` pins the new look.
 
-Verification: `pnpm check`, both browser suites and the quality checks
-passed. No VS Code suite was run for this change.
+Verification: `pnpm check`, both browser suites (515, 250), the quality
+checks and `pnpm test:vscode` (32 + 31 passed, 2 skipped) passed.
