@@ -57,6 +57,7 @@ export function createWorkbenchViews(extensionUri: vscode.Uri): WorkbenchViews {
 export function createActiveEditor(): ActiveEditor {
   return {
     note: activeNote,
+    pdf: activePdf,
     onNoteChanged: (listener) => {
       const subscriptions = [
         vscode.window.tabGroups.onDidChangeTabs(() => listener()),
@@ -87,16 +88,25 @@ function activeCustomEditorViewType(): string | undefined {
   return undefined;
 }
 
-/** The note in the active tab, whether this extension's editor or a text editor. */
-function activeNote(): string | undefined {
+/** The file in the active tab, when it is shown in this editor, a custom editor or a text editor. */
+function activeFile(): vscode.Uri | undefined {
   const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
   const isEditorTab =
     input instanceof vscode.TabInputCustom ||
     input instanceof vscode.TabInputText;
-  if (!isEditorTab || !isMarkdownPath(input.uri.path)) {
-    return undefined;
-  }
-  return input.uri.toString();
+  return isEditorTab ? input.uri : undefined;
+}
+
+/** The note in the active tab, whether this editor's or a text editor's. */
+function activeNote(): string | undefined {
+  const uri = activeFile();
+  return uri && isMarkdownPath(uri.path) ? uri.toString() : undefined;
+}
+
+/** The PDF in the active tab, whether Lumiere PDF's viewer or another editor's. */
+function activePdf(): string | undefined {
+  const uri = activeFile();
+  return uri && /\.pdf$/i.test(uri.path) ? uri.toString() : undefined;
 }
 
 function textEditor(uri: string) {

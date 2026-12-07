@@ -4,7 +4,7 @@ import Module, { createRequire } from "node:module";
 import type * as WorkbenchService from "../../../src/host/services/workbench";
 import { forgetModules } from "../../support/module-cache";
 
-// The VS Code adapter of ActiveEditor.note(), against stand-in tab inputs.
+// The VS Code adapter of ActiveEditor.note() and pdf(), against stand-in tab inputs.
 
 class TabInputText {
   constructor(readonly uri: { path: string; toString(): string }) {}
@@ -41,7 +41,7 @@ function loadWorkbench(vscode: unknown) {
   }
 }
 
-function noteOf(input: unknown): string | undefined {
+function activeEditorOf(input: unknown) {
   const { createActiveEditor } = loadWorkbench({
     TabInputText,
     TabInputCustom,
@@ -54,7 +54,15 @@ function noteOf(input: unknown): string | undefined {
       onDidChangeTextEditorSelection: () => ({ dispose() {} }),
     },
   });
-  return createActiveEditor().note();
+  return createActiveEditor();
+}
+
+function noteOf(input: unknown): string | undefined {
+  return activeEditorOf(input).note();
+}
+
+function pdfOf(input: unknown): string | undefined {
+  return activeEditorOf(input).pdf();
 }
 
 test("note() accepts an on-disk .md tab in the text editor", () => {
@@ -100,4 +108,46 @@ test("note() ignores a tab that is not a text or custom editor", () => {
 
 test("note() is undefined when no tab is active", () => {
   assert.equal(noteOf(undefined), undefined);
+});
+
+test("pdf() is the PDF in the viewer, the text editor or another custom editor", () => {
+  const uri = "file:///vault/papers/a%20b.pdf";
+  assert.equal(
+    pdfOf(new TabInputCustom(fileUri(uri), "lumiere.pdf.viewer")),
+    uri,
+  );
+  assert.equal(pdfOf(new TabInputCustom(fileUri(uri), "other.viewer")), uri);
+  assert.equal(pdfOf(new TabInputText(fileUri(uri))), uri);
+});
+
+test("pdf() accepts .PDF regardless of case", () => {
+  const uri = "file:///vault/Paper.PDF";
+  assert.equal(pdfOf(new TabInputCustom(fileUri(uri))), uri);
+});
+
+test("pdf() ignores a note, another file, a tab that is not an editor and no tab", () => {
+  assert.equal(
+    pdfOf(new TabInputText(fileUri("file:///vault/deck.md"))),
+    undefined,
+  );
+  assert.equal(
+    pdfOf(new TabInputText(fileUri("file:///vault/pdf.txt"))),
+    undefined,
+  );
+  assert.equal(
+    pdfOf(new TabInputText(fileUri("file:///vault/a.pdf.md"))),
+    undefined,
+  );
+  assert.equal(
+    pdfOf(new TabInputWebview(fileUri("file:///vault/a.pdf"))),
+    undefined,
+  );
+  assert.equal(pdfOf(undefined), undefined);
+});
+
+test("a PDF tab is not a note, and a note tab is not a PDF", () => {
+  const pdf = new TabInputCustom(fileUri("file:///vault/a.pdf"));
+  const note = new TabInputCustom(fileUri("file:///vault/a.md"));
+  assert.equal(noteOf(pdf), undefined);
+  assert.equal(pdfOf(note), undefined);
 });
