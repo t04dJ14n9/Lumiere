@@ -4,6 +4,11 @@ import { focusInput } from "./value-input";
 import { t } from "@workshop/l10n";
 
 export type PropertyEditor = PropertyContext["propertyEditor"];
+/**
+ * What holds a sheet, for the focus after an edit: the note's editor, or an
+ * element marked `data-property-owner` where there is none (File Properties).
+ */
+export const PROPERTY_OWNER = ".cm-editor, [data-property-owner]";
 export interface PropertyControlEdits {
   current(): ReturnType<typeof frontmatter>;
   apply(operation: PropertyEdit, focusKey?: string, value?: boolean): boolean;
@@ -48,7 +53,7 @@ export function createControlEdits(options: {
     current,
     report,
     apply(operation, focusKey, value = false) {
-      const owner = container.closest(".cm-editor");
+      const owner = container.closest(PROPERTY_OWNER);
       const input = document.activeElement;
       if (input instanceof HTMLInputElement && panel.contains(input)) {
         input.dataset.propertyCommitting = "true";

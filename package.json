@@ -680,6 +680,11 @@
         "category": "Lumiere"
       },
       {
+        "command": "lumiere.markdown.properties.showFile",
+        "title": "%command.lumiere.markdown.properties.showFile.title%",
+        "category": "Lumiere"
+      },
+      {
         "command": "lumiere.markdown.managePlugins",
         "title": "%command.lumiere.markdown.managePlugins.title%",
         "category": "Lumiere"
@@ -1841,6 +1846,13 @@
           "visibility": "collapsed"
         },
         {
+          "id": "lumiere.markdown.fileProperties",
+          "name": "%view.lumiere.markdown.fileProperties.name%",
+          "type": "webview",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled",
+          "visibility": "collapsed"
+        },
+        {
           "id": "lumiere.markdown.tags",
           "name": "%view.lumiere.markdown.tags.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled",
@@ -2342,6 +2354,10 @@
         {
           "command": "lumiere.markdown.allProperties.sortByNameReverse",
           "when": "false"
+        },
+        {
+          "command": "lumiere.markdown.properties.showFile",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled"
         },
         {
           "command": "lumiere.markdown.managePlugins"

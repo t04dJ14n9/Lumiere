@@ -11498,6 +11498,116 @@ a Move View and a reload keeping a view where the reader put it; and the
 Outline handoff (a PDF, a note, then code puts the native Outline back in the
 Explorer; leaving a PDF from the Lumiere container does not). The retargeted
 jump specs were not run.
+## Webview views in the host services (2026-12-07)
+
+Groundwork for the Local Graph and File Properties panes, which are webview
+views in the sidebar. `WorkbenchViews.webviewView(viewId, { resolve })`
+(`shared/host/workbench.ts`) registers a provider; VS Code calls `resolve`
+only when it shows the view, so registering loads no HTML or script. The view
+handed to `resolve` has the panel's `webview` surface (now the named type
+`LumiereWebview`), `visible`, `onDidChangeVisibility`, `onDispose` and
+`onPageReady`.
+
+- **New pages.** Views do not retain context: VS Code destroys a hidden
+  view's page and loads the same HTML when it is shown again, with the same
+  view object. The host cannot see the page load, so `attachWebviewView`
+  (`shared/host/webview-page.ts`, pure) marks a page as new after the handle
+  is created, after `setHTML`, and after a hidden-to-visible edge, and fires
+  `onPageReady` with that page's first message, before the message reaches
+  `onMessage` listeners. It may fire for a page that was kept (never misses a
+  new one); a consumer answers with its full state. The page must speak
+  first, as the graph page's `ready` does.
+- **Adapter.** `host/webview-view-adapter.ts` registers each view id with
+  `registerWebviewViewProvider` once (`retainContextWhenHidden: false`;
+  scripts on, `dist/markdown` as the only resource root, as panels). The
+  registration is kept for the extension's lifetime: a provider registered
+  again after a plugin restart would not be asked to resolve a view already
+  showing, so the disposer only detaches the plugin's handlers and the next
+  registration is handed the live view. Panels and views share
+  `lumiereWebview` (`host/panel-adapter.ts`).
+- **Manifest.** A view may set `type: "webview"`; the generator copies it
+  (`scripts/contributions.ts`), which takes extra manifests for tests.
+- **Fakes.** `fakeHost` registers webview views and resolves none;
+  `fakeViews` records the handlers and `resolveWebviewView(id)` shows one over
+  `fakeWebviewView()`, whose page can be hidden, shown, spoken from and
+  disposed.
+
+Tests: `test/unit/host/webview-view-adapter.test.ts` (registration, options,
+messages, hide and show, dispose and re-resolve, a restarted provider),
+`test/unit/views/webview-view.test.ts` (page handshakes, detach, the fake),
+`test/unit/contributions-webview-view.test.ts` (generated `type`). Not yet
+checked in a real window, since no view is contributed: whether VS Code
+reloads a hidden view's page on every hide, and the restart path.
+
+Verification: `pnpm check`.
+
+### Webview views, Codex review fixes (2026-12-07)
+
+- A provider registered again after a plugin restart blanks the live view's
+  page first: VS Code skips setting HTML equal to the current HTML, so the
+  replacement would otherwise keep the stopped plugin's page, which never
+  repeats its first message.
+- A disposed view's handle drops its listeners after announcing the
+  disposal, so a closed view no longer holds its consumer's callbacks.
+- The `fakeViews` disposer detaches the resolved view, as the adapter does.
+- `onPageReady` misses a page reloaded while visible (only Developer: Reload
+  Webview does that); the interface says so rather than claiming it never
+  misses a new page.
+
+Verification: `pnpm check`.
+
+## File Properties pane (2026-12-07)
+
+Obsidian's File properties view, in the Lumiere container: the inline
+Properties sheet for the note in the active tab, in a webview view
+(`views.webviewView`). Owner decision: in scope, aligned with Obsidian,
+reusing the inline sheet; Codex's plan review's acknowledged-edit protocol
+applies (plan `pane-properties.md`).
+
+- **Registration.** `filePropertiesViewHost` (window plugin named
+  `properties`, so it follows `plugins.properties.enabled` and the preset)
+  starts at activation, not deferred, and only registers the view and Show
+  File Properties. A unit test pins that registering reads nothing.
+- **Page.** `webview/fileProperties/` is its own build entry; the markdown
+  build fails if its outputs hold any `@codemirror` code
+  (`excludedImportChain`, `scripts/bundle-checks.mjs`). To get there,
+  `lists.ts` lost its `EditorView.findFromDOM` (the editor passes
+  `PropertyContext.measure`), the sheet's focus-after-edit lookups accept a
+  `[data-property-owner]` holder, and `edit-transaction.ts` shares
+  `orderedKeys` with the new string version, `markdown/properties/edited-text.ts`.
+  The page reads its translations first and speaks first (`ready`), as the
+  graph page does; the host's Endpoint restarts on a new page's `ready`.
+- **Protocol** (`file-protocol.ts`, validated both ways; edits are checked
+  again by `propertyEditOf` and `settablePropertyValue`). The host sends the
+  frontmatter only, initially and when it changes; changes past the block
+  are skipped by offset, so body typing sends nothing. Names are asked for
+  only when suggestions open.
+- **Edits.** One in flight; each carries the frontmatter the host last
+  confirmed; the host checks the note's live LF text against it, computes
+  and applies one replacement with no await between, and answers with the
+  frontmatter after it. A refusal hands the drafts back to their inputs.
+  Edits are bound to host-issued tokens, so a draft committed as the tab
+  changes lands on its own note. Saves (from anywhere) flush the page's
+  drafts first; the page's own Save skips that flush.
+- **Types** stay in Lumiere's store via `VaultPropertyTypes`, shared with the
+  inline sheets (`sharedStores` exported). Writing `.obsidian/types.json`
+  waits for the safe writer on `feat/obsidian-config-writer`.
+- **Not done.** Undo and Redo move the focus to the editor; links do not
+  create notes or follow headings; no welcome text (the page shows its own
+  empty state). The All properties tree is another branch; both must share
+  the one window plugin named `properties` when merged.
+
+Tests: `src/webview/fileProperties/ledger.test.ts` (rapid consecutive edits,
+a refused edit, a tab switch, idle), `test/unit/properties/file-properties-view.test.ts`
+(ready, stale refusal, CRLF, body typing sends nothing, own edit not echoed,
+tab switch, foreign token, save flush, own save, zero-I/O registration),
+`test/unit/properties/file-properties-sheet.test.ts` (jsdom mount without
+CodeMirror, save with a focused draft, draft restore, empty state),
+`test/unit/properties/edited-text.test.ts`, `test/unit/bundle-checks.test.ts`.
+Not exercised in a real window: undo/redo focus routing, VS Code's key
+forwarding from the view, and the flush timing within VS Code's save budget.
+
+Verification: `pnpm check`.
 
 ## All Properties view, part 1 (2026-12-07, `feat/pane-all-properties`)
 

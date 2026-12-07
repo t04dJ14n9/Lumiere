@@ -1,10 +1,11 @@
 # Properties
 
 Edit frontmatter in an inline sheet with typed values, pills, property menus and
-keyboard navigation, like Obsidian 1.14.4’s Properties in document. The
-**All Properties** view in the Lumiere container lists the vault's properties
-with their note counts and types, and renames one across the vault, like
-Obsidian's All properties view.
+keyboard navigation, like Obsidian 1.14.4’s Properties in document. The File
+Properties view in the Lumiere side bar shows the same sheet for the note in
+front, as Obsidian's File properties view does. The **All Properties** view
+lists the vault's properties with their note counts and types, and renames
+one across the vault, like Obsidian's All properties view.
 
 ## How it works
 
@@ -129,6 +130,16 @@ reads each note's live text, renames the key as that note spells it
 - `list-values.test.ts`: list normalization and scalar identity checks.
 - `host.test.ts`: preference RPC lifecycle.
 - `type-store.test.ts`: persisted preferences and shared-store notifications.
+- `file-view.ts`: the File Properties view's window plugin and command.
+- `file-page.ts`: one shown view: its page, the note in front, frontmatter
+  pushes, the save flush and type updates.
+- `file-requests.ts`: the page's requests: edits, names, types, save, undo,
+  redo, links and the clipboard.
+- `file-edits.ts`: LF text, frontmatter reach and applying one edit to a
+  document.
+- `file-links.ts`: links clicked in the view, resolved in the note's vault.
+- `file-protocol.ts`: the view's validated messages, both ways.
+- `file-html.ts`: the view's page.
 - `properties.css`: sheet and field styling, bundled through
   `src/webview/styles/index.css`.
 
@@ -155,6 +166,10 @@ or unfolds the front matter instead, as Obsidian 1.15.0 does in Source mode,
 through CodeMirror's fold state (nothing while the Folding plugin is off).
 Listens to `folding/allCommand`: Fold All and Unfold All both collapse the
 sheet of a note with front matter, as in Obsidian, where neither expands it.
+The File Properties view injects `views`, `activeEditor`, `hostDocuments`,
+`hostCommands`, `clipboard`, `navigation`, `storage` and `vaults`, and
+optionally `obsidianCompat` and `editors`; it shares the type store with the
+inline sheets (`sharedStores`).
 Settings are `lumiere.markdown.properties.display`
 (`visible`, `hidden`, `source`) and `lumiere.markdown.plugins.properties.enabled`.
 
@@ -195,6 +210,54 @@ tagged collections (including `!!pairs`, `!!map` and `!!set`), and non-finite fl
 Obsidian; a commit writes a plain `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm` string (seconds
 kept when non-zero) and drops the tag.
 Concurrent frontmatter changes reject an active draft without overwriting source.
+
+The File Properties view ignores `properties.display` and the per-note
+collapsed state, and has no heading to fold. Undo and Redo from the view move
+the focus to the note's editor, since VS Code undoes in the focused editor.
+Links in it open notes they resolve to in the note's vault, and web and mail
+links; a link to a missing note creates nothing, and a heading or block part
+is not followed. Type changes go to Lumiere's own type store, as the inline
+sheet's do, until Obsidian's `types.json` can be written safely (the
+`obsidian-config-writer` branch). The view reads `types.json` through
+`obsidianCompat`, which the inline sheets in editor panels do not receive.
+
+## File Properties view
+
+A webview view in the Lumiere container (`lumiere.markdown.fileProperties`,
+Show File Properties). The window plugin (`file-view.ts`) only registers it at
+activation; the page (`webview/fileProperties/`, its own build entry
+`fileProperties.js`, which the build checks holds no CodeMirror) and every
+listener start when VS Code shows the view (`file-page.ts`). The note is the
+active tab's, in Lumiere or a text editor, inside a workspace folder or not:
+its types are those of the vault `vaults.forDocument` gives it.
+
+The host sends the note's frontmatter (LF line ends) when the page opens and
+when the frontmatter changes; typing in the body sends nothing, and changes
+past the block are skipped by their offsets alone. Each note gets a token;
+the page names the note by it.
+
+Edits are acknowledged (`webview/fileProperties/ledger.ts`). The sheet
+commits synchronously, so the page accepts an edit at once and shows it on top
+of the frontmatter the host last confirmed, then sends edits one at a time,
+each with that confirmed frontmatter. The host reads the note, checks the
+frontmatter still reads it, computes the edit and applies it as one
+replacement with no wait between (`file-edits.ts`), and answers with the
+frontmatter after it. A refusal drops the note's queued edits and puts their
+drafts back in their inputs with the reason (or quotes them when the input is
+gone). When the frontmatter changes elsewhere while edits are queued, the ones
+not yet sent are handed back the same way rather than sent against the newer
+text. Edits made before a tab switch still go to their note, never to the new
+one; a draft that cannot be committed then is kept and typed back when the
+note is in front again. Any save of the note (a text tab's Ctrl+S included)
+first asks the page to commit its drafts and waits for their edits, up to
+VS Code's save budget; a draft that is invalid or refused is reported on the
+sheet, and the sheet's own Save does not save then. Undo and Redo run after
+the edits sent before them.
+
+Limit: VS Code destroys a hidden view's page (`retainContextWhenHidden` is
+off), so edits accepted but not yet sent when the view is hidden are lost;
+the edit in flight still lands. Only rapid edits followed at once by hiding
+the view reach this.
 
 All Properties: a click lists the notes with the property, where Obsidian
 searches `[name]`, because there is no Search pane yet. Excluded files are

@@ -1,0 +1,65 @@
+/*
+ * The File Properties view: the inline sheet's own stylesheet, with the theme
+ * tokens it reads set from the side bar's colours instead of the editor's.
+ */
+@import "../ui/menu.css";
+@import "../../plugins/properties/properties.css";
+
+:root {
+  color-scheme: light dark;
+  --accent: var(--vscode-textLink-foreground, #7c6fe0);
+  --muted: var(--vscode-descriptionForeground, #8a8a96);
+  --line: var(
+    --vscode-widget-border,
+    color-mix(in srgb, var(--vscode-foreground, #888) 16%, transparent)
+  );
+  --code: var(
+    --vscode-textCodeBlock-background,
+    color-mix(in srgb, var(--vscode-foreground, #888) 8%, transparent)
+  );
+  --hover: var(
+    --vscode-toolbar-hoverBackground,
+    color-mix(in srgb, var(--vscode-foreground, #888) 10%, transparent)
+  );
+  --surface: var(--vscode-editorWidget-background, var(--code));
+  --ui-font: var(
+    --vscode-font-family,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif
+  );
+  --text-font: var(--ui-font);
+  --file-margins: 0px;
+  --file-margin-top: 0px;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  padding: 0 12px 0 20px;
+  color: var(--vscode-foreground, #222);
+  background: transparent;
+  font-family: var(--ui-font);
+  font-size: var(--vscode-font-size, 13px);
+}
+.file-properties-status:empty {
+  display: none;
+}
+.file-properties-status {
+  margin: 8px 0;
+  color: var(--muted);
+}
+/* A list of the note's properties, as Obsidian's view shows them: no heading to fold. */
+.file-properties-sheet .metadata-properties-heading {
+  display: none;
+}
+.file-properties-sheet .properties {
+  padding-top: 4px;
+  margin-block-end: 8px;
+  font-size: 1em;
+}

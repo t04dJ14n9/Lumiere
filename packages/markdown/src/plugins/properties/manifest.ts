@@ -119,6 +119,11 @@ export default defineManifest({
         palette: false,
         scope: "workbench" as const,
       })),
+      {
+        id: "properties.showFile",
+        title: "Show File Properties",
+        scope: "workbench",
+      },
     ],
     views: [
       {
@@ -128,6 +133,14 @@ export default defineManifest({
         container: "lumiere",
         visibility: "collapsed",
         welcome: "Open a note in Lumiere to see the properties in its vault.",
+      },
+      {
+        id: "fileProperties",
+        name: "File Properties",
+        type: "webview",
+        scope: "workbench",
+        container: "lumiere",
+        visibility: "collapsed",
       },
     ],
   },

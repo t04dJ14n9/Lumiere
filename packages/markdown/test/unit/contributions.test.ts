@@ -188,6 +188,7 @@ const CONTAINER_VIEWS = [
   "lumiere.markdown.outgoingLinks",
   "lumiere.markdown.outline",
   "lumiere.markdown.allProperties",
+  "lumiere.markdown.fileProperties",
   "lumiere.markdown.tags",
 ];
 
@@ -256,10 +257,17 @@ test("every container view's visibility depends only on settings, so the activit
   }
 });
 
+/**
+ * The tree views. VS Code draws welcome text only in a tree, and a webview
+ * view's page says itself what it waits for.
+ */
+const treeViews = <T extends { type?: string }>(views: readonly T[]) =>
+  views.filter((view) => view.type !== "webview");
+
 test("a container view says what it waits for until its plugin has registered it", async () => {
   const { views, viewsWelcome } = await contributions();
   assert.ok(viewsWelcome);
-  for (const view of views.lumiere) {
+  for (const view of treeViews(views.lumiere)) {
     const own: { contents: string; when: string }[] = viewsWelcome.filter(
       (entry) => entry.view === view.id,
     );
@@ -281,7 +289,7 @@ test("a container view says what it waits for until its plugin has registered it
 
 test("a container view's title actions appear only once its plugin has registered their commands", async () => {
   const { views, menus } = await contributions();
-  for (const view of views.lumiere) {
+  for (const view of treeViews(views.lumiere)) {
     const actions = menus["view/title"].filter((action) =>
       action.when.includes(`view == ${view.id}`),
     );

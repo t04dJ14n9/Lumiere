@@ -60,4 +60,6 @@ export interface PropertyContext {
   expandedLists?(): ReadonlySet<string>;
   /** Remember that the user disclosed every chip for a list property. */
   expandList?(key: string): void;
+  /** The sheet around `element` changed height; its page lays out again. */
+  measure?(element: HTMLElement): void;
 }

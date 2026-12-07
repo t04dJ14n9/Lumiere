@@ -18,6 +18,7 @@ import type { Editors } from "../../../src/plugins/editor/api";
 import type { InspectLayout } from "../../../src/plugins/inspectLayout/api";
 import type { Vaults } from "../../../src/plugins/vault/api";
 import { commandsHost } from "../../../src/plugins/commands/host";
+import { filePropertiesViewHost } from "../../../src/plugins/properties/file-view";
 import { attachmentsHost } from "../../../src/plugins/attachments/host";
 import { bridgeHost } from "../../../src/plugins/bridge/host";
 import { cursorBridgeHost } from "../../../src/plugins/cursorBridge/host";
@@ -337,6 +338,7 @@ async function captureTreeHostCommands(): Promise<{
   root.plugin(propertiesViewHost);
   root.plugin(backlinksHost);
   root.plugin(outgoingLinksHost);
+  root.plugin(filePropertiesViewHost);
   root.provide("selections", {
     async capture() {
       return undefined;
@@ -351,7 +353,7 @@ async function captureTreeHostCommands(): Promise<{
   return { ids, treeIds, problems };
 }
 
-/** Tree and status handles the view hosts touch while registering. */
+/** Tree, webview view and status handles the view hosts touch while registering. */
 function viewHostWorkbench(
   ids: Set<string>,
   treeIds: Set<string>,
@@ -370,6 +372,10 @@ function viewHostWorkbench(
           onVisibilityChanged: () => () => {},
           dispose() {},
         };
+      },
+      webviewView: (viewId) => {
+        treeIds.add(viewId);
+        return () => {};
       },
     },
   });

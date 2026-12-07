@@ -10,6 +10,15 @@ export function hostExcludedImportChain(
   entry: string,
   bundled: Record<string, { bytesInOutput: number }>,
 ): string[] | null;
+/** See bundle-checks.mjs. */
+export const sidePageExcludedPackages: readonly string[];
+/** See bundle-checks.mjs. */
+export function excludedImportChain(options: {
+  inputs: Record<string, { imports: { path: string }[] }>;
+  entry: string;
+  bundled: Record<string, { bytesInOutput: number }>;
+  packages: readonly string[];
+}): string[] | null;
 export interface BundleRowGrowth {
   name: string;
   before: number;

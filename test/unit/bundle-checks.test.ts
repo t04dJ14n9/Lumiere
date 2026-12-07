@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   bundleGrowth,
+  excludedImportChain,
   gatedBundleRows,
+  sidePageExcludedPackages,
   hostExcludedImportChain,
   keepsBasenameCreate,
 } from "../../scripts/bundle-checks.mjs";
@@ -170,5 +172,40 @@ test("an editor-only package that is imported but tree-shaken out of the output 
   assert.deepEqual(
     hostExcludedImportChain(graph, "src/extension.ts", bundled(graph)),
     ["src/extension.ts", "table-cell.ts", pnpm("@codemirror/view")],
+  );
+});
+
+test("the File Properties page's check names any CodeMirror package by its scope", () => {
+  const inputs = {
+    "src/main.ts": { imports: [{ path: "src/lists.ts" }] },
+    "src/lists.ts": {
+      imports: [{ path: "node_modules/@codemirror/view/dist/index.js" }],
+    },
+    "node_modules/@codemirror/view/dist/index.js": { imports: [] },
+  };
+  assert.deepEqual(
+    excludedImportChain({
+      inputs,
+      entry: "src/main.ts",
+      bundled: {
+        "src/main.ts": { bytesInOutput: 10 },
+        "node_modules/@codemirror/view/dist/index.js": { bytesInOutput: 10 },
+      },
+      packages: sidePageExcludedPackages,
+    }),
+    [
+      "src/main.ts",
+      "src/lists.ts",
+      "node_modules/@codemirror/view/dist/index.js",
+    ],
+  );
+  assert.equal(
+    excludedImportChain({
+      inputs,
+      entry: "src/main.ts",
+      bundled: { "src/main.ts": { bytesInOutput: 10 } },
+      packages: sidePageExcludedPackages,
+    }),
+    null,
   );
 });

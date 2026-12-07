@@ -37,7 +37,7 @@ import {
   gitDiffEditorHost,
   marpHost,
   tagsViewHost,
-  propertiesViewHost,
+  propertiesWindowHost,
   settingsHost,
   obsidianCompatHost,
   graphHost,
@@ -135,7 +135,12 @@ const DEFERRED_WINDOW_FEATURES = [
   "linkUpdates",
 ];
 
-/** Window plugins, including the Tags and All Properties views, which share an editor-feature manifest. */
+/**
+ * Window plugins, including the Tags, All Properties and File Properties
+ * views, which share an editor feature's manifest. The properties views are
+ * not deferred: their commands answer before the first Lumiere editor, VS Code
+ * can show them with no editor open, and registering them reads nothing.
+ */
 function startWindowFeatures(root: BaseContext, host: HostServices): void {
   const plugins = [
     nativeLinksHost,
@@ -154,9 +159,7 @@ function startWindowFeatures(root: BaseContext, host: HostServices): void {
     gitDiffEditorHost,
     marpHost,
     tagsViewHost,
-    // Not deferred: All Properties' commands must answer before the first
-    // Lumiere editor, and the view reads nothing until it is shown.
-    propertiesViewHost,
+    propertiesWindowHost,
     obsidianCompatHost,
     graphHost,
     vimHost,

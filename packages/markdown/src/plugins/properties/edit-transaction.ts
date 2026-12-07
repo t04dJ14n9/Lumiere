@@ -4,6 +4,7 @@ import {
   propertyChanges,
   type PropertyEdit,
 } from "../../markdown/properties";
+import { orderedKeys, sameHeader } from "../../markdown/properties/edited-text";
 
 /** Persist display order together with the requested edit in one undo step. */
 export function propertyTransaction(options: {
@@ -15,7 +16,7 @@ export function propertyTransaction(options: {
   const { document, expected, operation, displayed } = options;
   const source = document.toString();
   const current = frontmatter(source)?.raw ?? "";
-  if (current.replace(/\r?\n$/, "") !== expected.replace(/\r?\n$/, "")) {
+  if (!sameHeader(current, expected)) {
     return undefined;
   }
   const changes = propertyChanges(source, operation);
@@ -47,23 +48,4 @@ export function propertyTransaction(options: {
     return undefined;
   }
   return changeSet.compose(ChangeSet.of(reorder, next.length));
-}
-
-function orderedKeys(
-  displayed: readonly string[],
-  remainingKeys: readonly string[],
-  operation: PropertyEdit,
-): string[] {
-  const remaining = new Set(remainingKeys);
-  const order: string[] = [];
-  for (const key of displayed) {
-    const name =
-      operation.type === "rename" && key === operation.key
-        ? operation.name
-        : key;
-    if (remaining.delete(name)) {
-      order.push(name);
-    }
-  }
-  return [...order, ...remaining];
 }
