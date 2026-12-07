@@ -256,7 +256,7 @@ function nodeOf(tree: Tree, entry: PersistentInlineEntry): SyntaxNode | null {
 /**
  * Hands a tree's embeds (the nodes drawn while off screen) on to the next
  * tree, so typing does not walk every node of a long note to find them
- * again (14 ms a key on an 835 KB note). An edit that cannot add, remove or
+ * again. An edit that cannot add, remove or
  * reshape one moves them; any other edit (an Enter, a list mark) reads
  * again only the top-level blocks Live Preview found changed.
  */

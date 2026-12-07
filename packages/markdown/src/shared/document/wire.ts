@@ -8,12 +8,9 @@ export function textDocument(text: string): Text {
 }
 
 /**
- * The `Text` of what the host reports. When that is exactly the text of the
- * edit just applied (`expected`), it is that `Text`, which shares the note's
- * earlier texts, not a copy built from the string: two more passes over the
- * note and a comparison of every line (3 ms for 1 MB on each pushed edit).
- * Only for notes ending lines with `\n` and holding no `\r`: with any other
- * line ending, the string alone does not say how the host splits it into lines.
+ * The `Text` of what the host reports: `expected` itself when the host holds
+ * exactly its text. Only for `\n` notes with no `\r`: otherwise the string
+ * alone does not say how the host splits it into lines.
  */
 export function hostTextDocument(
   hostText: string,

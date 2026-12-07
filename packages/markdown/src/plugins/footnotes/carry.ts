@@ -95,17 +95,10 @@ function untouchedFootnotes(
 const SYNTAX = /\[\^|\^\[/;
 
 /**
- * Whether an edit that is not a plain word (an Enter, a list mark, an
- * indent) left the footnotes as they were, the blocks it changed
- * (`changedBlocks`) being the only place it could have touched them.
- * Outside those blocks the references are the same syntax nodes and the
- * definition lines the same lines. What the blocks held before and holds
- * now has no `[^` or `^[`, so nothing there made or lost a reference or a
- * definition. A definition just above them could still reach into them with
- * a continuation line (and past them, over the definitions below), so the
- * last one above is read again and must end where it did, above the blocks.
- * A tree that covers the whole note on both sides is needed: the blocks come
- * from it.
+ * Whether a structural edit (an Enter, a list mark, an indent) left the
+ * footnotes as they were: the changed blocks hold no `[^` or `^[` before or
+ * after, and the last definition above them still ends above them (a
+ * continuation line could reach in).
  */
 function untouchedByBlockEdit(
   transaction: Transaction,

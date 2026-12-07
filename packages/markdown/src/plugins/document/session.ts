@@ -151,8 +151,7 @@ export class Session implements DocumentSession {
   }
   changed(): void {
     const hostText = this.document.getText();
-    // Built once: on a large note each build is a pass over the whole text,
-    // and none at all when the host holds what a panel's edit asked for.
+    // Built once: on a large note each build is a pass over the whole text.
     const hostDocument = hostTextDocument(
       hostText,
       this.document.eol,

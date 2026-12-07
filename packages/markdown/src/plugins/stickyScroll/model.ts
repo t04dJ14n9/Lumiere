@@ -58,8 +58,7 @@ function mapHeadings(
   transaction: Transaction,
 ): Heading[] {
   const { changes } = transaction;
-  // Every heading has the note's span as its scope: moved once, not once
-  // per heading (a regular expression each, 0.8 ms for 3,600 headings).
+  // Headings share their parent's scope string; map each distinct one once.
   const scopes = new Map<string, string>();
   const mapScope = (scope: string): string => {
     let mapped = scopes.get(scope);
