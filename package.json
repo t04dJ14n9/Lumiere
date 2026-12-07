@@ -3325,7 +3325,7 @@
           },
           "lumiere.markdown.plugins.backlinks.enabled": {
             "type": "boolean",
-            "default": false,
+            "default": true,
             "scope": "resource",
             "description": "%config.lumiere.markdown.plugins.backlinks.enabled.description%"
           },
@@ -3481,7 +3481,7 @@
           },
           "lumiere.markdown.plugins.outgoingLinks.enabled": {
             "type": "boolean",
-            "default": false,
+            "default": true,
             "scope": "resource",
             "description": "%config.lumiere.markdown.plugins.outgoingLinks.enabled.description%"
           },

@@ -34,7 +34,7 @@ export default defineManifest({
   description:
     "Forward links view: the notes and files the active note links to, and links not created yet.",
   kind: "feature",
-  defaultEnabled: false,
+  defaultEnabled: true,
   surfaces: ["host"],
   capabilities: ["vaultIndex", "views", "navigation", "commands"],
   config,

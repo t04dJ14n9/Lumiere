@@ -182,9 +182,9 @@ test("CREATE_COMMAND resolves a new note then opens it", async () => {
   await root.dispose();
 });
 
-test("Backlinks and Forward Links are off until turned on", async () => {
+async function startBacklinkPlugins(settings: Record<string, unknown>) {
   const { vaults } = memoryVaults(notes);
-  const fake = fakeViews();
+  const fake = fakeViews(settings);
   const root = createRoot();
   root.provide("vaults", vaults);
   const host = hostWith(fake);
@@ -195,6 +195,27 @@ test("Backlinks and Forward Links are off until turned on", async () => {
   ]);
   await root.settled();
   await wait();
+  return { fake, root };
+}
+
+test("Backlinks and Forward Links are on with no setting written, as Obsidian's defaultOn has them, status count included", async () => {
+  const { fake, root } = await startBacklinkPlugins({});
+  assert.equal(fake.trees.has(backlinksViewId), true);
+  assert.equal(fake.trees.has(outgoingLinksViewId), true);
+  fake.setActive(uriOf("Target.md"));
+  await wait(400);
+  assert.equal(
+    fake.statuses.get("lumiere.markdown.backlinks")?.text,
+    "2 backlinks",
+  );
+  await root.dispose();
+});
+
+test("Backlinks and Forward Links stay off when turned off", async () => {
+  const { fake, root } = await startBacklinkPlugins({
+    "plugins.backlinks.enabled": false,
+    "plugins.outgoingLinks.enabled": false,
+  });
   assert.equal(fake.trees.has(backlinksViewId), false);
   assert.equal(fake.trees.has(outgoingLinksViewId), false);
   assert.equal(fake.statuses.has("lumiere.markdown.backlinks"), false);

@@ -34,7 +34,7 @@ export default defineManifest({
   description:
     "Backlinks view and status bar count for the active note or PDF, with unlinked mentions for a note.",
   kind: "feature",
-  defaultEnabled: false,
+  defaultEnabled: true,
   surfaces: ["host"],
   capabilities: ["vaultIndex", "views", "statusBar", "navigation", "commands"],
   config,

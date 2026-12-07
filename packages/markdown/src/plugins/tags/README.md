@@ -1,8 +1,8 @@
 # Tags
 
 Renders clickable tags and finds notes containing a tag or its descendants,
-corresponding to Obsidian's inline tags and tag search. The Explorer's **Tags**
-view lists every tag in the vault, nested by `/`, like Obsidian's Tags view;
+corresponding to Obsidian's inline tags and tag search. The **Tags** view in
+the Lumiere activity-bar container lists every tag in the vault, nested by `/`, like Obsidian's Tags view;
 clicking a tag runs the same search, and **Find Tag…** on its title bar
 finds a tag by typing part of it.
 
@@ -44,7 +44,7 @@ on a tie). Counts are uses, as in Obsidian's Tags pane: every use of a tag
 counts, and a parent counts each use of its descendants.
 Excluded files are left out, as in search. The view rebuilds 300 ms after the
 vault re-resolves, the active note changes or settings change, and only while
-it is visible. Both halves follow `lumiere.markdown.plugins.tags.enabled`. The Explorer view is limited to `activeCustomEditorId == 'lumiere.markdown.editor'` so Tags hide when another editor is active; Outline's enter/leave focus also reveals Tags while Lumiere is active.
+it is visible. Both halves follow `lumiere.markdown.plugins.tags.enabled`. The view starts collapsed and reads no vault until it is first shown. Until the plugin has registered the view (it starts after the first editor is ready), the container says what the view waits for.
 
 ## Files
 

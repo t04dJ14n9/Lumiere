@@ -319,6 +319,20 @@ test("a container view's title actions appear only once its plugin has registere
   }
 });
 
+test("Backlinks and Forward Links are on by default, as Obsidian's core plugins are", async () => {
+  const { configuration } = await contributions();
+  const properties = configuration.properties as Record<
+    string,
+    { default?: unknown }
+  >;
+  for (const plugin of ["backlinks", "outgoingLinks"]) {
+    assert.equal(
+      properties[`lumiere.markdown.plugins.${plugin}.enabled`]?.default,
+      true,
+    );
+  }
+});
+
 test("the container's Backlinks, Forward Links and Outline start expanded, Tags collapsed, and Backlinks gets the most room", async () => {
   const { views } = await contributions();
   const byId = Object.fromEntries(
