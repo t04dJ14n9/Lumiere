@@ -142,7 +142,7 @@ renderers) through API v1: see [API.md](API.md) and the sample plugin in
 pnpm install
 pnpm check          # format, lint, types, unit tests, generated contributions
 pnpm test:browser   # webview smoke tests in Chromium
-pnpm test:vscode    # native suite in an isolated VS Code profile (local only, not in CI)
+pnpm test:vscode    # native suite in an isolated VS Code profile (CI runs it too)
 pnpm check:full     # check, test:browser and test:vscode, in that order
 pnpm package        # VSIX; checks THIRD_PARTY_NOTICES.md is current
 ```

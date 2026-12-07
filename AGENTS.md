@@ -39,7 +39,7 @@ If the task is a user / third-party custom plugin, read
   other capabilities through injected services and typed events, never by
   importing another plugin's internals (the `architecture/boundaries` lint
   rule enforces it; a PDF plugin may still import another's types, and code
-  only from the few shared modules listed in `eslint.config.mjs`). Register
+  only where `eslint.config.mjs` lists its file for that module). Register
   side effects through the plugin's context so they are undone when it
   stops.
 - Markdown plugins reach VS Code only through the host services in

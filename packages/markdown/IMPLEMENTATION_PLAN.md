@@ -11101,8 +11101,9 @@ H1 (branch protection), H3, H4 and H8 were not on this branch's list.
   suite after the PDF specs, and CI and the release workflow get a third
   real-VS Code suite (`pdf-restricted`) on a runner of its own. The README and
   AGENTS.md say so (the README also said CI does not run the real-VS Code
-  specs; it does). Test: every real-VS Code config appears in `test:vscode`,
-  `ci.yml` and `release.yml`. **Not run here:** this suite has not executed in
+  specs; it does). `test:vscode:restricted` also generates the PDF fixtures a
+  fresh checkout lacks, as CI does. Test: every real-VS Code config appears in
+  `test:vscode`, `ci.yml` and `release.yml`. **Not run here:** this suite has not executed in
   this state, so it may have rotted; `playwright test --list` finds its 2
   tests. Its first run is `pnpm test:vscode` and this branch's CI.
 - **H6, no forbidOnly: confirmed, fixed.** All six Playwright configs set
@@ -11114,21 +11115,23 @@ H1 (branch protection), H3, H4 and H8 were not on this branch's list.
   allowed (the `Services` declaration uses them), its code does not. ESLint
   found 13 files, 15 import statements, in six plugins (agentBridge and its
   mcp tools, pdf, pdfBacklinks, pdfBookmarks, pdfHistory, pdfToolbar), not only
-  agentBridge/mcp. All import one of four helper modules, which are allowed by
-  name in `eslint.config.mjs`: `pdf/files`, `pdf/panel-target`,
-  `pdfRegions/regions-enabled`, `ideContext/adapter`. That list is an
+  agentBridge/mcp. All import one of four helper modules (`pdf/files`,
+  `pdf/panel-target`, `pdfRegions/regions-enabled`, `ideContext/adapter`),
+  and each file is allowed its modules by name in `eslint.config.mjs`
+  (`pdfCrossPluginImports`), so a new importer is an error. That list is an
   allowance, not a fix; the way out is to move each helper to a home outside
   the plugins or provide it as a service. AGENTS.md's "never import another
   plugin's internals" now has this PDF exception, which the owner should
   confirm. Lumiere's plugins are checked as before. Tests: `lint-rules.test.ts`
-  runs the real rule on samples and pins the list.
+  runs the real rule on samples, pins the list, and checks that every entry is
+  still needed.
 - **H9, stale docs: confirmed, fixed.** `IMPLEMENTATION_PLAN.md` lines 35-39
   said `check:full` runs three suites before every push and that GitHub
   Actions does not run the real-VS Code specs; they now say what AGENTS.md and
   CI do. `PARITY.md:48` said Lumiere renders with Mermaid 12.2.0; it ships
   12.4.0. `CAPABILITIES.md:125` is not a Mermaid line: it described how the
   app and DSH open a followed link, hosts that live on a frozen branch; that
-  sentence is removed. Tests pin all three. Same-kind lines left alone:
+  sentence is removed (a test pins that one). Same-kind lines left alone:
   lines 75-86 here (three suites, `xvfb-run`), HANDOVER.md:288 and
   `.github/pull_request_template.md:25` ("CI does not run the real-VS Code
   specs").

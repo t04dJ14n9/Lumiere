@@ -23,7 +23,10 @@ const boundaries = {
       {
         type: "object",
         properties: {
-          pdfSharedModules: { type: "array", items: { type: "string" } },
+          pdfCrossPluginImports: {
+            type: "object",
+            additionalProperties: { type: "array", items: { type: "string" } },
+          },
         },
         additionalProperties: false,
       },
@@ -34,7 +37,12 @@ const boundaries = {
   },
   create(context) {
     const file = context.filename.replaceAll("\\", "/");
-    const pdfSharedModules = new Set(context.options[0]?.pdfSharedModules);
+    const pdfFile = file.match(pdfPlugins);
+    const pdfAllowed = new Set(
+      context.options[0]?.pdfCrossPluginImports?.[
+        pdfFile && `${pdfFile[1]}/${pdfFile[2]}`
+      ],
+    );
     function check(node) {
       if (!node.source) {
         return;
@@ -68,15 +76,14 @@ const boundaries = {
       }
       // A PDF plugin (packages/pdf/src/extension/plugins/<id>/) reaches
       // another through its injected service, so another plugin's types may
-      // be imported, but its code only from a shared module.
-      const pdfOwner = file.match(pdfPlugins)?.[1];
+      // be imported, but its code only where this file is listed for it.
       const pdfOther = target.match(pdfPlugins);
       invalid ||= Boolean(
-        pdfOwner &&
+        pdfFile &&
         pdfOther &&
-        pdfOther[1] !== pdfOwner &&
+        pdfOther[1] !== pdfFile[1] &&
         !isTypeOnly(node) &&
-        !pdfSharedModules.has(`${pdfOther[1]}/${pdfOther[2]}`),
+        !pdfAllowed.has(`${pdfOther[1]}/${pdfOther[2]}`),
       );
       if (invalid) {
         context.report({ node, messageId: "boundary", data: { source } });
@@ -162,20 +169,32 @@ export default tseslint.config(
       "architecture/boundaries": [
         "error",
         {
-          // Code a PDF plugin may import from another PDF plugin (types
-          // always may be). Each is a helper, not a capability, that lives in
-          // the plugin that grew it; the list only shrinks, and is pinned in
-          // test/unit/lint-rules.test.ts.
-          pdfSharedModules: [
-            // The IDE context packet of a PDF, which the agent bridge serves.
-            "ideContext/adapter",
-            // PDF files through VS Code's file system, and their display path.
-            "pdf/files",
-            // Which editor a command is for (`PanelTarget`, `commandTarget`).
-            "pdf/panel-target",
-            // Whether the regions setting is on.
-            "pdfRegions/regions-enabled",
-          ],
+          // The PDF plugin files that import another PDF plugin's code (its
+          // types always may be imported), each with the modules it takes.
+          // They are helpers, not capabilities, that live in the plugin that
+          // grew them: a new importer is a lint error, and the list only
+          // shrinks. Pinned in test/unit/lint-rules.test.ts.
+          pdfCrossPluginImports: {
+            "agentBridge/handoff.ts": [
+              "pdf/files",
+              "pdfRegions/regions-enabled",
+            ],
+            "agentBridge/mcp/ide-context-tabs.ts": ["pdf/files"],
+            "agentBridge/mcp/ide-context.ts": [
+              "ideContext/adapter",
+              "pdf/files",
+            ],
+            "agentBridge/mcp/tools/pdf-annotations.ts": ["pdf/files"],
+            "agentBridge/mcp/tools/pdf-info.ts": ["pdf/files"],
+            "agentBridge/mcp/tools/pdf-notes.ts": ["pdf/files"],
+            "agentBridge/mcp/tools/pdf-open.ts": ["pdf/files"],
+            "agentBridge/mcp/tools/pdf-text-source.ts": ["pdf/files"],
+            "pdf/note-link.ts": ["pdfRegions/regions-enabled"],
+            "pdfBacklinks/plugin.ts": ["pdf/files"],
+            "pdfBookmarks/plugin.ts": ["pdf/files"],
+            "pdfHistory/commands.ts": ["pdf/panel-target"],
+            "pdfToolbar/panel-controls.ts": ["pdf/panel-target"],
+          },
         },
       ],
       eqeqeq: ["error", "always"],

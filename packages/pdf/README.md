@@ -783,7 +783,7 @@ pnpm install
 pnpm build            # dist/extension.js and dist/webview/
 pnpm check            # lint, typecheck, unit tests
 pnpm test:browser     # the viewer in Chromium, with a stand-in for VS Code
-pnpm test:vscode      # the packaged extension in a real VS Code window (local only, not in CI)
+pnpm test:vscode      # the packaged extension in a real VS Code window (CI runs it too)
 pnpm check:full       # check, test:browser and test:vscode, in that order
 pnpm package          # production build and .vsix
 ```

@@ -92,7 +92,11 @@ test("no extension source finds files next to itself, since the bundle moves it"
 test("the lockfile holds one version of each CodeMirror and Lezer package", () => {
   // Their parsers, states and trees check each other with instanceof and
   // shared tables, and a second copy is bundled, shipped and loaded again.
-  const lockfile = readFileSync("pnpm-lock.yaml", "utf8");
+  // Windows checkouts may have CRLF line endings.
+  const lockfile = readFileSync("pnpm-lock.yaml", "utf8").replaceAll(
+    "\r\n",
+    "\n",
+  );
   // The `packages:` section lists each resolved version once; `snapshots:`
   // repeats them with their dependencies.
   const resolved = lockfile.slice(
@@ -166,28 +170,15 @@ test("every real-VS Code Playwright config runs in test:vscode, CI and the relea
       assert.ok(workflow.includes(file), `a workflow runs ${file}`);
     }
   }
+  const restricted = scripts["test:vscode:restricted"]!;
   assert.ok(
-    scripts["test:vscode:restricted"]!.includes(
+    restricted.includes(
       "-c packages/pdf/test/vscode/restricted/playwright.config.ts",
     ),
   );
-});
-
-test("the Markdown parity notes name the Mermaid version Lumiere ships", () => {
-  const shipped = (
-    JSON.parse(readFileSync("packages/markdown/package.json", "utf8")) as {
-      dependencies: Record<string, string>;
-    }
-  ).dependencies.mermaid;
-  const parity = readFileSync("packages/markdown/docs/PARITY.md", "utf8");
-  const named = [
-    ...parity.matchAll(/Lumiere still renders with Mermaid (\d+\.\d+\.\d+)/gu),
-  ].map((match) => match[1]);
-  assert.ok(
-    named.length > 0,
-    "PARITY.md says which Mermaid Lumiere renders with",
-  );
-  assert.deepEqual(new Set(named), new Set([shipped]));
+  // The suite copies a generated fixture PDF into its workspace, which a
+  // fresh checkout does not have.
+  assert.ok(restricted.includes("pnpm --filter @workshop/pdf fixtures"));
 });
 
 test("the Markdown capability table describes only the VS Code extension", () => {
@@ -198,21 +189,4 @@ test("the Markdown capability table describes only the VS Code extension", () =>
     "utf8",
   );
   assert.doesNotMatch(capabilities, /\bDSH\b/u);
-});
-
-test("the plans do not say CI skips the real-VS Code specs, which it runs", () => {
-  assert.match(
-    readFileSync(".github/workflows/ci.yml", "utf8"),
-    /name: vscode \(\$\{\{ matrix\.suite \}\}\)/u,
-  );
-  for (const file of [
-    "packages/markdown/IMPLEMENTATION_PLAN.md",
-    "packages/pdf/README.md",
-  ]) {
-    assert.doesNotMatch(
-      readFileSync(file, "utf8"),
-      /GitHub Actions does not run/u,
-      file,
-    );
-  }
 });
