@@ -21,12 +21,14 @@ const CORPUS = [
   "---\n# Heading\n[[Target]] #unclosed",
   // A no-break space after a closing fence closes the header.
   "---\ntitle: Nbsp\n---\u00A0\n# After\n",
+  // CRLF line breaks: read as LF, at the file's offsets.
+  "# CRLF\r\n\r\nRead [^a].\r\n\r\n[^a]: Body [[In note]]\r\n    more\r\n",
 ];
 
 /** The digest for this SNAPSHOT_VERSION; change both together. */
 const PINNED = {
-  version: 5,
-  digest: "5c80850cf74c003651eaf3a1c606fdd562dd350f35885ec9335a894d591c1309",
+  version: 6,
+  digest: "1b7524a792ac81375d5dabe4aff6632c6166b00ad990e0c7cb9570ba0e7325c2",
 };
 
 test("the parser's output is pinned to the snapshot version, so cached vaults are parsed again when it changes", () => {

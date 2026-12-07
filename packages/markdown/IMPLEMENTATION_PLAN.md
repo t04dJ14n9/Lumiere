@@ -11075,3 +11075,38 @@ browsed) and AI (the agent features) beside Visualization and Other, and the
 keywords gain `editor` and `wysiwyg`.
 
 Verification: `pnpm check`.
+
+## Footnotes in CRLF notes (2026-12-07)
+
+A note with CRLF line breaks had no footnotes in the vault index: `Read [^a].`,
+a blank line and `[^a]: body` gave no definition and no reference, where the LF
+copy gave one of each. The vault worker hands `metadata()` the file's own text,
+which split it at `\n` only, so every line kept its `\r`; the definition
+matcher (`footnote-definitions.ts`) ends at `$` without the `m` flag and failed
+on it, and with no definition no reference was numbered. The same `\r` reached
+the rest of the parse: a table's delimiter row `|---|---|\r` is no delimiter
+row, so the table was a paragraph; block, heading, section and list-item ranges
+ended after the `\r`; and a block's text kept it. Links, tags, heading labels
+and frontmatter already matched the LF copy.
+
+`metadata()` given a string with a CRLF now reads its LF text and moves every
+offset back into the file's own (`source-offsets.ts`): positions, heading
+`from`/`to`/`end`/`scope`, block ranges, and footnote ranges, references,
+segments and the reference map (through `mapFootnotes`, so each footnote stays
+one object). A line's end maps to before its `\r`, so ranges end where the LF
+copy's do; lines and columns do not change. A lone `\r` stays text, as before
+(lines end at `\n` only, as in the frontmatter grammar). An LF note and the
+editor's `Text` take the old path unchanged. `SNAPSHOT_VERSION` is 6, and its
+corpus gains a CRLF note, so cached notes are parsed again.
+
+The editor needs nothing: its `Text` is split at `\r\n` as well
+(`shared/document/wire.ts`), so Live Preview's footnotes and Insert Footnote
+read LF text, and the document session writes inserted line breaks in the
+document's own `eol`.
+
+Tests (`test/unit/metadata/crlf.test.ts`) compare the whole metadata of a CRLF
+note with its LF copy's, moved to CRLF offsets by an independent count: one for
+footnotes (a single-line definition, a multiline one with continuation lines
+across a blank line, an inline footnote and the references), one for headings,
+sections, a table, blocks, tags, links and frontmatter links, a note mixing
+CRLF and LF, and the offset map itself with a lone `\r`.
