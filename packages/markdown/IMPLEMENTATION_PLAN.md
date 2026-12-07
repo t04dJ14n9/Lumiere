@@ -10308,3 +10308,13 @@ not cover it. `embed-actions.test.ts` pins the new look.
 
 Verification: `pnpm check`, both browser suites (515, 250), the quality
 checks and `pnpm test:vscode` (32 + 31 passed, 2 skipped) passed.
+
+## Marketplace categories (2026-12-07)
+
+The owner asked for more Marketplace categories. The Marketplace accepts only
+its fixed list, which has no Markdown, PDF or Editor category, so
+`package.json` now lists Programming Languages (where Markdown extensions are
+browsed) and AI (the agent features) beside Visualization and Other, and the
+keywords gain `editor` and `wysiwyg`.
+
+Verification: `pnpm check`.
