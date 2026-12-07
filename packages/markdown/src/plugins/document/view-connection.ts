@@ -47,7 +47,16 @@ export class ViewConnection implements ViewDocument {
 
   attach(view: EditorView): () => void {
     this.groups.attach(view);
+    // The synchronizer clears its status whenever a view update finds nothing
+    // to send (every selection change, every scroll measure); only a change
+    // of message is passed on, so those updates touch neither the DOM nor the
+    // status line.
+    let reported: string | undefined;
     this.sync = new Synchronizer(view, this.rpc, (message) => {
+      if (message === reported) {
+        return;
+      }
+      reported = message;
       view.dom.setAttribute("data-sync-status", message);
       this.report(message);
     });
