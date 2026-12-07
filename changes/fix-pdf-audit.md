@@ -1,7 +1,7 @@
 - PDF: Closed editors release annotation listeners. Outline and text reads can
   recover after a temporary failure, and backlinks follow workspace folder additions
-  and removals. Changed notes respect file exclusions, and deleted notes lose
-  their backlinks.
+  and removals. File exclusions apply to newly indexed notes. Backlinks from
+  already indexed notes stay current on save, file change and deletion.
 - PDF: Large-file hashing yields to other extension work. Expand All and the
   outline picker do less work, as do annotation lists and multi-line quotes.
 - PDF: Protected-folder checks recognize aliases of directories listed

@@ -10261,7 +10261,7 @@ suite was run for this change.
 | --- | --- |
 | Host 1 | Fixed. Closing a panel releases its annotation listeners. |
 | Host 2 | Fixed. Both readers retry engine startup and file reads after a transient failure. |
-| Host 3 | Fixed. Create, change and save events respect exclusions. Added folders are scanned. Removing a folder evicts its entries and restores eligible backlinks under any enclosing root. Skipped exclusion checks on deletion because they left links to deleted notes. |
+| Host 3 | Fixed. Create, change and save events respect exclusions when discovering notes. Changes and saves still refresh previously indexed notes. Added folders are scanned. Removing a folder evicts its entries and restores eligible backlinks under any enclosing root. Skipped exclusion checks on deletion because they left links to deleted notes. |
 | Host 4 | Fixed. Expand All reveals branches and skips leaves. |
 | Host 5 | Fixed. Unrelated panel reports preserve the outline picker's existing rows. |
 | Host 7 | Partially fixed. The write check recognizes directory links and case aliases of configured workspace-relative paths. Skipped matching the workspace root or its ancestors because that blocked saves throughout workspaces under an ordinary directory such as `src`. |
@@ -10272,7 +10272,7 @@ suite was run for this change.
 | Annotations 5 | Fixed by host 8. |
 | Annotations 6 | Fixed. A ready, stable annotation list exports only owned marks and their dependent replies and popups. A changing or unavailable list uses the full engine export. |
 | Webview 1 | Fixed. All boxes of one mark reuse a single layout read and character-bounds array. |
-| Webview 3 | Fixed. Bookmark and annotation rows share a page-number index per immutable page list. |
+| Webview 3 | Bookmark and annotation rows share a page-number index per immutable page list. Known limitation for malformed PDFs with a repeated page object: an outline destination opens its last occurrence, whereas the previous lookup opened its first. |
 | Webview 4 | Fixed. A text selection superseding a region clears it from the host even when text extraction fails. |
 | PDF README | Fixed. The current tool count is checked against the MCP server's list. The earlier manual Cursor check is recorded separately. |
 
@@ -10293,3 +10293,9 @@ removing a nested root, eviction of a removed root's notes, and deletion
 after a note becomes excluded. All 18 branch-modified PDF unit-test files
 plus the backlink index and plugin lifetime tests passed with
 `node --import tsx --test` on Linux.
+
+Final review reproduced the stale backlink separately on save and on a
+watcher change after the note's folder was excluded. Both regression tests
+now verify that removing the link clears the open viewer and adding a link
+to another page updates it. All 20 affected and related PDF unit-test files
+passed with `node --import tsx --test`.

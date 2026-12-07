@@ -536,6 +536,29 @@ test("removing a nested workspace folder restores backlinks under the enclosing 
   assert.deepEqual(summary(reopened), expected);
 });
 
+for (const event of ["save", "changeOnDisk"] as const) {
+  test(`${event} keeps an indexed note's backlinks current after exclusion`, async () => {
+    const filesExclude: Record<string, unknown> = {};
+    const app = launch({
+      folders: ["/A"],
+      notes: [NOTE],
+      files: ["/A/papers/a.pdf"],
+      viewers: ["/A/papers/a.pdf"],
+      filesExclude,
+    });
+    await settle();
+    const panel = app.panels[0]!;
+    assert.deepEqual(summary(panel), [["file:///A/notes/n.md", 1]]);
+    filesExclude["/A"] = { "**/notes": true };
+    app[event]({ ...NOTE, text: "link removed" });
+    await settle();
+    assert.deepEqual(summary(panel), []);
+    app[event]({ ...NOTE, text: "[x](papers/a.pdf#page=2)" });
+    await settle();
+    assert.deepEqual(summary(panel), [["file:///A/notes/n.md", 2]]);
+  });
+}
+
 test("deleting a previously indexed note clears its backlink after its folder is excluded", async () => {
   const filesExclude: Record<string, unknown> = {};
   const app = launch({

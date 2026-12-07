@@ -239,7 +239,7 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
   ctx.own({ dispose: () => indexed.clear() }, "indexed notes");
   ctx.own(
     vscode.workspace.onDidSaveTextDocument((document) => {
-      if (isCancelled() || !isScannedNote(document.uri)) {
+      if (isCancelled() || !shouldIndexNote(document.uri, indexed)) {
         return;
       }
       if (indexNote(index, indexed, document.uri, document.getText())) {
@@ -252,7 +252,7 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
   const watcher = vscode.workspace.createFileSystemWatcher(MARKDOWN_GLOB);
   ctx.own(watcher, "markdown watcher");
   const ingestUri = async (uri: vscode.Uri): Promise<void> => {
-    if (isCancelled() || !isScannedNote(uri)) {
+    if (isCancelled() || !shouldIndexNote(uri, indexed)) {
       return;
     }
     if (await readAndIndexNote(target, uri, workspaceFolderKey(uri))) {
@@ -287,13 +287,11 @@ function isMarkdownUri(uri: vscode.Uri): boolean {
   return isMarkdownPath(uri.path);
 }
 
-/**
- * Whether the scan would index this note: the file watcher and the save
- * listener report every Markdown file of the window, `node_modules` and what
- * `files.exclude` hides included. A note outside every workspace folder has
- * no setting to follow.
- */
-function isScannedNote(uri: vscode.Uri): boolean {
+/** Exclusions govern discovery. Keep existing entries in sync with their notes. */
+function shouldIndexNote(uri: vscode.Uri, indexed: Indexed): boolean {
+  if (indexed.has(uri.toString())) {
+    return true;
+  }
   if (!isMarkdownUri(uri)) {
     return false;
   }
