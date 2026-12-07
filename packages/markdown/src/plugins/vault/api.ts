@@ -57,6 +57,12 @@ export interface VaultIndex {
   files(): readonly VaultFile[];
   file(path: string): VaultFile | undefined;
   metadata(path: string): NoteMetadata | undefined;
+  /**
+   * Whether `metadata(path)` was parsed from exactly `text`, so its offsets
+   * hold in it. A parse of older text can publish after a newer edit, and
+   * `revision` does not rise when a parse publishes, so only this tells.
+   */
+  isParsedFrom(path: string, text: string): boolean;
   resolveLink(
     linktext: string,
     sourcePath: string,

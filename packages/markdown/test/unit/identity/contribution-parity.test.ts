@@ -39,6 +39,8 @@ import { registerOutlineActions } from "../../../src/plugins/outline/actions";
 import { registerSymbolPicker } from "../../../src/plugins/outline/symbol-picker";
 import { OPEN_COMMAND as outlineOpenCommand } from "../../../src/plugins/outline/commands";
 import { outlineHost } from "../../../src/plugins/outline/host";
+import { OPEN_COMMAND as footnotesOpenCommand } from "../../../src/plugins/footnotesView/commands";
+import { footnotesViewHost } from "../../../src/plugins/footnotesView/host";
 import { OPEN_COMMAND as backlinksOpenCommand } from "../../../src/plugins/backlinks/tree";
 import { backlinksHost } from "../../../src/plugins/backlinks/host";
 import {
@@ -129,6 +131,7 @@ test("tree hosts register open and search commands outside contributes", async (
   );
   const outsideContributes = new Set([
     outlineOpenCommand,
+    footnotesOpenCommand,
     SEARCH_COMMAND,
     backlinksOpenCommand,
     outgoingOpenCommand,
@@ -332,6 +335,7 @@ async function captureTreeHostCommands(): Promise<{
   root.provide("vaults", idleVaults());
   root.provide("editors", idleEditors());
   root.plugin(outlineHost);
+  root.plugin(footnotesViewHost);
   root.plugin(tagsViewHost);
   root.plugin(backlinksHost);
   root.plugin(outgoingLinksHost);

@@ -11498,3 +11498,81 @@ a Move View and a reload keeping a view where the reader put it; and the
 Outline handoff (a PDF, a note, then code puts the native Outline back in the
 Explorer; leaving a PDF from the Lumiere container does not). The retargeted
 jump specs were not run.
+
+## Footnotes view (2026-12-07, `feat/pane-footnotes`)
+
+Obsidian's Footnotes view core plugin (`footnotes:open`, `defaultOn` false,
+code read on 1.15.0) as a native tree in the Lumiere container. Built on
+`feat/lumiere-container`. The plan and Codex's review of it decided the shape:
+a separate `footnotesView` plugin, off by default, a message rather than a
+parse for a note outside a workspace folder, and no rows for references with
+no definition. What Obsidian's pane shows per row, and where its click lands,
+are from memory and marked unverified in PARITY.md.
+
+What it became:
+
+1. `src/plugins/footnotesView/`: `rows.ts` (a note's footnotes as rows, pure),
+   `tree.ts` (rows as tree nodes), `view.ts` (which note is listed and when),
+   `host.ts`. Registered in `catalog.ts` (`workbenchFeatures`),
+   `WORKBENCH_FEATURE_ORDER`, `plugins/host.ts` and `startWindowFeatures`.
+2. Not in `DEFERRED_WINDOW_FEATURES`: the plugin starts at activation, so the
+   view's provider and **Show Footnotes** exist before any Lumiere editor (a
+   reader who keeps notes in the text editor may never open one). Starting
+   only creates the tree and registers two commands; nothing is read until the
+   view is visible, and every event handler returns at once while it is hidden
+   or the event is for another note. A refresh remembers the note it was asked
+   for before its lookup, and drops the lookup's result if the view was hidden
+   or the active note changed meanwhile.
+3. Data: `index.metadata(path).footnotes` from the vault index, never a parse
+   on the host. Named rows come from `definitions` (by their ordinal, so two
+   definitions with one label are two rows), inline ones from `references`
+   (snapshot-revived references are copies, so nothing relies on identity).
+   A definition's row key is its label and its place among the definitions
+   with that label, so inserting a definition keeps the other rows' expansion.
+   The reference rows' line numbers come from one read of the note per list,
+   shared by every expanded row.
+4. Jumps are bound to what was listed: a row's command carries the note's URI,
+   the number of the view's list it is from and the offset. A click jumps only
+   if the note is still active, the row is from the latest list, that list's
+   metadata object is still the index's, and the index parsed that metadata
+   from the note's current text; else the view lists the note again. For the
+   last check the vault index now keeps the hash of the text each note's
+   metadata was parsed from (`VaultIndex.isParsedFrom`; the parse queue and
+   the snapshot pass the hash they already compute): a parse of older text can
+   publish after a newer edit without `revision` rising, and a check of the
+   marker at the offset was not enough (Codex's scoped review reproduced
+   `^[alpha]` turning into `^[other] ^[alpha]`).
+5. Two routes: a note whose active tab is VS Code's text editor is revealed
+   there (`ActiveEditor.revealInTextEditor`, a new optional host method, which
+   moves the visible editor's caret with nothing awaited first, so a tab switch
+   cannot bring the tab back); any
+   other opens in Lumiere through `openNoteAt` (`shared/note-jump.ts`, lifted
+   from Outline in its own commit), which refuses with a message when Links is
+   off for the note.
+6. States, each a tree message: no active note, a note outside a workspace
+   folder, a note the index does not hold, a note not parsed yet (rows of the
+   same note stay until its parse publishes), and no footnotes.
+
+Tests: `test/unit/footnotesView/rows.test.ts` (number order with inline
+footnotes, unreferenced last, first line and clipping, references in order,
+duplicate definitions, missing definitions, keys kept across an inserted
+definition) and `host.test.ts` (registered with
+no editor, Show focuses the view, hidden reads nothing and showing lists, other
+notes and vaults ignored, a tab switch discarding a slower lookup, identical
+notes keeping their own ids and jumps, a click after an unpublished edit, a
+stale parse published after an edit (also one whose offset holds the same
+marker), a click between a publish and the refresh, returning to the listed
+note during another note's lookup, one note read shared by expanded rows, a
+row of a note no longer active,
+duplicate definitions, references by line, the empty states, the text-editor
+route, Links off). The CRLF jump test is skipped until `fix/footnotes-crlf`
+lands: without it the metadata of a CRLF note has no footnotes.
+`contributions.test.ts` and `identity/contribution-parity.test.ts` take the new
+view and its row command.
+
+Cost: nothing at startup beyond creating one tree view and registering two
+commands, nothing while hidden. Visible, on a 150 KB note with 300 footnotes
+each referenced twice, building the rows and labels took a median of 0.15 ms
+(max 0.25 ms) after warm-up; the line scan for one expanded footnote 0.6 ms.
+The tree redraws after each publish of the listed note (the revision in each
+row's command changes), 300 ms after a burst.

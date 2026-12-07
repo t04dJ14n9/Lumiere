@@ -185,6 +185,7 @@ test("macOS Vim consumes Control keys while preserving Command editor shortcuts"
 /** The vault views the Lumiere container holds, in the order it lists them. */
 const CONTAINER_VIEWS = [
   "lumiere.markdown.backlinks",
+  "lumiere.markdown.footnotesView",
   "lumiere.markdown.outgoingLinks",
   "lumiere.markdown.outline",
   "lumiere.markdown.tags",
@@ -280,7 +281,11 @@ test("a container view says what it waits for until its plugin has registered it
 
 test("a container view's title actions appear only once its plugin has registered their commands", async () => {
   const { views, menus } = await contributions();
-  for (const view of views.lumiere) {
+  // Footnotes has only VS Code's own Collapse All, which is no menu item.
+  const withActions = views.lumiere.filter(
+    (view) => view.id !== "lumiere.markdown.footnotesView",
+  );
+  for (const view of withActions) {
     const actions = menus["view/title"].filter((action) =>
       action.when.includes(`view == ${view.id}`),
     );

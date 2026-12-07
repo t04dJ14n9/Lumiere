@@ -20,11 +20,11 @@ export const uriOf = (path: string) => `${ROOT}/${encodeURI(path)}`;
  * (a `file:` URI where the real disk is wanted too).
  */
 export function memoryVaults(notes: Record<string, string>, root = ROOT) {
-  const index = new MemoryVaultIndex({
-    root,
-    folderNote: "",
-    linkFormat: "shortest",
-  });
+  // The text is its own hash: `isParsedFrom` compares texts.
+  const index = new MemoryVaultIndex(
+    { root, folderNote: "", linkFormat: "shortest" },
+    (text) => text,
+  );
   const texts = new Map(Object.entries(notes));
   index.replaceFiles(
     Object.keys(notes).map((path) => ({
@@ -35,7 +35,7 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
     })),
   );
   for (const [path, text] of texts) {
-    index.setMetadata(path, metadata(text));
+    index.setMetadata(path, metadata(text), undefined, text);
   }
   const vault: Vault = {
     index,

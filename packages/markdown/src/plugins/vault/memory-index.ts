@@ -38,6 +38,8 @@ export class MemoryVaultIndex implements VaultIndex {
   private options: IndexOptions;
   private readonly table = new FileTable();
   private readonly notes = new Map<string, NoteMetadata>();
+  /** The hash of the text each note's metadata was parsed from, where known. */
+  private readonly sourceHashes = new Map<string, string>();
   /** The header text of each note parsed from unsaved text: the open notes. */
   private readonly headers = new Map<string, string>();
   /** Where each file's text last may have changed, in `clock` ticks. */
@@ -64,7 +66,11 @@ export class MemoryVaultIndex implements VaultIndex {
   /** Rise as the index changes (see `IndexVersions`); read them, do not set them. */
   readonly versions: IndexVersions = this.counters;
 
-  constructor(options: IndexOptions) {
+  /** `hashText` is the hash the indexer keys parsed text by (`isParsedFrom`). */
+  constructor(
+    options: IndexOptions,
+    private readonly hashText?: (text: string) => string,
+  ) {
     this.root = options.root;
     this.options = options;
   }
@@ -85,6 +91,15 @@ export class MemoryVaultIndex implements VaultIndex {
 
   metadata(path: string): NoteMetadata | undefined {
     return this.notes.get(path);
+  }
+
+  isParsedFrom(path: string, text: string): boolean {
+    const parsed = this.sourceHashes.get(path);
+    return (
+      parsed !== undefined &&
+      this.hashText !== undefined &&
+      parsed === this.hashText(text)
+    );
   }
 
   resolveLink(
@@ -219,10 +234,14 @@ export class MemoryVaultIndex implements VaultIndex {
 
   renameFile(oldPath: string, entry: FileEntry): void {
     const metadata = this.notes.get(oldPath);
+    const sourceHash = this.sourceHashes.get(oldPath);
     this.forgetFile(oldPath);
     this.storeFile(entry);
     if (metadata) {
       this.setNote(entry.path, metadata);
+      if (sourceHash !== undefined) {
+        this.sourceHashes.set(entry.path, sourceHash);
+      }
     }
     const affected = this.affectedBy(oldPath, entry.path);
     affected.add(entry.path);
@@ -236,15 +255,21 @@ export class MemoryVaultIndex implements VaultIndex {
    * is typed in is parsed again after every pause, and while the text still
    * begins with the header the note was last parsed with, its properties are
    * those it had, which reading a large header's values would cost time to
-   * tell.
+   * tell. `sourceHash` is the hash of the text it was parsed from.
    */
   setMetadata(
     path: string,
     metadata: NoteMetadata | undefined,
     unsavedText?: string,
+    sourceHash?: string,
   ): void {
     if (!this.table.get(path)) {
       return;
+    }
+    if (sourceHash !== undefined && metadata) {
+      this.sourceHashes.set(path, sourceHash);
+    } else {
+      this.sourceHashes.delete(path);
     }
     if (metadata) {
       this.setNote(path, metadata, unsavedText);
@@ -319,6 +344,7 @@ export class MemoryVaultIndex implements VaultIndex {
   }
 
   private forgetFile(path: string): void {
+    this.sourceHashes.delete(path);
     this.revisions.delete(path);
     this.headers.delete(path);
     if (this.table.delete(path)) {

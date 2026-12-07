@@ -67,6 +67,7 @@ export function createActiveEditor(): ActiveEditor {
       return () => subscriptions.forEach((item) => item.dispose());
     },
     textEditor,
+    revealInTextEditor,
     onTextSelectionChanged: (listener) =>
       toDisposer(
         vscode.window.onDidChangeTextEditorSelection(() => listener()),
@@ -114,6 +115,42 @@ function textEditor(uri: string) {
       .map((selection) => editor.document.getText(selection))
       .join("\n"),
   };
+}
+
+/**
+ * Moves the caret of the text editor in the active tab, if it shows `uri`.
+ * Nothing is awaited before the caret moves, so a tab switch cannot bring a
+ * tab the reader just left back.
+ */
+async function revealInTextEditor(
+  uri: string,
+  offset: number,
+): Promise<boolean> {
+  const group = vscode.window.tabGroups.activeTabGroup;
+  const input = group.activeTab?.input;
+  const editor = vscode.window.visibleTextEditors.find(
+    (candidate) =>
+      candidate.viewColumn === group.viewColumn &&
+      candidate.document.uri.toString() === uri,
+  );
+  if (
+    !(input instanceof vscode.TabInputText) ||
+    input.uri.toString() !== uri ||
+    !editor
+  ) {
+    return false;
+  }
+  // The document's text is the file's, CRLF included, as the offset is.
+  const position = editor.document.positionAt(offset);
+  editor.selection = new vscode.Selection(position, position);
+  editor.revealRange(
+    new vscode.Range(position, position),
+    vscode.TextEditorRevealType.InCenterIfOutsideViewport,
+  );
+  await vscode.window.showTextDocument(editor.document, {
+    viewColumn: group.viewColumn,
+  });
+  return true;
 }
 
 const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {

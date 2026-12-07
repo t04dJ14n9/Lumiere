@@ -230,5 +230,14 @@
   "{0}: off": "{0}：关",
   "{0}: on": "{0}：开",
   "“{0}” could not be read, so it was not added to the note.": "无法读取“{0}”，因此未添加到笔记。",
-  "“{0}” is larger than {1} MB, so it was not added to the note.": "“{0}”大于 {1} MB，因此未添加到笔记。"
+  "“{0}” is larger than {1} MB, so it was not added to the note.": "“{0}”大于 {1} MB，因此未添加到笔记。",
+  "The Footnotes view jumps to footnotes through the Links plugin, which is off for this note.": "脚注视图通过“链接”插件跳转到脚注，而该插件在此笔记中已关闭。",
+  "Line {0}": "第 {0} 行",
+  "inline": "行内",
+  "{0} · not referenced": "{0} · 未被引用",
+  "Open a note to see its footnotes.": "打开笔记，即可查看其脚注。",
+  "Footnotes are listed for notes in a workspace folder.": "只列出工作区文件夹中笔记的脚注。",
+  "This note is not indexed, so its footnotes are not listed.": "此笔记未被索引，因此不列出其脚注。",
+  "Reading the note's footnotes…": "正在读取笔记的脚注…",
+  "This note has no footnotes.": "此笔记没有脚注。"
 }

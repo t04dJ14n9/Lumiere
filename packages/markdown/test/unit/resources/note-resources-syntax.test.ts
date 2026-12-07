@@ -43,6 +43,7 @@ test("NoteResources classifies and resolves .markdown notes alongside .md notes"
       files: () => vault.files(),
       file: (path) => vault.file(path),
       metadata: (path) => vault.metadata(path),
+      isParsedFrom: (path, text) => vault.isParsedFrom(path, text),
       resolveLink: (linktext, sourcePath, syntax) =>
         vault.resolveLink(linktext, sourcePath, syntax),
       resolveLinkCandidates: (linktext, sourcePath, syntax) =>

@@ -282,6 +282,11 @@
         "category": "Lumiere"
       },
       {
+        "command": "lumiere.markdown.footnotesView.show",
+        "title": "%command.lumiere.markdown.footnotesView.show.title%",
+        "category": "Lumiere"
+      },
+      {
         "command": "lumiere.markdown.toggleBold",
         "title": "%command.lumiere.markdown.toggleBold.title%",
         "category": "Lumiere",
@@ -1788,6 +1793,12 @@
           "initialSize": 40
         },
         {
+          "id": "lumiere.markdown.footnotesView",
+          "name": "%view.lumiere.markdown.footnotesView.name%",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.footnotesView.enabled",
+          "visibility": "collapsed"
+        },
+        {
           "id": "lumiere.markdown.outgoingLinks",
           "name": "%view.lumiere.markdown.outgoingLinks.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled",
@@ -1812,6 +1823,11 @@
         "view": "lumiere.markdown.backlinks",
         "contents": "%viewsWelcome.lumiere.markdown.backlinks.0.contents%",
         "when": "!lumiere.markdown.backlinks.ready"
+      },
+      {
+        "view": "lumiere.markdown.footnotesView",
+        "contents": "%viewsWelcome.lumiere.markdown.footnotesView.0.contents%",
+        "when": "!lumiere.markdown.footnotesView.ready"
       },
       {
         "view": "lumiere.markdown.outgoingLinks",
@@ -1992,6 +2008,10 @@
         {
           "command": "lumiere.markdown.insertFootnote",
           "when": "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.footnotes"
+        },
+        {
+          "command": "lumiere.markdown.footnotesView.show",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.footnotesView.enabled"
         },
         {
           "command": "lumiere.markdown.toggleBold",
@@ -3404,6 +3424,12 @@
             "default": true,
             "scope": "resource",
             "description": "%config.lumiere.markdown.plugins.footnotes.enabled.description%"
+          },
+          "lumiere.markdown.plugins.footnotesView.enabled": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "description": "%config.lumiere.markdown.plugins.footnotesView.enabled.description%"
           },
           "lumiere.markdown.plugins.formatting.enabled": {
             "type": "boolean",

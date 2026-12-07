@@ -54,6 +54,7 @@ import vim from "./vim/manifest";
 import backlinks from "./backlinks/manifest";
 import outgoingLinks from "./outgoingLinks/manifest";
 import outline from "./outline/manifest";
+import footnotesView from "./footnotesView/manifest";
 import quickSwitcher from "./quickSwitcher/manifest";
 import wordCount from "./wordCount/manifest";
 import linkUpdates from "./linkUpdates/manifest";
@@ -124,6 +125,7 @@ export const workbenchFeatures: readonly Manifest[] = inPluginOrder(
     marp,
     outgoingLinks,
     outline,
+    footnotesView,
     quickSwitcher,
     scratch,
     templates,
