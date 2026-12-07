@@ -24,6 +24,7 @@ import {
   type BacklinkTarget,
 } from "./tree";
 import { t } from "@workshop/l10n";
+import { wireBacklinksFilter, type FilterSession } from "./filter-input";
 
 /** Refreshes wait for a burst of file events to end. */
 const REFRESH_DELAY_MS = 300;
@@ -63,12 +64,26 @@ function showCount(
   );
 }
 
+/** The text above the tree: no target, or the filter that is set. */
+function viewMessage(
+  source: BacklinksTree,
+  filter: FilterSession,
+): string | undefined {
+  return source.hasTarget
+    ? filter.message()
+    : t("Open a note or PDF to see its backlinks.");
+}
+
 function wireRefresh(
   ctx: BacklinksCtx,
   source: BacklinksTree,
-  tree: ReturnType<BacklinksCtx["views"]["tree"]>,
-  status: ReturnType<BacklinksCtx["views"]["status"]>,
+  view: {
+    tree: ReturnType<BacklinksCtx["views"]["tree"]>;
+    status: ReturnType<BacklinksCtx["views"]["status"]>;
+    showMessage(): void;
+  },
 ) {
+  const { tree, status } = view;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const refresh = async () => {
     void syncBacklinksSortContext(ctx).catch(() => undefined);
@@ -81,11 +96,7 @@ function wireRefresh(
     ).catch(() => undefined);
     const { uri, kind } = activeTarget(ctx.activeEditor);
     await source.setTarget(uri, kind);
-    tree.setMessage(
-      source.hasTarget
-        ? undefined
-        : t("Open a note or PDF to see its backlinks."),
-    );
+    view.showMessage();
     tree.refresh();
     showCount(status, source);
   };
@@ -205,7 +216,15 @@ function wireExtraContext(ctx: BacklinksCtx, refresh: () => Promise<void>) {
 export const backlinksHost: Plugin = {
   name: "backlinks",
   inject: {
-    required: ["vaults", "hostCommands", "views", "activeEditor", "settings"],
+    required: [
+      "vaults",
+      "hostCommands",
+      "views",
+      "activeEditor",
+      "settings",
+      "dialogs",
+      "extensions",
+    ],
   },
   apply(ctx) {
     const sortOrder = (): BacklinkSortOrder =>
@@ -217,7 +236,13 @@ export const backlinksHost: Plugin = {
     const status = ctx.views.status("lumiere.markdown.backlinks", 100);
     ctx.effect(() => () => tree.dispose());
     ctx.effect(() => () => status.dispose());
-    const { refresh, schedule } = wireRefresh(ctx, source, tree, status);
+    const showMessage = () => tree.setMessage(viewMessage(source, filter));
+    const filter = wireBacklinksFilter(ctx, { source, tree, showMessage });
+    const { refresh, schedule } = wireRefresh(ctx, source, {
+      tree,
+      status,
+      showMessage,
+    });
     wireSortMenus(ctx, schedule);
     wireExtraContext(ctx, refresh);
     void refresh();

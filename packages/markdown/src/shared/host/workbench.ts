@@ -50,6 +50,13 @@ export interface Dialogs {
     prompt: string;
     value: string;
     validate(value: string): string | undefined;
+    /** Called with the text after each edit, for a live filter. */
+    onChange?(value: string): void;
+    /**
+     * Stay open when focus leaves, so a click elsewhere does not dismiss it:
+     * only Enter or Escape closes it.
+     */
+    keepOpen?: boolean;
   }): Promise<string | undefined>;
 }
 

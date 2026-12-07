@@ -8,6 +8,7 @@ const SORT_ALPHABETICAL_CONTEXT = `${VIEW_ID}.sortAlphabetical`;
 const SORT_ALPHABETICAL_REVERSE_CONTEXT = `${VIEW_ID}.sortAlphabeticalReverse`;
 const SORT_MODIFIED_CONTEXT = `${VIEW_ID}.sortByModifiedTime`;
 const SORT_MODIFIED_REVERSE_CONTEXT = `${VIEW_ID}.sortByModifiedTimeReverse`;
+const FILTERED_CONTEXT = `${VIEW_ID}.filtered`;
 
 export const config = Schema.object({
   sortOrder: Schema.union([
@@ -40,6 +41,18 @@ export default defineManifest({
   contributes: {
     commands: [
       {
+        id: "backlinks.showFilter",
+        title: "Show Search Filter",
+        icon: "$(search)",
+        palette: false,
+      },
+      {
+        id: "backlinks.clearFilter",
+        title: "Clear Filter",
+        icon: "$(clear-all)",
+        palette: false,
+      },
+      {
         id: "backlinks.sortByAlphabetical",
         title: "✓ File name (A to Z)",
         palette: false,
@@ -71,6 +84,18 @@ export default defineManifest({
       },
     ],
     menus: [
+      {
+        command: "backlinks.showFilter",
+        location: "view/title",
+        when: `view == ${VIEW_ID}`,
+        group: "navigation@1",
+      },
+      {
+        command: "backlinks.clearFilter",
+        location: "view/title",
+        when: `view == ${VIEW_ID} && ${FILTERED_CONTEXT}`,
+        group: "navigation@2",
+      },
       {
         command: "backlinks.sortByAlphabetical",
         location: "view/title",

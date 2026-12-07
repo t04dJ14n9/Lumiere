@@ -40,7 +40,13 @@ export function createDialogs(): Dialogs {
       vscode.window.showInputBox({
         prompt: options.prompt,
         value: options.value,
-        validateInput: options.validate,
+        ignoreFocusOut: options.keepOpen ?? false,
+        // VS Code validates the text after every edit: the one change event
+        // showInputBox has.
+        validateInput: (value) => {
+          options.onChange?.(value);
+          return options.validate(value);
+        },
       }),
   };
 }

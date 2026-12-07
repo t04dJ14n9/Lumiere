@@ -113,6 +113,18 @@
         "category": "Lumiere"
       },
       {
+        "command": "lumiere.markdown.backlinks.showFilter",
+        "title": "%command.lumiere.markdown.backlinks.showFilter.title%",
+        "category": "Lumiere",
+        "icon": "$(search)"
+      },
+      {
+        "command": "lumiere.markdown.backlinks.clearFilter",
+        "title": "%command.lumiere.markdown.backlinks.clearFilter.title%",
+        "category": "Lumiere",
+        "icon": "$(clear-all)"
+      },
+      {
         "command": "lumiere.markdown.backlinks.sortByAlphabetical",
         "title": "%command.lumiere.markdown.backlinks.sortByAlphabetical.title%",
         "category": "Lumiere"
@@ -1805,6 +1817,14 @@
           "when": "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.attachments"
         },
         {
+          "command": "lumiere.markdown.backlinks.showFilter",
+          "when": "false"
+        },
+        {
+          "command": "lumiere.markdown.backlinks.clearFilter",
+          "when": "false"
+        },
+        {
           "command": "lumiere.markdown.backlinks.sortByAlphabetical",
           "when": "false"
         },
@@ -2911,6 +2931,16 @@
         }
       ],
       "view/title": [
+        {
+          "command": "lumiere.markdown.backlinks.showFilter",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks",
+          "group": "navigation@1"
+        },
+        {
+          "command": "lumiere.markdown.backlinks.clearFilter",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.filtered",
+          "group": "navigation@2"
+        },
         {
           "command": "lumiere.markdown.backlinks.sortByAlphabetical",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.sortAlphabetical",
