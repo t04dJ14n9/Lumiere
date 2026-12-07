@@ -2,6 +2,104 @@
 
 ## 0.1.0 (unreleased)
 
+- Copy Link for Agents and Copy Link for Notes now work in a Mermaid diagram's
+  full-screen Inspect view, as on the diagram in the note, from its right-click
+  menu and the command palette. Text selected in the view links that label's
+  source in the fence (the whole diagram when the selection spans several
+  nodes), and with nothing selected they link the whole diagram. Before, the
+  view's menu offered neither, and the palette commands copied whatever the
+  note behind it had selected, or nothing.
+  It works for a diagram in a callout too; a diagram of an embedded note
+  offers neither command, since it is not a fence of the note.
+
+- Markdown: the Explorer view called Outgoing Links is now called Forward
+  Links, to pair with Backlinks, in its title, its empty-state message and its
+  setting descriptions (in Chinese, 正向链接 beside 反向链接). Command, view and
+  setting IDs are unchanged, so existing settings and keybindings keep working.
+
+- Fixed: the `obsidianCompat` plugin prepared the vault of the active tab at
+  activation, and `activeEditor.note()` also reports a plain text tab, so a
+  README restored in VS Code's own text editor started the parser worker and a
+  `VaultIndexer` over the workspace at VS Code startup with no Lumiere editor
+  open. The plugin now starts one timer (`WARM_UP_DELAY_MS`, 3 s) when it
+  starts; when it fires it prepares the note that was active at start and the
+  one active then (once each) and follows tab changes from then on. The timer is cancelled with the plugin. This defers the
+  indexing out of startup; it does not stop it in a window with no Lumiere
+  editor. `editor/opened`, `vault/resolved` and vaults already open still
+  prepare at once.
+- Fixed: starting `obsidianCompat` with a setting while a Lumiere panel is
+  open now prepares that panel's note, so its Obsidian settings apply.
+
+- Fixed: an opening `---` on the first line with no closing `---` or `...`
+  line was parsed as one `Frontmatter` node to the end of the note, so Live
+  Preview's Properties replaced the whole note with an empty sheet. The
+  dialect now reads ahead for the closing line before it consumes any, so an
+  unclosed opener falls through to ordinary Markdown (a rule, or the underline
+  of a Setext heading) and the note's blocks parse as usual. After an edit
+  under an opening `---`, CodeMirror's incremental parse parses the first
+  block again unless it is a closed header, so a closing line added further
+  down makes frontmatter at once. The Toggle Fold Properties command is
+  unchanged.
+- Fixed: a closing `---` or `...` line followed by a no-break space (or any
+  other blank) closed the header for the editor's parser but not for the
+  Properties sheet, which left the note blank and the caret locked. The parser,
+  the sheet, the vault index and the caret guard now read the same closing
+  line: the fence and any blanks, so a no-break space closes the header, as the
+  parser always read it, and its Properties show. An unclosed `---` after a
+  byte order mark is a rule, as it is without one. The vault index parses
+  notes that open with an unclosed `---`, or a header closed by a no-break
+  space, again once after the upgrade, so their headings, links and
+  properties count.
+- Fixed: Toggle Marp wrote `marp: true---` on one line when `marp:` was the
+  last property of the header, which broke the closing fence (it also dropped a
+  carriage return and the blank lines after the flag). It now replaces only the
+  flag and keeps the line break when inserting it into an empty header.
+  Toggling an ordinary `...` header preserves its indexed aliases and tags.
+- Fixed: a lone carriage return after the fence ends Properties, keeping YAML
+  metadata indexed and the following Markdown editable. Typing below a large
+  property value skips searching that value for a fence.
+- Fixed: the Marp text-editor redirect recognizes a deck with a no-break
+  space after its `...` fence and a later slide separator. Toggle Marp
+  changes the flag in the existing header.
+- Fixed: the vault indexes YAML aliases and tags across a lone CR, U+2028 or
+  U+2029 on either side of the closer. Properties ends at the same fence.
+  Body edits reuse that boundary even when a large property's key starts
+  with `---` or `...`.
+
+- The extension host no longer bundles `@codemirror/view`,
+  `@codemirror/language` and `@codemirror/lang-markdown`. `table-cell.ts`
+  imported the parser from the `./dialect` barrel, which re-exports
+  `language.ts` (it builds a `Language` when the module runs), and the task
+  checkbox handler reaches `table-cell.ts`. It now imports `./dialect/parser`,
+  the same parser object, so the production host bundle drops from 1,052,820 to
+  886,556 bytes. `scripts/build.mjs` now fails when the host bundle holds
+  code from any of the three, and prints the import chain.
+
+- Markdown: a long note no longer redraws every rendered block each time the
+  Git change bars refresh a moment after you stop typing. The same holds for
+  the change peek, the current-line authorship, a link's target flash and
+  source markers, which never change what Live Preview draws.
+
+- Removed: the Explorer's **Vault Search** view and the
+  `lumiere.markdown.search.vault` (Search Vault…) and
+  `lumiere.markdown.search.clearResults` (Clear Search Results) commands.
+  VS Code's Find in Files searches the workspace, and the Tags view lists a tag's
+  notes. `query` blocks, with Obsidian's search syntax, are unchanged.
+- Added: **Find Tag…** (`lumiere.markdown.tags.find`), on the Tags view's
+  title bar and in the palette: type part of a tag to narrow the vault's
+  tags, pick one, and choose a note that uses it.
+
+- Fixed: a raw HTML image whose `src` is a path, such as a README's
+  `<p align="center"><img src="figures/a.png"></p>`, shows from the note's
+  folder as a Markdown image does, instead of as a broken image. A `srcset`
+  that names a file no longer hides it.
+- Fixed: a raw HTML `<video>`, `<audio>` or `<source>` whose path names a
+  file, and a `<video>`'s `poster`, load from the note's folder, with
+  the element's own controls and attributes kept.
+- Changed: an image's `−`, zoom, `+`, **Fit** and **Inspect** buttons look as
+  they do on a Mermaid diagram: separate bordered buttons, Inspect by name
+  (`⤢` on an image under 72 px).
+
 - Added: a Mermaid diagram or an image in Live Preview zooms in place from
   25 % to 400 %: `−`, the zoom (click it to reset), `+` and Fit join
   Inspect, and Ctrl or Cmd with the wheel zooms under the pointer. The zoom

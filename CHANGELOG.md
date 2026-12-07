@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.1.51 (2026-12-07)
+
+- Marketplace: Lumiere is now listed under Programming Languages and AI as
+  well as Visualization and Other, and is found by searching "editor" or
+  "wysiwyg".
+- Markdown: **Copy Link for Agents** and **Copy Link for Notes** now work in a
+  Mermaid diagram's full-screen Inspect view, as on the diagram in the note,
+  from its right-click menu and the command palette. Text selected in the view
+  links that label's source in the fence (the whole diagram when the selection
+  spans several nodes), and with nothing selected they link the whole diagram.
+  Before, the view's menu offered neither, and the palette commands copied
+  whatever the note behind it had selected, or nothing.
+  It works for a diagram in a callout too; a diagram of an embedded note
+  offers neither command, since it is not a fence of the note.
+- Markdown: the Explorer view called Outgoing Links is now called Forward
+  Links, to pair with Backlinks, in its title, its empty-state message and its
+  setting descriptions (in Chinese, 正向链接 beside 反向链接). Command, view and
+  setting IDs are unchanged, so existing settings and keybindings keep working.
+- Markdown: a Markdown file restored as the active tab in VS Code's own text
+  editor (for example a README, with Markdown opened as text) no longer makes
+  Lumiere index the workspace as a vault while VS Code is starting. The vault
+  is prepared a few seconds later, or at once when a Lumiere editor opens, so
+  it is still warm when you switch the tab to Lumiere. Switching within those
+  seconds can wait a little longer for the vault's settings.
+- Markdown: turning Obsidian compatibility on while a Lumiere editor is open
+  now applies the vault's `.obsidian` settings to that editor.
+- Markdown: a note whose first line is `---` but has no closing `---` or
+  `...` line no longer looks blank in Live Preview. The opener was taken for
+  YAML up to the end of the note, so Properties hid the whole note behind an
+  empty sheet. It is now an ordinary rule, and the note shows as written;
+  typing the closing line turns the top into Properties at once, and
+  deleting it turns it back.
+- Markdown: a `---` closer followed by a no-break space now closes the
+  properties header everywhere, as the editor always read it, so such a note
+  neither goes blank nor locks the caret; notes that open with an unclosed
+  `---`, or close their header that way, get their headings, links and
+  properties in the vault index once Lumiere has indexed the vault again.
+- Markdown: Toggle Marp keeps the closing fence on its own line, including in
+  an empty header, and preserves aliases and tags in ordinary `...` headers.
+- Markdown: a lone carriage return after the closing fence ends Properties and
+  leaves the following Markdown editable.
+- Markdown: a Marp deck with a no-break space after its `...` fence and a
+  later slide separator opens in the text editor and toggles off in place.
+  The vault keeps aliases and tags when a lone carriage return or Unicode
+  line or paragraph separator borders the closing fence. Typing below
+  Properties stays responsive with large values in keys such as `---description`.
+- Markdown: the extension host no longer bundles CodeMirror's view and
+  language packages, which only the editor needs. Every window loaded them at
+  activation through one stray import; the production host bundle is 16%
+  smaller, 1,052,820 to 886,556 bytes. The build now fails if they come back.
+- Markdown: a long note no longer redraws every rendered block each time the
+  Git change bars refresh a moment after you stop typing. The same holds for
+  the change peek, the current-line authorship, a link's target flash and
+  source markers, which never change what Live Preview draws.
+- Markdown: removed the Explorer's **Vault Search** view and its **Search
+  Vault…** and **Clear Search Results** commands. VS Code's Find in Files
+  searches the workspace, and the Tags view lists a tag's notes; `query` blocks
+  still run Obsidian's search syntax inside a note.
+- Markdown: **Find Tag…**, on the Tags view's title bar and in the palette,
+  finds a tag by typing part of it, then lists the notes that use it.
+- Markdown: show a raw HTML image whose `src` is a path, such as a README's
+  `<p align="center"><img src="figures/a.png"></p>`, from the note's folder as
+  a Markdown image is, instead of a broken image. A raw `<video>`, `<audio>`
+  or `<source>` path, and a `<video>` `poster`, load from the note's
+  folder too, keeping the element's own controls.
+- Markdown: an image's zoom, Fit and Inspect buttons look like a Mermaid
+  diagram's, with Inspect named.
+
 ## 0.1.50 (2026-12-05)
 
 - Markdown: a Mermaid diagram or an image in Live Preview can be zoomed in
