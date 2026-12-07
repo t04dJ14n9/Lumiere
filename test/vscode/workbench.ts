@@ -222,13 +222,37 @@ export function workbenchPage(browser: Browser): Page {
   return page;
 }
 /**
- * The Markdown Outline section of the Lumiere activity-bar container (shown by
- * "View: Show Lumiere"). Backlinks and Forward Links sit beside it in the same
- * container, so a row is looked for in this section only.
+ * The Markdown Outline section of the Lumiere activity-bar container. Backlinks
+ * and Forward Links sit beside it in the same container, so a row is looked
+ * for in this section only.
  */
 export function markdownOutlinePane(page: Page): Locator {
   const header = page.getByRole("button", { name: "Markdown Outline Section" });
   return page.locator(".pane").filter({ has: header });
+}
+/**
+ * Shows the Lumiere container with the sections beside the Markdown Outline
+ * collapsed: the list renders only the rows in view, and beside them the
+ * Outline is too short for a note's later headings. A section that is not in
+ * the container (Backlinks and Forward Links are off by default) is skipped.
+ */
+export async function showMarkdownOutline(page: Page): Promise<void> {
+  await command(page, "View: Show Lumiere");
+  for (const name of [
+    "Backlinks",
+    "Forward Links",
+    "Tags",
+    "PDF Outline",
+    "PDF Bookmarks",
+  ]) {
+    const header = page.getByRole("button", { name: `${name} Section` });
+    if (
+      (await header.count()) > 0 &&
+      (await header.getAttribute("aria-expanded")) === "true"
+    ) {
+      await header.click();
+    }
+  }
 }
 /** SCM and Chat also use Monaco; measure the note editor containing the fixture. */
 export function nativeTextEditor(page: Page, lineText: string): Locator {

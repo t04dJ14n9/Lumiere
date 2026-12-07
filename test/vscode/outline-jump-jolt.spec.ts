@@ -7,6 +7,7 @@ import {
   closeBrowser,
   command,
   markdownOutlinePane,
+  showMarkdownOutline,
   openWorkbench,
   workbenchPage,
 } from "./workbench";
@@ -199,7 +200,7 @@ async function expectSteadyJumps(note: string, jumps: Jump[]) {
   try {
     const page = workbenchPage(browser);
     await openWorkbench(page);
-    await command(page, "View: Show Lumiere");
+    await showMarkdownOutline(page);
     // A toast left by an earlier spec can cover the Outline's header.
     await command(page, "Notifications: Clear All Notifications");
     for (const { title, parents = [], under } of jumps) {
