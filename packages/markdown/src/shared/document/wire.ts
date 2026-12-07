@@ -8,6 +8,28 @@ export function textDocument(text: string): Text {
 }
 
 /**
+ * The `Text` of what the host reports: `expected` itself when the host holds
+ * exactly its text. Only for `\n` notes with no `\r`: otherwise the string
+ * alone does not say how the host splits it into lines.
+ */
+export function hostTextDocument(
+  hostText: string,
+  eol: string,
+  expected?: Text,
+): Text {
+  if (
+    expected &&
+    eol === "\n" &&
+    expected.length === hostText.length &&
+    !hostText.includes("\r") &&
+    expected.sliceString(0, expected.length, eol) === hostText
+  ) {
+    return expected;
+  }
+  return textDocument(hostText);
+}
+
+/**
  * Turn a host/external rewrite into the smallest set of spans that explain it.
  *
  * A single prefix/suffix hunk will swallow unchanged text in the middle (a new

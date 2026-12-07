@@ -1,7 +1,10 @@
 import { protocol as links } from "../links/protocol";
 import { EditorView } from "@codemirror/view";
 import type { Context, Plugin } from "@workshop/core";
-import { footnoteRegistry } from "../../markdown/metadata/footnote-extract";
+import {
+  definitionKey,
+  footnoteRegistry,
+} from "../../markdown/metadata/footnote-extract";
 import { footnoteCarry } from "./carry";
 import { gainedFootnoteMarker, hasFootnoteMarker } from "./marker-presence";
 import type { Footnote } from "../../markdown/metadata/footnotes";
@@ -57,21 +60,17 @@ function registerDefinitionInvalidation(ctx: Context): void {
           return;
         }
         // Shared with Live Preview's references (cached per document).
-        const definitions = footnoteRegistry(
+        const registry = footnoteRegistry(
           doc,
           update.state.field(documentTree, false),
-        ).definitions;
-        if (!definitions.length) {
+        );
+        if (!registry.definitions.length) {
           // The last `[^` may have gone; look again only in such a note.
           hasMarker = hasFootnoteMarker(doc);
         }
         // What rendered blocks show of the footnotes, not where they are:
         // their positions move with every edit above them.
-        const next = definitions.length
-          ? JSON.stringify(
-              definitions.map((note) => [note.label, note.number, note.text]),
-            )
-          : "";
+        const next = definitionKey(registry);
         if (next === key) {
           return;
         }

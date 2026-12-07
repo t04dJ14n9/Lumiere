@@ -12,6 +12,7 @@ import type { SyntaxNode, Tree } from "@lezer/common";
 import { documentTree } from "./document-tree";
 import { inlineHtmlEnd } from "./inline-html";
 import type { InlineContext, InlineRenderer } from "./api";
+import { changedBlocks } from "./changed-region";
 import { editTouches, isPlainTextEdit } from "./plain-edit";
 export { blockRenderers } from "../../webview/ui/rendered-interaction";
 export const inlineRenderers = Facet.define<
@@ -156,21 +157,7 @@ export function cachedPersistentNodes(
   if (existing) {
     return existing;
   }
-  const found: PersistentInlineEntry[] = [];
-  tree.iterate({
-    enter: (node) => {
-      if (!persistent.has(node.name)) {
-        return;
-      }
-      found.push({
-        name: node.name,
-        from: node.from,
-        to: node.to,
-        node: node.node,
-      });
-      return false;
-    },
-  });
+  const found = embedsIn(tree, persistent);
   byKey.set(key, found);
   return found;
 }
@@ -200,8 +187,11 @@ export function decoratePersistentOffViewport(
       continue;
     }
     const key = `${entry.name}:${entry.from}:${entry.to}`;
+    const renderer = allRenderers.find((r) => r.nodes.includes(entry.name));
     const kept =
-      reuse && !isDirty(reuse, entry) && reuse.previous.drawn.get(key);
+      reuse &&
+      (!reuse.before || renderer?.reuseAfterEdit) &&
+      keptDrawing(reuse, entry);
     if (kept) {
       builder.ranges.push(...kept);
       drawing.drawn.set(key, kept);
@@ -210,13 +200,35 @@ export function decoratePersistentOffViewport(
     const node = entry.node ?? nodeOf(tree, entry);
     const start = builder.ranges.length;
     if (node) {
-      allRenderers
-        .find((r) => r.nodes.includes(entry.name))
-        ?.decorate(node, builder);
+      renderer?.decorate(node, builder);
     }
     drawing.drawn.set(key, builder.ranges.slice(start));
   }
   return drawing;
+}
+
+/**
+ * What `entry` drew last time, if it stands: the entry is not in a dirty
+ * span. After an edit it is looked up where it was before the edit, and the
+ * ranges it drew move with it.
+ */
+function keptDrawing(
+  reuse: OffscreenReuse,
+  entry: PersistentInlineEntry,
+): readonly Range<Decoration>[] | undefined {
+  if (isDirty(reuse, entry)) {
+    return undefined;
+  }
+  const { before } = reuse;
+  const from = before ? before.mapPos(entry.from, -1) : entry.from;
+  const to = before ? before.mapPos(entry.to, 1) : entry.to;
+  const drawn = reuse.previous.drawn.get(`${entry.name}:${from}:${to}`);
+  const shift = entry.from - from;
+  return shift === 0
+    ? drawn
+    : drawn?.map((range) =>
+        range.value.range(range.from + shift, range.to + shift),
+      );
 }
 
 function isDirty(
@@ -243,9 +255,10 @@ function nodeOf(tree: Tree, entry: PersistentInlineEntry): SyntaxNode | null {
 
 /**
  * Hands a tree's embeds (the nodes drawn while off screen) on to the next
- * tree through an edit that cannot add, remove or reshape one, so typing
- * does not walk every node of a long note to find them again (14 ms a key
- * on an 835 KB note).
+ * tree, so typing does not walk every node of a long note to find them
+ * again. An edit that cannot add, remove or
+ * reshape one moves them; any other edit (an Enter, a list mark) reads
+ * again only the top-level blocks Live Preview found changed.
  */
 export const persistentNodesCarry = StateField.define<null>({
   create: () => null,
@@ -257,27 +270,100 @@ export const persistentNodesCarry = StateField.define<null>({
       known &&
       after &&
       after !== before &&
-      !persistentNodesCache.has(after) &&
-      embedsUnchanged(transaction, known)
+      !persistentNodesCache.has(after)
     ) {
-      const map = (at: number) => transaction.changes.mapPos(at);
-      persistentNodesCache.set(
-        after,
-        new Map(
-          [...known].map(([key, entries]) => [
-            key,
-            entries.map(({ name, from, to }) => ({
-              name,
-              from: map(from),
-              to: map(to),
-            })),
-          ]),
-        ),
-      );
+      const carried = embedsUnchanged(transaction, known)
+        ? movedEmbeds(known, transaction)
+        : rereadChangedBlocks(known, transaction, after);
+      if (carried) {
+        persistentNodesCache.set(after, carried);
+      }
     }
     return value;
   },
 });
+
+type CachedEmbeds = Map<string, readonly PersistentInlineEntry[]>;
+
+function movedEmbeds(known: CachedEmbeds, transaction: Transaction) {
+  const map = (at: number) => transaction.changes.mapPos(at);
+  return new Map(
+    [...known].map(([key, entries]) => [
+      key,
+      entries.map(({ name, from, to }) => ({
+        name,
+        from: map(from),
+        to: map(to),
+      })),
+    ]),
+  );
+}
+
+/**
+ * The embeds of `tree`, the next version of the document: those of the
+ * blocks the edit left alone, moved, and those found again in the top-level
+ * blocks `changedBlocks` names. Embeds touching the changed span are found
+ * again, so none is kept twice. `undefined` where Live Preview cannot tell
+ * which blocks changed.
+ */
+function rereadChangedBlocks(
+  known: CachedEmbeds,
+  transaction: Transaction,
+  tree: Tree,
+): CachedEmbeds | undefined {
+  const region = changedBlocks(transaction);
+  if (!region) {
+    return undefined;
+  }
+  const { changes } = transaction;
+  const carried: CachedEmbeds = new Map();
+  for (const [key, entries] of known) {
+    const before: PersistentInlineEntry[] = [];
+    const after: PersistentInlineEntry[] = [];
+    for (const { name, from, to } of entries) {
+      const moved = {
+        name,
+        from: changes.mapPos(from),
+        to: changes.mapPos(to),
+      };
+      if (moved.to < region.from) {
+        before.push(moved);
+      } else if (moved.from > region.to) {
+        after.push(moved);
+      }
+    }
+    carried.set(key, [
+      ...before,
+      ...embedsIn(tree, new Set(key.split("|")), region),
+      ...after,
+    ]);
+  }
+  return carried;
+}
+
+function embedsIn(
+  tree: Tree,
+  persistent: ReadonlySet<string>,
+  range?: { from: number; to: number },
+): PersistentInlineEntry[] {
+  const found: PersistentInlineEntry[] = [];
+  tree.iterate({
+    ...range,
+    enter: (node) => {
+      if (!persistent.has(node.name)) {
+        return;
+      }
+      found.push({
+        name: node.name,
+        from: node.from,
+        to: node.to,
+        node: node.node,
+      });
+      return false;
+    },
+  });
+  return found;
+}
 
 function embedsUnchanged(
   transaction: Transaction,

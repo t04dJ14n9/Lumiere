@@ -2,12 +2,35 @@ import type { Text } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
 import type { Footnote } from "./footnote-extract";
 const continuation = /^(?: {2,4}| {0,3}\t)/;
+const definitionStart = /^( {0,3})\[\^([^\]\s]+)\]:[ \t]*(.*)$/;
 
-export function footnoteDefinitions(doc: Text, tree: Tree): Footnote[] {
+/**
+ * The definition that starts on line `number`, read as `footnoteDefinitions`
+ * reads it (continuation lines included), if one does; the syntax tree's
+ * word on code and the like is not asked.
+ */
+export function definitionOnLine(
+  doc: Text,
+  number: number,
+): Footnote | undefined {
+  const match = definitionStart.exec(doc.line(number).text);
+  return match ? readDefinition(doc, number, match).note : undefined;
+}
+
+export function footnoteDefinitions(
+  doc: Text,
+  tree: Tree,
+  range?: { from: number; to: number },
+): Footnote[] {
   const definitions: Footnote[] = [];
-  for (let number = 1; number <= doc.lines; number++) {
+  const last = range ? doc.lineAt(range.to).number : doc.lines;
+  for (
+    let number = range ? doc.lineAt(range.from).number : 1;
+    number <= last;
+    number++
+  ) {
     const line = doc.line(number);
-    const match = /^( {0,3})\[\^([^\]\s]+)\]:[ \t]*(.*)$/.exec(line.text);
+    const match = definitionStart.exec(line.text);
     if (!match) {
       continue;
     }

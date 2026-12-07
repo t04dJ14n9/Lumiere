@@ -7,8 +7,9 @@ corresponding to Obsidian's Fold heading and Fold indent settings.
 
 Heading queries inspect only the requested lines in the shared syntax tree
 (Live Preview's, else CodeMirror's), then scan sibling headings for the
-section boundary. Results are cached by immutable document identity and the
-tree they came from; no full metadata extraction is needed. While a large
+section boundary. The gutter caches results for the current document and tree.
+It carries expensive section boundaries through an edit when the changed
+blocks in both trees contain no heading. While a large
 note's tree is still a prefix, nothing parses the rest of it: a line past
 the prefix has no fold yet, and the gutter asks again as the tree grows.
 Indentation uses the configured tab width. The plugin owns the fold state,
@@ -38,6 +39,7 @@ its folds when it moves (a rename, Back and Forward in the panel).
 - `fold-all.test.ts`: Fold All and Unfold All emit `folding/allCommand`
   before folding.
 - `heading-fold.ts`: lazy heading ranges with per-document caching.
+- `section-cache.ts`: long section boundaries shared across body edits.
 - `heading-fold.test.ts`: range parity, bounded gutter traversal, edit
   invalidation and folds from a prefix tree.
 - `view-state.ts`: fold capture, validation, source mapping and restore. A

@@ -52,20 +52,34 @@ export function stickyHeadings(
   return limit === 0 ? [] : ancestors.slice(-limit);
 }
 
-function mapHeading(heading: Heading, transaction: Transaction): Heading {
+/** The headings as they stand after an edit that changed none of them. */
+function mapHeadings(
+  headings: readonly Heading[],
+  transaction: Transaction,
+): Heading[] {
   const { changes } = transaction;
-  return {
+  // Headings share their parent's scope string; map each distinct one once.
+  const scopes = new Map<string, string>();
+  const mapScope = (scope: string): string => {
+    let mapped = scopes.get(scope);
+    if (mapped === undefined) {
+      mapped = scope.replace(
+        /^(\d+):(\d+)$/,
+        (_all, from: string, to: string) =>
+          `${changes.mapPos(Number(from), -1)}:${changes.mapPos(Number(to), 1)}`,
+      );
+      scopes.set(scope, mapped);
+    }
+    return mapped;
+  };
+  return headings.map((heading) => ({
     ...heading,
     from: changes.mapPos(heading.from, 1),
     to: changes.mapPos(heading.to, -1),
     end: changes.mapPos(heading.end, 1),
     // The span of the heading's parent (the note), `from:to`.
-    scope: heading.scope.replace(
-      /^(\d+):(\d+)$/,
-      (_all, from: string, to: string) =>
-        `${changes.mapPos(Number(from), -1)}:${changes.mapPos(Number(to), 1)}`,
-    ),
-  };
+    scope: mapScope(heading.scope),
+  }));
 }
 
 /**
@@ -110,7 +124,7 @@ export const headingIndex = StateField.define<readonly Heading[]>({
       )
     ) {
       // A word typed outside every heading: the same headings, moved.
-      return headings.map((heading) => mapHeading(heading, transaction));
+      return mapHeadings(headings, transaction);
     }
     if (transaction.docChanged) {
       return rereadChangedBlocks(headings, transaction);

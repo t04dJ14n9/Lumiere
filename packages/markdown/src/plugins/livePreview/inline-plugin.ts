@@ -13,6 +13,7 @@ import { unresolvedLinks } from "../links/api";
 import {
   offscreenReuse,
   outdatesOffscreenDrawing,
+  typingEdit,
   type OffscreenDrawing,
   type OffscreenReuse,
 } from "./offscreen-reuse";
@@ -65,7 +66,10 @@ export class HybridInline {
     );
   }
   update(update: ViewUpdate): void {
-    if (outdatesOffscreenDrawing(update.transactions)) {
+    // A typed edit moves the drawing along with the text; anything else may
+    // have changed what off-screen widgets draw.
+    const edit = typingEdit(update.transactions);
+    if (!edit && outdatesOffscreenDrawing(update.transactions)) {
       this.offscreen = {};
     }
     // Selection-only pointer updates keep the DOM stable. Scrollbar presses
@@ -75,6 +79,9 @@ export class HybridInline {
       update.view.composing ||
       (isPointerSelecting(update.state) && !update.viewportChanged)
     ) {
+      if (edit) {
+        this.offscreen = {};
+      }
       this.wasComposing = update.view.composing;
       this.decorations = this.decorations.map(update.changes);
       return;
@@ -84,7 +91,7 @@ export class HybridInline {
     if (!endedComposing && !shouldRebuildInline(update)) {
       return;
     }
-    const reuse = offscreenReuse(this.offscreen.drawing, update.state);
+    const reuse = offscreenReuse(this.offscreen.drawing, update.state, edit);
     this.offscreen = { ...(reuse && { reuse }) };
     this.decorations = inlineDecorations(
       update.view.state,

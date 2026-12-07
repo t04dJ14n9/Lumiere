@@ -1,7 +1,13 @@
-import type { EditorState, Range, Transaction } from "@codemirror/state";
+import type {
+  ChangeDesc,
+  EditorState,
+  Range,
+  Transaction,
+} from "@codemirror/state";
 import type { Decoration } from "@codemirror/view";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { documentTree } from "./document-tree";
+import { changedBlocks } from "./changed-region";
 import { renderRevision } from "./blocks";
 import { cachedRevealRanges, inlineRenderers } from "./registry";
 import { unresolvedLinks } from "../links/api";
@@ -16,10 +22,15 @@ export interface OffscreenDrawing {
   drawn: Map<string, readonly Range<Decoration>[]>;
 }
 
-/** The previous drawing, and the spans where it may no longer hold. */
+/**
+ * The previous drawing, and the spans where it may no longer hold. After an
+ * edit, `before` takes a position of the new document back to the previous
+ * one, where the drawing was made, and the spans are the new document's.
+ */
 export interface OffscreenReuse {
   previous: OffscreenDrawing;
   dirty: readonly { from: number; to: number }[];
+  before?: ChangeDesc;
 }
 
 /**
@@ -36,21 +47,47 @@ export function outdatesOffscreenDrawing(
 }
 
 /**
+ * The transaction among `transactions` whose edit the drawing can be carried
+ * through: a lone edit that only changed text (a typed word, an Enter), with
+ * no effect or reconfiguration to say anything else changed. Other
+ * transactions outdate the drawing (`outdatesOffscreenDrawing`).
+ */
+export function typingEdit(
+  transactions: readonly Transaction[],
+): Transaction | undefined {
+  const [only] = transactions;
+  return transactions.length === 1 &&
+    only!.docChanged &&
+    only!.effects.length === 0 &&
+    !only!.reconfigured
+    ? only
+    : undefined;
+}
+
+/**
  * Whether `previous`, made since the last such transaction, can stand for
  * off-screen widgets in `state`, apart from those in the returned dirty
  * spans: it can unless the tree, renderer list, render revision or set of
- * unresolved links changed.
+ * unresolved links changed. With `edit`, the transaction from the state
+ * `previous` was drawn for to `state`, a changed tree is expected: the
+ * blocks the edit changed (`changedBlocks`) are dirty too, and a widget
+ * elsewhere is the same one, moved by the edit.
  */
 export function offscreenReuse(
   previous: OffscreenDrawing | undefined,
   state: EditorState,
+  edit?: Transaction,
 ): OffscreenReuse | undefined {
   if (!previous) {
     return undefined;
   }
   const before = previous.state;
+  const changed = edit && changedBlocks(edit);
+  if (edit && (before !== edit.startState || !changed)) {
+    return undefined;
+  }
   if (
-    before.field(documentTree) !== state.field(documentTree) ||
+    (!edit && before.field(documentTree) !== state.field(documentTree)) ||
     before.facet(inlineRenderers) !== state.facet(inlineRenderers) ||
     before.field(renderRevision, false) !==
       state.field(renderRevision, false) ||
@@ -58,7 +95,22 @@ export function offscreenReuse(
   ) {
     return undefined;
   }
-  return { previous, dirty: [...revealScopes(before), ...revealScopes(state)] };
+  if (!edit) {
+    return {
+      previous,
+      dirty: [...revealScopes(before), ...revealScopes(state)],
+    };
+  }
+  const { changes } = edit;
+  const moved = revealScopes(before).map((span) => ({
+    from: changes.mapPos(span.from, -1),
+    to: changes.mapPos(span.to, 1),
+  }));
+  return {
+    previous,
+    dirty: [...moved, ...revealScopes(state), changed!],
+    before: changes.invertedDesc,
+  };
 }
 
 const SCOPE = /^(Paragraph|Task|ATXHeading[1-6]|SetextHeading[1-6]|TableCell)$/;

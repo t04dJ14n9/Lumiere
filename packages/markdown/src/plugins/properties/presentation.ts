@@ -2,7 +2,7 @@ import type { LivePreview } from "../livePreview/api";
 import type { PropertyContext } from "./context";
 import { PropertyWidget } from "./widget";
 import type { EditorView } from "@codemirror/view";
-import { frontmatter } from "../../markdown/properties";
+import { frontmatterBodyStart } from "./caret-guard";
 import { reconcileProperties } from "./sheet";
 
 type Display = "visible" | "hidden" | "source";
@@ -59,15 +59,10 @@ export class PropertyPresentation {
   /** A draft sheet for a note with no YAML must not create an undo step yet. */
   show(view: EditorView): void {
     this.configure("visible");
-    if (frontmatter(view.state.doc.toString()) || this.emptySheet) {
+    if (frontmatterBodyStart(view.state.doc) !== undefined || this.emptySheet) {
       return;
     }
-    const widget = new PropertyWidget(
-      view.state.doc.toString(),
-      this.context,
-      false,
-      true,
-    );
+    const widget = new PropertyWidget("", this.context, false, true);
     const dom = widget.toDOM(view);
     dom.classList.add("property-pending-sheet");
     view.scrollDOM.before(dom);
@@ -79,13 +74,12 @@ export class PropertyPresentation {
     if (!empty) {
       return;
     }
-    const source = empty.view.state.doc.toString();
-    if (frontmatter(source)) {
+    if (frontmatterBodyStart(empty.view.state.doc) !== undefined) {
       this.removeEmptySheet();
     } else if (empty.dom.firstElementChild) {
       reconcileProperties(
         empty.dom.firstElementChild as HTMLElement,
-        source,
+        "",
         this.context,
       );
     }

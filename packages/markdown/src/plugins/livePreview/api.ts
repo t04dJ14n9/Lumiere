@@ -56,6 +56,8 @@ export interface InlineRenderer {
    * soon as they scroll away, which collapses tall `|WxH` embeds to one line.
    */
   persistent?: boolean;
+  /** Its drawing can move unchanged when an edit leaves its block intact. */
+  reuseAfterEdit?: boolean;
   decorate(node: SyntaxNodeRef, context: InlineContext): void;
 }
 export interface BlockRenderer {

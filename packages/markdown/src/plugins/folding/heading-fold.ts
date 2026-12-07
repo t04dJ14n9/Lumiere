@@ -2,6 +2,8 @@ import type { Text } from "@codemirror/state";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { parseMarkdown } from "../../markdown/dialect";
 
+import { knownSection, rememberSection } from "./section-cache";
+
 interface FoldRange {
   from: number;
   to: number;
@@ -97,21 +99,35 @@ export function headingFold(
   // A prefix ends at the start of its first unparsed line; stop before
   // that line break so the fold never pulls the next line up.
   const limit = tree.length < doc.length ? tree.length - 1 : doc.length;
-  const range = heading ? sectionFold(heading, limit) : null;
+  const range = heading ? sectionFold(tree, heading, limit) : null;
   cache.set(start, { end, tree, range });
   return range;
 }
 
-function sectionFold(heading: SyntaxNode, limit: number): FoldRange | null {
+function sectionFold(
+  tree: Tree,
+  heading: SyntaxNode,
+  limit: number,
+): FoldRange | null {
+  const known = limit === tree.length && knownSection(tree, heading.from);
+  if (known) {
+    return known;
+  }
+  let siblings = 0;
   const level = headingLevel(heading.name);
   let to = Math.min(heading.parent?.to ?? limit, limit);
   // The next heading of the same or a higher level ends the section.
   for (let next = heading.nextSibling; next; next = next.nextSibling) {
+    siblings++;
     const nextLevel = headingLevel(next.name);
     if (nextLevel && nextLevel <= level) {
       to = Math.max(heading.to, next.from - 1);
       break;
     }
   }
-  return to > heading.to ? { from: heading.to, to } : null;
+  const range = to > heading.to ? { from: heading.to, to } : null;
+  if (range && limit === tree.length && siblings > 64) {
+    rememberSection(tree, heading.from, range);
+  }
+  return range;
 }

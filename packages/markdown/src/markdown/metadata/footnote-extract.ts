@@ -1,7 +1,8 @@
+import { lowerBound } from "../../shared/positions";
 import type { Tree } from "@lezer/common";
 import { markdownParser as language, parseMarkdown } from "../dialect/parser";
-import type { Text } from "@codemirror/state";
-import { footnoteDefinitions } from "./footnote-definitions";
+import type { ChangeDesc, Text } from "@codemirror/state";
+import { definitionOnLine, footnoteDefinitions } from "./footnote-definitions";
 import {
   collectFootnoteCandidates,
   type FootnoteCandidate,
@@ -20,6 +21,26 @@ export interface Footnote {
 export interface Footnotes {
   definitions: Footnote[];
   references: Map<number, Footnote>;
+}
+
+const unresolved = new WeakMap<Footnotes, FootnoteCandidate[]>();
+const definitionKeys = new WeakMap<Footnotes, string>();
+
+export function definitionKey(registry: Footnotes): string {
+  let key = definitionKeys.get(registry);
+  if (key === undefined) {
+    key = registry.definitions.length
+      ? JSON.stringify(
+          registry.definitions.map((note) => [
+            note.label,
+            note.number,
+            note.text,
+          ]),
+        )
+      : "";
+    definitionKeys.set(registry, key);
+  }
+  return key;
 }
 
 const registries = new WeakMap<Text, Footnotes>();
@@ -113,12 +134,24 @@ export function mapFootnotes(
     }
     return next;
   };
-  return {
+  const next = {
     definitions: registry.definitions.map(move),
     references: new Map(
       [...registry.references].map(([at, note]) => [map(at), move(note)]),
     ),
   };
+  const missing = unresolved.get(registry);
+  if (missing) {
+    unresolved.set(
+      next,
+      missing.map((c) => ({ ...c, from: map(c.from), to: map(c.to) })),
+    );
+  }
+  const key = definitionKeys.get(registry);
+  if (key !== undefined) {
+    definitionKeys.set(next, key);
+  }
+  return next;
 }
 
 export function extractFootnotes(doc: Text, existingTree?: Tree): Footnotes {
@@ -130,7 +163,17 @@ export function extractFootnotes(doc: Text, existingTree?: Tree): Footnotes {
   }
   const tree = existingTree ?? parseMarkdown(doc);
   const definitions = footnoteDefinitions(doc, tree);
+  return numberedRegistry(definitions, candidatesIn(source, tree, definitions));
+}
+
+function candidatesIn(
+  source: string,
+  tree: Tree,
+  definitions: Footnote[],
+  range?: { from: number; to: number },
+) {
   const candidates = collectFootnoteCandidates({
+    ...(range && { range }),
     text: source,
     syntax: tree,
     definitions,
@@ -150,15 +193,16 @@ export function extractFootnotes(doc: Text, existingTree?: Tree): Footnotes {
       }),
     );
   }
-  return { definitions, references: numberReferences(definitions, candidates) };
+  return candidates;
 }
 
-function numberReferences(
+function numberedRegistry(
   definitions: Footnote[],
   candidates: FootnoteCandidate[],
-): Map<number, Footnote> {
+): Footnotes {
   const labels = new Map(definitions.map((note) => [note.label, note]));
   const references = new Map<number, Footnote>();
+  const missing: FootnoteCandidate[] = [];
   let count = 0;
   for (const candidate of candidates.sort((a, b) => a.from - b.from)) {
     if (candidate.text !== undefined) {
@@ -176,13 +220,18 @@ function numberReferences(
     }
     const note = labels.get(candidate.label!);
     if (!note) {
+      missing.push(candidate);
       continue;
     }
     note.number ??= ++count;
     note.references.push(candidate.from);
     references.set(candidate.from, note);
   }
-  return references;
+  const result = { definitions, references };
+  if (missing.length) {
+    unresolved.set(result, missing);
+  }
+  return result;
 }
 
 export function definitionPosition(
@@ -194,4 +243,121 @@ export function definitionPosition(
       at >= segment.offset && at <= segment.offset + segment.to - segment.from,
   );
   return segment ? segment.from + at - segment.offset : undefined;
+}
+
+/** Re-extract whole changed blocks, then resolve and number references in
+ * document order. Even previously unresolved labels may now have a definition.
+ * A definition can continue across Markdown block boundaries. When its old
+ * or new extent straddles the slice, the full extractor handles the edit.
+ */
+export function updateFootnoteBlocks(options: {
+  before: Text;
+  after: Text;
+  tree: Tree;
+  changes: ChangeDesc;
+  region: { from: number; to: number };
+}): void {
+  const { before, after, tree, changes, region } = options;
+  const previous = registries.get(before);
+  if (!previous || registries.has(after)) {
+    return;
+  }
+  const back = changes.invertedDesc;
+  const start = back.mapPos(region.from, -1);
+  const end = back.mapPos(region.to, 1);
+  const above =
+    previous.definitions[
+      lowerBound(
+        previous.definitions.map((note) => note.from),
+        start,
+      ) - 1
+    ];
+  if (
+    above &&
+    (above.to >= start ||
+      definitionOnLine(after, after.lineAt(above.from).number)?.to !== above.to)
+  ) {
+    return;
+  }
+  const changed = footnoteDefinitions(after, tree, region);
+  if (
+    changed.some((note) => note.to > region.to) ||
+    previous.definitions.some((note) => note.from <= end && note.to > end)
+  ) {
+    return;
+  }
+  const outside = (at: number) => at < start || at > end;
+  const map = (at: number) => changes.mapPos(at);
+  const definitions = unchangedDefinitions(previous, outside, map);
+  const candidates = candidatesIn(
+    after.sliceString(region.from, region.to),
+    tree,
+    changed,
+    region,
+  );
+  registries.set(
+    after,
+    numberedRegistry(
+      [...definitions, ...changed].sort((a, b) => a.from - b.from),
+      candidates.concat(unchangedCandidates(previous, outside, map)),
+    ),
+  );
+}
+
+function unchangedDefinitions(
+  previous: Footnotes,
+  outside: (position: number) => boolean,
+  map: (position: number) => number,
+): Footnote[] {
+  return previous.definitions
+    .filter((note) => outside(note.from))
+    .map((note) => {
+      const rest = { ...note };
+      delete rest.number;
+      return {
+        ...rest,
+        from: map(note.from),
+        marker: map(note.marker),
+        to: map(note.to),
+        references: [],
+        ...(note.segments && {
+          segments: note.segments.map((segment) => ({
+            ...segment,
+            from: map(segment.from),
+            to: map(segment.to),
+          })),
+        }),
+      };
+    });
+}
+
+function unchangedCandidates(
+  previous: Footnotes,
+  outside: (position: number) => boolean,
+  map: (position: number) => number,
+): FootnoteCandidate[] {
+  const candidates: FootnoteCandidate[] = [];
+  for (const [at, note] of previous.references) {
+    if (outside(at)) {
+      candidates.push(
+        note.label
+          ? {
+              from: map(at),
+              to: map(at + note.label.length + 3),
+              label: note.label,
+            }
+          : { from: map(at), to: map(note.to), text: note.text },
+      );
+    }
+  }
+  for (const missing of unresolved.get(previous) ?? []) {
+    if (outside(missing.from)) {
+      candidates.push({
+        ...missing,
+        from: map(missing.from),
+        to: map(missing.to),
+      });
+    }
+  }
+  return candidates;
 }

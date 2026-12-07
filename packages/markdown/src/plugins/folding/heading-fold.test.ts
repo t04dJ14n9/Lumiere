@@ -1,3 +1,4 @@
+import { knownSection, sectionCarry } from "./section-cache";
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { EditorState } from "@codemirror/state";
@@ -209,4 +210,25 @@ test("a fold found from a prefix is found again once the tree is complete", () =
     foldRange(state, title.from, title.to, options)?.to,
     state.doc.length,
   );
+});
+
+test("long sections keep their boundary through body edits and rediscover a changed heading", () => {
+  const doc =
+    "# Title\n\n" +
+    Array.from({ length: 120 }, (_, i) => "Paragraph " + i).join("\n\n") +
+    "\n\n# End\n";
+  let state = EditorState.create({
+    doc,
+    extensions: [markdownLanguageSupport(), documentTree, sectionCarry],
+  });
+  const range = () => headingFold(state.doc, 0, 7, state.field(documentTree));
+  assert.equal(range()?.to, doc.indexOf("# End") - 1);
+  state = state.update({
+    changes: { from: doc.indexOf("graph 30"), insert: "x" },
+  }).state;
+  assert.ok(knownSection(state.field(documentTree), 0));
+  assert.equal(range()?.to, state.doc.toString().indexOf("# End") - 1);
+  const at = state.doc.toString().indexOf("Paragraph 60");
+  state = state.update({ changes: { from: at, insert: "# " } }).state;
+  assert.equal(range()?.to, at - 1);
 });

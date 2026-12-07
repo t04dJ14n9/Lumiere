@@ -15,6 +15,7 @@ import type { Context, Infer, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../commands/api";
 import { documentTree, markdownTree } from "../livePreview/api";
+import { sectionCarry } from "./section-cache";
 import { headingFold } from "./heading-fold";
 import { config } from "./manifest";
 import {
@@ -133,8 +134,10 @@ export function foldingChanged(update: {
   );
 }
 const configurations = new WeakMap<Context, Compartment>();
-const foldingConfig = (options: Infer<typeof config>) =>
-  foldService.of((state, start, end) => foldRange(state, start, end, options));
+const foldingConfig = (options: Infer<typeof config>) => [
+  options.heading ? sectionCarry : [],
+  foldService.of((state, start, end) => foldRange(state, start, end, options)),
+];
 export const foldingWebview: Plugin<Infer<typeof config>> = {
   name: "folding",
   provides: ["fold"],
