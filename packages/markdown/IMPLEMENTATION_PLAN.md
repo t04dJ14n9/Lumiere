@@ -10307,5 +10307,11 @@ stops it at 975,211. The other rows are left as they are: they have drifted for
 reasons that are not this change (the webview entry is 37 KB over), and a bulk
 `--write-baseline` would hide that.
 
-Verification: `pnpm check` passed. No browser, quality or VS Code suite was
-run for this change.
+Codex reviewed the change (read-only). It reproduced the size saving, and
+found the first guard rejected an import esbuild tree-shakes out; the guard now
+judges by the host output's `inputs` with `bytesInOutput > 0` and uses the
+import graph only to print the chain.
+
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515 passed,
+PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test
+passed. `pnpm test:vscode`: Markdown 32 passed; PDF 31 passed and 2 skipped.
