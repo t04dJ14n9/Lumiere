@@ -1751,33 +1751,9 @@
     "views": {
       "explorer": [
         {
-          "id": "lumiere.markdown.backlinks",
-          "name": "%view.lumiere.markdown.backlinks.name%",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled",
-          "visibility": "collapsed"
-        },
-        {
           "id": "lumiere.markdown.cursorBridge.editPromptProbe",
           "name": "%view.lumiere.markdown.cursorBridge.editPromptProbe.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.cursorBridge.enabled && (editcontextbarcursor || editorHasPromptBar) && lumiere.markdown.editPromptArmed",
-          "visibility": "collapsed"
-        },
-        {
-          "id": "lumiere.markdown.outgoingLinks",
-          "name": "%view.lumiere.markdown.outgoingLinks.name%",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled",
-          "visibility": "collapsed"
-        },
-        {
-          "id": "lumiere.markdown.outline",
-          "name": "%view.lumiere.markdown.outline.name%",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && activeCustomEditorId == 'lumiere.markdown.editor'",
-          "visibility": "visible"
-        },
-        {
-          "id": "lumiere.markdown.tags",
-          "name": "%view.lumiere.markdown.tags.name%",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && activeCustomEditorId == 'lumiere.markdown.editor'",
           "visibility": "collapsed"
         },
         {
@@ -1791,6 +1767,42 @@
           "name": "%view.lumiere.pdf.bookmarks.name%",
           "when": "lumiere.pdf.pdfActive",
           "visibility": "visible"
+        }
+      ],
+      "lumiere": [
+        {
+          "id": "lumiere.markdown.backlinks",
+          "name": "%view.lumiere.markdown.backlinks.name%",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled",
+          "visibility": "visible",
+          "initialSize": 40
+        },
+        {
+          "id": "lumiere.markdown.outgoingLinks",
+          "name": "%view.lumiere.markdown.outgoingLinks.name%",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled",
+          "visibility": "visible"
+        },
+        {
+          "id": "lumiere.markdown.outline",
+          "name": "%view.lumiere.markdown.outline.name%",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled",
+          "visibility": "visible"
+        },
+        {
+          "id": "lumiere.markdown.tags",
+          "name": "%view.lumiere.markdown.tags.name%",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled",
+          "visibility": "collapsed"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "lumiere",
+          "title": "Lumiere",
+          "icon": "media/lumiere-activity-bar.svg"
         }
       ]
     },

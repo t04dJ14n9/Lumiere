@@ -113,7 +113,10 @@ export default defineManifest({
         id: "backlinks",
         name: "Backlinks",
         scope: "workbench",
-        visibility: "collapsed",
+        container: "lumiere",
+        visibility: "visible",
+        // The note's own backlinks are what the sidebar is opened for.
+        initialSize: 40,
       },
     ],
   },

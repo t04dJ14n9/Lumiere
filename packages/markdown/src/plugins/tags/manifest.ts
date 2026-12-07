@@ -1,5 +1,4 @@
 import { Schema } from "@workshop/core";
-import { MARKDOWN_EDITOR, whenActive } from "../../shared/editor-provider";
 import { defineManifest } from "../../shared/manifest";
 import { contributionId } from "../../shared/setting-schema";
 
@@ -100,7 +99,7 @@ export default defineManifest({
         id: "tags",
         name: "Tags",
         scope: "workbench",
-        when: whenActive(MARKDOWN_EDITOR),
+        container: "lumiere",
         visibility: "collapsed",
       },
     ],
