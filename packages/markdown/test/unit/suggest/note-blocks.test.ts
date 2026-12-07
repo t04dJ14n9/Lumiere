@@ -271,3 +271,51 @@ test("[[^^ offers every block of every note, an id given to one picked without",
   await index.prepare("Home.md", request);
   assert.deepEqual(reads.slice(2), ["Blocks.md"]);
 });
+
+test("[[^^ skips a note that cannot be read and still offers the blocks of the others", async () => {
+  const vault = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  const HOME = "I am typing [[^^first here.\n";
+  const texts: Record<string, string> = {
+    "Blocks.md": NOTE,
+    "Broken.md": "First broken line.\n",
+    "Home.md": HOME,
+  };
+  for (const [path, text] of Object.entries(texts)) {
+    vault.upsertFile({
+      path,
+      uri: `file:///vault/${path}`,
+      size: text.length,
+      mtime: 0,
+      excluded: false,
+    });
+    vault.setMetadata(path, metadata(text));
+  }
+  let isBroken = true;
+  const index = new SuggestionIndex(vault, async (file) => {
+    if (file.path === "Broken.md" && isBroken) {
+      throw new Error("EACCES");
+    }
+    return texts[file.path]!;
+  });
+  const request = {
+    kind: "block" as const,
+    query: "first",
+    caret: HOME.indexOf(" here"),
+  };
+  await index.prepare("Home.md", request);
+  assert.deepEqual(
+    index.query("Home.md", request).map((item) => item.detail),
+    ["Blocks.md"],
+  );
+  // Once it can be read it is offered like the others.
+  isBroken = false;
+  await index.prepare("Home.md", request);
+  assert.deepEqual(
+    index.query("Home.md", request).map((item) => item.detail),
+    ["Blocks.md", "Broken.md"],
+  );
+});

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { vaultScope } from "./choose";
-import { collectNotes, indexCompleteness, PARTIAL_FILE_COUNT } from "./collect";
+import { collectNotes, indexCompleteness } from "./collect";
 import { selectScope } from "./scope";
 import type { GraphScope } from "./scope";
 import type { GraphNote } from "./project";
@@ -77,9 +77,9 @@ test("choosing a vault asks even when only one is open", () => {
 });
 
 test("index completeness distinguishes a full vault from a missing parse", () => {
-  assert.equal(indexCompleteness(PARTIAL_FILE_COUNT, false), "partial");
-  assert.equal(indexCompleteness(3, true), "indexing");
-  assert.equal(indexCompleteness(3, false), "ready");
+  assert.equal(indexCompleteness(true, false), "partial");
+  assert.equal(indexCompleteness(false, true), "indexing");
+  assert.equal(indexCompleteness(false, false), "ready");
 });
 
 test("collectNotes includes every markdown note in the vault", () => {
@@ -103,4 +103,12 @@ test("collectNotes includes every markdown note in the vault", () => {
     "a.md",
     "wiki/b.md",
   ]);
+});
+
+test("a complete listing at the file budget is still ready", () => {
+  const files = Array.from({ length: 50_000 }, (_, i) => ({
+    path: `notes/${i}.md`,
+  }));
+  const index = { isPartial: false, files: () => files, metadata: () => ({}) };
+  assert.equal(collectNotes({ index } as never).completeness, "ready");
 });

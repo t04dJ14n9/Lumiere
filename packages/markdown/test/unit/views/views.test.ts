@@ -255,3 +255,143 @@ test("view plugins follow the active note and their setting, and clean up when t
   assert.equal(fake.trees.get(outgoingLinksViewId)!.disposed, true);
   await root.dispose();
 });
+
+test("unlinked mentions look in notes with a .MD or .markdown extension too", async () => {
+  const { vaults } = memoryVaults({
+    "Target.md": "",
+    "Shout.MD": "Mentions Target here.",
+    "Long.markdown": "Another Target mention.",
+    "Skip.txt": "Target in a text file.",
+    "Home.md": "Atlas and Shout.",
+  });
+  const backlinksTree = new BacklinksTree(vaults);
+  await backlinksTree.setNote(uriOf("Target.md"));
+  const unlinked = (await backlinksTree.roots()).find(
+    (node) => node.id === "unlinked",
+  )!;
+  assert.deepEqual(
+    (await backlinksTree.children(unlinked)).map((node) => node.label),
+    ["Long", "Shout"],
+  );
+
+  const outgoingTree = new OutgoingLinksTree(vaults);
+  await outgoingTree.setNote(uriOf("Home.md"));
+  const outgoingUnlinked = (await outgoingTree.roots()).find(
+    (node) => node.id === "unlinked",
+  )!;
+  assert.deepEqual(
+    (await outgoingTree.children(outgoingUnlinked)).map((node) => node.label),
+    ["Shout"],
+  );
+});
+
+/** A promise settled from outside, to hold a read until the test says so. */
+function gate() {
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => (open = resolve));
+  return { opened, open };
+}
+
+// Refreshes overlap: the view follows a new note while an earlier scan of the
+// whole vault is still reading. The earlier scan's lines are for another
+// note and must not land under the new one's rows.
+test("a slow unlinked-mentions scan for the previous note does not overwrite the new note's lines", async () => {
+  const { vaults } = memoryVaults({
+    "Target.md": "",
+    "Other.md": "",
+    "X.md": "Target here.\nOther there.",
+  });
+  const slow = gate();
+  const read = vaults.text.bind(vaults);
+  let isFirstRead = true;
+  vaults.text = async (uri) => {
+    const text = await read(uri);
+    if (uri === uriOf("X.md") && isFirstRead) {
+      isFirstRead = false;
+      await slow.opened;
+    }
+    return text;
+  };
+  const tree = new BacklinksTree(vaults);
+  await tree.setNote(uriOf("Target.md"));
+  const staleScan = tree.children({ id: "unlinked", label: "" });
+  await wait();
+  // The view moves to Other while that scan is still reading X.
+  await tree.setNote(uriOf("Other.md"));
+  const [file] = await tree.children({ id: "unlinked", label: "" });
+  assert.equal(file!.id, "unlinked:X.md");
+  assert.deepEqual(
+    (await tree.children(file!)).map((node) => node.label),
+    ["Other there."],
+  );
+  // The old scan finishes last, with the lines it found for Target.
+  slow.open();
+  await staleScan;
+  assert.deepEqual(
+    (await tree.children(file!)).map((node) => node.label),
+    ["Other there."],
+  );
+  assert.deepEqual(
+    (await tree.children({ id: "unlinked", label: "" })).map(
+      (node) => node.description,
+    ),
+    ["1"],
+  );
+});
+
+test("overlapping setNote calls keep the latest note, whichever lookup answers last", async () => {
+  const { vaults } = memoryVaults(notes);
+  const slow = gate();
+  const locate = vaults.locate.bind(vaults);
+  vaults.locate = async (uri) => {
+    if (uri === uriOf("Target.md")) {
+      await slow.opened;
+    }
+    return locate(uri);
+  };
+  const tree = new BacklinksTree(vaults);
+  const first = tree.setNote(uriOf("Target.md"));
+  await tree.setNote(uriOf("Other.md"));
+  slow.open();
+  await first;
+  assert.equal(tree.hasNote, true);
+  // Other.md is linked from Target.md only; Target.md itself has two.
+  assert.equal(tree.linkedCount(), 1);
+  const [linked] = await tree.roots();
+  assert.equal(linked!.description, "1");
+});
+
+test("closing the active note while cached backlink rows are pending drops those rows", async () => {
+  const { vaults } = memoryVaults(notes);
+  const tree = new BacklinksTree(vaults);
+  await tree.setNote(uriOf("Target.md"));
+  const [group] = tree.roots();
+  const [file] = await tree.children(group!);
+  const pending = tree.children(group!);
+  await tree.setNote(undefined);
+  assert.deepEqual(await pending, []);
+  assert.deepEqual(await tree.children(file!), []);
+});
+
+test("unlinked mentions skip a failed read and still list readable notes", async () => {
+  const { vaults } = memoryVaults({
+    "Target.md": "",
+    "Locked.MD": "",
+    "Mention.md": "Target",
+  });
+  const tree = new BacklinksTree({
+    ...vaults,
+    text: async (uri) => {
+      if (uri === uriOf("Locked.MD")) {
+        throw new Error("permission denied");
+      }
+      return vaults.text(uri);
+    },
+  });
+  await tree.setNote(uriOf("Target.md"));
+  const group = (await tree.roots()).find((node) => node.id === "unlinked")!;
+  assert.deepEqual(
+    (await tree.children(group)).map((node) => node.label),
+    ["Mention"],
+  );
+});

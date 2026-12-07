@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { parsePdfEmbedSubpath } from "../../../src/plugins/embeds/pdf-embed";
 import { metadata } from "../../../src/markdown/metadata";
 import {
   linkpathOf,
@@ -503,8 +504,11 @@ test("a plain value that cannot hold the new name is written double-quoted", asy
   const text = ["---", "up: see [[Old]]", "---", ""].join("\n");
   const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a #b: c.md" });
   const result = apply(text, rewriteLinks(text, "A.md", ctx));
-  assert.equal(result, ["---", 'up: "see [[a #b: c]]"', "---", ""].join("\n"));
-  assert.deepEqual(parse(result.split("---")[1]!), { up: "see [[a #b: c]]" });
+  // The name's `#` cannot be spelled in a wikilink, so the link is a Markdown
+  // one; its text still holds ` #` and `: `, which a plain value cannot.
+  const link = "[a #b: c](a%20%23b%3A%20c.md)";
+  assert.equal(result, ["---", `up: "see ${link}"`, "---", ""].join("\n"));
+  assert.deepEqual(parse(result.split("---")[1]!), { up: `see ${link}` });
 });
 
 test("a relative link to a note beside a root note of the same name keeps ./ and reads back", () => {
@@ -572,5 +576,197 @@ test("renaming a note with a colon rewrites its wikilinks, not a Markdown scheme
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", percent)),
     "See [[Meeting: notes]] and [[Meeting: notes#Heading]] and [app](<Meeting: notes>) and [[Finished]].",
+  );
+});
+
+// A wikilink cannot spell `#` (the subpath), `|` (the alias) or `]]` (its end),
+// so a note renamed to such a name gets Markdown links instead of corrupted
+// wikilinks that would name another file or none.
+test("a wikilink to a name it cannot spell becomes a Markdown link that reads back", () => {
+  const text = [
+    "[[Old]] [[Old#Part|shown]] ![[Old]] ![[Old|200]] [m](Old.md)",
+    "| [[Old\\|cell]] | [[Old]] |",
+    "| - | - |",
+  ].join("\n");
+  for (const name of ["a#b", "a|b", "a]]b", "a]", "a#b|c]]"]) {
+    const ctx = context({ ...vault, "A.md": text }, { "Old.md": `${name}.md` });
+    const result = apply(text, rewriteLinks(text, "A.md", ctx));
+    const { index } = memoryVaults({ "A.md": result, [`${name}.md`]: "" });
+    assert.deepEqual(
+      Object.fromEntries(index.resolvedLinks("A.md")),
+      { [`${name}.md`]: 7 },
+      `${name} written as ${result}`,
+    );
+  }
+});
+
+test("a wikilink turned into a Markdown link keeps its alias, subpath, embed mark and table row", () => {
+  const text = [
+    "[[Old]] [[Old#Part|shown]] ![[Old]] ![[Old|200]]",
+    "| [[Old\\|cell]] | [[Old#a b\\|x\\|y]] |",
+    "| - | - |",
+  ].join("\n");
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a#b|c.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    [
+      "[a#b\\|c](a%23b%7Cc.md) [shown](a%23b%7Cc.md#Part) ![a#b\\|c](a%23b%7Cc.md) ![200](a%23b%7Cc.md)",
+      "| [cell](a%23b%7Cc.md) | [x\\|y](a%23b%7Cc.md#a%20b) |",
+      "| - | - |",
+    ].join("\n"),
+  );
+});
+
+test("a wikilink to a name it cannot spell becomes a Markdown link with the note's own extension and folder", () => {
+  const text = "[[Old]] [[Old#Part]]";
+  const renames = { "Old.md": "sub/a#b.MD" };
+  const notes = { ...vault, "A.md": text };
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", context(notes, renames))),
+    "[a#b](sub/a%23b.MD) [a#b#Part](sub/a%23b.MD#Part)",
+  );
+  assert.equal(
+    apply(
+      text,
+      rewriteLinks(text, "A.md", context(notes, renames, "absolute")),
+    ),
+    "[sub/a#b](sub/a%23b.MD) [sub/a#b#Part](sub/a%23b.MD#Part)",
+  );
+});
+
+test("interior brackets and carets stay in wikilinks to nested notes", () => {
+  const text = "[[Old]] ![[Old]]";
+  for (const name of ["a]b", "a[b", "a[[b", "a^b"]) {
+    const ctx = context(
+      { "notes/Old.md": "", "A.md": text },
+      { "notes/Old.md": `notes/${name}.md` },
+    );
+    const result = apply(text, rewriteLinks(text, "A.md", ctx));
+    assert.equal(result, `[[${name}]] ![[${name}]]`);
+    const { index } = memoryVaults({
+      "A.md": result,
+      [`notes/${name}.md`]: "",
+    });
+    assert.deepEqual(Object.fromEntries(index.resolvedLinks("A.md")), {
+      [`notes/${name}.md`]: 2,
+    });
+  }
+});
+
+test("a property link to a name a wikilink cannot spell becomes a Markdown link and the YAML stays valid", async () => {
+  const { parseDocument } = await import("yaml");
+  const text = ["---", 'up: "[[Old]]"', "plain: [[Old]]", "---", ""].join("\n");
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a#b.md" });
+  const result = apply(text, rewriteLinks(text, "A.md", ctx));
+  const document = parseDocument(result.split("---")[1]!);
+  assert.deepEqual(document.errors, []);
+  assert.equal(document.toJS().up, "[a#b](a%23b.md)");
+});
+
+test("a caret in the renamed file is encoded separately from its block reference", () => {
+  const text = "[[Old#^block|shown]]";
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a^b]].md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "[shown](a%5Eb%5D%5D.md#^block)",
+  );
+  const caret = context({ ...vault, "A.md": text }, { "Old.md": "a^b.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", caret)),
+    "[[a^b#^block|shown]]",
+  );
+});
+
+test("renaming to a pipe preserves existing Markdown links in a table", () => {
+  const text = "| [Old](Old.md) | [shown](<Old.md>) |\n| - | - |";
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a|b.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "| [a\\|b](a%7Cb.md) | [shown](<a%7Cb.md>) |\n| - | - |",
+  );
+});
+
+test("fallback destinations reach a nested note in every link format", () => {
+  const source = "journal/daily/Home.md";
+  const text = "[[Old|Guide]]";
+  const notes = { [source]: text, "notes/Old.md": "" };
+  const renames = { "notes/Old.md": "notes/A#B.md" };
+  for (const [format, path] of [
+    ["shortest", "notes/A%23B.md"],
+    ["absolute", "notes/A%23B.md"],
+    ["relative", "../../notes/A%23B.md"],
+  ] as const) {
+    assert.equal(
+      apply(text, rewriteLinks(text, source, context(notes, renames, format))),
+      `[Guide](${path})`,
+    );
+  }
+});
+
+test("a renamed PDF embed keeps its page and height in both link syntaxes", () => {
+  const text = "![[Old.pdf#page=3&height=400]]";
+  const notes = { "Home.md": text, "notes/Old.pdf": "" };
+  for (const [name, expected] of [
+    ["A^B.pdf", "![[A^B.pdf#page=3&height=400]]"],
+    [
+      "A#B.pdf",
+      "![A#B.pdf#page=3&height=400](notes/A%23B.pdf#page=3&height=400)",
+    ],
+  ] as const) {
+    const ctx = context(notes, { "notes/Old.pdf": `notes/${name}` });
+    const result = apply(text, rewriteLinks(text, "Home.md", ctx));
+    assert.equal(result, expected);
+    assert.deepEqual(parsePdfEmbedSubpath(metadata(result).embeds[0]!.link), {
+      page: 3,
+      height: 400,
+    });
+  }
+});
+
+test("a second rename uses the configured shortest spelling for a converted link", () => {
+  const text = "[[Old|Guide]]";
+  const first = context(
+    { "Home.md": text, "sub/Old.md": "" },
+    { "sub/Old.md": "sub/A#B.md" },
+  );
+  const converted = apply(text, rewriteLinks(text, "Home.md", first));
+  const second = context(
+    { "Home.md": converted, "sub/A#B.md": "" },
+    { "sub/A#B.md": "sub/New.md" },
+  );
+  assert.equal(
+    apply(converted, rewriteLinks(converted, "Home.md", second)),
+    "[Guide](New.md)",
+  );
+});
+
+test("renaming a target preserves the closing fence after a folded property link", () => {
+  const text =
+    "---\ntitle: Index\ndescription: >-\n  [one\n  two](Old.md)\n---\nBody";
+  const ctx = context(
+    { "Index.md": text, "Old.md": "" },
+    { "Old.md": "New.md" },
+  );
+  assert.equal(apply(text, rewriteLinks(text, "Index.md", ctx)), text);
+});
+
+test("renaming a root note leaves a neighboring Markdown property link alone", () => {
+  const text = '---\nrelated: "[Plan](Plan.md)"\n---';
+  const ctx = context(
+    { "proj/Index.md": text, "proj/Plan.md": "", "Plan.md": "" },
+    { "Plan.md": "Root.md" },
+  );
+  assert.deepEqual(rewriteLinks(text, "proj/Index.md", ctx), []);
+});
+
+test("shortest keeps the vault path when a renamed neighbor has a namesake", () => {
+  const text = "[Plan](Old.md)";
+  const ctx = context(
+    { "proj/Index.md": text, "proj/Old.md": "", "archive/Plan.md": "" },
+    { "proj/Old.md": "proj/Plan.md" },
+  );
+  assert.equal(
+    apply(text, rewriteLinks(text, "proj/Index.md", ctx)),
+    "[Plan](proj/Plan.md)",
   );
 });

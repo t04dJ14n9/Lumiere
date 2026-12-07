@@ -233,7 +233,10 @@ export class VaultRegistry implements Vaults {
     }
     const listed = this.system
       .list(root, 1_000, true)
-      .then((listing) => index.replaceFiles(listing.files))
+      .then((listing) => {
+        index.isPartial = listing.partial;
+        index.replaceFiles(listing.files);
+      })
       .catch((error) => this.events.error("Could not list the folder", error));
     // Listing continues in the background; open must not wait the ready budget.
     return {

@@ -2,14 +2,11 @@ import { isMarkdownPath } from "../../shared/vault-path";
 import type { Vault } from "../vault/api";
 import type { GraphNote } from "./project";
 
-/** Above this, the index is treated as partial. The vault's own limit stays private. */
-export const PARTIAL_FILE_COUNT = 50_000;
-
 export function indexCompleteness(
-  fileCount: number,
+  isPartial: boolean,
   missingMetadata: boolean,
 ): "ready" | "partial" | "indexing" {
-  if (fileCount >= PARTIAL_FILE_COUNT) {
+  if (isPartial) {
     return "partial";
   }
   if (missingMetadata) {
@@ -19,7 +16,7 @@ export function indexCompleteness(
 }
 
 /** Every Markdown note in the vault, plus indexing completeness. */
-export function collectNotes(vault: Vault): {
+export function collectNotes(vault: Pick<Vault, "index">): {
   notes: GraphNote[];
   completeness: "ready" | "partial" | "indexing";
 } {
@@ -43,6 +40,6 @@ export function collectNotes(vault: Vault): {
   }
   return {
     notes,
-    completeness: indexCompleteness(files.length, missingMetadata),
+    completeness: indexCompleteness(vault.index.isPartial, missingMetadata),
   };
 }

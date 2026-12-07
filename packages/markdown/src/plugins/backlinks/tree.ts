@@ -1,4 +1,9 @@
-import { folderOf, stemOf, type LinkSyntax } from "../../shared/vault-path";
+import {
+  folderOf,
+  isMarkdownPath,
+  stemOf,
+  type LinkSyntax,
+} from "../../shared/vault-path";
 import type { TreeNode, TreeSource } from "../../shared/host";
 import type { Vault, VaultFile, Vaults } from "../vault/api";
 import { UnlinkedCache } from "./unlinked-cache";
@@ -61,6 +66,15 @@ export class BacklinksTree implements TreeSource {
   private readonly lines = new Map<string, MentionLine[]>();
   /** What each note's text said last time, for the refresh after every typing pause. */
   private readonly mentions = new UnlinkedCache();
+  /** Counts `setNote` calls, so a lookup that answers late knows it was superseded. */
+  private lastCall = 0;
+  /**
+   * Counts the notes the view has followed. A scan that finds the count
+   * changed was started for a note the view has left, and drops its result:
+   * refreshes overlap, and the vault scan behind Unlinked mentions can outlast
+   * several of them.
+   */
+  private epoch = 0;
 
   constructor(
     private readonly vaults: Vaults,
@@ -68,11 +82,19 @@ export class BacklinksTree implements TreeSource {
     private readonly extraContext: () => boolean = () => false,
   ) {}
 
-  /** Follow a new active note; `undefined` when no note is active. */
+  /**
+   * Follow a new active note; `undefined` when no note is active. Calls can
+   * overlap, and the latest one wins however the lookups finish.
+   */
   async setNote(uri: string | undefined): Promise<void> {
+    const call = ++this.lastCall;
+    const located = uri ? await this.vaults.locate(uri) : undefined;
+    if (call !== this.lastCall) {
+      return;
+    }
+    this.epoch++;
     this.files.clear();
     this.lines.clear();
-    const located = uri ? await this.vaults.locate(uri) : undefined;
     if (located && uri) {
       this.note = { uri, ...located };
     } else {
@@ -107,6 +129,9 @@ export class BacklinksTree implements TreeSource {
   }
 
   async children(node: TreeNode): Promise<TreeNode[]> {
+    if (!this.note) {
+      return [];
+    }
     if (node.id === "linked" || node.id === "unlinked") {
       return this.fileNodes(node.id);
     }
@@ -121,7 +146,11 @@ export class BacklinksTree implements TreeSource {
       files = group === "linked" ? this.linkedFiles() : this.unlinkedFiles();
       this.files.set(group, files);
     }
-    return (await files).map((path) => {
+    const paths = await files;
+    if (this.files.get(group) !== files) {
+      return [];
+    }
+    return paths.map((path) => {
       const id = `${group}:${path}`;
       return {
         id,
@@ -136,6 +165,7 @@ export class BacklinksTree implements TreeSource {
 
   private async linkedFiles(): Promise<string[]> {
     const note = this.note!;
+    const { epoch } = this;
     const { index } = note.vault;
     const isTarget =
       (source: string) => (linkpath: string, syntax: LinkSyntax) =>
@@ -144,6 +174,9 @@ export class BacklinksTree implements TreeSource {
     const options = { extraContext: this.extraContext() };
     for (const path of paths) {
       const text = await this.vaults.text(this.uriOf(path));
+      if (epoch !== this.epoch) {
+        return [];
+      }
       this.lines.set(
         `linked:${path}`,
         linkedLines(text, isTarget(path), options),
@@ -154,6 +187,7 @@ export class BacklinksTree implements TreeSource {
 
   private async unlinkedFiles(): Promise<string[]> {
     const note = this.note!;
+    const { epoch } = this;
     const { index } = note.vault;
     const names = [
       stemOf(note.path),
@@ -166,7 +200,7 @@ export class BacklinksTree implements TreeSource {
     const visited = new Set<string>();
     for (const file of index.files()) {
       const isCandidate =
-        file.extension === "md" &&
+        isMarkdownPath(file.path) &&
         !file.excluded &&
         file.path !== note.path &&
         !linked.has(file.path);
@@ -179,6 +213,12 @@ export class BacklinksTree implements TreeSource {
         options,
         key,
       });
+      if (epoch !== this.epoch) {
+        return [];
+      }
+      if (lines === undefined) {
+        continue;
+      }
       if (lines.length > 0) {
         this.lines.set(`unlinked:${file.path}`, lines);
         paths.push(file.path);
@@ -196,16 +236,16 @@ export class BacklinksTree implements TreeSource {
     revision: number,
     file: VaultFile,
     scan: { names: readonly string[]; options: MentionOptions; key: string },
-  ): Promise<MentionLine[]> {
+  ): Promise<MentionLine[] | undefined> {
     const kept = this.mentions.find(file.path, revision, scan.key);
     if (kept) {
       return kept;
     }
-    const lines = unlinkedLines(
-      await this.vaults.text(file.uri),
-      scan.names,
-      scan.options,
-    );
+    const text = await this.vaults.text(file.uri).catch(() => undefined);
+    if (text === undefined) {
+      return undefined;
+    }
+    const lines = unlinkedLines(text, scan.names, scan.options);
     this.mentions.keep(file.path, revision, scan.key, lines);
     return lines;
   }

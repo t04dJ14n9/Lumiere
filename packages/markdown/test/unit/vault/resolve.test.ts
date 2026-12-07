@@ -322,3 +322,66 @@ test("suffixMatches: source-folder hit beats a closer non-descendant", () => {
     ["a/b/c/d/x.md", "a/x.md"],
   );
 });
+
+// A dot inside a name is not an extension: `.05` and ` Smith` are not file
+// types, so a partial path (a suffix of the note's path) still finds the note,
+// as in Obsidian.
+test("resolveLink: a partial path to a dotted note name resolves", () => {
+  const index = vault([
+    "journal/daily/2024.01.05.md",
+    "team/people/Dr. Smith.md",
+    "Home.md",
+  ]);
+  assert.equal(
+    index.resolveLink("daily/2024.01.05", "Home.md")?.path,
+    "journal/daily/2024.01.05.md",
+  );
+  assert.equal(
+    index.resolveLink("people/Dr. Smith", "Home.md")?.path,
+    "team/people/Dr. Smith.md",
+  );
+});
+
+test("resolveLink: a partial path with a real extension still names that file", () => {
+  const index = vault([
+    "a/notes/Plan.md",
+    "b/projects/Plan.pdf",
+    "a/notes/Plan.v2.md",
+    "Home.md",
+  ]);
+  assert.equal(
+    index.resolveLink("projects/Plan.pdf", "Home.md")?.path,
+    "b/projects/Plan.pdf",
+  );
+  assert.equal(
+    index.resolveLink("notes/Plan.md", "Home.md")?.path,
+    "a/notes/Plan.md",
+  );
+  assert.equal(
+    index.resolveLink("notes/Plan.v2", "Home.md")?.path,
+    "a/notes/Plan.v2.md",
+  );
+});
+
+test("a dotted partial path keeps an existing attachment ahead of a note with the same stem", () => {
+  const index = vault([
+    "archive/projects/Plan.pdf",
+    "a/projects/Plan.pdf.md",
+    "Home.md",
+  ]);
+  assert.equal(
+    index.resolveLink("projects/Plan.pdf", "Home.md")?.path,
+    "archive/projects/Plan.pdf",
+  );
+});
+
+test("a configured dotted folder note precedes a dotted note suffix match", () => {
+  const index = vault(
+    ["Home.md", "archive/projects/v1.0.md", "projects/v1.0/_index.md"],
+    "_index.md",
+  );
+  assert.equal(
+    index.resolveLink("projects/v1.0", "Home.md")?.path,
+    "projects/v1.0/_index.md",
+  );
+});

@@ -70,10 +70,11 @@ function wikiText(
       ? `${vault.linkText(value.target, source)}#^${value.id}`
       : value.id;
   }
-  return (
-    vault.linkText(value.target, source) +
-    (value.alias ? `|${value.alias}` : "")
-  );
+  const path = vault.linkText(value.target, source);
+  const extension = value.target.extension;
+  const written =
+    extension.toLowerCase() === "markdown" ? `${path}.${extension}` : path;
+  return written + (value.alias ? `|${value.alias}` : "");
 }
 function markdownLink(
   vault: VaultIndex,

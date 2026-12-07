@@ -1,6 +1,11 @@
 import { fuzzyMatch } from "../../shared/fuzzy";
 import type { PickItem } from "../../shared/host";
-import { folderOf, nameOf, stemOf } from "../../shared/vault-path";
+import {
+  folderOf,
+  isMarkdownPath,
+  nameOf,
+  withoutNoteExtension,
+} from "../../shared/vault-path";
 import type { VaultFile, VaultIndex } from "../vault/api";
 import { versionStamp } from "../../shared/version-stamp";
 import { t } from "@workshop/l10n";
@@ -58,8 +63,12 @@ export function switcherItems(
   query: string,
   { limit = 50, recent = [], showUnsupportedFiles }: SwitcherOptions = {},
 ): PickItem<SwitcherTarget>[] {
-  const candidates = candidatesOf(index, showUnsupportedFiles === true);
   const trimmed = query.trim();
+  const candidates = candidatesOf(
+    index,
+    showUnsupportedFiles === true,
+    isMarkdownPath(trimmed),
+  );
   if (!trimmed) {
     const order = recentRank(recent);
     return candidates
@@ -107,22 +116,29 @@ export function switcherItems(
 function candidatesOf(
   index: VaultIndex,
   showUnsupportedFiles: boolean,
+  searchByExtension: boolean,
 ): readonly Candidate[] {
   const stamp = versionStamp(index, "files", "aliases", "links");
   const kept = stamp === undefined ? undefined : keptCandidates.get(index);
   if (
     kept &&
     kept.stamp === stamp &&
-    kept.showUnsupportedFiles === showUnsupportedFiles
+    kept.showUnsupportedFiles === showUnsupportedFiles &&
+    kept.searchByExtension === searchByExtension
   ) {
     return kept.candidates;
   }
   const candidates = [
-    ...noteCandidates(index, showUnsupportedFiles),
+    ...noteCandidates(index, showUnsupportedFiles, searchByExtension),
     ...unresolvedCandidates(index),
   ];
   if (stamp !== undefined) {
-    keptCandidates.set(index, { stamp, showUnsupportedFiles, candidates });
+    keptCandidates.set(index, {
+      stamp,
+      showUnsupportedFiles,
+      searchByExtension,
+      candidates,
+    });
   }
   return candidates;
 }
@@ -132,6 +148,7 @@ const keptCandidates = new WeakMap<
   {
     stamp: string;
     showUnsupportedFiles: boolean;
+    searchByExtension: boolean;
     candidates: readonly Candidate[];
   }
 >();
@@ -139,18 +156,20 @@ const keptCandidates = new WeakMap<
 function noteCandidates(
   index: VaultIndex,
   showUnsupportedFiles: boolean,
+  searchByExtension: boolean,
 ): Candidate[] {
   return index
     .files()
     .filter(
       (file) =>
         showUnsupportedFiles ||
-        file.extension === "md" ||
+        isMarkdownPath(file.path) ||
         ATTACHMENTS.has(file.extension.toLowerCase()),
     )
     .flatMap((file) => {
-      const isNote = file.extension === "md";
-      const label = isNote ? file.basename : nameOf(file.path);
+      const isNote = isMarkdownPath(file.path);
+      const hideExtension = file.extension.toLowerCase() === "md";
+      const label = hideExtension ? file.basename : nameOf(file.path);
       const penalty = file.excluded ? 10 : 0;
       const note: Candidate = {
         item: {
@@ -158,7 +177,12 @@ function noteCandidates(
           description: folderOf(file.path),
           value: { kind: "note", file },
         },
-        texts: [label, isNote ? file.path.slice(0, -".md".length) : file.path],
+        texts: [
+          label,
+          hideExtension && !searchByExtension
+            ? withoutNoteExtension(file.path)
+            : file.path,
+        ],
         mtime: file.mtime,
         penalty,
         ...(!isNote && { isAttachment: true }),
@@ -242,13 +266,19 @@ function bestScore(
 }
 
 function hasNoteNamed(index: VaultIndex, name: string): boolean {
-  const wanted = stemOf(name).toLowerCase();
-  return index
-    .files()
-    .some(
-      (file) =>
-        file.extension === "md" && file.basename.toLowerCase() === wanted,
-    );
+  const wanted = name.toLowerCase();
+  const qualified = name.includes("/");
+  const explicitExtension = isMarkdownPath(name);
+  return index.files().some((file) => {
+    if (!isMarkdownPath(file.path)) {
+      return false;
+    }
+    const candidate = qualified ? file.path : nameOf(file.path);
+    const spelling = explicitExtension
+      ? candidate
+      : withoutNoteExtension(candidate);
+    return spelling.toLowerCase() === wanted;
+  });
 }
 
 function createItem(name: string): PickItem<SwitcherTarget> {

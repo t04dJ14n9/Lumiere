@@ -18,11 +18,13 @@ export interface FileLimitOptions {
  */
 export class FileLimit {
   readonly perKind: number;
-  private isReported = false;
 
   constructor(
     private readonly options: FileLimitOptions,
-    private readonly index: Pick<MemoryVaultIndex, "file" | "isFull">,
+    private readonly index: Pick<
+      MemoryVaultIndex,
+      "file" | "isFull" | "isPartial"
+    >,
   ) {
     this.perKind = options.listingLimit ?? FILE_LIMIT;
   }
@@ -52,8 +54,8 @@ export class FileLimit {
 
   /** Once: a vault past the limit would warn at every file it refuses. */
   private reportPartial(): void {
-    if (!this.isReported) {
-      this.isReported = true;
+    if (!this.index.isPartial) {
+      this.index.isPartial = true;
       this.options.onPartial?.();
     }
   }

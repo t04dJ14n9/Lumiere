@@ -43,6 +43,8 @@ export interface IndexVersions {
   readonly properties: number;
 }
 export interface VaultIndex {
+  /** A listing or subsequent file event omitted files. */
+  readonly isPartial: boolean;
   readonly root: string;
   readonly versions: IndexVersions;
   /**

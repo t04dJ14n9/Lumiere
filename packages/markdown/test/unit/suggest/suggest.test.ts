@@ -586,3 +586,50 @@ test("BH-042: tag literal equal to the query is not offered (live overlay)", () 
   }).map((item) => item.label);
   assert.ok(full.includes("fixture"), `got ${JSON.stringify(full)}`);
 });
+
+test("a note with a .MD or .markdown extension is offered by its name, as a note", () => {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const path of ["Home.md", "Shout.MD", "dir/Long.markdown"]) {
+    index.upsertFile({
+      path,
+      uri: `file:///vault/${path}`,
+      size: 0,
+      mtime: 0,
+      excluded: false,
+    });
+  }
+  const labels = (query: string) =>
+    suggestions(index, "Home.md", { kind: "link", query }).map((item) => [
+      item.label,
+      item.insert,
+    ]);
+  assert.deepEqual(labels("shout"), [["Shout", "Shout"]]);
+  assert.deepEqual(labels("long"), [["Long.markdown", "Long.markdown"]]);
+  assert.deepEqual(labels("markdown"), [["Long.markdown", "Long.markdown"]]);
+  assert.deepEqual(labels("dir/lon"), [["Long.markdown", "Long.markdown"]]);
+  assert.deepEqual(labels("Shout.MD"), [["Shout", "Shout"]]);
+});
+
+test("a .markdown suggestion opens the long-extension sibling", () => {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const path of ["folder/Topic.md", "folder/Topic.markdown"]) {
+    index.upsertFile({ path, uri: `file:///vault/${path}`, mtime: 0, size: 0 });
+  }
+  const [item] = suggestions(index, "Home.md", {
+    kind: "link",
+    query: "markdown",
+  });
+  assert.equal(item?.label, "Topic.markdown");
+  assert.equal(
+    index.resolveLink(item.insert, "Home.md")?.path,
+    "folder/Topic.markdown",
+  );
+});

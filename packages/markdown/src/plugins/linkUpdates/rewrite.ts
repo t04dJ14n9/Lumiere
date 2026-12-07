@@ -8,9 +8,9 @@ import {
 import type { FileTextEdits } from "../../shared/host";
 import { formatLinkSource, linkSource } from "./link-source";
 import { withRenamedLabel } from "./rename-label";
+import { fitsWikilink, wikilinkAsMarkdown } from "./wikilink-fallback";
 import { linkRewriteEdits, pointLocator } from "./yaml-safe-edits";
 import {
-  extensionOf,
   folderOf,
   isMarkdownPath,
   lookupKey,
@@ -132,39 +132,55 @@ export function rewriteLinks(
 
 /** The link's new source text from its current one. */
 function rewriterOf(
-  { newTarget, oldPath }: LinkChange,
+  change: LinkChange,
   newSource: string,
   context: RewriteContext,
 ): (original: string) => string {
-  return (original) =>
-    rewritten(original, targetText(newTarget, newSource, context), {
-      target: newTarget,
-      oldPath,
-    });
+  return (original) => rewritten(original, change, newSource, context);
 }
 
-/** The new path text for a link, without the `.md` of notes. */
-function targetText(
+/** The configured spelling, including the target's original extension. */
+function targetPath(
   target: string,
   source: string,
   context: RewriteContext,
 ): string {
-  const withoutNote = (path: string) =>
-    isMarkdownPath(path) ? withoutNoteExtension(path) : path;
   if (context.format === "relative") {
-    const after = lowerCasePaths(context.pathsAfter);
-    return withoutNote(
-      relativeLinkPath(folderOf(source), target, (path) =>
-        after.has(path.toLowerCase()),
-      ),
+    const paths = lowerCasePaths(context.pathsAfter);
+    return relativeLinkPath(folderOf(source), target, (path) =>
+      paths.has(path.toLowerCase()),
     );
   }
-  const isUnique = () =>
-    lookupKeyCounts(context.pathsAfter).get(lookupKey(target)) === 1;
-  if (context.format === "shortest" && isUnique()) {
-    return withoutNote(nameOf(target));
+  if (
+    context.format === "shortest" &&
+    lookupKeyCounts(context.pathsAfter).get(lookupKey(target)) === 1
+  ) {
+    return nameOf(target);
   }
-  return withoutNote(target);
+  return target;
+}
+
+/** A Markdown destination must reach the file from the source folder or vault root. */
+function markdownDestination(
+  path: string,
+  target: string,
+  source: string,
+  context: RewriteContext,
+): string {
+  if (context.format === "relative" || path.includes("/")) {
+    return path;
+  }
+  const folder = folderOf(source);
+  if (folder === folderOf(target)) {
+    return path;
+  }
+  if (
+    !target.includes("/") &&
+    lowerCasePaths(context.pathsAfter).has(`${folder}/${target}`.toLowerCase())
+  ) {
+    return `/${target}`;
+  }
+  return target;
 }
 
 const keyCounts = new WeakMap<readonly string[], Map<string, number>>();
@@ -205,21 +221,32 @@ function lowerCasePaths(paths: readonly string[]): Set<string> {
  */
 function rewritten(
   original: string,
-  path: string,
-  { target, oldPath }: { target: string; oldPath: string | undefined },
+  { newTarget: target, oldPath }: LinkChange,
+  newSource: string,
+  context: RewriteContext,
 ): string {
   const source = linkSource(original);
   if (!source) {
     return original;
   }
   const isWikilink = source.opening.endsWith("[[");
-  // The note's own extension, `.markdown` or `.MD` too: a Markdown link is
-  // a file path to other tools, which do not look for `New.markdown` when
-  // the link names `New.md`.
-  const extension =
-    !isWikilink && isMarkdownPath(target) ? `.${extensionOf(target)}` : "";
-  const newPath = `${path}${extension}`;
+  const path = targetPath(target, newSource, context);
+  let newPath = path;
+  if (isWikilink && isMarkdownPath(target)) {
+    newPath = withoutNoteExtension(path);
+  } else if (!isWikilink && context.format === "absolute") {
+    newPath = markdownDestination(path, target, newSource, context);
+  }
   const labelled =
     oldPath === undefined ? source : withRenamedLabel(source, oldPath, newPath);
+  // A wikilink cannot spell every name (`a#b`, `a|b`): written there, it
+  // would name another file or none, so such a link becomes a Markdown link.
+  if (isWikilink && !fitsWikilink(newPath)) {
+    return wikilinkAsMarkdown(
+      labelled,
+      markdownDestination(path, target, newSource, context),
+      newPath,
+    );
+  }
   return formatLinkSource(labelled, newPath, source.subpath);
 }

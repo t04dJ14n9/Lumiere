@@ -11691,3 +11691,53 @@ the Markdown `ideContext` and `gitDiffEditor` unit directories then passed with
 - **Known (item 6, exotic, unverified at runtime).** Changing a `git replace`
   ref for a cached commit may leave blame showing the previous body. The cache
   uses the commit ID, which stays the same when its replacement changes.
+## Vault and link correctness fixes from the audit (2026-12-07)
+
+Branch `fix/vault-links-bugs`. The numbers follow the original audit.
+
+1. Partial paths find dotted note names such as `daily/2024.01.05` after all
+   of main's file, suffix and configured folder-note lookups.
+2. Renamed paths a wikilink cannot spell (containing `#`, `|`, `]]` or ending
+   in `]`) use Markdown destinations in the configured link format. Aliases,
+   table cells, PDF embed parameters and property quoting are preserved.
+   **Skipped part of item 2:** forcing Markdown for interior `^` and `[[`.
+   Main parses and resolves these names as wikilinks. Converting them lost
+   nested destinations and PDF embed settings.
+3. Backlinks discards stale lookups and scans after refresh or close. Unlinked
+   mentions continues scanning other notes after a read fails.
+4. Quick Switcher, suggestions, both Unlinked mentions views and templates
+   recognize Markdown extensions case-insensitively. Quick Switcher and link
+   suggestions retain the long extension for search and disambiguation.
+   The switcher matches pasted note paths including their extensions. Create
+   preserves dotted basenames and distinguishes explicitly typed paths.
+5. An unreadable note no longer rejects a vault-wide block query and a later
+   query can retry it.
+6. The graph reads the index's partial flag. The listing can stop before
+   visiting every folder even with very few indexed notes. Complete listings
+   can contain many attachments.
+7. Removing one case-variant file preserves case-insensitive lookup of its sibling.
+
+**Skipped part of item 2 (YAML code spans and Markdown property indexing).**
+The branch rewrite joined a folded property's closing fence to its value when a
+Markdown label wrapped across lines. It also redirected a neighboring
+`proj/Plan.md` property link when the root `Plan.md` was renamed. Restored
+`origin/main`'s frontmatter indexing and YAML edits. Property wikilinks follow
+main's rewrite rules, including inside backticks. A Markdown link in a
+property, including one produced by conversion, is outside the rename index.
+
+**Shortest link format.** Renames use main's spelling for existing Markdown
+links. A duplicate name keeps the vault path, so a link to `proj/Plan.md`
+still names that file after its source moves into `archive/`. A unique name
+gets the basename, including on a later rename of a converted link. As on main,
+that bare destination can miss a nested file outside the source folder.
+Converting a wikilink still writes a reachable Markdown destination.
+
+**Known exotic cases.** Sibling templates named `Weekly.md` and
+`Weekly.markdown` both appear as `Weekly` in the template picker. The
+review also found that rewriting a Markdown label containing a YAML-encoded
+newline could turn it into a literal backslash and `n`. Restoring main's
+property indexing removes that rewrite.
+
+All five non-exotic regression tests failed on the committed branch before the
+changes. Afterward, 473 affected unit tests passed from `packages/markdown`
+with `node --import tsx --test --test-isolation=none`.

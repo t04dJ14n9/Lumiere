@@ -36,12 +36,16 @@ export function resolveCandidates(
   if (written.startsWith("/")) {
     return [];
   }
-  const suffix = suffixMatches(files, path, sourcePath);
+  const suffix = suffixMatches(files, path, sourcePath, false);
   if (suffix.length > 0) {
     return suffix;
   }
   const folderNote = folderNoteMatch(files, path, options);
-  return folderNote ? [folderNote] : [];
+  if (folderNote) {
+    return [folderNote];
+  }
+  // A dotted note stem is a last resort after every existing match.
+  return extensionOf(path) ? suffixMatches(files, path, sourcePath, true) : [];
 }
 
 /**
@@ -111,20 +115,19 @@ function suffixMatches(
   files: FileTable,
   path: string,
   sourcePath: string,
+  dottedStem: boolean,
 ): VaultFile[] {
   const wanted = path.replace(/^\/+/, "").toLowerCase();
-  const wantedMd = extensionOf(wanted) ? wanted : `${wanted}.md`;
-  const wantedMarkdown = extensionOf(wanted) ? wanted : `${wanted}.markdown`;
+  const wantedForms = [wanted];
+  if (dottedStem || !extensionOf(path)) {
+    wantedForms.push(`${wanted}.md`, `${wanted}.markdown`);
+  }
   const sourceFolder = folderOf(sourcePath);
   const matched = files
     .withKey(linkLookupKey(path))
     .filter((file) => {
       const candidate = file.path.toLowerCase();
-      return (
-        endsWithSegments(candidate, wantedMd) ||
-        endsWithSegments(candidate, wantedMarkdown) ||
-        endsWithSegments(candidate, wanted)
-      );
+      return wantedForms.some((form) => endsWithSegments(candidate, form));
     })
     .sort(byLengthThenPath);
   const isUnderSource = (file: VaultFile) =>

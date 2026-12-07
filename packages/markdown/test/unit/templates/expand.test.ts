@@ -287,3 +287,18 @@ test("quoting a block value at the end of the properties keeps the closing --- o
     assert.ok(text.endsWith("\n---\nBody"), text);
   }
 });
+
+test("a template may be a .markdown or .MD file, named without its extension", () => {
+  const files = templateFiles(
+    [
+      file("Templates/Weekly.markdown"),
+      file("Templates/Daily.MD"),
+      file("Templates/notes.txt"),
+    ],
+    "Templates",
+  );
+  assert.deepEqual(
+    templatePickItems(files, "Templates", "").map((item) => item.label),
+    ["Daily", "Weekly"],
+  );
+});

@@ -35,6 +35,7 @@ export interface IndexOptions {
  */
 export class MemoryVaultIndex implements VaultIndex {
   readonly root: string;
+  isPartial = false;
   private options: IndexOptions;
   private readonly table = new FileTable();
   private readonly notes = new Map<string, NoteMetadata>();
