@@ -10277,5 +10277,11 @@ HANDOVER). The site's sidebar screenshots still show the old name until they
 are retaken.
 
 `views.test.ts` pins the new empty-state message; three test titles that named
-the view were renamed. `pnpm check` passed. No browser, quality or VS Code
-suite was run for this change.
+the view were renamed. `pnpm check` passed.
+
+Verification: `pnpm test:browser`: Markdown 515 passed, PDF 250 passed.
+`pnpm test:quality`: 11 passed and the large-vault test passed.
+`pnpm test:vscode`: Markdown 32 passed. The PDF half failed every test in one
+run (a stuck VS Code instance); rerun alone it gave 30 passed, 2 skipped and
+one clipboard failure (Copy Link for Agents), which passed when its spec was
+run again. This change touches nothing in the PDF package.
