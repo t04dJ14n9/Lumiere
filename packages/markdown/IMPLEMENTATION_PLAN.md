@@ -11498,3 +11498,64 @@ a Move View and a reload keeping a view where the reader put it; and the
 Outline handoff (a PDF, a note, then code puts the native Outline back in the
 Explorer; leaving a PDF from the Lumiere container does not). The retargeted
 jump specs were not run.
+
+## Bookmarks pane, reading (2026-12-07, `feat/pane-bookmarks`)
+
+The first part of the Bookmarks pane (plan reviewed by Codex, owner decision
+of 2026-12-07: Lumiere reads and writes Obsidian's own `bookmarks.json`). This
+part only reads; editing waits for the safe `.obsidian` writer on
+`feat/obsidian-config-writer`. Based on `feat/lumiere-container`.
+
+What each part became:
+
+1. `src/markdown/bookmarks/model.ts`, pure: `parseBookmarks` keeps each item's
+   raw object (unknown fields and types survive), `bookmarkKind` tells file,
+   heading, block, folder, search, graph, url, group and unknown apart, and
+   `identityOf`/`identityKey` name an item by type, target (path, URL or
+   query), subpath, title and group titles, never by index. The schema is from
+   knowledge of Obsidian 1.15 and marked unverified in PARITY.md; no
+   disposable-vault file was saved.
+2. Obsidian Compatibility publishes `obsidianConfigFiles` (`config-reader.ts`):
+   `read(vaultRoot, file)` and `watch(vaultRoot, file, changed)` by vault
+   root, through the existing contained reads, with `bookmarks.json` added to
+   the file union. The names and signatures are the writer branch's, which
+   adds `update`; merging the two conflicts in `obsidianCompat/api.ts` and
+   `host.ts`, and the writer's version is a superset.
+3. `vaults.rootOf(uri)` finds a vault root from the root markers alone (the
+   registry's cached `findRoot`), so the view never starts the parser or the
+   indexer. Every `Vaults` test fake gained it.
+4. The `bookmarks` window plugin (`plugins/bookmarks/`): on by default, not
+   deferred, so the view and its click command exist before the first editor.
+   The view is collapsed in the Lumiere container and shown only with
+   Obsidian Compatibility on (the view's `when`). `apply` reads, watches and
+   looks up nothing; the first `roots()` finds the vault (the active note's or
+   PDF's, else the first folder's), subscribes, then reads. A newer read wins
+   over a slower older one; a file that does not parse keeps the last good
+   items with a message; a note in another vault or a changed config folder
+   switches the file and drops the old watcher; typing does nothing.
+5. Opening: files, headings and blocks through `navigation.open` with the
+   bookmark's own root and its subpath as the fragment, so the editor finds
+   the heading or block in the current text; folders through
+   `revealInExplorer` (now in the host's `URI_COMMANDS`); URLs through the
+   link policy, moved unchanged from `links/host.ts` to
+   `shared/external-link.ts` in its own commit. Paths are joined inside the
+   vault and authorized before a stat; a missing target keeps its row,
+   marked Missing until the file changes. Search, graph and unknown rows say
+   they cannot open yet. No new menu location was needed: per-row actions
+   (open to the side, rename, delete) come with the editing part.
+
+Tests: `bookmarks/model.test.ts`, `bookmarks/host.test.ts` (zero work at
+start, watch-before-read, rows and ids, last good on broken JSON, stale reads
+dropped, vault and config-folder switches, every kind of click, containment
+and symlinks), `bookmarks/no-index.test.ts` (expansion over the real vault
+registry creates no parser and lists nothing),
+`obsidianCompat/config-reader.test.ts`, `vault/registry.test.ts` (`rootOf`),
+`host/commands-uri.test.ts`, `shared/external-link.test.ts`,
+`editor/bootstrap.test.ts` (view and command before any editor),
+`contributions.test.ts` and `identity/contribution-parity.test.ts`.
+
+Cost. At activation the plugin registers one tree and one command. Nothing is
+read until the view is expanded; then one root lookup (marker checks, cached),
+one watcher and one read. Not observed in a running VS Code or against a
+running Obsidian; whether Obsidian reloads `bookmarks.json` changed on disk is
+still to be measured before the editing part.

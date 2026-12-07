@@ -185,6 +185,7 @@ test("macOS Vim consumes Control keys while preserving Command editor shortcuts"
 /** The vault views the Lumiere container holds, in the order it lists them. */
 const CONTAINER_VIEWS = [
   "lumiere.markdown.backlinks",
+  "lumiere.markdown.bookmarks",
   "lumiere.markdown.outgoingLinks",
   "lumiere.markdown.outline",
   "lumiere.markdown.tags",
@@ -278,12 +279,19 @@ test("a container view says what it waits for until its plugin has registered it
   }
 });
 
+/** Views whose only title action is VS Code's own Collapse All. */
+const VIEWS_WITHOUT_TITLE_ACTIONS = new Set(["lumiere.markdown.bookmarks"]);
+
 test("a container view's title actions appear only once its plugin has registered their commands", async () => {
   const { views, menus } = await contributions();
   for (const view of views.lumiere) {
     const actions = menus["view/title"].filter((action) =>
       action.when.includes(`view == ${view.id}`),
     );
+    if (VIEWS_WITHOUT_TITLE_ACTIONS.has(view.id)) {
+      assert.deepEqual(actions, [], `${view.id} has no title actions`);
+      continue;
+    }
     assert.ok(actions.length > 0, `${view.id} has title actions`);
     const context = (action: { when: string }, isReady: boolean) => {
       const negated = new Set(
@@ -702,5 +710,34 @@ test("no contribution waits for a plugin context key that nothing sets", async (
   assert.deepEqual(
     [...used].filter((id) => !settable.has(id)),
     [],
+  );
+});
+
+test("the Bookmarks view sits collapsed in the Lumiere container, shown only with Obsidian Compatibility", async () => {
+  const generated = await contributions();
+  const view = generated.views.lumiere.find(
+    (entry) => entry.id === "lumiere.markdown.bookmarks",
+  );
+  assert.equal(view?.name, "Bookmarks");
+  assert.equal(view?.visibility, "collapsed");
+  assert.equal(
+    view?.when,
+    "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.bookmarks.enabled && config.lumiere.markdown.plugins.obsidianCompat.enabled",
+  );
+  assert.equal(
+    generated.views.explorer.some(
+      (entry) => entry.id === "lumiere.markdown.bookmarks",
+    ),
+    false,
+  );
+  const properties: Record<string, unknown> =
+    generated.configuration.properties;
+  assert.equal(
+    (
+      properties["lumiere.markdown.plugins.bookmarks.enabled"] as {
+        default?: unknown;
+      }
+    )?.default,
+    true,
   );
 });

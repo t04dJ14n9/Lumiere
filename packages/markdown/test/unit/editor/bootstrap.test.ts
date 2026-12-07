@@ -136,3 +136,24 @@ test("the settings commands work before any Lumiere editor opens", async () => {
   }
   await root.dispose();
 });
+
+test("the Bookmarks view and its clicks work before any Lumiere editor opens", async () => {
+  const commands = new Set<string>();
+  const host = fakeHost({
+    hostCommands: {
+      register: (id) => {
+        commands.add(id);
+        return () => {};
+      },
+    },
+  });
+  const views = fakeViews();
+  host.views = views.views;
+  const fs = new MemoryFileSystem({ "A.md": "" });
+  const root = await bootstrap(host, memorySystem(fs).value);
+  await wait();
+  assert.equal(root.service("editors")?.all().length, 0);
+  assert.ok(views.trees.has(contributionId("bookmarks")));
+  assert.ok(commands.has(contributionId("bookmarks.open")));
+  await root.dispose();
+});

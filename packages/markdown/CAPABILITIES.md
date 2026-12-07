@@ -51,7 +51,8 @@ product choices for VS Code, not parity claims.
 | outline | **Markdown Outline** in the Lumiere container and **Go to Heading…** (Ctrl+Shift+O); drag a heading to move its section | A section dropped on a heading goes before it (VS Code's tree has no drop position after a row; below the last row is the note's end); VS Code's native Outline and breadcrumbs apply to the plain text editor |
 | backlinks | **Backlinks** in the Lumiere container for the active note or PDF, with unlinked mentions (notes only) and a status bar count; for a PDF, each link's row shows its page and quoted passage | On by default (owner decision, 2026-12-07); a Markdown link to a PDF counts when a click on it opens that PDF |
 | outgoingLinks | **Forward Links** in the Lumiere container (Obsidian's Outgoing links) | On by default; no unlinked mentions section |
-| quickSwitcher | **Quick Switcher** over notes, aliases and unresolved links | No key binding (Mod+O is VS Code's Open File; see [Hotkeys](#hotkeys); the README shows how to bind it in notes); an empty query lists recently opened notes and attachments, then recently modified notes never opened here; in the switcher, Mod+Enter opens in a tab of its own, Mod+Alt+Enter to the side, Shift+Enter creates the typed name (Mod+Shift+Enter in a tab of its own), as in Obsidian; no bookmarks (Lumiere has none) |
+| bookmarks | **Bookmarks** in the Lumiere container: the vault's Obsidian bookmarks from `bookmarks.json`, in their groups; a click opens a note, heading, block, file, folder or link | On by default, as in Obsidian; read only for now (no adding, removing, renaming or reordering); saved searches and graph views are listed but do not open yet |
+| quickSwitcher | **Quick Switcher** over notes, aliases and unresolved links | No key binding (Mod+O is VS Code's Open File; see [Hotkeys](#hotkeys); the README shows how to bind it in notes); an empty query lists recently opened notes and attachments, then recently modified notes never opened here; in the switcher, Mod+Enter opens in a tab of its own, Mod+Alt+Enter to the side, Shift+Enter creates the typed name (Mod+Shift+Enter in a tab of its own), as in Obsidian; bookmarks are not listed |
 | wordCount | Words and characters in the status bar | Counting rules are this extension's reading of Obsidian's |
 | linkUpdates | Updates links when notes or folders are renamed in VS Code | Asks first by default (`prompt`, matching Obsidian's `alwaysUpdateLinks: false`), with a persistent **Always Update** (saved for the renamed file's workspace folder); `always` rewrites without asking, `never` leaves links untouched; **Rename Heading…** (palette, or the note's right-click menu on a heading line) updates links to a heading; editing a heading's text in the note does not, as in Obsidian |
 | folding | Heading and list folding; a note's folds are kept for the note, so reopening it, a second panel and a reload show them, as Obsidian keeps folds per file; Fold All and Unfold All also collapse the note's Properties, as in Obsidian | Open panels keep their own folds; the note keeps those of the panel last folded in (Obsidian: the last changed or closed) |
@@ -155,7 +156,8 @@ Webview-side plugins from other extensions are not in v1.
 
 ## Not implemented
 
-- Reading view, canvas, bookmarks, publish and sync.
+- Reading view, canvas, publish and sync. Editing bookmarks (the Bookmarks
+  view reads them).
 - Obsidian community plugins and themes. Plugins for Lumiere are VS Code
   extensions on its API (AGENT.md); the in-note Obsidian plugin runtime was
   removed by the owner for its cost (IMPLEMENTATION_PLAN, 2026-10-27).

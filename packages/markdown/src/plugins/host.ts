@@ -40,6 +40,7 @@ export { codeBlocksHost } from "./codeBlocks/host";
 
 export { obsidianCompatHost } from "./obsidianCompat/host";
 export { graphHost } from "./graph/host";
+export { bookmarksHost } from "./bookmarks/host";
 export { publicApiHost } from "./publicApi/host";
 export { settingsHost } from "./settings/host";
 
