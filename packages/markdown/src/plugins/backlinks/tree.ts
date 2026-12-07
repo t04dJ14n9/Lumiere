@@ -1,4 +1,9 @@
-import { folderOf, stemOf, type LinkSyntax } from "../../shared/vault-path";
+import {
+  folderOf,
+  isMarkdownPath,
+  stemOf,
+  type LinkSyntax,
+} from "../../shared/vault-path";
 import type { TreeNode, TreeSource } from "../../shared/host";
 import type { Vault, Vaults } from "../vault/api";
 import { linkedLines, unlinkedLines } from "../../markdown/mentions";
@@ -161,7 +166,7 @@ export class BacklinksTree implements TreeSource {
     const options = { extraContext: this.extraContext() };
     for (const file of index.files()) {
       const isCandidate =
-        file.extension === "md" &&
+        isMarkdownPath(file.path) &&
         !file.excluded &&
         file.path !== note.path &&
         !linked.has(file.path);

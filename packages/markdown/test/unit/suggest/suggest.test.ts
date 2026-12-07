@@ -586,3 +586,30 @@ test("BH-042: tag literal equal to the query is not offered (live overlay)", () 
   }).map((item) => item.label);
   assert.ok(full.includes("fixture"), `got ${JSON.stringify(full)}`);
 });
+
+test("a note with a .MD or .markdown extension is offered by its name, as a note", () => {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const path of ["Home.md", "Shout.MD", "dir/Long.markdown"]) {
+    index.upsertFile({
+      path,
+      uri: `file:///vault/${path}`,
+      size: 0,
+      mtime: 0,
+      excluded: false,
+    });
+  }
+  const labels = (query: string) =>
+    suggestions(index, "Home.md", { kind: "link", query }).map((item) => [
+      item.label,
+      item.insert,
+    ]);
+  assert.deepEqual(labels("shout"), [["Shout", "Shout"]]);
+  assert.deepEqual(labels("long"), [["Long", "Long"]]);
+  // A path query matches a note's path without its extension, as for `.md`.
+  assert.deepEqual(labels("dir/lon"), [["Long", "Long"]]);
+  assert.deepEqual(labels("Shout.MD"), [["Shout", "Shout"]]);
+});

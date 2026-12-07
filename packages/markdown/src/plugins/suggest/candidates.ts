@@ -2,7 +2,11 @@ import type { VaultIndex, VaultFile } from "../vault/api";
 import type { NoteBlock } from "../../markdown/metadata/note-blocks";
 import type { PdfSection } from "../../shared/pdf-outlines";
 import { tagTree } from "../../markdown/tags/tree";
-import { nameOf } from "../../shared/vault-path";
+import {
+  isMarkdownPath,
+  nameOf,
+  withoutNoteExtension,
+} from "../../shared/vault-path";
 import { t } from "@workshop/l10n";
 export type Value =
   | { kind: "literal"; text: string }
@@ -101,14 +105,15 @@ export function fileCandidates(
     );
   }
   const penalty = file.excluded ? 10 : 0;
+  const isNote = isMarkdownPath(file.path);
   return [
     candidate(
-      file.extension === "md" ? file.basename : nameOf(file.path),
+      isNote ? file.basename : nameOf(file.path),
       file.path,
       { kind: "file", target: file },
       {
-        path: file.extension === "md" ? file.path.slice(0, -3) : file.path,
-        ...(file.extension === "md" && { withExtension: file.path }),
+        path: isNote ? withoutNoteExtension(file.path) : file.path,
+        ...(isNote && { withExtension: file.path }),
         penalty,
       },
     ),

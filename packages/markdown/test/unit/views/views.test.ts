@@ -251,3 +251,32 @@ test("view plugins follow the active note and their setting, and clean up when t
   assert.equal(fake.trees.get(outgoingLinksViewId)!.disposed, true);
   await root.dispose();
 });
+
+test("unlinked mentions look in notes with a .MD or .markdown extension too", async () => {
+  const { vaults } = memoryVaults({
+    "Target.md": "",
+    "Shout.MD": "Mentions Target here.",
+    "Long.markdown": "Another Target mention.",
+    "Skip.txt": "Target in a text file.",
+    "Home.md": "Atlas and Shout.",
+  });
+  const backlinksTree = new BacklinksTree(vaults);
+  await backlinksTree.setNote(uriOf("Target.md"));
+  const unlinked = (await backlinksTree.roots()).find(
+    (node) => node.id === "unlinked",
+  )!;
+  assert.deepEqual(
+    (await backlinksTree.children(unlinked)).map((node) => node.label),
+    ["Long", "Shout"],
+  );
+
+  const outgoingTree = new OutgoingLinksTree(vaults);
+  await outgoingTree.setNote(uriOf("Home.md"));
+  const outgoingUnlinked = (await outgoingTree.roots()).find(
+    (node) => node.id === "unlinked",
+  )!;
+  assert.deepEqual(
+    (await outgoingTree.children(outgoingUnlinked)).map((node) => node.label),
+    ["Shout"],
+  );
+});

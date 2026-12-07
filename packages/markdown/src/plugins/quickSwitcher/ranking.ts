@@ -1,6 +1,12 @@
 import { fuzzyMatch } from "../../shared/fuzzy";
 import type { PickItem } from "../../shared/host";
-import { folderOf, nameOf, stemOf } from "../../shared/vault-path";
+import {
+  folderOf,
+  isMarkdownPath,
+  nameOf,
+  stemOf,
+  withoutNoteExtension,
+} from "../../shared/vault-path";
 import type { VaultFile, VaultIndex } from "../vault/api";
 import { t } from "@workshop/l10n";
 
@@ -110,11 +116,11 @@ function noteCandidates(
     .filter(
       (file) =>
         showUnsupportedFiles ||
-        file.extension === "md" ||
+        isMarkdownPath(file.path) ||
         ATTACHMENTS.has(file.extension.toLowerCase()),
     )
     .flatMap((file) => {
-      const isNote = file.extension === "md";
+      const isNote = isMarkdownPath(file.path);
       const label = isNote ? file.basename : nameOf(file.path);
       const penalty = file.excluded ? 10 : 0;
       const note: Candidate = {
@@ -123,7 +129,7 @@ function noteCandidates(
           description: folderOf(file.path),
           value: { kind: "note", file },
         },
-        texts: [label, isNote ? file.path.slice(0, -".md".length) : file.path],
+        texts: [label, isNote ? withoutNoteExtension(file.path) : file.path],
         mtime: file.mtime,
         penalty,
         ...(!isNote && { isAttachment: true }),
@@ -212,7 +218,7 @@ function hasNoteNamed(index: VaultIndex, name: string): boolean {
     .files()
     .some(
       (file) =>
-        file.extension === "md" && file.basename.toLowerCase() === wanted,
+        isMarkdownPath(file.path) && file.basename.toLowerCase() === wanted,
     );
 }
 

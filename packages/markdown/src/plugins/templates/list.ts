@@ -1,4 +1,5 @@
 import type { PickItem } from "../../shared/host";
+import { isMarkdownPath, withoutNoteExtension } from "../../shared/vault-path";
 import { safeRelative } from "../../shared/workspace-path";
 import type { VaultFile } from "../vault/api";
 
@@ -14,7 +15,7 @@ export function templateFiles(
 ): VaultFile[] {
   const prefix = `${folder}/`;
   return files
-    .filter((file) => file.extension === "md" && file.path.startsWith(prefix))
+    .filter((file) => isMarkdownPath(file.path) && file.path.startsWith(prefix))
     .sort((a, b) => a.path.localeCompare(b.path));
 }
 
@@ -27,7 +28,7 @@ export function templatePickItems(
   const needle = query.trim().toLowerCase();
   return files
     .map((file) => ({
-      label: file.path.slice(folder.length + 1).replace(/\.md$/i, ""),
+      label: withoutNoteExtension(file.path.slice(folder.length + 1)),
       value: file,
     }))
     .filter((item) => item.label.toLowerCase().includes(needle));

@@ -127,3 +127,25 @@ test("files Obsidian cannot open are listed only when showUnsupportedFiles is on
   // An empty query still lists notes only, as it does for attachments.
   assert.deepEqual(labels(switcherItems(index, "", shown)), ["Note"]);
 });
+
+// A note is a `.md` or `.markdown` file in any case: `Note.MD` is one, not an
+// unsupported file, so it is listed and a query that names it offers no
+// Create (which would make a second note beside it).
+test("notes with a .MD or .markdown extension are listed, found by name and path, and block Create", () => {
+  const { index } = memoryVaults({
+    "Home.md": "",
+    "Shout.MD": "",
+    "dir/Long.markdown": "",
+    "dir/Both.Markdown": "",
+  });
+  assert.deepEqual(labels(switcherItems(index, "")).sort(), [
+    "Both",
+    "Home",
+    "Long",
+    "Shout",
+  ]);
+  assert.deepEqual(labels(switcherItems(index, "shout")), ["Shout"]);
+  assert.deepEqual(labels(switcherItems(index, "long")), ["Long"]);
+  assert.deepEqual(labels(switcherItems(index, "dir/long")), ["Long"]);
+  assert.deepEqual(labels(switcherItems(index, "dir/both")), ["Both"]);
+});
