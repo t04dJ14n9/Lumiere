@@ -808,13 +808,16 @@ The native harness requests custom rendered menus for its DOM driver. Some forks
 (including Cursor 3.23 on macOS) still use native menus; verify those paths with
 native computer-use rather than replacing menu assertions with palette commands.
 
-`pnpm test:vscode:restricted` runs just the Restricted Mode specs
+`pnpm test:vscode:restricted` runs just the Restricted Mode spec
 (`test/vscode/restricted`); `pnpm test:vscode` and CI's `vscode (pdf-restricted)`
-job run them too. They start a fresh isolated profile with workspace trust
-enabled and prove that the viewer renders while workspace settings cannot
+job run it too. It starts a fresh isolated profile with workspace trust
+enabled and proves that the viewer renders while workspace settings cannot
 override the user's disabled bridge and clipboard-only agent target. The other
-PDF specs disable workspace trust, so they cannot establish this. Run the
-native suites sequentially; they use the same throwaway test directory.
+PDF specs disable workspace trust, so they cannot establish this. (The
+Cmd-click spec does not run there: VS Code asks the reader to trust the
+folder before it runs a `command:` link, and Lumiere's links to a PDF in a
+note are such links.) Run the native suites sequentially; they use the same
+throwaway test directory.
 
 **Before every push run `pnpm check` and `pnpm test:browser`. Before merging a
 pull request, and before pushing a change to editor integration, run the full
