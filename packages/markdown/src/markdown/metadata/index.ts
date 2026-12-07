@@ -21,9 +21,14 @@ export function metadata(input: string | Text): NoteMetadata {
   if (typeof input === "string" && input.includes("\r\n")) {
     // Lezer and the extractors end lines at `\n` and would keep each `\r` as
     // text, so a CRLF note is read as its LF text and its offsets moved back
-    // into the file's own.
+    // into the file's own. Not through `metadata(text)`: a `\r` left before a
+    // line break is text, and would be read as part of a CRLF again.
     const { text, toSource } = withoutCarriageReturns(input);
-    return inSourceOffsets(metadata(text), toSource);
+    return inSourceOffsets(
+      extractMetadata(Text.of(text.split("\n"))),
+      input,
+      toSource,
+    );
   }
   const doc = typeof input === "string" ? Text.of(input.split("\n")) : input;
   const cached = cache.get(doc);

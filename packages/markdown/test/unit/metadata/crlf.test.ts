@@ -177,3 +177,24 @@ test("only CRLF line breaks are shortened, and a line's end maps to before its \
   );
   assert.equal(toSource(text.length), source.length);
 });
+
+test("a carriage return before a CRLF stays text, and a link across lines keeps the file's line break", () => {
+  const source = "# A\r\r\n# B\r\n\r\n[first\r\nsecond](Note.md)\r\n";
+  const note = metadata(source);
+  assert.deepEqual(
+    note.headings.map((heading) => [heading.from, heading.to]),
+    [
+      [0, 4],
+      [6, 9],
+    ],
+  );
+  assert.deepEqual(
+    note.links.map((link) => link.original),
+    ["[first\r\nsecond](Note.md)"],
+  );
+  const [link] = note.links;
+  assert.equal(
+    source.slice(link!.position.start.offset, link!.position.end.offset),
+    link!.original,
+  );
+});

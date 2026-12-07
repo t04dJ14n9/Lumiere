@@ -11095,7 +11095,11 @@ offset back into the file's own (`source-offsets.ts`): positions, heading
 segments and the reference map (through `mapFootnotes`, so each footnote stays
 one object). A line's end maps to before its `\r`, so ranges end where the LF
 copy's do; lines and columns do not change. A lone `\r` stays text, as before
-(lines end at `\n` only, as in the frontmatter grammar). An LF note and the
+(lines end at `\n` only, as in the frontmatter grammar), and so does one just
+before a CRLF: the LF text is extracted directly, not passed through
+`metadata()` again, which would take that `\r` and the next line break for
+another CRLF. A link that spans lines keeps the file's line break in its
+`original`, as on main. An LF note and the
 editor's `Text` take the old path unchanged. `SNAPSHOT_VERSION` is 6, and its
 corpus gains a CRLF note, so cached notes are parsed again.
 
@@ -11109,4 +11113,6 @@ note with its LF copy's, moved to CRLF offsets by an independent count: one for
 footnotes (a single-line definition, a multiline one with continuation lines
 across a blank line, an inline footnote and the references), one for headings,
 sections, a table, blocks, tags, links and frontmatter links, a note mixing
-CRLF and LF, and the offset map itself with a lone `\r`.
+CRLF and LF, the offset map itself with a lone `\r`, and a `\r` before a CRLF
+with a link across lines. A scoped Codex review found those last two; both are
+fixed.

@@ -1,6 +1,6 @@
 import { lowerBound } from "../../shared/positions";
 import { mapFootnotes } from "./footnote-extract";
-import type { NoteMetadata, Position, Positioned } from "./types";
+import type { LinkMetadata, NoteMetadata, Position, Positioned } from "./types";
 
 /**
  * `source` with its CRLF line breaks written as LF, and the way from an
@@ -22,12 +22,13 @@ export function withoutCarriageReturns(source: string): {
 }
 
 /**
- * `note`, extracted from a note's LF-normalized text, with every offset moved
- * into the note's own text by `toSource`. Lines and columns stay as they are:
- * a removed `\r` only ever ends a line.
+ * `note`, extracted from `source`'s LF-normalized text, with every offset
+ * moved into `source` by `toSource`. Lines and columns stay as they are: a
+ * removed `\r` only ever ends a line.
  */
 export function inSourceOffsets(
   note: NoteMetadata,
+  source: string,
   toSource: (offset: number) => number,
 ): NoteMetadata {
   const position = ({ start, end }: Position): Position => ({
@@ -38,10 +39,24 @@ export function inSourceOffsets(
     ...item,
     position: position(item.position),
   });
+  // A link that spans lines is written as the file has it. One in a footnote
+  // definition is not its source text even in an LF note (the definition's
+  // indentation is removed), so it stays as it was read.
+  const placedLink = <T extends LinkMetadata>(link: T): T => {
+    const moved = placed(link);
+    const written = source.slice(
+      moved.position.start.offset,
+      moved.position.end.offset,
+    );
+    return link.original.includes("\n") &&
+      written.replaceAll("\r\n", "\n") === link.original
+      ? { ...moved, original: written }
+      : moved;
+  };
   return {
     ...note,
-    links: note.links.map(placed),
-    embeds: note.embeds.map(placed),
+    links: note.links.map(placedLink),
+    embeds: note.embeds.map(placedLink),
     tags: note.tags.map(placed),
     headings: note.headings.map((heading) => ({
       ...placed(heading),
