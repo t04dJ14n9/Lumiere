@@ -209,11 +209,21 @@ each with that confirmed frontmatter. The host reads the note, checks the
 frontmatter still reads it, computes the edit and applies it as one
 replacement with no wait between (`file-edits.ts`), and answers with the
 frontmatter after it. A refusal drops the note's queued edits and puts their
-drafts back in their inputs with the reason. Edits made before a tab switch
-still go to their note, never to the new one. Any save of the note (a text
-tab's Ctrl+S included) first asks the page to commit its drafts and waits for
-their edits; Save, Undo and Redo from the sheet's keys run after the edits
-sent before them.
+drafts back in their inputs with the reason (or quotes them when the input is
+gone). When the frontmatter changes elsewhere while edits are queued, the ones
+not yet sent are handed back the same way rather than sent against the newer
+text. Edits made before a tab switch still go to their note, never to the new
+one; a draft that cannot be committed then is kept and typed back when the
+note is in front again. Any save of the note (a text tab's Ctrl+S included)
+first asks the page to commit its drafts and waits for their edits, up to
+VS Code's save budget; a draft that is invalid or refused is reported on the
+sheet, and the sheet's own Save does not save then. Undo and Redo run after
+the edits sent before them.
+
+Limit: VS Code destroys a hidden view's page (`retainContextWhenHidden` is
+off), so edits accepted but not yet sent when the view is hidden are lost;
+the edit in flight still lands. Only rapid edits followed at once by hiding
+the view reach this.
 
 ## The caret never enters the block
 

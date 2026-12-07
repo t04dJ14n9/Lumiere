@@ -30,6 +30,11 @@ interface NoteEdits {
   /** The frontmatter the host last sent or acknowledged. */
   confirmed: string;
   queue: QueuedEdit[];
+  /**
+   * Newer frontmatter the host sent while edits were queued: they were made
+   * without it, so they are not sent but handed back.
+   */
+  external?: string | undefined;
 }
 
 export interface LedgerEvents {
@@ -61,6 +66,8 @@ export class EditLedger {
   private readonly leaving: NoteEdits[] = [];
   private isSending = false;
   private idleWaiters: (() => void)[] = [];
+  /** How many refusals there have been, so a waiter can tell whether one came. */
+  refusals = 0;
 
   constructor(private readonly events: LedgerEvents) {}
 
@@ -69,13 +76,24 @@ export class EditLedger {
     return this.current?.token;
   }
 
-  /** Another note, or none, is in front. */
+  /**
+   * Another note, or none, is in front. A note that comes back while its
+   * edits are still queued keeps them: their answers bring its text.
+   */
   show(token: number | undefined, header: string): void {
     if (this.current?.queue.length) {
       this.leaving.push(this.current);
     }
-    this.current =
-      token === undefined ? undefined : { token, confirmed: header, queue: [] };
+    const at = this.leaving.findIndex((note) => note.token === token);
+    const returning = at < 0 ? undefined : this.leaving.splice(at, 1)[0];
+    if (returning?.queue.length) {
+      this.current = returning;
+    } else {
+      this.current =
+        token === undefined
+          ? undefined
+          : { token, confirmed: header, queue: [] };
+    }
     this.events.changed();
   }
 
@@ -141,12 +159,14 @@ export class EditLedger {
     if (note?.token !== token) {
       return;
     }
-    note.confirmed = header;
-    // A queued edit's acknowledgement carries the newer text, or its refusal
-    // hands its draft back; until then the view keeps showing the edits.
     if (note.queue.length === 0) {
+      note.confirmed = header;
       this.events.changed();
+      return;
     }
+    // The edit in flight is answered with the text after it; the ones queued
+    // behind it were made without this change and will be handed back.
+    note.external = header;
   }
 
   /** Resolves once every accepted edit has been acknowledged or refused. */
@@ -179,8 +199,20 @@ export class EditLedger {
       }
       return;
     }
+    if (note.external !== undefined) {
+      note.confirmed = note.external;
+      this.refuse(note);
+      this.sendNext();
+      return;
+    }
     this.isSending = true;
     const expected = note.confirmed;
+    const predicted = propertyEditedText({
+      source: expected,
+      expected,
+      operation: edit.operation,
+      displayed: edit.displayed,
+    });
     void this.events
       .send({
         token: note.token,
@@ -189,38 +221,54 @@ export class EditLedger {
         displayed: edit.displayed,
       })
       .then(
-        (answer) => this.answered(note, edit, answer),
-        () => this.answered(note, edit, { applied: false, header: expected }),
+        (answer) => this.answered(note, { edit, predicted }, answer),
+        () =>
+          this.answered(
+            note,
+            { edit, predicted },
+            { applied: false, header: expected },
+          ),
       );
   }
 
   private answered(
     note: NoteEdits,
-    edit: QueuedEdit,
+    sent: { edit: QueuedEdit; predicted: string | undefined },
     answer: { applied: boolean; header: string },
   ): void {
     this.isSending = false;
-    if (note.queue[0] !== edit) {
+    if (note.queue[0] !== sent.edit) {
       this.sendNext();
       return;
     }
+    // The answer is newer than any change the host sent before it.
+    note.external = undefined;
     note.confirmed = answer.header;
-    const isShown = note === this.current;
-    if (answer.applied) {
-      note.queue.shift();
-      if (isShown && note.queue.length === 0) {
-        this.events.changed();
-      }
+    if (!answer.applied) {
+      this.refuse(note);
     } else {
-      const drafts = note.queue.flatMap((queued) =>
-        queued.draft ? [queued.draft] : [],
-      );
-      note.queue.length = 0;
-      if (isShown) {
+      note.queue.shift();
+      if (note.queue.length > 0 && answer.header !== sent.predicted) {
+        // Something else changed the note too: the edits queued behind this
+        // one were made without it.
+        this.refuse(note);
+      } else if (note === this.current && note.queue.length === 0) {
         this.events.changed();
       }
-      this.events.refused(note.token, drafts);
     }
     this.sendNext();
+  }
+
+  /** Drop the note's queued edits and hand their drafts back. */
+  private refuse(note: NoteEdits): void {
+    const drafts = note.queue.flatMap((queued) =>
+      queued.draft ? [queued.draft] : [],
+    );
+    note.queue.length = 0;
+    this.refusals++;
+    if (note === this.current) {
+      this.events.changed();
+    }
+    this.events.refused(note.token, drafts);
   }
 }

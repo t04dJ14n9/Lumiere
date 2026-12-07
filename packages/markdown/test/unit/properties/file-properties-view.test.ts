@@ -11,6 +11,10 @@ import { provideHostServices } from "../../../src/shared/host";
 import { SourceCoordinates } from "../../../src/shared/document/coordinates";
 import { FilePropertiesPage } from "../../../src/plugins/properties/file-page";
 import {
+  headerReach,
+  spareHeader,
+} from "../../../src/plugins/properties/file-edits";
+import {
   FILE_PROPERTIES_VIEW,
   filePropertiesViewHost,
 } from "../../../src/plugins/properties/file-view";
@@ -153,7 +157,7 @@ function setup(texts: Record<string, string>) {
     },
     view,
   );
-  return { documents, views, page, posted, filePage, texts };
+  return { documents, views, page, posted, filePage, texts, vaults };
 }
 
 const edit = (token: number, expected: string, key: string, value: string) => ({
@@ -354,4 +358,52 @@ test("registering the view reads nothing and opens no page until VS Code shows i
   assert.ok(views.webviewViews.get(FILE_PROPERTIES_VIEW)?.registered);
   assert.deepEqual(reads, []);
   await root.dispose();
+});
+
+test("a slow read of a note that has left the front never takes the view from the note in front", async () => {
+  const { views, page, vaults } = setup({
+    [A]: "---\ntitle: a\n---\n",
+    [B]: "---\ntitle: b\n---\n",
+  });
+  views.setActive(A);
+  await page.call(protocol, "ready", {});
+  const targets: unknown[] = [];
+  page.on(protocol, "target", (message) => {
+    targets.push(message.target?.name);
+  });
+  const forDocument = vaults.forDocument.bind(vaults);
+  let release = () => {};
+  vaults.forDocument = (uri) =>
+    uri === B
+      ? new Promise((resolve) => {
+          release = () => resolve(forDocument(uri));
+        })
+      : forDocument(uri);
+  views.setActive(B);
+  await wait();
+  views.setActive(A);
+  await wait();
+  release();
+  await wait();
+  assert.deepEqual(targets, []);
+});
+
+test("text typed right after a closing fence at the very end is a frontmatter change", () => {
+  const source = "---\ntitle: a\n---";
+  const reach = headerReach(source);
+  assert.equal(
+    spareHeader(
+      [{ from: source.length, to: source.length, insert: "x" }],
+      reach,
+    ),
+    false,
+  );
+  const ended = `${source}\n`;
+  assert.equal(
+    spareHeader(
+      [{ from: ended.length, to: ended.length, insert: "x" }],
+      headerReach(ended),
+    ),
+    true,
+  );
 });

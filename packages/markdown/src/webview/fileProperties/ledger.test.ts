@@ -148,3 +148,38 @@ test("with no note in front, the sheet's edits are refused", () => {
   assert.equal(host.ledger.edit("", set("a", "b"), { displayed: [] }), false);
   assert.equal(host.sent.length, 0);
 });
+
+test("an edit queued behind the one in flight is handed back, not sent, when the note changes elsewhere meanwhile", async () => {
+  const texts: Record<number, string> = { 1: A };
+  const host = ledgerWithHost(texts);
+  host.ledger.show(1, A);
+  host.ledger.edit(A, set("count", "2"), { displayed: [] });
+  host.ledger.edit(host.ledger.source(), set("title", "mine"), {
+    displayed: [],
+    draft: draft("title", "mine"),
+  });
+  // Another editor sets the title while the first edit is in flight.
+  texts[1] = "---\ntitle: theirs\ncount: 1\n---\n";
+  host.ledger.external(1, texts[1]);
+  await host.answer();
+  assert.equal(host.sent.length, 1);
+  assert.match(texts[1]!, /title: theirs/);
+  assert.deepEqual(host.refused, [
+    { token: 1, drafts: [draft("title", "mine")] },
+  ]);
+  assert.equal(host.ledger.source(), texts[1]);
+});
+
+test("a note that comes back before its edits are answered shows their answer", async () => {
+  const B = "---\nname: b\n---\n";
+  const texts: Record<number, string> = { 1: A, 2: B };
+  const host = ledgerWithHost(texts);
+  host.ledger.show(1, A);
+  host.ledger.edit(A, set("title", "new"), { displayed: [] });
+  host.ledger.show(2, B);
+  host.ledger.show(1, A);
+  assert.match(host.ledger.source(), /title: new/);
+  await host.answer();
+  assert.equal(host.ledger.source(), texts[1]);
+  assert.match(texts[1]!, /title: new/);
+});

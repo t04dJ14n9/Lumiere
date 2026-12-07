@@ -32,7 +32,10 @@ export function headerOf(text: string): string {
 export function headerReach(source: string): number {
   const header = headerParts(source);
   if (header) {
-    return header.end;
+    // A closer at the very end stops being one when text is typed after it.
+    return header.end === source.length && !source.endsWith("\n")
+      ? header.end + 1
+      : header.end;
   }
   // A fence with no closer becomes a block once one is typed below it.
   return /^\uFEFF?---\r?\n/.test(source) ? Infinity : 8;

@@ -131,3 +131,23 @@ test("with no note in front, the view says so and shows no sheet", () => {
     assert.match(root.textContent ?? "", /Open a note/);
   });
 });
+
+test("a refused draft whose input is gone is quoted in the notice, so its text is not lost", () => {
+  withSheetWindow(() => {
+    const { root, sheet } = mountSheet();
+    sheet.restore([
+      { key: "gone", role: "data-property-input", text: "kept text" },
+    ]);
+    assert.match(root.textContent ?? "", /“kept text”/);
+  });
+});
+
+test("a draft that cannot be committed stays listed as pending", () => {
+  withSheetWindow(() => {
+    const { sheet, field } = mountSheet();
+    type(field("title"), "typed");
+    assert.deepEqual(sheet.pendingDrafts(), [
+      { key: "title", role: "data-property-input", text: "typed" },
+    ]);
+  });
+});

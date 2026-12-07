@@ -76,6 +76,8 @@ export class FilePropertiesPage {
   savingFromPage = false;
   private readonly stops: Disposer[] = [];
   private typesFor: { root: string; types: VaultPropertyTypes } | undefined;
+  /** Counts the reads of the note in front, so a slower, older one is dropped. */
+  private generation = 0;
 
   constructor(
     readonly services: FileViewServices,
@@ -118,11 +120,15 @@ export class FilePropertiesPage {
   /** The page's `ready`: what it shows from now on. */
   async ready(): Promise<{ target?: Target; types: PropertyTypes }> {
     this.isPageReady = true;
-    this.shown = await this.read(this.services.activeEditor.note());
-    return {
-      ...(this.shown ? { target: this.targetOf(this.shown) } : {}),
-      types: await this.types(),
-    };
+    for (;;) {
+      const generation = ++this.generation;
+      const shown = await this.read(this.services.activeEditor.note());
+      const types = await this.types(shown?.uri);
+      if (generation === this.generation) {
+        this.shown = shown;
+        return { ...(shown ? { target: this.targetOf(shown) } : {}), types };
+      }
+    }
   }
 
   /** Run `job` after the page's earlier edits and actions. */
@@ -132,9 +138,10 @@ export class FilePropertiesPage {
     return run;
   }
 
-  /** The vault types of the shown note's vault. */
-  async vaultTypes(): Promise<VaultPropertyTypes | undefined> {
-    const uri = this.shown?.uri;
+  /** The vault types of the shown note's vault, or of `uri`'s. */
+  async vaultTypes(
+    uri = this.shown?.uri,
+  ): Promise<VaultPropertyTypes | undefined> {
     if (!uri) {
       return undefined;
     }
@@ -160,8 +167,8 @@ export class FilePropertiesPage {
     }
   }
 
-  private async types(): Promise<PropertyTypes> {
-    return (await (await this.vaultTypes())?.read()) ?? {};
+  private async types(uri: string | undefined): Promise<PropertyTypes> {
+    return (await (await this.vaultTypes(uri))?.read()) ?? {};
   }
 
   private targetOf(shown: Shown): Target {
@@ -199,16 +206,19 @@ export class FilePropertiesPage {
       return;
     }
     const uri = this.services.activeEditor.note();
+    // Any read still on its way is for a note no longer in front.
+    const generation = ++this.generation;
     if (uri === this.shown?.uri) {
       return;
     }
     void this.read(uri)
       .then(async (shown) => {
-        if (uri !== this.services.activeEditor.note() || !this.isLive()) {
+        const types = await this.types(shown?.uri);
+        if (generation !== this.generation || !this.isLive()) {
           return;
         }
         this.shown = shown;
-        this.endpoint.notify(protocol, "types", await this.types());
+        this.endpoint.notify(protocol, "types", types);
         this.endpoint.notify(protocol, "target", {
           ...(shown ? { target: this.targetOf(shown) } : {}),
         });

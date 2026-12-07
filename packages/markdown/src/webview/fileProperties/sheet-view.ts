@@ -44,6 +44,7 @@ const SOURCE = "file-properties";
 const DRAFT_ROLES = [
   "data-property-input",
   "data-property-list-input",
+  "data-property-chip-edit",
   "data-property-name",
 ];
 
@@ -115,26 +116,55 @@ export class FilePropertiesSheet {
     return isValid;
   }
 
-  /** Put refused drafts back in their inputs, with the reason. */
+  /**
+   * Put refused drafts back in their inputs, with the reason. A draft whose
+   * input is gone (a chip's editor, a new row) is quoted in the notice.
+   */
   restore(drafts: readonly Draft[]): void {
     const message = t(
       "The properties changed before this edit was saved. Check the value and try again.",
     );
-    for (const draft of drafts) {
-      const row = this.container.querySelector<HTMLElement>(
-        `[data-property-row="${CSS.escape(draft.key)}"]`,
-      );
-      const input = row?.querySelector<HTMLElement>(`[${draft.role}]`);
-      if (!input) {
-        continue;
-      }
-      input.hidden = false;
-      setInputText(input, draft.text);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      setInputValidity(input, message);
-      reportInputValidity(input);
+    const unplaced = drafts.filter(
+      (draft) => !this.restoreDraft(draft, message),
+    );
+    this.report(
+      unplaced.length === 0
+        ? message
+        : t(
+            "These property edits were not saved, because the properties changed first: {0}",
+            unplaced.map((draft) => `“${draft.text}”`).join(", "),
+          ),
+    );
+  }
+
+  /** Drafts still typed and not committed: invalid ones, after `commitDrafts`. */
+  pendingDrafts(): Draft[] {
+    return [
+      ...this.container.querySelectorAll<HTMLElement>(
+        DRAFT_ROLES.map((role) => `[${role}]`).join(", "),
+      ),
+    ].flatMap((input) => {
+      const draft = draftOf(input);
+      return draft && isPending(input, draft) ? [draft] : [];
+    });
+  }
+
+  private restoreDraft(draft: Draft, message: string): boolean {
+    const row = draft.key
+      ? this.container.querySelector<HTMLElement>(
+          `[data-property-row="${CSS.escape(draft.key)}"]`,
+        )
+      : null;
+    const input = row?.querySelector<HTMLElement>(`[${draft.role}]`);
+    if (!input || draft.role === "data-property-chip-edit") {
+      return false;
     }
-    this.report(message);
+    input.hidden = false;
+    setInputText(input, draft.text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    setInputValidity(input, message);
+    reportInputValidity(input);
+    return true;
   }
 
   /** Say something about the sheet, as its own notices do. */
@@ -187,18 +217,25 @@ export class FilePropertiesSheet {
     });
   }
 
-  /** The input whose commit is making this edit, as the sheet marks it. */
+  /**
+   * The input whose commit is making this edit, as the sheet marks it. A
+   * chip's editor commits through its list, which marks the list's own
+   * input, so the focused chip editor is the draft then.
+   */
   private committingDraft(): Draft | undefined {
-    const input =
-      this.container.querySelector<HTMLElement>("[data-property-committing]") ??
-      this.focusedInput();
-    const key = input?.closest<HTMLElement>("[data-property-row]")?.dataset
-      .propertyRow;
-    const role = DRAFT_ROLES.find((name) => input?.hasAttribute(name));
-    if (!input || key === undefined || !role) {
-      return undefined;
-    }
-    return { key, role, text: inputText(input) };
+    const committing = this.container.querySelector<HTMLElement>(
+      "[data-property-committing]",
+    );
+    const focused = this.focusedInput();
+    const chip =
+      focused?.hasAttribute("data-property-chip-edit") &&
+      (!committing ||
+        committing.closest("[data-property-list]") ===
+          focused.closest("[data-property-list]"))
+        ? focused
+        : undefined;
+    const input = chip ?? committing ?? focused;
+    return input && draftOf(input);
   }
 
   private focusedInput(): HTMLElement | undefined {
@@ -274,4 +311,26 @@ export class FilePropertiesSheet {
       tab: mod && !event.altKey,
     });
   }
+}
+
+function draftOf(input: HTMLElement): Draft | undefined {
+  const role = DRAFT_ROLES.find((name) => input.hasAttribute(name));
+  if (!role) {
+    return undefined;
+  }
+  const key =
+    input.closest<HTMLElement>("[data-property-row]")?.dataset.propertyRow ??
+    "";
+  return { key, role, text: inputText(input) };
+}
+
+/** Whether an input holds text that is not in the note. */
+function isPending(input: HTMLElement, draft: Draft): boolean {
+  if (input.dataset.propertyDirty) {
+    return true;
+  }
+  if (draft.role === "data-property-name") {
+    return draft.text !== "" && draft.text !== draft.key;
+  }
+  return draft.role !== "data-property-input" && draft.text !== "";
 }

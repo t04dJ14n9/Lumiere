@@ -6,7 +6,7 @@ import {
   wireOperation,
 } from "../../plugins/properties/file-protocol";
 import { webviewTransport } from "../transport";
-import { EditLedger } from "./ledger";
+import { EditLedger, type Draft } from "./ledger";
 import { FilePropertiesSheet, type SheetHost } from "./sheet-view";
 import "./file-properties.css";
 
@@ -29,6 +29,8 @@ const rpc = new Endpoint(
 );
 /** The file name of each note the view showed, for failures reported later. */
 const names = new Map<number, string>();
+/** Drafts that did not reach their note, typed back when it is in front again. */
+const held = new Map<number, Draft[]>();
 
 const ledger = new EditLedger({
   send: (edit) =>
@@ -50,6 +52,7 @@ const ledger = new EditLedger({
       sheet.restore(drafts);
       return;
     }
+    hold(token, drafts);
     sheet.report(
       t(
         "A property edit to {0} was not saved: the note changed first.",
@@ -85,10 +88,16 @@ const host: SheetHost = {
       return;
     }
     // After the edits accepted before it, which the host applies in order.
-    void ledger
-      .idle()
-      .then(() =>
-        rpc.call(protocol, "action", { token, action }, { timeout: Infinity }),
+    void (action === "save" ? flush() : ledger.idle().then(() => true))
+      .then((isFlushed) =>
+        isFlushed
+          ? rpc.call(
+              protocol,
+              "action",
+              { token, action },
+              { timeout: Infinity },
+            )
+          : undefined,
       )
       .catch(report);
   },
@@ -118,12 +127,44 @@ function show(
     ledger.external(target.token, target.header);
     return;
   }
-  // A draft typed for the note leaving the front is that note's edit.
-  sheet.commitDrafts();
+  // A draft typed for the note leaving the front is that note's edit; one
+  // that cannot be made waits for the note to come back.
+  const leaving = ledger.target;
+  if (!sheet.commitDrafts() && leaving !== undefined) {
+    hold(leaving, sheet.pendingDrafts());
+  }
   if (target) {
     names.set(target.token, target.name);
   }
   ledger.show(target?.token, target?.header ?? "");
+  const drafts = target && held.get(target.token);
+  if (drafts) {
+    held.delete(target.token);
+    sheet.restore(drafts);
+  }
+}
+
+function hold(token: number, drafts: readonly Draft[]): void {
+  if (drafts.length > 0) {
+    held.set(token, [...(held.get(token) ?? []), ...drafts]);
+  }
+}
+
+/**
+ * Commit every draft and wait for the host's answers. False, with the reason
+ * on the sheet, when one is invalid or refused: the note is then saved
+ * without it.
+ */
+async function flush(): Promise<boolean> {
+  const refusals = ledger.refusals;
+  const isValid = sheet.commitDrafts();
+  await ledger.idle();
+  if (!isValid) {
+    sheet.report(
+      t("A property is still being edited and was not saved. Fix it first."),
+    );
+  }
+  return isValid && ledger.refusals === refusals;
 }
 
 rpc.on(protocol, "target", ({ target }) => show(target));
@@ -131,11 +172,7 @@ rpc.on(protocol, "header", ({ token, header }) =>
   ledger.external(token, header),
 );
 rpc.on(protocol, "types", (types) => sheet.setTypes(types));
-rpc.handle(protocol, "flush", async () => {
-  const isValid = sheet.commitDrafts();
-  await ledger.idle();
-  return isValid;
-});
+rpc.handle(protocol, "flush", flush);
 
 void rpc
   .call(protocol, "ready", {})
