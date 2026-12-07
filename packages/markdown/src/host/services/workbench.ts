@@ -67,6 +67,7 @@ export function createActiveEditor(): ActiveEditor {
       return () => subscriptions.forEach((item) => item.dispose());
     },
     textEditor,
+    revealInTextEditor,
     onTextSelectionChanged: (listener) =>
       toDisposer(
         vscode.window.onDidChangeTextEditorSelection(() => listener()),
@@ -114,6 +115,25 @@ function textEditor(uri: string) {
       .map((selection) => editor.document.getText(selection))
       .join("\n"),
   };
+}
+
+async function revealInTextEditor(
+  uri: string,
+  offset: number,
+): Promise<boolean> {
+  const group = vscode.window.tabGroups.activeTabGroup;
+  const input = group.activeTab?.input;
+  if (!(input instanceof vscode.TabInputText) || input.uri.toString() !== uri) {
+    return false;
+  }
+  const document = await vscode.workspace.openTextDocument(input.uri);
+  // The document's text is the file's, CRLF included, as the offset is.
+  const position = document.positionAt(offset);
+  await vscode.window.showTextDocument(document, {
+    viewColumn: group.viewColumn,
+    selection: new vscode.Range(position, position),
+  });
+  return true;
 }
 
 const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {

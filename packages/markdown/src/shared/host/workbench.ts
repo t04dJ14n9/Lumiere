@@ -172,6 +172,12 @@ export interface ActiveEditor {
   onNoteChanged(listener: () => void): Disposer;
   /** The text and selection of a note open in a text editor. */
   textEditor(uri: string): { text: string; selection: string } | undefined;
+  /**
+   * When the active tab shows this note in the host's text editor, move that
+   * editor's caret to an offset in the file and reveal it, in its own group,
+   * and resolve to true. Resolves to false, doing nothing, for any other tab.
+   */
+  revealInTextEditor?(uri: string, offset: number): Promise<boolean>;
   onTextSelectionChanged(listener: () => void): Disposer;
   /**
    * After Toggle Text Editor's `openWith`, close the leave-behind tab of the

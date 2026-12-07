@@ -84,6 +84,7 @@ export const WORKBENCH_FEATURE_ORDER = [
   "backlinks",
   "outgoingLinks",
   "outline",
+  "footnotesView",
   "quickSwitcher",
   "wordCount",
   "linkUpdates",
