@@ -78,16 +78,14 @@ async function exportOwned(
   if (refs.length === marks.length) {
     return annotation.export();
   }
-  // Export waits for pending edits. A predicted deletion can roll back, or a
-  // requested ref can disappear. In that case take the settled engine state.
+  // Export waits for pending edits to settle.
   try {
     const bundle = await annotation.export({ refs });
     if (annotation.list() === marks && annotation.getStatus() === "ready") {
       return bundle;
     }
   } catch {
-    // A projected ref can already be gone in PDFium. The full export needs
-    // no refs and still reports an engine or permission failure to the host.
+    // A full export needs no projected refs.
   }
   return annotation.export();
 }

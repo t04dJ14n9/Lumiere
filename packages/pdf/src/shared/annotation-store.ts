@@ -123,7 +123,7 @@ async function parseLegacyAnnotations(
   return { bundle, pages: "by-position", skipped };
 }
 
-/** A popup or reply belongs with its parent even when it has no ownership entry itself. */
+/** Popups and replies inherit ownership from their parent. */
 export function isOwnedAnnotation(
   data: Annotation | AnnotationBundle["items"][number]["data"],
   isOwn: (ref: AnnotationRef) => boolean,

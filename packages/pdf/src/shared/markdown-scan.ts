@@ -12,11 +12,6 @@ export function isMarkdownPath(path: string): boolean {
 /** Folders that hold other people's Markdown, never the user's notes. */
 const DEPENDENCY_FOLDERS = ["**/node_modules/**", "**/.git/**"];
 
-/**
- * Whether the note at `path` (relative to its workspace folder, `/`
- * separated) is inside one of the dependency folders: the file-system
- * watcher reports those notes too, and the scan never reads them.
- */
 export function inDependencyFolder(path: string): boolean {
   return path
     .split("/")
@@ -24,7 +19,6 @@ export function inDependencyFolder(path: string): boolean {
     .some((folder) => folder === "node_modules" || folder === ".git");
 }
 
-/** The globs of a `files.exclude` value that hide what they match: see `scanExclude`. */
 function hiddenGlobs(value: unknown): string[] {
   return typeof value === "object" && value !== null
     ? Object.entries(value)
@@ -47,12 +41,7 @@ export function scanExclude(value: unknown): string {
   return `{${[...DEPENDENCY_FOLDERS, ...hiddenGlobs(value)].join(",")}}`;
 }
 
-/**
- * Whether `files.exclude` (`value`, as for `scanExclude`) hides the note at
- * `path` (relative to its workspace folder, `/` separated), as `findFiles`
- * would leave it out: a glob that names a folder hides everything in it, so
- * each folder above the note is tried as well as the note.
- */
+/** VS Code excludes descendants of a matched directory. */
 export function hiddenByExclude(path: string, value: unknown): boolean {
   const globs = hiddenGlobs(value).map(globPattern);
   if (globs.length === 0) {
@@ -65,7 +54,6 @@ export function hiddenByExclude(path: string, value: unknown): boolean {
   );
 }
 
-/** A glob's parts: `**` and `*` and `?`, braces and their commas, a `[a-z]` class, anything else. */
 const GLOB_PART = /\*\*\/|\*\*|\*|\?|\{|\}|,|\[!?[^\]]+\]|./gsu;
 const GLOB_PARTS: Readonly<Record<string, string>> = {
   "**/": "(?:.*/)?",
@@ -74,10 +62,8 @@ const GLOB_PARTS: Readonly<Record<string, string>> = {
   "?": "[^/]",
 };
 
-/** Matches nothing: a glob this cannot read hides nothing, as it did not before. */
 const NEVER = /(?!)/u;
 
-/** A glob (VS Code's, as `files.exclude` writes it) as a regular expression over a whole relative path. */
 function globPattern(glob: string): RegExp {
   let braces = 0;
   const source = glob.replace(GLOB_PART, (part) => {

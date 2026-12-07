@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-// First: the plugin imports 'vscode', which this points at the fake.
+// Install the fake before the plugin imports vscode.
 import "./support/install-fake-vscode";
 import * as vscode from "./support/fake-vscode";
 import { createRoot } from "@workshop/core";
 import { pdfAnnotationsPlugin } from "../../src/extension/plugins/pdfAnnotations/plugin";
 
-/** An editor with the four annotation events the plugin listens to, and a close. */
 function fakePanel(viewId: string) {
   const live = new Set<string>();
   const event = (name: string) => () => {
@@ -77,7 +76,6 @@ test("a closed editor's annotation listeners are released then, not when the plu
   assert.equal(first.live.size, 0, "the closed editor keeps no listener");
   assert.equal(second.live.size, 4, "the open one is untouched");
 
-  // Many editors opened and closed in a session leave nothing behind.
   for (let n = 0; n < 20; n++) {
     const panel = fakePanel(`again-${n}`);
     open(panel);

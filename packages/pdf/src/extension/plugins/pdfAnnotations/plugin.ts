@@ -25,9 +25,6 @@ export const pdfAnnotationsPlugin: Plugin = {
   inject: { required: ["pdfPanels", "extensionContext"] },
   apply(ctx) {
     const panels = ctx.pdfPanels;
-    // Held until the editor closes, not until the plugin stops: each closed
-    // editor would otherwise stay in memory (its webview panel, outline and
-    // selection picture) for the rest of the session.
     const watch = (panel: PdfPanel): void => {
       let release: () => unknown = () => undefined;
       const subscriptions = vscode.Disposable.from(

@@ -174,9 +174,7 @@ async function pickOutlineDestination(
   picker.title = t("Go to Outline Item");
   picker.matchOnDescription = true;
   picker.matchOnDetail = true;
-  // `panels.onDidChange` also fires for every page and selection report, and
-  // replacing the rows would reset what the reader is doing in the picker:
-  // only a different outline (or its loading) changes them.
+  // Replacing picker items resets the selection, even on a page-only update.
   let shown: { outline: OutlineItem[] | undefined } | undefined;
   const applyOutline = (): void => {
     const isHere = !isDisposed() && panels.active === panel;
@@ -228,10 +226,7 @@ async function goToOutlineItem(
 }
 
 /**
- * Expand every bookmark that has children. reveal's numeric expansion depth is
- * capped by VS Code, so visit every such node: arbitrarily deep trees expand
- * completely. A bookmark without children has nothing to expand, and each
- * reveal is a round trip to the tree.
+ * VS Code caps reveal's expansion depth per call.
  */
 async function expandAll({
   panels,

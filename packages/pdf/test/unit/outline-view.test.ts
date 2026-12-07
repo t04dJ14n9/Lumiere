@@ -541,7 +541,6 @@ test("Expand All reveals every bookmark with children beyond the API depth limit
   h.activate(h.panel([root, heading("Lone leaf", 6)]));
   h.start();
   await h.command("expandOutline");
-  // A bookmark with no children has nothing to open: it is not asked for.
   assert.deepEqual(
     h.reveals.map((reveal) => reveal.item.title),
     ["Root", "Two", "Three", "Four"],
@@ -709,7 +708,6 @@ test("Go to Outline Item leaves the picker's rows alone while the outline stays 
       rows = next;
     },
   });
-  // Page, zoom and selection reports of the viewer come while it is open.
   panel.view = { page: 2, readingPage: 2, top: 10 };
   h.changed();
   h.changed();

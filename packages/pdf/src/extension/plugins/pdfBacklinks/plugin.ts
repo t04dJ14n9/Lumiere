@@ -215,7 +215,6 @@ async function readAndIndexNote(
 ): Promise<boolean> {
   try {
     const bytes = await vscode.workspace.fs.readFile(uri);
-    // A change of workspace folders can move the note while the read is pending.
     if (target.isCancelled() || workspaceFolderKey(uri) !== folder) {
       return false;
     }
@@ -287,7 +286,7 @@ function isMarkdownUri(uri: vscode.Uri): boolean {
   return isMarkdownPath(uri.path);
 }
 
-/** Exclusions govern discovery. Keep existing entries in sync with their notes. */
+/** Exclusions apply only to discovery. */
 function shouldIndexNote(uri: vscode.Uri, indexed: Indexed): boolean {
   if (indexed.has(uri.toString())) {
     return true;
@@ -302,7 +301,6 @@ function shouldIndexNote(uri: vscode.Uri, indexed: Indexed): boolean {
   const relative = vscode.workspace
     .asRelativePath(uri, false)
     .replaceAll("\\", "/");
-  // The cheap test first: a dependency's notes can change by thousands.
   return (
     !inDependencyFolder(relative) &&
     !hiddenByExclude(
@@ -322,7 +320,7 @@ function watchWorkspaceFolders(ctx: Context, target: ScanTarget): void {
   }
   ctx.own(
     vscode.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
-      // A nested root takes ownership of its notes until the user removes it.
+      // VS Code assigns a note to its innermost workspace folder.
       for (const [key, previous] of target.indexed) {
         const owner = workspaceFolderKey(vscode.Uri.parse(key));
         if ((owner ?? "") !== previous.folder) {
@@ -346,7 +344,6 @@ function watchWorkspaceFolders(ctx: Context, target: ScanTarget): void {
   );
 }
 
-/** Where a scan puts what it finds, and when it has to stop. */
 interface ScanTarget {
   index: PdfBacklinkIndex;
   indexed: Indexed;

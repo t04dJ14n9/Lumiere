@@ -90,11 +90,7 @@ export class PdfOutlineReader {
   }
 
   /**
-   * Never rejects. PDFium failing to open the bytes is remembered like a
-   * result: the same bytes fail the same way, and the file's stamp changes
-   * when they do. Not remembered: a file that could not be read or an engine
-   * that could not start, which say nothing about the PDF, so the next ask
-   * tries again.
+   * Never rejects. Only results tied to the PDF bytes belong in the stamp cache.
    */
   private async read(
     uri: string,
@@ -131,7 +127,6 @@ export class PdfOutlineReader {
     return sections;
   }
 
-  /** PDFium, started by the first read; a start that failed is not kept, so the next read starts it again. */
   private startedEngine(): Promise<OutlineEngine> {
     if (!this.engine) {
       const starting = this.options.engine();

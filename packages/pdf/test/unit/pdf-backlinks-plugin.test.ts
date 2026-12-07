@@ -74,7 +74,6 @@ function launch(options: {
       )
       .sort((a, b) => b.uri.path.length - a.uri.path.length)[0];
   const saved: ((document: unknown) => void)[] = [];
-  /** The file watcher's listeners, by event. */
   const watched: Record<
     "create" | "change" | "delete",
     ((uri: Uri) => void)[]
@@ -241,14 +240,12 @@ function launch(options: {
         listener({ uri: new Uri(note.path), getText: () => note.text });
       }
     },
-    /** The file watcher reports a note: another program wrote it. */
     changeOnDisk: (note: FakeNote) => {
       texts.set(note.path, note.text);
       for (const listener of watched.change) {
         listener(new Uri(note.path));
       }
     },
-    /** The user adds a workspace folder, whose notes are the given ones. */
     addFolder: (folder: string, notes: FakeNote[]) => {
       for (const note of notes) {
         texts.set(note.path, note.text);
@@ -481,7 +478,6 @@ test("a note the scan leaves out (a dependency's, or one files.exclude hides) is
   await settle();
   assert.deepEqual(app.reads, []);
   assert.deepEqual(summary(app.panels[0]!), []);
-  // Notes beside them are indexed as before.
   app.changeOnDisk({ path: "/A/notes/n.md", text: link(7) });
   app.changeOnDisk({ path: "/A/draftsman.md", text: link(8) });
   await settle();

@@ -7,7 +7,7 @@ import type {
 type Pages = readonly { ref: PageRef }[];
 const numbersByPages = new WeakMap<Pages, Map<number, number>>();
 
-/** One index per immutable page list, shared by outline destinations and annotation rows. */
+/** Page lists are immutable, so their identity is a stable cache key. */
 export function pageNumberIn(pages: Pages, page: PageRef): number | undefined {
   let numbers = numbersByPages.get(pages);
   if (!numbers) {

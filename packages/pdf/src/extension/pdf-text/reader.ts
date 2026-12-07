@@ -142,12 +142,7 @@ export class PdfTextReader {
   }
 
   /**
-   * Never rejects. What it learned about the PDF is handed to `keep`: its
-   * text, or a refusal that holds for these bytes (locked, copy-forbidden,
-   * PDFium failing to open them), which fail the same way again, and the
-   * file's stamp changes when they do. A file that could not be read or an
-   * engine that could not start say nothing about the PDF: `keep` is not
-   * called, so the next ask tries again.
+   * Never rejects. Only results tied to the PDF bytes belong in the stamp cache.
    */
   private async read<T>(
     uri: string,
@@ -186,7 +181,6 @@ export class PdfTextReader {
     return reading;
   }
 
-  /** PDFium, started by the first read; a start that failed is not kept, so the next read starts it again. */
   private startedEngine(): Promise<PdfTextEngine> {
     if (!this.engine) {
       const starting = this.options.engine();

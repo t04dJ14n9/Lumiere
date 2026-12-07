@@ -8,9 +8,6 @@ export const PROTECTED_FOLDERS = "lumiere.pdf.annotations.protectedFolders";
 /**
  * Whether the PDF is in one of `lumiere.pdf.annotations.protectedFolders`
  * (a vault's sources, which must not change), so Lumiere never writes it.
- *
- * Asked of the path the editor names, as relative to the workspace folder,
- * and of the file's real path so aliases of a protected directory are covered.
  */
 export function isProtectedPdf(uri: vscode.Uri): boolean {
   const folder = vscode.workspace.getWorkspaceFolder(uri);
@@ -26,7 +23,6 @@ export function isProtectedPdf(uri: vscode.Uri): boolean {
   if (inProtectedFolder(vscode.workspace.asRelativePath(uri, false), folders)) {
     return true;
   }
-  // Only local files have a real path; elsewhere the editor's own is all there is.
   if (uri.scheme !== "file" || folder.uri.scheme !== "file") {
     return false;
   }

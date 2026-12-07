@@ -190,10 +190,8 @@ test("an engine that failed to start is started again on the next ask, and the f
   });
   assert.deepEqual(await reader.sections("file:///a.pdf"), []);
   assert.match(log[0]!, /outline-engine\.js is missing/);
-  // The file is the same, yet the empty answer was not kept.
   assert.deepEqual(titles(await reader.sections("file:///a.pdf")), ["Chapter"]);
   assert.equal(starts, 2);
-  // What it found is kept as before.
   await reader.sections("file:///a.pdf");
   assert.deepEqual([starts, opened], [2, 1]);
 });
