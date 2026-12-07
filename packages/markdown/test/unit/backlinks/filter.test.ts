@@ -10,6 +10,7 @@ import { linkedLines } from "../../../src/markdown/mentions";
 import { compileSearch } from "../../../src/markdown/search/evaluate";
 import { parseSearch } from "../../../src/markdown/search/query";
 import { searchVerdict } from "../../../src/workers/search-worker";
+import { SearchTimeoutError } from "../../../src/plugins/search/api";
 import type { Vaults } from "../../../src/plugins/vault/api";
 import { memoryVaults, render, uriOf } from "../views/fakes";
 
@@ -81,6 +82,42 @@ test("a query that matches the note's name keeps all its lines", async () => {
   assert.deepEqual(await keptTexts("path:daily beta", "Daily/Journal.md"), [
     "Beta",
   ]);
+});
+
+test("a line is matched as written, indentation included", async () => {
+  const text = "- [[Target]] top\n  - [[Target]] nested";
+  const kept = await filterOf("/^- /").kept("A.md", linesOf(text));
+  assert.deepEqual(
+    kept.map((line) => line.text),
+    ["- [[Target]] top"],
+  );
+});
+
+test("a line failed by another line's timeout is sent again; a timed-out one is not", async () => {
+  const sent: string[] = [];
+  const evaluator: LineEvaluator = {
+    ready: Promise.resolve(),
+    matches: async ({ text }) => {
+      sent.push(text);
+      if (text.startsWith("Alpha")) {
+        throw new SearchTimeoutError("A.md");
+      }
+      if (sent.filter((line) => line === text).length === 1) {
+        throw new Error("Search evaluation was interrupted");
+      }
+      return { matched: true };
+    },
+    dispose: async () => {},
+  };
+  const kept = await new MentionFilter("x", evaluator).kept(
+    "A.md",
+    linesOf(NOTE),
+  );
+  assert.deepEqual(
+    kept.map((line) => line.text.split(" ")[0]),
+    ["Beta", "Gamma"],
+  );
+  assert.equal(sent.filter((line) => line.startsWith("Alpha")).length, 1);
 });
 
 test("each line is matched alone: a query spanning two lines keeps neither", async () => {

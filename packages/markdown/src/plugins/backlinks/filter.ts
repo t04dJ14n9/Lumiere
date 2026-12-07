@@ -1,6 +1,6 @@
 import type { SearchDocument } from "../../markdown/search/evaluate";
 import type { MentionLine } from "../../markdown/mentions";
-import type { SearchVerdict } from "../search/api";
+import { SearchTimeoutError, type SearchVerdict } from "../search/api";
 
 /** What evaluates a query against one document: the search worker. */
 export interface LineEvaluator {
@@ -47,15 +47,24 @@ export class MentionFilter {
     if (known) {
       return known;
     }
-    // A line past its deadline, or a failed worker, counts as no match and is
-    // not remembered: another line's timeout also fails the lines in flight.
-    const verdict = this.evaluator.matches({ path, text: whole }).then(
-      (result) => result.matched,
-      () => {
-        this.verdicts.delete(key);
-        return false;
-      },
-    );
+    // A line past its deadline counts as no match. Another line's timeout
+    // also fails the lines in flight with it: those are sent once more, to the
+    // worker's fresh channel. What failed is not remembered.
+    const send = () => this.evaluator.matches({ path, text: whole });
+    const verdict = send()
+      .catch((error: unknown) => {
+        if (error instanceof SearchTimeoutError) {
+          throw error;
+        }
+        return send();
+      })
+      .then(
+        (result) => result.matched,
+        () => {
+          this.verdicts.delete(key);
+          return false;
+        },
+      );
     this.verdicts.set(key, verdict);
     return verdict;
   }

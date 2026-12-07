@@ -63,12 +63,14 @@ async function filteredView() {
   const fake = fakeViews({ "plugins.backlinks.enabled": true });
   const queries: string[] = [];
   const contexts: [string, unknown][] = [];
+  const ran: string[] = [];
   const host = hostWith(fake);
   host.extensions = {
     ...host.extensions,
     workers: inProcessWorkers(queries),
   };
   host.hostCommands.execute = async (id, key, value) => {
+    ran.push(id);
     if (id === "setContext") {
       contexts.push([key as string, value]);
     }
@@ -99,6 +101,7 @@ async function filteredView() {
     fake,
     root,
     queries,
+    ran,
     filtered,
     open,
     view: fake.trees.get(VIEW_ID)!,
@@ -184,4 +187,41 @@ test("a query that does not parse keeps the last filter and says why", async () 
   await done;
   assert.equal(view.message, "Filter: gamma");
   await root.dispose();
+});
+
+test("an invalid first query still offers Clear Filter, which clears it", async () => {
+  const { root, fake, open, view, filtered } = await filteredView();
+  const { done, box } = open();
+  box.close("gamma OR");
+  await done;
+  assert.match(view.message ?? "", /^Filter: gamma OR \(.+\)$/);
+  assert.equal(filtered(), true);
+  await fake.commands.get(CLEAR_FILTER)!();
+  assert.equal(view.message, undefined);
+  assert.equal(filtered(), false);
+  await root.dispose();
+});
+
+test("Clear Filter closes an open box, so Enter cannot bring the query back", async () => {
+  const { root, fake, ran, open, view } = await filteredView();
+  const { done, box } = open();
+  box.options.onChange!("alpha");
+  await wait(FILTER_DELAY_MS + 50);
+  await fake.commands.get(CLEAR_FILTER)!();
+  assert.ok(ran.includes("workbench.action.closeQuickOpen"));
+  box.close(undefined);
+  await done;
+  assert.equal(view.message, undefined);
+  await root.dispose();
+});
+
+test("stopping the plugin clears the Clear Filter context key", async () => {
+  const { root, open, filtered } = await filteredView();
+  const { done, box } = open();
+  box.close("alpha");
+  await done;
+  assert.equal(filtered(), true);
+  await root.dispose();
+  await wait();
+  assert.equal(filtered(), undefined);
 });

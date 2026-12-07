@@ -11394,15 +11394,18 @@ dropped). The branch is based on `feat/pdf-backlinks-view`.
 What each part became:
 
 1. `MentionLine.whole` (`markdown/mentions.ts`): the mention's whole source
-   line, trimmed but not cut; `text` stays cut to 200 characters for the row.
-   The filter matches `whole`, so a term past the cut still counts.
+   line as written (indentation kept, so `/^- /` tells nested items apart);
+   `text` stays trimmed and cut to 200 characters for the row. The filter
+   matches `whole`, so a term past the cut still counts.
 2. `backlinks/filter.ts`: `MentionFilter` matches each line as a one-line
    document `{ path: <linking note>, text: <whole line> }` in the search
    worker, so a query matching the note's name (`file:`, a plain term in the
    name) keeps all its lines, a `path:` scope combines with a term in the
    line, and a negation drops the lines that contain the term. Verdicts are
    kept per line for the query, so a refresh after a typing pause sends only
-   new lines; a failed or timed-out line counts as no match and is not kept.
+   new lines. A timed-out line counts as no match; the lines another line's
+   timeout interrupted are sent once more to the worker's fresh channel;
+   neither verdict is kept.
    `keptMentions` walks a group's notes in order and stops when the view
    moved on.
 3. `BacklinksTree.setFilter`: the group rows list only kept notes, with their
@@ -11416,7 +11419,11 @@ What each part became:
 4. `backlinks/filter-input.ts`: `FilterSession` debounces typing by 150 ms,
    starts one `SearchWorker` per query (none at activation or for an empty
    query), disposes a superseded or replaced worker, and keeps the last valid
-   filter while a query does not parse (`Filter: <query> (<error>)`). The
+   filter while a query does not parse (`Filter: <query> (<error>)`). Clear
+   Filter shows for any typed query, a valid one or not, and closes a box
+   still open (`workbench.action.closeQuickOpen`), whose query Enter would
+   otherwise bring back; the plugin clears the context key on stop with the
+   commands service it took while active. The
    message is composed in one place (`viewMessage` in `host.ts`), so a refresh
    no longer clears it. The status bar count stays unfiltered, like
    Obsidian's (not observed running).
@@ -11436,13 +11443,13 @@ group counts are not filtered, and no new real-VS Code spec (AGENTS.md needs
 the owner's approval). The rule "a note stays when its name or a mention line
 matches" is marked unverified in PARITY.md.
 
-Tests: `test/unit/backlinks/filter.test.ts` (line verdicts: a term, a regex,
+Tests: `test/unit/backlinks/filter.test.ts` (line verdicts: a term, a regex, indentation, a retried interrupted line,
 a negation, a name match, `file:`, `path:` with a term, a phrase across two
 lines, a long line past the cut, one send per line, a failed line retried,
 stopping when stale; the tree: both groups, no reads for a new query, no
 Unlinked scan while collapsed, a PDF target, the Unlinked scan stopping at a
 switch with its reads kept), `filter-host.test.ts` (no worker at activation,
 debounce, Enter, Escape, Clear Filter, the filter across a note switch, an
-invalid query, the unfiltered status count, the context key; the real worker
+invalid query, the unfiltered status count, the context key, Clear Filter for an invalid query and with the box open, the key cleared on stop; the real worker
 code runs in process), `host/input-box.test.ts` (the adapter's `onChange`
 and `keepOpen`).

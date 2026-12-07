@@ -65,6 +65,7 @@ export class FilterSession {
     }
     this.query = next;
     this.problem = undefined;
+    this.view.setFiltered(next !== "");
     const call = ++this.call;
     if (next === "") {
       this.show(undefined);
@@ -100,7 +101,6 @@ export class FilterSession {
     void this.current?.dispose();
     this.current = filter;
     this.view.source.setFilter(filter);
-    this.view.setFiltered(filter !== undefined);
     this.view.showMessage();
     this.view.tree.refresh();
   }
@@ -115,33 +115,43 @@ export function wireBacklinksFilter(
   ctx: BacklinksCtx,
   view: Omit<FilterView, "setFiltered">,
 ): FilterSession {
+  // Taken now: the context key is cleared after the plugin has stopped.
+  const commands = ctx.hostCommands;
+  let isBoxOpen = false;
   const session = new FilterSession(
     {
       ...view,
       setFiltered: (value) =>
         void (async () =>
-          ctx.hostCommands.execute(
-            "setContext",
-            FILTERED_CONTEXT,
-            value,
-          ))().catch(() => undefined),
+          commands.execute("setContext", FILTERED_CONTEXT, value))().catch(
+          () => undefined,
+        ),
     },
     (query) => new SearchWorker(ctx.extensions.workers, query),
   );
   ctx.effect(() =>
     ctx.hostCommands.register(SHOW_FILTER, async () => {
-      const kept = await ctx.dialogs.input({
-        prompt: t("Filter backlinks with search syntax"),
-        value: session.text,
-        validate: () => undefined,
-        onChange: (value) => session.typed(value),
-        keepOpen: true,
-      });
+      isBoxOpen = true;
+      const kept = await ctx.dialogs
+        .input({
+          prompt: t("Filter backlinks with search syntax"),
+          value: session.text,
+          validate: () => undefined,
+          onChange: (value) => session.typed(value),
+          keepOpen: true,
+        })
+        .finally(() => (isBoxOpen = false));
       await session.apply(kept ?? "");
     }),
   );
   ctx.effect(() =>
-    ctx.hostCommands.register(CLEAR_FILTER, () => session.apply("")),
+    ctx.hostCommands.register(CLEAR_FILTER, async () => {
+      // The open box still holds the query: Enter in it would bring it back.
+      if (isBoxOpen) {
+        await commands.execute("workbench.action.closeQuickOpen");
+      }
+      await session.apply("");
+    }),
   );
   ctx.effect(() => () => session.dispose());
   return session;

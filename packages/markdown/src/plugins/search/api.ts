@@ -1,2 +1,2 @@
-export { SearchWorker } from "./runner";
+export { SearchTimeoutError, SearchWorker } from "./runner";
 export type { SearchEvaluator, SearchVerdict } from "./runner";
