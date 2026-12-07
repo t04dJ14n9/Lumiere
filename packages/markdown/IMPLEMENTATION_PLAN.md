@@ -11584,7 +11584,9 @@ activation.
   rechecked against it, and the click check is keyed by vault root and
   generation. A vault event returns before any work unless the index's
   `paths`, `links`, `tags` or `properties` counters moved. A vault still
-  indexing gets an "Indexing notes…" drawing first.
+  indexing after 150 ms gets an "Indexing notes…" drawing first (an idle
+  vault takes a few turns to settle, so a shorter probe drew twice). A
+  changed setting (the caps) redraws a visible pane.
 - **Preferences**: the page owns its Filters (webview state); the host keeps
   them for the window and returns them in `ready`; drawings never write into
   the controls, so an empty pane or another note keeps them. Obsidian keeps
@@ -11602,11 +11604,11 @@ Measurements (`test/quality/local-graph.test.ts`, now part of
 `pnpm test:quality`; 3,000 files with 1,000 linked notes, this Linux box):
 collapsed activation median 5.5 ms over 5 runs, and 5.8 ms against 6.0–6.3 ms
 with Graph still deferred (15-run medians: no measurable cost); restored
-expanded, activation to the first complete drawing 132–143 ms (the vault's
+expanded, activation to the first complete drawing 132–144 ms (the vault's
 first indexing included); first drawing on a settled vault 0.9 ms, reading
-two notes' links and backlinks. Five prose edits in the focused note through
+one note's links and backlinks (depth 1). Five prose edits in the focused note through
 the parse queue: 0 `files()`, 0 `resolvedLinks`, 0 `backlinks` reads and no
-drawing; a link edit: 2 and 2 reads, a new drawing; hidden pane, a note
+drawing; a link edit: 1 and 1 reads, a new drawing; hidden pane, a note
 switch and a link edit: 0 reads. Timings are recorded, not budgeted.
 
 Tests: `neighbourhood.test.ts`, `depth.test.ts`, `html.test.ts`,
@@ -11615,5 +11617,25 @@ Tests: `neighbourhood.test.ts`, `depth.test.ts`, `html.test.ts`,
 bootstrap (pane provided before any editor), contributions, adapter ready key.
 Not checked in a real window: VS Code's hidden-page reload for this view, and
 Obsidian's numbers (PARITY.md marks them unverified).
+
+Verification: `pnpm check`.
+
+### Local Graph pane, Codex review fixes (2026-12-07)
+
+- The indexing preview waits 150 ms: an idle vault's `settled()` crosses
+  several turns, so the one-microtask probe drew "indexing" then "ready",
+  and the second drawing moved the generation under a click.
+- The page leaves the canvas alone when only a drawing's status changed, so
+  that change no longer stops a layout that was still starting; any other
+  change is laid out again.
+- A Filters edit made before the host answers `ready` is not overwritten by
+  the answer.
+- A changed setting redraws a visible pane, so a raised or lowered cap
+  applies.
+- A hidden pane does not read the note in front on tab changes.
+- A focus path too long for the protocol is refused with a message instead
+  of failing to send.
+- The two host quality files run one after the other
+  (`--test-concurrency=1`).
 
 Verification: `pnpm check`.

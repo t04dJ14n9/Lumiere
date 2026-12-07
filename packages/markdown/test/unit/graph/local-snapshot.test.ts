@@ -141,3 +141,10 @@ test("a snapshot over the payload cap is sent as a refusal", () => {
   assert.deepEqual(refused.nodes, []);
   assert.ok(refused.reason);
 });
+
+test("a note whose path is too long to name is refused, not sent broken", () => {
+  const drawn = snapshotOf(`${"deep/".repeat(250)}Note.md`);
+  assert.equal(drawn.focusId, undefined);
+  assert.deepEqual(drawn.nodes, []);
+  assert.match(drawn.reason ?? "", /too long/);
+});

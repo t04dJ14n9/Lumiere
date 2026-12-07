@@ -100,6 +100,7 @@
   "This local graph has more than {0} links. Lower the depth.": "此局部关系图谱包含超过 {0} 条链接。请降低深度。",
   "This local graph reaches more than {0} notes. Lower the depth.": "此局部关系图谱涉及超过 {0} 篇笔记。请降低深度。",
   "This note is in no workspace folder, so it has no vault to graph.": "此笔记不在任何工作区文件夹中，因此没有可绘制关系图谱的仓库。",
+  "This note's path is too long to draw.": "此笔记的路径过长，无法绘制。",
   "Type": "类型",
   "Types": "类型",
   "Unknown author": "未知作者",

@@ -85,6 +85,12 @@ test("a hidden pane does no work for note switches or vault changes", async (t) 
   pane.shown.hide();
   await settle();
   const drawn = pane.page.snapshots.length;
+  let read = 0;
+  const note = fixture.fake.host.activeEditor.note;
+  fixture.fake.host.activeEditor.note = () => {
+    read += 1;
+    return note();
+  };
   const timers = countTimers(() => {
     fixture.fake.setActive(uriOf("B.md"));
     typed("G.md", "[[A]]\n");
@@ -92,6 +98,7 @@ test("a hidden pane does no work for note switches or vault changes", async (t) 
   await pause();
   assert.equal(timers, 0);
   assert.equal(located, 0);
+  assert.equal(read, 0, "the note in front is not even read");
   assert.equal(pane.page.snapshots.length, drawn);
 
   await pane.reload();
@@ -243,4 +250,55 @@ test("the pane never claims the window's layout, and Open Local Graph focuses it
   await fixture.fake.commands.get(contributionId("graph.openLocal"))!();
   assert.deepEqual(executed, [`${LOCAL_GRAPH_VIEW}.focus`]);
   assert.equal(fixture.layoutUsed(), 0);
+});
+
+test("an idle vault that takes a few turns to settle gets one drawing; an indexing one gets a first look", async (t) => {
+  const fixture = await localFixture(NOTES);
+  t.after(() => void fixture.root.dispose());
+  const vault = fixture.memory.vaults.all()[0]!;
+  vault.settled = async () => {
+    for (let turn = 0; turn < 5; turn++) {
+      await Promise.resolve();
+    }
+  };
+  fixture.fake.setActive(uriOf("A.md"));
+  const pane = fixture.show();
+  await fixture.ready(pane.page);
+  assert.deepEqual(
+    pane.page.snapshots.map((snapshot) => snapshot.completeness),
+    ["ready"],
+  );
+
+  let finish = () => {};
+  vault.settled = () =>
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+  fixture.fake.setActive(uriOf("B.md"));
+  await pause();
+  assert.equal(pane.page.snapshots.at(-1)?.completeness, "indexing");
+  assert.equal(pane.page.snapshots.at(-1)?.focusId, "B.md");
+  finish();
+  await settle();
+  assert.equal(pane.page.snapshots.at(-1)?.completeness, "ready");
+});
+
+test("a changed node cap redraws the visible pane", async (t) => {
+  const listeners: (() => void)[] = [];
+  const fixture = await localFixture(NOTES, {
+    configureHost: (host) => {
+      host.settings.onChange = (listener) => {
+        listeners.push(listener as () => void);
+        return () => {};
+      };
+    },
+  });
+  t.after(() => void fixture.root.dispose());
+  fixture.fake.setActive(uriOf("A.md"));
+  const pane = fixture.show();
+  await fixture.ready(pane.page);
+  fixture.fake.settings["graph.maxNodes"] = 1;
+  listeners.forEach((listener) => listener());
+  await settle();
+  assert.match(pane.page.snapshots.at(-1)?.reason ?? "", /more than 1 notes/);
 });

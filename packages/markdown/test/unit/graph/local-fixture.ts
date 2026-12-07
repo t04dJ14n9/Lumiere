@@ -7,6 +7,7 @@ import { LOCAL_GRAPH_VIEW } from "../../../src/plugins/graph/local-session";
 import type { InspectLayout } from "../../../src/plugins/inspectLayout/api";
 import type { Vaults } from "../../../src/plugins/vault/api";
 import { provideHostServices } from "../../../src/shared/host";
+import type { HostServices } from "../../../src/shared/host";
 import { Endpoint } from "../../../src/shared/rpc/endpoint";
 import { fakeViews, memoryVaults } from "../views/fakes";
 
@@ -39,7 +40,12 @@ let pages = 0;
  */
 export async function localFixture(
   notes: Record<string, string>,
-  options: { vaults?: Vaults; settings?: Record<string, unknown> } = {},
+  options: {
+    vaults?: Vaults;
+    settings?: Record<string, unknown>;
+    /** Changes the fake host before the plugin starts. */
+    configureHost?: (host: HostServices) => void;
+  } = {},
 ) {
   const memory = memoryVaults(notes);
   const fake = fakeViews(options.settings ?? {});
@@ -54,6 +60,7 @@ export async function localFixture(
       return undefined as never;
     },
   };
+  options.configureHost?.(fake.host);
   const root = createRoot({ logger: { debug() {}, warn() {}, error() {} } });
   provideHostServices(root, fake.host);
   root.provide("vaults", options.vaults ?? memory.vaults);

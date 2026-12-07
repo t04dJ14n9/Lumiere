@@ -10,6 +10,8 @@ export interface LocalChrome {
   show(snapshot: LocalSnapshot): void;
   isOpen(): boolean;
   onChange(listener: () => void): void;
+  /** Hears every edit, beside the one `onChange` listener. */
+  onEdit(listener: () => void): void;
   onToggle(listener: () => void): void;
 }
 
@@ -47,6 +49,8 @@ export function mountLocalChrome(
     fields.depthValue.value = fields.depth.value;
     listener();
   });
+  const onEdit = (next: () => void) =>
+    filters.addEventListener("input", () => next());
   let toggled = () => {};
   filters.addEventListener("toggle", () => toggled());
   setFields(fields, initial);
@@ -60,6 +64,7 @@ export function mountLocalChrome(
     onChange(next) {
       listener = next;
     },
+    onEdit,
     onToggle(next) {
       toggled = next;
     },
