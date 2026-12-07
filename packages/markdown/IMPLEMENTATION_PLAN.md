@@ -65,6 +65,7 @@ native computer-use rather than replacing menu assertions with palette commands.
   ```
 
   Never edit any human-learning checkout or worktree.
+
 - Template: `~/Code/vscode-embedPDF`. Copy its toolchain files and adapt them;
   do not change that repository.
 - Port behaviour with its unit tests (see Testing policy). Every source test
@@ -291,9 +292,9 @@ ternaries, 1 nested too deeply, 6 with the `this:` pattern).
    - `host/workbench.ts`, the `editor` and `footnotes` `apply` functions;
    - `markdown/search/evaluate.ts`, `markdown/metadata/footnote-extract.ts`;
    - everything else in `eslint.legacy.mjs`.
-   Remove each file from the backlog as it complies. When every list is
-   empty, delete `eslint.legacy.mjs` and the backlog block in
-   `eslint.config.mjs`.
+     Remove each file from the backlog as it complies. When every list is
+     empty, delete `eslint.legacy.mjs` and the backlog block in
+     `eslint.config.mjs`.
 3. Rewrite every plugin README to the template in AGENTS.md, and move status
    lines from READMEs into the phase records. Add why-comments where a reader
    would otherwise have to rediscover an invariant (start with the kernel's
@@ -405,117 +406,117 @@ file's parts go to the listed places.
 
 ### shared and markdown
 
-| Source | Destination |
-| --- | --- |
-| `src/shared/protocol.ts` | split: `src/shared/rpc/*`, `src/shared/document/wire.ts`, per-plugin `protocol.ts`, view-state schema in `plugins/editor/protocol.ts` |
-| `src/shared/authority.ts` | `src/shared/document/authority.ts` |
-| `src/shared/source-coordinates.ts` | `src/shared/document/coordinates.ts` |
-| `src/shared/positions.ts` | `src/shared/positions.ts` |
-| `src/shared/match.ts` | replaced by `src/shared/fuzzy.ts` |
-| `src/shared/media.ts` | `src/shared/media-kinds.ts` |
-| `src/shared/tag.ts` | `src/markdown/tags/grammar.ts` |
-| `src/shared/tag-tree.ts` | `src/markdown/tags/tree.ts` |
-| `src/shared/task.ts` | `src/markdown/tasks.ts` |
-| `src/shared/property-types.ts` | `src/markdown/properties/types.ts` |
-| `src/shared/host-event.ts` | `src/webview/transport.ts` (it uses `window`) |
-| `src/shared/edit-group.ts` | `src/plugins/document/input-groups.ts` (webview) |
-| `src/markdown/syntax.ts` | split: `src/markdown/dialect/{frontmatter,math,wiki,tags,footnotes,highlight,comments}.ts` |
-| `src/markdown/parse.ts` | `src/markdown/dialect/index.ts` |
-| `src/markdown/fragments.ts` | `src/markdown/metadata/{headings,fragments}.ts` |
-| `src/markdown/footnotes.ts` | `src/markdown/metadata/footnotes.ts` |
-| `src/markdown/tags.ts` | `src/markdown/metadata/tags.ts` |
-| `src/markdown/render.ts` | split: `src/markdown/html/*`; `renderProperties` → `src/plugins/properties/sheet-html.ts` |
-| `src/markdown/properties.ts` | split: `src/markdown/properties/{frontmatter,values,edits}.ts` |
-| `src/markdown/property-order.ts` | `src/markdown/properties/order.ts` |
-| `src/markdown/paste.ts` | `src/plugins/pasteHtml/convert.ts` (needs the DOM) |
-| `src/markdown/icons.ts` | `src/webview/ui/icons.ts` |
-| `src/table/model.ts`, `operations.ts` | `src/markdown/tables/{model,operations}.ts` |
-| `src/search/query.ts`, `evaluate.ts`, `canvas-model.ts` | `src/markdown/search/{query,evaluate,canvas}.ts` |
-| `src/search/worker.ts` | `src/workers/search.ts` |
-| `src/media/webm.ts` | `src/plugins/embeds/webm.ts` |
+| Source                                                  | Destination                                                                                                                           |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/shared/protocol.ts`                                | split: `src/shared/rpc/*`, `src/shared/document/wire.ts`, per-plugin `protocol.ts`, view-state schema in `plugins/editor/protocol.ts` |
+| `src/shared/authority.ts`                               | `src/shared/document/authority.ts`                                                                                                    |
+| `src/shared/source-coordinates.ts`                      | `src/shared/document/coordinates.ts`                                                                                                  |
+| `src/shared/positions.ts`                               | `src/shared/positions.ts`                                                                                                             |
+| `src/shared/match.ts`                                   | replaced by `src/shared/fuzzy.ts`                                                                                                     |
+| `src/shared/media.ts`                                   | `src/shared/media-kinds.ts`                                                                                                           |
+| `src/shared/tag.ts`                                     | `src/markdown/tags/grammar.ts`                                                                                                        |
+| `src/shared/tag-tree.ts`                                | `src/markdown/tags/tree.ts`                                                                                                           |
+| `src/shared/task.ts`                                    | `src/markdown/tasks.ts`                                                                                                               |
+| `src/shared/property-types.ts`                          | `src/markdown/properties/types.ts`                                                                                                    |
+| `src/shared/host-event.ts`                              | `src/webview/transport.ts` (it uses `window`)                                                                                         |
+| `src/shared/edit-group.ts`                              | `src/plugins/document/input-groups.ts` (webview)                                                                                      |
+| `src/markdown/syntax.ts`                                | split: `src/markdown/dialect/{frontmatter,math,wiki,tags,footnotes,highlight,comments}.ts`                                            |
+| `src/markdown/parse.ts`                                 | `src/markdown/dialect/index.ts`                                                                                                       |
+| `src/markdown/fragments.ts`                             | `src/markdown/metadata/{headings,fragments}.ts`                                                                                       |
+| `src/markdown/footnotes.ts`                             | `src/markdown/metadata/footnotes.ts`                                                                                                  |
+| `src/markdown/tags.ts`                                  | `src/markdown/metadata/tags.ts`                                                                                                       |
+| `src/markdown/render.ts`                                | split: `src/markdown/html/*`; `renderProperties` → `src/plugins/properties/sheet-html.ts`                                             |
+| `src/markdown/properties.ts`                            | split: `src/markdown/properties/{frontmatter,values,edits}.ts`                                                                        |
+| `src/markdown/property-order.ts`                        | `src/markdown/properties/order.ts`                                                                                                    |
+| `src/markdown/paste.ts`                                 | `src/plugins/pasteHtml/convert.ts` (needs the DOM)                                                                                    |
+| `src/markdown/icons.ts`                                 | `src/webview/ui/icons.ts`                                                                                                             |
+| `src/table/model.ts`, `operations.ts`                   | `src/markdown/tables/{model,operations}.ts`                                                                                           |
+| `src/search/query.ts`, `evaluate.ts`, `canvas-model.ts` | `src/markdown/search/{query,evaluate,canvas}.ts`                                                                                      |
+| `src/search/worker.ts`                                  | `src/workers/search.ts`                                                                                                               |
+| `src/media/webm.ts`                                     | `src/plugins/embeds/webm.ts`                                                                                                          |
 
 ### host
 
-| Source | Destination |
-| --- | --- |
-| `src/host/document-session.ts` | split: `src/plugins/document/{session,save}.ts`; link opening → `plugins/links/open.ts`; task edits → `plugins/tasks/host.ts`; tags → `plugins/tags/host.ts`; suggest → `plugins/suggest/host.ts`; search → `plugins/search/host.ts`; clipboard → `plugins/editor/clipboard.ts` |
-| `src/host/undo-groups.ts` | `src/plugins/document/undo-groups.ts` |
-| `src/host/resources.ts` | `src/plugins/resources/host.ts` (containment); resolution → `plugins/vault` |
-| `src/host/suggestions.ts` | `src/plugins/suggest/sources.ts` over the vault index |
-| `src/host/tag-search.ts` | `src/plugins/tags/search.ts` over the vault index |
-| `src/host/query-session.ts` | `src/plugins/search/session.ts` |
-| `src/search/runner.ts` | `src/plugins/search/worker-client.ts` |
-| `src/host/property-types.ts` | `src/plugins/properties/type-store.ts` (scope = vault root) |
-| `vscode-extension/src/markdown/provider.ts` | split: `src/plugins/editor/{provider,panels,panel,view-transfer}.ts`; annotations → `plugins/markers`; property types → `plugins/properties/host.ts`; selection capture → `plugins/copyForAgent/host.ts` |
-| `vscode-extension/src/markdown/rename-note.ts` | `src/plugins/inlineTitle/rename.ts` |
-| `vscode-extension/src/markdown/webview-html.ts` | `src/plugins/editor/webview-html.ts` |
-| `vscode-extension/src/markdownSymbols.ts` | rewrite: `src/plugins/outline/host.ts` (Markdown parts only) |
-| `vscode-extension/src/backlinksProvider.ts` | rewrite: `src/plugins/backlinks/host.ts` |
-| `vscode-extension/src/linkProvider.ts` | rewrite: `src/plugins/links/document-links.ts` (plain text editor) |
-| `vscode-extension/src/agentClipboard.ts` | `formatMarkdownAgentReference` only → `src/shared/agent-reference.ts` |
-| `vscode-extension/src/selectionHandoff.ts` | Markdown copy path only → `src/plugins/copyForAgent/host.ts` |
-| `vscode-extension/src/wikiLinks.ts`, `localLinkTargetResolver.ts` | not ported (replaced by `vault`) |
+| Source                                                            | Destination                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/host/document-session.ts`                                    | split: `src/plugins/document/{session,save}.ts`; link opening → `plugins/links/open.ts`; task edits → `plugins/tasks/host.ts`; tags → `plugins/tags/host.ts`; suggest → `plugins/suggest/host.ts`; search → `plugins/search/host.ts`; clipboard → `plugins/editor/clipboard.ts` |
+| `src/host/undo-groups.ts`                                         | `src/plugins/document/undo-groups.ts`                                                                                                                                                                                                                                           |
+| `src/host/resources.ts`                                           | `src/plugins/resources/host.ts` (containment); resolution → `plugins/vault`                                                                                                                                                                                                     |
+| `src/host/suggestions.ts`                                         | `src/plugins/suggest/sources.ts` over the vault index                                                                                                                                                                                                                           |
+| `src/host/tag-search.ts`                                          | `src/plugins/tags/search.ts` over the vault index                                                                                                                                                                                                                               |
+| `src/host/query-session.ts`                                       | `src/plugins/search/session.ts`                                                                                                                                                                                                                                                 |
+| `src/search/runner.ts`                                            | `src/plugins/search/worker-client.ts`                                                                                                                                                                                                                                           |
+| `src/host/property-types.ts`                                      | `src/plugins/properties/type-store.ts` (scope = vault root)                                                                                                                                                                                                                     |
+| `vscode-extension/src/markdown/provider.ts`                       | split: `src/plugins/editor/{provider,panels,panel,view-transfer}.ts`; annotations → `plugins/markers`; property types → `plugins/properties/host.ts`; selection capture → `plugins/copyForAgent/host.ts`                                                                        |
+| `vscode-extension/src/markdown/rename-note.ts`                    | `src/plugins/inlineTitle/rename.ts`                                                                                                                                                                                                                                             |
+| `vscode-extension/src/markdown/webview-html.ts`                   | `src/plugins/editor/webview-html.ts`                                                                                                                                                                                                                                            |
+| `vscode-extension/src/markdownSymbols.ts`                         | rewrite: `src/plugins/outline/host.ts` (Markdown parts only)                                                                                                                                                                                                                    |
+| `vscode-extension/src/backlinksProvider.ts`                       | rewrite: `src/plugins/backlinks/host.ts`                                                                                                                                                                                                                                        |
+| `vscode-extension/src/linkProvider.ts`                            | rewrite: `src/plugins/links/document-links.ts` (plain text editor)                                                                                                                                                                                                              |
+| `vscode-extension/src/agentClipboard.ts`                          | `formatMarkdownAgentReference` only → `src/shared/agent-reference.ts`                                                                                                                                                                                                           |
+| `vscode-extension/src/selectionHandoff.ts`                        | Markdown copy path only → `src/plugins/copyForAgent/host.ts`                                                                                                                                                                                                                    |
+| `vscode-extension/src/wikiLinks.ts`, `localLinkTargetResolver.ts` | not ported (replaced by `vault`)                                                                                                                                                                                                                                                |
 
 ### webview
 
-| Source | Destination |
-| --- | --- |
-| `src/editor/main.ts`, `webview.ts` | `src/webview/{main,vscode-api}.ts` |
-| `src/editor/app.ts` | split: `src/webview/bootstrap.ts`; extension assembly → `plugins/editor/webview.ts`; link clicks → `plugins/links/clicks.ts`; annotations → `plugins/markers/webview.ts`; reveal → `plugins/editor/reveal.ts`; tasks → `plugins/tasks/webview.ts`; Cmd/Ctrl+; → `plugins/properties` manifest key |
-| `src/editor/sync.ts`, `input-groups.ts` | `src/plugins/document/{sync,input-groups}.ts` |
-| `src/editor/chrome.ts`, `theme.ts`, `keymap.ts` | `src/plugins/editor/{chrome,theme,keymap}.ts`; `leaveBlockSource` → `plugins/livePreview/escape.ts` |
-| `src/editor/presentation.ts`, `view-state.ts` | `src/plugins/editor/{presentation,view-state}.ts` (outline panel parts removed) |
-| `src/editor/document-tree.ts` | `src/plugins/livePreview/document-tree.ts` |
-| `src/editor/hybrid-inline.ts` | split: `plugins/livePreview/inline.ts` (engine and basic syntax); `TagWidget` → `plugins/tags`; `TaskBox` → `plugins/tasks`; footnotes → `plugins/footnotes`; wikilinks and links → `plugins/links`; `InlineWidget` for math, embeds and images → owning plugins |
-| `src/editor/hybrid-blocks.ts` | split: `plugins/livePreview/{block-index,block-decorations,block-widget,reveal}.ts`; properties display → `plugins/properties`; table branch → `plugins/tables`; footnote branch → `plugins/footnotes` |
-| `src/editor/rendered-position.ts` | `src/plugins/livePreview/rendered-position.ts` |
-| `src/editor/render/content.ts`, `context.ts`, `sanitize.ts`, `clicks.ts`, `disclosure.ts` | `src/plugins/render/*`; disclosure → `plugins/callouts` |
-| `src/editor/render/embeds.ts` | `src/plugins/embeds/post-process.ts` |
-| `src/editor/render/search-blocks.ts` | `src/plugins/search/webview.ts` |
-| `src/editor/render/tasks.ts` | `src/plugins/tasks/post-process.ts` |
-| `src/editor/render/typeset.ts` | split: `plugins/math`, `plugins/diagrams`, `plugins/codeBlocks` |
-| `src/editor/math.ts` | `src/plugins/math/mathjax.ts` |
-| `src/editor/code-source.ts`, `code-highlight.ts`, `code-selection.ts` | `src/plugins/codeBlocks/*` |
-| `src/editor/footnote-widget.ts` | `src/plugins/footnotes/reference-widget.ts` |
-| `src/editor/properties/*` | `src/plugins/properties/*` |
-| `src/editor/file-title.ts` | `src/plugins/inlineTitle/webview.ts` |
-| `src/editor/suggest.ts` | `src/plugins/suggest/webview.ts` |
-| `src/editor/link-preview.ts` | `src/plugins/pagePreview/webview.ts` |
-| `src/editor/outline.ts` | split: heading folding → `plugins/folding`; heading index → `src/markdown/metadata/headings.ts`; panel → removed (DESIGN §13 outline) |
-| `src/editor/clipboard.ts` | split: `plugins/editor/clipboard.ts`; property routing → `plugins/properties/clipboard.ts`; HTML paste → `plugins/pasteHtml` |
-| `src/editor/markdown.ts` | split: `autoPairing` → `plugins/autoPair`; `wrapSelection`, `clearInlineFormatting` → `plugins/formatting` |
-| `src/editor/vim.ts` | `src/plugins/vim/webview.ts` |
-| `src/editor/query-annotations.ts` | `src/plugins/markers/webview.ts` (generalized) |
-| `src/editor/resources.ts` | `src/plugins/resources/webview.ts` (RPC client) |
-| `src/editor/menu.ts`, `edge-scroll.ts` | `src/webview/ui/{menu,edge-scroll}.ts` (`menu` service from `editor`) |
-| `src/editor/styles/*.css` | each stylesheet to its plugin; `base.css` and `markdown.css` (basic syntax) stay core |
-| `src/table/*` (except model and operations) | `src/plugins/tables/*`; `controller.ts` split |
-| `src/search/client.ts` | `src/plugins/search/client.ts` |
-| `src/media/image.ts`, `image-dialog.ts`, `image-dialog.css` | `src/plugins/embeds/*` |
+| Source                                                                                    | Destination                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/editor/main.ts`, `webview.ts`                                                        | `src/webview/{main,vscode-api}.ts`                                                                                                                                                                                                                                                                |
+| `src/editor/app.ts`                                                                       | split: `src/webview/bootstrap.ts`; extension assembly → `plugins/editor/webview.ts`; link clicks → `plugins/links/clicks.ts`; annotations → `plugins/markers/webview.ts`; reveal → `plugins/editor/reveal.ts`; tasks → `plugins/tasks/webview.ts`; Cmd/Ctrl+; → `plugins/properties` manifest key |
+| `src/editor/sync.ts`, `input-groups.ts`                                                   | `src/plugins/document/{sync,input-groups}.ts`                                                                                                                                                                                                                                                     |
+| `src/editor/chrome.ts`, `theme.ts`, `keymap.ts`                                           | `src/plugins/editor/{chrome,theme,keymap}.ts`; `leaveBlockSource` → `plugins/livePreview/escape.ts`                                                                                                                                                                                               |
+| `src/editor/presentation.ts`, `view-state.ts`                                             | `src/plugins/editor/{presentation,view-state}.ts` (outline panel parts removed)                                                                                                                                                                                                                   |
+| `src/editor/document-tree.ts`                                                             | `src/plugins/livePreview/document-tree.ts`                                                                                                                                                                                                                                                        |
+| `src/editor/hybrid-inline.ts`                                                             | split: `plugins/livePreview/inline.ts` (engine and basic syntax); `TagWidget` → `plugins/tags`; `TaskBox` → `plugins/tasks`; footnotes → `plugins/footnotes`; wikilinks and links → `plugins/links`; `InlineWidget` for math, embeds and images → owning plugins                                  |
+| `src/editor/hybrid-blocks.ts`                                                             | split: `plugins/livePreview/{block-index,block-decorations,block-widget,reveal}.ts`; properties display → `plugins/properties`; table branch → `plugins/tables`; footnote branch → `plugins/footnotes`                                                                                            |
+| `src/editor/rendered-position.ts`                                                         | `src/plugins/livePreview/rendered-position.ts`                                                                                                                                                                                                                                                    |
+| `src/editor/render/content.ts`, `context.ts`, `sanitize.ts`, `clicks.ts`, `disclosure.ts` | `src/plugins/render/*`; disclosure → `plugins/callouts`                                                                                                                                                                                                                                           |
+| `src/editor/render/embeds.ts`                                                             | `src/plugins/embeds/post-process.ts`                                                                                                                                                                                                                                                              |
+| `src/editor/render/search-blocks.ts`                                                      | `src/plugins/search/webview.ts`                                                                                                                                                                                                                                                                   |
+| `src/editor/render/tasks.ts`                                                              | `src/plugins/tasks/post-process.ts`                                                                                                                                                                                                                                                               |
+| `src/editor/render/typeset.ts`                                                            | split: `plugins/math`, `plugins/diagrams`, `plugins/codeBlocks`                                                                                                                                                                                                                                   |
+| `src/editor/math.ts`                                                                      | `src/plugins/math/mathjax.ts`                                                                                                                                                                                                                                                                     |
+| `src/editor/code-source.ts`, `code-highlight.ts`, `code-selection.ts`                     | `src/plugins/codeBlocks/*`                                                                                                                                                                                                                                                                        |
+| `src/editor/footnote-widget.ts`                                                           | `src/plugins/footnotes/reference-widget.ts`                                                                                                                                                                                                                                                       |
+| `src/editor/properties/*`                                                                 | `src/plugins/properties/*`                                                                                                                                                                                                                                                                        |
+| `src/editor/file-title.ts`                                                                | `src/plugins/inlineTitle/webview.ts`                                                                                                                                                                                                                                                              |
+| `src/editor/suggest.ts`                                                                   | `src/plugins/suggest/webview.ts`                                                                                                                                                                                                                                                                  |
+| `src/editor/link-preview.ts`                                                              | `src/plugins/pagePreview/webview.ts`                                                                                                                                                                                                                                                              |
+| `src/editor/outline.ts`                                                                   | split: heading folding → `plugins/folding`; heading index → `src/markdown/metadata/headings.ts`; panel → removed (DESIGN §13 outline)                                                                                                                                                             |
+| `src/editor/clipboard.ts`                                                                 | split: `plugins/editor/clipboard.ts`; property routing → `plugins/properties/clipboard.ts`; HTML paste → `plugins/pasteHtml`                                                                                                                                                                      |
+| `src/editor/markdown.ts`                                                                  | split: `autoPairing` → `plugins/autoPair`; `wrapSelection`, `clearInlineFormatting` → `plugins/formatting`                                                                                                                                                                                        |
+| `src/editor/vim.ts`                                                                       | `src/plugins/vim/webview.ts`                                                                                                                                                                                                                                                                      |
+| `src/editor/query-annotations.ts`                                                         | `src/plugins/markers/webview.ts` (generalized)                                                                                                                                                                                                                                                    |
+| `src/editor/resources.ts`                                                                 | `src/plugins/resources/webview.ts` (RPC client)                                                                                                                                                                                                                                                   |
+| `src/editor/menu.ts`, `edge-scroll.ts`                                                    | `src/webview/ui/{menu,edge-scroll}.ts` (`menu` service from `editor`)                                                                                                                                                                                                                             |
+| `src/editor/styles/*.css`                                                                 | each stylesheet to its plugin; `base.css` and `markdown.css` (basic syntax) stay core                                                                                                                                                                                                             |
+| `src/table/*` (except model and operations)                                               | `src/plugins/tables/*`; `controller.ts` split                                                                                                                                                                                                                                                     |
+| `src/search/client.ts`                                                                    | `src/plugins/search/client.ts`                                                                                                                                                                                                                                                                    |
+| `src/media/image.ts`, `image-dialog.ts`, `image-dialog.css`                               | `src/plugins/embeds/*`                                                                                                                                                                                                                                                                            |
 
 ### tests, scripts and fixtures
 
-| Source | Destination |
-| --- | --- |
-| `test/*.test.ts` | `test/unit/**` or beside the owning plugin |
-| `test/browser-host.ts` | `test/browser/fake-host.ts` (new RPC) |
-| `test/editor-harness.ts`, `page-server.ts`, `browser-setup.ts` | `test/browser/{harness,page-server,setup}.ts` |
-| `test/*.spec.ts`, `source-links.spec.mts` (browser) | not ported; scenarios go into `docs/MANUAL_TEST_PLAN.md` |
-| `test/vscode-integration.ts` | not ported; its document-session cases become unit tests against `vscode-fake` |
-| `test/performance-fixtures.mts`, `scripts/measure-editor.ts` | deferred (Phase 9) |
-| `test/fixtures/*` | `test/fixtures/media/` (for manual-test notes) |
-| `vscode-extension/test/vscode-e2e/{markdown,properties,file-title,rename-state,obsidian-commands}.spec.ts` | not ported; scenarios go into `docs/MANUAL_TEST_PLAN.md` |
-| `vscode-extension/test/vscode-e2e/fixtures/test-vault` | `test/fixtures/vault` (add `.obsidian/`; remove LLM Wiki files) |
-| `scripts/build.mjs`, `prism.mjs` | `scripts/build.mjs` (all outputs), `scripts/prism.mjs` |
+| Source                                                                                                     | Destination                                                                    |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `test/*.test.ts`                                                                                           | `test/unit/**` or beside the owning plugin                                     |
+| `test/browser-host.ts`                                                                                     | `test/browser/fake-host.ts` (new RPC)                                          |
+| `test/editor-harness.ts`, `page-server.ts`, `browser-setup.ts`                                             | `test/browser/{harness,page-server,setup}.ts`                                  |
+| `test/*.spec.ts`, `source-links.spec.mts` (browser)                                                        | not ported; scenarios go into `docs/MANUAL_TEST_PLAN.md`                       |
+| `test/vscode-integration.ts`                                                                               | not ported; its document-session cases become unit tests against `vscode-fake` |
+| `test/performance-fixtures.mts`, `scripts/measure-editor.ts`                                               | deferred (Phase 9)                                                             |
+| `test/fixtures/*`                                                                                          | `test/fixtures/media/` (for manual-test notes)                                 |
+| `vscode-extension/test/vscode-e2e/{markdown,properties,file-title,rename-state,obsidian-commands}.spec.ts` | not ported; scenarios go into `docs/MANUAL_TEST_PLAN.md`                       |
+| `vscode-extension/test/vscode-e2e/fixtures/test-vault`                                                     | `test/fixtures/vault` (add `.obsidian/`; remove LLM Wiki files)                |
+| `scripts/build.mjs`, `prism.mjs`                                                                           | `scripts/build.mjs` (all outputs), `scripts/prism.mjs`                         |
 
 ## Test ledger
 
 `docs/TEST_LEDGER.md` has one row per source test or scenario:
 
-| Source | Title | Status | Destination or reason |
-| --- | --- | --- | --- |
-| `browser.spec.ts` | "plain click opens a rendered link" | ported | `test/browser/links.spec.ts` |
-| `match.test.ts` | "ranks prefix matches first" | rewritten | `src/shared/fuzzy.test.ts` (Obsidian scoring) |
+| Source            | Title                               | Status    | Destination or reason                         |
+| ----------------- | ----------------------------------- | --------- | --------------------------------------------- |
+| `browser.spec.ts` | "plain click opens a rendered link" | ported    | `test/browser/links.spec.ts`                  |
+| `match.test.ts`   | "ranks prefix matches first"        | rewritten | `src/shared/fuzzy.test.ts` (Obsidian scoring) |
 
 Statuses: `todo`, `ported`, `rewritten` (same behaviour, new API), `changed`
 (behaviour changed on purpose; cite DESIGN), `retired` (cite the reason, for
@@ -727,6 +728,7 @@ reserves `then` for Promise assimilation. Fuzzy matching now preserves original
 UTF-16 ranges across Unicode normalization and tokenizes CJK after Latin text.
 
 Known issues / acceptance gate:
+
 - `keystroke-fuzz.spec.ts` and `command-fuzz.spec.ts` are not ported. No claim is
   made for the required 18,112 edits or 128 Vim sequences. Their editing and
   command adapters still need migration to the service model.
@@ -809,6 +811,7 @@ Manual test plan now includes each delivered feature's setup, steps, expected
 result, settings, commands and off/on behavior. Those manual scenarios are not run.
 
 Deviations from DESIGN.md:
+
 - The current preset is selected at editor creation; changing the preset needs
   reopening the editor. Individual feature enablement/config changes are live.
 - The codemirror-vim library exposes no public removal API for ex definitions.
@@ -820,6 +823,7 @@ Deviations from DESIGN.md:
   when disposed.
 
 Known issues and missing acceptance work:
+
 - Phase 4 steps 3–10 remain undelivered: links; codeBlocks/math/diagrams/
   callouts/footnotes/tasks; embeds/pagePreview; structured properties; interactive
   tables; inlineTitle; tags/suggest/search; pasteHtml/copyForAgent/markers.
@@ -1009,6 +1013,7 @@ Script/data/command/file application schemes are refused rather than confirmed.
 All recommended section 25 defaults remain adopted; verify keys remain unbound.
 
 Known issues / exact remaining work:
+
 - Phase 4: structured properties (draft reconciliation, scalar/list/chip editing,
   row sorting/dragging, structured clipboard, type preferences keyed by vault,
   heading focus and save-time draft commit); tables (split controller, cell edit
@@ -1154,6 +1159,7 @@ final unit audits all 27 implemented plugins and adds owner manual scenarios.
 Full per-plugin evidence and scope: [composition audit](docs/COMPOSITION_AUDIT.md).
 
 Violations found and fixes (including the earlier composition commits):
+
 - Activation-history event priority → prepend slots plus shared catalog ranks,
   stable owner/per-owner order and caller-bound service reads.
 - Append-order editor compartments → one sorted extension registry; stable
@@ -1194,6 +1200,7 @@ are deactivated on disposal because the dependency lacks a removeEx API; this
 pre-existing limitation is recorded in the audit. No other design deviation.
 
 Known issues / remaining work (outside this run):
+
 - Phase 4: inlineTitle (rename, focus intent and independent panel view transfer),
   tags, suggest, search (sources/channels/worker/cancellation), pasteHtml,
   copyForAgent and markers, with their lifecycle coverage, contributions, README
@@ -1245,6 +1252,7 @@ total 448. Manual scenarios documented, not run.
 Deviations: none; no new inline lint disables.
 
 Known issues / exact remaining work:
+
 - Readability first: properties controls/chips/lists and the rest of its backlog;
   pagePreview/controller; host/workbench, editor and footnotes registrations;
   markdown/search/evaluate and metadata/footnote-extract; all remaining entries
@@ -1615,6 +1623,7 @@ Ledger independently recounted: 87 ported, 15 rewritten, 2 changed, 333 retired,
 11 todo; 448 total. Deviations: none. No behavior bug fixed.
 
 Known issues / exact remaining work, readability first:
+
 - Backlog: host/navigation; markdown/metadata/index; markdown/properties
   edits/merge/order/scalar-edits; markdown/search canvas/query; markdown/tables/model;
   plugins/callouts/webview; codeBlocks code-highlight/code-selection/code-source/
@@ -1739,6 +1748,7 @@ Ledger unchanged: 87/15/2/333/11. Deviations: none. Manual acceptance unrun.
 Known issues: remaining 31 backlog files, README/manual inventory and readability
 completion checks; Phase 4's seven remaining plugins; Claude's Phase 5 handoff;
 Phases 6–8 as specified above. No phase completion is claimed.
+
 ### Phase 5 (incomplete) — Vault index and host features, part 1 (Claude), 2026-10-08
 
 Delivered: the vault index (DESIGN §12) replaces the Phase 3 stub behind the
@@ -1764,6 +1774,7 @@ start about 90 ms, longest block 2 ms. Snapshot 55 MB in 129 files.
 Ledger: 87/16/2/333/10 (ported/rewritten/changed/retired/todo); the nested-vault
 property scope test is rewritten as a root-discovery test.
 Deviations from DESIGN.md:
+
 - Excluded files follow Obsidian: indexed and resolvable, flagged `excluded`
   and left out of the switcher, suggestions, search and unlinked mentions
   (DESIGN §12.2 updated).
@@ -1776,7 +1787,7 @@ Deviations from DESIGN.md:
   are not part of the editor composition tests, which have no editor half to
   compose.
 - The snapshot is sharded and packs positions (DESIGN §12.2 says one JSON file).
-Known issues:
+  Known issues:
 - Tags view and unresolved-link styling in `links` wait for Phase 4's `tags`
   and `links` changes; `suggest`, `tags` and `search` must use the vault index
   (not scans) when they land. Claude does these after rebasing on Phase 4.
@@ -2165,6 +2176,7 @@ Tables, Properties, Page Preview, native Workbench, Editor, Footnotes, kernel,
 HTML rendering, Commands and Document.
 
 This run completed the 38 files outstanding at its start:
+
 - host/navigation; markdown/metadata/index; markdown/properties edits, merge,
   order, scalar-edits; markdown/search canvas, query; markdown/tables/model;
 - plugins/callouts/webview; codeBlocks code-highlight, code-selection, code-source,
@@ -2173,9 +2185,9 @@ This run completed the 38 files outstanding at its start:
   rendered-position, webview; math commands, webview; render/webview;
   resources/host; tasks/webview; vim/webview;
 - shared/fuzzy; shared/rpc/endpoint; webview/features; webview/ui/menu.
-New collaborators are named and documented in the unit records/READMEs. The
-original baseline list remains auditable in commit 21ac0e6; all 86 paths are
-covered by this record and the preceding readability records.
+  New collaborators are named and documented in the unit records/READMEs. The
+  original baseline list remains auditable in commit 21ac0e6; all 86 paths are
+  covered by this record and the preceding readability records.
 
 Backlog before → after: 86 → 0 distinct files; max-lines-per-function 66 → 0;
 complexity 33 → 0; max-params 13 → 0; nested-ternary 19 → 0; depth 1 → 0;
@@ -2200,6 +2212,7 @@ named internal options to preserve the interface used by the concurrent vault
 work. No push, publication, owner-profile installation or source-worktree edits.
 
 Known issues / next work:
+
 - Phase 4: inlineTitle rename/focus/per-panel view transfer; tags; suggest
   sources/channels; search query worker/cancellation; pasteHtml including cells;
   copyForAgent; markers. Each needs manifest, composition/lifecycle units, README,
@@ -2335,6 +2348,7 @@ Claude owns Phase 5, and its completion record on main still gates Phase 6.
 Phases 6–8 remain. Manual query/embedded-link/refresh acceptance is unrun; owner
 should test nested-folder result links, live unsaved edits, query errors and
 source exposure while a query is loading first.
+
 ### Phase 5 (completed) — Vault index and host features (Claude), 2026-10-08
 
 **Completed against the plan's automated acceptance criteria.** Part 1 (vault
@@ -2342,6 +2356,7 @@ index, Backlinks, Outgoing Links, Markdown Outline, Quick Switcher, Word Count,
 Link Updates, `scripts/measure-vault.ts`) is recorded above. Owner hands-on
 acceptance is not claimed.
 Delivered in part 2:
+
 - Unresolved-link styling in `links`: the panel host answers the webview's
   first request with the note's `unresolvedLinks`, then sends the set again
   after each re-resolution that changed it (`VaultIndex.onDidResolve`). Rendered
@@ -2365,20 +2380,20 @@ Delivered in part 2:
 - Fuzzy scoring (`src/shared/fuzzy.ts`) is about 20 times faster with the same
   results: one `Intl.Segmenter`, no segmentation for printable-ASCII text, and
   the last query's tokens reused.
-Checks in order, after rebasing on Codex's search (d022d8b): `pnpm check`
-**390/390** (format, lint, all TypeScript
-projects, contributions); `pnpm test:browser` **14/14**; `pnpm test:vscode`
-**1/1**, freshly built, isolated /tmp profile. Logs:
-`docs/checks/phase5-complete-{check,browser,native}.txt`.
-Measurements, 10,000 generated notes on Apple Silicon. Indexing (part 1): cold
-5.1–5.7 s with the longest host block 19–23 ms; warm start about 1.0 s with a
-17 ms block. Per keystroke on the extension host, before → after the scorer
-change: Quick Switcher 292 → 24 ms; `[[` link suggest with a query
-389 → 28 ms, empty 46 → 41 ms; heading suggest across notes 194 → 61 ms;
-block suggest 234 → 92 ms; tag suggest 8 → 6 ms.
-Ledger: **91/22/2/333/0**, total 448, after Codex's search port. The ported
-tag-tree test now also covers the Tags view.
-Deviations from DESIGN.md:
+  Checks in order, after rebasing on Codex's search (d022d8b): `pnpm check`
+  **390/390** (format, lint, all TypeScript
+  projects, contributions); `pnpm test:browser` **14/14**; `pnpm test:vscode`
+  **1/1**, freshly built, isolated /tmp profile. Logs:
+  `docs/checks/phase5-complete-{check,browser,native}.txt`.
+  Measurements, 10,000 generated notes on Apple Silicon. Indexing (part 1): cold
+  5.1–5.7 s with the longest host block 19–23 ms; warm start about 1.0 s with a
+  17 ms block. Per keystroke on the extension host, before → after the scorer
+  change: Quick Switcher 292 → 24 ms; `[[` link suggest with a query
+  389 → 28 ms, empty 46 → 41 ms; heading suggest across notes 194 → 61 ms;
+  block suggest 234 → 92 ms; tag suggest 8 → 6 ms.
+  Ledger: **91/22/2/333/0**, total 448, after Codex's search port. The ported
+  tag-tree test now also covers the Tags view.
+  Deviations from DESIGN.md:
 - The links host follows `VaultIndex.onDidResolve`, not the `vault/resolved`
   event: panel kernels do not receive window events (DESIGN §13 links entry
   updated).
@@ -2387,7 +2402,7 @@ Deviations from DESIGN.md:
 - The tags webview half now has `reconfigure() { return true }`: the new
   settings only shape the window view, and the catalog test requires features
   to accept configuration changes in place.
-Known issues:
+  Known issues:
 - Suggest rebuilds its candidates across all notes on each keystroke; heading
   and block suggestions across notes take 61–92 ms on 10,000 notes. Codex, as
   `suggest` owner: cache candidates per index change (`onDidChange`), compute
@@ -2401,7 +2416,7 @@ Known issues:
 - Plugin-local `*.test.ts` files are not type-checked (part 1).
 - Manual acceptance not run: Phase 5 section of docs/MANUAL_TEST_PLAN.md,
   including the new unresolved-link and Tags view scenarios.
-Phase 5 is complete: after Phase 4, Codex may start Phase 6.
+  Phase 5 is complete: after Phase 4, Codex may start Phase 6.
 
 ### Phase 4 progress — HTML paste, 2026-10-08
 
@@ -2827,7 +2842,6 @@ reference verification deferred along with Obsidian add-button click effects.
 DOM focus, hover, button and drag interactions, native undo, IME and two-panel
 edits remain owner-run checks. The pinned human-learning checkout is absent.
 
-
 ### Properties parity with Obsidian 1.14.4 — 2026-10-10 (working tree)
 
 Delivered: the supplied measured spec and probes were read; the existing sheet,
@@ -2916,7 +2930,6 @@ Full formatting, lint, types, unit, browser and native checks await dependency
 installation, currently blocked by approval-review cancellation. No browser or
 native suites were added or run, and no push, merge, publication, owner-profile
 installation or annotation-system work was performed.
-
 
 ### Local precise-jump history and deterministic reveal delivery — 2026-10-10
 
@@ -3118,7 +3131,6 @@ operation not permitted), so the browser regressions, existing browser suites
 and the parity probe remain for the parent's run. Native suites and
 `check:full` were not run, as instructed. No commit or push was made.
 
-
 ## PR #16 review fixes (2026-10-12)
 
 Bounded fixes for the two ChatGPT Pro reviews at PR head `f2244e8`. Live
@@ -3181,6 +3193,7 @@ only a passing gate authorizes the normal push and the owner's approved merge.
 Final counts, merge hashes and package evidence are recorded in
 `/workspace/plans/merge-2026-10-12.log`. The upstream Markdown parser's known slow
 100k-space-line parse and owner-run manual acceptance remain separate limits.
+
 ## Vim table word motions (2026-10-12)
 
 Normal-mode `w`/`W`, `e`/`E`, `b`/`B` and `ge`/`gE` now navigate word
@@ -3227,6 +3240,7 @@ Full validation results will be recorded below before committing.
 The pinned human-learning checkout is unavailable at ~/Code/human-learning in
 this environment. This fix uses this repository's existing table implementation;
 no source, browser or native suite was ported and no reference repository changed.
+
 ## Selected table cells and inline code (2026-10-12)
 
 Selected table cells now expose their selection background through rendered
@@ -3248,7 +3262,6 @@ porting.
 Validation: dependency installation and the two focused Chromium regressions
 pass. Full required checks are recorded after completion in the task report at
 `/workspace/plans/cell-code-report.md`.
-
 
 ## PR #30 round-two review fixes (2026-10-13)
 
@@ -3360,16 +3373,16 @@ No source behavior change or test assertion weakening was needed.
 
 Classification of the eight failures in gitdiff3-check-full.log:
 
-| Spec and original line | Classification | Evidence |
-| --- | --- | --- |
-| git-inline.spec.ts:25 | Intermittent native command acceptance | The final Close All Editor Groups palette stayed open; the same spec passes on main and the merged branch. |
-| settings-commands.spec.ts:78 | Environment: VS Code renderer crash | Target crashed; an archived startup log also records renderer termination with signal 9. The process that sent the signal is unknown. |
-| settings-commands.spec.ts:282 | Cascade from the missing renderer | workbenchPage returned undefined after the crash. |
-| tables.spec.ts:62 | Cascade from the missing renderer | Same undefined-page failure. |
-| tables.spec.ts:124 | Cascade from the missing renderer | Same undefined-page failure. |
-| tables.spec.ts:200 | Cascade from the missing renderer | Same undefined-page failure. |
-| vim-caret-vscodevim.spec.ts:96 | Cascade from the missing renderer | Same undefined-page failure. |
-| vim-caret.spec.ts:255 | Cascade from the missing renderer | Same undefined-page failure. |
+| Spec and original line         | Classification                         | Evidence                                                                                                                              |
+| ------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| git-inline.spec.ts:25          | Intermittent native command acceptance | The final Close All Editor Groups palette stayed open; the same spec passes on main and the merged branch.                            |
+| settings-commands.spec.ts:78   | Environment: VS Code renderer crash    | Target crashed; an archived startup log also records renderer termination with signal 9. The process that sent the signal is unknown. |
+| settings-commands.spec.ts:282  | Cascade from the missing renderer      | workbenchPage returned undefined after the crash.                                                                                     |
+| tables.spec.ts:62              | Cascade from the missing renderer      | Same undefined-page failure.                                                                                                          |
+| tables.spec.ts:124             | Cascade from the missing renderer      | Same undefined-page failure.                                                                                                          |
+| tables.spec.ts:200             | Cascade from the missing renderer      | Same undefined-page failure.                                                                                                          |
+| vim-caret-vscodevim.spec.ts:96 | Cascade from the missing renderer      | Same undefined-page failure.                                                                                                          |
+| vim-caret.spec.ts:255          | Cascade from the missing renderer      | Same undefined-page failure.                                                                                                          |
 
 These classifications are supported by the prior successful 22-case retry, a
 nine-case comparison at origin/main 7b0e300 in /tmp/gd3-main, and a fresh nine-case
@@ -3405,7 +3418,7 @@ suite; they are not hidden by retries or automatic relaunch.
 
 Validation: pnpm build, pnpm typecheck, ESLint limited to the changed TypeScript
 and MJS files relative to origin/main (plus the new unit file), and all 1,114
-unit tests pass. All 97 relevant browser cases (tables-*, git-* and vim-*,
+unit tests pass. All 97 relevant browser cases (tables-_, git-_ and vim-*,
 workers=1) and all ten targeted native cases pass, including
 git-diff-editor.spec.ts and the new main table-column clipboard case. Suites
 ran sequentially with 900-second timeouts. Native runs use a private Xvfb
@@ -3672,7 +3685,7 @@ Validation, limited to the owner's requested scope and run sequentially:
   `test/unit/tags/view.test.ts` and `test/unit/editor/bootstrap.test.ts`:
   **39/39 pass**.
 - `timeout 60s pnpm exec tsx --test --test-name-pattern='outline'
-  test/unit/features/leave-no-trace.test.ts`: **1/1 selected test passes**,
+test/unit/features/leave-no-trace.test.ts`: **1/1 selected test passes**,
   36 unrelated tests skipped.
 
 Logs: `/tmp/outline-mw-{typecheck,eslint,unit,lifecycle}.log`. Changed code was
@@ -3826,7 +3839,6 @@ Files: `src/webview/ui/edge-scroll.ts`,
 `src/plugins/tables/{grid,selection,selection-drag,handles,controller}.ts`,
 `test/unit/webview/edge-scroll.test.ts`, `test/unit/tables/hit-test.test.ts`.
 
-
 ## Pointer release timers scoped to gesture generation — 2026-10-15
 
 Addresses the remaining ChatGPT Pro P2 on PR #46 (r3): release timers could
@@ -3891,9 +3903,10 @@ Validation:
 - `node --import tsx --test src/plugins/tables/wheel-scroll.test.ts`: 7/7 pass.
 - `pnpm typecheck` and Prettier on the touched files: pass.
 - `xvfb-run -a pnpm exec playwright test -c test/browser/playwright.config.ts
-  test/browser/tables-scroll.spec.ts --workers=1`: 2/2 pass (vim on/off). The
+test/browser/tables-scroll.spec.ts --workers=1`: 2/2 pass (vim on/off). The
   browser fixture reveals the table into the CodeMirror viewport before querying
   cells so the widget mounts.
+
 ## Hand-editable Properties (nested + Sources) — 2026-10-15
 
 Every frontmatter value is editable in the Properties sheet. Scalars and scalar
@@ -3995,7 +4008,7 @@ Validation:
   documented fallback; the full check is not green in this sandbox.
 - Existing Chromium suite attempted separately: all 272 tests fail to launch
   Chromium before assertions (`sandbox_host_linux.cc`, `shutdown: Operation
-  not permitted`). Existing native suite attempted sequentially on a private
+not permitted`). Existing native suite attempted sequentially on a private
   Xvfb display with the cached VS Code binary and its isolated `/tmp` profile:
   VSIX packaging succeeds, then setup cannot bind `127.0.0.1` (`listen EPERM`),
   before launching the test window. Neither suite is reported as passing.
@@ -4037,7 +4050,7 @@ Live Cursor Edit/Accept/Reject remains an owner manual check.
 ## Mermaid stays rendered until explicit edit — 2026-10-15
 
 Rendered Mermaid (and other `MarkdownBlock` widgets) collapsed to raw
-`` ```mermaid `` source when the pointer interacted with blank diagram area
+` ```mermaid ` source when the pointer interacted with blank diagram area
 without an intentional Edit / click-to-edit commit.
 
 Root cause: PR #46 set `ignoreEvent` to hand blank-area mousedown to CodeMirror
@@ -4115,6 +4128,7 @@ clear`; `released and cleared tokens cannot revive sessions or release newer
 owners`; `clearing one URI leaves other pending and established owners alone`.
 The existing suppression and overlap tests now use per-handoff tokens, and the
 failed-retry test also checks that no pending token remains after session clear.
+
 ## Git diff VS Code UX — 2026-10-15
 
 Delivered: one semantic snapshot and hunk model for the change bars, inline
@@ -4437,7 +4451,6 @@ recorded in `/workspace/plans/chatgpt-ide-adapters-code/PR-STATUS.md`.
   needed no code change for F1/F2; existing `Fiber.dispose()` barrier kept.
   Browser/native gates unchanged by this patch and not re-asserted here.
 
-
 ### Cordis Stage 1 — PR #17 main rebase and local readiness, 2026-10-16
 
 - Rebased the five PR commits onto `origin/main` (`bbfea4f`), preserving both
@@ -4456,7 +4469,7 @@ recorded in `/workspace/plans/chatgpt-ide-adapters-code/PR-STATUS.md`.
   neutral workbench chrome when window activation leaves its document unfocused.
   No browser/native scenarios were added or ported.
 - Verification: `MARKDOWN_WORKBENCH_TEST_CONCURRENCY=2
-  MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1 xvfb-run -a pnpm check:full` passed in order:
+MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1 xvfb-run -a pnpm check:full` passed in order:
   check (1,743 unit passes, 23 intentional Cordis skips), Chromium (276 passes),
   native VS Code 1.142.0 (23 passes). Focused repairs also passed Revert 3/3,
   Vim table variants 12/12, and the native Git sequence 2/2. Earlier fuzz deadlines
@@ -4525,7 +4538,7 @@ lease; symlink roots use `canonicalPath` for containment. No VSIX or merge.
   `markdownWorkshop.outline` ID; the existing native outline scenario uses the new
   accessible section name. No browser or native scenarios were added.
 - Validation: `MARKDOWN_WORKBENCH_TEST_CONCURRENCY=2
-  MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1 xvfb-run -a pnpm check:full` passed in
+MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1 xvfb-run -a pnpm check:full` passed in
   order under the shared suite lock: check (1,743 unit passes, 23 intentional
   Cordis skips), Chromium (276 passes), native VS Code (23 passes). Native loading
   used the cached VS Code 1.142.0 executable and a disposable profile; no VSIX was
@@ -4552,7 +4565,7 @@ lease; symlink roots use `canonicalPath` for containment. No VSIX or merge.
   installed extension. Grok Bot owns fresh host installs and GUI confirmation,
   tracked as VERIFY-NEEDED in the external outline-rename status file.
 - Validation: `MARKDOWN_WORKBENCH_TEST_CONCURRENCY=2
-  MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1 xvfb-run -a pnpm check:full` passed in
+MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1 xvfb-run -a pnpm check:full` passed in
   order under the shared suite lock: check (1,743 unit passes, 23 intentional
   Cordis skips), Chromium (276 passes), native VS Code 1.142.0 (23 passes).
   Native loading used the cached executable and a disposable profile. Existing
@@ -4581,7 +4594,7 @@ lease; symlink roots use `canonicalPath` for containment. No VSIX or merge.
 - The pinned `~/Code/human-learning` checkout is absent on this host. No source
   suites or proprietary assets were copied; no ledger retirement is needed.
 - Validation: Node 22.20.0 with `MARKDOWN_WORKBENCH_TEST_CONCURRENCY=2
-  MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1 xvfb-run -a pnpm check:full` passed in order:
+MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1 xvfb-run -a pnpm check:full` passed in order:
   check (1,749 unit passes, 23 intentional Cordis skips), Chromium (277 passes),
   native VS Code 1.142.0 (23 passes, disposable profile). Focused units (9/9,
   including existing list tests), scoped lint and Chromium layout tests (2/2)
@@ -4589,6 +4602,7 @@ lease; symlink roots use `canonicalPath` for containment. No VSIX or merge.
   `docs/images/indent-guides-{before,after}.png`. The native suite's unrelated
   regenerated screenshots were restored. No VSIX was installed; no Marketplace
   publication or merge was performed.
+
 ### Faster configurable text-selection drag scroll — 2026-10-16
 
 Investigated both drag paths: CodeMirror 6.43.14 owns main-note mouse selection
@@ -4635,6 +4649,7 @@ used the existing unpackaged mode; no local VSIX was built or installed. Generat
 native screenshots were restored. Raw gate and diagnostic logs are in
 `/workspace/plans/mw-indent-guides/`. Default feel and Obsidian parity remain owner
 acceptance.
+
 ## Scrollbar keeps Live Preview — 2026-10-16
 
 The confirmed path is missing viewport inline decorations while Live Preview
@@ -4676,6 +4691,7 @@ owner-run.
 Optional read-only local `codex review` (gpt-6.1-sol, xhigh) found no blocking
 correctness bugs in the viewport/freeze, release or composition paths. It ran no
 tests or builds and made no changes.
+
 ## Table wheel feel from the first tick — 2026-10-16
 
 The table widget's vertical wheel handoff used an immediate `scrollBy`, while
@@ -4809,6 +4825,7 @@ implementation. All new automated coverage is unit tests. The full run used
 a complete private VS Code runtime and the isolated unpackaged harness; no
 VSIX was generated or installed locally. Generated documentation screenshots
 were restored after the run. The original Cursor gesture remains unverified.
+
 ## Sticky scroll — 2026-10-16
 
 Added the opt-in `stickyScroll` feature, following the existing resource-scoped
@@ -5321,6 +5338,7 @@ the note's folder, and highlights take a colour emoji (`==🔵text==`).
 
 Validation: `pnpm check` green (one unrelated `gitInline` test failed once
 under the parallel run and passed on rerun; logged to fix).
+
 - The gutter-selection fence spec now waits for the selection layer to draw (it read it before the next measure under load).
 
 ## Coloured highlights and 1.14's toggles — 2026-10-17
@@ -5431,6 +5449,7 @@ The 150-case command probe (25 commands on six notes) was run again against
   documented.
 
 Validation: `pnpm check` green; Markdown browser suite 283/284, the one failure the blink timing fixed below.
+
 - A VSCodeVim caret spec now waits for the blink animation to run instead of sleeping 300 ms (it started late under load).
 
 ## Earlier probes run again on Obsidian 1.14.4; font size commands — 2026-10-17
@@ -5448,6 +5467,7 @@ time between 10 and 30, with no notice. Workshop adds both, stepping the note
 font size setting.
 
 Validation: `pnpm check` green.
+
 - Search, run again on 1.14.4: 55 of 55.
 - `[[|Only Alias]]`, the last link-map difference: Obsidian records it as a
   link to a note named `|Only Alias` (a `|` splits only after a name), while
@@ -5739,21 +5759,21 @@ A probe typeset each of the 985 macros and delimiters and every environment
 of the configured TeX packages in a fresh MathJax document, and recorded the
 files each one asked for:
 
-| Dynamic file | Reached by |
-| --- | --- |
-| `double-struck` | `\mathbb`, `\Bbb`, `\Bbbk`, `\symbb`, Unicode ℝ ℕ ℤ ℚ ℂ |
-| `fraktur` | `\mathfrak`, `\frak`, `\Re`, `\Im`, `\mathbffrak`, `\symfrak` |
-| `script` | `\mathscr`, `\ell`, `\wp`, `\mathbfscr`, `\symscr` |
-| `calligraphic` | `\mathcal`, `\mathbfcal`, `\symcal`: no error, but an italic letter drawn instead |
-| `sans-serif` | `\mathsf`, `\sf`, `\textsf` and their bold and italic forms |
-| `monospace` | `\mathtt`, `\tt`, `\texttt` |
-| `math` | 40 AMS relations and operators: `\perp`, `\triangleq`, `\lll`, `\Subset`, `\multimap`, `\pitchfork`, `\barwedge`, … |
-| `arrows` | `\leadsto`, `\rightsquigarrow`, `\Lsh`, `\Rsh`, stretchy `\xhookrightarrow` and the `\x…harpoon…` arrows, typed ⇝ |
-| `shapes` | `\checkmark`, `\bigstar`, `\maltese`, the card suits, `\flat` `\natural` `\sharp`, `\diagup` `\diagdown` |
-| `symbols-b-i` | `\yen`, `\circledR` |
-| `greek` | `\digamma`, polytonic Greek in `\text` |
-| `latin`, `latin-b`, `latin-i`, `monospace-l`, `sans-serif-r` | accented letters in `\text`, `\textbf`, `\textit`, `\texttt`, `\textsf`: no error, but drawn in a system font |
-| `cyrillic`, `hebrew` | Cyrillic and Hebrew in `\text` |
+| Dynamic file                                                 | Reached by                                                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `double-struck`                                              | `\mathbb`, `\Bbb`, `\Bbbk`, `\symbb`, Unicode ℝ ℕ ℤ ℚ ℂ                                                             |
+| `fraktur`                                                    | `\mathfrak`, `\frak`, `\Re`, `\Im`, `\mathbffrak`, `\symfrak`                                                       |
+| `script`                                                     | `\mathscr`, `\ell`, `\wp`, `\mathbfscr`, `\symscr`                                                                  |
+| `calligraphic`                                               | `\mathcal`, `\mathbfcal`, `\symcal`: no error, but an italic letter drawn instead                                   |
+| `sans-serif`                                                 | `\mathsf`, `\sf`, `\textsf` and their bold and italic forms                                                         |
+| `monospace`                                                  | `\mathtt`, `\tt`, `\texttt`                                                                                         |
+| `math`                                                       | 40 AMS relations and operators: `\perp`, `\triangleq`, `\lll`, `\Subset`, `\multimap`, `\pitchfork`, `\barwedge`, … |
+| `arrows`                                                     | `\leadsto`, `\rightsquigarrow`, `\Lsh`, `\Rsh`, stretchy `\xhookrightarrow` and the `\x…harpoon…` arrows, typed ⇝   |
+| `shapes`                                                     | `\checkmark`, `\bigstar`, `\maltese`, the card suits, `\flat` `\natural` `\sharp`, `\diagup` `\diagdown`            |
+| `symbols-b-i`                                                | `\yen`, `\circledR`                                                                                                 |
+| `greek`                                                      | `\digamma`, polytonic Greek in `\text`                                                                              |
+| `latin`, `latin-b`, `latin-i`, `monospace-l`, `sans-serif-r` | accented letters in `\text`, `\textbf`, `\textit`, `\texttt`, `\textsf`: no error, but drawn in a system font       |
+| `cyrillic`, `hebrew`                                         | Cyrillic and Hebrew in `\text`                                                                                      |
 
 The other 22 files (accents, symbols, variants, sans-serif Greek and
 Cyrillic, more Latin sets, phonetics, Arabic math letters, Braille, Cherokee,
@@ -6007,16 +6027,16 @@ Before and after (medians of 3 alternating runs of main at abc28d08 and
 this branch, 1x CPU; the machine was shared with other sessions, so frame
 timings vary about ±25% between runs, counts much less):
 
-| Scenario | Blank-diagram frames | Layout shift | Wheel input p50 |
-| --- | --- | --- | --- |
-| Fast wheel | 92% → 0% | 6.1 → 1.2 | 34 → 19 ms |
-| Trackpad flicks | 91% → 0% | 5.0 → 0.6 | 34 → 17 ms |
-| Reading bursts | 13% → 0% | 4.3 → 1.2 | 34 → 17 ms |
-| Vim Ctrl+D held | 23% → 3% | 1.3 → 1.2 | |
-| Vim `j` held | 49% → 0% | 9.2 → 7.8 | |
-| PageDown with pauses (2 runs) | 20% → 1.5% | 10.8 → 4.3 | |
-| PageDown held, 30/s | 31% → 13% | 1.5 → 8.9 | |
-| Scrollbar drag | 71% → 35% | 0.2 → 0.2 | |
+| Scenario                      | Blank-diagram frames | Layout shift | Wheel input p50 |
+| ----------------------------- | -------------------- | ------------ | --------------- |
+| Fast wheel                    | 92% → 0%             | 6.1 → 1.2    | 34 → 19 ms      |
+| Trackpad flicks               | 91% → 0%             | 5.0 → 0.6    | 34 → 17 ms      |
+| Reading bursts                | 13% → 0%             | 4.3 → 1.2    | 34 → 17 ms      |
+| Vim Ctrl+D held               | 23% → 3%             | 1.3 → 1.2    |                 |
+| Vim `j` held                  | 49% → 0%             | 9.2 → 7.8    |                 |
+| PageDown with pauses (2 runs) | 20% → 1.5%           | 10.8 → 4.3   |                 |
+| PageDown held, 30/s           | 31% → 13%            | 1.5 → 8.9    |                 |
+| Scrollbar drag                | 71% → 35%            | 0.2 → 0.2    |                 |
 
 Holding `j` no longer has a 317 ms frame (worst 33 ms). A diagram on
 screen draws within about 20 ms instead of 180 ms. Holding PageDown at
@@ -6050,13 +6070,13 @@ wheel and touch listeners between the editor's scroller and the window
 that are not passive (Chromium waits on the page for the first event of
 each gesture past one).
 
-| | main (401a299c) | this branch |
-| --- | --- | --- |
-| Blocking wheel/touch listeners | 2 (jump recorder, restore cancel) | 0 |
-| Flick right after opening, worst frame | 125 ms VS Code, 151 ms Cursor | 18 ms, 33 ms |
-| Frames over 50 ms in that flick | 1, 4 | 0, 0 |
-| Text moved after a far jump | 0 (213 px midway) | 0 |
-| Text moved stepping down or reading up | 0 | 0 |
+|                                        | main (401a299c)                   | this branch  |
+| -------------------------------------- | --------------------------------- | ------------ |
+| Blocking wheel/touch listeners         | 2 (jump recorder, restore cancel) | 0            |
+| Flick right after opening, worst frame | 125 ms VS Code, 151 ms Cursor     | 18 ms, 33 ms |
+| Frames over 50 ms in that flick        | 1, 4                              | 0, 0         |
+| Text moved after a far jump            | 0 (213 px midway)                 | 0            |
+| Text moved stepping down or reading up | 0                                 | 0            |
 
 Fixed, in the order of the commits:
 
@@ -6240,7 +6260,7 @@ Three real-VS Code specs had failed on `main` since 20 October:
      its estimated height whatever the font size: padded in smaller text,
      and in larger text grown past a height map that no longer followed.
      It is now released once CodeMirror has measured the sheet in the page.
-   Unit tests cover both; the three specs pass in VS Code.
+     Unit tests cover both; the three specs pass in VS Code.
 
 ## Search match selection and sidebar — 2026-10-30
 
@@ -6372,7 +6392,7 @@ The PDF side is fixed separately.
   with `navigation.external`, only when the plugin host's platform is
   `darwin`. VS Code's adapter hands any scheme to `vscode.env.openExternal`,
   as the PDF's Look Up does, so no host service changed. `needs:
-  ["workbench"]` keeps it off outside VS Code and Cursor: host-node's menu
+["workbench"]` keeps it off outside VS Code and Cursor: host-node's menu
   has no `isMac` key, so the item could not show, and its page opens
   external links with `window.open`, untried with `dict:`.
 - Unit tests: `src/plugins/lookUp/words.test.ts` (word rules, URL, checks),
@@ -6460,13 +6480,13 @@ math; CPU profiles summed by caller chain. Like Obsidian (one CodeMirror
 syntax tree, decorations for the viewport only), the rule applied is that
 per-screen and per-keystroke work must not grow with the note.
 
-| | before (ad669b4) | after |
-| --- | --- | --- |
-| Reading scroll (60 px a frame): worst frame, long frames, script | 533 ms, 7, 1,016 ms | 200 ms, 1, 477 ms |
-| Fling (300 px a frame): script | 1,422 ms | 885 ms |
-| Flick straight after first paint: worst frame (5 runs) | 467–667 ms | 100–200 ms |
-| Typing in the middle: per key, median | 166 ms | 55 ms (about 18 ms of it the harness's host) |
-| Opening: first paint, all features (median of 5) | 101, 164 ms | 91, 150 ms |
+|                                                                  | before (ad669b4)    | after                                        |
+| ---------------------------------------------------------------- | ------------------- | -------------------------------------------- |
+| Reading scroll (60 px a frame): worst frame, long frames, script | 533 ms, 7, 1,016 ms | 200 ms, 1, 477 ms                            |
+| Fling (300 px a frame): script                                   | 1,422 ms            | 885 ms                                       |
+| Flick straight after first paint: worst frame (5 runs)           | 467–667 ms          | 100–200 ms                                   |
+| Typing in the middle: per key, median                            | 166 ms              | 55 ms (about 18 ms of it the harness's host) |
+| Opening: first paint, all features (median of 5)                 | 101, 164 ms         | 91, 150 ms                                   |
 
 Fixed, by cost:
 
@@ -6506,7 +6526,6 @@ note once (about 135 ms: block index, section headings, gutter classes).
 Plugin start-up after first paint reconfigures the editor once (about
 100–250 ms on a large note). Opening itself (first paint about 90 ms) was
 already fast.
-
 
 ## Opening media over a note; dragging from a heading (2026-11-02)
 
@@ -6633,7 +6652,6 @@ tree (or when it fails); an open-only follow that is superseded leaves the
 previous set. PDF's follower never cleared `opened` mid-apply, so it did not
 need the same change. Test: `host.test.ts` scroll-supersede case.
 
-
 ## Templates and daily notes (2026-11-05)
 
 Items 16 and 17 of the Obsidian gap plan
@@ -6642,7 +6660,7 @@ workbench plugins, so they run in VS Code and in host-node through the same
 `bootstrap`.
 
 - `src/markdown/templates.ts`: pure `expandTemplate(text, { title, now,
-  dateFormat?, timeFormat? })` for `{{title}}`, `{{date}}`, `{{time}}`,
+dateFormat?, timeFormat? })` for `{{title}}`, `{{date}}`, `{{time}}`,
   `{{date:FORMAT}}` and `{{time:FORMAT}}`, plus `formatLocalDate` and
   `isSupportedDateFormat`. It reuses the Bases formatter
   (`formatWithPattern`, now exported) by shifting local time into its UTC
@@ -6821,11 +6839,11 @@ vsix with the setting on and off, interleaved launches (3 per cell, each
 followed by 3 reopens; cold is the first open of a launch): Enter to first
 contentful paint, median ms (cold n=3, warm n=9):
 
-| Note | cold on / off | warm on / off |
-| --- | --- | --- |
-| Small.md (925 B) | 507 / 561 | 113 / 213 |
-| Large.md (93 KB) | 522 / 636 | 175 / 223 |
-| FM100.md (100 properties) | 451 / 520 | 135 / 188 |
+| Note                      | cold on / off | warm on / off |
+| ------------------------- | ------------- | ------------- |
+| Small.md (925 B)          | 507 / 561     | 113 / 213     |
+| Large.md (93 KB)          | 522 / 636     | 175 / 223     |
+| FM100.md (100 properties) | 451 / 520     | 135 / 188     |
 
 The webview's own time to first paint falls from 112 to 148 ms to 40 to 48 ms
 (inner document start to FCP). Enter to every feature loaded does not change
@@ -6872,7 +6890,6 @@ and the match is below the viewport. The first Lumia editor in a window also
 swaps the sidebar from Search to Explorer; that happens on any first open,
 including Quick Open, on the text route too (where only a Search click
 avoided it). Both are follow-ups.
-
 
 ## Opening a note keeps the sidebar container (2026-11-06)
 
@@ -6939,6 +6956,7 @@ and `preserveFocus`; that goes `navigation.revealPanel` -> the links plugin's
 Search matches included). `placeOpeningSelection` has no selection to place.
 
 Two races, both from features that load after the first paint:
+
 - Small: the one sticky correction (two frames after the jump) measured the
   bar before the stickyScroll feature had drawn it (0 px), then the bar
   appeared 22 px tall over the match.
@@ -7063,8 +7081,8 @@ counts a numbered task's box as part of the marker, so a selection of numbered
 tasks toggles off. `lineEdit` now does both; parity units cover existing
 markers, quotes, indentation, blank lines, toggle-off and numbered tasks.
 `toggleNumberList()` sends only `{changes}`, so the selection comes from
-CodeMirror's default mapping: a position at the start of a *replaced* marker
-stays at column 0, while an *inserted* marker maps to the right of itself.
+CodeMirror's default mapping: a position at the start of a _replaced_ marker
+stays at column 0, while an _inserted_ marker maps to the right of itself.
 The regression expectations follow that difference, read from Obsidian's
 command and from `@codemirror/state`'s transaction mapping.
 Validation: `obsidian-commands.test.ts` passes (20 tests); full gates run
@@ -8162,6 +8180,7 @@ yet" as no image, rather than an unmoved one). Checks: `pnpm check`;
 browser specs image-selection-chrome and image-remount-height pass; a
 throwaway probe confirmed a clicked block image still stays under the
 pointer and a double-click near its top edge opens the inspector.
+
 ## Table sort keys do not depend on the cell being edited (#808; 2026-11-21)
 
 Review finding on #797/#799. The sort keys (the text each cell shows, as
@@ -8321,6 +8340,7 @@ other worktrees' suites shared the machine; it passed on a rerun. No
 browser spec covers these keys (the editing spec only clicks the find bar's
 Replace all), so none was run; not run: the full browser suite,
 `test:quality`, `test:vscode`.
+
 ## Outline: a drop refuses rows of text the outline has replaced (#818; 2026-11-21)
 
 Defect (source-level, from the issue's callback chain; no native drag was
@@ -8495,7 +8515,7 @@ Security (non-negotiable per the first decision), each pinned by a unit test:
 
 - The frame is sandboxed: `allow-scripts allow-same-origin allow-presentation`
   (the player sandbox the plugin had) plus `allow-popups
-  allow-popups-to-escape-sandbox`, because a tweet is made of links and
+allow-popups-to-escape-sandbox`, because a tweet is made of links and
   without the pair none of them opens; with it the opened page runs as an
   ordinary page. Obsidian's list also has `allow-forms` and `allow-modals`; a
   tweet needs neither (replies and likes are links) and neither is granted. No
@@ -8550,7 +8570,7 @@ Review fixes, round 2 (Gemini review of #842):
 - Switching Online Videos off while a note held an inline tweet link
   (`See ![](https://x.com/jack/status/20) here`, drawn by Embeds' `EmbedInline`)
   left the widget blank. The stop puts the original `<img>` back, `render/
-  changed` bumps the render revision and the decorations are built again, but
+changed` bumps the render revision and the decorations are built again, but
   CodeMirror keeps the DOM of a widget that `eq` says is unchanged, and Embeds
   processes an image only in the pass that rendered it, so nothing drew it.
   (Block widgets were fine: `GuardedWidget` compares the render revision, so a
@@ -8596,6 +8616,7 @@ large-vault test) and the whole markdown browser suite (486 tests) passed
 before YouTube was removed; no budget was changed, and the removal only drops
 a frame kind. Not run by the author: `pnpm test:vscode` (the probe above was
 run by the coordinator, with the owner's go-ahead).
+
 ## Axis-locked scrolling (owner request, 2026-11-21)
 
 Owner request (2026-11-21): when a wheel or trackpad gesture deviates only
@@ -8618,7 +8639,7 @@ What was read, and what was not.
   only along the predominant axis when scrolling both vertically and
   horizontally at the same time. Prevents horizontal drift when scrolling
   vertically on a trackpad." Per wheel event, `Math.abs(deltaY) >=
-  Math.abs(deltaX)` zeroes `deltaX`, else `deltaY` (a tie goes vertical), and
+Math.abs(deltaX)` zeroes `deltaX`, else `deltaY` (a tie goes vertical), and
   the listener is registered `{ passive: false }` and scrolls by itself. So
   Monaco decides event by event at 45 degrees, with no memory of the gesture,
   and pays for it with a main-thread wait on every wheel.
@@ -8790,6 +8811,7 @@ scrolling wait for the page" (budget 0, unchanged) and the scroll smoothness
 checks, and the large-vault check passes. Not run: the full browser suites and
 `test:vscode` (the owner runs it; the change adds a setting to `package.json`
 and runs in the webview).
+
 ## A bare link to a hidden file names one file to a click and a preview (#823; 2026-11-21)
 
 Review finding on #779's disk fallback. With `.hidden.md` both at the vault
@@ -8811,7 +8833,7 @@ link make a note, and `create` also chose where to look: the vault root only.
 - Order for a bare name: the note's folder, then the vault root. The
   neighbour first is what the helper documented and what two tests pin
   (`Open image file for a Markdown embed resolves the sibling, not the
-  vault-root twin`; Markdown links are left to navigation for the neighbour).
+vault-root twin`; Markdown links are left to navigation for the neighbour).
   The vault root second keeps what a click on a bare `.md` link already did
   when only a root file existed (`create` made the root the one candidate),
   and without it that click would have made a second note in
@@ -8918,6 +8940,7 @@ an index of listed files and a set of escaping URIs.
 
 Checks (this and the #823 change, on the branch): `pnpm check` passes. Not
 run: the browser, quality and VS Code suites.
+
 ## Fence commands with carets on one line; editing commands refuse read-only (#810, #812; 2026-11-21)
 
 Two issues from the post-merge review of #800 (#787's editing commands).
@@ -8972,15 +8995,15 @@ Two issues from the post-merge review of #800 (#787's editing commands).
   - Not swept (no registered command): editing that a widget or key does
     itself, such as typing in a table cell, its clipboard and drags, the
     Properties sheet's inputs, image size keys, list continuation on Enter.
-  `test/unit/features/read-only-commands.test.ts` runs the registered
-  handlers in the unit fixture on a read-only state (refused, note
-  unchanged) and a writable one (edits); the table commands with a stand-in
-  active table whose `execute` is asynchronous like #821's (never started
-  when read-only; a writable run resolves after it finishes); Insert Footnote
-  and the three Properties commands through `insertFootnoteCommand` and
-  `PropertyEditing`, whose popover and sheet need a DOM the fixture lacks
-  (the registered Insert Footnote is also run read-only). Each read-only
-  assertion failed with its guard removed; each has a writable control.
+    `test/unit/features/read-only-commands.test.ts` runs the registered
+    handlers in the unit fixture on a read-only state (refused, note
+    unchanged) and a writable one (edits); the table commands with a stand-in
+    active table whose `execute` is asynchronous like #821's (never started
+    when read-only; a writable run resolves after it finishes); Insert Footnote
+    and the three Properties commands through `insertFootnoteCommand` and
+    `PropertyEditing`, whose popover and sheet need a DOM the fixture lacks
+    (the registered Insert Footnote is also run read-only). Each read-only
+    assertion failed with its guard removed; each has a writable control.
 
 Checks: `pnpm check` passes. Not run here: `pnpm test:browser`,
 `pnpm test:quality`, `pnpm test:vscode` (others run them on this machine).
@@ -9156,6 +9179,7 @@ Checks: my `pnpm check` (private TMPDIR) passed. The PR gate on the sixth
 round's head (31c54c90) passed `pnpm check`, `pnpm test:vscode` and CI.
 Not run here: `pnpm test:browser`, `pnpm test:quality`,
 `pnpm test:vscode`.
+
 ## HTML embeds and the HTML viewer (#831; 2026-11-22)
 
 **Superseded in part (2026-11-22, the same day): the HTML viewer described below was
@@ -9207,7 +9231,7 @@ Design.
   (the page text carries the load time). `localResourceRoots` is the vault.
 - `views.panel` gained `PanelOptions` (key, column, resource roots, retain
   context) and `webview.resource(uri)`; every panel has `enableCommandUris:
-  false`. The graph's panel is unchanged. `host/navigation.ts` hands an HTML link
+false`. The graph's panel is unchanged. `host/navigation.ts` hands an HTML link
   to the command when it is registered, else opens it as text; that routing lives
   in `host/html-viewer-route.ts`, since #848 left `navigation.ts` at the 400-line
   limit.
@@ -9737,7 +9761,6 @@ value that starts with a bracket is a flow list in YAML (`- [[Note]]`,
 `'a' 'b'`). The 13 it does not read are `authors:` lists of more
 than 50 names.
 
-
 ## Issue #1001 — Keep closes the text-editor leave-behind
 
 Keep now awaits the existing `activeEditor.closeSiblingTabs(uri, "lumiere")`
@@ -10157,6 +10180,7 @@ It shows #264f78 and #add6ff as exactly those pixels, with the background
 around them unchanged.
 
 Verification:
+
 - `pnpm check` passed, including 4,280 Markdown unit tests.
 - `pnpm test:browser`: Markdown 514 and PDF 250 passed.
 - `pnpm test:quality`: 11 passed.
@@ -10308,6 +10332,7 @@ not cover it. `embed-actions.test.ts` pins the new look.
 
 Verification: `pnpm check`, both browser suites (515, 250), the quality
 checks and `pnpm test:vscode` (32 + 31 passed, 2 skipped) passed.
+
 ## Extension host bundle: no CodeMirror view or language (2026-12-07)
 
 The extension host loaded `@codemirror/view`, `@codemirror/language` and
@@ -10326,11 +10351,11 @@ the barrel; it is not in the host's import graph, so it is left alone.
 
 Size of `dist/extension.js` from `node scripts/build.mjs --production`:
 
-| | bytes |
-| --- | ---: |
-| main (before) | 1,052,820 |
-| this change (after) | 886,556 |
-| saved | 166,264 (15.8%) |
+|                     |           bytes |
+| ------------------- | --------------: |
+| main (before)       |       1,052,820 |
+| this change (after) |         886,556 |
+| saved               | 166,264 (15.8%) |
 
 A read-only Codex review measured the same two numbers by redirecting only that
 import. Activation time was not measured; the saving is bundle size, and the
@@ -10364,6 +10389,7 @@ Codex reviewed the change (read-only). It reproduced the size saving, and
 found the first guard rejected an import esbuild tree-shakes out; the guard now
 judges by the host output's `inputs` with `bytesInOutput > 0` and uses the
 import graph only to print the chain.
+
 ## Deferred vault warm-up for the active tab (2026-12-07)
 
 `obsidianCompat` starts at activation (it is not a deferred window feature)
@@ -10470,6 +10496,7 @@ Codex reviewed the branch four times (read-only). The final pass, asked only
 for flows worse than main, found three; two are fixed above (the note active
 at start is warmed up too, and a note is prepared once) and one is the stated
 cost of switching within the first seconds.
+
 ## Copy Link for Agents and Notes in the diagram inspector (2026-12-07)
 
 In a note, Copy Link for Agents and Copy Link for Notes on a Mermaid diagram
@@ -10568,6 +10595,7 @@ and a menu test that did not evaluate the clauses).
 Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515 passed,
 PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test
 passed. `pnpm test:vscode`: Markdown 32 passed; PDF 31 passed and 2 skipped.
+
 ## Decoration-only effects skip the Live Preview redraw (2026-12-07)
 
 `changesMetadata` (`livePreview/invalidation.ts`) treated every transaction
@@ -10643,6 +10671,7 @@ was not required.
 Codex reviewed the change (read-only) and found the two issues fixed above:
 parse progress carried only by a decoration-only transaction, and mixed-effect
 tests that passed without a redraw.
+
 ## Unclosed frontmatter opener (2026-12-07)
 
 A note whose first line is `---` with no closing `---` or `...` line was one
@@ -10957,6 +10986,7 @@ Markdown 32 passed, PDF 31 passed and 2 skipped.
 
 Known behaviour changes against main, accepted. A confirming Codex review asked
 only for flows a real user could meet that are worse than on main, and found:
+
 - A template that starts with `---` and has a later `---` divider followed by
   a no-break space: that divider now closes the template's properties
   everywhere, so Insert Template inserts only what follows it. Main's
@@ -10967,6 +10997,7 @@ only for flows a real user could meet that are worse than on main, and found:
 - Exotic only: a fresh parse of a note with an 8 MiB fence-like property line
   takes about 0.8 ms instead of 0.1 ms; typing below it costs what it does on
   main.
+
 ## Vault Search view removed (2026-12-07)
 
 The owner found the Explorer's **Vault Search** view (added 2026-11-21,
@@ -11028,6 +11059,7 @@ lightbox open. One known difference, accepted: with the Inspect view open on a
 diagram from an embedded note, Cursor Chat with Selection and Cursor Edit
 Selection from the palette do nothing, where main sent the passage selected in
 the note hidden behind the modal. Sending nothing matches what the view shows.
+
 ## Forward Links, formerly Outgoing Links (2026-12-07)
 
 The owner asked to rename the Outgoing Links view to **Forward Links**, which
@@ -11075,3 +11107,127 @@ browsed) and AI (the agent features) beside Visualization and Other, and the
 keywords gain `editor` and `wysiwyg`.
 
 Verification: `pnpm check`.
+
+## Vault and link performance audit (2026-12-07, `perf/vault-audit`)
+
+Eight leads from the vault and links audit (item numbers are the audit's),
+each confirmed on a synthetic vault before it was changed. The correctness
+items of the same audit (1, 2, 4, 5, 6, 7 and the ordering half of 3) are on
+`fix/vault-links-bugs` and are not touched here.
+
+The synthetic vault has 10,000 notes in 100 folders: frontmatter with tags, an
+alias in one note in five, 8 wikilinks (some to notes that do not exist), 12
+paragraphs with blocks and inline tags. It is indexed with the real parser
+into a `MemoryVaultIndex`. A typing pause is `setMetadata` of one note with
+new positions and the same links, tags, aliases and properties, then
+`notifyResolved`, which is what the overlay re-index does. Numbers are CPU
+milliseconds from two back-to-back runs of the same script on `origin/main`
+and on this branch; the machine was shared (load average 40 to 57 on 32
+cores), so read them as ratios, not absolutes.
+
+| Item                                                                                          | Before (two runs)                               | After (two runs)                                              |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| 3 Unlinked mentions expanded, one pause, typing in the active note                            | 3,850 to 4,370 ms, 9,996 notes read and parsed  | 12 to 20 ms, 0 notes read                                     |
+| 3 the same, typing in another note                                                            | 3,040 to 4,550 ms, 9,996 reads                  | 7 to 18 ms, 1 read                                            |
+| 8 `knownNoteKeys`, per panel per pause                                                        | 15 to 16 ms                                     | 0.00 ms (one answer per index while no name or alias changes) |
+| 8 graph rebuild per scheduled publish                                                         | 840 ms                                          | 0 ms (skipped; 2 ms when the loop is noisy)                   |
+| 8 tags tree rebuild                                                                           | 65 to 97 ms                                     | 0.0 to 0.1 ms                                                 |
+| 9 `pointAt`, 2,000 edits in a 143 KB note                                                     | 63 to 65 ms                                     | 0.4 to 1.1 ms                                                 |
+| 10 `backlinks(target)`                                                                        | 0.4 to 1.5 ms                                   | 0.00 to 0.01 ms                                               |
+| 10 folder rename planning, 1,000 files / 100 files                                            | 230 to 250 ms / 24 ms                           | 1.3 to 9 ms / 0.3 to 0.4 ms                                   |
+| 12 quick switcher per keystroke (empty query)                                                 | 27 to 38 ms (16 to 18 ms)                       | 13 to 22 ms (3 to 10 ms)                                      |
+| 13 `[[^^` heap kept after the first query, 1 panel / 3 panels (forced GC, fresh process each) | +49 MB / +147 MB; first queries 270 ms / 790 ms | +49 MB / +49 MB; 265 ms / 275 ms                              |
+| 11 `files().find(uri)` per suggest query                                                      | 0.10 to 0.25 ms                                 | skipped                                                       |
+
+What changed, by item:
+
+- **8** (`vault/resolved` fires after every pause with no change summary):
+  confirmed. `VaultIndex.versions` holds six counters, `files`, `paths`,
+  `links`, `aliases`, `tags` and `properties`, each raised only when the data
+  behind it differs, by content comparison where the index writes it
+  (`MemoryVaultIndex`, `LinkMaps`); `configure` raises `links` always, since
+  the graph resolves links itself. `versionStamp` (`src/shared`) turns the
+  counters a reader uses into one string; an index without counters (a test
+  double) always counts as changed. The readers: `knownNoteKeys` (memoised per
+  index on `paths` and `aliases`), the tags tree (`update` returns whether it
+  rebuilt, and the view refreshes only then), the graph session (a vault
+  event schedules a drawing that is skipped when `paths`, `links` and
+  `properties` match what the panel shows; a setting change forces its
+  drawing; `ready`, a view change, a click on a node and a panel becoming
+  visible publish directly and never pass through the skip; a view change
+  and a click also clear the record), and the quick switcher (candidates kept on
+  `files`, `aliases` and `links`). The index's own cost per `setMetadata` rose
+  from 37 to about 70 microseconds for a note with 12 links and a property
+  block (the comparisons), at most about 20 times a second while typing.
+- **3** (performance half): confirmed; `UnlinkedCache` keeps each note's
+  lines, valid while the note's metadata object, time and size are those it
+  was scanned with and the names and context setting are the same. The index
+  parses a note again whenever its text changes, unsaved text included, and
+  the same text gives the same metadata object, so a typing pause in the
+  active note reads nothing and one in another note reads that note. A note
+  the index has not parsed is never kept. In steady state the lines are
+  identical to a cold scan (unit test); during the 50 ms before an unsaved edit
+  is parsed the old lines stay, and the next `vault/resolved` refreshes them.
+  Not done: Linked mentions reads each linking note on every refresh too (a
+  hub note with hundreds of backlinks); it was not on the list.
+- **9**: confirmed only for notes with thousands of rewritten links (0.8 ms
+  at 200 edits). `pointLocator` lists line starts once and answers by binary
+  search; a test compares it with the old computation at every offset of
+  several texts (CRLF, trailing breaks, past the end).
+- **10**: confirmed for folder renames. `LinkMaps` keeps an inverted
+  `incoming` map next to `resolved`; `backlinks` reads it and sorts as before
+  (a test compares it with inverting `resolvedLinks` through creates,
+  renames, deletes, edits and `configure`).
+- **11**: skipped. `files().find(uri)` costs 0.1 to 0.25 ms in a 10,000-note
+  vault, against 11 to 21 ms to rank the same query; `search/query.ts` runs
+  it once per search, before a whole-vault read. A `pathOf(uri)` on the index
+  would need its own map kept through every file change for no visible gain.
+- **12**: confirmed; about half of a keystroke's cost was building the
+  candidates. They are kept per index while `files`, `aliases` and `links`
+  stand still, and the unsupported-files option is part of the key. The fuzzy
+  match over every candidate remains per keystroke.
+- **13**: confirmed. Each panel's `SuggestionIndex` kept its own copy. The
+  blocks are one `BlockStore` per vault index (`WeakMap`), valid while the
+  note's metadata, time and size are those it was read with, and capped at
+  20,000 notes (`MAX_BLOCK_NOTES`, about 100 MB): the notes past it offer the
+  blocks that have an id, which is what an unread note offers. This is a
+  change for a vault with more than 20,000 notes, where `[[^^` offered every
+  block of every note before. A query for one named note (`[[Note#^`) is not
+  limited. A panel that asked before another read the blocks sees them on its
+  next query (the store has a version the panel's groups follow).
+
+Tests, each failing without its change: `test/unit/vault/versions.test.ts`
+(which counter rises for which change, and that typing raises none),
+`backlinks-index.test.ts` (1,000 `backlinks` calls over 20,000 notes in under
+100 ms; the old scan took 447 ms), `test/unit/graph/unchanged.test.ts` (an
+unchanged vault event sends nothing; a link, a property or a file draws once,
+and the drawing equals a forced full one; a setting change draws),
+`test/unit/backlinks/unlinked-cache.test.ts` (no reads after a pause in the
+active note; one read for a changed note; every note when the names or the
+context setting change; lines equal a cold view's through a run of edits),
+`test/unit/quickSwitcher/candidates-cache.test.ts` (candidates listed once;
+results equal a fresh index's after file, alias, link and time changes),
+`test/unit/links/unresolved.test.ts` (known keys made once, equal to a fresh
+list after each kind of change), `test/unit/tags/view.test.ts` (rebuilt only
+on a tag, file or option change; equal to a fresh tree),
+`test/unit/linkUpdates/point-locator.test.ts` and
+`test/unit/suggest/block-store.test.ts`.
+
+Not changed, and why: the suggest `[[` groups are still cleared on every
+change, because the token being typed is itself indexed (BH-041) and moves
+`links` on most keystrokes; `outgoingLinks`, `resources` and `search` follow
+`vault/resolved` too but their work is bounded by one note or by a one-second
+delay.
+
+For the merge with `fix/vault-links-bugs`: expect textual conflicts in
+`backlinks/tree.ts` (its `epoch` and the unreadable-note handling sit around
+the line this change replaces with `mentionsIn`; keep both: its checks go
+around the `await this.vaults.text(file.uri)` inside `mentionsIn`) and in
+`suggest/sources.ts` (`prepareVaultBlocks`, where it adds a `catch` to
+`prepareBlocks`). `quickSwitcher/ranking.ts` and `linkUpdates` are separate
+hunks.
+
+Verification: the units named above, `pnpm typecheck`, ESLint and Prettier on
+the changed files, and the benchmark script (kept outside the repository)
+against `origin/main` and this branch. `pnpm check` ran once at the end.
+`pnpm test:browser`, `test:quality` and `test:vscode` were not run, as asked.

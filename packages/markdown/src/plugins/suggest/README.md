@@ -145,7 +145,7 @@ warm queries reuse cached candidates. Existing indexed metadata can lag typing b
 refresh interval. The popup uses CodeMirror's UI. The first `[[^^` in a
 large vault reads every note, so its list can fill in over a few keystrokes;
 excluded notes are not read. The blocks read are kept once per vault, for every
-panel, and for at most 20,000 notes (about 80 MB); in a larger vault the notes
+panel, and for at most 20,000 notes (about 100 MB); in a larger vault the notes
 past that offer only the blocks that have an id, as a note not read yet does. Obsidian 1.15.0 has no Copy link to block
 command (it makes block ids only from link suggestions, Bookmark block and a
 canvas card's Narrow to block), so neither does Lumiere.

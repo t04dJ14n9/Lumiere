@@ -3,8 +3,8 @@ import type { VaultFile, VaultIndex } from "../vault/api";
 import type { Candidate } from "./candidates";
 
 /**
- * How many notes keep every block read for `[[^^`: about 3 to 4 KB each, so
- * this bounds the store near 80 MB. Notes past it offer the blocks that have
+ * How many notes keep every block read for `[[^^`: about 5 KB each (measured
+ * on notes of a dozen blocks), so this bounds the store near 100 MB. Notes past it offer the blocks that have
  * an id, as a note that was not read yet does.
  */
 export const MAX_BLOCK_NOTES = 20_000;
