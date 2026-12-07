@@ -158,6 +158,12 @@ external ones. CI's `vscode` job runs the real-VS Code specs (`test/vscode`,
 `test/vscode/vscode-version` (bump it to test a newer one). Cursor cannot run
 there, so a Cursor-only change still needs a local run in Cursor.
 
+A dependency bump changes the versions of the packages the build bundles, and
+`THIRD_PARTY_NOTICES.md` is generated from them, so CI's `package` job fails
+until it is regenerated. It names the packages that changed; fix it on the
+bump's branch with `pnpm notices` (it installs, builds for production and
+writes the file) and commit the result.
+
 ## Merge gate
 
 A pull request merges only when CI's `check`, `browser`, `quality` and

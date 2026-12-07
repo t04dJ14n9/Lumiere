@@ -4242,7 +4242,7 @@
     "l10n": "tsx scripts/l10n.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm contributions --check && pnpm l10n --check",
     "check:full": "pnpm check && pnpm test:browser && pnpm test:quality && pnpm test:vscode",
-    "notices": "node scripts/third-party-notices.mjs",
+    "notices": "pnpm install --frozen-lockfile && node scripts/build.mjs --production && node scripts/third-party-notices.mjs",
     "package": "node scripts/build.mjs --production && node scripts/third-party-notices.mjs --check && vsce package --pre-release --no-dependencies --no-rewrite-relative-links",
     "package:pre-release": "node scripts/build.mjs --production && node scripts/third-party-notices.mjs --check && vsce package --pre-release --no-dependencies --no-rewrite-relative-links",
     "package:release": "node scripts/build.mjs --production && node scripts/third-party-notices.mjs --check && vsce package --no-dependencies --no-rewrite-relative-links"
