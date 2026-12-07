@@ -40,6 +40,23 @@ test("linked lines tell the target check which syntax wrote each link", () => {
   ]);
 });
 
+test("linked lines tell the target check which links are embeds", () => {
+  const seen: [string, boolean][] = [];
+  linkedLines(
+    "[[a]] ![[b]] [c](c.md) ![d](d.png) <https://e.org> ---\n",
+    (linkpath, _syntax, embed) => {
+      seen.push([linkpath, embed]);
+      return false;
+    },
+  );
+  assert.deepEqual(seen, [
+    ["a", false],
+    ["c.md", false],
+    ["b", true],
+    ["d.png", true],
+  ]);
+});
+
 test("a linked line carries the destination after the first #, as written, per link", () => {
   const text = [
     "---",

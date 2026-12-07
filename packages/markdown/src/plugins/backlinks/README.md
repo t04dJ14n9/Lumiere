@@ -24,7 +24,8 @@ them reads no note; a note's text is read when its row is expanded, and its
 rows show the page (`p. 3`) and, for a `#:~:text=` passage link, the quoted
 passage, shortened. A Markdown link counts when a click on it opens the PDF:
 the note's folder and the vault root, in `linkLocation`'s order, and no other
-file. The index resolves a bare name to any file of that name, so it can put
+file. A Markdown embed (`![x](a.pdf)`) counts where the vault resolves it, as
+the embed loader shows it. The index resolves a bare name to any file of that name, so it can put
 a note under the wrong one of two PDFs with the same name; the view asks the
 index only for the notes to look at and resolves their links again. A
 wikilink resolves as the vault resolves it. There are no Unlinked mentions
@@ -59,7 +60,9 @@ for a PDF.
 - A Markdown link to a PDF that a click cannot open (a bare name that is
   neither beside the note nor at the vault root, or one written in another
   letter case than the file's name) is not listed, though the index, the
-  Vault Graph and a wikilink resolve it. Another attachment type has no
-  Backlinks.
+  Vault Graph and a wikilink resolve it. Reference-style links
+  (`[text][ref]`) and Markdown links in properties are not in the index's
+  parsed links, so they are not listed. A PDF in a hidden folder is not in
+  the index and shows none. Another attachment type has no Backlinks.
 - Unlinked mentions read every candidate note when expanded, which takes a
   moment in large vaults. Excluded files are skipped, as in Obsidian.
