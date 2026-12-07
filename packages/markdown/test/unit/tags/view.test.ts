@@ -255,6 +255,11 @@ test("the sort commands show the order that is on and cycle to the next, which r
     current = next;
   }
   await root.dispose();
+  await wait();
+  for (const key of [...Object.values(SORT_CONTEXTS), NESTED_CONTEXT]) {
+    assert.ok(contexts.has(key));
+    assert.equal(contexts.get(key), undefined, key);
+  }
 });
 
 test("an empty vault says so", async () => {

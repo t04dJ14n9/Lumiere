@@ -3,5 +3,4 @@
   note's Markdown Outline now lives in the Lumiere side bar and no longer
   keeps the native Outline hidden. If you leave the PDF while another side
   bar, such as Lumiere's, is showing, the Explorer is not brought up over it:
-  the native Outline comes back the next time you leave a PDF with the
-  Explorer showing.
+  the native Outline comes back when you next open the Explorer.
