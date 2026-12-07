@@ -136,3 +136,29 @@ test("the settings commands work before any Lumiere editor opens", async () => {
   }
   await root.dispose();
 });
+
+// A Local Graph pane restored expanded, or opened from the palette, in a
+// window where no note opens in Lumiere still needs its provider.
+test("the Local Graph pane is provided before any Lumiere editor opens", async () => {
+  const commands = new Set<string>();
+  const host = fakeHost({
+    hostCommands: {
+      register: (id) => {
+        commands.add(id);
+        return () => {};
+      },
+    },
+  });
+  const views = fakeViews();
+  host.views = views.views;
+  const fs = new MemoryFileSystem({ "A.md": "" });
+  const root = await bootstrap(host, memorySystem(fs).value);
+  await wait();
+  assert.equal(root.service("editors")?.all().length, 0);
+  assert.equal(
+    views.webviewViews.get(contributionId("localGraph"))?.registered,
+    true,
+  );
+  assert.ok(commands.has(contributionId("graph.openLocal")));
+  await root.dispose();
+});

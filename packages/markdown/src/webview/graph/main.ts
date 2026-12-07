@@ -1,4 +1,5 @@
 import "../l10n-init";
+import { startLocalGraph } from "./local";
 import type { VsCodeApi } from "./page";
 import { startPanelGraph } from "./panel";
 import "./graph.css";
@@ -10,4 +11,8 @@ const app = document.getElementById("app");
 if (!app) {
   throw new Error("Vault graph container is missing");
 }
-startPanelGraph(app, vscode);
+if (document.body.dataset.surface === "sidebar") {
+  startLocalGraph(app, vscode);
+} else {
+  startPanelGraph(app, vscode);
+}
