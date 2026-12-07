@@ -101,7 +101,13 @@ function registerConfigRefresh(ctx: Context, configs: VaultConfigs): void {
   );
 }
 function registerVaultPreparation(ctx: Context, configs: VaultConfigs): void {
-  const prepare = (uri: string) => trackRefresh(ctx, configs.prepare(uri));
+  // What this instance has prepared, so the warm-up does not repeat it: a
+  // loose note's lookup lists up to 1,000 files beside it each time.
+  const prepared = new Set<string>();
+  const prepare = (uri: string) => {
+    prepared.add(uri);
+    trackRefresh(ctx, configs.prepare(uri));
+  };
   ctx.on("editor/opened", (panel) => prepare(panel.document.uri));
   ctx.on("vault/resolved", (root) => prepare(`${root}/`));
   for (const vault of ctx.vaults.all()) {
@@ -112,7 +118,7 @@ function registerVaultPreparation(ctx: Context, configs: VaultConfigs): void {
   for (const panel of ctx.editors?.all() ?? []) {
     prepare(panel.document.uri);
   }
-  registerWarmUp(ctx, prepare);
+  registerWarmUp(ctx, { prepare, isPrepared: (uri) => prepared.has(uri) });
 }
 
 /**
@@ -124,21 +130,33 @@ function registerVaultPreparation(ctx: Context, configs: VaultConfigs): void {
 export const WARM_UP_DELAY_MS = 3_000;
 
 /**
- * Once the delay has passed, prepare the active note and follow the active tab
- * from then on, so a vault is warm by the time a text tab is switched to
- * Lumiere or `[[` is typed in it. Stopping the plugin cancels the wait.
+ * Once the delay has passed, prepare the note that was active at start and the
+ * one active now, and follow the active tab from then on, so a vault is warm by
+ * the time a text tab is switched to Lumiere or `[[` is typed in it. Both are
+ * needed: a Lumiere panel opened in another vault in the meantime would
+ * otherwise leave the restored tab's vault never opened. Stopping the plugin
+ * cancels the wait.
  */
-function registerWarmUp(ctx: Context, prepare: (uri: string) => void): void {
+function registerWarmUp(
+  ctx: Context,
+  notes: { prepare(uri: string): void; isPrepared(uri: string): boolean },
+): void {
+  // A tab query, no I/O.
+  const noteAtStart = ctx.activeEditor.note();
   const prepareActive = () => {
     const uri = ctx.activeEditor.note();
     if (uri) {
-      prepare(uri);
+      notes.prepare(uri);
     }
   };
   ctx.effect(() => {
     let stopFollowing: Disposer | undefined;
     const timer = setTimeout(() => {
-      prepareActive();
+      for (const uri of new Set([noteAtStart, ctx.activeEditor.note()])) {
+        if (uri && !notes.isPrepared(uri)) {
+          notes.prepare(uri);
+        }
+      }
       stopFollowing = ctx.activeEditor.onNoteChanged(prepareActive);
     }, WARM_UP_DELAY_MS);
     return () => {

@@ -511,6 +511,27 @@ test("after the delay the active tab is followed until the plugin stops", async 
   assert.deepEqual(f.lookups, [NOTE_A, NOTE_B]);
 });
 
+test("the vault of the tab restored at start is prepared even when another vault's panel took the focus", async (t) => {
+  // Choose Vault for Graph lists only opened vaults, so a restored note in
+  // vault A must open A although a panel in vault B became active meanwhile.
+  const f = await warmFixture(t, { activeNote: NOTE_A });
+  await f.flush();
+  f.lookups.length = 0;
+  f.changeActiveNote(NOTE_B);
+  mock.timers.tick(WARM_UP_DELAY_MS);
+  await f.flush();
+  assert.deepEqual(f.lookups, [NOTE_A, NOTE_B]);
+});
+
+test("the warm-up does not prepare again a note the plugin prepared at start", async (t) => {
+  // A loose note's lookup lists up to 1,000 files beside it every time.
+  const f = await warmFixture(t, { panels: [NOTE_A], activeNote: NOTE_A });
+  await f.flush();
+  mock.timers.tick(WARM_UP_DELAY_MS);
+  await f.flush();
+  assert.equal(f.lookups.filter((uri) => uri === NOTE_A).length, 1);
+});
+
 test("stopping the plugin before the delay cancels the warm-up", async (t) => {
   const readme = "file:///workspace/README.md";
   const f = await warmFixture(t, { activeNote: readme, openRoots: [] });

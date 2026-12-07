@@ -10269,9 +10269,16 @@ opened. The indexing is background work that reuses cached metadata, so this was
 a startup cost, not a blocking reparse on each tab change.
 
 What changed: the warm-up of the active tab is deferred. At apply the plugin
-does nothing for the active tab. It starts one timer in its own context
-(`WARM_UP_DELAY_MS`, 3 s). When it fires, the plugin prepares the then-active
-note and follows `onNoteChanged` from then on. Stopping the plugin clears the
+does nothing for the active tab except to note which one it is (a tab query,
+no I/O). It starts one timer in its own context (`WARM_UP_DELAY_MS`, 3 s). When
+it fires, the plugin prepares the note that was active at start and the one
+active then, each once, and follows `onNoteChanged` from then on. Both notes are
+needed: with a restored text tab in vault A and a Lumiere panel opened in vault
+B inside the 3 s, sampling only the then-active note would never open A, and
+Choose Vault for Graph (`graph/choose.ts`) lists only opened vaults, while main
+opened A at activation. A note the plugin already prepared (an open panel at
+apply, an `editor/opened`) is skipped: for a loose file each lookup lists up to
+1,000 siblings. Stopping the plugin clears the
 timer and the subscription. `editor/opened`, `vault/resolved` and the vaults
 already open still prepare at once, and so do the notes of the Lumiere panels
 `editors.all()` lists at apply (see below).
@@ -10282,7 +10289,10 @@ Lumiere editor open. This change does not stop indexing in such windows. It
 also moves a cost into the first 3 s: a text tab switched to Lumiere, or a `[[`
 typed in it, inside that window finds a cold vault where main, which started
 the vault at activation, found a warming one. Tab changes inside the 3 s are
-not followed; only the note active when the timer fires is prepared.
+not followed; only the two notes above are prepared when the timer fires. A
+text tab switched to Lumiere inside the 3 s can also wait on the first
+`.obsidian` reads, because that I/O is still outstanding (the timer is not
+what it waits for).
 
 An open Lumiere panel when the plugin starts. A setting switches the plugin on
 through the workbench switch, after the panels it serves opened (their
@@ -10300,13 +10310,16 @@ Tests, `test/unit/obsidianCompat/host.test.ts`, with the fixture's new
 lookups and a `changeActiveNote` helper, and mock timers: no vault lookup, read,
 watcher or warning for an active README with no open vault until the delay has
 passed, tab changes before it ignored, then exactly one lookup for the active
-note; after the delay the tab changes are followed (a missing note is not) until
-the plugin stops; nothing happens if the plugin stops before the timer fires;
+note; the restored tab's note and the then-active note of another vault are both
+prepared; an active panel prepared at apply is not prepared again; after the
+delay the tab changes are followed (a missing note is not) until the plugin
+stops; nothing happens if the plugin stops before the timer fires;
 vaults already open, `editor/opened` and `vault/resolved` still prepare at once;
 and switching the plugin off and on again around an open panel and a changed
 `app.json` applies the settings to the panel without preparing the active tab.
-The first two fail on a start-up `prepareActive()`, and the third without
-`clearTimeout`.
+Each fails on the code it guards against: a start-up `prepareActive()`, a
+missing `clearTimeout`, sampling only the then-active note, and a second
+preparation of the same note.
 
 Known issues, all older than this change. A first attempt on this branch made
 completion, the Quick Switcher and link following wait for the vault's
