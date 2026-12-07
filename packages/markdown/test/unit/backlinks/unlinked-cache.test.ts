@@ -22,14 +22,19 @@ function counted() {
     reads.push(uri);
     return read(uri);
   };
-  /** An edit as the index sees it: the unsaved text, parsed. */
+  /** An edit as the index sees it: the unsaved text, then its parse. */
   const edit = (path: string, text: string) => {
-    fixture.texts.set(path, text);
+    typed(path, text);
     fixture.index.setMetadata(path, metadata(text));
+  };
+  /** What the indexer does the moment a document changes, before it parses it. */
+  const typed = (path: string, text: string) => {
+    fixture.texts.set(path, text);
+    fixture.index.touch(path);
   };
   /** The notes read for Unlinked mentions: those the active note does not link from. */
   const unlinkedReads = () => reads.filter((uri) => uri !== uriOf("A.md"));
-  return { ...fixture, reads, edit, unlinkedReads };
+  return { ...fixture, reads, edit, typed, unlinkedReads };
 }
 
 /** What the view does after a typing pause: follow the note again and list everything. */
@@ -105,4 +110,39 @@ test("the lines equal those of a view that has read nothing before, through a ru
   await sameAsCold("Target.md");
   await sameAsCold("C.md");
   await sameAsCold("Target.md");
+});
+
+test("an edit that keeps a note's time and size is read when the file event arrives", async () => {
+  const live = counted();
+  const tree = new BacklinksTree(live.vaults);
+  assert.doesNotMatch(
+    JSON.stringify(await refresh(tree, "Target.md")),
+    /the big map is here/,
+  );
+  // Another program rewrote the file with the same length inside the same
+  // clock tick: the watcher reports it, and the index sees no new stats.
+  live.texts.set("D.md", "the big map is here!");
+  const { uri, path, mtime, size } = live.index.file("D.md")!;
+  live.index.upsertFile({ uri, path, mtime, size });
+  assert.match(
+    JSON.stringify(await refresh(tree, "Target.md")),
+    /the big map is here/,
+  );
+});
+
+test("an unsaved mention that is undone before the index parses it leaves no row", async () => {
+  const live = counted();
+  const tree = new BacklinksTree(live.vaults);
+  const rows = async () => JSON.stringify(await refresh(tree, "Target.md"));
+  assert.doesNotMatch(await rows(), /typed big map/);
+  // The view refreshes inside the pause before the index has parsed the edit.
+  live.typed("D.md", "a typed big map");
+  assert.match(await rows(), /typed big map/);
+  // Undone before the parse: the index still holds the note as it was.
+  live.typed("D.md", "Nothing here.");
+  assert.doesNotMatch(await rows(), /typed big map/);
+  assert.deepEqual(
+    await refresh(tree, "Target.md"),
+    await refresh(new BacklinksTree(live.vaults), "Target.md"),
+  );
 });

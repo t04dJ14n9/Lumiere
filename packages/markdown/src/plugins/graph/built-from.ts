@@ -16,10 +16,13 @@ export interface BuiltFrom {
 /**
  * The counters a graph reads: its notes (files, and whether each has its
  * metadata), their links and how those resolve, and the properties that name
- * and colour a node. A change to a note's text elsewhere moves none of them.
+ * and colour a node. The graph resolves each link itself, as the files stand,
+ * and a file with a new time is registered again, which decides where a link
+ * goes when two names differ only in case; so `files` counts as well as
+ * `paths`. A change to a note's text elsewhere moves none of them.
  */
 function stampOf(index: VaultIndex): string | undefined {
-  return versionStamp(index, "paths", "links", "properties");
+  return versionStamp(index, "files", "paths", "links", "properties");
 }
 
 /** `undefined` when the index keeps no counters: then every request draws. */

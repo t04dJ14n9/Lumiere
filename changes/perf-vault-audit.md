@@ -11,6 +11,5 @@
   10 ms instead of 230 ms) and for a note with thousands of links (about 1 ms
   instead of 60 ms).
 - Markdown: `[[^^` block suggestions keep the blocks they read once per vault,
-  not once per open editor, and for at most 20,000 notes (about 100 MB). In a
-  vault with more notes than that, the notes past the limit offer only their
-  blocks that have an ID, as a note not yet read does.
+  not once per open editor, so several editors on one vault no longer hold the
+  whole vault's blocks several times over.

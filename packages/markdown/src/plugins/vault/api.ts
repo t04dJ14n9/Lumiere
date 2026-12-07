@@ -45,6 +45,15 @@ export interface IndexVersions {
 export interface VaultIndex {
   readonly root: string;
   readonly versions: IndexVersions;
+  /**
+   * Rises whenever the text of a note may have changed, and only then: a file
+   * event for it (even with the same time and size, which a program can leave
+   * after rewriting the file), its unsaved text changing in an editor (before
+   * the index has parsed it), and its editor closing. A parse does not raise
+   * it, so a reader that kept what it took from a note's text keeps it while
+   * this stands still. `0` for a path that is not in the index.
+   */
+  revision(path: string): number;
   files(): readonly VaultFile[];
   file(path: string): VaultFile | undefined;
   metadata(path: string): NoteMetadata | undefined;

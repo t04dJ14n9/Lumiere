@@ -13,9 +13,9 @@ current text. Unlinked mentions are computed only when that section is
 expanded: every note that does not already link here is searched for the
 note's basename and aliases as whole words, outside links and properties.
 The view refreshes after every typing pause, so each note's lines are kept
-while its text cannot have changed (the index holds the same metadata, time
-and size for it) and for the same names; a pause reads and parses only what
-changed.
+while its text cannot have changed (its `VaultIndex.revision` is the one
+taken before the text was read) and for the same names; a pause reads and
+parses only what changed.
 
 ## Files
 

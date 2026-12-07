@@ -131,3 +131,40 @@ test("a changed setting draws the graph again even when the vault did not change
   await wait();
   assert.equal(panel.snapshots.length, drawn + 1);
 });
+
+test("a file whose time changes can change where a link goes when two names differ only in case", async (t) => {
+  // `[[BEE]]` matches neither file exactly, so it goes to the file the index
+  // took last; saving the other one makes that one the last.
+  const fixture = await graphFixture({
+    "A.md": "[[BEE]]\n",
+    "Bee.md": "# Bee\n",
+    "bee.md": "# bee\n",
+  });
+  t.after(() => fixture.root.dispose());
+  const panel = await fixture.open();
+  await panel.page.call(protocol, "ready", VIEW);
+  await wait();
+  const targetOfA = () =>
+    panel.snapshots
+      .at(-1)!
+      .edges.filter((edge) => edge.source === "A.md")
+      .map((edge) => edge.target);
+  const first = targetOfA();
+  assert.equal(first.length, 1);
+  const { index } = fixture.memory;
+  const other = first[0] === "bee.md" ? "Bee.md" : "bee.md";
+  const file = index.file(other)!;
+  index.upsertFile({ ...file, mtime: file.mtime + 1 });
+  fixture.root.emit("vault/changed", ROOT, { type: "modify", path: other });
+  fixture.root.emit("vault/resolved", ROOT);
+  await wait();
+  assert.deepEqual(targetOfA(), [other], "the edge follows the link");
+  // What is on screen is what a full drawing shows.
+  const shown = panel.snapshots.at(-1)!;
+  await panel.page.call(protocol, "view", VIEW);
+  await wait();
+  assert.deepEqual(
+    withoutGeneration(shown),
+    withoutGeneration(panel.snapshots.at(-1)!),
+  );
+});

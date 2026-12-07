@@ -81,14 +81,15 @@ export class SuggestionIndex {
     if (!this.readText) {
       return;
     }
-    const unread = this.blocks.withRoom(
-      this.vault
-        .files()
-        .filter(
-          (file) =>
-            !file.excluded &&
-            !this.blocks.get(file, this.vault.metadata(file.path)),
-        ),
+    const notes = this.vault
+      .files()
+      .filter((file) => !file.excluded && this.vault.metadata(file.path));
+    if (this.blocks.size > notes.length) {
+      // Notes left while no panel was looking.
+      this.blocks.retain(new Set(notes.map((file) => file.path)));
+    }
+    const unread = notes.filter(
+      (file) => !this.blocks.get(file, this.vault.metadata(file.path)),
     );
     for (let start = 0; start < unread.length; start += READ_BATCH) {
       if (isCancelled()) {
@@ -287,7 +288,9 @@ export class SuggestionIndex {
     file: VaultFile,
     kind: "link" | "heading" | "block",
   ): readonly Candidate[] {
-    if (kind === "block") {
+    // Only a panel that reads notes uses the shared blocks: the text editor's
+    // provider cannot write the id a block with none would be given.
+    if (kind === "block" && this.readText) {
       const all = this.blocks.get(file, this.vault.metadata(file.path));
       if (all) {
         return all;

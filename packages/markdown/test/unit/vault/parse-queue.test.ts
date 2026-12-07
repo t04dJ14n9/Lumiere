@@ -57,3 +57,41 @@ test("unsaved text is indexed but its metadata is not kept in the snapshot", asy
   await queue.drained();
   assert.equal(parses, before);
 });
+
+test("only a parse of unsaved text gives the index the text, to tell a header that did not change", async () => {
+  const index = new MemoryVaultIndex({
+    root: "memory:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  index.addFiles([
+    { uri: "memory:///vault/A.md", path: "A.md", mtime: 1, size: 5 },
+  ]);
+  const texts: (string | undefined)[] = [];
+  const set = index.setMetadata.bind(index);
+  index.setMetadata = (path, note, text) => {
+    texts.push(text);
+    set(path, note, text);
+  };
+  const queue = new ParseQueue({
+    index,
+    snapshot: new Snapshot(),
+    fs: { read: async () => new TextEncoder().encode("---\ntitle: A\n---\nx") },
+    parse: async (text) => metadata(text),
+    hash,
+    onSnapshotChanged: () => {},
+    onDrained: () => {},
+    onError: assert.fail,
+  });
+  queue.enqueue("A.md");
+  await queue.drained();
+  queue.setOverlay("A.md", "---\ntitle: A\n---\nx and typing");
+  await queue.drained();
+  queue.clearOverlay("A.md");
+  await queue.drained();
+  assert.deepEqual(texts, [
+    undefined,
+    "---\ntitle: A\n---\nx and typing",
+    undefined,
+  ]);
+});

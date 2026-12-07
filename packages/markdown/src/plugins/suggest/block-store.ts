@@ -2,13 +2,6 @@ import type { NoteMetadata } from "../../markdown/metadata";
 import type { VaultFile, VaultIndex } from "../vault/api";
 import type { Candidate } from "./candidates";
 
-/**
- * How many notes keep every block read for `[[^^`: about 5 KB each (measured
- * on notes of a dozen blocks), so this bounds the store near 100 MB. Notes past it offer the blocks that have
- * an id, as a note that was not read yet does.
- */
-export const MAX_BLOCK_NOTES = 20_000;
-
 interface Stored {
   metadata: NoteMetadata;
   mtime: number;
@@ -24,14 +17,19 @@ interface Stored {
  * An entry is current only while the note's metadata object, time and size
  * are those it was read with: the index parses a note again whenever its text
  * changes, so no panel has to be told about a change for another's entry to
- * go stale.
+ * go stale. The store holds at most the vault's notes (`retain`), once, where
+ * every panel kept its own copy; it never drops a note that is there, so a
+ * large vault offers every block as it did.
  */
 export class BlockStore {
   private readonly stored = new Map<string, Stored>();
   /** Rises whenever the store gains or loses an entry. */
   version = 0;
 
-  constructor(private readonly limit = MAX_BLOCK_NOTES) {}
+  /** How many notes have their blocks kept. */
+  get size(): number {
+    return this.stored.size;
+  }
 
   get(
     file: VaultFile,
@@ -62,13 +60,13 @@ export class BlockStore {
     }
   }
 
-  /**
-   * The notes of `files` worth reading now: those that have an entry to
-   * replace, and as many others as the store has room for.
-   */
-  withRoom(files: readonly VaultFile[]): VaultFile[] {
-    let room = this.limit - this.stored.size;
-    return files.filter((file) => this.stored.has(file.path) || room-- > 0);
+  /** Drop the notes `present` does not name: they left the vault, or are no longer read. */
+  retain(present: ReadonlySet<string>): void {
+    for (const path of this.stored.keys()) {
+      if (!present.has(path)) {
+        this.delete(path);
+      }
+    }
   }
 }
 

@@ -136,8 +136,13 @@ export class VaultIndexer {
     this.queue.enqueue(path);
   }
 
-  /** The unsaved text of an open note, indexed after a short pause. */
+  /**
+   * The unsaved text of an open note, indexed after a short pause. Readers of
+   * the note's text see the change at once (`VaultIndex.revision`), not when
+   * the pause ends; closing the note is seen by the queue.
+   */
   setOverlay(path: string, text: string, uri?: string): void {
+    this.index.touch(path);
     if (
       !this.listingReady &&
       !this.disposed &&

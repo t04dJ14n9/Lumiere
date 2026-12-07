@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { metadata } from "../../../src/markdown/metadata";
-import { BlockStore } from "../../../src/plugins/suggest/block-store";
+import { blockStoreOf } from "../../../src/plugins/suggest/block-store";
 import { SuggestionIndex } from "../../../src/plugins/suggest/sources";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 
@@ -106,29 +106,73 @@ test("a note whose text changed is read again by every panel", async () => {
   }
 });
 
-test("a store keeps at most its limit of notes, and still replaces the ones it has", () => {
+test("a provider that cannot read notes offers what it did before, whatever a panel read", async () => {
   const index = vault();
-  const files = index.files();
-  const store = new BlockStore(2);
+  const alone = new SuggestionIndex(vault());
+  const native = new SuggestionIndex(index);
+  const before = native.query("Home.md", request).map((item) => item.label);
+  const reader = panel(index);
+  await reader.suggestions.prepare("Home.md", request);
+  assert.ok(found(reader).length > before.length);
+  // The text editor's provider has no reader: a paragraph with no id would
+  // insert an id that no one writes into the note.
   assert.deepEqual(
-    store.withRoom(files).map((file) => file.path),
-    ["Blocks.md", "Home.md"],
+    native.query("Home.md", request).map((item) => item.label),
+    before,
   );
-  for (const file of files.slice(0, 2)) {
-    store.set(file, index.metadata(file.path)!, []);
+  assert.deepEqual(
+    native.query("Home.md", request).map((item) => item.label),
+    alone.query("Home.md", request).map((item) => item.label),
+  );
+});
+
+test("every note of a large vault keeps its blocks, and attachments take no room from notes", async () => {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  const count = 20_050;
+  const entry = (path: string) => ({
+    path,
+    uri: `file:///vault/${path}`,
+    size: 1,
+    mtime: 1,
+    excluded: false,
+  });
+  // Attachments sort before the notes, and there are more than any cap.
+  index.addFiles([
+    ...Array.from({ length: count }, (_, i) => entry(`a-${i}.png`)),
+    ...Array.from({ length: count }, (_, i) => entry(`n-${i}.md`)),
+  ]);
+  for (let i = 0; i < count; i++) {
+    index.setMetadata(`n-${i}.md`, metadata(`Paragraph ${i}\n`));
   }
-  // Full: nothing new is read, but a note that changed is read to replace its entry.
+  const reads: string[] = [];
+  const suggestions = new SuggestionIndex(index, async (file) => {
+    reads.push(file.path);
+    return `Paragraph ${file.path.slice(2, -3)}\n`;
+  });
+  const last = { kind: "block" as const, query: `Paragraph ${count - 1}` };
+  await suggestions.prepare("n-0.md", last);
+  assert.equal(reads.length, count, "only notes are read, each of them");
   assert.deepEqual(
-    store.withRoom(files).map((file) => file.path),
-    ["Blocks.md", "Home.md"],
+    suggestions.query("n-0.md", last).map((item) => item.label),
+    [`Paragraph ${count - 1}`],
   );
-  const [blocks, home] = files;
-  assert.ok(store.get(blocks!, index.metadata(blocks!.path)));
-  index.setMetadata(home!.path, metadata(`${TEXTS[home!.path]!}more`));
-  assert.equal(store.get(home!, index.metadata(home!.path)), undefined);
-  store.delete(blocks!.path);
-  assert.deepEqual(
-    store.withRoom(files).map((file) => file.path),
-    ["Blocks.md", "Home.md"].sort(),
-  );
+});
+
+test("blocks of notes that left the vault are dropped when the vault is read again", async () => {
+  const index = vault();
+  const first = panel(index);
+  await first.suggestions.prepare("Home.md", request);
+  const store = blockStoreOf(index);
+  assert.equal(store.size, 3);
+  // No panel is told: the notes go while none is looking.
+  index.deleteFile("Other.md");
+  index.deleteFile("Blocks.md");
+  const second = panel(index);
+  await second.suggestions.prepare("Home.md", request);
+  assert.equal(store.size, 1);
+  assert.deepEqual(found(second), []);
 });

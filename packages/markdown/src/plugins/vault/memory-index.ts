@@ -1,3 +1,4 @@
+import { headerParts } from "../../markdown/properties/header-parts";
 import type { Disposer } from "@workshop/core";
 import type { NoteMetadata } from "../../markdown/metadata";
 import {
@@ -37,6 +38,11 @@ export class MemoryVaultIndex implements VaultIndex {
   private options: IndexOptions;
   private readonly table = new FileTable();
   private readonly notes = new Map<string, NoteMetadata>();
+  /** The header text of each note parsed from unsaved text: the open notes. */
+  private readonly headers = new Map<string, string>();
+  /** Where each file's text last may have changed, in `clock` ticks. */
+  private readonly revisions = new Map<string, number>();
+  private clock = 0;
   private readonly counters = {
     files: 0,
     paths: 0,
@@ -71,6 +77,10 @@ export class MemoryVaultIndex implements VaultIndex {
 
   file(path: string): VaultFile | undefined {
     return this.table.get(path);
+  }
+
+  revision(path: string): number {
+    return this.revisions.get(path) ?? 0;
   }
 
   metadata(path: string): NoteMetadata | undefined {
@@ -188,6 +198,7 @@ export class MemoryVaultIndex implements VaultIndex {
   upsertFile(entry: FileEntry): void {
     const current = this.table.get(entry.path);
     const isNew = !current;
+    this.revisions.set(entry.path, ++this.clock);
     if (!current || !isSameEntry(current, entry)) {
       this.storeFile(entry);
     }
@@ -219,15 +230,27 @@ export class MemoryVaultIndex implements VaultIndex {
     this.emit({ type: "rename", path: entry.path, oldPath });
   }
 
-  /** Parsed metadata for a note, or `undefined` when it can no longer be read. */
-  setMetadata(path: string, metadata: NoteMetadata | undefined): void {
+  /**
+   * Parsed metadata for a note, or `undefined` when it can no longer be read.
+   * `unsavedText` is the text of an open note it was parsed from: a note that
+   * is typed in is parsed again after every pause, and while the text still
+   * begins with the header the note was last parsed with, its properties are
+   * those it had, which reading a large header's values would cost time to
+   * tell.
+   */
+  setMetadata(
+    path: string,
+    metadata: NoteMetadata | undefined,
+    unsavedText?: string,
+  ): void {
     if (!this.table.get(path)) {
       return;
     }
     if (metadata) {
-      this.setNote(path, metadata);
+      this.setNote(path, metadata, unsavedText);
     } else {
       this.noteChanged(this.notes.get(path), undefined);
+      this.headers.delete(path);
       this.notes.delete(path);
       this.links.deleteSource(path);
       delete this.tagCounts;
@@ -251,8 +274,23 @@ export class MemoryVaultIndex implements VaultIndex {
     }
   }
 
-  private setNote(path: string, metadata: NoteMetadata): void {
-    this.noteChanged(this.notes.get(path), metadata);
+  private setNote(
+    path: string,
+    metadata: NoteMetadata,
+    unsavedText?: string,
+  ): void {
+    const header = this.headers.get(path);
+    const isSameHeader =
+      unsavedText !== undefined &&
+      header !== undefined &&
+      startsWithHeader(unsavedText, header);
+    this.noteChanged(this.notes.get(path), metadata, isSameHeader);
+    const kept = isSameHeader ? header : headerOf(unsavedText);
+    if (kept === undefined) {
+      this.headers.delete(path);
+    } else {
+      this.headers.set(path, kept);
+    }
     this.notes.set(path, metadata);
     this.links.setLinks(path, outgoingLinks(metadata));
     delete this.tagCounts;
@@ -262,13 +300,27 @@ export class MemoryVaultIndex implements VaultIndex {
     const before = this.table.get(entry.path);
     const file = vaultFile(entry);
     this.table.set(file);
+    this.revisions.set(entry.path, ++this.clock);
     this.counters.files++;
     if (!before || Boolean(before.excluded) !== Boolean(file.excluded)) {
       this.counters.paths++;
     }
   }
 
+  /**
+   * The unsaved text of an open note changed, or its editor closed: what the
+   * note says is not what the index last parsed. The host calls this when the
+   * document changes, ahead of the pause that parses it.
+   */
+  touch(path: string): void {
+    if (this.table.get(path)) {
+      this.revisions.set(path, ++this.clock);
+    }
+  }
+
   private forgetFile(path: string): void {
+    this.revisions.delete(path);
+    this.headers.delete(path);
     if (this.table.delete(path)) {
       this.counters.files++;
       this.counters.paths++;
@@ -284,6 +336,7 @@ export class MemoryVaultIndex implements VaultIndex {
   private noteChanged(
     before: NoteMetadata | undefined,
     after: NoteMetadata | undefined,
+    isSameHeader = false,
   ): void {
     if (before === after) {
       return;
@@ -294,7 +347,11 @@ export class MemoryVaultIndex implements VaultIndex {
     if (!sameList(tagNames(before), tagNames(after))) {
       this.counters.tags++;
     }
-    if (!before || !after || !sameFrontmatter(before, after)) {
+    if (
+      !before ||
+      !after ||
+      !(isSameHeader || sameFrontmatter(before, after))
+    ) {
       this.counters.properties++;
     }
   }
@@ -347,8 +404,33 @@ function sameList(
   );
 }
 
-/** Frontmatter is plain parsed YAML; anything else counts as changed. */
+/** The header of a note's text, fences included, or `undefined` for none. */
+function headerOf(text: string | undefined): string | undefined {
+  return text === undefined ? undefined : headerParts(text)?.raw;
+}
+
+/**
+ * Whether `text` has `header` for its header: it begins with it, and the
+ * header's closing line ended in a line feed, so nothing typed after it can
+ * join that line (`---` at the end of the text and a `x` typed after it do).
+ */
+function startsWithHeader(text: string, header: string): boolean {
+  return header.endsWith("\n") && text.startsWith(header);
+}
+
+/**
+ * Whether two parses of a note have the same properties, by their values:
+ * time in proportion to the header's size, so a caller that knows the headers
+ * are the same text does not ask (`setMetadata`). Frontmatter is plain parsed
+ * YAML; anything else counts as changed.
+ */
 function sameFrontmatter(a: NoteMetadata, b: NoteMetadata): boolean {
+  if (a.frontmatter === b.frontmatter) {
+    return true;
+  }
+  if (!a.frontmatter || !b.frontmatter) {
+    return false;
+  }
   try {
     return JSON.stringify(a.frontmatter) === JSON.stringify(b.frontmatter);
   } catch {

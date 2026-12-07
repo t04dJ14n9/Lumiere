@@ -3,7 +3,6 @@ import type { TreeNode, TreeSource } from "../../shared/host";
 import type { Vault, VaultFile, Vaults } from "../vault/api";
 import { UnlinkedCache } from "./unlinked-cache";
 import { linkedLines, unlinkedLines } from "../../markdown/mentions";
-import type { NoteMetadata } from "../../markdown/metadata";
 import { contributionId } from "../../shared/setting-schema";
 import type { MentionLine, MentionOptions } from "../../markdown/mentions";
 import { t } from "@workshop/l10n";
@@ -175,7 +174,7 @@ export class BacklinksTree implements TreeSource {
         continue;
       }
       visited.add(file.path);
-      const lines = await this.mentionsIn(file, index.metadata(file.path), {
+      const lines = await this.mentionsIn(index.revision(file.path), file, {
         names,
         options,
         key,
@@ -189,13 +188,16 @@ export class BacklinksTree implements TreeSource {
     return this.sorted(paths);
   }
 
-  /** The lines of a note that mention `names`, read only when its text may have changed. */
+  /**
+   * The lines of a note that mention `names`, read only when its text may have
+   * changed. `revision` is the note's, taken before its text is read.
+   */
   private async mentionsIn(
+    revision: number,
     file: VaultFile,
-    metadata: NoteMetadata | undefined,
     scan: { names: readonly string[]; options: MentionOptions; key: string },
   ): Promise<MentionLine[]> {
-    const kept = this.mentions.find(file, metadata, scan.key);
+    const kept = this.mentions.find(file.path, revision, scan.key);
     if (kept) {
       return kept;
     }
@@ -204,7 +206,7 @@ export class BacklinksTree implements TreeSource {
       scan.names,
       scan.options,
     );
-    this.mentions.keep(file, metadata, scan.key, lines);
+    this.mentions.keep(file.path, revision, scan.key, lines);
     return lines;
   }
 

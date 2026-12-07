@@ -40,7 +40,10 @@ change no file, link, alias, tag or property. `VaultIndex.versions` holds
 counters that rise only when what a reader derives from the index may differ
 (`IndexVersions`); a feature that built something from the index keeps it
 while the counters it used stand still (`versionStamp` in
-`src/shared/version-stamp.ts`).
+`src/shared/version-stamp.ts`). A feature that kept what it read from a
+note's text asks `revision(path)`, which rises on every file event for the
+note (whatever its time and size say), the moment its unsaved text changes in
+an editor, and when the editor closes, ahead of the parse that follows.
 
 ## Files
 

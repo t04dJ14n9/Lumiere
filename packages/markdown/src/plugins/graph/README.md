@@ -18,7 +18,7 @@ Clicking a node asks the host to open that note. The host checks the scope, the
 snapshot generation and that the id is still in the drawing. The generation is
 that of the last drawing sent, so a click still opens while a refresh waits for
 the vault. A vault event draws again only when the graph's own inputs changed
-(the index's `paths`, `links` and `properties` counters): most typing pauses
+(the index's `files`, `paths`, `links` and `properties` counters): most typing pauses
 move none of them. A changed setting, a view change and a click always draw.
 
 ## Files

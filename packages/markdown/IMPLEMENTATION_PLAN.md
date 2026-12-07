@@ -11151,8 +11151,8 @@ What changed, by item:
   double) always counts as changed. The readers: `knownNoteKeys` (memoised per
   index on `paths` and `aliases`), the tags tree (`update` returns whether it
   rebuilt, and the view refreshes only then), the graph session (a vault
-  event schedules a drawing that is skipped when `paths`, `links` and
-  `properties` match what the panel shows; a setting change forces its
+  event schedules a drawing that is skipped when `files`, `paths`, `links`
+  and `properties` match what the panel shows; a setting change forces its
   drawing; `ready`, a view change, a click on a node and a panel becoming
   visible publish directly and never pass through the skip; a view change
   and a click also clear the record), and the quick switcher (candidates kept on
@@ -11160,14 +11160,12 @@ What changed, by item:
   from 37 to about 70 microseconds for a note with 12 links and a property
   block (the comparisons), at most about 20 times a second while typing.
 - **3** (performance half): confirmed; `UnlinkedCache` keeps each note's
-  lines, valid while the note's metadata object, time and size are those it
-  was scanned with and the names and context setting are the same. The index
-  parses a note again whenever its text changes, unsaved text included, and
-  the same text gives the same metadata object, so a typing pause in the
-  active note reads nothing and one in another note reads that note. A note
-  the index has not parsed is never kept. In steady state the lines are
-  identical to a cold scan (unit test); during the 50 ms before an unsaved edit
-  is parsed the old lines stay, and the next `vault/resolved` refreshes them.
+  lines, valid while the note's `VaultIndex.revision` is the one taken before
+  its text was read and the names and context setting are the same (see the
+  follow-up below for why the revision, not time and size). A typing pause in
+  the active note reads nothing and one in another note reads that note. The
+  lines are identical to a cold scan (unit test), also for an unsaved edit
+  scanned before the index parsed it and then undone.
   Not done: Linked mentions reads each linking note on every refresh too (a
   hub note with hundreds of backlinks); it was not on the list.
 - **9**: confirmed only for notes with thousands of rewritten links (0.8 ms
@@ -11188,13 +11186,13 @@ What changed, by item:
   match over every candidate remains per keystroke.
 - **13**: confirmed. Each panel's `SuggestionIndex` kept its own copy. The
   blocks are one `BlockStore` per vault index (`WeakMap`), valid while the
-  note's metadata, time and size are those it was read with, and capped at
-  20,000 notes (`MAX_BLOCK_NOTES`, about 100 MB): the notes past it offer the
-  blocks that have an id, which is what an unread note offers. This is a
-  change for a vault with more than 20,000 notes, where `[[^^` offered every
-  block of every note before. A query for one named note (`[[Note#^`) is not
-  limited. A panel that asked before another read the blocks sees them on its
-  next query (the store has a version the panel's groups follow).
+  note's metadata, time and size are those it was read with and dropped on
+  each change event for the note, as each panel's own copy was. The store
+  holds each note once (about 5 KB a note, 49 MB for 10,000), and drops notes
+  that left the vault. It first had a cap of 20,000 notes; the review below
+  removed it, because it made a larger vault lose blocks that main offered.
+  A panel that asked before another read the blocks sees them on its next
+  query (the store has a version the panel's groups follow).
 
 Tests, each failing without its change: `test/unit/vault/versions.test.ts`
 (which counter rises for which change, and that typing raises none),
@@ -11212,6 +11210,63 @@ list after each kind of change), `test/unit/tags/view.test.ts` (rebuilt only
 on a tag, file or option change; equal to a fresh tree),
 `test/unit/linkUpdates/point-locator.test.ts` and
 `test/unit/suggest/block-store.test.ts`.
+
+Follow-up after a Codex review of this branch (five findings, each confirmed
+on the code with a test that failed before its fix):
+
+1. The shared `[[^^` store reached the text editor's provider. It has no way
+   to read notes and offers only blocks that have an id; with the store it
+   offered a paragraph another panel had read and inserted an id that is
+   never written into the note. `SuggestionIndex` now uses the store only
+   when it can read notes. Test: a provider with no reader offers what it
+   did before a panel read the vault.
+2. The 20,000-note cap counted attachments (20,050 images sorted before the
+   notes left no room for any note) and cut off notes of a large vault that
+   main offered. Reconsidered: a query for `[[^^` ranks the blocks of every
+   note at once, so an eviction policy below the vault's size must drop
+   results; what is bounded is one copy per vault (the sharing is the memory
+   win: 3 panels on 10,000 notes keep +49 MB, was +147 MB) and notes that
+   left the vault are dropped when the store outgrows the vault's notes.
+   Tests: 20,050 attachments before 20,050 notes, every note read and
+   offered; the store drops notes that left while no panel looked.
+3. Unlinked mentions: size and time cannot tell an external edit that keeps
+   both (the watcher reports it, and the index sees no new stats), and an
+   unsaved mention scanned before the index parsed it, then undone, kept the
+   old metadata object, so a row for text that no longer exists stayed. The
+   cache is now keyed on `VaultIndex.revision(path)`, new, taken before the
+   text is read: it rises on every file event for the note, when an open
+   document changes (the indexer calls `touch` ahead of the debounce) and
+   when its editor closes, and not on a parse. A scan reads text newer than
+   its revision at worst, and then the next revision is higher, so it never
+   keeps a text for a later one. Tests: same-stats external edit; scan,
+   undo and scan again; the indexer raises the revision before parsing; the
+   index's rules.
+4. Graph: `Bee.md` and `bee.md` with a link `[[BEE]]`. A file with a new
+   time is registered again and the index takes the last one registered for
+   a name that matches neither exactly, so saving `Bee.md` moves the edge to
+   it with no path, link or property changing. The graph resolves links as
+   the files stand, so `files` is now in its stamp too. A typing pause moves
+   no `files`. Test: the edge follows the save, and equals a full drawing.
+5. `setMetadata` compared both copies of the frontmatter through `JSON.stringify`
+   on every update. The parse queue now gives the index the unsaved text a
+   note was parsed from, and the index keeps the header text of each such
+   (open) note: while the next unsaved text still begins with it, the
+   properties are known to be the same, by one native prefix comparison
+   instead of reading the values. A header whose closing line does not end in
+   a line feed (`---` at the end of the text, which a typed `x` turns into a
+   non-fence) is compared by values; so is the first pause after a note
+   opened, and any update from the file, which forgets the header. A first
+   attempt put a hash of the header in the parser's output; it was dropped
+   because it changes the output the snapshot version pins, which makes every
+   user's cached vault parse again once, and because hashing on the main
+   thread costs as much as the comparison it replaces. Per `setMetadata`,
+   typing below a header, by values before and by prefix now: 9 to 15 vs 2 to
+   6 microseconds (1 KiB header), 500 vs 50 to 100 (112 KiB), 10,700 to 11,000
+   vs 430 for the comparison (1.2 MiB, 30,000 keys; the rest of the update is
+   about 0.95 ms on this note and is main's own). Test: a frontmatter that
+   throws when read is never read while the header is a prefix, and the
+   counter follows an edit of the header, the header going, the closing-line
+   case and an update from the file.
 
 Not changed, and why: the suggest `[[` groups are still cleared on every
 change, because the token being typed is itself indexed (BH-041) and moves
