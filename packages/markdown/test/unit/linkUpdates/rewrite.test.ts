@@ -503,8 +503,11 @@ test("a plain value that cannot hold the new name is written double-quoted", asy
   const text = ["---", "up: see [[Old]]", "---", ""].join("\n");
   const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a #b: c.md" });
   const result = apply(text, rewriteLinks(text, "A.md", ctx));
-  assert.equal(result, ["---", 'up: "see [[a #b: c]]"', "---", ""].join("\n"));
-  assert.deepEqual(parse(result.split("---")[1]!), { up: "see [[a #b: c]]" });
+  // The name's `#` cannot be spelled in a wikilink, so the link is a Markdown
+  // one; its text still holds ` #` and `: `, which a plain value cannot.
+  const link = "[a #b: c](a%20%23b:%20c.md)";
+  assert.equal(result, ["---", `up: "see ${link}"`, "---", ""].join("\n"));
+  assert.deepEqual(parse(result.split("---")[1]!), { up: `see ${link}` });
 });
 
 test("a relative link to a note beside a root note of the same name keeps ./ and reads back", () => {
@@ -573,4 +576,82 @@ test("renaming a note with a colon rewrites its wikilinks, not a Markdown scheme
     apply(text, rewriteLinks(text, "A.md", percent)),
     "See [[Meeting: notes]] and [[Meeting: notes#Heading]] and [app](<Meeting: notes>) and [[Finished]].",
   );
+});
+
+// A wikilink cannot spell `#` (the subpath), `|` (the alias) or `]]` (its end),
+// so a note renamed to such a name gets Markdown links instead of corrupted
+// wikilinks that would name another file or none.
+test("a wikilink to a name it cannot spell becomes a Markdown link that reads back", () => {
+  const text = [
+    "[[Old]] [[Old#Part|shown]] ![[Old]] ![[Old|200]] [m](Old.md)",
+    "| [[Old\\|cell]] | [[Old]] |",
+    "| - | - |",
+  ].join("\n");
+  for (const name of ["a#b", "a|b", "a]]b", "a]", "a[[b", "a#b|c]]"]) {
+    const ctx = context({ ...vault, "A.md": text }, { "Old.md": `${name}.md` });
+    const result = apply(text, rewriteLinks(text, "A.md", ctx));
+    const { index } = memoryVaults({ "A.md": result, [`${name}.md`]: "" });
+    assert.deepEqual(
+      Object.fromEntries(index.resolvedLinks("A.md")),
+      { [`${name}.md`]: 7 },
+      `${name} written as ${result}`,
+    );
+  }
+});
+
+test("a wikilink turned into a Markdown link keeps its alias, subpath, embed mark and table row", () => {
+  const text = [
+    "[[Old]] [[Old#Part|shown]] ![[Old]] ![[Old|200]]",
+    "| [[Old\\|cell]] | [[Old#a b\\|x\\|y]] |",
+    "| - | - |",
+  ].join("\n");
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a#b|c.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    [
+      "[a#b\\|c](a%23b%7Cc.md) [shown](a%23b%7Cc.md#Part) ![a#b\\|c](a%23b%7Cc.md) ![200](a%23b%7Cc.md)",
+      "| [cell](a%23b%7Cc.md) | [x\\|y](a%23b%7Cc.md#a%20b) |",
+      "| - | - |",
+    ].join("\n"),
+  );
+});
+
+test("a wikilink to a name it cannot spell becomes a Markdown link with the note's own extension and folder", () => {
+  const text = "[[Old]] [[Old#Part]]";
+  const renames = { "Old.md": "sub/a#b.MD" };
+  const notes = { ...vault, "A.md": text };
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", context(notes, renames))),
+    "[a#b](a%23b.MD) [a#b#Part](a%23b.MD#Part)",
+  );
+  assert.equal(
+    apply(
+      text,
+      rewriteLinks(text, "A.md", context(notes, renames, "absolute")),
+    ),
+    "[sub/a#b](sub/a%23b.MD) [sub/a#b#Part](sub/a%23b.MD#Part)",
+  );
+});
+
+test("a name with ^ or a lone bracket stays a wikilink: it reads back", () => {
+  const text = "[[Old]] ![[Old]]";
+  for (const name of ["a^b", "a]b", "a[b"]) {
+    const ctx = context({ ...vault, "A.md": text }, { "Old.md": `${name}.md` });
+    const result = apply(text, rewriteLinks(text, "A.md", ctx));
+    assert.equal(result, `[[${name}]] ![[${name}]]`);
+    const { index } = memoryVaults({ "A.md": result, [`${name}.md`]: "" });
+    assert.deepEqual(Object.fromEntries(index.resolvedLinks("A.md")), {
+      [`${name}.md`]: 2,
+    });
+  }
+});
+
+test("a property link to a name a wikilink cannot spell becomes a Markdown link and the YAML stays valid", async () => {
+  const { parseDocument } = await import("yaml");
+  const text = ["---", 'up: "[[Old]]"', "plain: [[Old]]", "---", ""].join("\n");
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a#b.md" });
+  const result = apply(text, rewriteLinks(text, "A.md", ctx));
+  const document = parseDocument(result.split("---")[1]!);
+  assert.deepEqual(document.errors, []);
+  assert.equal(document.toJS().up, "[a#b](a%23b.md)");
 });

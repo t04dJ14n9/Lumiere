@@ -8,6 +8,7 @@ import {
 import type { FileTextEdits } from "../../shared/host";
 import { formatLinkSource, linkSource } from "./link-source";
 import { withRenamedLabel } from "./rename-label";
+import { fitsWikilink, wikilinkAsMarkdown } from "./wikilink-fallback";
 import { linkRewriteEdits, pointAt } from "./yaml-safe-edits";
 import {
   extensionOf,
@@ -215,10 +216,14 @@ function rewritten(
   // The note's own extension, `.markdown` or `.MD` too: a Markdown link is
   // a file path to other tools, which do not look for `New.markdown` when
   // the link names `New.md`.
-  const extension =
-    !isWikilink && isMarkdownPath(target) ? `.${extensionOf(target)}` : "";
-  const newPath = `${path}${extension}`;
+  const noteExtension = isMarkdownPath(target) ? `.${extensionOf(target)}` : "";
+  const newPath = `${path}${isWikilink ? "" : noteExtension}`;
   const labelled =
     oldPath === undefined ? source : withRenamedLabel(source, oldPath, newPath);
+  // A wikilink cannot spell every name (`a#b`, `a|b`): written there, it
+  // would name another file or none, so such a link becomes a Markdown link.
+  if (isWikilink && !fitsWikilink(path)) {
+    return wikilinkAsMarkdown(labelled, `${path}${noteExtension}`);
+  }
   return formatLinkSource(labelled, newPath, source.subpath);
 }

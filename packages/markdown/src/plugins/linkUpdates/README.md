@@ -25,7 +25,10 @@ destinations and a table row's escaped `\|` are kept. A link in a property
 value is escaped for the value's quoting (`'` doubled in single quotes, `"`
 escaped in double quotes); a plain value that cannot hold the new name is
 written double-quoted, so the note's YAML stays valid. The path is written in
-the new-link format. As in Obsidian, text that only showed the renamed file's
+the new-link format. A note renamed to a name a wikilink cannot spell (a `#`, `|`
+or `]]` in it) gets Markdown links instead, with the alias as their text and
+the destination percent-encoded, so no link is left naming another file.
+As in Obsidian, text that only showed the renamed file's
 name follows it: a Markdown link's text equal to the note's name
 (`[Old](Old.md)`) or to its path when that has folders, and a wikilink alias
 equal to the name when the link has folders (`[[f/Old|Old]]`). A moved note's own path-style links are
@@ -100,6 +103,8 @@ reach the first heading with that text, as Obsidian's do.
 - `yaml-safe-edits.ts`: link edits escaped for the property value around them.
 - `link-source.ts`: a link's source split around its path, and written back.
 - `rename-label.ts`: the alias or link text that follows a rename.
+- `wikilink-fallback.ts`: which names a wikilink cannot spell, and the
+  Markdown link written for them.
 - `manifest.ts`: the plugin's switch and `mode` setting.
 
 ## Services, events and settings

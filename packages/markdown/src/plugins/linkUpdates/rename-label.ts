@@ -63,7 +63,7 @@ function renamedText(
 }
 
 /** A file name written as link text must not end it or escape its end. */
-function escapeLabel(text: string): string {
+export function escapeLabel(text: string): string {
   return text.replace(/[\\[\]]/gu, "\\$&");
 }
 
