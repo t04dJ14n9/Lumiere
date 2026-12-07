@@ -25,15 +25,21 @@ export const pdfAnnotationsPlugin: Plugin = {
   inject: { required: ["pdfPanels", "extensionContext"] },
   apply(ctx) {
     const panels = ctx.pdfPanels;
+    // Held until the editor closes, not until the plugin stops: each closed
+    // editor would otherwise stay in memory (its webview panel, outline and
+    // selection picture) for the rest of the session.
+    const watch = (panel: PdfPanel): void => {
+      let release: () => unknown = () => undefined;
+      const subscriptions = vscode.Disposable.from(
+        attach(panel),
+        panel.webviewPanel.onDidDispose(() => void release()),
+      );
+      release = ctx.acquire(`panel:${panel.viewId}`, subscriptions);
+    };
     for (const panel of panels.all) {
-      ctx.own(attach(panel), `panel:${panel.viewId}`);
+      watch(panel);
     }
-    ctx.own(
-      panels.onDidOpen((panel) =>
-        ctx.own(attach(panel), `panel:${panel.viewId}`),
-      ),
-      "open listener",
-    );
+    ctx.own(panels.onDidOpen(watch), "open listener");
     ctx.own(
       vscode.commands.registerCommand(
         VIEW_COMMAND_IDS.annotationRetrySave,
