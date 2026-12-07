@@ -10356,3 +10356,9 @@ passed. `pnpm test:vscode`: Markdown 32 passed; PDF 31 passed and 2 skipped.
 Not covered by any suite: VS Code reading the `data-vscode-context` stamped on
 the modal dialog for its right-click menu; check it by hand (MANUAL_TEST_PLAN,
 diagrams item 4).
+
+A scoped Codex review of the follow-up commit found no change with no
+lightbox open. One known difference, accepted: with the Inspect view open on a
+diagram from an embedded note, Cursor Chat with Selection and Cursor Edit
+Selection from the palette do nothing, where main sent the passage selected in
+the note hidden behind the modal. Sending nothing matches what the view shows.
