@@ -42,15 +42,21 @@ export async function showStoreFile(
   if (!shown) {
     return 0;
   }
+  const dropped = new Set<string>();
+  let refused = false;
   for (const [id, entry] of shown) {
     const untouched = before.get(id)?.content === entry.content;
     const theirs = after.get(id)?.content;
     if (untouched && theirs !== entry.content) {
+      dropped.add(id);
       // Deleting it with its popup and replies; one of those may be gone already.
-      await annotation
-        .delete(entry.ref as AnnotationRef)
-        .catch(() => undefined);
+      await annotation.delete(entry.ref as AnnotationRef).catch(() => {
+        refused = true;
+      });
     }
+  }
+  if (refused) {
+    await mustBeGone(annotation, ownership, dropped);
   }
   if (file.next === undefined) {
     return 0;
@@ -70,4 +76,25 @@ export async function showStoreFile(
     restored.annotations.map((found) => annotationKey(found.ref)),
   );
   return restored.lost;
+}
+
+/**
+ * A deletion was refused, as it is for a popup or reply that went with its
+ * annotation. When one of those named is still shown, it was not deleted: the
+ * file is not shown, and not taken for shown, or the next save would put back
+ * what the other editor deleted.
+ */
+async function mustBeGone(
+  annotation: AnnotationCapability,
+  ownership: AnnotationOwnership,
+  ids: ReadonlySet<string>,
+): Promise<void> {
+  const left = annotationEntries(
+    (await exportStoreText(annotation, ownership)) ?? undefined,
+  );
+  for (const id of ids) {
+    if (left?.has(id)) {
+      throw new Error(`annotation ${id} could not be deleted`);
+    }
+  }
 }

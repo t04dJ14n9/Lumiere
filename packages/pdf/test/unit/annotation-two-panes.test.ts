@@ -8,7 +8,10 @@ import type {
 import { AnnotationStore } from "../../src/host/viewer/annotation-store";
 import type { PdfAnnotationFiles, PdfFiles } from "../../src/shared/host";
 import { parseViewerMessage } from "../../src/shared/messages";
-import { parseAnnotations } from "../../src/shared/annotation-store";
+import {
+  parseAnnotations,
+  serializeAnnotations,
+} from "../../src/shared/annotation-store";
 import {
   StoreSession,
   type SessionHost,
@@ -44,13 +47,17 @@ async function settle(): Promise<void> {
 }
 
 function annotationFile() {
-  const file: { text: string | undefined; failWrites: boolean } = {
-    text: undefined,
-    failWrites: false,
-  };
+  const file: {
+    text: string | undefined;
+    failWrites: boolean;
+    failReads: boolean;
+  } = { text: undefined, failWrites: false, failReads: false };
   const annotations: PdfAnnotationFiles = {
     read: async () => {
       activity += 1;
+      if (file.failReads) {
+        throw new Error("EBUSY");
+      }
       return file.text;
     },
     write: async (_uri, _sha256, text) => {
@@ -78,44 +85,30 @@ async function marksIn(text: string | undefined): Promise<string[]> {
 
 /** A pane that has opened the PDF and has no marks yet. */
 async function openPane(files: PdfFiles, engine: number) {
-  const present = new Map<number, Mark>();
+  // What the fake engine gets wrong when told to.
+  const faults = {
+    exports: 0,
+    imports: false,
+    deletes: false,
+    importGate: undefined as Promise<void> | undefined,
+  };
+  // As in the webview, one for the whole page: the load it shows and the base
+  // it has for the file, which any session of the page writes.
+  const page: { load: number; annotations: string | undefined } = {
+    load: LOAD,
+    annotations: undefined,
+  };
   // Each pane's engine numbers its own marks: two panes give the same number.
   let nextNumber = engine * 100;
-  const numberOf = (nm: string) =>
-    [...present].find(([, mark]) => mark.nm === nm)![0];
-  const add = (mark: Mark): AnnotationRef => {
-    present.set(++nextNumber, mark);
-    return refOn(nextNumber) as AnnotationRef;
-  };
-  const annotation = {
-    export: async () => {
-      activity += 1;
-      return bundle(
-        [...present].map(([number, mark]) => ({ ref: refOn(number), ...mark })),
-      );
-    },
-    delete: async (ref: { objectNumber: number }) => {
-      activity += 1;
-      present.delete(ref.objectNumber);
-    },
-    // As EmbedPDF does: a name the page already has is dropped.
-    import: async (incoming: AnnotationBundle) => {
-      activity += 1;
-      const names = new Set([...present.values()].map((mark) => mark.nm));
-      const annotations = incoming.items
-        .map((item) => item.data as unknown as Mark)
-        .filter((mark) => !names.has(mark.nm))
-        .map((mark) => ({
-          ref: add({ nm: mark.nm, contents: mark.contents }),
-        }));
-      return { annotations, refMap: [], dropped: [] };
-    },
-  } as unknown as AnnotationCapability;
-
   const held: Array<() => void> = [];
   const heldShown: Array<() => void> = [];
-  const pane = { holdConfirmations: false, holdShown: false, lastSave: 0 };
-  let base: string | undefined;
+  const pane = {
+    holdConfirmations: false,
+    holdShown: false,
+    lastSave: 0,
+    tolerateErrors: false,
+  };
+  const errors: string[] = [];
   const host: SessionHost = {
     post: (message) => {
       activity += 1;
@@ -133,21 +126,79 @@ async function openPane(files: PdfFiles, engine: number) {
       }
     },
     loadState: () => ({
-      load: LOAD,
+      load: page.load,
       sha256: SHA,
-      ...(base === undefined ? {} : { annotations: base }),
+      ...(page.annotations === undefined
+        ? {}
+        : { annotations: page.annotations }),
     }),
     keepStoreText: (text) => {
-      base = text;
+      page.annotations = text;
     },
   };
+  /** One opened document: its marks, and the session that saves them. */
+  const openDocument = () => {
+    const present = new Map<number, Mark>();
+    const add = (mark: Mark): AnnotationRef => {
+      present.set(++nextNumber, mark);
+      return refOn(nextNumber) as AnnotationRef;
+    };
+    const annotation = {
+      export: async () => {
+        activity += 1;
+        if (faults.exports > 0) {
+          faults.exports -= 1;
+          throw new Error("export failed");
+        }
+        return bundle(
+          [...present].map(([number, mark]) => ({
+            ref: refOn(number),
+            ...mark,
+          })),
+        );
+      },
+      delete: async (ref: { objectNumber: number }) => {
+        activity += 1;
+        if (faults.deletes) {
+          throw new Error("delete rejected");
+        }
+        present.delete(ref.objectNumber);
+      },
+      // As EmbedPDF does: a name the page already has is dropped.
+      import: async (incoming: AnnotationBundle) => {
+        activity += 1;
+        await faults.importGate;
+        if (faults.imports) {
+          throw new Error("import failed");
+        }
+        const names = new Set([...present.values()].map((mark) => mark.nm));
+        const annotations = incoming.items
+          .map((item) => item.data as unknown as Mark)
+          .filter((mark) => !names.has(mark.nm))
+          .map((mark) => ({
+            ref: add({ nm: mark.nm, contents: mark.contents }),
+          }));
+        return { annotations, refMap: [], dropped: [] };
+      },
+    } as unknown as AnnotationCapability;
+    return { present, add, session: new StoreSession(annotation, host) };
+  };
+  let current = openDocument();
   const store = new AnnotationStore("file:///paper.pdf", files, {
     accepts: () => true,
-    error: (message) => assert.fail(message),
+    error: (message) => {
+      if (!pane.tolerateErrors) {
+        assert.fail(message);
+      }
+      errors.push(message);
+    },
     failed: () => undefined,
-    changed: (change) => session.showStoreFile(change),
+    changed: (change) => {
+      current.session.showStoreFile(change);
+      return true;
+    },
     saved: (saved) => {
-      const deliver = () => session.storeSaved(saved);
+      const deliver = () => current.session.storeSaved(saved);
       if (pane.holdConfirmations) {
         held.push(deliver);
       } else {
@@ -155,12 +206,20 @@ async function openPane(files: PdfFiles, engine: number) {
       }
     },
   });
-  base = await store.read(SHA);
-  const session = new StoreSession(annotation, host);
-  session.restore(true);
+  page.annotations = await store.read(SHA);
+  current.session.restore(true);
+  const numberOf = (nm: string) =>
+    [...current.present].find(([, mark]) => mark.nm === nm)![0];
 
   return {
-    session,
+    get session() {
+      return current.session;
+    },
+    faults,
+    errors,
+    tolerateErrors: () => {
+      pane.tolerateErrors = true;
+    },
     holdConfirmations: () => {
       pane.holdConfirmations = true;
     },
@@ -181,21 +240,36 @@ async function openPane(files: PdfFiles, engine: number) {
       pane.holdShown = false;
       heldShown.splice(0).forEach((answer) => answer());
     },
+    /** The PDF is opened again in this pane: a new load, with the file as the host reads it. */
+    reload: async () => {
+      page.load += 1;
+      page.annotations = await store.read(SHA);
+      current = openDocument();
+    },
+    /** The opened document brings back the file's annotations. */
+    restore: () => current.session.restore(true),
     /** The number of the last save this viewer sent. */
     lastSave: () => pane.lastSave,
     /** The file's text as this viewer last had it: what its saves are merged against. */
-    base: () => base,
+    base: () => page.annotations,
     shown: () =>
-      [...present.values()].map((mark) => `${mark.nm}=${mark.contents}`).sort(),
-    create: (mark: Mark) => session.committed("create", [add(mark)], {}),
+      [...current.present.values()]
+        .map((mark) => `${mark.nm}=${mark.contents}`)
+        .sort(),
+    create: (mark: Mark) =>
+      current.session.committed("create", [current.add(mark)], {}),
     edit: (nm: string, contents: string) => {
-      present.set(numberOf(nm), { nm, contents });
-      session.committed("update", [refOn(numberOf(nm)) as AnnotationRef], {});
+      current.present.set(numberOf(nm), { nm, contents });
+      current.session.committed(
+        "update",
+        [refOn(numberOf(nm)) as AnnotationRef],
+        {},
+      );
     },
     remove: (nm: string) => {
       const ref = refOn(numberOf(nm)) as AnnotationRef;
-      present.delete(numberOf(nm));
-      session.committed("delete", [ref], {});
+      current.present.delete(numberOf(nm));
+      current.session.committed("delete", [ref], {});
     },
   };
 }
@@ -394,4 +468,158 @@ test("two note changes of a peer shown before the viewer answers the first leave
   await settle();
   assert.deepEqual(await marksIn(file.text), ["uuid-m=B"]);
   assert.deepEqual(two.shown(), ["uuid-m=B"]);
+});
+
+test("a file the viewer failed to show is not counted as shown in the next one's base", async () => {
+  const { file, one, two } = await twoPanes();
+  one.tolerateErrors();
+  // Pane 1 cannot read its own marks to show the first file, and shows the second.
+  one.faults.exports = 1;
+  two.create(M);
+  await settle();
+  two.create(N);
+  await settle();
+  assert.deepEqual(one.shown(), ["uuid-m=old note", "uuid-n=N"]);
+  one.remove("uuid-m");
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-n=N"]);
+  assert.deepEqual(two.shown(), ["uuid-n=N"]);
+});
+
+test("a viewer that shows files only after more than the host remembers, still has the base of them all", async () => {
+  const { file, one, two } = await twoPanes();
+  one.holdShown();
+  two.create(M);
+  await settle();
+  for (let i = 0; i < 16; i++) {
+    two.create({ nm: `uuid-x${i}`, contents: `${i}` });
+    await settle();
+  }
+  one.releaseShown();
+  await settle();
+  assert.equal(one.shown().length, 17);
+  one.remove("uuid-m");
+  await settle();
+  assert.equal((await marksIn(file.text)).includes("uuid-m=old note"), false);
+  assert.equal(two.shown().includes("uuid-m=old note"), false);
+});
+
+/** Both panes show M, which the file holds. */
+async function twoPanesWithM() {
+  const { file, files } = annotationFile();
+  file.text = serializeAnnotations(bundle([{ ref: refOn(1), ...M }])) as string;
+  const one = await openPane(files, 1);
+  const two = await openPane(files, 2);
+  await settle();
+  return { file, one, two };
+}
+
+test("a deletion the engine refuses does not put the mark back into the file", async () => {
+  const { file, one, two } = await twoPanesWithM();
+  one.faults.deletes = true;
+  two.remove("uuid-m");
+  await settle();
+  // The mark stays here, but the file is not shown: the base still has it.
+  assert.deepEqual(one.shown(), ["uuid-m=old note"]);
+  one.faults.deletes = false;
+  one.create(N);
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-n=N"]);
+});
+
+test("a file imported while the PDF was opened again is not the new load's base", async () => {
+  const { file, one, two } = await twoPanes();
+  let release!: () => void;
+  one.faults.importGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  two.create(M);
+  await settle();
+  two.create(N);
+  await settle();
+  // The file holds M and N when the PDF is opened again; the import of M ends after.
+  await one.reload();
+  release();
+  await settle();
+  one.restore();
+  await settle();
+  assert.deepEqual(one.shown(), ["uuid-m=old note", "uuid-n=N"]);
+  one.create({ nm: "uuid-q", contents: "Q" });
+  await settle();
+  assert.deepEqual(await marksIn(file.text), [
+    "uuid-m=old note",
+    "uuid-n=N",
+    "uuid-q=Q",
+  ]);
+});
+
+test("a file that cannot be read when the PDF is opened again leaves the marks in it alone", async () => {
+  const { file, one } = await twoPanes();
+  one.create(M);
+  await settle();
+  one.tolerateErrors();
+  file.failReads = true;
+  await one.reload();
+  file.failReads = false;
+  one.restore();
+  one.create(N);
+  await settle();
+  // Pane 1 was given no marks, so it deleted none.
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=old note", "uuid-n=N"]);
+});
+
+test("the base of the bytes shown before is dropped once the saves already accepted for them are done", async () => {
+  const kept = new Map<string, string>();
+  const files = {
+    annotations: {
+      read: async (_uri: string, sha256: string) => kept.get(sha256),
+      write: async (_uri: string, sha256: string, text: string | undefined) => {
+        if (text === undefined) {
+          kept.delete(sha256);
+        } else {
+          kept.set(sha256, text);
+        }
+      },
+    } satisfies PdfAnnotationFiles,
+    displayPath: () => "paper.pdf",
+  } as unknown as PdfFiles;
+  const store = new AnnotationStore("file:///paper.pdf", files, {
+    accepts: () => true,
+    error: (message) => assert.fail(message),
+    failed: () => undefined,
+    changed: () => undefined,
+    saved: () => undefined,
+  });
+  const marks = (...list: Mark[]) =>
+    serializeAnnotations(
+      bundle(list.map((mark, index) => ({ ref: refOn(40 + index), ...mark }))),
+    ) as string;
+  const save = (text: string | null) =>
+    store.save({
+      type: "annotationStoreSave",
+      load: 1,
+      sha256: SHA,
+      save: 1,
+      text,
+    });
+  kept.set(SHA, marks(M, N));
+  await store.read(SHA);
+
+  // The viewer is sent other bytes while its save of the old ones is on its
+  // way: the save still deletes M, which its base has.
+  const saving = save(marks(N));
+  store.forgetOthers("b".repeat(64));
+  await saving;
+  assert.deepEqual(await marksIn(kept.get(SHA)), ["uuid-n=N"]);
+
+  // Afterwards it has no base for them: a save for them deletes nothing.
+  kept.set(SHA, marks(M, N));
+  await store.read(SHA);
+  store.forgetOthers("b".repeat(64));
+  await settle();
+  await save(marks(N));
+  assert.deepEqual(await marksIn(kept.get(SHA)), [
+    "uuid-m=old note",
+    "uuid-n=N",
+  ]);
 });

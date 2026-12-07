@@ -90,8 +90,10 @@ export class AnnotationStore {
   private readonly shared: SharedFiles | undefined;
   /**
    * Files sent to the viewer after another editor's save, by revision, until
-   * it shows them (`shown`): the file, and this editor's base once the files
-   * sent before it have been shown, which is the base the viewer shows it from.
+   * it shows them (`shown`): the file, and this editor's base when it was
+   * sent, with the files shown since (`shown` brings it up to date) as the
+   * base the viewer shows it from. A file the viewer never answers, because
+   * it failed to show it, is skipped by the ones after it.
    */
   private readonly sent = new Map<
     number,
@@ -136,15 +138,12 @@ export class AnnotationStore {
         }
         return found;
       });
-      this.base.set(sha256, text);
-      // Files sent to a viewer this read replaces are never shown.
-      for (const [revision, sent] of this.sent) {
-        if (sent.sha256 === sha256) {
-          this.sent.delete(revision);
-        }
-      }
+      this.startFrom(sha256, text);
       return text;
     } catch (error) {
+      // The viewer gets no annotations, so nothing is its to delete: its saves
+      // only add, and the file's own stay.
+      this.startFrom(sha256, undefined);
       this.deps.error(
         t(
           "Could not read the annotations of {0}: {1}",
@@ -153,6 +152,38 @@ export class AnnotationStore {
         ),
       );
       return undefined;
+    }
+  }
+
+  /** The viewer starts from `text` as the file for `sha256`. Files sent to it before are never shown. */
+  private startFrom(sha256: string, text: string | undefined): void {
+    this.base.set(sha256, text);
+    this.dropSent(sha256);
+  }
+
+  private dropSent(sha256: string): void {
+    for (const [revision, sent] of this.sent) {
+      if (sent.sha256 === sha256) {
+        this.sent.delete(revision);
+      }
+    }
+  }
+
+  /**
+   * The viewer is sent the bytes hashing to `sha256`: the bases kept for the
+   * bytes it showed before are of no use any more. Dropped in the queue of
+   * each file, after the saves already accepted for it, which are merged
+   * against its base.
+   */
+  forgetOthers(sha256: string): void {
+    const files = this.shared;
+    for (const other of this.base.keys()) {
+      if (files && other !== sha256) {
+        void enqueue(files, this.keyOf(other), async () => {
+          this.base.delete(other);
+          this.dropSent(other);
+        });
+      }
     }
   }
 
@@ -342,14 +373,17 @@ export class AnnotationStore {
       return Promise.resolve();
     }
     return enqueue(this.shared, this.keyOf(message.sha256), async () => {
-      // Answered twice, or forgotten since. Until here a file sent after this
-      // one starts from the base this one leaves (`baseAfterUnshown`).
+      // Answered twice, or forgotten since.
       if (this.sent.get(message.revision) !== sent) {
         return;
       }
-      for (const revision of this.sent.keys()) {
+      for (const [revision, other] of this.sent) {
         if (revision <= message.revision) {
           this.sent.delete(revision);
+        } else if (other.sha256 === message.sha256) {
+          // Shown from the base this file leaves, if shown at all: a file the
+          // viewer failed to show is not folded into those after it.
+          other.base = mergeAnnotationFile(sent.text, sent.base, other.base);
         }
       }
       this.base.set(
@@ -373,11 +407,7 @@ export class AnnotationStore {
       return;
     }
     const revision = ++this.revision;
-    this.sent.set(revision, {
-      sha256,
-      text,
-      base: this.baseAfterUnshown(sha256),
-    });
+    this.sent.set(revision, { sha256, text, base: this.base.get(sha256) });
     // Only the latest few can still be answered: a viewer answers in order.
     for (const old of this.sent.keys()) {
       if (old <= revision - MAX_UNANSWERED) {
@@ -385,20 +415,6 @@ export class AnnotationStore {
       }
     }
     this.deps.changed({ sha256, revision, text });
-  }
-
-  /**
-   * The base once every file sent and not yet shown has been: where the viewer
-   * stands when it comes to show the next one, as it shows them in order.
-   */
-  private baseAfterUnshown(sha256: string): string | undefined {
-    let base = this.base.get(sha256);
-    for (const sent of this.sent.values()) {
-      if (sent.sha256 === sha256) {
-        base = mergeAnnotationFile(sent.text, sent.base, base);
-      }
-    }
-    return base;
   }
 
   private tellUnsupported(): void {

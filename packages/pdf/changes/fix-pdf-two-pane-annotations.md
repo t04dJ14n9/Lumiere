@@ -14,3 +14,11 @@
   note both panes changed no longer leaves the host with the other pane's
   note as the base. A mark deleted here is no longer imported again from a
   file that still has it.
+  The host brings the base of the files it sent after one up to date when
+  the viewer answers that one, not when it is sent, so a file the viewer
+  failed to show (or could not be told of) is skipped as the viewer skips it.
+  A deletion the engine refuses fails the show instead of counting it as
+  shown. A show that ends after the PDF was opened again no longer writes its
+  base into the new load, a sidecar that cannot be read on a reload leaves the
+  host no base for it (the viewer was given no marks), and the host drops the
+  bases of bytes the viewer no longer shows.

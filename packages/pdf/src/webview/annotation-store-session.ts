@@ -315,6 +315,11 @@ export class StoreSession {
         );
         return;
       }
+      // The PDF was opened again while the file was imported: this is not the
+      // one that is shown now, and what it holds is no base of the new load's.
+      if (this.host.loadState()?.load !== state.load) {
+        return;
+      }
       this.bringSavesUpToDate(change, state.annotations);
       // The host's step (`AnnotationStore.shown`): with nothing saved since,
       // the base before and now are the same, and this is the file.
