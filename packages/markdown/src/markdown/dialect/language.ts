@@ -11,6 +11,7 @@ import {
   type Input,
   type PartialParse,
 } from "@lezer/common";
+import { isOpeningFence } from "./frontmatter";
 import { markdownParser } from "./parser";
 
 // Share lang-markdown's language data facet so its commands (list and
@@ -35,7 +36,9 @@ const editorParser = markdownParser.configure([
  * can open frontmatter, so after an edit there the lines after it may have
  * become frontmatter or stopped being it: their old blocks are parsed again,
  * not reused. (CodeMirror cuts the old tree's fragments at the edit, so a
- * first line no fragment still covers is a first line that changed.)
+ * first line no fragment still covers is a first line that changed.) The same
+ * goes for an opening fence the old tree did not take for frontmatter, for it
+ * had no closing fence: an edit further down may have added one.
  */
 class EditorMarkdownParser extends Parser {
   createParse(
@@ -58,8 +61,14 @@ function afterFirstLineEdit(
   if (!fragments.length) {
     return fragments;
   }
-  const end = Math.min(input.length, firstLineEnd(input) + 1);
-  if (fragments.some((fragment) => fragment.from <= 0 && fragment.to >= end)) {
+  const lineEnd = firstLineEnd(input);
+  const end = Math.min(input.length, lineEnd + 1);
+  const isOpener = isOpeningFence(input.read(0, lineEnd));
+  const keepsFirstLine = (fragment: TreeFragment) =>
+    fragment.from <= 0 &&
+    fragment.to >= end &&
+    (!isOpener || startsWithFrontmatter(fragment));
+  if (fragments.some(keepsFirstLine)) {
     return fragments;
   }
   return fragments.flatMap((fragment) =>
@@ -75,6 +84,14 @@ function afterFirstLineEdit(
             fragment.openEnd,
           ),
         ],
+  );
+}
+
+/** Whether the old tree's first block, at the same place, is frontmatter. */
+function startsWithFrontmatter(fragment: TreeFragment): boolean {
+  return (
+    fragment.offset === 0 &&
+    fragment.tree.topNode.firstChild?.name === "Frontmatter"
   );
 }
 

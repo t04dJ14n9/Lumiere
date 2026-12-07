@@ -3,9 +3,9 @@ import test from "node:test";
 import { EditorState } from "@codemirror/state";
 import { WidgetType } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
-import { parseMarkdown, markdownParser } from "../../markdown/dialect";
+import { parseMarkdown, markdownLanguageSupport } from "../../markdown/dialect";
 import { blockIndex } from "./blocks";
-import { documentTree } from "./document-tree";
+import { documentTree, FIRST_PAINT_PARSE_CHARS } from "./document-tree";
 import { blockRenderers } from "./registry";
 import {
   completeFrontmatter,
@@ -33,13 +33,21 @@ function frontmatterNode(
   return found!;
 }
 
-test("completeFrontmatter rejects a truncated first-paint Frontmatter node", () => {
-  assert.ok(longFence.length > 20_000);
+test("the first-paint tree keeps Frontmatter whose closing fence lies past the first-paint band", () => {
+  assert.ok(longFence.indexOf("\n---\n", 4) > FIRST_PAINT_PARSE_CHARS);
+  const state = EditorState.create({
+    doc: longFence,
+    extensions: [markdownLanguageSupport(), documentTree],
+  });
+  const node = frontmatterNode(state.field(documentTree));
+  assert.ok(node.to > FIRST_PAINT_PARSE_CHARS);
+  assert.equal(completeFrontmatter(state, node), true);
+});
+
+test("completeFrontmatter rejects a Frontmatter node cut before the closing fence", () => {
   const state = EditorState.create({ doc: longFence });
-  const truncated = markdownParser.parse(longFence.slice(0, 10_000));
-  const node = frontmatterNode(truncated);
-  assert.ok(node.to < 15_000);
-  assert.equal(completeFrontmatter(state, node), false);
+  const cut = { name: "Frontmatter", from: 0, to: 10_000 } as SyntaxNodeRef;
+  assert.equal(completeFrontmatter(state, cut), false);
 });
 
 test("completeFrontmatter accepts a full-document Frontmatter fence", () => {
@@ -82,6 +90,75 @@ test("placeholder indexes Frontmatter until a properties renderer registers", ()
   });
   assert.deepEqual(
     withProperties.field(blockIndex).map((block) => block.kind),
+    ["properties"],
+  );
+});
+
+test("an opening fence with no closing fence leaves no block for Properties to replace", () => {
+  const state = EditorState.create({
+    doc: "---\n# Visible body",
+    extensions: [
+      documentTree,
+      blockIndex,
+      blockRenderers.of({
+        kind: "properties",
+        nodes: ["Frontmatter"],
+        editing: "widget",
+        match: (node) => node.name === "Frontmatter",
+        widget: () => {
+          throw new Error("no sheet is drawn");
+        },
+      }),
+    ],
+  });
+  assert.deepEqual(state.field(blockIndex), []);
+});
+
+class UnmountedWidget extends WidgetType {
+  override toDOM(): HTMLElement {
+    throw new Error("not mounted");
+  }
+}
+
+test("the block index follows a closing fence added or removed far below an unclosed opener", () => {
+  const extensions = [
+    markdownLanguageSupport(),
+    documentTree,
+    blockIndex,
+    ...[
+      ["properties", "Frontmatter"],
+      ["heading", "ATXHeading1"],
+    ].map(([kind, name]) =>
+      blockRenderers.of({
+        kind: kind!,
+        nodes: [name!],
+        editing: "widget",
+        match: (node) => node.name === name,
+        widget: () => new UnmountedWidget(),
+      }),
+    ),
+  ];
+  const indexed = (state: EditorState) =>
+    state.field(blockIndex).map(({ from, to, kind }) => ({ from, to, kind }));
+  // More than the 128 characters Lezer will not reuse across, with blank lines.
+  const body = `${"word ".repeat(40)}\n\n${"more ".repeat(40)}\n\n# Heading\n\ntext\n`;
+  let state = EditorState.create({ doc: `---\n${body}`, extensions });
+  assert.deepEqual(
+    indexed(state).map((block) => block.kind),
+    ["heading"],
+  );
+  const end = state.doc.length;
+  for (const changes of [
+    { from: end, insert: "---\n" },
+    { from: end, to: end + 4 },
+    { from: end, insert: "...\n" },
+  ]) {
+    state = state.update({ changes }).state;
+    const fresh = EditorState.create({ doc: state.doc, extensions });
+    assert.deepEqual(indexed(state), indexed(fresh), JSON.stringify(changes));
+  }
+  assert.deepEqual(
+    indexed(state).map((block) => block.kind),
     ["properties"],
   );
 });

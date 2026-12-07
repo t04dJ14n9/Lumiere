@@ -10254,3 +10254,59 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Unclosed frontmatter opener (2026-12-07)
+
+A note whose first line is `---` with no closing `---` or `...` line was one
+`Frontmatter` node to the end of the note, and Properties replaced the whole
+note with an empty sheet: `---\n# Visible body` showed nothing, though the text
+was intact. The dialect (`markdown/dialect/frontmatter.ts`) now reads ahead in
+the parse's input for a closing line before it consumes any, so an unclosed
+opener returns false and parses as Markdown: a `---` on the first line is a
+rule, and the blocks after it parse as they do anywhere else. A block parser
+cannot step back after `nextLine()`, and `BlockContext` offers only one line of
+`peekLine()`, so the read-ahead takes the input from the parser's `wrap` hook
+(a `WeakMap` from the parse to its `Input`) and reads it in 4 KB windows,
+carrying a split line across them; a closed note reads only up to the window
+that holds its closing line.
+
+Incremental parsing. Lezer reuses old top-level blocks outside the edit and
+does not know that a first-line `---` depends on a line far below it. After the
+closing line was typed under an unclosed opener, the old `HorizontalRule` at 0
+was reused and no `Frontmatter` appeared until the next full parse. The rule
+in `markdown/dialect/language.ts` that already reparses after a first-line edit
+now also drops the first line's old blocks when the first line is an opener and
+the old tree did not take it for frontmatter (its first block was not
+`Frontmatter`, or the fragment was shifted). A closed note keeps its
+`Frontmatter` block across edits below it. Deleting a closing line needs no
+rule: the old node spans the edit, so Lezer parses it again.
+
+First paint. The placeholder's completeness guard (`completeFrontmatter`) is
+unchanged. The first paint is CodeMirror's parse of the whole text, stopped
+after the first 10,000 characters at a block boundary; the read-ahead sees past
+that stop, so a closing line beyond the band still makes the whole
+`Frontmatter` node, and a closer beyond the band keeps its Properties at first
+paint. The old placeholder test fed `markdownParser` the first 10,000 characters
+of the text and expected a `Frontmatter` node from it; that text has no closing
+line and now parses as a rule and paragraphs, so the test asserts the real
+first-paint tree instead and keeps a synthetic cut node for the guard.
+
+Not changed: Toggle Fold Properties (`plugins/properties/folding.ts`) keeps its
+recorded Obsidian 1.15.0 scan (the exact-dash closer, `...` alone not folding);
+its tests are untouched.
+
+Tests: `test/unit/markdown/frontmatter-dialect.test.ts` (unclosed opener is a rule and a
+heading, `---` and `...` closers, BOM and CRLF, closers that are not whole
+lines, a closer around the 4 KB window edge and 3,000 lines down, adding the
+closer far below an unclosed opener and removing it, a closed note's block kept
+across a later edit) and `livePreview/frontmatter-placeholder.test.ts` (the
+first-paint tree, the cut-node guard, no Properties block for an unclosed
+opener, the block index after a closer is added or removed far below). The incremental-reuse test fails without the `language.ts` rule.
+
+Known difference: the 64 KB probe (`FRONTMATTER_PROBE_MAX`) bounds what the
+startup snapshot and the placeholder read. A frontmatter fence longer than that
+used to give the snapshot one `Frontmatter` node it then declined to draw; its
+text is now drawn as a rule and paragraphs until the editor mounts. No fence of
+ordinary length is affected.
+
+Verification: `pnpm check`. No browser, quality or VS Code suite was run.

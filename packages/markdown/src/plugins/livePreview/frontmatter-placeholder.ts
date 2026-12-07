@@ -16,9 +16,11 @@ export { frontmatterPlaceholderHeight };
 
 /**
  * True when the Lezer Frontmatter node spans a complete `---` / `---` fence.
- * Truncated first-paint trees cut mid-YAML (`node.to` before the closing
- * fence); matching those would hide only the opening band and leave the rest
- * of the fence as raw glyphs.
+ * The dialect makes a Frontmatter node only for a closed fence and reads the
+ * whole note to find the closing line, so even a first-paint tree has it
+ * whole. A node cut mid-YAML (`node.to` before the closing fence) must not
+ * match: that would hide only the opening band and leave the rest of the
+ * fence as raw glyphs.
  */
 
 export function completeFrontmatter(

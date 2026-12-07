@@ -1,0 +1,6 @@
+- Markdown: a note whose first line is `---` but has no closing `---` or
+  `...` line no longer looks blank in Live Preview. The opener was taken for
+  YAML up to the end of the note, so Properties hid the whole note behind an
+  empty sheet. It is now an ordinary rule, and the note shows as written;
+  typing the closing line turns the top into Properties at once, and
+  deleting it turns it back.
