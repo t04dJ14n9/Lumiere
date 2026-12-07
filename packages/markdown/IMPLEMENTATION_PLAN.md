@@ -11116,3 +11116,7 @@ sections, a table, blocks, tags, links and frontmatter links, a note mixing
 CRLF and LF, the offset map itself with a lone `\r`, and a `\r` before a CRLF
 with a link across lines. A scoped Codex review found those last two; both are
 fixed.
+
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515 passed,
+PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test
+passed. `pnpm test:vscode`: Markdown 32 passed; PDF 31 passed, 2 skipped.
