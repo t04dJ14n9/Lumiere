@@ -1,7 +1,10 @@
 import { mock, test } from "node:test";
 import { Text } from "@codemirror/state";
 import assert from "node:assert/strict";
-import { SourceCoordinates } from "../../../src/shared/document/coordinates";
+import {
+  SourceCoordinates,
+  nativeEditOffsets,
+} from "../../../src/shared/document/coordinates";
 
 test("source selections and annotation positions round trip across mixed newlines and Unicode", () => {
   const source = "first\r\n你好 🧠\rthird\nlast";
@@ -54,4 +57,15 @@ test("mapping offsets of a note without a carriage return builds no line index",
   } finally {
     build.mock.restore();
   }
+});
+
+test("native LF edits need no buffer read and CRLF edits share one mapping", () => {
+  const getText = mock.fn(() => "a\r\nb");
+  const lf = nativeEditOffsets({ eol: "\n", getText });
+  assert.equal(lf(2), 2);
+  assert.equal(getText.mock.callCount(), 0);
+  const crlf = nativeEditOffsets({ eol: "\r\n", getText });
+  assert.equal(crlf(2), 3);
+  assert.equal(crlf(3), 4);
+  assert.equal(getText.mock.callCount(), 1);
 });

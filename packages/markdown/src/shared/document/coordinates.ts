@@ -1,3 +1,4 @@
+import type { HostDocument } from "../host/documents";
 import type { Text } from "@codemirror/state";
 import { textDocument } from "./wire";
 
@@ -61,4 +62,16 @@ export class SourceCoordinates {
     }
     return this.lineStarts;
   }
+}
+
+/** VS Code presents a buffer in its selected EOL. For LF, positionAt already
+ * accepts editor offsets and clamps them, without copying the buffer. */
+export function nativeEditOffsets(
+  document: Pick<HostDocument, "eol" | "getText">,
+) {
+  if (document.eol === "\n") {
+    return (offset: number) => offset;
+  }
+  const coordinates = new SourceCoordinates(document.getText());
+  return (offset: number) => coordinates.toSource(offset);
 }
