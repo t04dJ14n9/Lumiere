@@ -443,3 +443,25 @@ test("switching from a note to a PDF and back changes what the view lists", asyn
     ["Unlinked mentions", ["U (1)"]],
   ]);
 });
+
+test("an expansion that ends after a switch to a PDF returns nothing", async () => {
+  const live = reading({
+    "Target.md": "# Target",
+    "a.pdf": "",
+    "L.md": "[[Target]] and [[a.pdf]]",
+  });
+  const tree = new BacklinksTree(live.vaults);
+  await tree.setTarget(uriOf("Target.md"));
+  const [linked] = await tree.roots();
+  live.hold.add(uriOf("L.md"));
+  const slow = tree.children(linked!);
+  await open(tree, "a.pdf");
+  live.hold.clear();
+  live.held.get(uriOf("L.md"))!();
+  assert.deepEqual(await slow, [], "the note's rows are not the PDF's");
+  const [fresh] = await tree.roots();
+  assert.deepEqual(
+    (await tree.children(fresh!)).map((row) => row.label),
+    ["L"],
+  );
+});

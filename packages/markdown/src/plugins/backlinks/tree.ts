@@ -145,13 +145,18 @@ export class BacklinksTree implements TreeSource {
     if (!target) {
       return [];
     }
+    const nodes = await this.childrenOf(target, node);
+    return target === this.target ? nodes : [];
+  }
+
+  private async childrenOf(
+    target: Target,
+    node: TreeNode,
+  ): Promise<TreeNode[]> {
     if (node.id === "linked" || node.id === "unlinked") {
       return this.fileNodes(target, node.id);
     }
     const lines = await this.linesOf(target, node.id);
-    if (target !== this.target) {
-      return [];
-    }
     const uri = this.uriOf(target, node.id.slice(node.id.indexOf(":") + 1));
     return lines.flatMap((line) =>
       mentionNodes(node.id, uri, line, linkDescription(target, line)),
