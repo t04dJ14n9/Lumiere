@@ -612,14 +612,15 @@ needed.
   an existing agent session to load the entry.
   **PDF: Remove MCP Setup from Claude Code / Codex** checks the recorded config
   location, command and shim argument before removal. Replacements stay in
-  place, with the reason in the Lumiere output. Run removal while the bridge
-  is enabled in a trusted workspace.
+  place, with the reason in the Lumiere output. Removal runs in a trusted
+  workspace, also after the bridge is turned off.
   In remote windows, or if you install a CLI later, use **PDF: Copy MCP Setup
   for Claude Code / Codex…** for a command or snippet.
   Each start refreshes the shim in the extension’s global storage. The
   one-time setup marker lives beside it. Automatic registration uses the
   editor runtime with `ELECTRON_RUN_AS_NODE=1` when it can run independently,
-  falling back to `node` on PATH.
+  falling back to `node` on PATH. When the editor's executable moves, the
+  next start re-registers the entries Lumiere added with the new path.
   The shim reads `~/.agent-pdf-viewer/bridges/` and chooses the deepest
   workspace containing the agent's folder. When several windows match that
   folder, a new connection uses the most recently focused window.
