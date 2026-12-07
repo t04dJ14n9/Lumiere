@@ -37,6 +37,7 @@ import {
   gitDiffEditorHost,
   marpHost,
   tagsViewHost,
+  propertiesViewHost,
   settingsHost,
   obsidianCompatHost,
   graphHost,
@@ -134,7 +135,7 @@ const DEFERRED_WINDOW_FEATURES = [
   "linkUpdates",
 ];
 
-/** Window plugins, including the Tags view, which shares an editor-feature manifest. */
+/** Window plugins, including the Tags and All Properties views, which share an editor-feature manifest. */
 function startWindowFeatures(root: BaseContext, host: HostServices): void {
   const plugins = [
     nativeLinksHost,
@@ -153,6 +154,9 @@ function startWindowFeatures(root: BaseContext, host: HostServices): void {
     gitDiffEditorHost,
     marpHost,
     tagsViewHost,
+    // Not deferred: All Properties' commands must answer before the first
+    // Lumiere editor, and the view reads nothing until it is shown.
+    propertiesViewHost,
     obsidianCompatHost,
     graphHost,
     vimHost,

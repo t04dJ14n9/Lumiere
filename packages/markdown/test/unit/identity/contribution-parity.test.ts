@@ -48,6 +48,7 @@ import {
 import { outgoingLinksHost } from "../../../src/plugins/outgoingLinks/host";
 import { SEARCH_COMMAND } from "../../../src/plugins/tags/tree";
 import { tagsViewHost } from "../../../src/plugins/tags/view";
+import { propertiesViewHost } from "../../../src/plugins/properties/view";
 import { quickSwitcherHost } from "../../../src/plugins/quickSwitcher/host";
 import { scratchHost } from "../../../src/plugins/scratch/host";
 import { templatesHost } from "../../../src/plugins/templates/host";
@@ -333,6 +334,7 @@ async function captureTreeHostCommands(): Promise<{
   root.provide("editors", idleEditors());
   root.plugin(outlineHost);
   root.plugin(tagsViewHost);
+  root.plugin(propertiesViewHost);
   root.plugin(backlinksHost);
   root.plugin(outgoingLinksHost);
   root.provide("selections", {

@@ -385,6 +385,30 @@ Reference: the measured Obsidian 1.14.4 spec and `docs/properties-diff.md`.
    list with more than N items shows disclosure; raise/lower N and confirm the
    chip preview count updates without rewriting YAML. `sources` is text, so
    this setting does not apply to it.
+9c. **All Properties** (the Lumiere container's view, collapsed until you open
+   it and reading no vault until then; `lumiere.markdown.properties.showAll`
+   focuses it). One row per property with its note count and a type icon, most
+   notes first; `status` and `Status` are one row named as most notes spell it.
+   The hover says the type, "(inferred)" when no type was chosen for it.
+   `lumiere.markdown.properties.viewSort` (`frequency`, `frequencyReverse`,
+   `name`, `nameReverse`) orders it; the title menu runs
+   `lumiere.markdown.allProperties.sortByFrequency`,
+   `lumiere.markdown.allProperties.sortByFrequencyReverse`,
+   `lumiere.markdown.allProperties.sortByName` and
+   `lumiere.markdown.allProperties.sortByNameReverse`; the checked item moves
+   to the next order. A click (`lumiere.markdown.properties.listNotes`) lists
+   the notes with it. Typing in a note's body changes nothing in the view;
+   adding a property in a header shows within a second. Switch to a note of
+   another vault: the rows follow it.
+9d. **Rename Property…** (`lumiere.markdown.properties.renameInVault`, a row's
+   context menu) in a disposable vault: rename `status` to `state` with notes
+   that spell it `status` and `Status`, one that already has `state`, one with
+   both `status` and `Status`, one with broken YAML, one open with unsaved
+   changes, and a CRLF note. The confirmation names the count; afterwards the
+   renamed notes keep their values and other YAML bytes, the clean ones are
+   saved, the unsaved one stays unsaved, and the skipped ones are listed by
+   reason. Undo in each renamed note restores it. A type chosen for `status`
+   moves to `state` only when no note keeps `status`.
 10. Keep `title` as an ordinary editable text property (WorkVault uses the
     filename stem). Add `decision_confidence_and_supporting_evidence: high` and
     a nested `decision_conf` map with `score`, `rationale` and a `factors` list.
@@ -1477,6 +1501,13 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.addAlias` — Add Alias | unbound | On a disposable fixture, run Add Alias; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.clearProperties` — Clear File Properties | unbound | On a disposable fixture, run Clear File Properties; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.toggleFoldProperties` — Toggle Fold Properties | unbound | On a disposable fixture, run Toggle Fold Properties; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.properties.showAll` — Show All Properties | unbound | On a disposable fixture, run Show All Properties; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.properties.listNotes` — Notes with Property | unbound | On a disposable fixture, run Notes with Property; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.properties.renameInVault` — Rename Property… | unbound | On a disposable fixture, run Rename Property…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.allProperties.sortByFrequency` — ✓ Frequency (most used first) | unbound | On a disposable fixture, run ✓ Frequency (most used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.allProperties.sortByFrequencyReverse` — ✓ Frequency (least used first) | unbound | On a disposable fixture, run ✓ Frequency (least used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.allProperties.sortByName` — ✓ Name (A to Z) | unbound | On a disposable fixture, run ✓ Name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.allProperties.sortByNameReverse` — ✓ Name (Z to A) | unbound | On a disposable fixture, run ✓ Name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.managePlugins` — Manage Plugins | unbound | On a disposable fixture, run Manage Plugins; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.openCopiedAgentReference` — Open Copied Agent Reference | unbound | On a disposable fixture, run Open Copied Agent Reference; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.showPluginStatus` — Show Plugin Status | unbound | On a disposable fixture, run Show Plugin Status; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1632,6 +1663,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.outline.expandMode` | `"accordion"` | accordion / all; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.properties.display` | `"visible"` | visible / hidden / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.properties.listPreviewCount` | `0` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `lumiere.markdown.properties.viewSort` | `"frequency"` | frequency / frequencyReverse / name / nameReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.scratch.folder` | `"scratch"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.templates.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.templates.folder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
