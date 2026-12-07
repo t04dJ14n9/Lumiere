@@ -1,4 +1,8 @@
-import { metadata } from "./index";
+import { Text } from "@codemirror/state";
+import { parseMarkdown } from "../dialect/parser";
+import { extractBlocks } from "./block-extract";
+import { extractHeadings } from "./heading-extract";
+import { positionIn } from "./position";
 import type { NoteMetadata } from "./types";
 export interface SourceRange {
   from: number;
@@ -7,6 +11,29 @@ export interface SourceRange {
 }
 
 type HeadingEntry = NoteMetadata["headings"][number];
+
+/**
+ * What a link's `#fragment` can name: the note's headings and block ids, as
+ * `metadata()` finds them. `metadata()` also reads the note's YAML, which no
+ * fragment needs, and which would bring the YAML runtime into every page that
+ * follows or embeds a link to a section.
+ */
+function fragmentTargets(source: string): {
+  headings: HeadingEntry[];
+  blocks: NoteMetadata["blocks"];
+} {
+  const doc = Text.of(source.split("\n"));
+  const tree = parseMarkdown(doc);
+  const position = positionIn(doc);
+  return {
+    headings: extractHeadings(source, tree).map((heading) => ({
+      ...heading,
+      heading: heading.label,
+      position: position(heading.from, heading.to),
+    })),
+    blocks: extractBlocks(source, tree, position),
+  };
+}
 
 export function noteFragment(
   source: string,
@@ -21,7 +48,7 @@ export function noteFragment(
     // A `%` that starts no escape is text: `[[Note#100% done]]` names the
     // heading "100% done".
   }
-  const note = metadata(source);
+  const note = fragmentTargets(source);
   if (fragment.startsWith("^")) {
     // Obsidian compares block ids without case.
     const id = fragment.slice(1).toLowerCase();
