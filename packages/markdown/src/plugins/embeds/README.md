@@ -124,6 +124,7 @@ read past.
 - `html-embed-block.ts`: a fenced `html-embed` block that names a file into the embed placeholder.
 - `base-embed.ts`: renders an embedded `.base` file's selected view (table, cards or list).
 - `base-embed-views.ts`: the cards and list views, cell values and note links for base embeds.
+- `base-mount.ts`: loads the Bases runtime (`base-embed.ts`) with the first base shown, so notes with no base never download it; `base-embed-lazy.test.ts`.
 - `webm.ts`: WebM parsing/recovery exports.
 - `webm-stream.ts`: EBML metadata, streaming boundaries and block time ordering.
 - `media-recovery.ts`: recovery fetch, header identification and streaming lifetime.

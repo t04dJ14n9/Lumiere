@@ -10,7 +10,7 @@ import type { ImageZooms } from "./image-zoom";
 import { prepareImageActions, type EmbedPasses } from "./pass-images";
 import { IMAGE_EMBED, mountImageEmbedActions } from "./embed-actions";
 import { embeddedNote } from "./note";
-import { renderBaseEmbed } from "./base-embed";
+import { mountBaseEmbed } from "./base-mount";
 import { mountPdfEmbed } from "./pdf-embed";
 import { mountHtmlCard } from "./html-embed";
 import { EmbedLives } from "./embed-lives";
@@ -228,10 +228,13 @@ class EmbedPass implements PassEmbeds {
     } else if (resource.kind === "note" && resource.text !== undefined) {
       await this.showNote(node, target, resource);
     } else if (resource.kind === "base") {
-      renderBaseEmbed(node, {
+      await mountBaseEmbed({
+        node,
         target,
-        wiki,
         resource,
+        wiki,
+        signal: this.lives.signal(node),
+        isActive: () => this.isActive,
         open: (href, isWiki) => this.options.open(href, isWiki),
       });
     } else if (resource.kind === "html") {
