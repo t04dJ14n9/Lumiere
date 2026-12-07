@@ -64,12 +64,12 @@ function renamedText(
 
 /** A file name written as link text must not end it or escape its end. */
 export function escapeLabel(text: string): string {
-  return text.replace(/[\\[\]]/gu, "\\$&");
+  return text.replace(/[\\[\]|]/gu, "\\$&");
 }
 
 /** The text a label shows: its escaped `\`, `[` and `]` taken literally. */
 function unescapeLabel(text: string): string {
-  return text.replace(/\\([\\[\]])/gu, "$1");
+  return text.replace(/\\([\\[\]|])/gu, "$1");
 }
 
 /** A note's name without `.md`; any other file's name with its extension. */

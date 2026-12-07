@@ -356,3 +356,15 @@ test("overlapping setNote calls keep the latest note, whichever lookup answers l
   const [linked] = await tree.roots();
   assert.equal(linked!.description, "1");
 });
+
+test("closing the active note while cached backlink rows are pending drops those rows", async () => {
+  const { vaults } = memoryVaults(notes);
+  const tree = new BacklinksTree(vaults);
+  await tree.setNote(uriOf("Target.md"));
+  const [group] = tree.roots();
+  const [file] = await tree.children(group!);
+  const pending = tree.children(group!);
+  await tree.setNote(undefined);
+  assert.deepEqual(await pending, []);
+  assert.deepEqual(await tree.children(file!), []);
+});

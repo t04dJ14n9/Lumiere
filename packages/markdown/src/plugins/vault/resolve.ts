@@ -126,6 +126,23 @@ function suffixMatches(
       return wantedForms.some((form) => endsWithSegments(candidate, form));
     })
     .sort(byLengthThenPath);
+  // Preserve the attachment an explicit suffix already named before trying
+  // that same dotted name as a note stem.
+  if (extensionOf(wanted)) {
+    const exact = matched.filter((file) =>
+      endsWithSegments(file.path.toLowerCase(), wanted),
+    );
+    if (exact.length > 0) {
+      return preferSourceFolder(exact, sourceFolder);
+    }
+  }
+  return preferSourceFolder(matched, sourceFolder);
+}
+
+function preferSourceFolder(
+  matched: VaultFile[],
+  sourceFolder: string,
+): VaultFile[] {
   const isUnderSource = (file: VaultFile) =>
     isUnderSourceFolder(folderOf(file.path), sourceFolder);
   return [

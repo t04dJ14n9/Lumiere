@@ -1,14 +1,16 @@
-import { encodeDestination, type LinkSource } from "./link-source";
+import { encodeLinkPath } from "../../shared/workspace-path";
+import { withoutNoteExtension } from "../../shared/vault-path";
+import type { LinkSource } from "./link-source";
 import { escapeLabel } from "./rename-label";
 
 /**
  * Whether a wikilink can spell `path`. A `#` would start its subpath and a
  * `|` its alias; `]]` would end it early (so would a name ending in `]`, which
- * meets the closing brackets), and `[[` is ambiguous with its opening. Obsidian
- * does not allow these characters in a link's path either.
+ * meets the closing brackets), and `[[` is ambiguous with its opening. Obsidian also
+ * lists the caret among characters that may break an internal link.
  */
 export function fitsWikilink(path: string): boolean {
-  return !/[#|]|\[\[|\]\]|\]$/u.test(path);
+  return !/[#|^]|\[\[|\]\]|\]$/u.test(path);
 }
 
 /**
@@ -23,17 +25,13 @@ export function wikilinkAsMarkdown(source: LinkSource, path: string): string {
   const alias = /^\\?\|(.*)\]\]$/su
     .exec(source.closing)?.[1]
     ?.replace(/\\\|/gu, "|");
-  const text =
-    alias ?? `${path.replace(/\.(?:md|markdown)$/iu, "")}${source.subpath}`;
-  const subpath = source.subpath.slice(1);
+  const text = alias ?? `${withoutNoteExtension(path)}${source.subpath}`;
+  const block = source.subpath.startsWith("#^");
+  const marker = block ? "#^" : "#";
+  const fragment = encodeLinkPath(source.subpath.slice(block ? 2 : 1));
   const destination =
-    `${destinationPart(path)}` +
-    (source.subpath ? `#${destinationPart(subpath)}` : "");
+    encodeLinkPath(path) + (source.subpath ? `${marker}${fragment}` : "");
   // `|` is escaped in the text and encoded in the destination: the link may
   // sit in a table row, which a bare pipe would split into another cell.
-  return `${embed}[${escapeLabel(text).replace(/\|/gu, "\\|")}](${destination})`;
-}
-
-function destinationPart(text: string): string {
-  return encodeDestination(text).replace(/\|/gu, "%7C");
+  return `${embed}[${escapeLabel(text)}](${destination})`;
 }

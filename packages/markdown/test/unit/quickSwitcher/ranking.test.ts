@@ -149,3 +149,8 @@ test("notes with a .MD or .markdown extension are listed, found by name and path
   assert.deepEqual(labels(switcherItems(index, "dir/long")), ["Long"]);
   assert.deepEqual(labels(switcherItems(index, "dir/both")), ["Both"]);
 });
+
+test("a dot in the note basename does not offer Create for an existing .markdown note", () => {
+  const { index } = memoryVaults({ "people/Dr. Smith.markdown": "" });
+  assert.deepEqual(labels(switcherItems(index, "Dr. Smith")), ["Dr. Smith"]);
+});

@@ -505,7 +505,7 @@ test("a plain value that cannot hold the new name is written double-quoted", asy
   const result = apply(text, rewriteLinks(text, "A.md", ctx));
   // The name's `#` cannot be spelled in a wikilink, so the link is a Markdown
   // one; its text still holds ` #` and `: `, which a plain value cannot.
-  const link = "[a #b: c](a%20%23b:%20c.md)";
+  const link = "[a #b: c](a%20%23b%3A%20c.md)";
   assert.equal(result, ["---", `up: "see ${link}"`, "---", ""].join("\n"));
   assert.deepEqual(parse(result.split("---")[1]!), { up: `see ${link}` });
 });
@@ -633,9 +633,9 @@ test("a wikilink to a name it cannot spell becomes a Markdown link with the note
   );
 });
 
-test("a name with ^ or a lone bracket stays a wikilink: it reads back", () => {
+test("a name with a lone interior bracket stays a wikilink: it reads back", () => {
   const text = "[[Old]] ![[Old]]";
-  for (const name of ["a^b", "a]b", "a[b"]) {
+  for (const name of ["a]b", "a[b"]) {
     const ctx = context({ ...vault, "A.md": text }, { "Old.md": `${name}.md` });
     const result = apply(text, rewriteLinks(text, "A.md", ctx));
     assert.equal(result, `[[${name}]] ![[${name}]]`);
@@ -654,4 +654,46 @@ test("a property link to a name a wikilink cannot spell becomes a Markdown link 
   const document = parseDocument(result.split("---")[1]!);
   assert.deepEqual(document.errors, []);
   assert.equal(document.toJS().up, "[a#b](a%23b.md)");
+});
+
+test("a caret in the renamed file is encoded separately from its block reference", () => {
+  const text = "[[Old#^block|shown]]";
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a^b]].md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "[shown](a%5Eb%5D%5D.md#^block)",
+  );
+  const caret = context({ ...vault, "A.md": text }, { "Old.md": "a^b.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", caret)),
+    "[shown](a%5Eb.md#^block)",
+  );
+});
+
+test("renaming to a pipe preserves existing Markdown links in a table", () => {
+  const text = "| [Old](Old.md) | [shown](<Old.md>) |\n| - | - |";
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a|b.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "| [a\\|b](a%7Cb.md) | [shown](<a%7Cb.md>) |\n| - | - |",
+  );
+});
+
+test("a rewritten property link remains a backlink and follows the next rename", () => {
+  const text = '---\nup: "[[Old]]"\n---';
+  const renamed = "a]]b^.md";
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": renamed });
+  const result = apply(text, rewriteLinks(text, "A.md", ctx));
+  const notes = { "A.md": result, [renamed]: "" };
+  const { index } = memoryVaults(notes);
+  assert.deepEqual(Object.fromEntries(index.resolvedLinks("A.md")), {
+    [renamed]: 1,
+  });
+  assert.equal(
+    apply(
+      result,
+      rewriteLinks(result, "A.md", context(notes, { [renamed]: "End.md" })),
+    ),
+    '---\nup: "[End](End.md)"\n---',
+  );
 });

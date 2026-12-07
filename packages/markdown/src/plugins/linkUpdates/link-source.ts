@@ -64,7 +64,7 @@ export function formatLinkSource(
   // A `#` in the path is written `%23`, as a literal one starts the subpath,
   // and a `%` is written `%25`, as the reader percent-decodes the path.
   const destination = source.isAngled
-    ? `<${path.replace(/[%#]/gu, encodeURIComponent)}${subpath}>`
+    ? `<${path.replace(/[%#|^]/gu, encodeURIComponent)}${subpath}>`
     : encodeDestination(path) + subpath;
   return `${source.opening}${destination}${source.closing}`;
 }
@@ -86,7 +86,7 @@ export function encodeDestination(text: string): string {
     }
     return unit === " " ||
       unit === "\\" ||
-      unit === "#" ||
+      /[#|^]/u.test(unit) ||
       unit === "%" ||
       unit.charCodeAt(0) < 0x20
       ? encodeURIComponent(unit)

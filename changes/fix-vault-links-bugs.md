@@ -1,7 +1,7 @@
 - Markdown: a link to a note by a trailing part of its path, such as
   `[[daily/2024.01.05]]` or `[[people/Dr. Smith]]`, now finds the note; the
   dot in its name was taken for a file extension.
-- Markdown: renaming a note to a name with `#`, `|` or `]]` no longer breaks
+- Markdown: renaming a note to a name with `#`, `|`, `^` or `]]` no longer breaks
   the wikilinks to it. Those links are rewritten as Markdown links, with the
   alias as their text, instead of naming another file or none.
 - Markdown: notes named `.MD` or `.markdown` are found like `.md` notes by the

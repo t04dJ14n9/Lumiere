@@ -126,6 +126,9 @@ export class BacklinksTree implements TreeSource {
   }
 
   async children(node: TreeNode): Promise<TreeNode[]> {
+    if (!this.note) {
+      return [];
+    }
     if (node.id === "linked" || node.id === "unlinked") {
       return this.fileNodes(node.id);
     }
@@ -140,7 +143,11 @@ export class BacklinksTree implements TreeSource {
       files = group === "linked" ? this.linkedFiles() : this.unlinkedFiles();
       this.files.set(group, files);
     }
-    return (await files).map((path) => {
+    const paths = await files;
+    if (this.files.get(group) !== files) {
+      return [];
+    }
+    return paths.map((path) => {
       const id = `${group}:${path}`;
       return {
         id,

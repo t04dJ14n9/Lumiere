@@ -362,3 +362,15 @@ test("resolveLink: a partial path with a real extension still names that file", 
     "a/notes/Plan.v2.md",
   );
 });
+
+test("a dotted partial path keeps an existing attachment ahead of a note with the same stem", () => {
+  const index = vault([
+    "archive/projects/Plan.pdf",
+    "a/projects/Plan.pdf.md",
+    "Home.md",
+  ]);
+  assert.equal(
+    index.resolveLink("projects/Plan.pdf", "Home.md")?.path,
+    "archive/projects/Plan.pdf",
+  );
+});

@@ -25,8 +25,8 @@ destinations and a table row's escaped `\|` are kept. A link in a property
 value is escaped for the value's quoting (`'` doubled in single quotes, `"`
 escaped in double quotes); a plain value that cannot hold the new name is
 written double-quoted, so the note's YAML stays valid. The path is written in
-the new-link format. A note renamed to a name a wikilink cannot spell (a `#`, `|`
-or `]]` in it) gets Markdown links instead, with the alias as their text and
+the new-link format. A note renamed to a name a wikilink cannot spell (a `#`, `|`,
+`^` or `]]` in it) gets Markdown links instead, with the alias as their text and
 the destination percent-encoded, so no link is left naming another file.
 As in Obsidian, text that only showed the renamed file's
 name follows it: a Markdown link's text equal to the note's name

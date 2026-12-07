@@ -4,7 +4,6 @@ import {
   folderOf,
   isMarkdownPath,
   nameOf,
-  stemOf,
   withoutNoteExtension,
 } from "../../shared/vault-path";
 import type { VaultFile, VaultIndex } from "../vault/api";
@@ -213,7 +212,7 @@ function bestScore(
 }
 
 function hasNoteNamed(index: VaultIndex, name: string): boolean {
-  const wanted = stemOf(name).toLowerCase();
+  const wanted = withoutNoteExtension(nameOf(name)).toLowerCase();
   return index
     .files()
     .some(
