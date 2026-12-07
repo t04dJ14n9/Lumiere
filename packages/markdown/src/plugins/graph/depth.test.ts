@@ -13,5 +13,6 @@ test("depth runs from 1 to 5 hops and starts at 1, as Obsidian's slider", () => 
     readGraphSettings({ get: (_key, fallback) => fallback }).depth,
     1,
   );
-  assert.equal(readGraphSettings({ get: () => 5 }).depth, 5);
+  const five = <T>(_key: string, _fallback?: T) => 5 as T;
+  assert.equal(readGraphSettings({ get: five }).depth, 5);
 });
