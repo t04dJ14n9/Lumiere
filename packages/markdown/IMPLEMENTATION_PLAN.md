@@ -10346,4 +10346,13 @@ Lumiere key on, and asserts exactly the two copy links are offered with a
 selection and none without, on and off macOS. Changing Look Up's clause or the
 section clause of a copy link makes it fail.
 
-Verification: `pnpm check`. Not run: the browser, quality and VS Code suites.
+Codex reviewed the branch (read-only) and found the three issues fixed above
+(callout fences, embedded notes falling back to the hidden note's selection,
+and a menu test that did not evaluate the clauses).
+
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515 passed,
+PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test
+passed. `pnpm test:vscode`: Markdown 32 passed; PDF 31 passed and 2 skipped.
+Not covered by any suite: VS Code reading the `data-vscode-context` stamped on
+the modal dialog for its right-click menu; check it by hand (MANUAL_TEST_PLAN,
+diagrams item 4).
