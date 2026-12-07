@@ -1250,7 +1250,7 @@ the command again reveals it. The panel is not tied to a Markdown document.
    **Choose Vault for Graph** (`lumiere.markdown.graph.chooseVault`) asks
    again.
 3. Local mode draws the neighbourhood of the note that was active at open, or
-   of the last node you clicked. Depth is 1–3. If filters hide that note, the
+   of the last node you clicked. Depth is 1–5, 1 by default. If filters hide that note, the
    panel says **Focus excluded by filters**. **Clear filters** brings it back
    and does not jump to a different note.
 4. **Orphans** is on by default; turning it off hides notes with no links,
@@ -1268,6 +1268,33 @@ the command again reveals it. The panel is not tied to a Markdown document.
    `lumiere.markdown.graph.maxNodes`, `lumiere.markdown.graph.maxEdges`,
    `lumiere.markdown.graph.defaultMode`, `lumiere.markdown.graph.localDepth`,
    `lumiere.markdown.graph.colorBy`.
+
+### Local Graph pane
+
+**Open Local Graph** (`lumiere.markdown.graph.openLocal`) reveals the Local
+Graph pane in the Lumiere activity-bar container. It starts collapsed.
+
+1. In a fresh window with no Lumiere editor open, run Open Local Graph: the
+   pane shows, with **Open a note to see its local graph.** Open a note in the
+   text editor: the pane draws that note's neighbourhood, the note larger and
+   coloured. Its title bar's globe opens the Vault Graph panel.
+2. Switch notes, tabs and groups: the pane follows the note in front, and a
+   tab change that keeps the same note does not redraw. Focus a code file: the
+   pane says to open a note; come back to a note and the Filters are as you
+   left them. A Markdown file outside the workspace folders gets its own
+   message.
+3. On a note in a triangle A → B → C → A, compare with the README's table:
+   depth 1 draws A, B, C with A → B and C → A; Neighbor links adds B → C;
+   Incoming off leaves A and B; Outgoing off leaves A and C. Depth runs 1–5.
+4. Tags, Attachments and Existing files only add and remove tag, attachment
+   and unresolved nodes; Orphans off removes nodes left with no link; Search
+   narrows by file name and keeps the focus. Clicking a note or attachment
+   opens it and the pane follows it; tag and unresolved nodes do nothing.
+5. Type prose in the focused note: the drawing does not move. Add a link to
+   a note: the new note appears after a pause. Collapse the pane, switch
+   notes and edit, then expand it: it draws the current note at once.
+6. Reload the window with the pane expanded: it draws without opening a
+   Lumiere editor first, and keeps its Filters and camera.
 
 ## External plugins
 
@@ -1445,6 +1472,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.gitGutter.showChange` — Show Git Change | alt+f3 | On a disposable fixture, run Show Git Change; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.graph.open` — Open Vault Graph | unbound | On a disposable fixture, run Open Vault Graph; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.graph.chooseVault` — Choose Vault for Graph | unbound | On a disposable fixture, run Choose Vault for Graph; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.graph.openLocal` — Open Local Graph | unbound | On a disposable fixture, run Open Local Graph; confirm the Local Graph pane scenario above. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.ideContext.copy` — Copy IDE Context | unbound | On a disposable fixture, run Copy IDE Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.ideContext.send` — Send IDE Context to Agent… | unbound | On a disposable fixture, run Send IDE Context to Agent…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.downloadAttachments` — Download Attachments for Current File | unbound | On a disposable fixture with `![A cat](https://…/cat.png)` twice, a web page link written as an image and a `data:` image: run the command and choose Download; confirm one `cat.png` (or `cat 1.png`) and one `Image.*` in the attachment folder, embeds that keep the alt text, the page link left as it was, and that one undo restores the note. Choosing nothing changes nothing. |

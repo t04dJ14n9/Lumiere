@@ -11555,3 +11555,65 @@ Verification: `pnpm check`.
   misses a new page.
 
 Verification: `pnpm check`.
+
+## Local Graph pane (2026-12-07, `feat/pane-local-graph`)
+
+Delivered: the Local Graph pane (`lumiere.markdown.localGraph`), a webview
+view in the Lumiere container, collapsed by default, inside the graph plugin
+(one plugin, one page bundle: `src/webview/graph/main.ts` picks the panel's
+page or the pane's by `data-surface`). Owner decisions applied: Obsidian's
+depth (1, range 1–5, now also `graph.localDepth` and the panel's local mode),
+its Incoming, Outgoing and Neighbor links toggles, and its filters (search,
+Tags, Attachments, Existing files only, Orphans); Graph registers at
+activation.
+
+- **Neighbourhood** (`neighbourhood.ts`, pure): breadth-first from the focus
+  over `resolvedLinks`, `unresolvedLinks` and `backlinks`. `LinkMaps` already
+  keeps backlinks inverted as links resolve (`incoming`), so no pane-side
+  reverse map was needed. The edge rule is specified on the triangle
+  A → B → C → A in the README and pinned by a test table: a hop draws the
+  links it followed; Neighbor links adds the other links among reached nodes.
+  With all three on, nodes and directed edges equal the panel's local mode.
+  Attachments are searched through only when shown; tag and unresolved nodes
+  are leaves.
+- **Session** (`local-session.ts`): builds only while visible and after the
+  page's `ready`; `onPageReady` clears what the old page showed, so every new
+  page gets the full drawing; equal drawings are not sent and keep the
+  generation, so clicks still open. One ticket owns the drawing in progress
+  and moves on a real note switch, hide or close; `locate` and `settled` are
+  rechecked against it, and the click check is keyed by vault root and
+  generation. A vault event returns before any work unless the index's
+  `paths`, `links`, `tags` or `properties` counters moved. A vault still
+  indexing gets an "Indexing notes…" drawing first.
+- **Preferences**: the page owns its Filters (webview state); the host keeps
+  them for the window and returns them in `ready`; drawings never write into
+  the controls, so an empty pane or another note keeps them. Obsidian keeps
+  local graph options per leaf in `workspace.json`, not `.obsidian/graph.json`
+  (recalled, unverified), so nothing is read from or written to `.obsidian`.
+- **Activation**: `graph` left the deferred window features; starting
+  registers the provider, three commands and listeners. The webview view
+  adapter now sets `<viewId>.ready` while a plugin provides the view, so the
+  pane's title action (Open Vault Graph) uses `viewTitleWhen`. Webview views
+  have no welcome text (VS Code shows it in trees only).
+- **Panel fix**: the panel's scheduler returns before allocating a timer when
+  no panel is open.
+
+Measurements (`test/quality/local-graph.test.ts`, now part of
+`pnpm test:quality`; 3,000 files with 1,000 linked notes, this Linux box):
+collapsed activation median 5.5 ms over 5 runs, and 5.8 ms against 6.0–6.3 ms
+with Graph still deferred (15-run medians: no measurable cost); restored
+expanded, activation to the first complete drawing 132–143 ms (the vault's
+first indexing included); first drawing on a settled vault 0.9 ms, reading
+two notes' links and backlinks. Five prose edits in the focused note through
+the parse queue: 0 `files()`, 0 `resolvedLinks`, 0 `backlinks` reads and no
+drawing; a link edit: 2 and 2 reads, a new drawing; hidden pane, a note
+switch and a link edit: 0 reads. Timings are recorded, not budgeted.
+
+Tests: `neighbourhood.test.ts`, `depth.test.ts`, `html.test.ts`,
+`test/unit/graph/local-snapshot.test.ts`, `local-session.test.ts`,
+`local-persist.test.ts`, the panel scheduler test in `session.test.ts`,
+bootstrap (pane provided before any editor), contributions, adapter ready key.
+Not checked in a real window: VS Code's hidden-page reload for this view, and
+Obsidian's numbers (PARITY.md marks them unverified).
+
+Verification: `pnpm check`.
