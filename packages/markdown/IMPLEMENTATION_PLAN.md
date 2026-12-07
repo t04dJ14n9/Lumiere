@@ -10559,3 +10559,22 @@ The sandbox denied the `tsx` test runner's IPC socket (`listen EPERM`) during
 `pnpm check`. Running 19 affected Markdown test files directly with
 `node --import tsx` passed all 182 tests. Contributions and localization
 checks also passed through the loader.
+
+Final verification of the branch (commit after the last Codex fixes):
+`pnpm check` passed outside the sandbox (4,615 + 1,454 unit tests).
+`pnpm test:browser`: Markdown 515 passed, PDF 250 passed. `pnpm test:quality`:
+11 passed and the large-vault test passed. No `package.json` contribution
+changed, so `pnpm test:vscode` was not required.
+
+Known behaviour changes against main, accepted. A confirming Codex review asked
+only for flows a real user could meet that are worse than on main, and found:
+- A template that starts with `---` and has a later `---` divider followed by
+  a no-break space: that divider now closes the template's properties
+  everywhere, so Insert Template inserts only what follows it. Main's
+  template code did not take that line as a closer, but main's editor parser
+  did; the two disagreeing is what this branch removes.
+- The first vault open after the upgrade parses every note again (snapshot
+  version 5), once.
+- Exotic only: a fresh parse of a note with an 8 MiB fence-like property line
+  takes about 0.8 ms instead of 0.1 ms; typing below it costs what it does on
+  main.
