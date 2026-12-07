@@ -204,10 +204,17 @@ A property only in `types.json`, used by no note, has no row. A type is the
 chosen or built-in one, else the one every non-empty value suggests, else
 "mixed". Rename skips, and lists, a note that already has the new name in
 any letter case (it never merges values), one with the old name twice in
-different case, and one whose YAML is invalid; Obsidian's rules for these
-were not compared. A note the index could not parse is checked too. The
+different case, one whose YAML is invalid, and one where the new name would
+read back as something else (`a,b` in a flow mapping); Obsidian's rules for
+these were not compared. A note the index could not parse is checked but not
+renamed, since the confirmation did not count it; a vault index restored
+from its snapshot no longer knows which notes those were. A numeric key
+(`2026:`) has a row but is skipped as invalid. A clean note is saved after
+the edit unless someone typed in it meanwhile. As in the Tags view, an
+active note outside every workspace folder shows the workspace's vault. The
 type moves to the new name in Lumiere's store (`types.json` is read-only)
-and only when no note, excluded ones included, keeps the old name. Undo is
+and only when no note, excluded ones included, keeps the old name, and no
+renamed note failed to save. Undo is
 per note. The default order and the sort items follow Obsidian's Tags pane,
 unverified for All properties.
 

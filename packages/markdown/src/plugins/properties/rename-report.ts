@@ -60,6 +60,8 @@ const SKIP_ORDER: readonly PropertyRenameSkip[] = [
   "collision",
   "ambiguous",
   "invalid",
+  "unwritable",
+  "unpreviewed",
   "missing",
 ];
 
@@ -78,6 +80,18 @@ function skipMessage(
       );
     case "invalid":
       return t("Skipped {0}: their properties are not valid YAML.", paths);
+    case "unwritable":
+      return t(
+        "Skipped {0}: {1} cannot be written in their properties as they are laid out.",
+        paths,
+        to,
+      );
+    case "unpreviewed":
+      return t(
+        "Skipped {0}: they have {1}, but their properties could not be read when you confirmed.",
+        paths,
+        from,
+      );
     case "missing":
       return t(
         "Skipped {0}: they no longer have the property {1}.",

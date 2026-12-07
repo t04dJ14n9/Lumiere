@@ -45,7 +45,10 @@ export async function renamePropertyInVault(
     );
     return;
   }
-  const name = await askNewName(services.dialogs, property.name);
+  const name = await askNewName(services.dialogs, {
+    name: property.name,
+    isOneSpelling: spellingsOf(vault, candidates, property.key).size === 1,
+  });
   if (
     name === undefined ||
     !(await confirmRename(services.dialogs, {
@@ -56,12 +59,10 @@ export async function renamePropertyInVault(
   ) {
     return;
   }
-  const outcome = await renameIn(
-    services,
-    [...candidates.named, ...candidates.unreadable],
-    property.key,
+  const outcome = await renameIn(services, candidates, {
+    key: property.key,
     name,
-  );
+  });
   reportRename(services.dialogs, { from: property.name, to: name, outcome });
   await moveTypeWhenUnused(services, vault, {
     from: property.name,
@@ -111,9 +112,28 @@ function hasUnreadableProperties(
   );
 }
 
+/** The spellings of the property among the notes that have it. */
+function spellingsOf(
+  vault: Vault,
+  candidates: Candidates,
+  key: string,
+): Set<string> {
+  return new Set(
+    candidates.named.flatMap((file) =>
+      Object.keys(vault.index.metadata(file.path)?.frontmatter ?? {}).filter(
+        (name) => foldPropertyName(name) === key,
+      ),
+    ),
+  );
+}
+
+/**
+ * Ask for the new name. The shown name is refused only when every note
+ * already spells it so: otherwise it makes the other spellings agree.
+ */
 function askNewName(
   dialogs: RenameServices["dialogs"],
-  name: string,
+  { name, isOneSpelling }: { name: string; isOneSpelling: boolean },
 ): Promise<string | undefined> {
   return dialogs.input({
     prompt: t("Rename the property {0} in every note of this vault", name),
@@ -122,16 +142,17 @@ function askNewName(
       if (!validPropertyName(value)) {
         return t("A property name cannot be empty or span lines.");
       }
-      return value === name ? t("Enter a different name.") : undefined;
+      return value === name && isOneSpelling
+        ? t("Enter a different name.")
+        : undefined;
     },
   });
 }
 
 async function renameIn(
   services: RenameServices,
-  files: readonly VaultFile[],
-  key: string,
-  name: string,
+  candidates: Candidates,
+  rename: { key: string; name: string },
 ): Promise<RenameOutcome> {
   const outcome: RenameOutcome = {
     renamed: [],
@@ -139,8 +160,12 @@ async function renameIn(
     failed: [],
     unsaved: [],
   };
-  for (const file of files) {
-    const result = await renameInNote(services, file, key, name);
+  const previewed = new Set(candidates.named);
+  for (const file of [...candidates.named, ...candidates.unreadable]) {
+    const result = await renameInNote(services, file, {
+      ...rename,
+      isPreviewed: previewed.has(file),
+    });
     if (typeof result === "object") {
       outcome.skipped.push({ path: file.path, reason: result.skip });
     } else if (result !== "unchanged") {
@@ -154,41 +179,55 @@ type NoteResult =
   "renamed" | "unchanged" | "failed" | "unsaved" | { skip: PropertyRenameSkip };
 
 /**
- * Rename in one note. A note that had no unsaved changes is saved afterwards,
- * as a heading rename's link updates are; one with unsaved changes is left
- * for its writer to save.
+ * Rename in one note. A note whose properties the index could not read when
+ * the reader confirmed is only checked: it was not among the notes counted.
+ * A note that had no unsaved changes is saved afterwards, as a heading
+ * rename's link updates are, unless someone typed in it while the edit was
+ * applied; one with unsaved changes is left for its writer to save.
  */
 async function renameInNote(
   services: RenameServices,
   file: VaultFile,
-  key: string,
-  name: string,
+  rename: { key: string; name: string; isPreviewed: boolean },
 ): Promise<NoteResult> {
   try {
     const document = await services.hostDocuments.open(file.uri);
     // `apply` takes offsets in the text with LF line ends, and the plan is
     // made from the document's text now, with no await before it applies.
-    const text = new SourceCoordinates(document.getText()).editor.toString();
-    const plan = planPropertyRename(text, key, name);
+    const plan = planPropertyRename(
+      editorText(document.getText()),
+      rename.key,
+      rename.name,
+    );
     if (plan.type !== "edit") {
       return plan.type === "skip" ? { skip: plan.reason } : "unchanged";
+    }
+    if (!rename.isPreviewed) {
+      return { skip: "unpreviewed" };
     }
     const isClean = !document.isDirty;
     if (!(await services.hostDocuments.apply(document, plan.changes))) {
       return "failed";
     }
-    const isSaved = !isClean || (await document.save().catch(() => false));
-    return isSaved ? "renamed" : "unsaved";
+    if (!isClean || editorText(document.getText()) !== plan.text) {
+      return "renamed";
+    }
+    return (await document.save().catch(() => false)) ? "renamed" : "unsaved";
   } catch {
     return "failed";
   }
 }
 
+function editorText(source: string): string {
+  return new SourceCoordinates(source).editor.toString();
+}
+
 /**
  * Move the old name's type to the new name once no note of the vault keeps
- * the old name: not one skipped or failed, not one the rename did not cover
- * (an excluded note), nor one whose properties could not be read. A
- * case-only rename keeps its type, which is stored by folded name.
+ * the old name: not one skipped, failed or left unsaved after a failed save,
+ * not one the rename did not cover (an excluded note), nor one whose
+ * properties could not be read. A case-only rename keeps its type, which is
+ * stored by folded name.
  */
 async function moveTypeWhenUnused(
   services: RenameServices,
@@ -202,7 +241,7 @@ async function moveTypeWhenUnused(
 ): Promise<void> {
   const { from, to, outcome } = rename;
   const key = foldPropertyName(from);
-  if (outcome.renamed.length + outcome.unsaved.length === 0) {
+  if (outcome.renamed.length === 0) {
     return;
   }
   if (key === foldPropertyName(to) || isStillUsed(vault, key, rename)) {
@@ -216,8 +255,10 @@ function isStillUsed(
   key: string,
   { outcome, candidates }: { outcome: RenameOutcome; candidates: Candidates },
 ): boolean {
+  // A note renamed but not saved still has the old name on disk.
   if (
     outcome.failed.length > 0 ||
+    outcome.unsaved.length > 0 ||
     outcome.skipped.some((skip) => skip.reason !== "missing")
   ) {
     return true;

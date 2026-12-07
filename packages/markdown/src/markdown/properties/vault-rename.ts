@@ -6,13 +6,22 @@ import { propertyChanges, type PropertyChange } from "./edits";
  * - `missing`: no property of that name any more (it changed since the preview);
  * - `ambiguous`: more than one key folds to the name (`Status` and `status`);
  * - `collision`: another key already folds to the new name;
- * - `invalid`: the properties are not a valid YAML mapping.
+ * - `invalid`: the properties are not a valid YAML mapping;
+ * - `unwritable`: the new name, written where the key is, would read back as
+ *   something else (`a,b` in a flow mapping is two keys);
+ * - `unpreviewed`: the note was not among those the reader confirmed.
  */
 export type PropertyRenameSkip =
-  "missing" | "ambiguous" | "collision" | "invalid";
+  | "missing"
+  | "ambiguous"
+  | "collision"
+  | "invalid"
+  | "unwritable"
+  | "unpreviewed";
 
 export type PropertyRenamePlan =
-  | { type: "edit"; changes: PropertyChange[] }
+  /** `text` is the note's text after the changes. */
+  | { type: "edit"; changes: PropertyChange[]; text: string }
   /** The note already spells the property as the new name. */
   | { type: "unchanged" }
   | { type: "skip"; reason: PropertyRenameSkip };
@@ -61,7 +70,51 @@ export function planPropertyRename(
     key: source,
     name,
   });
-  return changes
-    ? { type: "edit", changes }
-    : { type: "skip", reason: "invalid" };
+  if (!changes) {
+    return { type: "skip", reason: "invalid" };
+  }
+  const renamed = applyChanges(text, changes);
+  return isExactRename(header.values, frontmatter(renamed), { source, name })
+    ? { type: "edit", changes, text: renamed }
+    : { type: "skip", reason: "unwritable" };
+}
+
+function applyChanges(
+  text: string,
+  changes: readonly PropertyChange[],
+): string {
+  return [...changes]
+    .sort((left, right) => right.from - left.from)
+    .reduce(
+      (result, change) =>
+        result.slice(0, change.from) + change.insert + result.slice(change.to),
+      text,
+    );
+}
+
+/**
+ * Whether the renamed text reads back as the same properties with only the
+ * one key renamed and its value kept: no key gained, lost or changed.
+ */
+function isExactRename(
+  before: Record<string, unknown>,
+  after: ReturnType<typeof frontmatter>,
+  { source, name }: { source: string; name: string },
+): boolean {
+  const values = after?.error ? undefined : after?.values;
+  if (!values) {
+    return false;
+  }
+  const expected = Object.entries(before).map(([key, value]) => [
+    key === source ? name : key,
+    value,
+  ]);
+  return (
+    Object.keys(values).length === expected.length &&
+    expected.every(
+      ([key, value]) =>
+        Object.hasOwn(values, key as string) &&
+        JSON.stringify(values[key as string]) === JSON.stringify(value),
+    )
+  );
 }

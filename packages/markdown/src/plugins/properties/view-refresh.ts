@@ -72,8 +72,10 @@ export class AllPropertiesView {
       }
       this.unbind();
       this.bound = { census: new IndexCensus(vault.index), types };
-    } else {
-      this.bound.census.catchUp();
+    } else if (!this.bound.census.catchUp()) {
+      // The same vault with nothing changed: the active tab's dirty flag
+      // flips as typing starts, and that must not sort the rows again.
+      return;
     }
     this.render();
   }

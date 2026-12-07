@@ -16,7 +16,13 @@ interface FakeDocument extends HostDocument {
 /** Documents over note texts, applying edits in LF coordinates as VS Code's adapter does. */
 function documents(
   texts: Record<string, string>,
-  options: { failApply?: string[]; failSave?: string[]; dirty?: string[] } = {},
+  options: {
+    failApply?: string[];
+    failSave?: string[];
+    dirty?: string[];
+    /** Text typed at the end of these notes while the edit is applied. */
+    typeDuringApply?: string[];
+  } = {},
 ) {
   const open = new Map<string, FakeDocument>();
   const documentFor = (uri: string): FakeDocument => {
@@ -68,6 +74,9 @@ function documents(
         }
         fake.text = eol === "\r\n" ? text.replaceAll("\n", "\r\n") : text;
         fake.dirty = true;
+        if (options.typeDuringApply?.some((path) => fake.uri === uriOf(path))) {
+          fake.text += "typed";
+        }
         return true;
       },
     },
@@ -76,6 +85,7 @@ function documents(
 
 function dialogs(newName: string | undefined, confirm = true) {
   const shown = {
+    validate: undefined as ((value: string) => string | undefined) | undefined,
     asked: [] as string[],
     informed: [] as string[],
     errors: [] as string[],
@@ -83,7 +93,12 @@ function dialogs(newName: string | undefined, confirm = true) {
   return {
     shown,
     dialogs: {
-      input: async () => newName,
+      input: async (options: {
+        validate(value: string): string | undefined;
+      }) => {
+        shown.validate = options.validate;
+        return newName;
+      },
       ask: async (message: string) => {
         shown.asked.push(message);
         return confirm ? "Rename" : undefined;
@@ -116,6 +131,8 @@ async function rename(
     types?: ReturnType<typeof memoryTypes>;
     excluded?: string[];
     settled?: () => Promise<void>;
+    /** The notes' texts when the rename reads them, where they differ from the index's. */
+    live?: Record<string, string>;
   } = {},
 ) {
   const { vaults, index } = memoryVaults(notes);
@@ -125,7 +142,7 @@ async function rename(
   const vault = vaults.all()[0]!;
   const settled = options.settled;
   const target = settled ? { ...vault, settled } : vault;
-  const docs = documents(notes, options.documents);
+  const docs = documents({ ...notes, ...options.live }, options.documents);
   const prompts = dialogs(options.newName ?? "state");
   const types = options.types ?? memoryTypes();
   await renamePropertyInVault(
@@ -341,4 +358,57 @@ test("a note that changed after the preview is read again and reported when it l
   assert.deepEqual(prompts.shown.errors, [
     "Skipped A.md: they no longer have the property status.",
   ]);
+});
+
+test("a note whose properties were unreadable when confirmed is not renamed, even if it has the name now", async () => {
+  const { text, errors, asked } = await rename(
+    { "A.md": "---\nstatus: 1\n---\n", "Broken.md": "---\nstatus: [1\n---\n" },
+    { live: { "Broken.md": "---\nstatus: [1]\n---\n" } },
+  );
+  assert.deepEqual(asked, ["Rename the property status to state in 1 note?"]);
+  assert.equal(text("Broken.md"), "---\nstatus: [1]\n---\n");
+  assert.deepEqual(errors, [
+    "Skipped Broken.md: they have status, but their properties could not be read when you confirmed.",
+  ]);
+});
+
+test("a clean note someone typed in while the edit applied is left unsaved with their typing", async () => {
+  const { docs, errors } = await rename(
+    { "A.md": "---\nstatus: 1\n---\n" },
+    { documents: { typeDuringApply: ["A.md"] } },
+  );
+  const document = docs.open.get(uriOf("A.md"))!;
+  assert.equal(document.text, "---\nstate: 1\n---\ntyped");
+  assert.equal(document.saved, 0);
+  assert.deepEqual(errors, []);
+});
+
+test("a failed save keeps the old name's type, since the file still has the old name", async () => {
+  const types = memoryTypes();
+  await types.types.set("status", "number");
+  await rename(
+    { "A.md": "---\nstatus: 1\n---\n" },
+    { types, documents: { failSave: ["A.md"] } },
+  );
+  assert.deepEqual(await types.types.read(), { status: "number" });
+});
+
+test("the shown name is accepted as the new one when notes spell the property differently", async () => {
+  const mixed = await rename(
+    {
+      "A.md": "---\nStatus: 1\n---\n",
+      "B.md": "---\nStatus: 1\n---\n",
+      "C.md": "---\nstatus: 1\n---\n",
+    },
+    { name: "Status", newName: "Status" },
+  );
+  assert.equal(mixed.validate!("Status"), undefined);
+  assert.equal(mixed.text("C.md"), "---\nStatus: 1\n---\n");
+  assert.equal(mixed.text("A.md"), "---\nStatus: 1\n---\n");
+  assert.deepEqual(mixed.informed, [
+    "Renamed the property Status to Status in 1 note.",
+  ]);
+
+  const single = await rename({ "A.md": "---\nstatus: 1\n---\n" });
+  assert.equal(single.validate!("status"), "Enter a different name.");
 });

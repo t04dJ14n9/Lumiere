@@ -86,3 +86,14 @@ test("a new name that needs quoting is written quoted, with the value kept", () 
     '---\n"due: date":\n  - a\n  - b\n---\n',
   );
 });
+
+test("a new name that would read back as something else is not written", () => {
+  assert.deepEqual(
+    planPropertyRename("---\n{status: done}\n---\n", "status", "stage,phase"),
+    { type: "skip", reason: "unwritable" },
+  );
+  const flow = "---\n{status: done, other: 1}\n---\n";
+  const plan = planPropertyRename(flow, "status", "stage");
+  assert.equal(applied(flow, plan), "---\n{stage: done, other: 1}\n---\n");
+  assert.equal(plan.type === "edit" && plan.text, applied(flow, plan));
+});

@@ -11571,6 +11571,19 @@ failed apply and failed save apart, a dirty note not saved, CRLF, type
 moves and stays), `contributions.test.ts` (the container's views, the row
 menu's `when`, PDF's row menus kept) and `identity/contribution-parity.test.ts`.
 
+Codex's scoped review (answered in the next commit): a new name that reads
+back as something else (`a,b` in a flow mapping) corrupted the mapping, so
+the planner now applies its changes and checks that only the one key was
+renamed, value kept (`unwritable` otherwise); a note the index could not
+parse was renamed without being counted, so it is now only checked
+(`unpreviewed`); a clean note is saved only if its text is exactly the
+renamed text, so typing during the edit is not saved for the reader; a
+failed save keeps the old type; the shown spelling is accepted as the new
+name when notes spell it differently; an active-tab change that changes no
+property does not sort the rows again. Left as limits (README): a snapshot
+forgets which headers failed to parse, numeric keys are skipped, and an
+active note outside the workspace shows the workspace's vault as Tags does.
+
 Cost. At activation: one tree view, its commands and four `setContext`
 calls. Shown: one walk of the vault's indexed metadata, then work in
 proportion to the notes whose properties changed. Typing in a body: none

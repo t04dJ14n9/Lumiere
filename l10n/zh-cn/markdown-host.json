@@ -253,5 +253,7 @@
   "Type: mixed (its values suggest different types)": "类型：混合（其值显示为不同类型）",
   "Type: {0} (inferred)": "类型：{0}（推断）",
   "Type: {0}": "类型：{0}",
-  "A property is already being renamed.": "已有一个属性正在重命名。"
+  "A property is already being renamed.": "已有一个属性正在重命名。",
+  "Skipped {0}: {1} cannot be written in their properties as they are laid out.": "已跳过 {0}：按这些笔记属性现有的写法，无法写入 {1}。",
+  "Skipped {0}: they have {1}, but their properties could not be read when you confirmed.": "已跳过 {0}：这些笔记含有 {1}，但在你确认时无法读取其属性。"
 }
