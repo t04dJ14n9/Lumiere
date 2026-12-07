@@ -145,6 +145,12 @@ export interface Manifest {
       visibility?: "visible" | "collapsed" | "hidden";
       /** The container's flex weight for the view's first layout (VS Code's default is 20). Lumiere's container only. */
       initialSize?: number;
+      /**
+       * Text VS Code shows in the view until its plugin has registered the
+       * view's provider (`viewReadyContext`), so a view opened before then
+       * says what it waits for instead of staying blank.
+       */
+      welcome?: string;
     }[];
   };
 }

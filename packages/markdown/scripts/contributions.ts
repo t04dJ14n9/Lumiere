@@ -12,6 +12,7 @@ import {
   whenWebview,
 } from "../src/shared/editor-provider";
 import { contributionId, SETTING_PREFIX } from "../src/shared/setting-schema";
+import { viewReadyContext } from "../src/shared/view-context";
 const pluginsDirectory = fileURLToPath(
   new URL("../src/plugins", import.meta.url),
 );
@@ -61,6 +62,19 @@ export async function contributions() {
     ),
   );
   const views = viewsByContainer(manifests);
+  const viewsWelcome = manifests.flatMap((manifest) =>
+    (manifest.contributes?.views ?? []).flatMap((view) =>
+      view.welcome
+        ? [
+            {
+              view: contributionId(view.id),
+              contents: view.welcome,
+              when: `!${viewReadyContext(contributionId(view.id))}`,
+            },
+          ]
+        : [],
+    ),
+  );
   return {
     customEditors: [
       {
@@ -92,6 +106,7 @@ export async function contributions() {
       ),
     ),
     views,
+    ...(viewsWelcome.length > 0 ? { viewsWelcome } : {}),
     ...(views.lumiere.length > 0
       ? {
           viewsContainers: {

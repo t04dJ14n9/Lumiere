@@ -1,6 +1,7 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
 import { contributionId } from "../../shared/setting-schema";
+import { viewTitleWhen } from "../../shared/view-context";
 
 const VIEW_ID = contributionId("tags");
 const SORT_FREQUENCY_CONTEXT = `${VIEW_ID}.sortFrequency`;
@@ -66,31 +67,31 @@ export default defineManifest({
       {
         command: "tags.find",
         location: "view/title",
-        when: `view == ${VIEW_ID}`,
+        when: viewTitleWhen(VIEW_ID),
         group: "navigation@1",
       },
       {
         command: "tags.sortByFrequency",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_FREQUENCY_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_FREQUENCY_CONTEXT),
         group: "tagsSort@1",
       },
       {
         command: "tags.sortByName",
         location: "view/title",
-        when: `view == ${VIEW_ID} && !${SORT_FREQUENCY_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, `!${SORT_FREQUENCY_CONTEXT}`),
         group: "tagsSort@1",
       },
       {
         command: "tags.enableNested",
         location: "view/title",
-        when: `view == ${VIEW_ID} && !${NESTED_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, `!${NESTED_CONTEXT}`),
         group: "tagsNest@1",
       },
       {
         command: "tags.disableNested",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${NESTED_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, NESTED_CONTEXT),
         group: "tagsNest@1",
       },
     ],
@@ -101,6 +102,7 @@ export default defineManifest({
         scope: "workbench",
         container: "lumiere",
         visibility: "collapsed",
+        welcome: "Open a note in Lumiere to see the tags in its vault.",
       },
     ],
   },

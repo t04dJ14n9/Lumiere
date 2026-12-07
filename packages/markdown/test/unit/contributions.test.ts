@@ -9,6 +9,7 @@ import {
 import { features } from "../../src/plugins/catalog";
 import { inspectorMenuContext } from "../../src/shared/menu-context";
 import { evaluateWhen } from "../support/when-clause";
+import { viewReadyContext } from "../../src/shared/view-context";
 import {
   FOLLOW_CURSOR_CONTEXT,
   GO_TO_HEADING_COMMAND,
@@ -251,6 +252,70 @@ test("every container view's visibility depends only on settings, so the activit
       false,
       `${view.id} hides in the minimal preset`,
     );
+  }
+});
+
+test("a container view says what it waits for until its plugin has registered it", async () => {
+  const { views, viewsWelcome } = await contributions();
+  assert.ok(viewsWelcome);
+  for (const view of views.lumiere) {
+    const own: { contents: string; when: string }[] = viewsWelcome.filter(
+      (entry) => entry.view === view.id,
+    );
+    assert.equal(own.length, 1, `${view.id} has one welcome text`);
+    const [welcome] = own;
+    assert.match(welcome!.contents, /^Open a note/u);
+    const shown = (isReady: boolean) =>
+      evaluateWhen(welcome!.when, (key) =>
+        key === viewReadyContext(view.id) ? isReady : undefined,
+      );
+    assert.equal(
+      shown(false),
+      true,
+      `${view.id} welcomes before its plugin runs`,
+    );
+    assert.equal(shown(true), false, `${view.id} gives way to its own message`);
+  }
+});
+
+test("a container view's title actions appear only once its plugin has registered their commands", async () => {
+  const { views, menus } = await contributions();
+  for (const view of views.lumiere) {
+    const actions = menus["view/title"].filter((action) =>
+      action.when.includes(`view == ${view.id}`),
+    );
+    assert.ok(actions.length > 0, `${view.id} has title actions`);
+    const context = (action: { when: string }, isReady: boolean) => {
+      const negated = new Set(
+        [...action.when.matchAll(/!([\w.]+)/gu)].map((match) => match[1]),
+      );
+      return (key: string) => {
+        if (key === "view") {
+          return view.id;
+        }
+        if (key.startsWith("config.")) {
+          return key === "config.lumiere.markdown.preset" ? "obsidian" : true;
+        }
+        return key === viewReadyContext(view.id) ? isReady : !negated.has(key);
+      };
+    };
+    for (const action of actions) {
+      // The test's evaluator reads a view id only as a quoted string.
+      const when = action.when.replace(
+        `view == ${view.id}`,
+        `view == '${view.id}'`,
+      );
+      assert.equal(
+        evaluateWhen(when, context(action, false)),
+        false,
+        `${action.command} would run before its handler exists`,
+      );
+      assert.equal(
+        evaluateWhen(when, context(action, true)),
+        true,
+        `${action.command} can show once the plugin runs`,
+      );
+    }
   }
 });
 

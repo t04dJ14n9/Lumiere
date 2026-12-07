@@ -1,6 +1,7 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
 import { contributionId } from "../../shared/setting-schema";
+import { viewTitleWhen } from "../../shared/view-context";
 
 const VIEW_ID = contributionId("backlinks");
 const EXTRA_CONTEXT_CONTEXT = `${VIEW_ID}.extraContext`;
@@ -74,37 +75,37 @@ export default defineManifest({
       {
         command: "backlinks.sortByAlphabetical",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_ALPHABETICAL_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_ALPHABETICAL_CONTEXT),
         group: "backlinksSort@1",
       },
       {
         command: "backlinks.sortByAlphabeticalReverse",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_ALPHABETICAL_REVERSE_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_ALPHABETICAL_REVERSE_CONTEXT),
         group: "backlinksSort@1",
       },
       {
         command: "backlinks.sortByModifiedTime",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_MODIFIED_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_MODIFIED_CONTEXT),
         group: "backlinksSort@1",
       },
       {
         command: "backlinks.sortByModifiedTimeReverse",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_MODIFIED_REVERSE_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_MODIFIED_REVERSE_CONTEXT),
         group: "backlinksSort@1",
       },
       {
         command: "backlinks.enableExtraContext",
         location: "view/title",
-        when: `view == ${VIEW_ID} && !${EXTRA_CONTEXT_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, `!${EXTRA_CONTEXT_CONTEXT}`),
         group: "backlinks@1",
       },
       {
         command: "backlinks.disableExtraContext",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${EXTRA_CONTEXT_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, EXTRA_CONTEXT_CONTEXT),
         group: "backlinks@1",
       },
     ],
@@ -117,6 +118,7 @@ export default defineManifest({
         visibility: "visible",
         // The note's own backlinks are what the sidebar is opened for.
         initialSize: 40,
+        welcome: "Open a note or PDF in Lumiere to see its backlinks.",
       },
     ],
   },
