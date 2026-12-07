@@ -68,7 +68,9 @@ export class SuggestionIndex {
   /**
    * Every block of every note, as Obsidian's `[[^^` reads them all. Each
    * note is read once and kept until it changes; a cancelled query leaves
-   * the rest for the next one, which offers what is read so far.
+   * the rest for the next one, which offers what is read so far. A note that
+   * cannot be read (deleted since it was indexed, no permission) is left out
+   * and tried again by the next query, so it never fails the others.
    */
   private async prepareVaultBlocks(isCancelled: () => boolean): Promise<void> {
     if (!this.readText) {
@@ -86,7 +88,7 @@ export class SuggestionIndex {
       await Promise.all(
         unread
           .slice(start, start + READ_BATCH)
-          .map((file) => this.prepareBlocks(file)),
+          .map((file) => this.prepareBlocks(file).catch(() => undefined)),
       );
     }
   }
