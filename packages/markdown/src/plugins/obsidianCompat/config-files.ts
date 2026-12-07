@@ -1,7 +1,8 @@
 import type { HostServices } from "../../shared/host";
 import { joinContained } from "../../shared/workspace-path";
+import type { ObsidianConfigFile } from "./api";
 
-export type ConfigFile = "types.json" | "app.json" | "templates.json";
+export type ConfigFile = ObsidianConfigFile;
 export interface ConfigFiles {
   read(file: ConfigFile): Promise<string | undefined>;
   /** Atomically replace the expected source, or reject without writing. */

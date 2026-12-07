@@ -1788,6 +1788,12 @@
           "initialSize": 40
         },
         {
+          "id": "lumiere.markdown.bookmarks",
+          "name": "%view.lumiere.markdown.bookmarks.name%",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.bookmarks.enabled && config.lumiere.markdown.plugins.obsidianCompat.enabled",
+          "visibility": "collapsed"
+        },
+        {
           "id": "lumiere.markdown.outgoingLinks",
           "name": "%view.lumiere.markdown.outgoingLinks.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled",
@@ -1812,6 +1818,11 @@
         "view": "lumiere.markdown.backlinks",
         "contents": "%viewsWelcome.lumiere.markdown.backlinks.0.contents%",
         "when": "!lumiere.markdown.backlinks.ready"
+      },
+      {
+        "view": "lumiere.markdown.bookmarks",
+        "contents": "%viewsWelcome.lumiere.markdown.bookmarks.0.contents%",
+        "when": "!lumiere.markdown.bookmarks.ready"
       },
       {
         "view": "lumiere.markdown.outgoingLinks",
@@ -3356,6 +3367,12 @@
             "default": true,
             "scope": "resource",
             "description": "%config.lumiere.markdown.plugins.backlinks.enabled.description%"
+          },
+          "lumiere.markdown.plugins.bookmarks.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.lumiere.markdown.plugins.bookmarks.enabled.description%"
           },
           "lumiere.markdown.plugins.bridge.enabled": {
             "type": "boolean",

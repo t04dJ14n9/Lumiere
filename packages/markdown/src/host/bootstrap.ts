@@ -40,6 +40,7 @@ import {
   settingsHost,
   obsidianCompatHost,
   graphHost,
+  bookmarksHost,
   diffResourcesHost,
   vimHost,
 } from "../plugins/host";
@@ -155,6 +156,7 @@ function startWindowFeatures(root: BaseContext, host: HostServices): void {
     tagsViewHost,
     obsidianCompatHost,
     graphHost,
+    bookmarksHost,
     vimHost,
   ];
   const manifests = [...workbenchFeatures, ...features];

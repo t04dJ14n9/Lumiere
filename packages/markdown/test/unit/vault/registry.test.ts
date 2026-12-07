@@ -200,3 +200,31 @@ test("a note outside the workspace opens in its own folder's vault", async () =>
   assert.deepEqual(warnings, []);
   await root.dispose();
 });
+
+test("a vault root is found from its markers without opening or indexing the vault", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "", "sub/C.md": "" });
+  const { root, host, vaults } = await start(fs, [
+    "memory:///vault/sub/.obsidian",
+  ]);
+  let parsers = 0;
+  let listings = 0;
+  const { createParser, list } = host.value;
+  host.value.createParser = () => {
+    parsers++;
+    return createParser();
+  };
+  host.value.list = (...args) => {
+    listings++;
+    return list(...args);
+  };
+  assert.equal(
+    await vaults.rootOf("memory:///vault/sub/C.md"),
+    "memory:///vault/sub",
+  );
+  assert.equal(await vaults.rootOf("memory:///vault/A.md"), "memory:///vault");
+  assert.equal(await vaults.rootOf("memory:///vault/"), "memory:///vault");
+  assert.equal(await vaults.rootOf("file:///elsewhere/B.md"), undefined);
+  assert.deepEqual({ parsers, listings }, { parsers: 0, listings: 0 });
+  assert.deepEqual(vaults.all(), []);
+  await root.dispose();
+});

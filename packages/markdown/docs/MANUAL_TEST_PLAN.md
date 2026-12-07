@@ -838,6 +838,26 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    toggle targets Markdown Outline at its current location and leaves the other
    views visible. Also check a container containing only Markdown Outline.
 
+### bookmarks
+
+In a disposable vault, bookmark in Obsidian a note, a heading, a block, a
+folder, a search, a graph view and a URL, with one of them in a group, and
+close Obsidian. Open the vault's folder in VS Code.
+
+1. Open the Lumiere side bar: **Bookmarks** is collapsed. Expand it: the
+   bookmarks appear in Obsidian's order, the group closed.
+2. With no Lumiere editor open, click the note: it opens in Lumiere. Click
+   the heading and the block: the note opens scrolled to each.
+3. Click the folder: the Explorer shows it. Click the URL: the browser opens
+   it. Click the search and the graph: a message says Lumiere cannot open them
+   yet.
+4. Edit `.obsidian/bookmarks.json` by hand (rename a title): the view follows.
+   Break the JSON: the bookmarks stay, with a message above them. Fix it.
+5. Rename the bookmarked note's file outside Lumiere and click it: it says the
+   note no longer exists and the row reads **Missing**.
+6. Turn off `lumiere.markdown.plugins.obsidianCompat.enabled`: the view
+   disappears. Reset it.
+
 ### backlinks and outgoingLinks
 
 Both are on by default (owner decision, 2026-12-07), in the Lumiere
@@ -1544,6 +1564,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.plugins.attachments.enabled` | `true` | boolean; drop/paste an image into a note, confirm a timestamp file under `files.attachmentFolder` and its embed; turn off and confirm drop/paste leave the vault unchanged; then reset. |
 | `lumiere.markdown.plugins.autoPair.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.backlinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `lumiere.markdown.plugins.bookmarks.enabled` | `true` | boolean; turn off and confirm the Bookmarks view leaves the Lumiere side bar; then reset. |
 | `lumiere.markdown.plugins.bridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.callouts.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.codeBlocks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

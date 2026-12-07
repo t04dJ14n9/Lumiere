@@ -87,7 +87,8 @@ vault over.
 - **Vault tools.** A **Quick Switcher** over notes, aliases and unresolved
   links; **Markdown Outline** and **Go to Heading…** (Ctrl/Cmd+Shift+O) in
   the Lumiere activity-bar container, where you can drag a heading to move
-  its section; a **Tags** view; `query` blocks, with Obsidian's search syntax, that show live
+  its section; a **Tags** view; a **Bookmarks** view that opens the bookmarks
+  Obsidian saved for the vault (adding them in Lumiere comes later); `query` blocks, with Obsidian's search syntax, that show live
   results in a note; **Open Vault Graph**, global or local.
 - **Backlinks and Forward Links** views in the Lumiere container, with
   unlinked mentions (Forward Links is Obsidian's Outgoing links). Both are on
@@ -274,13 +275,14 @@ or not yet:
 - **Embeds that differ.** A PDF embed shows one page, not Obsidian's whole
   viewer; YouTube links are not embedded (VS Code's webview sends no referrer,
   and YouTube answers Error 153).
-- **Native views, not panes.** The outline, backlinks, forward links and tags
-  are views in the Lumiere activity-bar container. There is no search pane (VS Code's Find in Files searches the
+- **Native views, not panes.** The outline, backlinks, forward links, tags
+  and bookmarks are views in the Lumiere activity-bar container. There is no search pane (VS Code's Find in Files searches the
   workspace) and no Dataview. The graph refuses a vault of more than 2,000 notes or
   20,000 links instead of sampling it, and has no 3D view.
 - **Footnote references** are superscript numbers in the paper style, not
   Obsidian's.
-- **Not implemented:** Reading view, Canvas, bookmarks, Publish and Sync.
+- **Not implemented:** Reading view, Canvas, Publish and Sync, and adding or
+  editing bookmarks (saved searches and graph views do not open yet).
 - **No community plugins or themes.** Colours follow the VS Code theme and the
   `.obsidian` CSS snippets you have enabled load. Extensions to Lumiere are VS
   Code extensions that use its API.

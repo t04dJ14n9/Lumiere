@@ -62,8 +62,8 @@ switcher sets): its command notes how to open, then accepts the selected row
   recently opened files, attachments included; here an attachment counts as
   opened when it was opened from the switcher, since VS Code's image and PDF
   editors do not report opens to Lumiere.
-- Bookmarks are not listed: Lumiere has no bookmarks (CAPABILITIES, "Not
-  implemented"). Obsidian's switcher also finds bookmarked searches, graphs
-  and URLs by their titles.
+- Bookmarks are not listed: the Bookmarks view reads the vault's
+  `bookmarks.json`, but the switcher does not search it yet. Obsidian's
+  switcher also finds bookmarked searches, graphs and URLs by their titles.
 - Mod+Alt+Shift+Enter (Obsidian's open in a new window) is not bound. The
   switcher keys rely on VS Code's quick pick and context keys.

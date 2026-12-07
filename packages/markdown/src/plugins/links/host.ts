@@ -2,7 +2,6 @@ import type { Cancellation } from "../../shared/rpc/lifecycle";
 import { registerNavigation } from "./navigation-host";
 import type { Context, Infer, Plugin } from "@workshop/core";
 import type {
-  Navigation,
   NavigationIntent,
   OpenPlace,
   PanelShell,
@@ -15,14 +14,13 @@ import {
   protocol,
   type request as requestSchema,
 } from "./protocol";
+import { externalScheme, openExternal } from "../../shared/external-link";
 import {
-  externalScheme,
   knownNoteKeys,
   linkParts,
   mayCreateNote,
   openedVaultTarget,
 } from "./target";
-import { t } from "@workshop/l10n";
 export const linksHost: Plugin<{ panel: PanelShell }> = {
   name: "links",
   inject: {
@@ -237,27 +235,6 @@ function placeOf(request: { side: boolean; tab?: boolean }): OpenPlace {
     return "side";
   }
   return request.tab ? "tab" : "here";
-}
-
-async function openExternal(
-  navigation: Navigation,
-  scheme: string,
-  href: string,
-  intent?: NavigationIntent,
-): Promise<boolean> {
-  if (["javascript", "data", "command", "file"].includes(scheme)) {
-    throw new Error("Unsafe link scheme");
-  }
-  if (
-    !["http", "https", "mailto", navigation.scheme].includes(scheme) &&
-    !(await navigation.confirm(t("Open {0} application link?", scheme)))
-  ) {
-    return false;
-  }
-  if (intent?.token.cancelled) {
-    return false;
-  }
-  return navigation.external(href);
 }
 
 function liveIntent(ctx: Context, intent?: NavigationIntent): boolean {

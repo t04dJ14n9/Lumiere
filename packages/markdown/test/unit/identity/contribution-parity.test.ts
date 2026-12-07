@@ -48,6 +48,8 @@ import {
 import { outgoingLinksHost } from "../../../src/plugins/outgoingLinks/host";
 import { SEARCH_COMMAND } from "../../../src/plugins/tags/tree";
 import { tagsViewHost } from "../../../src/plugins/tags/view";
+import { bookmarksHost } from "../../../src/plugins/bookmarks/host";
+import { OPEN_COMMAND as bookmarksOpenCommand } from "../../../src/plugins/bookmarks/tree";
 import { quickSwitcherHost } from "../../../src/plugins/quickSwitcher/host";
 import { scratchHost } from "../../../src/plugins/scratch/host";
 import { templatesHost } from "../../../src/plugins/templates/host";
@@ -133,6 +135,7 @@ test("tree hosts register open and search commands outside contributes", async (
     backlinksOpenCommand,
     outgoingOpenCommand,
     outgoingCreateCommand,
+    bookmarksOpenCommand,
   ]);
   const capturedOutside = [...captured.ids]
     .filter((id) => !contributed.has(id))
@@ -335,6 +338,11 @@ async function captureTreeHostCommands(): Promise<{
   root.plugin(tagsViewHost);
   root.plugin(backlinksHost);
   root.plugin(outgoingLinksHost);
+  root.provide("obsidianConfigFiles", {
+    read: async () => undefined,
+    watch: () => () => {},
+  });
+  root.plugin(bookmarksHost);
   root.provide("selections", {
     async capture() {
       return undefined;
@@ -380,6 +388,9 @@ function idleVaults(): Vaults {
       throw new Error("unused");
     },
     async forWorkspace() {
+      return undefined;
+    },
+    async rootOf() {
       return undefined;
     },
     async locate() {

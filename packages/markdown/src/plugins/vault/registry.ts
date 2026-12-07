@@ -56,6 +56,11 @@ export class VaultRegistry implements Vaults {
     return folder ? this.forDocument(`${folder}/`) : undefined;
   }
 
+  async rootOf(uri: string): Promise<string | undefined> {
+    const workspace = this.system.workspaceFolder(uri);
+    return workspace ? this.findRoot(uri, workspace) : undefined;
+  }
+
   async locate(
     uri: string,
   ): Promise<{ vault: Vault; path: string } | undefined> {

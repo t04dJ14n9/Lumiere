@@ -26,9 +26,7 @@ export function linkParts(
   }
   return { path, fragment };
 }
-export function externalScheme(href: string): string | undefined {
-  return /^([a-z][a-z\d+.-]*):/i.exec(href)?.[1]?.toLowerCase();
-}
+export { externalScheme } from "../../shared/external-link";
 
 /**
  * A link target's key in the host's unresolved / known-notes sets: the path

@@ -168,6 +168,11 @@ export interface Vaults {
   forDocument(uri: string): Promise<Vault>;
   /** The vault of each workspace folder, for commands with no note open. */
   forWorkspace(): Promise<Vault | undefined>;
+  /**
+   * The root of the vault holding a URI, from the root markers alone: no
+   * vault is opened, listed or indexed. Undefined outside the workspace.
+   */
+  rootOf(uri: string): Promise<string | undefined>;
   /** A URI's vault and vault path, or `undefined` outside the workspace. */
   locate(uri: string): Promise<{ vault: Vault; path: string } | undefined>;
   /** A note's current text: unsaved text while it is open, else the file. */

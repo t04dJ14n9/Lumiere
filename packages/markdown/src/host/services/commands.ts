@@ -13,6 +13,7 @@ const URI_COMMANDS = new Set([
   "markdown.showPreview",
   "markdown.showPreviewToSide",
   "chatgpt.addFileToThread",
+  "revealInExplorer",
 ]);
 
 // One per extension host, as VS Code keeps one set of context keys per window.
