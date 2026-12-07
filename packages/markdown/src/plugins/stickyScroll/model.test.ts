@@ -100,12 +100,15 @@ test("a word typed outside every heading moves the note's scope once, not once p
   });
   // The index is brought up to date when the new state is first read.
   const { changes } = transaction;
-  const mapPos = changes.mapPos.bind(changes);
+  const mapPos = changes.mapPos.bind(changes) as (
+    position: number,
+    assoc?: number,
+  ) => number;
   let calls = 0;
-  changes.mapPos = (...args: Parameters<typeof mapPos>) => {
+  changes.mapPos = ((position: number, assoc?: number) => {
     calls++;
-    return mapPos(...args);
-  };
+    return mapPos(position, assoc);
+  }) as typeof changes.mapPos;
   const next = transaction.state.field(headingIndex);
   assert.equal(next.length, sections);
   assert.equal(next[40]!.from, first[40]!.from + 1);

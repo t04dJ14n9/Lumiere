@@ -201,8 +201,7 @@ export function decoratePersistentOffViewport(
       continue;
     }
     const key = `${entry.name}:${entry.from}:${entry.to}`;
-    const kept =
-      reuse && !isDirty(reuse, entry) && reuse.previous.drawn.get(key);
+    const kept = reuse && keptDrawing(reuse, entry);
     if (kept) {
       builder.ranges.push(...kept);
       drawing.drawn.set(key, kept);
@@ -218,6 +217,30 @@ export function decoratePersistentOffViewport(
     drawing.drawn.set(key, builder.ranges.slice(start));
   }
   return drawing;
+}
+
+/**
+ * What `entry` drew last time, if it stands: the entry is not in a dirty
+ * span. After an edit it is looked up where it was before the edit, and the
+ * ranges it drew move with it.
+ */
+function keptDrawing(
+  reuse: OffscreenReuse,
+  entry: PersistentInlineEntry,
+): readonly Range<Decoration>[] | undefined {
+  if (isDirty(reuse, entry)) {
+    return undefined;
+  }
+  const { before } = reuse;
+  const from = before ? before.mapPos(entry.from, -1) : entry.from;
+  const to = before ? before.mapPos(entry.to, 1) : entry.to;
+  const drawn = reuse.previous.drawn.get(`${entry.name}:${from}:${to}`);
+  const shift = entry.from - from;
+  return shift === 0
+    ? drawn
+    : drawn?.map((range) =>
+        range.value.range(range.from + shift, range.to + shift),
+      );
 }
 
 function isDirty(

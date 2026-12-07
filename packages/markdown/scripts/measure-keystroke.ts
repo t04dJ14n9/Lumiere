@@ -7,7 +7,7 @@
  * Run: pnpm exec tsx scripts/measure-keystroke.ts [sections] [name ...]
  * where a name is footnotes, folds, sticky, embeds or host.
  */
-import { EditorState, ChangeSet } from "@codemirror/state";
+import { EditorState, ChangeSet, type Transaction } from "@codemirror/state";
 import { ensureSyntaxTree, foldable, foldService } from "@codemirror/language";
 import { WidgetType } from "@codemirror/view";
 import { documentTree } from "../src/plugins/livePreview/document-tree";
@@ -28,6 +28,11 @@ import {
   persistentNodesCarry,
 } from "../src/plugins/livePreview/registry";
 import { inlineDecorations } from "../src/plugins/livePreview/inline";
+import {
+  offscreenReuse,
+  type OffscreenDrawing,
+  type OffscreenReuse,
+} from "../src/plugins/livePreview/offscreen-reuse";
 import { Session } from "../src/plugins/document/session";
 import { protocol } from "../src/plugins/document/protocol";
 import { fakeDocument, fakeHost } from "../test/support/vscode-fake";
@@ -137,33 +142,37 @@ type Row = Record<string, number>;
 function measureEdit(
   base: EditorState,
   edit: Edit,
-  work: Record<string, (next: EditorState) => void> = {},
+  work: Record<
+    string,
+    (next: EditorState, transaction: Transaction) => void
+  > = {},
 ): Row {
   const doc = base.doc.toString();
   const runs = 40;
-  const transaction: number[] = [];
+  const transactionTimes: number[] = [];
   const after = Object.fromEntries(Object.keys(work).map((key) => [key, []]));
   for (let run = -5; run < runs; run++) {
     const from = Math.floor(
       doc.length * (0.3 + (Math.max(run, 0) / runs) * 0.4),
     );
     const started = performance.now();
-    const next = base.update({
+    const transaction = base.update({
       changes: { from: edit.at(doc, from), insert: edit.insert },
-    }).state;
+    });
+    const next = transaction.state;
     if (run >= 0) {
-      transaction.push(performance.now() - started);
+      transactionTimes.push(performance.now() - started);
     }
     for (const [key, step] of Object.entries(work)) {
       const begun = performance.now();
-      step(next);
+      step(next, transaction);
       if (run >= 0) {
         (after[key] as number[]).push(performance.now() - begun);
       }
     }
   }
   return {
-    "transaction ms": round(lowerQuartile(transaction)),
+    "transaction ms": round(lowerQuartile(transactionTimes)),
     ...Object.fromEntries(
       Object.entries(after).map(([key, times]) => [
         key,
@@ -290,11 +299,18 @@ const embedRenderer = inlineRenderers.of({
 function embeds(doc: string): void {
   const base = open(doc, [persistentNodesCarry, embedRenderer]);
   // The screen is 4,000 characters in the middle; the rest is off screen.
-  const draw = (state: EditorState) => {
+  const screen = (state: EditorState) => {
     const from = state.doc.line(Math.floor(state.doc.lines / 2)).from;
-    inlineDecorations(state, [{ from, to: from + 4000 }], {});
+    return [{ from, to: from + 4000 }];
   };
-  draw(base);
+  const drawn: { reuse?: OffscreenReuse; drawing?: OffscreenDrawing } = {};
+  inlineDecorations(base, screen(base), drawn);
+  // What the inline decorations plugin does after an edit: draw again, with
+  // what the last drawing can lend (nothing, where it cannot be carried).
+  const draw = (state: EditorState, transaction: Transaction) => {
+    const reuse = offscreenReuse(drawn.drawing, state, transaction);
+    inlineDecorations(state, screen(state), reuse ? { reuse } : {});
+  };
   report(
     "off-screen embeds (1,800)",
     Object.fromEntries(
