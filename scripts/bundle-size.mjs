@@ -8,10 +8,16 @@
  * production build (`pnpm package`, as CI does), and refresh the baseline with
  * `node scripts/bundle-size.mjs --write-baseline` after a deliberate change.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
+import { require as requireTs } from "tsx/cjs/api";
 import { bundleGrowth } from "./bundle-checks.mjs";
+
+const { firstViewFiles } = requireTs(
+  "../packages/markdown/scripts/first-view-files.ts",
+  import.meta.url,
+);
 
 const baselineFile = "scripts/bundle-baseline.json";
 const tolerance = 0.1;
@@ -34,7 +40,9 @@ const measure = (list) =>
 const sum = (list, key) => list.reduce((total, item) => total + item[key], 0);
 
 const webview = measure(files("dist/markdown/webview", /\.(js|css)$/));
-const entry = webview.find((item) => item.file.endsWith("webview/editor.js"));
+const entry = webview.find(
+  (item) => item.file === path.join("dist", "markdown", "webview", "editor.js"),
+);
 const chunks = webview.filter(
   (item) => item.file.endsWith(".js") && item !== entry,
 );
@@ -45,8 +53,17 @@ const pdfBridge = measure(
   files("dist/pdf", /^(agent-bridge-server|bridge-stdio)\.js$/),
 );
 
+const hints = firstViewFiles(
+  JSON.parse(readFileSync("dist/markdown/webview/feature-chunks.json", "utf8")),
+);
+const firstViewBytes = hints.reduce(
+  (bytes, file) => bytes + statSync(path.join("dist/markdown", file)).size,
+  0,
+);
+
 const current = {
   "webview entry (editor.js)": entry.raw,
+  "webview first-view JS (plain note)": firstViewBytes,
   "webview lazy chunks (count)": chunks.length,
   "webview lazy chunks (total)": sum(chunks, "raw"),
   "webview all JS": entry.raw + sum(chunks, "raw"),
