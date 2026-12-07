@@ -69,25 +69,38 @@ test("the protected folders come from lumiere.pdf.annotations.protectedFolders",
   }
 });
 
-test("opening the protected directory as the workspace protects its PDF", async () => {
-  const uri = await pdfAt(".raw/root.pdf");
-  const original = fake.workspace.getWorkspaceFolder;
-  Object.assign(fake.workspace, {
-    getWorkspaceFolder: () => ({
-      uri: fake.Uri.file(path.join(vault, ".raw")),
-    }),
-    asRelativePath: () => "root.pdf",
-  });
+test("a matching workspace name or ancestor leaves ordinary PDFs writable", async () => {
+  const key = ".lumiere.pdf.annotations.protectedFolders";
+  fake.configuration.set(key, ["src"]);
+  const original = {
+    getWorkspaceFolder: fake.workspace.getWorkspaceFolder,
+    asRelativePath: fake.workspace.asRelativePath,
+  };
   try {
-    await assert.rejects(
-      vscodePdfFiles.writeAtomic!(uri, new Uint8Array()),
-      /protected folder/u,
-    );
+    for (const relative of ["src", "src/project"]) {
+      const root = path.join(vault, relative);
+      Object.assign(fake.workspace, {
+        getWorkspaceFolder: () => ({ uri: fake.Uri.file(root) }),
+        asRelativePath: (file: fake.Uri) => path.relative(root, file.fsPath),
+      });
+      const uri = await pdfAt(relative + "/reading.pdf");
+      await vscodePdfFiles.writeAtomic!(
+        uri,
+        new TextEncoder().encode("%PDF-new"),
+      );
+      assert.equal(
+        await readFile(path.join(root, "reading.pdf"), "utf8"),
+        "%PDF-new",
+      );
+      const protectedUri = await pdfAt(relative + "/src/source.pdf");
+      await assert.rejects(
+        vscodePdfFiles.writeAtomic!(protectedUri, new Uint8Array()),
+        /protected folder/u,
+      );
+    }
   } finally {
-    Object.assign(fake.workspace, {
-      getWorkspaceFolder: original,
-      asRelativePath: (file: fake.Uri) => path.relative(vault, file.fsPath),
-    });
+    fake.configuration.delete(key);
+    Object.assign(fake.workspace, original);
   }
 });
 

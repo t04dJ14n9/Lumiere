@@ -55,31 +55,14 @@ export const pdfBacklinksPlugin: Plugin = {
       if (cancelled) {
         return;
       }
-      const indexed = wireMarkdownListeners(
-        ctx,
+      const target: ScanTarget = {
         index,
-        () => cancelled,
-        pushSoon,
-      );
-      const scan = (folders: readonly vscode.WorkspaceFolder[]): void => {
-        void idleScan(
-          {
-            index,
-            indexed,
-            isCancelled: () => cancelled,
-            onProgress: pushSoon,
-          },
-          folders,
-        );
+        indexed: new Map(),
+        isCancelled: () => cancelled,
+        onProgress: pushSoon,
       };
-      scan(vscode.workspace.workspaceFolders ?? []);
-      // Notes of a folder added later are not found by the file watcher.
-      ctx.own(
-        vscode.workspace.onDidChangeWorkspaceFolders((event) =>
-          scan(event.added),
-        ),
-        "workspace folders listener",
-      );
+      wireMarkdownListeners(ctx, target);
+      watchWorkspaceFolders(ctx, target);
     });
   },
 };
@@ -199,7 +182,7 @@ function wirePanelPush(
  * text. A save is reported twice (the save itself, then the file watcher's
  * change), and only the first is indexed.
  */
-type Indexed = Map<string, string>;
+type Indexed = Map<string, { folder: string; hash: string }>;
 
 /**
  * Index a note's links, under its workspace folder (`workspaceLocation`).
@@ -214,23 +197,45 @@ function indexNote(
 ): boolean {
   const { folder, path } = workspaceLocation(uri);
   const key = uri.toString();
-  const fingerprint = `${folder}\u0000${createHash("sha256").update(text).digest("base64")}`;
-  if (indexed.get(key) === fingerprint) {
+  const hash = createHash("sha256").update(text).digest("base64");
+  const previous = indexed.get(key);
+  if (previous?.folder === folder && previous.hash === hash) {
     return false;
   }
-  indexed.set(key, fingerprint);
+  indexed.set(key, { folder, hash });
   const linked = index.hasLinks(key);
   index.replaceNote(key, path, text, folder);
   return linked || index.hasLinks(key);
 }
 
-function wireMarkdownListeners(
-  ctx: Context,
-  index: PdfBacklinkIndex,
-  isCancelled: () => boolean,
-  push: () => void,
-): Indexed {
-  const indexed: Indexed = new Map();
+async function readAndIndexNote(
+  target: ScanTarget,
+  uri: vscode.Uri,
+  folder: string | undefined,
+): Promise<boolean> {
+  try {
+    const bytes = await vscode.workspace.fs.readFile(uri);
+    // A change of workspace folders can move the note while the read is pending.
+    if (target.isCancelled() || workspaceFolderKey(uri) !== folder) {
+      return false;
+    }
+    return indexNote(
+      target.index,
+      target.indexed,
+      uri,
+      new TextDecoder("utf8").decode(bytes),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function workspaceFolderKey(uri: vscode.Uri): string | undefined {
+  return vscode.workspace.getWorkspaceFolder(uri)?.uri.toString();
+}
+
+function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
+  const { index, indexed, isCancelled, onProgress: push } = target;
   ctx.own({ dispose: () => indexed.clear() }, "indexed notes");
   ctx.own(
     vscode.workspace.onDidSaveTextDocument((document) => {
@@ -250,14 +255,8 @@ function wireMarkdownListeners(
     if (isCancelled() || !isScannedNote(uri)) {
       return;
     }
-    try {
-      const bytes = await vscode.workspace.fs.readFile(uri);
-      const text = new TextDecoder("utf8").decode(bytes);
-      if (indexNote(index, indexed, uri, text)) {
-        push();
-      }
-    } catch {
-      // Unreadable notes are skipped; the index stays a best-effort cache.
+    if (await readAndIndexNote(target, uri, workspaceFolderKey(uri))) {
+      push();
     }
   };
   ctx.own(
@@ -270,7 +269,7 @@ function wireMarkdownListeners(
   );
   ctx.own(
     watcher.onDidDelete((uri) => {
-      if (isCancelled() || !isScannedNote(uri)) {
+      if (isCancelled() || !isMarkdownUri(uri)) {
         return;
       }
       const key = uri.toString();
@@ -282,7 +281,6 @@ function wireMarkdownListeners(
     }),
     "delete listener",
   );
-  return indexed;
 }
 
 function isMarkdownUri(uri: vscode.Uri): boolean {
@@ -320,20 +318,34 @@ function isScannedNote(uri: vscode.Uri): boolean {
  * The notes of workspace folders, one search per folder because
  * `files.exclude` is set per folder (see `scanExclude`).
  */
-async function findNotes(
-  folders: readonly vscode.WorkspaceFolder[],
-): Promise<vscode.Uri[]> {
-  const found = await Promise.all(
-    folders.map((folder) =>
-      vscode.workspace.findFiles(
-        new vscode.RelativePattern(folder, MARKDOWN_GLOB),
-        scanExclude(
-          vscode.workspace.getConfiguration("files", folder.uri).get("exclude"),
-        ),
-      ),
-    ),
+function watchWorkspaceFolders(ctx: Context, target: ScanTarget): void {
+  for (const folder of vscode.workspace.workspaceFolders ?? []) {
+    void idleScan(target, folder);
+  }
+  ctx.own(
+    vscode.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
+      // A nested root takes ownership of its notes until the user removes it.
+      for (const [key, previous] of target.indexed) {
+        const owner = workspaceFolderKey(vscode.Uri.parse(key));
+        if ((owner ?? "") !== previous.folder) {
+          target.indexed.delete(key);
+          target.index.removeNote(key);
+        }
+      }
+      const changed = new Set(added);
+      for (const folder of removed) {
+        const enclosing = vscode.workspace.getWorkspaceFolder(folder.uri);
+        if (enclosing) {
+          changed.add(enclosing);
+        }
+      }
+      for (const folder of changed) {
+        void idleScan(target, folder);
+      }
+      target.onProgress();
+    }),
+    "workspace folders listener",
   );
-  return found.flat();
 }
 
 /** Where a scan puts what it finds, and when it has to stop. */
@@ -344,44 +356,36 @@ interface ScanTarget {
   onProgress: () => void;
 }
 
-/** Scan the Markdown of `folders` in chunks so activation stays responsive. */
+/** Scan the Markdown of one folder in chunks so activation stays responsive. */
 async function idleScan(
-  { index, indexed, isCancelled, onProgress }: ScanTarget,
-  folders: readonly vscode.WorkspaceFolder[],
+  target: ScanTarget,
+  folder: vscode.WorkspaceFolder,
 ): Promise<void> {
   let files: vscode.Uri[];
   try {
-    files = await findNotes(folders);
+    files = await vscode.workspace.findFiles(
+      new vscode.RelativePattern(folder, MARKDOWN_GLOB),
+      scanExclude(
+        vscode.workspace.getConfiguration("files", folder.uri).get("exclude"),
+      ),
+    );
   } catch {
     return;
   }
-  // A chunk with no links to any PDF changes no viewer.
-  let linked = false;
+  const key = folder.uri.toString();
   for (let i = 0; i < files.length; i += SCAN_CHUNK) {
-    if (isCancelled()) {
+    if (target.isCancelled()) {
       return;
     }
-    const chunk = files.slice(i, i + SCAN_CHUNK);
-    await Promise.all(
-      chunk.map(async (uri) => {
-        if (isCancelled() || !isMarkdownUri(uri)) {
-          return;
-        }
-        try {
-          const bytes = await vscode.workspace.fs.readFile(uri);
-          const text = new TextDecoder("utf8").decode(bytes);
-          if (indexNote(index, indexed, uri, text)) {
-            linked = true;
-          }
-        } catch {
-          // skip unreadable
-        }
-      }),
+    const chunk = files
+      .slice(i, i + SCAN_CHUNK)
+      .filter((uri) => isMarkdownUri(uri) && workspaceFolderKey(uri) === key);
+    const changed = await Promise.all(
+      chunk.map((uri) => readAndIndexNote(target, uri, key)),
     );
-    if (linked) {
-      onProgress();
+    if (changed.some(Boolean)) {
+      target.onProgress();
     }
-    linked = false;
     await yieldIdle();
   }
 }

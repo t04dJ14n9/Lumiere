@@ -66,14 +66,23 @@ function launch(options: {
     name: folder.slice(1),
   }));
   const folderOf = (uri: Uri) =>
-    folders.find((folder) => uri.path.startsWith(`${folder.uri.path}/`));
+    folders
+      .filter(
+        (folder) =>
+          uri.path === folder.uri.path ||
+          uri.path.startsWith(`${folder.uri.path}/`),
+      )
+      .sort((a, b) => b.uri.path.length - a.uri.path.length)[0];
   const saved: ((document: unknown) => void)[] = [];
   /** The file watcher's listeners, by event. */
   const watched: Record<
     "create" | "change" | "delete",
     ((uri: Uri) => void)[]
   > = { create: [], change: [], delete: [] };
-  const foldersChanged: ((event: { added: unknown[] }) => void)[] = [];
+  const foldersChanged: ((event: {
+    added: unknown[];
+    removed: unknown[];
+  }) => void)[] = [];
   const texts = new Map(options.notes.map((note) => [note.path, note.text]));
   const gates = [...(options.statGates ?? [])];
   const searches: { folder: string; glob: string; exclude: unknown }[] = [];
@@ -93,7 +102,7 @@ function launch(options: {
         return { dispose: () => undefined };
       },
       onDidChangeWorkspaceFolders: (
-        listener: (event: { added: unknown[] }) => void,
+        listener: (event: { added: unknown[]; removed: unknown[] }) => void,
       ) => {
         foldersChanged.push(listener);
         return { dispose: () => undefined };
@@ -189,6 +198,7 @@ function launch(options: {
     reads.push(uri.path);
     return readFile(uri);
   };
+  let providedIndex!: backlinkIndex.PdfBacklinkIndex;
   pdfBacklinksPlugin.apply({
     pdfPanels: {
       all: panels,
@@ -198,7 +208,9 @@ function launch(options: {
       },
       handle: () => ({ dispose: () => undefined }),
     },
-    provide: () => undefined,
+    provide: (_service: string, index: backlinkIndex.PdfBacklinkIndex) => {
+      providedIndex = index;
+    },
     own: (item: { dispose(): void }) => {
       owned.push(item);
       return item;
@@ -206,6 +218,7 @@ function launch(options: {
   });
   return {
     panels,
+    index: providedIndex,
     searches,
     reads,
     /** A PDF opens in a new viewer. */
@@ -244,7 +257,21 @@ function launch(options: {
       const added = { uri: new Uri(folder), name: folder.slice(1) };
       folders.push(added);
       for (const listener of foldersChanged) {
-        listener({ added: [added] });
+        listener({ added: [added], removed: [] });
+      }
+    },
+    removeFolder: (path: string) => {
+      const at = folders.findIndex((folder) => folder.uri.path === path);
+      assert.ok(at >= 0);
+      const removed = folders.splice(at, 1);
+      for (const listener of foldersChanged) {
+        listener({ added: [], removed });
+      }
+    },
+    deleteNote: (path: string) => {
+      texts.delete(path);
+      for (const listener of watched.delete) {
+        listener(new Uri(path));
       }
     },
     stop: () => owned.forEach((item) => item.dispose()),
@@ -487,4 +514,57 @@ test("the notes of a workspace folder added later are scanned, and only that fol
     ["/A", "/B"],
   );
   assert.deepEqual(summary(panel), [["file:///B/notes/n.md", 4]]);
+});
+
+test("removing a nested workspace folder restores backlinks under the enclosing folder", async () => {
+  const pdf = "/A/notes/papers/a.pdf";
+  const app = launch({
+    folders: ["/A"],
+    notes: [NOTE],
+    files: [pdf],
+    viewers: [pdf],
+  });
+  await settle();
+  const expected = [["file:///A/notes/n.md", 1]];
+  assert.deepEqual(summary(app.panels[0]!), expected);
+  app.addFolder("/A/notes", []);
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), expected);
+  app.removeFolder("/A/notes");
+  const reopened = app.open(pdf);
+  await settle();
+  assert.deepEqual(summary(reopened), expected);
+});
+
+test("deleting a previously indexed note clears its backlink after its folder is excluded", async () => {
+  const filesExclude: Record<string, unknown> = {};
+  const app = launch({
+    folders: ["/A"],
+    notes: [NOTE],
+    files: ["/A/papers/a.pdf"],
+    viewers: ["/A/papers/a.pdf"],
+    filesExclude,
+  });
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), [["file:///A/notes/n.md", 1]]);
+  filesExclude["/A"] = { "**/notes": true };
+  app.deleteNote(NOTE.path);
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), []);
+});
+
+test("removing the only folder that contains a note evicts its backlinks", async () => {
+  const app = launch({
+    folders: ["/A", "/B"],
+    notes: [NOTE, { ...NOTE, path: "/B/n.md" }],
+    files: [],
+    viewers: ["/B/a.pdf"],
+  });
+  await settle();
+  const key = new Uri(NOTE.path).toString();
+  assert.equal(app.index.hasLinks(key), true);
+  app.removeFolder("/A");
+  await settle();
+  assert.equal(app.index.hasLinks(key), false);
+  assert.equal(app.index.hasLinks("file:///B/n.md"), true);
 });

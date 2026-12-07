@@ -10261,10 +10261,10 @@ suite was run for this change.
 | --- | --- |
 | Host 1 | Fixed. Closing a panel releases its annotation listeners. |
 | Host 2 | Fixed. Both readers retry engine startup and file reads after a transient failure. |
-| Host 3 | Fixed. Backlink watchers and save events check exclusions, and an added workspace folder gets scanned. |
+| Host 3 | Fixed. Create, change and save events respect exclusions. Added folders are scanned. Removing a folder evicts its entries and restores eligible backlinks under any enclosing root. Skipped exclusion checks on deletion because they left links to deleted notes. |
 | Host 4 | Fixed. Expand All reveals branches and skips leaves. |
 | Host 5 | Fixed. Unrelated panel reports preserve the outline picker's existing rows. |
-| Host 7 | Fixed. The write check follows directory links and recognizes protected workspace roots and case aliases on the volume. |
+| Host 7 | Partially fixed. The write check recognizes directory links and case aliases of configured workspace-relative paths. Skipped matching the workspace root or its ancestors because that blocked saves throughout workspaces under an ordinary directory such as `src`. |
 | Host 8 | Fixed. The VS Code file adapter yields between SHA-256 slices. |
 | Host 9 | Fixed for changed PDF bytes. A pending sidecar read holds back writes to its own hash only. The existing load and known-hash checks still apply. |
 | Annotations 2 | Fixed. The region renderer receives the page rotation with the crop. |
@@ -10276,9 +10276,8 @@ suite was run for this change.
 | Webview 4 | Fixed. A text selection superseding a region clears it from the host even when text extraction fails. |
 | PDF README | Fixed. The current tool count is checked against the MCP server's list. The earlier manual Cursor check is recorded separately. |
 
-Verification on Linux: 20 affected PDF unit-test files passed with
-`node --import tsx --test`. The branch adds 23 unit tests and extends existing
-coverage for Expand All, rotated crop options and the MCP tool count.
+Initial audit verification on Linux: 20 affected PDF unit-test files passed with
+`node --import tsx --test`. The audit also extends existing coverage for Expand All, rotated crop options and the MCP tool count.
 `pnpm check` passed formatting, lint and typechecking, then stopped at the
 unit-test runner because the sandbox denied the tsx IPC listener (`listen
 EPERM`). The contributions and localization checks passed separately through
@@ -10286,3 +10285,11 @@ EPERM`). The contributions and localization checks passed separately through
 for the parent. Case-insensitive volume behavior and rotated image pixels
 were not independently verified on this host. Extension-host code changed.
 There are no package.json contribution changes.
+
+The scoped review regressions were reproduced against the committed branch.
+After the fixes, the protected-write and backlink plugin tests cover writable
+PDFs under a matching workspace name or ancestor, reopening a PDF after
+removing a nested root, eviction of a removed root's notes, and deletion
+after a note becomes excluded. All 18 branch-modified PDF unit-test files
+plus the backlink index and plugin lifetime tests passed with
+`node --import tsx --test` on Linux.

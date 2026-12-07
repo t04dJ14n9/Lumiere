@@ -10,9 +10,7 @@ export const PROTECTED_FOLDERS = "lumiere.pdf.annotations.protectedFolders";
  * (a vault's sources, which must not change), so Lumiere never writes it.
  *
  * Asked of the path the editor names, as relative to the workspace folder,
- * and of the file's real path: a link from elsewhere in the vault to a
- * protected folder reaches the same file, and so does opening the protected
- * folder itself as the workspace folder.
+ * and of the file's real path so aliases of a protected directory are covered.
  */
 export function isProtectedPdf(uri: vscode.Uri): boolean {
   const folder = vscode.workspace.getWorkspaceFolder(uri);
@@ -32,19 +30,14 @@ export function isProtectedPdf(uri: vscode.Uri): boolean {
   if (uri.scheme !== "file" || folder.uri.scheme !== "file") {
     return false;
   }
-  const root = realPath(folder.uri.fsPath);
   const parent = realPath(path.dirname(uri.fsPath));
   const target = path.dirname(realPath(uri.fsPath));
   const directories = new Set([...ancestors(parent), ...ancestors(target)]);
-  return folders.some(
-    (name) =>
-      protectsDirectory(root, name, directories) ||
-      (root !== folder.uri.fsPath &&
-        protectsDirectory(folder.uri.fsPath, name, directories)),
+  return folders.some((name) =>
+    protectsDirectory(folder.uri.fsPath, name, directories),
   );
 }
 
-/** A configured directory, or a workspace opened inside that directory. */
 function protectsDirectory(
   root: string,
   name: string,
@@ -54,42 +47,20 @@ function protectsDirectory(
   if (!parts.length || parts.includes("..")) {
     return false;
   }
-  for (const base of ancestors(root)) {
-    const candidate = path.join(base, ...parts);
-    // Only the workspace itself interprets settings relative to its root.
-    // Its ancestors matter when the workspace is inside the configured folder.
-    if (base !== root && !isAtOrBelow(root, candidate)) {
-      continue;
-    }
-    const resolved = realPath(candidate);
-    if (directories.has(resolved)) {
+  const candidate = realPath(path.join(root, ...parts));
+  if (directories.has(candidate)) {
+    return true;
+  }
+  // realpath can preserve the caller's spelling on case-insensitive mounts.
+  for (const directory of directories) {
+    if (
+      directory.toLowerCase() === candidate.toLowerCase() &&
+      sameDirectory(directory, candidate)
+    ) {
       return true;
-    }
-    // realpath can preserve the caller's spelling on case-insensitive mounts.
-    // Compare identities there so separate directories on a case-sensitive
-    // volume (including macOS) keep their own policy.
-    for (const directory of directories) {
-      if (
-        directory.toLowerCase() === resolved.toLowerCase() &&
-        sameDirectory(directory, candidate)
-      ) {
-        return true;
-      }
     }
   }
   return false;
-}
-
-function isAtOrBelow(directory: string, ancestor: string): boolean {
-  const relative = path.relative(
-    ancestor.toLowerCase(),
-    directory.toLowerCase(),
-  );
-  return (
-    relative !== ".." &&
-    !relative.startsWith(".." + path.sep) &&
-    !path.isAbsolute(relative)
-  );
 }
 
 function* ancestors(directory: string): Iterable<string> {
