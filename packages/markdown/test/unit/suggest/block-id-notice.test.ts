@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRoot } from "@workshop/core";
-import { provideHostServices, type PanelShell } from "../../../src/shared/host";
+import {
+  provideHostServices,
+  type PanelShell,
+  type TextEdit,
+} from "../../../src/shared/host";
 import { protocol } from "../../../src/plugins/suggest/protocol";
 import { suggestHost } from "../../../src/plugins/suggest/host";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
@@ -22,6 +26,7 @@ interface Setup {
 async function hostWith(setup: Setup = {}) {
   const pair = rpcPair();
   const informed: string[] = [];
+  const applied: TextEdit[] = [];
   const vault = new MemoryVaultIndex({
     root: "file:///vault",
     folderNote: "",
@@ -68,7 +73,10 @@ async function hostWith(setup: Setup = {}) {
           return fakeDocument({ uri, getText: () => setup.text ?? HOME });
         },
         text: () => setup.text ?? HOME,
-        apply: async () => setup.apply !== false,
+        apply: async (_document, edits) => {
+          applied.push(...edits);
+          return setup.apply !== false;
+        },
       },
     }),
   );
@@ -89,6 +97,7 @@ async function hostWith(setup: Setup = {}) {
     });
   return {
     informed,
+    applied,
     write,
     pair,
     dispose: async () => {
@@ -102,6 +111,16 @@ test("a block id that is written is not announced", async () => {
   const host = await hostWith();
   assert.equal(await host.write(), true);
   assert.deepEqual(host.informed, []);
+  await host.dispose();
+});
+
+test("in a CRLF note the id goes where the editor's offset says, as apply takes it", async () => {
+  const host = await hostWith({ text: "Intro line\r\n\r\nA body" });
+  assert.equal(await host.write(), true);
+  assert.deepEqual(host.informed, []);
+  assert.deepEqual(host.applied, [
+    { from: HOME.length, to: HOME.length, insert: " ^abc123" },
+  ]);
   await host.dispose();
 });
 

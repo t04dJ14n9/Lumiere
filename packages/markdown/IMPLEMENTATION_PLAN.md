@@ -11075,3 +11075,27 @@ browsed) and AI (the agent features) beside Visualization and Other, and the
 keywords gain `editor` and `wysiwyg`.
 
 Verification: `pnpm check`.
+
+## Block IDs in CRLF notes (2026-12-07)
+
+Picking a block without an ID after `[[Note#^` gives it one, at a place the
+suggestion carries (`blockId.at`, with the text before it as `before`). That
+place came from the note's file text (`vaults.text`, CRLF intact), but both
+its users take editor offsets, where a CRLF line break counts once:
+`hostDocuments.apply` maps editor offsets onto the file's line breaks, and a
+block of the note being edited is given its ID in the editor's own state. In a
+CRLF note the ID in another note landed one character late per line above the
+block, and for this note the `before` check failed, so no link was inserted
+and the user was told the block had changed.
+
+The offsets now become the editor's where the suggestion is made
+(`noteBlockCandidates`, through `SourceCoordinates`), and the host compares
+`before` with the editor's text of the note. The protocol says so. Every other
+caller of `hostDocuments.apply` already passed editor offsets (templates, Marp,
+tasks, heading rename, image download, embeds, section drag, the document
+session).
+
+Tests: `note-blocks.test.ts` checks that a CRLF note's picked block comes with
+the same `at` and `before` as its LF copy's, and `block-id-notice.test.ts` that
+the host writes that ID in a CRLF note at the editor offset it was given. Both
+failed before the change.

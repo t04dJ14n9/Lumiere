@@ -121,6 +121,42 @@ test("a picked block without an id comes with the id to add", async () => {
   assert.equal(existing!.blockId, undefined);
 });
 
+test("a block of a CRLF note comes with the id to add at the editor's offsets", async () => {
+  const crlf = NOTE.replaceAll("\n", "\r\n");
+  const vault = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const [path, text] of [
+    ["Blocks.md", crlf],
+    ["Home.md", ""],
+  ] as const) {
+    vault.upsertFile({
+      path,
+      uri: `file:///vault/${path}`,
+      size: text.length,
+      mtime: 0,
+      excluded: false,
+    });
+    vault.setMetadata(path, metadata(text));
+  }
+  const index = new SuggestionIndex(vault, async () => crlf);
+  const request = {
+    kind: "block" as const,
+    query: "first",
+    note: "Blocks",
+    bare: true,
+  };
+  await index.prepare("Home.md", request);
+  const [first] = index.query("Home.md", request);
+  const at = NOTE.indexOf("It continues.") + "It continues.".length;
+  assert.deepEqual(
+    { at: first!.blockId!.at, before: first!.blockId!.before },
+    { at, before: "First paragraph here.\nIt continues.".slice(-32) },
+  );
+});
+
 test("[[^^ offers every block of every note, an id given to one picked without", async () => {
   const vault = new MemoryVaultIndex({
     root: "file:///vault",
