@@ -4,6 +4,7 @@ import { EffectiveConfiguration } from "../../../src/host/configuration";
 import { readSettings } from "../../../src/host/settings";
 import { obsidianCompatHost } from "../../../src/plugins/obsidianCompat/host";
 import type { ObsidianCompat } from "../../../src/plugins/obsidianCompat/api";
+import type { EditorPanel, Editors } from "../../../src/plugins/editor/api";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 import type { Vault, Vaults } from "../../../src/plugins/vault/api";
 import type { ConfigurationInspection } from "../../../src/shared/configuration";
@@ -22,7 +23,16 @@ export function deferred() {
   return { promise, resolve };
 }
 
-export async function compatFixture() {
+export interface CompatOptions {
+  /** The note the editor's active tab shows when the plugin starts. */
+  activeNote?: string;
+  /** The vaults already open at start (both fixture vaults by default). */
+  openRoots?: readonly string[];
+  /** The notes of the Lumiere panels open when the plugin starts. */
+  panels?: readonly string[];
+}
+
+export async function compatFixture(options: CompatOptions = {}) {
   const data = new Map<string, string>();
   const failures = new Map<string, Error>();
   const symlinks = new Set<string>();
@@ -40,7 +50,9 @@ export async function compatFixture() {
     beforeRead?: (uri: string) => Promise<void>;
     beforeMkdir?: () => Promise<void>;
   } = {};
-  const focus = { uri: undefined as string | undefined };
+  const focus = { uri: options.activeNote };
+  const focusListeners = new Set<() => void>();
+  const lookups: string[] = [];
   const configuration = new EffectiveConfiguration({
     get(key, resource) {
       const layers = inspections.get(`${resource}|${key}`);
@@ -65,7 +77,7 @@ export async function compatFixture() {
       };
     },
   });
-  const vaults = [ROOT_A, ROOT_B].map((root): Vault => ({
+  const vaults = (options.openRoots ?? [ROOT_A, ROOT_B]).map((root): Vault => ({
     index: new MemoryVaultIndex({
       root,
       folderNote: "",
@@ -77,6 +89,7 @@ export async function compatFixture() {
   }));
   const vaultService: Vaults = {
     async forDocument(uri: string) {
+      lookups.push(uri);
       const vault = vaults.find(
         (item) => uri === item.index.root || item.pathOf(uri) !== undefined,
       );
@@ -86,7 +99,10 @@ export async function compatFixture() {
       return vault;
     },
     all: () => vaults,
-    forWorkspace: async () => vaults[0],
+    forWorkspace: async () => {
+      lookups.push("workspace");
+      return vaults[0];
+    },
     async locate(uri) {
       const vault = await this.forDocument(uri);
       const path = vault.pathOf(uri);
@@ -170,7 +186,15 @@ export async function compatFixture() {
         };
       },
     },
-    activeEditor: { note: () => focus.uri },
+    activeEditor: {
+      note: () => focus.uri,
+      onNoteChanged(listener) {
+        focusListeners.add(listener);
+        return () => {
+          focusListeners.delete(listener);
+        };
+      },
+    },
   });
   const root = createRoot({
     logger: {
@@ -183,6 +207,18 @@ export async function compatFixture() {
   });
   provideHostServices(root, workbench);
   root.provide("vaults", vaultService);
+  const editors: Editors = {
+    all: () =>
+      (options.panels ?? []).map(
+        (uri) => ({ document: { uri } }) as unknown as EditorPanel,
+      ),
+    active: () => undefined,
+    capture: async () => {
+      throw new Error("The fixture has no editors to capture");
+    },
+    restore: async () => {},
+  };
+  root.provide("editors", editors);
   const fiber = root.plugin(obsidianCompatHost);
   await root.settled();
   const flush = async () => {
@@ -208,6 +244,15 @@ export async function compatFixture() {
     nativeListeners,
     hooks,
     focus,
+    /** The active tab changes: sets the focused note and tells listeners. */
+    changeActiveNote(uri: string | undefined) {
+      focus.uri = uri;
+      for (const listener of focusListeners) {
+        listener();
+      }
+    },
+    /** Every vault lookup the plugin made (`forDocument` and `forWorkspace`). */
+    lookups,
     vaults: vaultService,
     service: root.service("obsidianCompat") as ObsidianCompat,
     async change(uri: string, text: string | undefined) {

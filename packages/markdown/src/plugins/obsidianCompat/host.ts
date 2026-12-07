@@ -1,5 +1,6 @@
-import type { Context, Plugin } from "@workshop/core";
+import type { Context, Disposer, Plugin } from "@workshop/core";
 import type { Configuration } from "../../shared/configuration";
+import type {} from "../editor/api";
 import { OVERRIDE_KEYS } from "./app-settings";
 import { CORE_PLUGIN_OVERRIDE_KEYS } from "./core-plugin-settings";
 import { ContainedConfigFiles } from "./config-files";
@@ -8,7 +9,10 @@ import { VaultConfigs } from "./vault-configs";
 
 export const obsidianCompatHost: Plugin = {
   name: "obsidianCompat",
-  inject: { required: ["settings", "workspace", "activeEditor", "vaults"] },
+  inject: {
+    required: ["settings", "workspace", "activeEditor", "vaults"],
+    optional: ["editors"],
+  },
   provides: ["obsidianCompat"],
   apply(ctx) {
     const configs = createConfigs(ctx);
@@ -97,20 +101,69 @@ function registerConfigRefresh(ctx: Context, configs: VaultConfigs): void {
   );
 }
 function registerVaultPreparation(ctx: Context, configs: VaultConfigs): void {
-  const prepare = (uri: string) => trackRefresh(ctx, configs.prepare(uri));
+  // What this instance has prepared, so the warm-up does not repeat it: a
+  // loose note's lookup lists up to 1,000 files beside it each time.
+  const prepared = new Set<string>();
+  const prepare = (uri: string) => {
+    prepared.add(uri);
+    trackRefresh(ctx, configs.prepare(uri));
+  };
   ctx.on("editor/opened", (panel) => prepare(panel.document.uri));
   ctx.on("vault/resolved", (root) => prepare(`${root}/`));
-  const prepareActive = () => {
-    const uri = ctx.activeEditor.note();
-    if (uri) {
-      prepare(uri);
-    }
-  };
-  ctx.effect(() => ctx.activeEditor.onNoteChanged(prepareActive));
   for (const vault of ctx.vaults.all()) {
     prepare(`${vault.index.root}/`);
   }
-  prepareActive();
+  // A setting can start this plugin after panels opened, whose `editor/opened`
+  // is past; a panel reads its settings by document, so prepare each of them.
+  for (const panel of ctx.editors?.all() ?? []) {
+    prepare(panel.document.uri);
+  }
+  registerWarmUp(ctx, { prepare, isPrepared: (uri) => prepared.has(uri) });
+}
+
+/**
+ * How long after start the active note's vault is prepared. The active tab can
+ * be a Markdown file in VS Code's own text editor, restored at startup with no
+ * Lumiere editor open, and resolving its vault starts the parser worker and
+ * indexes the workspace. That work waits until the window has settled.
+ */
+export const WARM_UP_DELAY_MS = 3_000;
+
+/**
+ * Once the delay has passed, prepare the note that was active at start and the
+ * one active now, and follow the active tab from then on, so a vault is warm by
+ * the time a text tab is switched to Lumiere or `[[` is typed in it. Both are
+ * needed: a Lumiere panel opened in another vault in the meantime would
+ * otherwise leave the restored tab's vault never opened. Stopping the plugin
+ * cancels the wait.
+ */
+function registerWarmUp(
+  ctx: Context,
+  notes: { prepare(uri: string): void; isPrepared(uri: string): boolean },
+): void {
+  // A tab query, no I/O.
+  const noteAtStart = ctx.activeEditor.note();
+  const prepareActive = () => {
+    const uri = ctx.activeEditor.note();
+    if (uri) {
+      notes.prepare(uri);
+    }
+  };
+  ctx.effect(() => {
+    let stopFollowing: Disposer | undefined;
+    const timer = setTimeout(() => {
+      for (const uri of new Set([noteAtStart, ctx.activeEditor.note()])) {
+        if (uri && !notes.isPrepared(uri)) {
+          notes.prepare(uri);
+        }
+      }
+      stopFollowing = ctx.activeEditor.onNoteChanged(prepareActive);
+    }, WARM_UP_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      void stopFollowing?.();
+    };
+  });
 }
 function trackRefresh(ctx: Context, work: Promise<void>): void {
   ctx.track(
