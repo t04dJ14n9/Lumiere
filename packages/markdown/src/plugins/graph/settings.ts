@@ -1,5 +1,6 @@
 import type { HostSettings } from "../../shared/host";
 import { HARD_MAX_EDGES, HARD_MAX_NODES } from "./admission";
+import { clampDepth, DEFAULT_DEPTH } from "./depth";
 
 export interface GraphSettings {
   maxNodes: number;
@@ -32,7 +33,7 @@ export function readGraphSettings(
       ["global", "local"],
       "global",
     ),
-    depth: readNumber(settings, "graph.localDepth", 2, 3),
+    depth: clampDepth(settings.get("graph.localDepth", DEFAULT_DEPTH)),
     colorBy: readChoice(
       settings,
       "graph.colorBy",

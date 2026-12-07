@@ -1,4 +1,5 @@
 import { admit } from "./admission";
+import { clampDepth } from "./depth";
 import { filterGraph, localGraph } from "./filters";
 import type { GraphFilters } from "./filters";
 import type { NoteGraph } from "./project";
@@ -141,11 +142,4 @@ function colorFor(key: string): string {
     hash = Math.imul(hash, 31) + char.charCodeAt(0);
   }
   return PALETTE[Math.abs(hash) % PALETTE.length] ?? PALETTE[0]!;
-}
-
-function clampDepth(depth: number): number {
-  if (!Number.isFinite(depth)) {
-    return 2;
-  }
-  return Math.min(3, Math.max(1, Math.floor(depth)));
 }

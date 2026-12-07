@@ -1,3 +1,5 @@
+import { clampDepth, DEFAULT_DEPTH } from "../../plugins/graph/depth";
+
 export interface GraphViewState {
   mode: "global" | "local";
   depth: number;
@@ -20,7 +22,7 @@ export interface PersistedGraph extends GraphViewState {
 export function defaultView(): GraphViewState {
   return {
     mode: "global",
-    depth: 2,
+    depth: DEFAULT_DEPTH,
     colorBy: "type",
     filters: {
       types: [],
@@ -41,7 +43,7 @@ export function readPersisted(value: unknown): PersistedGraph {
   const camera = cameraOf(value.camera);
   return {
     mode: value.mode === "local" ? "local" : "global",
-    depth: numberIn(value.depth, 1, 3, 2),
+    depth: clampDepth(value.depth),
     colorBy: colorOf(value.colorBy),
     filters: filtersOf(value.filters),
     saved: true,
@@ -116,18 +118,6 @@ function colorOf(value: unknown): GraphViewState["colorBy"] {
     return value;
   }
   return "type";
-}
-
-function numberIn(
-  value: unknown,
-  min: number,
-  max: number,
-  fallback: number,
-): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    return fallback;
-  }
-  return Math.min(max, Math.max(min, Math.floor(value)));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

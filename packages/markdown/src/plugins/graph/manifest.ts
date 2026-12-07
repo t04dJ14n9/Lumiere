@@ -1,5 +1,6 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
+import { DEFAULT_DEPTH, MAX_DEPTH, MIN_DEPTH } from "./depth";
 
 export const config = Schema.object({
   maxNodes: Schema.number()
@@ -16,10 +17,12 @@ export const config = Schema.object({
     .default("global")
     .description("Open the vault graph in global or local mode."),
   localDepth: Schema.number()
-    .min(1)
-    .max(3)
-    .default(2)
-    .description("How many hops the local graph includes."),
+    .min(MIN_DEPTH)
+    .max(MAX_DEPTH)
+    .default(DEFAULT_DEPTH)
+    .description(
+      "How many hops a local graph includes, as Obsidian's Depth slider.",
+    ),
   colorBy: Schema.union(["type", "folder", "tag"])
     .default("type")
     .description("Color graph notes by type, folder or first tag."),
