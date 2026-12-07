@@ -368,3 +368,26 @@ test("closing the active note while cached backlink rows are pending drops those
   assert.deepEqual(await pending, []);
   assert.deepEqual(await tree.children(file!), []);
 });
+
+test("unlinked mentions skip a failed read and still list readable notes", async () => {
+  const { vaults } = memoryVaults({
+    "Target.md": "",
+    "Locked.MD": "",
+    "Mention.md": "Target",
+  });
+  const tree = new BacklinksTree({
+    ...vaults,
+    text: async (uri) => {
+      if (uri === uriOf("Locked.MD")) {
+        throw new Error("permission denied");
+      }
+      return vaults.text(uri);
+    },
+  });
+  await tree.setNote(uriOf("Target.md"));
+  const group = (await tree.roots()).find((node) => node.id === "unlinked")!;
+  assert.deepEqual(
+    (await tree.children(group)).map((node) => node.label),
+    ["Mention"],
+  );
+});

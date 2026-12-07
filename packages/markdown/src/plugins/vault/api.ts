@@ -23,6 +23,8 @@ export interface Backlink {
   count: number;
 }
 export interface VaultIndex {
+  /** A listing or subsequent file event omitted files. */
+  readonly isPartial: boolean;
   readonly root: string;
   files(): readonly VaultFile[];
   file(path: string): VaultFile | undefined;

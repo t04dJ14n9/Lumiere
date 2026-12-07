@@ -139,18 +139,34 @@ test("notes with a .MD or .markdown extension are listed, found by name and path
     "dir/Both.Markdown": "",
   });
   assert.deepEqual(labels(switcherItems(index, "")).sort(), [
-    "Both",
+    "Both.Markdown",
     "Home",
-    "Long",
+    "Long.markdown",
     "Shout",
   ]);
   assert.deepEqual(labels(switcherItems(index, "shout")), ["Shout"]);
-  assert.deepEqual(labels(switcherItems(index, "long")), ["Long"]);
-  assert.deepEqual(labels(switcherItems(index, "dir/long")), ["Long"]);
-  assert.deepEqual(labels(switcherItems(index, "dir/both")), ["Both"]);
+  assert.deepEqual(labels(switcherItems(index, "long")), ["Long.markdown"]);
+  assert.deepEqual(labels(switcherItems(index, "dir/long")), ["Long.markdown"]);
+  assert.deepEqual(labels(switcherItems(index, "dir/both")), ["Both.Markdown"]);
 });
 
 test("a dot in the note basename does not offer Create for an existing .markdown note", () => {
   const { index } = memoryVaults({ "people/Dr. Smith.markdown": "" });
-  assert.deepEqual(labels(switcherItems(index, "Dr. Smith")), ["Dr. Smith"]);
+  assert.deepEqual(labels(switcherItems(index, "Dr. Smith")), [
+    "Dr. Smith.markdown",
+  ]);
+});
+
+test("a full .markdown name distinguishes sibling notes in Quick Switcher", () => {
+  const { index } = memoryVaults({ "Topic.md": "", "Topic.markdown": "" });
+  assert.deepEqual(
+    labels(
+      switcherItems(index, "Topic.markdown", { showUnsupportedFiles: true }),
+    ),
+    ["Topic.markdown"],
+  );
+  assert.deepEqual(labels(switcherItems(index, "Topic")).sort(), [
+    "Topic",
+    "Topic.markdown",
+  ]);
 });

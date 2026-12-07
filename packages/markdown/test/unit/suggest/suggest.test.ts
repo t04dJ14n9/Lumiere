@@ -608,8 +608,28 @@ test("a note with a .MD or .markdown extension is offered by its name, as a note
       item.insert,
     ]);
   assert.deepEqual(labels("shout"), [["Shout", "Shout"]]);
-  assert.deepEqual(labels("long"), [["Long", "Long"]]);
-  // A path query matches a note's path without its extension, as for `.md`.
-  assert.deepEqual(labels("dir/lon"), [["Long", "Long"]]);
+  assert.deepEqual(labels("long"), [["Long.markdown", "Long.markdown"]]);
+  assert.deepEqual(labels("markdown"), [["Long.markdown", "Long.markdown"]]);
+  assert.deepEqual(labels("dir/lon"), [["Long.markdown", "Long.markdown"]]);
   assert.deepEqual(labels("Shout.MD"), [["Shout", "Shout"]]);
+});
+
+test("a .markdown suggestion opens the long-extension sibling", () => {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const path of ["folder/Topic.md", "folder/Topic.markdown"]) {
+    index.upsertFile({ path, uri: `file:///vault/${path}`, mtime: 0, size: 0 });
+  }
+  const [item] = suggestions(index, "Home.md", {
+    kind: "link",
+    query: "markdown",
+  });
+  assert.equal(item?.label, "Topic.markdown");
+  assert.equal(
+    index.resolveLink(item.insert, "Home.md")?.path,
+    "folder/Topic.markdown",
+  );
 });

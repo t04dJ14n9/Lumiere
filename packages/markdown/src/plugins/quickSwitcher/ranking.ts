@@ -120,7 +120,8 @@ function noteCandidates(
     )
     .flatMap((file) => {
       const isNote = isMarkdownPath(file.path);
-      const label = isNote ? file.basename : nameOf(file.path);
+      const hideExtension = file.extension.toLowerCase() === "md";
+      const label = hideExtension ? file.basename : nameOf(file.path);
       const penalty = file.excluded ? 10 : 0;
       const note: Candidate = {
         item: {
@@ -128,7 +129,10 @@ function noteCandidates(
           description: folderOf(file.path),
           value: { kind: "note", file },
         },
-        texts: [label, isNote ? withoutNoteExtension(file.path) : file.path],
+        texts: [
+          label,
+          hideExtension ? withoutNoteExtension(file.path) : file.path,
+        ],
         mtime: file.mtime,
         penalty,
         ...(!isNote && { isAttachment: true }),

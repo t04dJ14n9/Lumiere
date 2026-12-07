@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { parsePdfEmbedSubpath } from "../../../src/plugins/embeds/pdf-embed";
 import { metadata } from "../../../src/markdown/metadata";
 import {
   linkpathOf,
@@ -587,7 +588,7 @@ test("a wikilink to a name it cannot spell becomes a Markdown link that reads ba
     "| [[Old\\|cell]] | [[Old]] |",
     "| - | - |",
   ].join("\n");
-  for (const name of ["a#b", "a|b", "a]]b", "a]", "a[[b", "a#b|c]]"]) {
+  for (const name of ["a#b", "a|b", "a]]b", "a]", "a#b|c]]"]) {
     const ctx = context({ ...vault, "A.md": text }, { "Old.md": `${name}.md` });
     const result = apply(text, rewriteLinks(text, "A.md", ctx));
     const { index } = memoryVaults({ "A.md": result, [`${name}.md`]: "" });
@@ -622,7 +623,7 @@ test("a wikilink to a name it cannot spell becomes a Markdown link with the note
   const notes = { ...vault, "A.md": text };
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", context(notes, renames))),
-    "[a#b](a%23b.MD) [a#b#Part](a%23b.MD#Part)",
+    "[a#b](sub/a%23b.MD) [a#b#Part](sub/a%23b.MD#Part)",
   );
   assert.equal(
     apply(
@@ -633,15 +634,21 @@ test("a wikilink to a name it cannot spell becomes a Markdown link with the note
   );
 });
 
-test("a name with a lone interior bracket stays a wikilink: it reads back", () => {
+test("interior brackets and carets stay in wikilinks to nested notes", () => {
   const text = "[[Old]] ![[Old]]";
-  for (const name of ["a]b", "a[b"]) {
-    const ctx = context({ ...vault, "A.md": text }, { "Old.md": `${name}.md` });
+  for (const name of ["a]b", "a[b", "a[[b", "a^b"]) {
+    const ctx = context(
+      { "notes/Old.md": "", "A.md": text },
+      { "notes/Old.md": `notes/${name}.md` },
+    );
     const result = apply(text, rewriteLinks(text, "A.md", ctx));
     assert.equal(result, `[[${name}]] ![[${name}]]`);
-    const { index } = memoryVaults({ "A.md": result, [`${name}.md`]: "" });
+    const { index } = memoryVaults({
+      "A.md": result,
+      [`notes/${name}.md`]: "",
+    });
     assert.deepEqual(Object.fromEntries(index.resolvedLinks("A.md")), {
-      [`${name}.md`]: 2,
+      [`notes/${name}.md`]: 2,
     });
   }
 });
@@ -666,7 +673,7 @@ test("a caret in the renamed file is encoded separately from its block reference
   const caret = context({ ...vault, "A.md": text }, { "Old.md": "a^b.md" });
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", caret)),
-    "[shown](a%5Eb.md#^block)",
+    "[[a^b#^block|shown]]",
   );
 });
 
@@ -695,5 +702,92 @@ test("a rewritten property link remains a backlink and follows the next rename",
       rewriteLinks(result, "A.md", context(notes, { [renamed]: "End.md" })),
     ),
     '---\nup: "[End](End.md)"\n---',
+  );
+});
+
+test("fallback destinations reach a nested note in every link format", () => {
+  const source = "journal/daily/Home.md";
+  const text = "[[Old|Guide]]";
+  const notes = { [source]: text, "notes/Old.md": "" };
+  const renames = { "notes/Old.md": "notes/A#B.md" };
+  for (const [format, path] of [
+    ["shortest", "notes/A%23B.md"],
+    ["absolute", "notes/A%23B.md"],
+    ["relative", "../../notes/A%23B.md"],
+  ] as const) {
+    assert.equal(
+      apply(text, rewriteLinks(text, source, context(notes, renames, format))),
+      `[Guide](${path})`,
+    );
+  }
+});
+
+test("a renamed PDF embed keeps its page and height in both link syntaxes", () => {
+  const text = "![[Old.pdf#page=3&height=400]]";
+  const notes = { "Home.md": text, "notes/Old.pdf": "" };
+  for (const [name, expected] of [
+    ["A^B.pdf", "![[A^B.pdf#page=3&height=400]]"],
+    [
+      "A#B.pdf",
+      "![A#B.pdf#page=3&height=400](notes/A%23B.pdf#page=3&height=400)",
+    ],
+  ] as const) {
+    const ctx = context(notes, { "notes/Old.pdf": `notes/${name}` });
+    const result = apply(text, rewriteLinks(text, "Home.md", ctx));
+    assert.equal(result, expected);
+    assert.deepEqual(parsePdfEmbedSubpath(metadata(result).embeds[0]!.link), {
+      page: 3,
+      height: 400,
+    });
+  }
+});
+
+test("property renames leave identical examples in code spans intact", () => {
+  for (const [old, renamed] of [
+    ["[Guide](Old.md)", "[Guide](New.md)"],
+    ["[[Old]]", "[[New]]"],
+  ]) {
+    const text =
+      "---\ndescription: Type `" + old + "` to insert " + old + "\n---";
+    const ctx = context({ ...vault, "A.md": text }, { "Old.md": "New.md" });
+    assert.equal(
+      apply(text, rewriteLinks(text, "A.md", ctx)),
+      text.replace("insert " + old, "insert " + renamed),
+    );
+  }
+});
+
+test("folded YAML keeps code examples and rewrites the identical live links", () => {
+  const text = [
+    "---",
+    "description: >-",
+    "  Type `[[Old]] [Guide](Old.md)`",
+    "  to insert [[Old]] and [Guide](Old.md)",
+    "---",
+  ].join("\n");
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "New.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    text.replace(
+      "insert [[Old]] and [Guide](Old.md)",
+      "insert [[New]] and [Guide](New.md)",
+    ),
+  );
+});
+
+test("a converted link still opens its nested target after a second rename", () => {
+  const text = "[[Old|Guide]]";
+  const first = context(
+    { "Home.md": text, "sub/Old.md": "" },
+    { "sub/Old.md": "sub/A#B.md" },
+  );
+  const converted = apply(text, rewriteLinks(text, "Home.md", first));
+  const second = context(
+    { "Home.md": converted, "sub/A#B.md": "" },
+    { "sub/A#B.md": "sub/New.md" },
+  );
+  assert.equal(
+    apply(converted, rewriteLinks(converted, "Home.md", second)),
+    "[Guide](sub/New.md)",
   );
 });

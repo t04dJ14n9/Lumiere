@@ -374,3 +374,14 @@ test("a dotted partial path keeps an existing attachment ahead of a note with th
     "archive/projects/Plan.pdf",
   );
 });
+
+test("a configured dotted folder note precedes a dotted note suffix match", () => {
+  const index = vault(
+    ["Home.md", "archive/projects/v1.0.md", "projects/v1.0/_index.md"],
+    "_index.md",
+  );
+  assert.equal(
+    index.resolveLink("projects/v1.0", "Home.md")?.path,
+    "projects/v1.0/_index.md",
+  );
+});

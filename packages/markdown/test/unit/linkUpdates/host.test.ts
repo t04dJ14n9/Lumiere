@@ -353,7 +353,7 @@ test("a rename updates the file nodes and Markdown text of a canvas", async () =
     nodes: { file?: string; text?: string }[];
   };
   assert.equal(data.nodes[0]!.file, "Topic/New.md");
-  assert.equal(data.nodes[1]!.text, "See [[New]] and [x](New.md)");
+  assert.equal(data.nodes[1]!.text, "See [[New]] and [x](Topic/New.md)");
   assert.equal(data.nodes[2]!.file, "C.md");
   assert.match(board.edits[0]!.text, /^\{\n\t"nodes"/);
   await root.dispose();

@@ -202,9 +202,12 @@ export class BacklinksTree implements TreeSource {
       if (!isCandidate) {
         continue;
       }
-      const text = await this.vaults.text(file.uri);
+      const text = await this.vaults.text(file.uri).catch(() => undefined);
       if (epoch !== this.epoch) {
         return [];
+      }
+      if (text === undefined) {
+        continue;
       }
       const lines = unlinkedLines(text, names, options);
       if (lines.length > 0) {

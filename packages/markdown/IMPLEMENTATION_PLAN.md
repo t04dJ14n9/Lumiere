@@ -10257,39 +10257,36 @@ suite was run for this change.
 
 ## Vault and link correctness fixes from the audit (2026-12-07)
 
-Branch `fix/vault-links-bugs`. All seven correctness findings were confirmed
-and fixed. The audit numbers below match the original notes.
+Branch `fix/vault-links-bugs`. The numbers follow the original audit.
 
-1. Partial paths now find dotted note names such as `daily/2024.01.05`. An
-   explicit suffix still finds its existing attachment when a note shares its stem.
-2. On rename, wikilinks whose new path contains `#`, `|`, `^` or `]]` become
-   Markdown links with an encoded destination. The rewrite preserves aliases,
-   embeds, heading and block references, table cells and property quoting.
-   The index reads inline Markdown property links so the next rename can follow
-   them. Obsidian documents URL-encoded Markdown destinations and warns about
-   those characters in internal links (https://help.obsidian.md/links).
-   Exact rename output was not compared in a live Obsidian vault.
-3. Backlinks keeps the latest lookup and discards stale scan and cached row
-   results on refresh or close. Vault scan frequency is outside this audit.
-4. Quick Switcher, suggestions, incoming and outgoing unlinked mentions and
-   templates recognize notes through `isMarkdownPath`. A dotted basename is
-   preserved when the switcher decides whether to offer Create.
-5. A failed note read no longer rejects a vault-wide block query. A later query
-   can retry the file.
-6. Graph completeness compares the number of notes with the note limit.
-   Attachments have their own budget.
-7. Deleting a file with a case-variant sibling preserves case-insensitive
-   lookup of the survivor.
+1. Partial paths find dotted note names such as `daily/2024.01.05` after all
+   of main's file, suffix and configured folder-note lookups.
+2. Renamed paths a wikilink cannot spell (containing `#`, `|`, `]]` or ending
+   in `]`) use Markdown destinations in the configured link format. Aliases,
+   table cells, PDF embed parameters and property quoting are preserved.
+   The index reads Markdown links in properties and renames respect code spans.
+   **Skipped part of item 2:** forcing Markdown for interior `^` and `[[`.
+   Main parses and resolves these names as wikilinks. Converting them lost
+   nested destinations and PDF embed settings.
+3. Backlinks discards stale lookups and scans after refresh or close. Unlinked
+   mentions continues scanning other notes after a read fails.
+4. Quick Switcher, suggestions, both Unlinked mentions views and templates
+   recognize Markdown extensions case-insensitively. Quick Switcher and link
+   suggestions retain the long extension for search and disambiguation.
+   The switcher preserves dotted basenames when deciding whether to offer Create.
+5. An unreadable note no longer rejects a vault-wide block query and a later
+   query can retry it.
+6. The graph reads the index's partial flag. The listing can stop before
+   visiting every folder even with very few indexed notes. Complete listings
+   can contain many attachments.
+7. Removing one case-variant file preserves case-insensitive lookup of its sibling.
 
-Regression coverage includes vault resolution and deletion, rename round trips,
-both mentions views, overlapping Backlinks lookups and reads, Quick Switcher,
-templates, suggestions and graph completeness. The changes include code that
-runs in the extension host. Package contributions are unchanged.
+The follow-up unit tests reproduced all seven review findings on the committed
+branch. The rename tests cover nested destinations in all three link formats,
+a second rename after conversion, PDF page and height parsing, and identical
+literal and live links in ordinary and folded YAML. The snapshot version was
+bumped so existing vaults pick up the corrected property metadata.
 
-Verification on the resumed worktree: the new regression cases failed before
-the follow-up fixes. All 165 tests in the 12 affected unit files passed with
-`node --import tsx --test --test-isolation=none`. Formatting, lint and
-typechecking passed in `pnpm check`; the command exited 1 at the unit runner
-because the sandbox denied the tsx IPC socket (`listen EPERM`). Contributions
-and localization checks passed separately with `node --import tsx`. Browser,
-quality and VS Code suites are reserved for the parent run.
+Verification ran from `packages/markdown` with
+`node --import tsx --test --test-isolation=none`: 437 tests across 52 files
+passed. Browser, quality and real VS Code suites were not run for this review.

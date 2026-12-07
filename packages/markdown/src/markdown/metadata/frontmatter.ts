@@ -110,7 +110,11 @@ export function frontmatterLinks(
   const links: NoteMetadata["frontmatterLinks"] = [];
   for (const scalar of frontmatterScalars(source, parsed)) {
     const raw = source.slice(scalar.from, scalar.to);
-    links.push(...markdownPropertyLinks(scalar, raw, position));
+    links.push(...markdownPropertyLinks(scalar, source, position));
+    // When code spans are possible, only the parsed link nodes are links.
+    if (scalar.value.includes("`")) {
+      continue;
+    }
     for (const match of raw.matchAll(/!?\[\[([^\]\n]+)\]\]/g)) {
       const from = scalar.from + match.index;
       links.push({
@@ -127,46 +131,107 @@ export function frontmatterLinks(
 /** A rewritten wikilink may now have a percent-encoded Markdown destination. */
 function markdownPropertyLinks(
   scalar: FrontmatterScalar,
-  raw: string,
+  source: string,
   position: (from: number, to: number) => Position,
 ): NoteMetadata["frontmatterLinks"] {
-  if (!scalar.value.includes("](")) {
+  const parseWiki = scalar.value.includes("`") && scalar.value.includes("[[");
+  if (!parseWiki && !scalar.value.includes("](")) {
     return [];
   }
   const links: NoteMetadata["frontmatterLinks"] = [];
   const text = scalar.value;
-  // Map decoded offsets only when the value occurs with its original YAML
-  // quoting. Guessing each link's span could edit identical text in a code span.
-  const encoded = encodeScalarText(text, scalar.style);
-  const start = raw.indexOf(encoded);
-  if (start < 0) {
-    return [];
-  }
+  const rawOffset = linkOffsetMapping(source, scalar);
   markdownParser.parse(text).iterate({
     enter(node) {
-      if (node.name !== "Link" && node.name !== "Image") {
+      const wiki =
+        parseWiki && (node.name === "WikiLink" || node.name === "WikiEmbed");
+      const url =
+        (node.name === "Link" || node.name === "Image") &&
+        node.node.getChild("URL");
+      if (!wiki && !url) {
         return;
       }
-      const url = node.node.getChild("URL");
-      if (!url) {
+      const from = rawOffset(node.from);
+      const to = rawOffset(node.to);
+      if (from === undefined || to === undefined) {
         return;
       }
-      const original = encodeScalarText(
-        text.slice(node.from, node.to),
-        scalar.style,
-      );
-      const prefix = encodeScalarText(text.slice(0, node.from), scalar.style);
-      const from = scalar.from + start + prefix.length;
+      const original = source.slice(from, to);
       links.push({
         key: scalar.key,
-        link: linkDestination(text.slice(url.from, url.to)),
+        link: url
+          ? linkDestination(text.slice(url.from, url.to))
+          : wikiTarget(
+              text.slice(
+                node.from + (node.name === "WikiEmbed" ? 3 : 2),
+                node.to - 2,
+              ),
+            ).target,
         original,
-        position: position(from, from + original.length),
+        position: position(from, to),
       });
       return false;
     },
   });
   return links;
+}
+
+/** Map Markdown node boundaries in the decoded value back to YAML source. */
+function linkOffsetMapping(
+  source: string,
+  scalar: FrontmatterScalar,
+): (offset: number) => number | undefined {
+  const raw = source.slice(scalar.from, scalar.to);
+  const start = raw.indexOf(encodeScalarText(scalar.value, scalar.style));
+  if (start >= 0) {
+    return (offset) =>
+      scalar.from +
+      start +
+      encodeScalarText(scalar.value.slice(0, offset), scalar.style).length;
+  }
+  // Folding, indentation and YAML escapes can change the length of a prefix.
+  // Decode once with each possible link boundary marked, including literals.
+  const boundaries = new Set<number>();
+  for (const match of raw.matchAll(/[![\])]/gu)) {
+    const closes = match[0] === "]" || match[0] === ")";
+    boundaries.add(scalar.from + match.index + Number(closes));
+  }
+  const ranges = Array.from(boundaries, (from) => ({ from, to: from }));
+  const parts = markedScalarParts(source, scalar, ranges);
+  const offsets = new Map<number, number>();
+  if (parts && parts.join("") === scalar.value) {
+    let offset = 0;
+    for (const [index, range] of ranges.entries()) {
+      offset += parts[index]!.length;
+      offsets.set(offset, range.from);
+    }
+  }
+  return (offset) => offsets.get(offset);
+}
+
+/** Decode a property around exact, ordered source ranges. The returned pieces
+ * contain all the text between those ranges, including identically written
+ * examples elsewhere in the same value. */
+export function markedScalarParts(
+  source: string,
+  scalar: FrontmatterScalar,
+  ranges: readonly { from: number; to: number }[],
+): string[] | undefined {
+  let marker = "LumiereLink";
+  while (scalar.value.includes(marker)) {
+    marker += "_";
+  }
+  let cursor = scalar.from;
+  let marked = source.slice(0, cursor);
+  for (const range of ranges) {
+    marked += source.slice(cursor, range.from) + marker;
+    cursor = range.to;
+  }
+  const decoded = frontmatterScalars(marked + source.slice(cursor)).find(
+    (candidate) => candidate.from === scalar.from,
+  );
+  const parts = decoded?.value.split(marker);
+  return parts?.length === ranges.length + 1 ? parts : undefined;
 }
 
 function parseFrontmatterYaml(source: string): FrontmatterYaml | undefined {

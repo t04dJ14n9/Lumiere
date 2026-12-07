@@ -11,7 +11,6 @@ import { withRenamedLabel } from "./rename-label";
 import { fitsWikilink, wikilinkAsMarkdown } from "./wikilink-fallback";
 import { linkRewriteEdits, pointAt } from "./yaml-safe-edits";
 import {
-  extensionOf,
   folderOf,
   isMarkdownPath,
   lookupKey,
@@ -132,15 +131,39 @@ export function rewriteLinks(
 
 /** The link's new source text from its current one. */
 function rewriterOf(
-  { newTarget, oldPath }: LinkChange,
+  change: LinkChange,
   newSource: string,
   context: RewriteContext,
 ): (original: string) => string {
-  return (original) =>
-    rewritten(original, targetText(newTarget, newSource, context), {
-      target: newTarget,
-      oldPath,
-    });
+  return (original) => rewritten(original, change, newSource, context);
+}
+
+/** Markdown navigation tries the source folder and vault root, without a basename search. */
+function markdownTargetPath(
+  target: string,
+  source: string,
+  context: RewriteContext,
+): string {
+  const folder = folderOf(source);
+  const paths = lowerCasePaths(context.pathsAfter);
+  const relative = relativeLinkPath(folder, target, (path) =>
+    paths.has(path.toLowerCase()),
+  );
+  if (context.format === "relative") {
+    return relative;
+  }
+  if (context.format === "shortest" && relative.length < target.length) {
+    return relative;
+  }
+  // A bare name tries the source folder first, even for a root-level target.
+  if (
+    folder &&
+    !target.includes("/") &&
+    paths.has(`${folder}/${target}`.toLowerCase())
+  ) {
+    return `/${target}`;
+  }
+  return target;
 }
 
 /** The new path text for a link, without the `.md` of notes. */
@@ -205,25 +228,28 @@ function lowerCasePaths(paths: readonly string[]): Set<string> {
  */
 function rewritten(
   original: string,
-  path: string,
-  { target, oldPath }: { target: string; oldPath: string | undefined },
+  { newTarget: target, oldPath }: LinkChange,
+  newSource: string,
+  context: RewriteContext,
 ): string {
   const source = linkSource(original);
   if (!source) {
     return original;
   }
   const isWikilink = source.opening.endsWith("[[");
-  // The note's own extension, `.markdown` or `.MD` too: a Markdown link is
-  // a file path to other tools, which do not look for `New.markdown` when
-  // the link names `New.md`.
-  const noteExtension = isMarkdownPath(target) ? `.${extensionOf(target)}` : "";
-  const newPath = `${path}${isWikilink ? "" : noteExtension}`;
+  const newPath = isWikilink
+    ? targetText(target, newSource, context)
+    : markdownTargetPath(target, newSource, context);
   const labelled =
     oldPath === undefined ? source : withRenamedLabel(source, oldPath, newPath);
   // A wikilink cannot spell every name (`a#b`, `a|b`): written there, it
   // would name another file or none, so such a link becomes a Markdown link.
-  if (isWikilink && !fitsWikilink(path)) {
-    return wikilinkAsMarkdown(labelled, `${path}${noteExtension}`);
+  if (isWikilink && !fitsWikilink(newPath)) {
+    return wikilinkAsMarkdown(
+      labelled,
+      markdownTargetPath(target, newSource, context),
+      newPath,
+    );
   }
   return formatLinkSource(labelled, newPath, source.subpath);
 }

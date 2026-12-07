@@ -1,3 +1,4 @@
+import { collectNotes } from "../../../src/plugins/graph/collect";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -167,6 +168,7 @@ test("a listing over the limit reports a partial index", async () => {
   );
   await indexer.settled();
   assert.equal(partial, true);
+  assert.equal(collectNotes(indexer).completeness, "partial");
   assert.equal(indexer.index.files().length, 1);
   await indexer.dispose();
 });

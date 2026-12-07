@@ -2,6 +2,7 @@ import {
   decodeScalarText,
   encodeScalarText,
   frontmatterScalars,
+  markedScalarParts,
   type FrontmatterScalar,
 } from "../../markdown/metadata/frontmatter";
 
@@ -24,7 +25,6 @@ export interface OffsetEdit {
 
 /** A link inside one property value, before and after the rewrite. */
 interface ScalarChange extends OffsetEdit {
-  original: string;
   replacement: string;
 }
 
@@ -104,38 +104,23 @@ function scalarEdits(
       return {
         from: rewrite.from,
         to: rewrite.to,
-        original,
         replacement,
         insert: encodeScalarText(replacement, scalar.style),
       };
     });
-  const value = replacedValue(scalar.value, changes);
-  if (value === undefined) {
+  const parts = markedScalarParts(text, scalar, changes);
+  if (!parts) {
     return [];
   }
+  const value = changes.reduce(
+    (result, change, index) => result + change.replacement + parts[index + 1],
+    parts[0]!,
+  );
   if (readsAs(applyEdits(text, changes), scalar.from, value)) {
     return changes.map(({ from, to, insert }) => ({ from, to, insert }));
   }
   // A JSON string is a valid YAML double-quoted scalar.
   return [{ from: scalar.from, to: scalar.to, insert: JSON.stringify(value) }];
-}
-
-/** The scalar's value with each change applied, in order. */
-function replacedValue(
-  value: string,
-  changes: readonly ScalarChange[],
-): string | undefined {
-  let result = "";
-  let cursor = 0;
-  for (const change of changes) {
-    const at = value.indexOf(change.original, cursor);
-    if (at < 0) {
-      return undefined;
-    }
-    result += value.slice(cursor, at) + change.replacement;
-    cursor = at + change.original.length;
-  }
-  return result + value.slice(cursor);
 }
 
 /** Whether the frontmatter still parses, with `value` at offset `from`. */

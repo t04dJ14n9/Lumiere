@@ -36,12 +36,16 @@ export function resolveCandidates(
   if (written.startsWith("/")) {
     return [];
   }
-  const suffix = suffixMatches(files, path, sourcePath);
+  const suffix = suffixMatches(files, path, sourcePath, false);
   if (suffix.length > 0) {
     return suffix;
   }
   const folderNote = folderNoteMatch(files, path, options);
-  return folderNote ? [folderNote] : [];
+  if (folderNote) {
+    return [folderNote];
+  }
+  // A dotted note stem is a last resort after every existing match.
+  return extensionOf(path) ? suffixMatches(files, path, sourcePath, true) : [];
 }
 
 /**
@@ -111,13 +115,13 @@ function suffixMatches(
   files: FileTable,
   path: string,
   sourcePath: string,
+  dottedStem: boolean,
 ): VaultFile[] {
   const wanted = path.replace(/^\/+/, "").toLowerCase();
-  // The text after the last dot is an extension only when a file really has
-  // it (`projects/Plan.pdf`). In `daily/2024.01.05` or `people/Dr. Smith` the
-  // dot is part of a note's name, so every form is tried, as `withExtension`
-  // does for an exact path.
-  const wantedForms = [wanted, `${wanted}.md`, `${wanted}.markdown`];
+  const wantedForms = [wanted];
+  if (dottedStem || !extensionOf(path)) {
+    wantedForms.push(`${wanted}.md`, `${wanted}.markdown`);
+  }
   const sourceFolder = folderOf(sourcePath);
   const matched = files
     .withKey(linkLookupKey(path))
@@ -126,23 +130,6 @@ function suffixMatches(
       return wantedForms.some((form) => endsWithSegments(candidate, form));
     })
     .sort(byLengthThenPath);
-  // Preserve the attachment an explicit suffix already named before trying
-  // that same dotted name as a note stem.
-  if (extensionOf(wanted)) {
-    const exact = matched.filter((file) =>
-      endsWithSegments(file.path.toLowerCase(), wanted),
-    );
-    if (exact.length > 0) {
-      return preferSourceFolder(exact, sourceFolder);
-    }
-  }
-  return preferSourceFolder(matched, sourceFolder);
-}
-
-function preferSourceFolder(
-  matched: VaultFile[],
-  sourceFolder: string,
-): VaultFile[] {
   const isUnderSource = (file: VaultFile) =>
     isUnderSourceFolder(folderOf(file.path), sourceFolder);
   return [

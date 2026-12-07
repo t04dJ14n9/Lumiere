@@ -38,6 +38,7 @@ test("NoteResources classifies and resolves .markdown notes alongside .md notes"
     source: `${root}/Source.md`,
     vault: {
       root: vault.root,
+      isPartial: vault.isPartial,
       files: () => vault.files(),
       file: (path) => vault.file(path),
       metadata: (path) => vault.metadata(path),

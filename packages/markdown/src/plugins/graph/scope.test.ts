@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { vaultScope } from "./choose";
-import { collectNotes, indexCompleteness, PARTIAL_FILE_COUNT } from "./collect";
+import { collectNotes, indexCompleteness } from "./collect";
 import { selectScope } from "./scope";
 import type { GraphScope } from "./scope";
 import type { GraphNote } from "./project";
@@ -77,9 +77,9 @@ test("choosing a vault asks even when only one is open", () => {
 });
 
 test("index completeness distinguishes a full vault from a missing parse", () => {
-  assert.equal(indexCompleteness(PARTIAL_FILE_COUNT, false), "partial");
-  assert.equal(indexCompleteness(3, true), "indexing");
-  assert.equal(indexCompleteness(3, false), "ready");
+  assert.equal(indexCompleteness(true, false), "partial");
+  assert.equal(indexCompleteness(false, true), "indexing");
+  assert.equal(indexCompleteness(false, false), "ready");
 });
 
 test("collectNotes includes every markdown note in the vault", () => {
@@ -105,26 +105,10 @@ test("collectNotes includes every markdown note in the vault", () => {
   ]);
 });
 
-// The vault keeps up to PARTIAL_FILE_COUNT notes and as many other files, so
-// only the notes say whether the graph is missing some.
-test("collectNotes is partial by its notes, not by every file of the vault", () => {
-  const vaultOf = (paths: string[]) =>
-    ({
-      index: {
-        files: () => paths.map((path) => ({ path })),
-        metadata: () => ({}),
-      },
-    }) as never;
-  const attachments = Array.from(
-    { length: PARTIAL_FILE_COUNT },
-    (_, index) => `media/${index}.png`,
-  );
-  const few = collectNotes(vaultOf(["a.md", "b.md", ...attachments]));
-  assert.equal(few.notes.length, 2);
-  assert.equal(few.completeness, "ready");
-  const notes = Array.from(
-    { length: PARTIAL_FILE_COUNT },
-    (_, index) => `n${index}.md`,
-  );
-  assert.equal(collectNotes(vaultOf(notes)).completeness, "partial");
+test("a complete listing at the file budget is still ready", () => {
+  const files = Array.from({ length: 50_000 }, (_, i) => ({
+    path: `notes/${i}.md`,
+  }));
+  const index = { isPartial: false, files: () => files, metadata: () => ({}) };
+  assert.equal(collectNotes({ index } as never).completeness, "ready");
 });
