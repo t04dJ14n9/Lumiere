@@ -73,6 +73,7 @@ export const agentBridgePlugin: Plugin = {
         extensionUri: context.extensionUri,
         globalStorageUri: context.globalStorageUri,
         globalState: context.globalState,
+        isActivated: () => context.extension.isActive,
         deps: {
           panels,
           lastPdf,

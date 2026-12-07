@@ -12,13 +12,14 @@
  * abandoned and undone first, and a start that has not yet opened its
  * listener never opens it.
  */
+import { performance } from "node:perf_hooks";
 import * as vscode from "vscode";
 import { t } from "@workshop/l10n";
 import { AGENT_BRIDGE_COMMAND_IDS } from "../../../../shared/command-ids";
 import { setupClients, removeClients } from "./cli-setup";
 import { SERVER_NAME } from "./constants";
 import type { BridgeDeps } from "./deps";
-import type { BridgeLog, RunningBridge } from "./server";
+import type { BridgeLog, RunningBridge, startAgentBridge } from "./server";
 
 /** Whether this window should serve Lumiere context in a trusted workspace. */
 export function agentBridgeEnabled(): boolean {
@@ -39,6 +40,8 @@ export interface BridgeOptions {
   /** See ServerOptions.discoveryDir. */
   discoveryDir?: string;
   shutdownGraceMs?: number;
+  /** Activation can still be awaiting another plugin when the warm-up timer fires. */
+  isActivated?: () => boolean;
 }
 
 /** The running controller; `dispose()` is awaited by the plugin runtime. */
@@ -46,17 +49,32 @@ export interface AgentBridgeController {
   dispose(): Promise<void>;
 }
 
+type LoadServer = () => Promise<{ startAgentBridge: typeof startAgentBridge }>;
+
 /** Runs the bridge (see the invariants above) and registers Copy MCP Setup. */
 export function registerAgentBridge(
   options: BridgeOptions,
+  loadServer: LoadServer = () => import("./server"),
 ): AgentBridgeController {
   const shim = vscode.Uri.joinPath(
     options.globalStorageUri,
     "bridge-stdio.js",
   ).fsPath;
-  const bridge = new BridgeController(options, shim);
-  void bridge.sync();
+  const bridge = new BridgeController(options, shim, loadServer);
+  const focus = vscode.window.onDidChangeWindowState(({ focused }) => {
+    if (focused) {
+      bridge.lastFocusedAt = Date.now();
+    }
+  });
+  const warmup = scheduleIdleStart(
+    () => void bridge.requestStart(),
+    options.deps.panels.all.length > 0,
+    options.isActivated ?? (() => true),
+  );
   const subscriptions = vscode.Disposable.from(
+    focus,
+    warmup,
+    options.deps.panels.onDidOpen(() => void bridge.requestStart()),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("lumiere.pdf.agentBridge.enabled")) {
         void bridge.sync();
@@ -67,22 +85,8 @@ export function registerAgentBridge(
       () => bridge.removeSetup(),
     ),
     vscode.workspace.onDidGrantWorkspaceTrust(() => void bridge.sync()),
-    vscode.commands.registerCommand(
-      AGENT_BRIDGE_COMMAND_IDS.copyMcpSetup,
-      async () => {
-        // In an untrusted folder the setting does not take effect, so there is nothing to turn on.
-        if (!vscode.workspace.isTrusted) {
-          void vscode.window.showInformationMessage(
-            t(
-              "The agent bridge runs only in a trusted folder. Trust this folder to use it.",
-            ),
-          );
-          return;
-        }
-        if (await bridgeTurnedOn()) {
-          await copyMcpSetup(shim);
-        }
-      },
+    vscode.commands.registerCommand(AGENT_BRIDGE_COMMAND_IDS.copyMcpSetup, () =>
+      bridge.copySetup(),
     ),
   );
   let disposing: Promise<void> | undefined;
@@ -95,24 +99,70 @@ export function registerAgentBridge(
   };
 }
 
+/** A busy extension host gets another quiet interval before loading the SDK. */
+function scheduleIdleStart(
+  start: () => void,
+  pdfAlreadyOpen: boolean,
+  isActivated: () => boolean,
+): vscode.Disposable {
+  let sample = performance.eventLoopUtilization();
+  function check() {
+    const busy = performance.eventLoopUtilization(sample).utilization > 0.5;
+    if (!isActivated() || busy) {
+      sample = performance.eventLoopUtilization();
+      timer = setTimeout(check, 500);
+    } else {
+      start();
+    }
+  }
+  // Restored panels can precede plugin registration. Yield activation even then.
+  let timer = pdfAlreadyOpen ? setTimeout(start, 0) : setTimeout(check, 3000);
+  return new vscode.Disposable(() => clearTimeout(timer));
+}
+
 /** Starts and stops the bridge, one step at a time, towards the wanted state. */
 class BridgeController {
+  lastFocusedAt = vscode.window.state.focused ? Date.now() : 0;
   private running: RunningBridge | undefined;
   private setup = Promise.resolve();
   private stopped = false;
+  private requested = false;
   private queue = Promise.resolve();
 
   constructor(
     private readonly options: BridgeOptions,
     private readonly shim: string,
+    private readonly loadServer: LoadServer,
   ) {}
+
+  requestStart(): Promise<void> {
+    this.requested = true;
+    return this.sync();
+  }
 
   private get clientOptions() {
     return {
       state: this.options.globalState,
+      canWrite: () => this.wanted(),
       shim: this.shim,
       warn: (message: string) => this.options.log.warn(message),
     };
+  }
+
+  async copySetup(): Promise<void> {
+    // In an untrusted folder the setting does not take effect, so there is nothing to turn on.
+    if (!vscode.workspace.isTrusted) {
+      void vscode.window.showInformationMessage(
+        t(
+          "The agent bridge runs only in a trusted folder. Trust this folder to use it.",
+        ),
+      );
+      return;
+    }
+    if (await bridgeTurnedOn()) {
+      await this.requestStart();
+      await copyMcpSetup(this.shim);
+    }
   }
 
   async removeSetup(): Promise<void> {
@@ -129,14 +179,14 @@ class BridgeController {
   /** Stop for good; waits for a start in progress, then stops what it started. */
   stop(): Promise<void> {
     this.stopped = true;
-    return this.sync();
+    return this.sync().then(() => this.setup);
   }
 
   /** Queue one step towards the wanted state; the queue never rejects. */
   sync(): Promise<void> {
     const { log } = this.options;
     this.queue = this.queue.then(async () => {
-      if (this.wanted() && !this.running) {
+      if (this.requested && this.wanted() && !this.running) {
         await this.start().catch((error) =>
           log.error(`Agent bridge failed to start: ${String(error)}`),
         );
@@ -159,16 +209,27 @@ class BridgeController {
   }
 
   private async start(): Promise<void> {
-    const { startAgentBridge } = await import("./server");
+    // A restored PDF or an early setup command can precede the end of activation.
+    while (this.options.isActivated?.() === false && this.wanted()) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    if (!this.wanted()) {
+      return;
+    }
+    const { startAgentBridge } = await this.loadServer();
     // Stopped, or turned off, while the server code loaded: do not listen.
     if (!this.wanted()) {
       return;
     }
-    const bridge = await startAgentBridge({ ...this.options, shim: this.shim });
+    const bridge = await startAgentBridge({
+      ...this.options,
+      shim: this.shim,
+      lastFocusedAt: () => this.lastFocusedAt,
+    });
     // The setting may have changed, or the plugin stopped, while it started.
     if (this.wanted()) {
       this.running = bridge;
-      if (bridge.shim === this.shim) {
+      if (bridge.shim === this.shim && vscode.env.remoteName === undefined) {
         this.setup = this.setup
           .then(() =>
             setupClients({

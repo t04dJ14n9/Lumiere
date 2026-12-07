@@ -130,8 +130,9 @@ function listening(port: number): Promise<boolean> {
 async function eventually<T>(
   read: () => Promise<T>,
   expected: T,
+  timeout = 2000,
 ): Promise<void> {
-  const deadline = Date.now() + 2000;
+  const deadline = Date.now() + timeout;
   for (;;) {
     try {
       assert.deepEqual(await read(), expected);
@@ -139,7 +140,7 @@ async function eventually<T>(
     } catch (error) {
       if (Date.now() >= deadline) {
         throw new Error(
-          `The discovery file did not show ${JSON.stringify(expected)} within 2 s: ${String(error)}`,
+          `The discovery file did not show ${JSON.stringify(expected)} within ${timeout} ms: ${String(error)}`,
           { cause: error },
         );
       }
@@ -517,6 +518,7 @@ test("an untrusted folder runs no bridge, and granting trust starts it by defaul
           (name) => name.endsWith(".json"),
         ).length,
       1,
+      7000,
     );
     await discoveryFile();
   } finally {

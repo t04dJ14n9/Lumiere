@@ -29,6 +29,7 @@ const memento = () => {
   };
 };
 const context = {
+  extension: { isActive: true, id: "t04dj14n9.lumiere", packageJSON: {} },
   globalState: memento(),
   workspaceState: memento(),
   subscriptions: [],

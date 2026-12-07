@@ -189,7 +189,10 @@ export const ColorThemeKind = {
   HighContrastLight: 4,
 };
 
+export const windowFocus = new EventEmitter<{ focused: boolean }>();
 export const window = {
+  state: { focused: true },
+  onDidChangeWindowState: windowFocus.event,
   activeColorTheme: { kind: ColorThemeKind.Dark },
   onDidChangeActiveColorTheme: event("window.colorTheme"),
   setStatusBarMessage: (_text: string, _hideAfterTimeout?: number) =>
@@ -303,6 +306,7 @@ export const workspace = {
 };
 
 export const env = {
+  remoteName: undefined as string | undefined,
   appName: "Visual Studio Code",
   clipboard: {
     readText: async () => "",
