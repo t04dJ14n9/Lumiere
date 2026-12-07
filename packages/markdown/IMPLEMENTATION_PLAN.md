@@ -11065,3 +11065,13 @@ differences, accepted: the Settings editor still titles the setting
 `lumiere.markdown.plugins.outgoingLinks.enabled`, which is kept so existing
 settings keep working; and the site's sidebar screenshots still show the old
 title until they are retaken.
+
+## Marketplace categories (2026-12-07)
+
+The owner asked for more Marketplace categories. The Marketplace accepts only
+its fixed list, which has no Markdown, PDF or Editor category, so
+`package.json` now lists Programming Languages (where Markdown extensions are
+browsed) and AI (the agent features) beside Visualization and Other, and the
+keywords gain `editor` and `wysiwyg`.
+
+Verification: `pnpm check`.
