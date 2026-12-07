@@ -265,7 +265,7 @@ function harness(mode: "native" | "rendered") {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-test("host: the command opens HEAD against the note and follows edits; off disposes panels", async () => {
+test("host: the command opens HEAD against the note and follows edits; off disposes panels", async (t) => {
   const h = harness("native");
   const root = createRoot();
   provideHostServices(root, h.host);
@@ -278,8 +278,20 @@ test("host: the command opens HEAD against the note and follows edits; off dispo
   assert.equal(h.shown[0]!.left.label, "HEAD");
   assert.equal(h.shown[0]!.right.text, "# T\n\nnew\n");
   h.texts["file:///n.md"] = "# T\n\nnewer\n";
-  h.changes.forEach((listener) => listener({ uri: "file:///n.md" }));
-  await tick();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let reads = 0;
+  h.host.hostDocuments.text = (uri) => {
+    reads++;
+    return h.texts[uri];
+  };
+  for (let i = 0; i < 4; i++) {
+    h.changes.forEach((listener) => listener({ uri: "file:///n.md" }));
+  }
+  assert.equal(reads, 0);
+  t.mock.timers.tick(250);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  t.mock.timers.reset();
+  assert.equal(reads, 2);
   assert.equal(h.shown[0]!.right.text, "# T\n\nnewer\n");
   // In native mode, VS Code's own diffs are left alone.
   assert.equal(h.opened.size, 1);
@@ -918,7 +930,7 @@ test("review: an equal unclosed fence never gains reference definitions", () => 
   );
 });
 
-test("review: Git and file events refresh after both native documents close; disposal unsubscribes", async () => {
+test("review: Git and file events refresh after both native documents close; disposal unsubscribes", async (t) => {
   const h = harness("rendered");
   const gitChanges = new Set<() => void>();
   const fileChanges = new Set<() => void>();
@@ -976,16 +988,19 @@ test("review: Git and file events refresh after both native documents close; dis
   await tick();
   assert.equal(closedDocuments.length, 2);
   assert.ok(closedDocuments.every((document) => document.closed));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   h.texts[gitUri("")] = "externally staged";
   gitChanges.forEach((notify) => notify());
-  await tick();
+  t.mock.timers.tick(250);
+  await new Promise<void>((resolve) => setImmediate(resolve));
   assert.equal(h.shown[0]!.left.text, "externally staged");
   closedDocuments.forEach((document) => {
     document.closed = true;
   });
   h.texts["file:///n.md"] = "external disk write";
   fileChanges.forEach((notify) => notify());
-  await tick();
+  t.mock.timers.tick(250);
+  await new Promise<void>((resolve) => setImmediate(resolve));
   assert.equal(h.shown[0]!.right.text, "external disk write");
   h.disposeShown(0);
   assert.equal(gitChanges.size, 0);

@@ -435,11 +435,9 @@ copied `lumiere/types`.
 
 `lumiere.markdown.bridge.envelope` returns the versioned selection envelope
 described in [docs/bridge-envelope.md](docs/bridge-envelope.md). It is a VS
-Code command, not a method on API v1. Pass an optional wiki context
-(`preset`, `bundle`, `collection`, `type`); a malformed argument is ignored.
-The command does not open a chat. Agent PDF Viewer may call it. This
-extension calls `vscodeEmbedPdf.bridge.envelope` only when that command is
-registered.
+Code command, not a method on API v1. Call it without arguments.
+It returns the active Markdown selection, falls back to the PDF command,
+and resolves to `undefined` when neither has a selection. It does not open a chat.
 
 ## Not in version 1
 

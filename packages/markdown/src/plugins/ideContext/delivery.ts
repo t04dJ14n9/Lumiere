@@ -1,5 +1,6 @@
 import { IDE_CONTEXT_AGENT_COMMANDS } from "./agent-commands";
 import {
+  attachCodexFile,
   publishIdeContextTemp,
   renewLeaseAtomic,
   leasePathFor,
@@ -35,6 +36,7 @@ export interface SendIdeContextDeps {
   leaseMs?: number;
   owner?: LeaseSidecar["owner"];
   sessionId?: string;
+  isLive?: () => boolean;
   codexRetryDelaysMs?: readonly number[];
 }
 
@@ -101,16 +103,15 @@ async function attachCodexWithRetries(
     sessionId: string;
   },
 ): Promise<boolean> {
-  const delays = deps.codexRetryDelaysMs ?? [0, 10];
-  for (let i = 0; i < delays.length; i++) {
-    if (i > 0 && delays[i]! > 0) {
-      await new Promise((r) => setTimeout(r, delays[i]));
-    }
-    try {
-      // Delay + open first on retry; renew immediately before add-file so the
-      // lease cannot expire during prep work after renewal.
-      await deps.executeCommand(IDE_CONTEXT_AGENT_COMMANDS.codexOpen);
-      if (i > 0) {
+  return attachCodexFile({
+    ...(deps.codexRetryDelaysMs && { delays: deps.codexRetryDelaysMs }),
+    isLive: deps.isLive,
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    async attach(retry, open) {
+      if (open) {
+        await deps.executeCommand(IDE_CONTEXT_AGENT_COMMANDS.codexOpen);
+      }
+      if (retry) {
         await args.renew(fs, leasePathFor(args.finalPath), {
           leaseUntil: new Date(args.now() + args.leaseMs).toISOString(),
           owner: args.owner,
@@ -121,12 +122,8 @@ async function attachCodexWithRetries(
         IDE_CONTEXT_AGENT_COMMANDS.codexAddFile,
         args.fileUri(args.finalPath),
       );
-      return true;
-    } catch {
-      // retry
-    }
-  }
-  return false;
+    },
+  });
 }
 
 async function publishCodexTemp(

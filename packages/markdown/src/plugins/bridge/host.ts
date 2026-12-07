@@ -47,7 +47,7 @@ async function markdownSelection(
   const selection = await ctx.selections
     .capture(panel.id)
     .catch(() => undefined);
-  if (!isSelection(selection)) {
+  if (!ctx.isLive || !isSelection(selection)) {
     return undefined;
   }
   try {
@@ -77,30 +77,35 @@ async function activeSelection(
   if (markdown) {
     return markdown.envelope;
   }
-  return pdfEnvelope(ctx);
+  return ctx.isLive ? pdfEnvelope(ctx) : undefined;
 }
 
 async function copyEnvelope(ctx: Context): Promise<void> {
   const envelope = await activeSelection(ctx);
+  if (!ctx.isLive) {
+    return;
+  }
+  const { dialogs, clipboard } = ctx;
   if (!envelope) {
-    ctx.dialogs.error(
+    dialogs.error(
       t("No selection to copy. Select text in a note or a PDF first."),
     );
     return;
   }
-  await ctx.clipboard.write(JSON.stringify(envelope, null, 2));
-  ctx.dialogs.inform(t("Copied the bridge envelope. No agent was started."));
+  await clipboard.write(JSON.stringify(envelope, null, 2));
+  dialogs.inform(t("Copied the bridge envelope. No agent was started."));
 }
 
 async function pdfEnvelope(
   host: HostServices,
 ): Promise<MarkdownHandoff["envelope"] | undefined> {
-  const known = await host.agentHost.environment().catch(() => undefined);
+  const { agentHost, hostCommands } = host;
+  const known = await agentHost.environment().catch(() => undefined);
   if (known?.commands && !known.commands.has(PDF_BRIDGE_COMMAND)) {
     return undefined;
   }
   try {
-    return envelopeFromPdf(await host.hostCommands.execute(PDF_BRIDGE_COMMAND));
+    return envelopeFromPdf(await hostCommands.execute(PDF_BRIDGE_COMMAND));
   } catch {
     return undefined;
   }
@@ -139,13 +144,17 @@ function command(
   id: string,
   run: (...args: unknown[]) => unknown,
 ): void {
+  const { hostCommands, dialogs } = ctx;
   ctx.effect(() =>
-    ctx.hostCommands.register(id, (...args) => {
-      void Promise.resolve(run(...args)).catch((error: unknown) => {
-        ctx.dialogs.error(
+    hostCommands.register(id, async (...args) => {
+      try {
+        return await run(...args);
+      } catch (error) {
+        dialogs.error(
           error instanceof Error ? error.message : t("Command failed"),
         );
-      });
+        return undefined;
+      }
     }),
   );
 }

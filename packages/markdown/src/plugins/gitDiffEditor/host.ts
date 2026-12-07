@@ -390,31 +390,32 @@ function watchPrepared(args: {
   isOpen: () => boolean;
 }): void {
   const { ctx, life, comparison, prepared, panel, isOpen } = args;
+  const { original, modified } = comparison;
   let version = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  panel.onDispose(() => clearTimeout(timer));
   prepared.listen(() => {
     const mine = ++version;
-    Promise.all([
-      readSide(ctx, comparison.original),
-      readSide(ctx, comparison.modified),
-    ]).then(
-      ([leftRaw, rightRaw]) => {
-        if (isOpen() && life.live && mine === version) {
-          const labeled = applySideLabels(
-            comparison.original,
-            comparison.modified,
-            leftRaw,
-            rightRaw,
-          );
-          panel.update(labeled.left, labeled.right);
-        }
-      },
-      (error: unknown) => {
-        if (isOpen() && life.live && mine === version) {
-          ctx.logger.warn("Could not refresh the diff", error);
-        }
-      },
-    );
+    clearTimeout(timer);
+    timer = setTimeout(() => void refresh(mine), 250);
   });
+  const current = (mine: number) => isOpen() && life.live && mine === version;
+  async function refresh(mine: number) {
+    try {
+      const [left, right] = await Promise.all([
+        readSide(ctx, original),
+        readSide(ctx, modified),
+      ]);
+      if (current(mine)) {
+        const labeled = applySideLabels(original, modified, left, right);
+        panel.update(labeled.left, labeled.right);
+      }
+    } catch (error) {
+      if (current(mine)) {
+        ctx.logger.warn("Could not refresh the diff", error);
+      }
+    }
+  }
 }
 
 /** Independent subscriptions survive native TextDocument disposal. */

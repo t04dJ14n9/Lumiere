@@ -1,12 +1,8 @@
+import { runChat, runEditFallbackChat } from "./chat";
 import type { Context, Plugin } from "@workshop/core";
 import type { HostDocument, StatusHandle } from "../../shared/host";
 import type {} from "../editor/api";
-import {
-  cursorEditAvailable,
-  isCursorHost,
-  openCursorChat,
-  openCursorEdit,
-} from "./cursor";
+import { cursorEditAvailable, isCursorHost, openCursorEdit } from "./cursor";
 import {
   abandonChatMirror,
   abandonEditHandoff,
@@ -49,7 +45,6 @@ type BridgeSession = CursorBridgeConfig & {
   dismissStatus: StatusHandle;
   /** URI whose armed cleanup currently owns the dismiss status bar. */
   dismissStatusUri: string | undefined;
-  isStopped: boolean;
 };
 
 /** Host half: Cursor Chat (Cmd+L) and Edit (Cmd+K) on the Live Preview selection. */
@@ -80,7 +75,6 @@ export const cursorBridgeHost: Plugin<CursorBridgeConfig | void> = {
       editMirrors: new Map(),
       dismissStatus,
       dismissStatusUri: undefined,
-      isStopped: false,
     };
     void commands.execute("setContext", IS_CURSOR_HOST, cursor);
     ctx.effect(() => async () => {
@@ -107,7 +101,6 @@ export const cursorBridgeHost: Plugin<CursorBridgeConfig | void> = {
       }),
     );
     ctx.effect(() => () => {
-      bridgeConfig.isStopped = true;
       for (const cleanup of bridgeConfig.editMirrors.values()) {
         cleanup.dispose();
       }
@@ -129,10 +122,13 @@ async function runBridge(
     return;
   }
   const captured = await captureActiveSelection(ctx.editors, ctx.selections);
-  if (!captured) {
+  if (!ctx.isLive || !captured) {
     return;
   }
   const commands = await commandSet(ctx);
+  if (!ctx.isLive) {
+    return;
+  }
   if (mode === "chat" && captured.selection.from === captured.selection.to) {
     await runChat(ctx, "", commands);
     return;
@@ -161,19 +157,24 @@ async function runChatWithSelection(
   captured: { uri: string; selection: SelectionSnapshot },
   commands: ReadonlySet<string> | undefined,
 ): Promise<void> {
+  const { dialogs } = ctx;
   const { uri, selection } = captured;
   const handoff = await handOffSelection(config.surface, uri, selection);
   // The await above can resume after focus or selection changes. Keep this
   // check and Cursor invocation in the same synchronous turn.
+  if (!ctx.isLive) {
+    await abandonChatMirror(config.surface, uri, handoff);
+    return;
+  }
   if (!handoff.ok) {
     await abandonChatMirror(config.surface, uri, handoff);
-    ctx.dialogs.error(mirrorProblem(handoff.reason));
+    dialogs.error(mirrorProblem(handoff.reason));
     return;
   }
   const confirmed = confirmActiveEditor(handoff.editor, uri, selection);
   if (!confirmed.ok) {
     await abandonChatMirror(config.surface, uri, handoff);
-    ctx.dialogs.error(mirrorProblem(confirmed.reason));
+    dialogs.error(mirrorProblem(confirmed.reason));
     return;
   }
   try {
@@ -194,29 +195,27 @@ async function runEdit(
   { uri, selection }: { uri: string; selection: SelectionSnapshot },
   commands: ReadonlySet<string> | undefined,
 ): Promise<void> {
+  const { dialogs, hostCommands } = ctx;
   const prepared = await prepareNativeMirror(config.surface, uri, selection);
   if (!prepared.ok) {
-    ctx.dialogs.error(mirrorProblem(prepared.reason));
+    dialogs.error(mirrorProblem(prepared.reason));
     return;
   }
-  if (config.isStopped) {
+  if (!ctx.isLive) {
     prepared.lease.release();
     return;
   }
   const cleanup = createEditMirrorCleanup(config, uri, prepared.lease);
-  const { claim } = cleanup;
-  const target = {
-    uri: config.surface.nativeUri(uri),
-    range: prepared.range,
-  };
-  // A. Override-only: no pre-handoff showTextDocument. Cursor opens the text
-  // tab itself, in a column of its choosing; the claim sees it appear. One
-  // claim spans A and B, so a tab A left behind is closed with B's.
-  const overridePrompt = await claim.track(() =>
-    openCursorEdit(ctx.hostCommands.execute, commands, target),
+  const overridePrompt = await cleanup.claim.track(() =>
+    openCursorEdit(hostCommands.execute, commands, {
+      uri: config.surface.nativeUri(uri),
+      range: prepared.range,
+    }),
   );
+  if (!ctx.isLive) {
+    return;
+  }
   if (overridePrompt) {
-    prepared.lease.promote();
     cleanup.arm(overridePrompt);
     return;
   }
@@ -225,89 +224,34 @@ async function runEdit(
     const editor = await config.surface.show(
       prepared.document,
       prepared.range,
-      claim,
+      cleanup.claim,
     );
+    if (!ctx.isLive) {
+      return;
+    }
     const confirmed = confirmActiveEditor(editor, uri, selection);
     if (!confirmed.ok) {
       await cleanup.abandon();
-      ctx.dialogs.error(mirrorProblem(confirmed.reason));
+      dialogs.error(mirrorProblem(confirmed.reason));
       return;
     }
     // Use the focused editor and selection from show. overrideUri forces a
     // reload through editorAssociations, which can reopen Lumiere instead.
-    const edited = await openCursorEdit(ctx.hostCommands.execute, commands);
+    const edited = await openCursorEdit(hostCommands.execute, commands);
     if (edited) {
-      prepared.lease.promote();
-      cleanup.arm(edited);
+      if (ctx.isLive) {
+        cleanup.arm(edited);
+      }
       return;
     }
-  } catch {
-    // show threw — fall through to abandon + Chat.
+  } catch (error) {
+    dialogs.error(
+      error instanceof Error ? error.message : mirrorProblem("unavailable"),
+    );
   }
   // C. Silent Edit no-op (falsy return) or handoff exception: never leave orphans.
   await cleanup.abandon();
   await runEditFallbackChat(ctx, selection.text, commands);
-}
-
-async function runChat(
-  ctx: Context,
-  text: string,
-  commands: ReadonlySet<string> | undefined,
-): Promise<void> {
-  const target = await openCursorChat(
-    ctx.hostCommands.execute,
-    (value) => ctx.clipboard.write(value),
-    text,
-    commands,
-  );
-  if (target === "clipboard") {
-    ctx.dialogs.inform(t("Selection copied. Paste it into Cursor Chat."));
-    return;
-  }
-  if (target === "unavailable") {
-    ctx.dialogs.error(t("Cursor Chat is not available in this window."));
-  } else if (target === "chatFallback" && text) {
-    ctx.dialogs.inform(
-      t("Opened Cursor Chat. Paste the selection if it was not attached."),
-    );
-  }
-}
-
-/**
- * Edit failed or is unavailable: open Chat instead of leaving a dead mirror.
- * Documents the product choice when `aipopup.action.modal.generate` is missing
- * or silently no-ops after handoff.
- */
-async function runEditFallbackChat(
-  ctx: Context,
-  text: string,
-  commands: ReadonlySet<string> | undefined,
-): Promise<void> {
-  const target = await openCursorChat(
-    ctx.hostCommands.execute,
-    (value) => ctx.clipboard.write(value),
-    text,
-    commands,
-  );
-  if (target === "unavailable") {
-    ctx.dialogs.error(t("Cursor Edit is not available in this window."));
-    return;
-  }
-  if (target === "clipboard") {
-    ctx.dialogs.inform(
-      t(
-        "Cursor Edit is unavailable. Selection copied — paste it into Cursor Chat.",
-      ),
-    );
-    return;
-  }
-  ctx.dialogs.inform(
-    text
-      ? t(
-          "Cursor Edit is unavailable. Opened Chat — paste the selection if it was not attached.",
-        )
-      : t("Cursor Edit is unavailable. Opened Chat instead."),
-  );
 }
 
 function showDismissStatus(session: BridgeSession, uri: string): void {
@@ -396,6 +340,7 @@ function createEditMirrorCleanup(
       if (isFinished) {
         return;
       }
+      lease.promote();
       if (id) {
         promptId = id;
       }

@@ -10254,3 +10254,34 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Agent handoffs and Git refresh audit (2026-12-07)
+
+1. Confirmed and fixed the Markdown bridge command dropping its return value.
+   The command test reads the selection through the registered handler. Both
+   API references document a call without arguments and the PDF fallback.
+2. Confirmed and fixed both IDE context senders stopping after one successful
+   add-file call. The delivery tests now expect four calls even when the first
+   three silently succeed. Both products share the passage handoff's delays.
+3. Confirmed and fixed service reads after plugin shutdown in the Markdown,
+   IDE context and Cursor bridges. Host tests stop plugins during capture and
+   discovery. A failed Cursor Edit mirror reports its error and falls back to Chat.
+4. Confirmed and fixed stale IDE context captures. Tests cover success on the
+   second capture and continued typing, which sends context without a selection.
+5. Confirmed and fixed rendered diff refreshes on each edit. Four events used
+   to read eight sides. The regression expects zero immediate reads, then one
+   read of each side after the 250 ms debounce.
+6. Confirmed and fixed superseded Git blame processes and repeated commit-body
+   reads. The panel cancels the RPC on invalidation. The Git runner stops the
+   child, and a bounded 128-entry cache stores successful body reads by commit.
+   Tests cover caret invalidation, cancelling a child, and three Git calls for
+   two lines from one commit (previously four). Dirty snapshots still use stdin.
+
+Verification: formatting, repository lint and all TypeScript projects passed.
+The contributions and localization checks passed directly. `pnpm check`
+exited 1 at the unit runner because the sandbox denied tsx's IPC listen.
+Using `node --import tsx --test --test-isolation=none`, 154 affected tests
+passed, including every new regression. Ten existing real-Git tests stopped
+at fixture setup with `spawnSync git EPERM`. Approval requests for the full
+check and native Git tests outside the sandbox were rejected. Browser, quality,
+VS Code and live Cursor/Codex verification remain with the parent.

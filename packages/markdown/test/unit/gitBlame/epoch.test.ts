@@ -1,3 +1,4 @@
+import type { Cancellation } from "../../../src/shared/rpc/lifecycle";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
@@ -54,6 +55,7 @@ function harness() {
   state = state.update({ selection: { anchor: state.doc.line(3).from } }).state;
   const timers = new Set<() => void>();
   const requests: {
+    token: Cancellation;
     line: number;
     contents: string;
     version: number;
@@ -70,9 +72,9 @@ function harness() {
       };
     },
     contents: () => state.doc.toString(),
-    request: (params) => {
+    request: (params, token) => {
       const response = deferred<GitBlameLineResult>();
-      requests.push({ ...params, response });
+      requests.push({ ...params, token, response });
       return response.promise;
     },
     paint: (value) => {
@@ -400,4 +402,16 @@ test("non-ok statuses and over-cap RPC rejection stay visually quiet", async () 
   assert.equal(painted, null);
   assert.equal(calls, 0);
   controller.dispose();
+});
+
+test("moving to another line cancels this panel's pending blame immediately", async () => {
+  const h = harness();
+  h.unlock();
+  const pending = h.controller.refresh();
+  const first = h.requests[0]!;
+  h.caret(4);
+  assert.equal(first.token.cancelled, true);
+  first.response.resolve(result());
+  await pending;
+  assert.equal(h.ghost(), null);
 });

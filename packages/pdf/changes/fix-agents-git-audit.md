@@ -1,0 +1,1 @@
+- Send IDE Context repeats its file attachment while Codex opens.

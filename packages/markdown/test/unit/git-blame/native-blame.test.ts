@@ -1,3 +1,4 @@
+import { CancelToken } from "../../../src/shared/rpc/lifecycle";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, realpathSync, statSync } from "node:fs";
@@ -815,4 +816,35 @@ test("linked worktree watches shared commondir config changes", async () => {
     await rm(parent, { recursive: true, force: true });
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("blame lines from the same commit share one successful body lookup", async () => {
+  const calls: string[] = [];
+  const base = {
+    ...options(async ({ args }) => {
+      calls.push(args[0]!);
+      return { stdout: args[0] === "log" ? "" : porcelain(), stderr: "" };
+    }),
+    commitBodies: new Map<string, string>(),
+  };
+  await runBlameLine(base);
+  await runBlameLine(base);
+  assert.deepEqual(calls, ["blame", "log", "blame"]);
+});
+
+test("cancelling blame kills the running child and prevents a later spawn", async () => {
+  const fake = fakeChild();
+  const token = new CancelToken();
+  const run = createSpawnBlameRunner(fake.launch);
+  const request = { cwd: "/", args: [], timeoutMs: 5000, token };
+  const started = run(request);
+  token.cancel();
+  assert.ok(fake.killed());
+  await assert.rejects(started, /cancelled/);
+  const unopened = fakeChild();
+  await assert.rejects(
+    createSpawnBlameRunner(unopened.launch)(request),
+    /cancelled/,
+  );
+  assert.equal(unopened.ended(), false);
 });

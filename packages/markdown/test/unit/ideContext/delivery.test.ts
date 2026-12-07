@@ -78,7 +78,8 @@ test("picker Claude → Claude only", async () => {
   assert.equal(executed.includes(AGENT_COMMANDS.codexAddFile), false);
 });
 
-test("picker Codex → Codex only", async () => {
+test("picker Codex repeats a silently dropped attachment while the view loads", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const fs = new MemoryTempFs();
   const executed: string[] = [];
   await sendIdeContext(mwPacket(), {
@@ -96,11 +97,25 @@ test("picker Codex → Codex only", async () => {
     now: () => 1_000_000,
     leaseMs: 60_000,
     sessionId: "t1",
-    codexRetryDelaysMs: [0],
   });
   assert.ok(executed.includes(AGENT_COMMANDS.codexOpen));
   assert.ok(executed.includes(AGENT_COMMANDS.codexAddFile));
   assert.equal(executed.includes(AGENT_COMMANDS.claudeCodeOpen), false);
+  const attachments = () =>
+    executed.filter((id) => id === AGENT_COMMANDS.codexAddFile).length;
+  assert.equal(attachments(), 1);
+  for (const [index, delay] of [1000, 2000, 4000].entries()) {
+    t.mock.timers.tick(delay - 1);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(attachments(), index + 1);
+    t.mock.timers.tick(1);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(attachments(), index + 2);
+  }
+  assert.equal(
+    executed.filter((id) => id === AGENT_COMMANDS.codexOpen).length,
+    1,
+  );
 });
 
 test("picker Copy only → no agent invocation", async () => {
@@ -283,6 +298,7 @@ test("Codex attaches Windows temp paths as file URI strings", async () => {
     },
     tempFs: new MemoryTempFs(),
     tempFileUri: pathToFileUriString,
+    codexRetryDelaysMs: [0],
     publishTemp: async () => ({
       finalPath:
         "C:\\Users\\test\\AppData\\Local\\Temp\\agent-ide-context\\ide-context-x.json",
