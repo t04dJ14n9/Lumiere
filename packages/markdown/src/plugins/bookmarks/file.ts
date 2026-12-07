@@ -37,11 +37,6 @@ export class BookmarksFile {
     return this.current;
   }
 
-  /** Whether any vault's file has been asked for yet. */
-  get isStarted(): boolean {
-    return this.isLoaded;
-  }
-
   /** Show `root`'s bookmarks; nothing to do when they are shown already. */
   async show(root: string | undefined): Promise<void> {
     if (this.isLoaded && root === this.current.root) {
@@ -55,9 +50,15 @@ export class BookmarksFile {
       return;
     }
     // Watch before reading, so a change made during the read is read again.
-    this.stopWatching = this.files.watch(root, FILE, () => {
-      void this.read(root).then(this.changed);
-    });
+    try {
+      this.stopWatching = this.files.watch(root, FILE, () => {
+        void this.read(root).then(this.changed);
+      });
+    } catch (problem) {
+      // A config folder outside the vault: shown, and retried when it changes.
+      this.current = { root, items: [], problem };
+      return;
+    }
     await this.read(root);
   }
 

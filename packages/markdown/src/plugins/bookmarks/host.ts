@@ -2,6 +2,7 @@ import type { Context, Plugin } from "@workshop/core";
 import type { TreeHandle } from "../../shared/host";
 import type {} from "../obsidianCompat/api";
 import type {} from "../vault/api";
+import { BookmarksFormatError } from "../../markdown/bookmarks/model";
 import { BookmarksFile, type BookmarksState } from "./file";
 import { openBookmark } from "./open";
 import {
@@ -48,8 +49,10 @@ interface BookmarksView {
   readonly file: BookmarksFile;
   readonly source: BookmarksTree;
   readonly tree: TreeHandle;
-  /** The config folder the shown file was read from. */
+  /** The config folder of the vault last looked up. */
   folder: string | undefined;
+  /** Whether VS Code has asked for the rows: only then does a tab switch matter. */
+  isAsked: boolean;
 }
 
 function createView(ctx: Context): BookmarksView {
@@ -58,14 +61,31 @@ function createView(ctx: Context): BookmarksView {
     tree.refresh();
   };
   const file = new BookmarksFile(ctx.obsidianConfigFiles, refresh);
+  // A tab switch during a lookup starts another; only the latest is shown.
+  let lookups = 0;
   const source = new BookmarksTree(async () => {
-    await file.show(await bookmarksRoot(ctx));
-    view.folder = configFolder(ctx, file.state.root);
+    view.isAsked = true;
+    const lookup = ++lookups;
+    const root = await bookmarksRoot(ctx);
+    if (lookup !== lookups) {
+      return file.state;
+    }
+    if (root !== file.state.root) {
+      source.clearMissing();
+    }
+    view.folder = configFolder(ctx, root);
+    await file.show(root);
     tree.setMessage(message(file.state));
     return file.state;
   });
   const tree = ctx.views.tree(VIEW_ID, source, { showCollapseAll: true });
-  const view: BookmarksView = { file, source, tree, folder: undefined };
+  const view: BookmarksView = {
+    file,
+    source,
+    tree,
+    folder: undefined,
+    isAsked: false,
+  };
   ctx.effect(() => () => {
     tree.dispose();
     file.dispose();
@@ -99,7 +119,7 @@ function registerOpen(ctx: Context, view: BookmarksView): void {
 function followActiveVault(ctx: Context, view: BookmarksView): void {
   ctx.effect(() =>
     ctx.activeEditor.onNoteChanged(() => {
-      if (!view.file.isStarted) {
+      if (!view.isAsked) {
         return;
       }
       void bookmarksRoot(ctx)
@@ -118,10 +138,7 @@ function followConfigFolder(ctx: Context, view: BookmarksView): void {
   ctx.effect(() =>
     ctx.settings.onChange(() => {
       const { file } = view;
-      if (
-        !file.isStarted ||
-        configFolder(ctx, file.state.root) === view.folder
-      ) {
+      if (!view.isAsked || configFolder(ctx, file.state.root) === view.folder) {
         return;
       }
       void file
@@ -158,7 +175,9 @@ function message(state: BookmarksState): string | undefined {
   if (state.problem !== undefined) {
     return t(
       "Could not read bookmarks.json: {0}. The bookmarks shown are the last ones read.",
-      messageOf(state.problem),
+      state.problem instanceof BookmarksFormatError
+        ? t("it has no list of items")
+        : messageOf(state.problem),
     );
   }
   return state.items.length === 0

@@ -6,6 +6,11 @@ export function externalScheme(href: string): string | undefined {
   return /^([a-z][a-z\d+.-]*):/i.exec(href)?.[1]?.toLowerCase();
 }
 
+/** Schemes that run code or reach local files: never opened from a link. */
+export function isUnsafeScheme(scheme: string): boolean {
+  return ["javascript", "data", "command", "file"].includes(scheme);
+}
+
 /**
  * Open a link outside the vault: web and mail links and the editor's own
  * scheme open directly, another application's scheme only after the reader
@@ -17,7 +22,7 @@ export async function openExternal(
   href: string,
   intent?: NavigationIntent,
 ): Promise<boolean> {
-  if (["javascript", "data", "command", "file"].includes(scheme)) {
+  if (isUnsafeScheme(scheme)) {
     throw new Error("Unsafe link scheme");
   }
   if (

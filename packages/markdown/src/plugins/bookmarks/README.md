@@ -77,4 +77,8 @@ core plugin), and Obsidian Compatibility's `configFolder`.
   without `.md`, a heading or block shown beside it) are from knowledge of
   Obsidian 1.15, not read from its code or a saved file (docs/PARITY.md).
 - With Obsidian Compatibility off the view is not shown.
+- A note outside every workspace folder shows the first folder's bookmarks.
+- A heading bookmark whose heading reads like a line fragment (`L2`) opens
+  that line, and heading and block bookmarks land on the note's top when the
+  Links plugin is off: both are how a link's fragment opens.
 - The Quick Switcher does not list bookmarks.

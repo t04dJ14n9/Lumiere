@@ -11559,3 +11559,16 @@ read until the view is expanded; then one root lookup (marker checks, cached),
 one watcher and one read. Not observed in a running VS Code or against a
 running Obsidian; whether Obsidian reloads `bookmarks.json` changed on disk is
 still to be measured before the editing part.
+
+Codex scoped review (2026-12-07), fixed: a tab switch during the first root
+lookup now shows the vault switched to (only the latest lookup is shown); a
+config folder that cannot be watched is reported and watching resumes when
+the setting is corrected; a Missing mark does not carry over to another
+vault; a file without an `items` list and a link scheme that is never opened
+are reported in the reader's language (`BookmarksFormatError`,
+`isUnsafeScheme`). Left as they are: a note outside every workspace folder
+shows the first folder's bookmarks; a heading named like a line fragment
+(`L2`) opens that line, as the same link in a note does; heading and block
+bookmarks need the Links plugin's reveal, as every fragment navigation does;
+identities leave out `ctime`, as the owner's identity rule says, so the
+editing part must refuse an ambiguous match.

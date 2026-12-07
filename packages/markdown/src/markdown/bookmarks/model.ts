@@ -55,6 +55,14 @@ export interface BookmarkIdentity {
   readonly groupPath: readonly string[];
 }
 
+/** The file is JSON but not a bookmarks list: no `items` array. */
+export class BookmarksFormatError extends Error {
+  constructor() {
+    super("bookmarks.json has no items list.");
+    this.name = "BookmarksFormatError";
+  }
+}
+
 /**
  * The items of a `bookmarks.json`. Throws when the text is not JSON or has
  * no `items` list; items that are not objects are left out, and items of
@@ -63,7 +71,7 @@ export interface BookmarkIdentity {
 export function parseBookmarks(text: string): Bookmark[] {
   const data: unknown = JSON.parse(text);
   if (!isRecord(data) || !Array.isArray(data.items)) {
-    throw new Error("bookmarks.json has no items list.");
+    throw new BookmarksFormatError();
   }
   return readItems(data.items);
 }

@@ -1,5 +1,9 @@
 import { subpathFragment } from "../../markdown/bookmarks/model";
-import { externalScheme, openExternal } from "../../shared/external-link";
+import {
+  externalScheme,
+  isUnsafeScheme,
+  openExternal,
+} from "../../shared/external-link";
 import type {
   Dialogs,
   HostCommands,
@@ -86,6 +90,12 @@ async function openUrl(
   const scheme = externalScheme(url);
   if (!scheme) {
     services.dialogs.error(t("This bookmark's link is not a URL: {0}", url));
+    return "declined";
+  }
+  if (isUnsafeScheme(scheme)) {
+    services.dialogs.error(
+      t("Lumiere does not open {0} links from bookmarks: {1}", scheme, url),
+    );
     return "declined";
   }
   return (await openExternal(services.navigation, scheme, url))

@@ -21,8 +21,10 @@ function configFiles() {
   const texts = new Map<string, string | Error>();
   const log: string[] = [];
   const watchers = new Map<string, Set<() => void>>();
-  const hooks: { beforeRead?: ((root: string) => Promise<void>) | undefined } =
-    {};
+  const hooks: {
+    beforeRead?: ((root: string) => Promise<void>) | undefined;
+    watchFailure?: Error | undefined;
+  } = {};
   const files: ObsidianConfigFiles = {
     async read(root, file) {
       assert.equal(file, "bookmarks.json");
@@ -36,6 +38,9 @@ function configFiles() {
     },
     watch(root, file, changed) {
       assert.equal(file, "bookmarks.json");
+      if (hooks.watchFailure) {
+        throw hooks.watchFailure;
+      }
       log.push(`watch ${root}`);
       const listeners = watchers.get(root) ?? new Set();
       watchers.set(root, listeners);
@@ -73,9 +78,11 @@ async function start(options: StartOptions = {}) {
   const config = configFiles();
   config.texts.set(VAULT_A, SAMPLE_TEXT);
   const lookups: string[] = [];
+  const lookupGate: { promise?: Promise<void> | undefined } = {};
   const vaults = {
     async rootOf(uri: string) {
       lookups.push(uri);
+      await lookupGate.promise;
       return [VAULT_A, VAULT_B].find((root) => uri.startsWith(`${root}/`));
     },
   } as Vaults;
@@ -148,6 +155,7 @@ async function start(options: StartOptions = {}) {
     fake,
     config,
     lookups,
+    lookupGate,
     opened,
     executed,
     informed,
@@ -404,7 +412,10 @@ test("a URL bookmark opens through the link policy", async () => {
     ["external", "zotero://select/item"],
   ]);
   assert.equal(errors.length, 2);
-  assert.match(errors[0]!, /Unsafe link scheme/);
+  assert.equal(
+    errors[0],
+    "Lumiere does not open javascript links from bookmarks: javascript:alert(1)",
+  );
   assert.match(errors[1]!, /not a URL: obsidian\.md/);
   await root.dispose();
 });
@@ -470,6 +481,70 @@ test("with no folder or note open, the view says what to open", async () => {
   assert.equal(
     view.message,
     "Open a note or a folder to see its vault's bookmarks.",
+  );
+  await root.dispose();
+});
+
+test("a tab switch during the first lookup shows the vault switched to", async () => {
+  const { root, fake, config, lookupGate, source } = await start();
+  config.texts.set(
+    VAULT_B,
+    JSON.stringify({ items: [{ type: "folder", path: "B stuff" }] }),
+  );
+  let release!: () => void;
+  lookupGate.promise = new Promise<void>((resolve) => (release = resolve));
+  fake.setActive(`${VAULT_A}/Note.md`);
+  const first = source.roots();
+  fake.setActive(`${VAULT_B}/Note.md`);
+  const second = source.roots();
+  lookupGate.promise = undefined;
+  release();
+  await Promise.all([first, second]);
+  await wait();
+  assert.deepEqual(await render(source), ["B stuff"]);
+  assert.deepEqual(config.log, [`watch ${VAULT_B}`, `read ${VAULT_B}`]);
+  await root.dispose();
+});
+
+test("a config folder that cannot be watched is reported, and correcting it watches again", async () => {
+  const { root, config, view, source, setConfigFolder } = await start();
+  await source.roots();
+  config.hooks.watchFailure = new Error(
+    "Obsidian configuration folder must be inside the vault.",
+  );
+  await setConfigFolder("../outside");
+  await source.roots();
+  assert.match(view.message ?? "", /must be inside the vault/);
+  config.hooks.watchFailure = undefined;
+  await setConfigFolder(".obsidian");
+  await source.roots();
+  assert.equal(config.log.at(-2), `watch ${VAULT_A}`);
+  assert.equal(config.log.at(-1), `read ${VAULT_A}`);
+  assert.equal(view.message, undefined);
+  await root.dispose();
+});
+
+test("a row marked missing in one vault is not missing in another", async () => {
+  const { root, fake, config, source, click } = await start({
+    missing: [`${VAULT_A}/Notes/Plan.md`],
+  });
+  config.texts.set(VAULT_B, SAMPLE_TEXT);
+  const [file] = await source.roots();
+  await click(file!);
+  assert.equal((await source.roots())[0]!.description, "Missing");
+  fake.setActive(`${VAULT_B}/Note.md`);
+  await wait();
+  assert.equal((await source.roots())[0]!.description, undefined);
+  await root.dispose();
+});
+
+test("a JSON file without an items list says so in the reader's language", async () => {
+  const { root, config, view, source } = await start();
+  config.texts.set(VAULT_A, "{}");
+  await source.roots();
+  assert.equal(
+    view.message,
+    "Could not read bookmarks.json: it has no list of items. The bookmarks shown are the last ones read.",
   );
   await root.dispose();
 });
