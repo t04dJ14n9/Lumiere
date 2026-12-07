@@ -154,7 +154,8 @@ export interface LumiereWebviewView {
    * what it sent the old page and answer with its full state. The host cannot
    * see a page load, only its messages, so a page must message first. It may
    * fire for a page that was not new (a page kept while hidden, or HTML set
-   * again unchanged); it never misses a new one.
+   * again unchanged). It misses only a page reloaded while it stays visible,
+   * which only Developer: Reload Webview does.
    */
   onPageReady(listener: () => void): Disposer;
   /** The view was closed; a later resolve brings a new view object. */

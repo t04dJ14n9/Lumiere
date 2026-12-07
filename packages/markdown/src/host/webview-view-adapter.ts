@@ -49,6 +49,12 @@ export function createWebviewViews(
       current.detach?.();
       current.detach = undefined;
       current.handlers = undefined;
+      // VS Code skips setting HTML equal to the current HTML, so a provider
+      // registered again would keep the stopped one's page, which never
+      // repeats its first message. A blank page makes the next HTML load.
+      if (current.live) {
+        current.live.webview.html = "";
+      }
     };
   };
 }
@@ -66,6 +72,7 @@ function registerProvider(viewId: string, slot: ViewSlot): void {
         view.onDidDispose(() => {
           if (slot.live === view) {
             slot.live = undefined;
+            slot.detach = undefined;
           }
         });
         handOver(slot, view);

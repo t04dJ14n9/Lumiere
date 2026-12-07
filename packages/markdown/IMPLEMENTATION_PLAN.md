@@ -11118,3 +11118,18 @@ checked in a real window, since no view is contributed: whether VS Code
 reloads a hidden view's page on every hide, and the restart path.
 
 Verification: `pnpm check`.
+
+### Webview views, Codex review fixes (2026-12-07)
+
+- A provider registered again after a plugin restart blanks the live view's
+  page first: VS Code skips setting HTML equal to the current HTML, so the
+  replacement would otherwise keep the stopped plugin's page, which never
+  repeats its first message.
+- A disposed view's handle drops its listeners after announcing the
+  disposal, so a closed view no longer holds its consumer's callbacks.
+- The `fakeViews` disposer detaches the resolved view, as the adapter does.
+- `onPageReady` misses a page reloaded while visible (only Developer: Reload
+  Webview does that); the interface says so rather than claiming it never
+  misses a new page.
+
+Verification: `pnpm check`.

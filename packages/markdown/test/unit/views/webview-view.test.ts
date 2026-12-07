@@ -60,6 +60,13 @@ test("the host posts to the page and hears its disposal", () => {
   assert.deepEqual(events, ["disposed"]);
 });
 
+test("a disposed view's handle drops its listeners after announcing it", () => {
+  const { shown, events } = recorded();
+  shown.dispose();
+  shown.dispose();
+  assert.deepEqual(events, ["disposed"]);
+});
+
 test("a detached handle hears nothing more", () => {
   const { shown, detach, events } = recorded();
   detach();
@@ -84,5 +91,7 @@ test("the fake host resolves a registered webview view on demand", () => {
   assert.equal(shown.page.html, "<p>csp://webview</p>");
   assert.deepEqual(resolved, ["ready"]);
   void stop();
+  shown.send("view");
+  assert.deepEqual(resolved, ["ready"]);
   assert.throws(() => fake.resolveWebviewView("lumiere.markdown.pane"));
 });
