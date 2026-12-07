@@ -1321,7 +1321,8 @@ mutate)`, which:
   `WorkspaceFiles.replace`), so a reader never sees a half-written or
   missing file;
 - compares the file's modification time and size before the read and just
-  before the rename; if they changed, it runs once more on the new contents,
+  before the rename, and its text too (coarse timestamps can hide an edit of
+  the same length); if they changed, it runs once more on the new contents,
   then gives up with a localized message, removing its temporary file;
 - runs one update at a time per file in this window;
 - keeps every path inside the vault's config folder (`.obsidian`, or the
@@ -1330,9 +1331,11 @@ mutate)`, which:
 - creates the config folder only when the caller asks (a user's first
   bookmark), never otherwise; invalid JSON is never overwritten.
 
-What it cannot prevent: another program writing in the moment between the
-last check and the rename, and a running Obsidian that later saves its
-in-memory copy over Lumiere's change. Whether Obsidian reloads these files
+What it cannot prevent: another program, or Lumiere in another window (the
+queue is per window), writing in the moment between the last check and the
+rename, and a running Obsidian that later saves its in-memory copy over
+Lumiere's change. The replaced file takes the temporary file's default
+permissions, not the original's. Whether Obsidian reloads these files
 when they change on disk is unmeasured; each consumer records what it found.
 The two-space, no-final-newline JSON Lumiere writes matches what Obsidian is
 believed to write; it is not yet checked against a file Obsidian wrote.

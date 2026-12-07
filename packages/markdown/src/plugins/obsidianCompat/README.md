@@ -108,8 +108,9 @@ and logs once per file/vault. Missing files mean inference only; service calls
 never create them or their configuration directory.
 
 The host has no compare-and-swap, so `update` narrows the race to the moment
-between its last check and the rename; a write by another program then, or a
-running Obsidian saving its in-memory copy later, still wins. The temporary
+between its last check (mtime, size and text) and the rename; a write by
+another program or another Lumiere window then, or a running Obsidian saving
+its in-memory copy later, still wins. The new file gets default permissions. The temporary
 file and rename need the host's `version` and `replace` (local files); without
 them `update` rejects before writing. The JSON is two-space with no final
 newline, believed to match Obsidian but not checked against a file it wrote.

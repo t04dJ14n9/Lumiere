@@ -11124,3 +11124,14 @@ concurrent updates are serialized and a failed one does not block the next;
 the configured folder is used; reads and watches are on demand; a host
 without `replace` refuses; the plugin publishes the service without reading
 or watching `bookmarks.json`.
+
+A scoped Codex review raised five points. Fixed: the last check also compares
+the text, since coarse timestamps (FAT, some network disks) can keep mtime and
+size through an edit of the same length; `read` now authorizes the folder
+against the vault and the file against the folder, as `update` does (a missing
+folder reads as missing); the temporary file is written inside the cleanup
+scope, so a write that fails partway (a full disk) leaves nothing. Each has a
+unit test. Documented, not fixed: two Lumiere windows on one vault have
+separate queues, so they race like any external writer (a cross-process lock
+is out of scope); the replaced file takes default permissions rather than the
+original's mode.

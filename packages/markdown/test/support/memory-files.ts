@@ -86,7 +86,10 @@ export function memoryFiles() {
           const size = new TextEncoder().encode(file.text).length;
           return { mtime: file.mtime, size, symbolicLink: links.has(uri) };
         }
-        if (folders.has(uri)) {
+        const isFolder =
+          folders.has(uri) ||
+          [...files.keys()].some((path) => path.startsWith(`${uri}/`));
+        if (isFolder) {
           return { mtime: 0, size: 0, symbolicLink: links.has(uri) };
         }
         return undefined;

@@ -26,6 +26,12 @@ interface Location {
 }
 
 type Mutate = (current: unknown) => object;
+interface Change {
+  readonly before: FileVersion | undefined;
+  /** The text `mutate` was applied to; undefined when the file was missing. */
+  readonly source: string | undefined;
+  readonly text: string;
+}
 type ReplaceableFiles = WorkspaceFiles &
   Required<Pick<WorkspaceFiles, "version" | "replace">>;
 
@@ -43,8 +49,16 @@ export class ObsidianConfigWriter implements ObsidianConfigFiles {
 
   constructor(private readonly options: ConfigWriterOptions) {}
 
-  read(vaultRoot: string, file: ObsidianConfigFile) {
+  async read(
+    vaultRoot: string,
+    file: ObsidianConfigFile,
+  ): Promise<string | undefined> {
     const location = this.locate(vaultRoot, file);
+    await this.authorize(vaultRoot, location.directory);
+    if (!(await this.files(file).version(location.directory))) {
+      return undefined;
+    }
+    await this.authorize(location.directory, location.target);
     return this.contained(location).read(file);
   }
 
@@ -123,6 +137,7 @@ export class ObsidianConfigWriter implements ObsidianConfigFiles {
     const value = mutate(parse(source, location.file));
     const isWritten = await this.replaceIfUnchanged(location, {
       before,
+      source,
       text: serialize(value),
     });
     return { isWritten, value };
@@ -130,14 +145,14 @@ export class ObsidianConfigWriter implements ObsidianConfigFiles {
 
   private async replaceIfUnchanged(
     location: Location,
-    change: { before: FileVersion | undefined; text: string },
+    change: Change,
   ): Promise<boolean> {
     const files = this.files(location.file);
-    const temp = await this.createTemp(location, change.text);
+    const temp = await this.tempPath(location);
     let isReplaced = false;
     try {
-      const after = await files.version(location.target);
-      if (!isSameVersion(change.before, after)) {
+      await files.writeText(temp, change.text);
+      if (!(await this.isUnchanged(location, change))) {
         return false;
       }
       await files.replace(temp, location.target);
@@ -153,18 +168,35 @@ export class ObsidianConfigWriter implements ObsidianConfigFiles {
   }
 
   /**
+   * Coarse timestamps (FAT, some network disks) can leave an edit of the same
+   * length with the same mtime, so the text is compared too.
+   */
+  private async isUnchanged(
+    location: Location,
+    change: Change,
+  ): Promise<boolean> {
+    const after = await this.files(location.file).version(location.target);
+    if (!isSameVersion(change.before, after)) {
+      return false;
+    }
+    return (
+      !after ||
+      (await this.contained(location).read(location.file)) === change.source
+    );
+  }
+
+  /**
    * A new file beside the target, so the rename stays on one disk. Written
    * with `writeText`, not `createText`: VS Code's create is a workspace edit,
    * an undoable file operation, so every update would add one.
    */
-  private async createTemp(location: Location, text: string): Promise<string> {
+  private async tempPath(location: Location): Promise<string> {
     const name = `.${location.file}.${Math.random().toString(36).slice(2, 10)}.tmp`;
     const temp = joinContained(location.directory, name);
     if (!temp) {
       throw new Error("Invalid Obsidian configuration path.");
     }
     await this.authorize(location.directory, temp);
-    await this.options.host.workspace.files.writeText(temp, text);
     return temp;
   }
 

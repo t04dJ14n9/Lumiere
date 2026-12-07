@@ -123,6 +123,58 @@ test("a second external write fails the update with a message and keeps the exte
   assert.deepEqual(tempFiles(disk), []);
 });
 
+test("an edit that keeps the mtime and size is still seen", async () => {
+  const { disk, writer } = writerFixture();
+  disk.write(BOOKMARKS, '{"items":[{"type":"file","path":"Plan A.md"}]}');
+  let looks = 0;
+  disk.hooks.beforeVersion = (uri) => {
+    const file = disk.files.get(uri);
+    if (uri === BOOKMARKS && ++looks === 2 && file) {
+      disk.files.set(uri, {
+        text: file.text.replace("Plan A", "Plan B"),
+        mtime: file.mtime,
+      });
+    }
+  };
+
+  await writer.update(ROOT, "bookmarks.json", addBookmark("A.md"));
+
+  assert.deepEqual(
+    JSON.parse(disk.text(BOOKMARKS)!).items.map(
+      (item: { path: string }) => item.path,
+    ),
+    ["Plan B.md", "A.md"],
+  );
+});
+
+test("a failed temporary-file write leaves nothing behind", async () => {
+  const { disk, writer } = writerFixture();
+  disk.write(BOOKMARKS, '{"items":[]}');
+  const files = disk.workspace.files!;
+  files.writeText = async (uri, text) => {
+    disk.write(uri, text.slice(0, 3));
+    throw new Error("ENOSPC");
+  };
+
+  await assert.rejects(
+    writer.update(ROOT, "bookmarks.json", addBookmark("A.md")),
+    /ENOSPC/,
+  );
+  assert.equal(disk.text(BOOKMARKS), '{"items":[]}');
+  assert.deepEqual(tempFiles(disk), []);
+});
+
+test("reading through a symbolic link is refused, and a missing folder reads as missing", async () => {
+  const { disk, writer } = writerFixture();
+  assert.equal(await writer.read(ROOT, "bookmarks.json"), undefined);
+  disk.write(BOOKMARKS, '{"items":[]}');
+  disk.links.add(BOOKMARKS);
+  await assert.rejects(
+    writer.read(ROOT, "bookmarks.json"),
+    /escapes the vault/,
+  );
+});
+
 test("a file created or deleted meanwhile counts as a change", async () => {
   const { disk, writer } = writerFixture();
   disk.folders.add(FOLDER);
