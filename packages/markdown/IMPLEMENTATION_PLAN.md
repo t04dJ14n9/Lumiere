@@ -10281,14 +10281,45 @@ the save's own changes (`mergeAnnotationFile(file, previousBase, snapshot)`,
 the rule the display just applied), so a late confirmation can neither roll
 the base back nor lose the viewer's own marks. A confirmation for another load
 or hash is ignored; a failed save stays unconfirmed, the base stays, and the
-retry's save replaces it. At most 16 unconfirmed snapshots are kept.
+retry's save replaces it. No snapshot is evicted: a failed save is never
+answered, so nothing says which are lost and which are only slow. Snapshots of
+failed saves stay until a later save is confirmed, so a disk that keeps
+failing keeps one file's text per edit in the viewer until it recovers.
+
+Codex's review of that commit found the base still had two owners. The host
+took a shown peer file with the file winning (`base ∪ file`), so when pane 1
+had kept its own note A while pane 2's B was shown, the host's base became B
+while the viewer's and the display were A, and pane 1's change to B was read as
+no change and dropped. (That was already so on main: its panes ended on A and B
+and the same edit was dropped.) Both owners now take the same step with the
+same two bases: after showing file R a pane's base is
+`mergeAnnotationFile(R, baseWhenRWasTold, baseNow)`, R with the pane's own saves
+since put back. The host keeps the base a file was sent from in its `sent`
+entry (`baseAfterUnshown`: the base once the files sent before it have been
+shown, applied in order), applies the step when the viewer answers, in the
+queue, and forgets answered entries there so a file told meanwhile still sees
+them; a reload forgets the entries of the load it replaces. The viewer takes the
+step with its live base twice (`mergeAnnotationFile(R, base, base)`) and in
+each unconfirmed snapshot. Host messages reach the viewer in the order the
+host posted them and run in the session queue, so the base the viewer shows R
+from is the one the host sent it with; the one assumption is that the viewer
+answers every file it shows.
+
+A mark deleted here while another pane saved a file that still has it was
+imported again by `showStoreFile` and then shown for good (also on main). The
+import now takes the file with this viewer's changes since the base put back
+(`mergeAnnotationFile(next, previous, shown)`), so a mark deleted here stays
+deleted.
 
 `annotation-two-panes.test.ts` runs two real `StoreSession`s on two real
 `AnnotationStore`s over one in-memory file: the mark deleted in the other
 pane, the note changed in the other pane (display and file after the pane's
 next save), the confirmation before, just after and long after a peer's file,
-a failed save, and a confirmation for another load or hash. The panel tests
-cover the confirmation and the required `save`.
+the same note changed in both panes at once, a mark deleted while another pane
+saves it, 17 later saves before a confirmation, two peer files shown before the
+first answer, a failed save, and a confirmation for another load or hash. The
+panel tests cover the confirmation, the required `save`, and a file told while
+the answer to an earlier one waits in the queue.
 
 Verification: `pnpm check` passed. No browser, quality or VS Code suite was
 run for this change.

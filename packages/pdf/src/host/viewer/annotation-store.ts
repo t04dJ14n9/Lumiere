@@ -88,10 +88,14 @@ export class AnnotationStore {
   /** By hash: the file's text as this editor's viewer last had it from the host. */
   private readonly base = new Map<string, string | undefined>();
   private readonly shared: SharedFiles | undefined;
-  /** Files sent to the viewer after another editor's save, by revision, until it shows them. */
+  /**
+   * Files sent to the viewer after another editor's save, by revision, until
+   * it shows them (`shown`): the file, and this editor's base once the files
+   * sent before it have been shown, which is the base the viewer shows it from.
+   */
   private readonly sent = new Map<
     number,
-    { sha256: string; text: string | undefined }
+    { sha256: string; text: string | undefined; base: string | undefined }
   >();
   private revision = 0;
   /** The file of the bytes the viewer was last given, watched for other windows' saves. */
@@ -133,6 +137,12 @@ export class AnnotationStore {
         return found;
       });
       this.base.set(sha256, text);
+      // Files sent to a viewer this read replaces are never shown.
+      for (const [revision, sent] of this.sent) {
+        if (sent.sha256 === sha256) {
+          this.sent.delete(revision);
+        }
+      }
       return text;
     } catch (error) {
       this.deps.error(
@@ -311,11 +321,14 @@ export class AnnotationStore {
   }
 
   /**
-   * The viewer shows what `revision` sent it. Its base gains what the file
-   * held then, and keeps what that lost (an annotation deleted elsewhere,
-   * which this viewer may still show as it was: one it did not touch, so its
-   * next save does not bring it back). In the queue: a save it sent before
-   * showing the file is merged against the base it was made on.
+   * The viewer shows what `revision` sent it. Its base becomes that file with
+   * this viewer's own changes put back: what it saved since the file was sent
+   * against the base the file was sent with (`sent.base`). One it kept as it
+   * had changed it stays so, and one it had not changed takes the file's
+   * version, or goes with the file's deletion, so its next save neither undoes
+   * the file nor repeats the base. The viewer takes the same step with the
+   * same two bases (`StoreSession.showStoreFile`). In the queue: a save it sent
+   * before showing the file is merged against the base it was made on.
    */
   shown(
     message: Extract<ViewerMessage, { type: "annotationStoreShown" }>,
@@ -328,16 +341,24 @@ export class AnnotationStore {
     ) {
       return Promise.resolve();
     }
-    for (const revision of this.sent.keys()) {
-      if (revision <= message.revision) {
-        this.sent.delete(revision);
-      }
-    }
     return enqueue(this.shared, this.keyOf(message.sha256), async () => {
-      const base = this.base.get(message.sha256);
+      // Answered twice, or forgotten since. Until here a file sent after this
+      // one starts from the base this one leaves (`baseAfterUnshown`).
+      if (this.sent.get(message.revision) !== sent) {
+        return;
+      }
+      for (const revision of this.sent.keys()) {
+        if (revision <= message.revision) {
+          this.sent.delete(revision);
+        }
+      }
       this.base.set(
         message.sha256,
-        mergeAnnotationFile(base, undefined, sent.text) ?? base,
+        mergeAnnotationFile(
+          sent.text,
+          sent.base,
+          this.base.get(message.sha256),
+        ),
       );
     });
   }
@@ -352,7 +373,11 @@ export class AnnotationStore {
       return;
     }
     const revision = ++this.revision;
-    this.sent.set(revision, { sha256, text });
+    this.sent.set(revision, {
+      sha256,
+      text,
+      base: this.baseAfterUnshown(sha256),
+    });
     // Only the latest few can still be answered: a viewer answers in order.
     for (const old of this.sent.keys()) {
       if (old <= revision - MAX_UNANSWERED) {
@@ -360,6 +385,20 @@ export class AnnotationStore {
       }
     }
     this.deps.changed({ sha256, revision, text });
+  }
+
+  /**
+   * The base once every file sent and not yet shown has been: where the viewer
+   * stands when it comes to show the next one, as it shows them in order.
+   */
+  private baseAfterUnshown(sha256: string): string | undefined {
+    let base = this.base.get(sha256);
+    for (const sent of this.sent.values()) {
+      if (sent.sha256 === sha256) {
+        base = mergeAnnotationFile(sent.text, sent.base, base);
+      }
+    }
+    return base;
   }
 
   private tellUnsupported(): void {

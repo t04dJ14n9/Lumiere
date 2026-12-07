@@ -113,7 +113,8 @@ async function openPane(files: PdfFiles, engine: number) {
   } as unknown as AnnotationCapability;
 
   const held: Array<() => void> = [];
-  const pane = { holdConfirmations: false, lastSave: 0 };
+  const heldShown: Array<() => void> = [];
+  const pane = { holdConfirmations: false, holdShown: false, lastSave: 0 };
   let base: string | undefined;
   const host: SessionHost = {
     post: (message) => {
@@ -123,7 +124,12 @@ async function openPane(files: PdfFiles, engine: number) {
         pane.lastSave = parsed.save;
         void store.save(parsed);
       } else if (parsed?.type === "annotationStoreShown") {
-        void store.shown(parsed);
+        const answer = () => void store.shown(parsed);
+        if (pane.holdShown) {
+          heldShown.push(answer);
+        } else {
+          answer();
+        }
       }
     },
     loadState: () => ({
@@ -158,10 +164,22 @@ async function openPane(files: PdfFiles, engine: number) {
     holdConfirmations: () => {
       pane.holdConfirmations = true;
     },
-    /** The host's confirmations that were held reach the viewer now. */
-    releaseConfirmations: () => {
+    /**
+     * The host's confirmations that were held reach the viewer now: all, or
+     * only those at these places (the others never arrive).
+     */
+    releaseConfirmations: (only?: number[]) => {
       pane.holdConfirmations = false;
-      held.splice(0).forEach((deliver) => deliver());
+      const all = held.splice(0);
+      (only ? only.map((index) => all[index]!) : all).forEach((d) => d());
+    },
+    /** The viewer's answers that a peer's file was shown stay with it until released. */
+    holdShown: () => {
+      pane.holdShown = true;
+    },
+    releaseShown: () => {
+      pane.holdShown = false;
+      heldShown.splice(0).forEach((answer) => answer());
     },
     /** The number of the last save this viewer sent. */
     lastSave: () => pane.lastSave,
@@ -293,4 +311,87 @@ test("a confirmation for another load or file does not move the base", async () 
   one.releaseConfirmations();
   await settle();
   assert.deepEqual(await marksIn(one.base()), ["uuid-m=old note"]);
+});
+
+test("the same note changed in both panes at once ends as the last save's in both, and the next change is kept", async () => {
+  const { file, one, two } = await twoPanes();
+  one.create(M);
+  await settle();
+
+  // Pane 2's save is kept first and pane 1's, the last, wins.
+  two.edit("uuid-m", "B");
+  one.edit("uuid-m", "A");
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=A"]);
+  assert.deepEqual(one.shown(), ["uuid-m=A"]);
+  assert.deepEqual(two.shown(), ["uuid-m=A"]);
+
+  // Pane 1 now writes the note pane 2 had: a change, not a repeat of the base.
+  one.edit("uuid-m", "B");
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=B"]);
+  assert.deepEqual(two.shown(), ["uuid-m=B"]);
+});
+
+test("a mark deleted in one pane stays deleted when another pane's save, made while it was still there, is shown", async () => {
+  const { file, one, two } = await twoPanes();
+  one.create(M);
+  await settle();
+
+  two.create(N);
+  one.remove("uuid-m");
+  await settle();
+  assert.deepEqual(one.shown(), ["uuid-n=N"]);
+  assert.deepEqual(two.shown(), ["uuid-n=N"]);
+  assert.deepEqual(await marksIn(file.text), ["uuid-n=N"]);
+
+  one.create({ nm: "uuid-q", contents: "Q" });
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-n=N", "uuid-q=Q"]);
+});
+
+test("a confirmation is kept however many saves follow it before it arrives", async () => {
+  const { one, two } = await twoPanes();
+  one.holdConfirmations();
+  one.create(M);
+  await settle();
+  // Later saves that are never confirmed (their writes failed).
+  const later = Array.from({ length: 17 }, (_, index) => ({
+    nm: `uuid-n${index}`,
+    contents: `${index}`,
+  }));
+  for (const mark of later) {
+    one.create(mark);
+    await settle();
+  }
+  one.releaseConfirmations([0]);
+  await settle();
+
+  two.remove("uuid-m");
+  await settle();
+  assert.deepEqual(
+    one.shown(),
+    later.map((mark) => `${mark.nm}=${mark.contents}`).sort(),
+  );
+});
+
+test("two note changes of a peer shown before the viewer answers the first leave the host with the same base", async () => {
+  const { file, one, two } = await twoPanes();
+  one.create(M);
+  await settle();
+
+  one.holdShown();
+  two.edit("uuid-m", "B");
+  await settle();
+  two.edit("uuid-m", "C");
+  await settle();
+  assert.deepEqual(one.shown(), ["uuid-m=C"]);
+  one.releaseShown();
+  await settle();
+
+  // Back to the first of the peer's notes: a change from C.
+  one.edit("uuid-m", "B");
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=B"]);
+  assert.deepEqual(two.shown(), ["uuid-m=B"]);
 });

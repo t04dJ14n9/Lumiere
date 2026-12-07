@@ -455,6 +455,32 @@ test("once pane 2 shows pane 1's mark, deleting it there deletes it from the fil
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-b"]);
 });
 
+test("a file sent while the answer to an earlier one waits in the queue is shown from the base that answer leaves", async () => {
+  const { kept, one, two, save } = await twoPanes();
+  const note = (contents: string) =>
+    serializeAnnotations(bundle([{ ref: refOn(40), nm: "uuid-a", contents }]))!;
+  const notesKept = async () =>
+    (await parseAnnotations(kept.get(PDF_SHA)!))!.bundle.items.map(
+      (item) => (item.data as { contents?: string }).contents,
+    );
+  const shown = (revision: number) =>
+    two.receive({
+      type: "annotationStoreShown",
+      load: two.load().load,
+      sha256: PDF_SHA,
+      revision,
+    });
+  await save(one, note("x"));
+  // Pane 1's next save is ahead of pane 2's answer to the first in the queue.
+  const second = save(one, note("y"));
+  const first = shown(1);
+  await Promise.all([second, first]);
+  await shown(2);
+  // Pane 2 writes the first note again: a change from the second, not the base.
+  await save(two, note("x"));
+  assert.deepEqual(await notesKept(), ["x"]);
+});
+
 test("a revision the host never sent changes nothing", async () => {
   const { kept, one, two, save } = await twoPanes();
   await save(one, markA);
@@ -583,11 +609,23 @@ test("annotation messages from the viewer are checked field by field", () => {
     },
   );
   for (const bad of [
-    { type: "annotationStoreSave", load: 0, text: "A" },
-    { type: "annotationStoreSave", load: 1, text: 5 },
-    { type: "annotationStoreSave", load: 1 },
-    { type: "annotationStoreSave", load: 1, text: "A" },
-    { type: "annotationStoreSave", load: 1, sha256: "../a", text: "A" },
+    {
+      type: "annotationStoreSave",
+      load: 0,
+      sha256: PDF_SHA,
+      save: 1,
+      text: "A",
+    },
+    { type: "annotationStoreSave", load: 1, sha256: PDF_SHA, save: 1, text: 5 },
+    { type: "annotationStoreSave", load: 1, sha256: PDF_SHA, save: 1 },
+    { type: "annotationStoreSave", load: 1, save: 1, text: "A" },
+    {
+      type: "annotationStoreSave",
+      load: 1,
+      sha256: "../a",
+      save: 1,
+      text: "A",
+    },
     // Each save is numbered: the host's confirmation names the number.
     { type: "annotationStoreSave", load: 1, sha256: PDF_SHA, text: "A" },
     {

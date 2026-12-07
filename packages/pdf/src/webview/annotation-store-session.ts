@@ -24,9 +24,6 @@ let lastPdfWrite = 0;
 /** Numbers the saves of the annotation file of every session on this page, for the same reason. */
 let lastStoreSave = 0;
 
-/** The most saves of the annotation file a session keeps for the host's confirmation: a failed one never gets it. */
-const MAX_UNCONFIRMED_SAVES = 16;
-
 /**
  * The write that brings back Lumiere's annotations. Its events carry this id as
  * `origin.transaction.id`, which tells the file's annotations from new ones.
@@ -80,6 +77,9 @@ export class StoreSession {
   /**
    * Saves of the annotation file that the host has not confirmed, by number:
    * what was sent. The base moves to it when the host confirms (`storeSaved`).
+   * One the host failed is never confirmed, and nothing says which: they all
+   * stay until a later one is confirmed. Dropping any earlier would lose the
+   * base of a write that is only slow.
    */
   private readonly unconfirmedSaves = new Map<
     number,
@@ -220,7 +220,6 @@ export class StoreSession {
             sha256: state.sha256,
             text: text ?? undefined,
           });
-          this.forgetOldUnconfirmedSaves(save);
           this.host.post({
             type: "annotationStoreSave",
             load: state.load,
@@ -237,14 +236,6 @@ export class StoreSession {
         this.saveQueued = false;
       },
     );
-  }
-
-  private forgetOldUnconfirmedSaves(latest: number): void {
-    for (const save of this.unconfirmedSaves.keys()) {
-      if (save <= latest - MAX_UNCONFIRMED_SAVES) {
-        this.unconfirmedSaves.delete(save);
-      }
-    }
   }
 
   /**
@@ -325,7 +316,11 @@ export class StoreSession {
         return;
       }
       this.bringSavesUpToDate(change, state.annotations);
-      this.host.keepStoreText(change.text);
+      // The host's step (`AnnotationStore.shown`): with nothing saved since,
+      // the base before and now are the same, and this is the file.
+      this.host.keepStoreText(
+        mergeAnnotationFile(change.text, state.annotations, state.annotations),
+      );
       this.host.post({
         type: "annotationStoreShown",
         load: state.load,
