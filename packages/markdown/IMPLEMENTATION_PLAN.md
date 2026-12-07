@@ -11075,3 +11075,53 @@ browsed) and AI (the agent features) beside Visualization and Other, and the
 keywords gain `editor` and `wysiwyg`.
 
 Verification: `pnpm check`.
+
+## Markdown startup audit (2026-12-07)
+
+Compared the production build with origin/main at `9790deab`. Items 1 and 2
+were already on main.
+
+| Item | Outcome |
+| --- | --- |
+| 3 | Fixed. Task offsets and section links use the fence, heading and block readers without YAML. Plain-note HTML omits Properties-only hints. The snapshot and hint selection share one read of the note. |
+| 4 | Fixed. The plain note's 18 shared chunks become one `first-view.js`. Feature entry points keep their individual activation order. Both the production and unminified source-map builds fold and link. |
+| 5 | Fixed. Native LF edits map offsets without copying or indexing the buffer. CRLF edits share one coordinate mapping per batch. Vault indexing reads the last edit after the debounce. |
+| 6 | Fixed. The embeds plugin imports the Bases runtime on demand and checks that the target is still live before drawing. |
+| 7 | Fixed. Tree-shaking the two lang-markdown exports used by the editor before splitting removes the eager autocomplete dependency while retaining the shared language facet for list commands. |
+| 8 | Fixed. The Tags view looks up the vault on first display when initially hidden. |
+| 9 | Fixed. Both builds reject YAML and markdown-it in the plain-note first view and autocomplete in the entry. The bundle report tracks total default plain-note hinted JavaScript with a production baseline. |
+
+| Default plain note, production | origin/main | Audit branch |
+| --- | ---: | ---: |
+| Hinted JS files including entry | 36 | 16 |
+| Raw bytes | 1,393,709 | 1,018,071 |
+| Gzip bytes, compressed per file | 472,419 | 341,553 |
+| Entry bytes | 723,548 | 691,720 |
+| Local module read, parse and link, median of five | 31.7 ms | 24.3 ms |
+
+Used the quality harness's five-sample median with a fresh Node VM context per
+sample, reading and linking the built modules named by each host's preload
+list. With all changes except the shared-chunk fold, the same probe measured
+33 files, 1,018,074 bytes, 344,491 gzip bytes and 24.3 ms. Folding saves 17
+requests with essentially the same local linking time. Chromium failed at
+startup with sandbox EPERM, leaving browser paint and VS Code resource-loader
+timings unverified. The parent owns the full browser, quality and native suites.
+
+A note with frontmatter went from 36 files and 1,393,709 bytes to 20 files
+and 1,317,103 bytes. On a 1,032,000-character LF buffer, constructing
+SourceCoordinates and mapping one offset fell from 1.83 to 0.0095 ms (median
+of five batches of 100). The native LF edit path now skips that read entirely.
+
+Coverage includes both bundle modes, shared module identity and source maps,
+forbidden inputs, task offsets and fragments, the HTML hints and snapshot read
+count, LF/CRLF mapping, debounce reads and cancellation, lazy Bases mounting
+and disposal, and Tags visibility. Extension-host code changed. Manifest
+contributions did not.
+
+Verification: formatting, lint and all TypeScript projects passed. `pnpm check`
+then stopped at the test runner's `listen EPERM`. Running the affected files
+directly with `node --import tsx --test` passed 263 tests in 29 files.
+The 50 Smart Lists command cases also passed bundled with the lang-markdown
+build plugin. Both builds linked all 841 Markdown webview modules. The
+production bundle report, third-party notices, contributions and localization
+checks passed.
