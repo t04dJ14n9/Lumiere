@@ -1,7 +1,11 @@
 import { webviewLogging } from "../plugins/editor/logging";
 import { pluginRank } from "../plugins/catalog";
 import { pluginReporting } from "./plugin-reporting";
-import { preloadChromeFeatures, preloadPaintFeatures } from "./features";
+import {
+  phaseSettings,
+  preloadChromeFeatures,
+  preloadPaintFeatures,
+} from "./features";
 import { runFeaturePhases } from "./feature-phases";
 import { headerParts } from "../markdown/properties/header-parts";
 import { registerEditorSettings } from "./editor-settings";
@@ -62,7 +66,8 @@ export async function bootstrap(
   // frontmatter fence needs the sheet graph (~490 KB of YAML and markdown-it)
   // that early; other notes fetch Properties after `mw:first-paint`, so those
   // chunks cannot compete with the entry's static graph for the loader.
-  const chromeChunks = preloadChrome(init);
+  const hasFrontmatter = headerParts(init.text) !== undefined;
+  const chromeChunks = preloadChrome(init, hasFrontmatter);
   const startPaint =
     init.preset === "obsidian"
       ? () => preloadPaintFeatures(init.features, true)
@@ -80,6 +85,7 @@ export async function bootstrap(
     startPaint,
     features: init.features,
     defaults: init.preset === "obsidian",
+    hasFrontmatter,
   });
   void featuresLoaded.then(() => root.emit("editor/featuresLoaded"));
   settleSnapshot(parent, init, featuresLoaded);
@@ -126,10 +132,13 @@ function mountPlugins(
 }
 
 /** The settle window's chrome chunks; Properties only for a note with frontmatter. */
-function preloadChrome(init: { preset: string; text: string }): Promise<void> {
+function preloadChrome(
+  init: { preset: string },
+  hasFrontmatter: boolean,
+): Promise<void> {
   return init.preset !== "obsidian"
     ? Promise.resolve()
-    : preloadChromeFeatures(headerParts(init.text) !== undefined);
+    : preloadChromeFeatures(hasFrontmatter);
 }
 
 /**
@@ -145,6 +154,7 @@ function scheduleFeaturePhases(options: {
   startPaint: () => Promise<void>;
   features: FeatureSettings;
   defaults: boolean;
+  hasFrontmatter: boolean;
 }): Promise<void> {
   const { root, configure, chromeChunks, startPaint, features, defaults } =
     options;
@@ -163,7 +173,12 @@ function scheduleFeaturePhases(options: {
       runFeaturePhases({
         chromeChunks,
         startPaint,
-        configure: (phase) => configure(features, defaults, phase),
+        configure: (phase) =>
+          configure(
+            phaseSettings(features, phase, options.hasFrontmatter),
+            defaults,
+            phase,
+          ),
         mark: (name) => performance.mark(name),
         preloaded: document.querySelector('link[rel="modulepreload"]') !== null,
       })

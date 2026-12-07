@@ -186,6 +186,26 @@ export function chromePreloadIds(withProperties: boolean): readonly string[] {
 }
 
 /**
+ * The settings a phase applies. A note without a frontmatter fence turns the
+ * Properties sheet on only in the "all" phase: its chunks are not hinted for
+ * such a note, and the first view's features (Smart Lists' Enter among them)
+ * must not wait for their download.
+ */
+export function phaseSettings(
+  settings: FeatureSettings,
+  phase: FeaturePhase,
+  hasFrontmatter: boolean,
+): FeatureSettings {
+  if (phase === "all" || hasFrontmatter) {
+    return settings;
+  }
+  return {
+    ...settings,
+    properties: { enabled: false, config: settings.properties?.config ?? {} },
+  };
+}
+
+/**
  * Chrome chunks for the settle window. The line-number gutter is small
  * geometry needed on the first frame. The Properties sheet pulls the YAML
  * runtime and markdown-it (~490 KB) with it; only a note with a frontmatter
