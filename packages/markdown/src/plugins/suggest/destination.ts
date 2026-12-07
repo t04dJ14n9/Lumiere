@@ -1,5 +1,4 @@
-import { linkLocation } from "../../shared/link-location";
-import { folderOf, joinVaultPath } from "../../shared/vault-path";
+import { fileAtLinkLocation } from "../../shared/link-location";
 import type { VaultFile, VaultIndex } from "../vault/api";
 
 /**
@@ -14,16 +13,8 @@ export function destinationFile(
   written: string,
   source: string,
 ): VaultFile | undefined {
-  const { relative, folders } = linkLocation(written);
-  for (const folder of folders) {
-    const path = joinVaultPath(
-      folder === "vault" ? "" : folderOf(source),
-      relative,
-    );
-    const file = path ? vault.file(path) : undefined;
-    if (file) {
-      return file;
-    }
-  }
-  return vault.resolveLink(written, source, "markdown");
+  return (
+    fileAtLinkLocation(vault, written, source) ??
+    vault.resolveLink(written, source, "markdown")
+  );
 }
