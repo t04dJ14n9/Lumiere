@@ -165,6 +165,47 @@ test("an empty vault says so", async () => {
   await root.dispose();
 });
 
+test("a hidden Tags view looks up no vault until it is shown", async () => {
+  const fake = fakeViews();
+  const { vaults } = memoryVaults({ "A.md": "#tag" });
+  const lookups: string[] = [];
+  const forWorkspace = vaults.forWorkspace.bind(vaults);
+  const locate = vaults.locate.bind(vaults);
+  vaults.forWorkspace = () => {
+    lookups.push("workspace");
+    return forWorkspace();
+  };
+  vaults.locate = (uri) => {
+    lookups.push("locate");
+    return locate(uri);
+  };
+  let show = (_visible: boolean) => {};
+  const host = hostWith(fake);
+  const tree = host.views.tree.bind(host.views);
+  host.views.tree = (id, source) => ({
+    ...tree(id, source),
+    visible: false,
+    onVisibilityChanged: (listener) => {
+      show = listener;
+      return () => {};
+    },
+  });
+  const root = createRoot();
+  provideHostServices(root, host);
+  root.provide("vaults", vaults);
+  root.plugin(tagsViewHost);
+  await root.settled();
+  await wait();
+  assert.deepEqual(lookups, []);
+  assert.deepEqual(await render(fake.trees.get(VIEW_ID)!.source), []);
+
+  show(true);
+  await wait();
+  assert.deepEqual(lookups, ["workspace"]);
+  assert.deepEqual(await render(fake.trees.get(VIEW_ID)!.source), ["tag (1)"]);
+  await root.dispose();
+});
+
 test("the Tags view follows the tags plugin's enabled setting", async () => {
   const fake = fakeViews({ "plugins.tags.enabled": false });
   const { vaults } = memoryVaults({ "A.md": "#tag" });
