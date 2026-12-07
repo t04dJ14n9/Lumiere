@@ -23,7 +23,7 @@ const SKIPPED = new Set([
   "LinkReference",
 ]);
 
-const ID_AT_END = /[ \t]+\^([A-Za-z0-9-]+)[ \t]*$/u;
+const ID_AT_END = /[ \t]+\^([A-Za-z0-9-]+)[ \t]*\r?$/u;
 
 /** Inline Markdown left out of a block's text: footnote references, markers, link syntax. */
 function plain(text: string): string {

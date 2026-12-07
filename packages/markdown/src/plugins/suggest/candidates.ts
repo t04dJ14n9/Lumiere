@@ -3,6 +3,7 @@ import type { NoteBlock } from "../../markdown/metadata/note-blocks";
 import type { PdfSection } from "../../shared/pdf-outlines";
 import { tagTree } from "../../markdown/tags/tree";
 import { nameOf } from "../../shared/vault-path";
+import { SourceCoordinates } from "../../shared/document/coordinates";
 import { t } from "@workshop/l10n";
 export type Value =
   | { kind: "literal"; text: string }
@@ -11,7 +12,11 @@ export type Value =
       kind: "block";
       target: VaultFile;
       id: string;
-      /** Where a block without an id gets this one, with what goes before. */
+      /**
+       * Where a block without an id gets this one, with what goes before, in
+       * the editor's text: both the editor and `hostDocuments.apply` take its
+       * offsets, where a CRLF line break counts once.
+       */
       newId?: { at: number; before: string; insert: string };
     }
   | { kind: "heading"; target: VaultFile; text: string }
@@ -34,7 +39,7 @@ export interface Candidate {
   penalty: number;
   /** A block matches when its text has every word of the query. */
   words?: boolean;
-  /** Where a block is in its note, when its note's text was read. */
+  /** Where a block is in its note, in editor offsets, when its text was read. */
   range?: { from: number; to: number };
   order: string;
 }
@@ -194,7 +199,11 @@ export function noteBlockCandidates(
   blocks: readonly NoteBlock[],
 ): Candidate[] {
   const taken = new Set(blocks.flatMap((block) => block.id ?? []));
-  return blocks.map((block) => {
+  const coordinates = new SourceCoordinates(source);
+  // Metadata can lag the text it is read with; a block past the text's end
+  // would get its id at the end, clamped there, in whatever block is last.
+  const present = blocks.filter((block) => block.idAt <= source.length);
+  return present.map((block) => {
     const label = block.text.replace(/\s*\n\s*/gu, " ").slice(0, 512);
     const id = block.id ?? newBlockId(taken);
     taken.add(id);
@@ -205,11 +214,7 @@ export function noteBlockCandidates(
           target: file,
           id,
           newId: {
-            at: block.idAt,
-            before: source.slice(
-              Math.max(block.from, block.idAt - 32),
-              block.idAt,
-            ),
+            ...idPlace(coordinates, block),
             insert: `${block.idBefore}^${id}`,
           },
         };
@@ -220,8 +225,21 @@ export function noteBlockCandidates(
       {
         text: block.text.slice(0, 512),
         words: true,
-        range: { from: block.from, to: block.to },
+        range: {
+          from: coordinates.toEditor(block.from),
+          to: coordinates.toEditor(block.to),
+        },
       },
     );
   });
+}
+
+/** Where `block`'s new id goes, and the text before it, in editor offsets. */
+function idPlace(
+  coordinates: SourceCoordinates,
+  block: NoteBlock,
+): { at: number; before: string } {
+  const at = coordinates.toEditor(block.idAt);
+  const from = Math.max(coordinates.toEditor(block.from), at - 32);
+  return { at, before: coordinates.editor.sliceString(from, at) };
 }

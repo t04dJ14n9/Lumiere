@@ -11383,6 +11383,44 @@ sections, a table, blocks, tags, links and frontmatter links, a note mixing
 CRLF and LF, the offset map itself with a lone `\r`, and a `\r` before a CRLF
 with a link across lines. A scoped Codex review found those last two; both are
 fixed.
+## Block IDs in CRLF notes (2026-12-07)
+
+Picking a block without an ID after `[[Note#^` gives it one, at a place the
+suggestion carries (`blockId.at`, with the text before it as `before`). That
+place came from the note's file text (`vaults.text`, CRLF intact), but both
+its users take editor offsets, where a CRLF line break counts once:
+`hostDocuments.apply` maps editor offsets onto the file's line breaks, and a
+block of the note being edited is given its ID in the editor's own state. In a
+CRLF note the ID in another note landed one character late per line above the
+block, and for this note the `before` check failed, so no link was inserted
+and the user was told the block had changed.
+
+The offsets now become the editor's where the suggestion is made
+(`noteBlockCandidates`, through `SourceCoordinates`), and the host compares
+`before` with the editor's text of the note. The protocol says so. Every other
+caller of `hostDocuments.apply` already passed editor offsets (templates, Marp,
+tasks, heading rename, image download, embeds, section drag, the document
+session).
+
+Tests: `note-blocks.test.ts` checks that a CRLF note's picked block comes with
+the same `at` and `before` as its LF copy's, and `block-id-notice.test.ts` that
+the host writes that ID in a CRLF note at the editor offset it was given. Both
+failed before the change.
+
+A scoped Codex review found three more, each fixed with a test in
+`note-blocks.test.ts`:
+
+- The block holding the caret is left out of `[[^^`, by its range against the
+  editor's caret; the range was in file offsets, so in a CRLF note the block
+  being typed in was offered, and picking it now worked and linked the
+  paragraph to itself. The range is in editor offsets too.
+- A paragraph's existing `^id` was missed when its line ended in `\r` (until
+  the CRLF metadata fix, section ends include it), so the block got a second
+  ID now that the write succeeds. `ID_AT_END` allows the `\r`.
+- Metadata can lag the text it is read with. A block whose ID place is past
+  the end of the text was clamped to the end by the editor-offset mapping and
+  would have put its ID on the last block; such a block is no longer offered
+  (on main its write failed the `before` check).
 
 Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515 passed,
 PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test

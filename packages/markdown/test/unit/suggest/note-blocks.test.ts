@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { metadata } from "../../../src/markdown/metadata";
 import { noteBlocks } from "../../../src/markdown/metadata/note-blocks";
 import { SuggestionIndex } from "../../../src/plugins/suggest/sources";
+import { noteBlockCandidates } from "../../../src/plugins/suggest/candidates";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 import { linkSuggestion } from "../../../src/plugins/links/suggestions";
 import { EditorState } from "@codemirror/state";
@@ -119,6 +120,89 @@ test("a picked block without an id comes with the id to add", async () => {
   const [existing] = index.query("Home.md", { ...request, query: "existing" });
   assert.equal(existing!.insert, "#^existing");
   assert.equal(existing!.blockId, undefined);
+});
+
+test("a block of a CRLF note comes with the id to add at the editor's offsets", async () => {
+  const crlf = NOTE.replaceAll("\n", "\r\n");
+  const vault = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const [path, text] of [
+    ["Blocks.md", crlf],
+    ["Home.md", ""],
+  ] as const) {
+    vault.upsertFile({
+      path,
+      uri: `file:///vault/${path}`,
+      size: text.length,
+      mtime: 0,
+      excluded: false,
+    });
+    vault.setMetadata(path, metadata(text));
+  }
+  const index = new SuggestionIndex(vault, async () => crlf);
+  const request = {
+    kind: "block" as const,
+    query: "first",
+    note: "Blocks",
+    bare: true,
+  };
+  await index.prepare("Home.md", request);
+  const [first] = index.query("Home.md", request);
+  const at = NOTE.indexOf("It continues.") + "It continues.".length;
+  assert.deepEqual(
+    { at: first!.blockId!.at, before: first!.blockId!.before },
+    { at, before: "First paragraph here.\nIt continues.".slice(-32) },
+  );
+});
+
+test("in a CRLF note a block's id is found, and the block holding the caret is left out", async () => {
+  const home =
+    "Own line ^existing\r\n\r\nOther line.\r\n".repeat(10) +
+    "\r\nI am typing [[^^line here.\r\n";
+  assert.equal(noteBlocks(home, metadata(home))[0]!.id, "existing");
+  const vault = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  vault.upsertFile({
+    path: "Home.md",
+    uri: "file:///vault/Home.md",
+    size: home.length,
+    mtime: 0,
+    excluded: false,
+  });
+  vault.setMetadata("Home.md", metadata(home));
+  const editor = home.replaceAll("\r\n", "\n");
+  const request = {
+    kind: "block" as const,
+    query: "typing",
+    caret: editor.indexOf(" here"),
+  };
+  const index = new SuggestionIndex(vault, async () => home);
+  await index.prepare("Home.md", request);
+  assert.deepEqual(index.query("Home.md", request), []);
+});
+
+test("a block the note's text no longer reaches to is not offered", () => {
+  const indexed = "Shopping and more errands for the weekend";
+  const source = "Shopping\n\n- tea";
+  const file = {
+    path: "Tasks.md",
+    uri: "file:///vault/Tasks.md",
+    size: source.length,
+    mtime: 0,
+    excluded: false,
+  };
+  const offered = noteBlockCandidates(
+    file as never,
+    source,
+    noteBlocks(indexed, metadata(indexed)),
+  );
+  assert.deepEqual(offered, []);
 });
 
 test("[[^^ offers every block of every note, an id given to one picked without", async () => {

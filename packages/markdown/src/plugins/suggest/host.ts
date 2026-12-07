@@ -5,6 +5,7 @@ import type {} from "../vault/api";
 import type {} from "../../shared/pdf-outlines";
 import { protocol, type Suggestion } from "./protocol";
 import { SuggestionIndex } from "./sources";
+import { SourceCoordinates } from "../../shared/document/coordinates";
 import { t } from "@workshop/l10n";
 export const suggestHost: Plugin<{ panel: PanelShell }> = {
   name: "suggest",
@@ -126,7 +127,13 @@ async function blockIdProblem(
   try {
     const document = await documents.open(uri);
     const text = documents.text(uri) ?? document.getText();
-    if (text.slice(at - before.length, at) !== before) {
+    const editor = new SourceCoordinates(text).editor;
+    const start = at - before.length;
+    if (
+      start < 0 ||
+      at > editor.length ||
+      editor.sliceString(start, at) !== before
+    ) {
       return t("it changed after the list was made");
     }
     const edited = await documents.apply(document, [

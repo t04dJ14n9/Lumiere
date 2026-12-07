@@ -21,7 +21,8 @@ export const query = Schema.object({
 });
 /**
  * The id a picked block without one gets, as in Obsidian: `insert` at `at`
- * in the note at `uri`, if the text just before is still `before`.
+ * in the note at `uri`, if the text just before is still `before`. Offsets
+ * are the editor's, where a CRLF line break counts once.
  */
 export const blockId = Schema.object({
   uri: Schema.string().max(8192),
