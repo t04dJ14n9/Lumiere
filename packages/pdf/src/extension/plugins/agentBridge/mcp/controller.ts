@@ -170,6 +170,7 @@ class BridgeController {
     this.setup = this.setup.then(() =>
       removeClients({
         ...this.clientOptions,
+        canWrite: () => !this.stopped && vscode.workspace.isTrusted,
         notify: (message) => void vscode.window.showInformationMessage(message),
       }),
     );

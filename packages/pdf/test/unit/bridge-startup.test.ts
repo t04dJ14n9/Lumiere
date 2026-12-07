@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { test, type TestContext } from "node:test";
 import "./support/install-fake-vscode";
@@ -108,3 +111,85 @@ test("an early PDF request waits for extension activation to finish before loadi
   await settled();
   assert.equal(bridge.loads(), 1);
 });
+
+test(
+  "Remove MCP Setup still removes Lumiere's entries after the bridge is turned off",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const folder = await mkdtemp(path.join(tmpdir(), "remove setup "));
+    const saved = {
+      PATH: process.env.PATH,
+      dir: process.env.CLAUDE_CONFIG_DIR,
+    };
+    const shim = vscode.Uri.joinPath(
+      vscode.Uri.file("/storage"),
+      "bridge-stdio.js",
+    ).fsPath;
+    const file = path.join(folder, ".claude.json");
+    await writeFile(
+      file,
+      JSON.stringify({
+        mcpServers: {
+          "agent-pdf-viewer": { command: "node", args: [shim] },
+        },
+      }),
+    );
+    const calls = path.join(folder, "calls");
+    await writeFile(
+      path.join(folder, "claude"),
+      `#!/bin/sh\necho "$@" >> ${JSON.stringify(calls)}\n`,
+    );
+    await chmod(path.join(folder, "claude"), 0o755);
+    process.env.PATH = `${folder}:${saved.PATH}`;
+    process.env.CLAUDE_CONFIG_DIR = folder;
+    const settings = vscode.workspace.getConfiguration("lumiere.pdf");
+    await settings.update("agentBridge.enabled", false);
+    t.after(async () => {
+      process.env.PATH = saved.PATH;
+      if (saved.dir === undefined) {
+        delete process.env.CLAUDE_CONFIG_DIR;
+      } else {
+        process.env.CLAUDE_CONFIG_DIR = saved.dir;
+      }
+      await settings.update("agentBridge.enabled", true);
+      await rm(folder, { recursive: true, force: true });
+    });
+    const register = vscode.commands.registerCommand;
+    let remove: (() => Promise<void>) | undefined;
+    t.mock.method(
+      vscode.commands,
+      "registerCommand",
+      (id: string, command: () => Promise<void>) => {
+        if (id === "lumiere.pdf.removeMcpSetup") {
+          remove = command;
+        }
+        return register(id);
+      },
+    );
+    const owned = [{ client: "claude", file, command: "node", shim }];
+    const controller = registerAgentBridge(
+      {
+        extensionUri: vscode.Uri.file("/extension") as never,
+        globalStorageUri: vscode.Uri.file("/storage") as never,
+        globalState: {
+          get: () => owned as never,
+          update: async () => {},
+        },
+        deps: fakeDeps(),
+        log: { info() {}, warn: assert.fail, error: assert.fail },
+      },
+      async () => assert.fail("unexpected server load"),
+    );
+    t.after(() => controller.dispose());
+    t.mock.method(
+      vscode.window,
+      "showInformationMessage",
+      async () => undefined,
+    );
+    await remove!();
+    assert.equal(
+      (await readFile(calls, "utf8")).trim(),
+      "mcp remove --scope user agent-pdf-viewer",
+    );
+  },
+);
