@@ -10285,3 +10285,10 @@ Verification: `pnpm test:browser`: Markdown 515 passed, PDF 250 passed.
 run (a stuck VS Code instance); rerun alone it gave 30 passed, 2 skipped and
 one clipboard failure (Copy Link for Agents), which passed when its spec was
 run again. This change touches nothing in the PDF package.
+
+A scoped Codex review found no id, key or command change. Two known
+differences, accepted: the Settings editor still titles the setting
+"Outgoing Links: Enabled", because VS Code builds that heading from the key
+`lumiere.markdown.plugins.outgoingLinks.enabled`, which is kept so existing
+settings keep working; and the site's sidebar screenshots still show the old
+title until they are retaken.
