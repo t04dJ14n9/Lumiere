@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { contributions } from "../../scripts/contributions";
 import { features } from "../../src/plugins/catalog";
+import { inspectorMenuContext } from "../../src/shared/menu-context";
 import {
   FOLLOW_CURSOR_CONTEXT,
   GO_TO_HEADING_COMMAND,
@@ -338,6 +339,27 @@ test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on th
   assert.deepEqual(
     ["lumiere.markdown.selectionActions", "lumiere.markdown.lookUp"].map(group),
     ["0_agent@3", "0_agent@4"],
+  );
+});
+
+test("the diagram lightbox's menu is the note's two copy links and nothing that edits the note", async () => {
+  const { menus, submenus } = await contributions();
+  const section = JSON.parse(inspectorMenuContext()).webviewSection;
+  const items = [
+    ...menus["webview/context"],
+    ...submenus.flatMap(({ id }) => menus[id] ?? []),
+  ];
+  // Only the clauses that name the lightbox's section can be shown in it.
+  assert.deepEqual(
+    items
+      .filter((item) => item.when.includes(`webviewSection == '${section}'`))
+      .map((item) => item.command),
+    ["lumiere.markdown.copyLinkForAgent", "lumiere.markdown.copyLinkForNotes"],
+  );
+  // The lightbox's menu has the selection the commands then refer to.
+  assert.equal(
+    JSON.parse(inspectorMenuContext())["lumiere.markdown.hasSelection"],
+    true,
   );
 });
 

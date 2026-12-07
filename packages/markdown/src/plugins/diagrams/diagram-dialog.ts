@@ -1,4 +1,6 @@
 import { cloneDiagramSvg } from "./clone-svg";
+import { openInspectedDiagram } from "./inspected-diagram";
+import { inspectorMenuContext } from "../../shared/menu-context";
 import { wheelZoomFactor } from "../../shared/wheel-zoom";
 import { announceInspectView } from "../../webview/ui/inspect-view";
 import { t } from "@workshop/l10n";
@@ -85,6 +87,8 @@ class DiagramInspector {
   private area?: HTMLElement;
   /** Tells the inspectLayout plugin the dialog closed; set while it is open. */
   private announceClosed?: () => void;
+  /** Stops the editor's commands from referring to this diagram; set while the dialog is open. */
+  private forgetInspected?: () => void;
 
   constructor(
     private readonly trigger: HTMLButtonElement,
@@ -104,6 +108,8 @@ class DiagramInspector {
     delete this.controls;
     this.announceClosed?.();
     delete this.announceClosed;
+    this.forgetInspected?.();
+    delete this.forgetInspected;
     if (
       restoreFocus &&
       this.trigger.isConnected &&
@@ -134,6 +140,12 @@ class DiagramInspector {
       close: () => this.close(),
     });
     document.body.append(parts.dialog);
+    // Copy Link for Agents and for Notes refer to the diagram this shows
+    // (inspected-selection.ts): the dialog is outside the editor's DOM.
+    this.forgetInspected = openInspectedDiagram({
+      clone: parts.clone,
+      original: this.svg,
+    });
     this.bindEvents(parts.dialog, parts.area, this.abort.signal);
     parts.dialog.showModal?.();
     // After the dialog is up: hiding the window's side bars never delays it.
@@ -341,6 +353,10 @@ function createDialogParts(
   const dialog = document.createElement("dialog");
   dialog.className = "image-inspector diagram-inspector";
   dialog.setAttribute("aria-label", t("Mermaid diagram"));
+  // The dialog is outside the editor, whose element carries the menu context
+  // (editor/menu-context.ts): without its own, a right-click here offers none
+  // of the note's items.
+  dialog.setAttribute("data-vscode-context", inspectorMenuContext());
   const toolbar = document.createElement("nav");
   toolbar.setAttribute("aria-label", t("Diagram controls"));
   const area = document.createElement("section");

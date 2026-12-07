@@ -10254,3 +10254,61 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Copy Link for Agents and Notes in the diagram inspector (2026-12-07)
+
+In a note, Copy Link for Agents and Copy Link for Notes on a Mermaid diagram
+refer to the label selected in it, mapped to its source in the fence, or the
+whole fence across several nodes. In the full-screen Inspect view they did
+neither, for one reason: the view is a modal `<dialog>` appended to the page
+body, outside the editor's DOM. Three things read the editor's DOM, and each
+missed it:
+
+- the menu context (`webviewSection`, `hasSelection`) is stamped on the
+  editor's element, which a right-click in the dialog never passes, so
+  VS Code's menu offered neither item;
+- `projectDiagramSelection` accepts a selection only inside
+  `view.contentDOM`, so a label selected in the clone was ignored (and
+  dropped the remembered one as foreign);
+- `captureSelection` then fell back to the editor's own selection, the hidden
+  caret behind the modal: an empty one copied nothing, silently.
+
+The palette commands are RPC and never needed the DOM, so they work once the
+projection does; neither command has a default keybinding.
+
+`diagram-dialog.ts` records the open dialog (its clone and the drawing in the
+note it was cloned from) in `inspected-diagram.ts` and clears it in its one
+`close()`. `inspected-selection.ts` is what `editor/projectDiagramSelection`
+now answers: while a dialog over this view is open it is the only context, so
+a selection or remembered label in the note behind it is ignored; the label
+selected in the clone maps through the same `selectedDiagramSource` that
+`liveDiagramSource` now uses (the fence for several nodes or no match), and
+with nothing selected the whole fence is referred to. With no dialog open the
+projection is the note's own.
+
+The dialog carries its own `data-vscode-context`, a section of its own
+(`diagramInspector`, `inspectorMenuContext`) and `hasSelection` true, because
+nothing selected still means the whole diagram. Only the two copy items'
+`when` clauses name the section; reusing `markdownContent` would also have
+offered Format, Highlight and Insert (which edit the note behind the modal)
+and Look Up (a stale word from the last note menu). No new text, button,
+command or setting, so there is nothing to translate.
+
+Known limits, as in the note: a diagram that is not a fence of this note (an
+embedded note's) maps to nothing, so the commands fall back to the editor's
+own selection. The inspector keeps no memory of a label across the command
+palette's focus change: the DOM selection is read live, and a collapse would
+refer to the whole diagram. The projection is shared, so the IDE context
+packet and the public `selections.capture` also see the inspector's diagram
+while it is open.
+
+`inspector-selection.test.ts` pins one label, two nodes, nothing selected, a
+selection behind the modal, parity with the note's mapping, the note's own
+selection after close, and the dialog's menu context; `contributions.test.ts`
+pins that only the two copy items match the lightbox's section. Verification:
+`pnpm check`. Not run: the browser, quality and VS Code suites. Unverified
+without a real webview: that VS Code reads `data-vscode-context` from a
+modal's top layer for its `webview/context` menu, that the palette leaves the
+dialog's DOM selection standing, macOS's secondary click selecting the word
+under the pointer inside the dialog, and real `foreignObject` labels in the
+clone.

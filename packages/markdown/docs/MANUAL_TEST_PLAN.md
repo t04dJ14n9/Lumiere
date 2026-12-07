@@ -678,6 +678,16 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    at the starting zoom, and the file is unchanged. Change
    `lumiere.markdown.diagrams.zoom` to 150 with the note open: diagrams that
    were not zoomed go to 150 % at once and the zoomed ones stay.
+4. Inspect a flowchart with several nodes in a saved note inside a workspace
+   folder. Select one node's label in the inspector, right-click it: the menu
+   offers Copy Link for Agents and Copy Link for Notes and none of Format,
+   Insert or Look Up. Run Copy Link for Notes: the clipboard holds that
+   label's text quoted, and the link names the fence's lines. Select two
+   nodes, or none, and run Copy Link for Agents from the command palette: the
+   whole diagram's source is referred to. Select one label and run it from the
+   palette: that label is.
+   Close the inspector: the note's right-click menu and a label selected in
+   the note behave as before. Repeat with a diagram in a callout.
 
 ### codeBlocks
 

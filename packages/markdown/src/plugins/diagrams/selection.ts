@@ -143,17 +143,32 @@ function liveDiagramSource(view: EditorView): DiagramSourceMemory | undefined {
   if (!code) {
     return undefined;
   }
-  const body = view.state.sliceDoc(code.from, code.to);
-  const label = spansSeveralNodes(selection.getRangeAt(0), svg)
-    ? undefined
-    : labelRange(body, selection.toString());
-  const range = label
-    ? { from: code.from + label.from, to: code.from + label.to }
-    : code;
+  const range = selectedDiagramSource(view.state, code, svg, selection);
   return {
     ...range,
     text: view.state.sliceDoc(range.from, range.to),
   };
+}
+
+/**
+ * The source of what `selection` selects in `svg`, the drawing of the fence
+ * whose code is `code`: the selected label's source when it is written once
+ * and the selection stays within one node, else the whole fence. The
+ * lightbox's clone is mapped by this too, so both views copy the same thing.
+ */
+export function selectedDiagramSource(
+  state: EditorState,
+  code: DiagramSourceRange,
+  svg: SVGSVGElement,
+  selection: Selection,
+): DiagramSourceRange {
+  const body = state.sliceDoc(code.from, code.to);
+  const label = spansSeveralNodes(selection.getRangeAt(0), svg)
+    ? undefined
+    : labelRange(body, selection.toString());
+  return label
+    ? { from: code.from + label.from, to: code.from + label.to }
+    : code;
 }
 
 /**
