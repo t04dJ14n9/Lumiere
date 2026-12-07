@@ -39,7 +39,7 @@ export interface Candidate {
   penalty: number;
   /** A block matches when its text has every word of the query. */
   words?: boolean;
-  /** Where a block is in its note, when its note's text was read. */
+  /** Where a block is in its note, in editor offsets, when its text was read. */
   range?: { from: number; to: number };
   order: string;
 }
@@ -200,7 +200,10 @@ export function noteBlockCandidates(
 ): Candidate[] {
   const taken = new Set(blocks.flatMap((block) => block.id ?? []));
   const coordinates = new SourceCoordinates(source);
-  return blocks.map((block) => {
+  // Metadata can lag the text it is read with; a block past the text's end
+  // would get its id at the end, clamped there, in whatever block is last.
+  const present = blocks.filter((block) => block.idAt <= source.length);
+  return present.map((block) => {
     const label = block.text.replace(/\s*\n\s*/gu, " ").slice(0, 512);
     const id = block.id ?? newBlockId(taken);
     taken.add(id);
@@ -222,7 +225,10 @@ export function noteBlockCandidates(
       {
         text: block.text.slice(0, 512),
         words: true,
-        range: { from: block.from, to: block.to },
+        range: {
+          from: coordinates.toEditor(block.from),
+          to: coordinates.toEditor(block.to),
+        },
       },
     );
   });

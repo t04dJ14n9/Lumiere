@@ -11099,3 +11099,18 @@ Tests: `note-blocks.test.ts` checks that a CRLF note's picked block comes with
 the same `at` and `before` as its LF copy's, and `block-id-notice.test.ts` that
 the host writes that ID in a CRLF note at the editor offset it was given. Both
 failed before the change.
+
+A scoped Codex review found three more, each fixed with a test in
+`note-blocks.test.ts`:
+
+- The block holding the caret is left out of `[[^^`, by its range against the
+  editor's caret; the range was in file offsets, so in a CRLF note the block
+  being typed in was offered, and picking it now worked and linked the
+  paragraph to itself. The range is in editor offsets too.
+- A paragraph's existing `^id` was missed when its line ended in `\r` (until
+  the CRLF metadata fix, section ends include it), so the block got a second
+  ID now that the write succeeds. `ID_AT_END` allows the `\r`.
+- Metadata can lag the text it is read with. A block whose ID place is past
+  the end of the text was clamped to the end by the editor-offset mapping and
+  would have put its ID on the last block; such a block is no longer offered
+  (on main its write failed the `before` check).
