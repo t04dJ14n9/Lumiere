@@ -391,7 +391,11 @@ test("a wikilink with a colon or a bare percent opens or creates that note", asy
 });
 
 /** The links plugin on a loopback RPC, with the workspace trusted or not. */
-async function linksOn(trusted: boolean) {
+async function linksOn(
+  trusted: boolean,
+  folders = ["file:///vault", "file:///other", "file:///c%3A/Work/Repo"],
+  scheme = "vscode",
+) {
   let a: (value: unknown) => void = () => {};
   let b: (value: unknown) => void = () => {};
   const stub = {
@@ -423,7 +427,7 @@ async function linksOn(trusted: boolean) {
   const external: string[] = [];
   const confirms: string[] = [];
   const navigation: Navigation = {
-    scheme: "vscode",
+    scheme,
     registerReveal: () => () => {},
     registerNativeLinks: () => () => {},
     external: async (href) => {
@@ -449,7 +453,7 @@ async function linksOn(trusted: boolean) {
       navigation,
       workspace: {
         isTrusted: () => trusted,
-        folders: () => ["file:///vault", "file:///other", "file:///c%3A/work"],
+        folders: () => folders,
         realContains: async (_root, uri) => !uri.endsWith("escape.ts"),
       },
     }),
@@ -497,29 +501,27 @@ test("an editor application link opens without asking only in a trusted workspac
   await restricted.close();
 });
 
-test("an editor link that opens a path or a remote workspace is refused, trusted or not", async () => {
-  for (const trusted of [true, false]) {
-    const links = await linksOn(trusted);
-    for (const href of [
-      "vscode://file/etc/passwd",
-      "vscode://file/C:/Windows/System32:1:1",
-      "VSCODE://FILE/etc/passwd",
-      "vscode://%66ile/etc/passwd",
-      "vscode://file:80/etc/passwd",
-      "vscode:/file/etc/passwd",
-      "vscode:file/etc/passwd",
-      "vscode:///file/etc/passwd",
-      "vscode://vscode-remote/ssh-remote+host/home",
-      "vscode-insiders://file/etc/passwd",
-      "vscode-remote://ssh-remote+host/home",
-      "cursor://file/etc/passwd",
-    ]) {
-      await assert.rejects(links.open(href), /Unsafe link scheme/, href);
-    }
-    assert.deepEqual(links.external, []);
-    assert.deepEqual(links.confirms, []);
-    await links.close();
+test("Restricted Mode refuses editor links outside the workspace and remote targets", async (t) => {
+  const links = await linksOn(false);
+  t.after(links.close);
+  for (const href of [
+    "vscode://file/etc/passwd",
+    "vscode://file/C:/Windows/System32:1:1",
+    "VSCODE://FILE/etc/passwd",
+    "vscode://%66ile/etc/passwd",
+    "vscode://file:80/etc/passwd",
+    "vscode:/file/etc/passwd",
+    "vscode:file/etc/passwd",
+    "vscode:///file/etc/passwd",
+    "vscode://vscode-remote/ssh-remote+host/home",
+    "vscode-insiders://file/etc/passwd",
+    "vscode-remote://ssh-remote+host/home",
+    "cursor://file/etc/passwd",
+  ]) {
+    await assert.rejects(links.open(href), /Unsafe link scheme/, href);
   }
+  assert.deepEqual(links.external, []);
+  assert.deepEqual(links.confirms, []);
 });
 
 test("another app's link with a file segment still asks as before", async () => {
@@ -530,15 +532,41 @@ test("another app's link with a file segment still asks as before", async () => 
   await links.close();
 });
 
-test("a trusted editor link opens code in any workspace folder at its line and column", async (t) => {
+test("trusted editor links preserve Windows casing and line numbers", async (t) => {
   const links = await linksOn(true);
   t.after(links.close);
-  const href = "vscode://file/other/my%20file.ts:42:3";
-  assert.equal(await links.open(href), true);
-  const windows = "vscode://file/C:/work/code.ts:10";
-  assert.equal(await links.open(windows), true);
-  assert.deepEqual(links.external, [href, windows]);
+  const href = "vscode://file/C:/work/repo/file.ts:10";
+  await links.open(href);
+  assert.deepEqual(links.external, [href]);
   assert.deepEqual(links.confirms, []);
+});
+
+test("trusted projects and standalone notes forward editor links unchanged", async (t) => {
+  for (const scheme of ["vscode", "cursor"]) {
+    for (const folders of [[], ["file:///vault"]]) {
+      const links = await linksOn(true, folders, scheme);
+      t.after(links.close);
+      const hrefs = [
+        scheme + "://file/sibling/file.ts:3:2",
+        scheme + "://vscode-remote/ssh-remote+host/home",
+        scheme + "://file/vault/docs/../src/file.ts",
+      ];
+      for (const href of hrefs) {
+        await links.open(href);
+      }
+      assert.deepEqual(links.external, hrefs);
+      assert.deepEqual(links.confirms, []);
+    }
+  }
+});
+
+test("Restricted Mode confirms contained editor file links and refuses escapes", async (t) => {
+  const links = await linksOn(false);
+  t.after(links.close);
+  const href = "vscode://file/other/my%20file.ts:42:3";
+  await links.open(href);
+  assert.deepEqual(links.external, [href]);
+  assert.equal(links.confirms.length, 1);
   for (const path of [
     "/other-copy/a.ts",
     "/other/../outside/a.ts",

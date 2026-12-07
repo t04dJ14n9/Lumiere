@@ -10,7 +10,7 @@ const noMath = (name: string) => `flowchart LR\n  A["x^2"] --> B["${name}"]`;
 
 /** Mounts one diagram in a note, with Mermaid stubbed to draw an empty SVG. */
 async function withDiagram(
-  options: { trusted: boolean; failing?: boolean; canAllow?: boolean },
+  options: { trusted: boolean; failing?: boolean },
   run: (page: {
     host: Element;
     drawn: string[];
@@ -52,7 +52,6 @@ async function withDiagram(
     { debug() {}, warn() {}, error() {} },
     {
       isTrusted: () => trusted,
-      canAllow: () => options.canAllow ?? true,
       allow() {
         trusted = true;
       },
@@ -193,32 +192,4 @@ test("Allow redraws other mounted math diagrams in the same editor", async () =>
     assert.equal(drawn.length, 4);
     assert.equal(second.querySelector(".mermaid-math-note"), null);
   });
-});
-
-test("in an untrusted workspace a diagram with math says to trust the workspace and offers no Allow", async () => {
-  await withDiagram(
-    { trusted: false, canAllow: false },
-    async ({ host, mount }) => {
-      await mount(math("untrusted workspace"));
-      assert.equal(host.querySelectorAll("svg").length, 1);
-      const note = host.querySelector(".mermaid-math-note");
-      assert.ok(note);
-      assert.equal(
-        note.querySelector(".mermaid-guard-description")?.textContent,
-        "Math needs HTML labels. Trust this workspace to allow them.",
-      );
-      assert.equal(note.querySelectorAll("button").length, 0);
-    },
-  );
-});
-
-test("in an untrusted workspace the error guard offers no Allow", async () => {
-  await withDiagram(
-    { trusted: false, failing: true, canAllow: false },
-    async ({ host, mount }) => {
-      await mount(math("fails untrusted workspace"));
-      assert.ok(host.querySelector(".mermaid-wrapper.is-guarded"));
-      assert.equal(host.querySelectorAll("button").length, 0);
-    },
-  );
 });

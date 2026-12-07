@@ -98,12 +98,13 @@ test("Restricted Mode filters remote media before insertion and keeps local reso
       <span style="background-image:url(https://example.test/b)"></span>
       <i style="color: red"></i><a href="https://example.test/">link</a>`;
     insertRenderedHtml(box, html, false);
-    assert.equal(
-      box.querySelector("[srcset], [poster], image[href], span[style]"),
-      null,
-    );
+    assert.equal(box.querySelector("[poster], image[href], span[style]"), null);
     assert.equal(box.querySelector("image")!.hasAttribute("xlink:href"), false);
     assert.ok(box.querySelector("i[style]"));
+    assert.equal(
+      box.querySelector("img")!.getAttribute("srcset"),
+      "local.png 1x",
+    );
     assert.ok(box.querySelector("img[src]"));
     assert.ok(box.querySelector("a[href]"));
     insertRenderedHtml(box, html, true);
@@ -129,5 +130,21 @@ test("Restricted Mode removes the remote background and preserves the status box
       style.getPropertyValue("--caption").includes("https://text.test"),
     );
     assert.equal(style.getPropertyValue("--remote"), "");
+  });
+});
+
+test("a responsive image without src retains its local candidates in Restricted Mode", () => {
+  withDom("<main></main>", () => {
+    const box = document.querySelector("main")!;
+    insertRenderedHtml(
+      box,
+      '<picture><source srcset="//example.test/only.png 1x"><img srcset="local.png 1x, https://example.test/img 2x, local,large.png 3x, data:image/png;base64,AAAA 4x"></picture>',
+      false,
+    );
+    assert.equal(box.querySelector("source")!.getAttribute("srcset"), null);
+    assert.equal(
+      box.querySelector("img")!.getAttribute("srcset"),
+      "local.png 1x, local,large.png 3x, data:image/png;base64,AAAA 4x",
+    );
   });
 });

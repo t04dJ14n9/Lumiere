@@ -1,9 +1,6 @@
 import type { HostServices } from "../../shared/host";
-import {
-  externalScheme,
-  linkParts,
-  openExternal,
-} from "../../shared/link-policy";
+import { isInternalDiffLink } from "../../shared/diff-panel-protocol";
+import { linkParts } from "../../shared/link-policy";
 import { workspaceFolderOf } from "../../shared/workspace-path";
 
 /** The host supplies the compared side; the page can only name a destination. */
@@ -16,13 +13,7 @@ export async function openDiffLink(
   sideUri: string,
   { href, wiki }: { href: string; wiki: boolean },
 ): Promise<void> {
-  const scheme = wiki ? undefined : externalScheme(href);
-  if (scheme) {
-    await openExternal(navigation, {
-      scheme,
-      href,
-      workspace,
-    });
+  if (!isInternalDiffLink(href, wiki)) {
     return;
   }
   const { source } = git.sourceOf(sideUri);

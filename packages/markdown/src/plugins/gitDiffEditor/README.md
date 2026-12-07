@@ -14,7 +14,7 @@ edits, repository changes and working-file events until disposal. Blocks align
 in one grid and render as fragments with reference definitions supplied through
 parser context. Each side resolves images through the existing contained
 resource pipeline; Git sides read revision bytes. Unavailable images show their
-source text. External links use the editor’s host-side link policy. Links to existing files resolve from the clicked side’s working file.
+source text. External links use the native webview opener, including configured HTTPS openers. Links to existing files resolve from the clicked side’s working file.
 
 ## Files
 
@@ -23,7 +23,7 @@ source text. External links use the editor’s host-side link policy. Links to e
 - `comparison.ts`: URI sides, source state and base → target titles.
 - `open-snapshot.ts`: Open Full Diff from a peek snapshot.
 - `links.ts`: host navigation for links in either side.
-- `src/webview/diff/links.ts`: routes link clicks to the host.
+- `src/webview/diff/links.ts`: routes internal note links to the host.
 - `resources.ts`: independent image resolvers for the two sides.
 - `src/host/diff-views.ts`: native tabs and webview panel adapter.
 - `src/host/diff-image-url.ts`: local image URLs, revision bytes and resource roots.

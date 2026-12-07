@@ -77,10 +77,7 @@ export class DiagramRenderer {
 
   constructor(
     private readonly logger: Logger,
-    trust: MermaidTrust = createMermaidTrust({
-      workspaceTrusted: false,
-      workspace: "",
-    }),
+    trust: MermaidTrust = createMermaidTrust(),
     openLink?: MermaidLinkOpen,
     sanitize?: (html: string, options?: SanitizeGraphicsOptions) => string,
   ) {
@@ -126,13 +123,9 @@ export class DiagramRenderer {
           );
         }
         bindDiagramInspector(fence.element, events.signal);
-        // Its math reads as typed until HTML labels are on: say so, with Allow
-        // where the workspace is trusted, and what to do first where it is not.
+        // Its math reads as typed until HTML labels are on: say so, with Allow.
         if (!this.trust.isTrusted() && sourceHasMath(fence.source)) {
-          failure = showMathAllow(
-            fence.element,
-            this.canAllow() ? () => this.allowVault() : undefined,
-          );
+          failure = showMathAllow(fence.element, () => this.allowVault());
         }
         this.onDrawn?.(drawing);
         pass.measure();
@@ -141,7 +134,7 @@ export class DiagramRenderer {
         fence.element.removeAttribute(RENDER_PENDING_ATTRIBUTE);
         // Obsidian-style guarded chrome: title, error, Allow, and source.
         failure = showMermaidGuard(fence.element, error, fence.source, {
-          showAllow: !this.trust.isTrusted() && this.canAllow(),
+          showAllow: !this.trust.isTrusted(),
           onAllow: () => this.allowVault(),
         });
         pass.measure();
@@ -156,10 +149,6 @@ export class DiagramRenderer {
     for (const drawing of this.drawings.values()) {
       drawing.dispose();
     }
-  }
-
-  private canAllow(): boolean {
-    return this.trust.canAllow?.() ?? true;
   }
 
   private allowVault(): void {

@@ -1,3 +1,4 @@
-- Restricted Mode asks before opening editor application links and filters remote media in rendered notes. Trusted projects can open editor file links inside their workspace folders. Rendered diffs use the same link policy.
-- Mermaid remembers Allow per trusted workspace folder or standalone note. The first trusted folder to use Mermaid inherits an existing Allow on upgrade.
+- In Restricted Mode, notes ask before opening editor application links and refuse editor file targets outside the workspace and remote workspace targets. Responsive images keep local candidates when remote media are filtered.
+- Rendered diffs resolve internal note links from the clicked side. External links use the editor’s native webview opener.
+- New Mermaid Allow choices in trusted workspaces persist per folder or standalone note. An existing global Allow still applies everywhere. Restricted Mode keeps the global choice.
 - A render tree can expand up to 256 note and base embeds. Images and other attachments use no slots.

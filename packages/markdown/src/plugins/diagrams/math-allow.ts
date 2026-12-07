@@ -23,13 +23,11 @@ function createAllowActions(doc: Document, onAllow: () => void): HTMLElement {
 
 /**
  * After a diagram drawn without HTML labels, one line on why its math reads as
- * typed, with the guard's own Allow. The diagram stays as it is drawn. Where
- * the workspace is untrusted `onAllow` is left out: the line says to trust the
- * workspace, and has no button.
+ * typed, with the guard's own Allow. The diagram stays as it is drawn.
  */
 export function showMathAllow(
   element: HTMLElement,
-  onAllow: (() => void) | undefined,
+  onAllow: () => void,
 ): HTMLElement {
   const doc = element.ownerDocument;
   const note = doc.createElement("div");
@@ -41,14 +39,11 @@ export function showMathAllow(
   text.className = "mermaid-guard-text";
   const description = doc.createElement("div");
   description.className = "mermaid-guard-description";
-  description.textContent = onAllow
-    ? t("Math needs HTML labels. Allow them for this vault to draw it.")
-    : t("Math needs HTML labels. Trust this workspace to allow them.");
+  description.textContent = t(
+    "Math needs HTML labels. Allow them for this vault to draw it.",
+  );
   text.append(description);
-  header.append(text);
-  if (onAllow) {
-    header.append(createAllowActions(doc, onAllow));
-  }
+  header.append(text, createAllowActions(doc, onAllow));
   note.append(header);
   element.append(note);
   return note;

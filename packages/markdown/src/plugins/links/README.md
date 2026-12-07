@@ -105,9 +105,11 @@ another plugin may follow its token there (Tags searches a tag). Settings: plugi
 ## Limits and differences from Obsidian
 
 The native adapter rechecks containment and symlinks before opening or creating.
-External application schemes ask first, and the editor's own scheme
-(`vscode:`, `cursor:`) asks first too while the workspace is untrusted; script,
-data, command and file schemes are refused, editor file links open only inside trusted workspace folders, and remote workspace links are refused. That scheme policy, and percent-decoding of the path, apply to
+The editor’s own scheme forwards the original URL in trusted workspaces. In
+Restricted Mode the host refuses remote workspace targets and editor file targets
+outside the workspace folders, and asks before opening other editor links.
+Other application schemes require confirmation. Script, data, command and file
+schemes are refused. That scheme policy, and percent-decoding of the path, apply to
 Markdown and autolink destinations. A wikilink is a vault path or alias, so a
 colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
 `[[100% done]]`). Unresolved styling uses that same literal path, so a

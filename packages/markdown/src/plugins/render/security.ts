@@ -50,10 +50,7 @@ function stripRemoteMedia(container: ParentNode): void {
     }
   }
   for (const media of container.querySelectorAll("[srcset]")) {
-    const candidates = (media.getAttribute("srcset") ?? "").split(",");
-    if (candidates.some(isRemote)) {
-      media.removeAttribute("srcset");
-    }
+    filterSourceSet(media);
   }
   for (const image of container.querySelectorAll(
     "svg image, svg use, svg feImage",
@@ -66,6 +63,34 @@ function stripRemoteMedia(container: ParentNode): void {
   }
   for (const element of container.querySelectorAll("[style]")) {
     stripRemoteStyle(element);
+  }
+}
+
+/** In srcset a URL ends at ASCII whitespace. Commas inside a URL are data. */
+function filterSourceSet(media: Element): void {
+  const value = media.getAttribute("srcset") ?? "";
+  const urls = /[^,\t\n\f\r ][^\t\n\f\r ]*/g;
+  const local: string[] = [];
+  let removed = false;
+  for (let match = urls.exec(value); match; match = urls.exec(value)) {
+    const url = match[0];
+    let candidate = url.replace(/,+$/, "");
+    if (!url.endsWith(",")) {
+      const comma = value.indexOf(",", urls.lastIndex);
+      const end = comma < 0 ? value.length : comma;
+      candidate += value.slice(urls.lastIndex, end).trimEnd();
+      urls.lastIndex = end;
+    }
+    if (isRemote(url)) {
+      removed = true;
+    } else {
+      local.push(candidate);
+    }
+  }
+  if (removed && local.length) {
+    media.setAttribute("srcset", local.join(", "));
+  } else if (removed) {
+    media.removeAttribute("srcset");
   }
 }
 

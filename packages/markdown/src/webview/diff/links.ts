@@ -1,4 +1,6 @@
-/** Keep fragment jumps in the page. The host decides every other destination. */
+import { isInternalDiffLink } from "../../shared/diff-panel-protocol";
+
+/** Resolve note links against the working file for the clicked side. */
 export function bindDiffLinks(
   app: HTMLElement,
   open: (side: "left" | "right", href: string, wiki: boolean) => void,
@@ -7,7 +9,8 @@ export function bindDiffLinks(
     const link =
       event.target instanceof Element ? event.target.closest("a, area") : null;
     const href = link?.getAttribute("href") ?? link?.getAttribute("xlink:href");
-    if (!link || !href || href.startsWith("#")) {
+    const wiki = link?.getAttribute("data-wiki") === "true";
+    if (!href || !link || !isInternalDiffLink(href, wiki)) {
       return;
     }
     event.preventDefault();
@@ -16,7 +19,7 @@ export function bindDiffLinks(
       open(
         link.closest(".mw-diff-cell.is-before") ? "left" : "right",
         href,
-        link.getAttribute("data-wiki") === "true",
+        wiki,
       );
     }
   };

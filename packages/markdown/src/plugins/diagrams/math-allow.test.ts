@@ -103,14 +103,3 @@ test("the math note's Allow is the guard's Allow button", () => {
   assert.equal(fromNote.getAttribute("type"), "button");
   assert.equal(fromNote.parentElement?.className, "mermaid-guard-actions");
 });
-
-test("the math note of an untrusted workspace says to trust it and has no Allow", () => {
-  const { element } = host();
-  const note = showMathAllow(element, undefined);
-  assert.equal(
-    note.querySelector(".mermaid-guard-description")?.textContent,
-    "Math needs HTML labels. Trust this workspace to allow them.",
-  );
-  assert.equal(note.querySelectorAll("button").length, 0);
-  assert.ok(note.classList.contains("is-guarded"));
-});

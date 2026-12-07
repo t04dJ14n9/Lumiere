@@ -7,7 +7,7 @@ import { openDiffLink } from "../../../src/plugins/gitDiffEditor/links";
 
 test("clicking text inside a diff link delegates the raw href and cancels native navigation", () => {
   withDom(
-    '<main><div class="mw-diff-cell is-before"><a href="vscode://extension.id/path"><b>Open</b></a></div></main>',
+    '<main><div class="mw-diff-cell is-before"><a href="notes/today.md"><b>Open</b></a></div></main>',
     (win) => {
       const calls: unknown[] = [];
       bindDiffLinks(document.querySelector("main")!, (...args) =>
@@ -21,34 +21,76 @@ test("clicking text inside a diff link delegates the raw href and cancels native
         });
         assert.equal(document.querySelector("b")!.dispatchEvent(click), false);
       }
-      assert.deepEqual(
-        calls,
-        Array(2).fill(["left", "vscode://extension.id/path", false]),
-      );
+      assert.deepEqual(calls, Array(2).fill(["left", "notes/today.md", false]));
     },
   );
 });
 
-test("the diff host refuses file targets and honours a declined Restricted Mode prompt", async () => {
-  const calls: string[] = [];
+test("HTTPS clicks reach the native webview opener, including middle clicks", () => {
+  withDom(
+    '<main><a href="https://example.test/"><b>Open</b></a></main>',
+    (win) => {
+      const app = document.querySelector("main")!;
+      const nativeClicks: string[] = [];
+      const calls: unknown[] = [];
+      bindDiffLinks(app, (...args) => calls.push(args));
+      for (const [type, button] of [
+        ["click", 0],
+        ["auxclick", 1],
+      ] as const) {
+        document.addEventListener(type, () => nativeClicks.push(type), {
+          once: true,
+        });
+        const click = new win.MouseEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          button,
+        });
+        assert.equal(app.querySelector("b")!.dispatchEvent(click), true);
+      }
+      assert.deepEqual(calls, []);
+      assert.deepEqual(nativeClicks, ["click", "auxclick"]);
+    },
+  );
+});
+
+test("the diff message handler only resolves internal links from the clicked side", async () => {
+  const resolved: unknown[] = [];
+  const opened: unknown[] = [];
   const host = fakeHost({
-    workspace: { isTrusted: () => false },
+    workspace: { folders: () => ["file:///vault"] },
+    git: {
+      sourceOf: () => ({ source: "file:///vault/sub/source.md", ref: "HEAD" }),
+    },
     navigation: {
-      scheme: "vscode",
-      external: async (href) => {
-        calls.push(href);
-        return true;
+      external: async () =>
+        assert.fail("external links belong to the native opener"),
+      resolve: async (request) => {
+        resolved.push(request);
+        return "file:///vault/sub/note.md";
       },
-      confirm: async () => {
-        calls.push("confirm");
-        return false;
+      open: async (...args) => {
+        opened.push(args);
       },
     },
   });
-  const open = (href: string) =>
-    openDiffLink(host, "file:///vault/source.md", { href, wiki: false });
-  await assert.rejects(open("vscode://file/example.md"), /Unsafe/);
-  await open("vscode://extension.id/path");
-  await open("https://example.test/path");
-  assert.deepEqual(calls, ["confirm", "https://example.test/path"]);
+  for (const href of [
+    "https://example.test/path",
+    "//example.test/path",
+    "note.md#part",
+  ]) {
+    await openDiffLink(host, "git:/vault/sub/source.md", { href, wiki: false });
+  }
+  assert.deepEqual(resolved, [
+    {
+      root: "file:///vault",
+      source: "file:///vault/sub/source.md",
+      path: "note.md",
+      create: false,
+      folderNote: "",
+    },
+  ]);
+  assert.deepEqual(opened, [
+    ["file:///vault", "file:///vault/sub/note.md", "part", "tab"],
+  ]);
 });

@@ -73,7 +73,7 @@ async function workspaceFileLink(
   workspace: HostWorkspace,
 ): Promise<boolean> {
   const match = /^[a-z][a-z\d+.-]*:\/\/file(\/[^?#]*)/i.exec(href);
-  if (!match || !workspace.isTrusted()) {
+  if (!match) {
     return false;
   }
   const raw = match[1]!;
@@ -127,7 +127,8 @@ export async function openExternal(
   const { scheme, href } = link;
   if (
     ["javascript", "data", "command", "file"].includes(scheme) ||
-    (opensEditorPath(href, navigation.scheme) &&
+    (!link.workspace.isTrusted() &&
+      opensEditorPath(href, navigation.scheme) &&
       (scheme === "vscode-remote" ||
         !(await workspaceFileLink(href, link.workspace))))
   ) {
