@@ -325,7 +325,7 @@ test("Mod+; begins a pending row without YAML or undo changes, including notes w
   } as unknown as EditorView;
   const editing = new PropertyEditing({
     view: () => view,
-    setStatus: () => {},
+    refuseOnInvalidYaml: () => {},
     action: () => {},
     refresh: () => {},
     sheetChanged: () => {},
@@ -353,7 +353,7 @@ test("type notifications change presentation only, with no forced conversion cap
   } as unknown as EditorView;
   const editing = new PropertyEditing({
     view: () => view,
-    setStatus: () => {},
+    refuseOnInvalidYaml: () => {},
     action: () => {},
     refresh: () => {},
     sheetChanged: () => {},
@@ -569,7 +569,7 @@ test("YAML field commits carry source text through the editor and reject stale h
   } as unknown as EditorView;
   const editing = new PropertyEditing({
     view: () => view,
-    setStatus: () => {},
+    refuseOnInvalidYaml: () => {},
     action: () => {},
     refresh: () => {},
     sheetChanged: () => {},

@@ -2,6 +2,9 @@ import { Schema } from "@workshop/core";
 import { defineProtocol } from "../../shared/rpc/protocol";
 import { propertyKinds } from "../../markdown/properties/types";
 const kind = Schema.union(propertyKinds);
+/** The commands that refuse a note whose properties are not valid YAML. */
+export const invalidYamlCommands = ["addProperty", "addAlias"] as const;
+export type InvalidYamlCommand = (typeof invalidYamlCommands)[number];
 export const types = Schema.record(kind);
 const snippets = Schema.array(Schema.string().max(500_000)).max(200);
 export const protocol = defineProtocol("properties", {
@@ -32,5 +35,7 @@ export const protocol = defineProtocol("properties", {
     types: types,
     collapsed: Schema.boolean(),
     snippets: snippets,
+    /** From the editor: a command was refused, and the host says so to the user. */
+    invalidYaml: Schema.object({ command: Schema.union(invalidYamlCommands) }),
   },
 });

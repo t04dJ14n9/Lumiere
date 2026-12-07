@@ -1,4 +1,5 @@
 import { propertyTransaction } from "./edit-transaction";
+import type { InvalidYamlCommand } from "./protocol";
 import type { EditorView } from "@codemirror/view";
 import { frontmatter, type PropertyEdit } from "../../markdown/properties";
 import { headerParts } from "../../markdown/properties/header-parts";
@@ -11,7 +12,8 @@ import {
 
 interface PropertyEditingOptions {
   view(): EditorView | undefined;
-  setStatus(message: string): void;
+  /** The command was refused: the properties are not valid YAML. Say so visibly. */
+  refuseOnInvalidYaml(command: InvalidYamlCommand): void;
   action(action: Action): void;
   refresh(): void;
   /** What the sheet shows changed outside the text: its types or its collapsed state. */
@@ -143,9 +145,7 @@ export class PropertyEditing {
     }
     const header = frontmatter(view.state.doc.toString());
     if (header?.error) {
-      this.options.setStatus(
-        "Fix the properties source before adding an alias.",
-      );
+      this.options.refuseOnInvalidYaml("addAlias");
       return true;
     }
     this.options.show();
@@ -197,9 +197,7 @@ export class PropertyEditing {
     const source = view.state.doc.toString();
     const header = frontmatter(source);
     if (header?.error || (!header && /^\uFEFF?---(?:\r?\n|$)/.test(source))) {
-      this.options.setStatus(
-        "Fix the properties source before adding a field.",
-      );
+      this.options.refuseOnInvalidYaml("addProperty");
       return true;
     }
     this.options.show();

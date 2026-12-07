@@ -9,6 +9,7 @@ import { PropertyCollapseStore } from "./collapse-store";
 import { vaultPropertyNames } from "./property-names";
 import { protocol } from "./protocol";
 import { loadVaultCssSnippets } from "./snippets";
+import { t } from "@workshop/l10n";
 
 interface PropertyStores {
   types: PropertyTypeStore;
@@ -19,7 +20,7 @@ const stores = new WeakMap<WorkspaceStorage, PropertyStores>();
 export const propertiesHost: Plugin<{ panel: PanelShell }> = {
   name: "properties",
   inject: {
-    required: ["rpc", "storage", "vault"],
+    required: ["rpc", "storage", "vault", "dialogs"],
     optional: ["workspace", "settings", "obsidianCompat"],
   },
   apply(ctx, { panel }) {
@@ -27,6 +28,7 @@ export const propertiesHost: Plugin<{ panel: PanelShell }> = {
     registerTypes(ctx, preferences.types);
     registerDisclosure(ctx, preferences.collapse, panel.document.uri);
     registerSnippets(ctx);
+    registerInvalidYaml(ctx);
   },
 };
 
@@ -77,6 +79,19 @@ function registerTypes(ctx: Context, preferences: PropertyTypeStore): void {
     );
   }
   registerPropertyNames(ctx, types);
+}
+
+/** Add property and Add alias refuse a note whose YAML is invalid; the user sees why. */
+function registerInvalidYaml(ctx: Context): void {
+  ctx.effect(() =>
+    ctx.rpc.on(protocol, "invalidYaml", ({ command }) => {
+      ctx.dialogs.error(
+        command === "addAlias"
+          ? t("Fix the properties source before adding an alias.")
+          : t("Fix the properties source before adding a field."),
+      );
+    }),
+  );
 }
 
 function registerPropertyNames(ctx: Context, types: VaultPropertyTypes): void {
