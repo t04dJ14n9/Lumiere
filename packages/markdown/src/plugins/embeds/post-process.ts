@@ -17,6 +17,7 @@ import { EmbedLives } from "./embed-lives";
 import { vaultEmbedResource } from "./resource-cache";
 import { NearViewport, waitsUntilNear } from "./near-viewport";
 import { t } from "@workshop/l10n";
+import { withHtmlMedia } from "./html-media";
 
 interface EmbedOptions {
   pass: RenderPass;
@@ -46,7 +47,7 @@ export interface PassEmbeds {
 export function enhanceEmbeds(options: EmbedOptions): PassEmbeds {
   const embeds = new EmbedPass(options);
   embeds.start();
-  return embeds;
+  return withHtmlMedia(embeds, options);
 }
 
 class EmbedPass implements PassEmbeds {
@@ -345,6 +346,7 @@ class EmbedPass implements PassEmbeds {
     const inspect = document.createElement("button");
     inspect.type = "button";
     inspect.className = "inspect-image";
+    inspect.dataset.label = t("Inspect");
     inspect.setAttribute("aria-label", t("Inspect image: {0}", image.alt));
     const actions = mountImageEmbedActions(image, host, inspect);
     if (this.options.passes?.zooms) {

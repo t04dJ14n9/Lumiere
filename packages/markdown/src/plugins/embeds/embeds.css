@@ -110,8 +110,14 @@
 .image-embed img {
   max-width: 100%;
 }
+/*
+ * Zoom, Fit and Inspect look as they do on a Mermaid diagram (diagrams.css,
+ * zoom-controls.css): separate bordered buttons in muted text, Inspect by
+ * name, in the same order. They float over the image's top-right corner,
+ * where a diagram has a reserved row: an image keeps its height.
+ */
 .image-embed .inspect-image::before {
-  content: "⤢";
+  content: attr(data-label);
 }
 .image-embed .embed-actions {
   position: absolute;
@@ -119,34 +125,23 @@
   inset-inline-end: 8px;
   z-index: 2;
   display: flex;
-  gap: 2px;
-  padding: 2px;
+  gap: 4px;
+  font-size: 0.6875em;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 70ms ease-out;
-  border-radius: 6px;
-  color: var(--vscode-editor-foreground, inherit);
-  background-color: color-mix(
-    in srgb,
-    var(--vscode-editor-background, #1e1e1e) 80%,
-    transparent
-  );
-  box-shadow:
-    0 1px 2px 0 rgba(0, 0, 0, 0.05),
-    0 0 6px 0 rgba(0, 0, 0, 0.05);
-  backdrop-filter: blur(4px);
+  transition: opacity 120ms;
 }
 .image-embed .embed-action {
-  display: flex;
-  align-items: center;
-  padding: 4px 6px;
-  border: 0;
+  box-sizing: border-box;
+  height: calc(1.6em + 4px);
+  padding: 1px 6px;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  color: var(--vscode-editor-foreground, var(--accent));
-  background: transparent;
+  color: var(--muted);
   cursor: pointer;
   font: inherit;
-  line-height: 1;
+  line-height: 1.6;
+  white-space: nowrap;
 }
 @media (hover: hover) {
   .image-embed:hover .embed-actions,
@@ -155,7 +150,7 @@
     pointer-events: auto;
   }
   .image-embed .embed-action:hover {
-    background-color: var(--vscode-toolbar-hoverBackground, var(--hover));
+    color: var(--vscode-editor-foreground);
   }
 }
 .image-embed:has(img.md-image-selected) .embed-actions,
@@ -166,52 +161,42 @@
 .image-embed.image-embed-compact .embed-actions {
   top: 2px;
   inset-inline-end: 2px;
-  padding: 0;
+}
+/* An image under 72px has no room for the word: Inspect is a glyph there,
+ * so the button never covers the image it belongs to. */
+.image-embed.image-embed-compact .inspect-image::before {
+  content: "⤢";
 }
 .image-embed.image-embed-compact .embed-action {
-  padding: 1px 2px;
-  font-size: 0.7em;
+  height: auto;
+  padding: 0 2px;
+  line-height: 1.2;
 }
 .image-embed .embed-action:focus-visible {
   outline: 2px solid var(--vscode-focusBorder, #7799ff);
   outline-offset: -2px;
+}
+/* Over a picture, a button is never see-through (zoom-controls.css falls
+ * back to transparent, which is fine over a diagram's empty row). */
+.image-embed .embed-actions :is(.embed-action, .mw-zoom button) {
+  background: var(--vscode-editor-background, Canvas);
+}
+@media (hover: hover) {
+  .image-embed
+    .embed-actions
+    :is(.embed-action, .mw-zoom button):hover:not(:disabled) {
+    background: var(--hover);
+  }
 }
 /* A button of the bar reached by Tab shows the whole bar. */
 .image-embed .embed-actions:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
 }
-/*
- * The zoom buttons (zoom-controls.css) sit in the same frosted bar, to the
- * left of Inspect, and show and hide with it. Their text is smaller than the
- * note's. A small image (compact, tight) has room for Inspect alone: Ctrl or
- * Cmd with the wheel still zooms it.
- */
-.image-embed .embed-actions .mw-zoom {
-  gap: 2px;
-  margin-inline-end: 2px;
-  font-size: 0.75em;
-}
-.image-embed .embed-actions .mw-zoom button {
-  height: auto;
-  min-width: 0;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 4px;
-  color: var(--vscode-editor-foreground, var(--accent));
-  background: transparent;
-  line-height: 1;
-}
-.image-embed .embed-actions .mw-zoom button[data-zoom="reset"] {
-  min-width: 3.6em;
-}
-@media (hover: hover) {
-  .image-embed .embed-actions .mw-zoom button:hover:not(:disabled) {
-    background-color: var(--vscode-toolbar-hoverBackground, var(--hover));
-  }
-}
-/* Use its size at 100%, not the compact styling a later load can set on the
- * zoomed drawing: Reset and Fit must still be there (image-zoom.ts). */
+/* A small image (compact, tight) has room for Inspect alone: Ctrl or Cmd
+ * with the wheel still zooms it. Use its size at 100%, not the compact
+ * styling a later load can set on the zoomed drawing: Reset and Fit must
+ * still be there (image-zoom.ts). */
 .image-embed.image-embed-tight .mw-zoom {
   display: none;
 }
