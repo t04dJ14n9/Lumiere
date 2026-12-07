@@ -11498,3 +11498,60 @@ a Move View and a reload keeping a view where the reader put it; and the
 Outline handoff (a PDF, a note, then code puts the native Outline back in the
 Explorer; leaving a PDF from the Lumiere container does not). The retargeted
 jump specs were not run.
+## Webview views in the host services (2026-12-07)
+
+Groundwork for the Local Graph and File Properties panes, which are webview
+views in the sidebar. `WorkbenchViews.webviewView(viewId, { resolve })`
+(`shared/host/workbench.ts`) registers a provider; VS Code calls `resolve`
+only when it shows the view, so registering loads no HTML or script. The view
+handed to `resolve` has the panel's `webview` surface (now the named type
+`LumiereWebview`), `visible`, `onDidChangeVisibility`, `onDispose` and
+`onPageReady`.
+
+- **New pages.** Views do not retain context: VS Code destroys a hidden
+  view's page and loads the same HTML when it is shown again, with the same
+  view object. The host cannot see the page load, so `attachWebviewView`
+  (`shared/host/webview-page.ts`, pure) marks a page as new after the handle
+  is created, after `setHTML`, and after a hidden-to-visible edge, and fires
+  `onPageReady` with that page's first message, before the message reaches
+  `onMessage` listeners. It may fire for a page that was kept (never misses a
+  new one); a consumer answers with its full state. The page must speak
+  first, as the graph page's `ready` does.
+- **Adapter.** `host/webview-view-adapter.ts` registers each view id with
+  `registerWebviewViewProvider` once (`retainContextWhenHidden: false`;
+  scripts on, `dist/markdown` as the only resource root, as panels). The
+  registration is kept for the extension's lifetime: a provider registered
+  again after a plugin restart would not be asked to resolve a view already
+  showing, so the disposer only detaches the plugin's handlers and the next
+  registration is handed the live view. Panels and views share
+  `lumiereWebview` (`host/panel-adapter.ts`).
+- **Manifest.** A view may set `type: "webview"`; the generator copies it
+  (`scripts/contributions.ts`), which takes extra manifests for tests.
+- **Fakes.** `fakeHost` registers webview views and resolves none;
+  `fakeViews` records the handlers and `resolveWebviewView(id)` shows one over
+  `fakeWebviewView()`, whose page can be hidden, shown, spoken from and
+  disposed.
+
+Tests: `test/unit/host/webview-view-adapter.test.ts` (registration, options,
+messages, hide and show, dispose and re-resolve, a restarted provider),
+`test/unit/views/webview-view.test.ts` (page handshakes, detach, the fake),
+`test/unit/contributions-webview-view.test.ts` (generated `type`). Not yet
+checked in a real window, since no view is contributed: whether VS Code
+reloads a hidden view's page on every hide, and the restart path.
+
+Verification: `pnpm check`.
+
+### Webview views, Codex review fixes (2026-12-07)
+
+- A provider registered again after a plugin restart blanks the live view's
+  page first: VS Code skips setting HTML equal to the current HTML, so the
+  replacement would otherwise keep the stopped plugin's page, which never
+  repeats its first message.
+- A disposed view's handle drops its listeners after announcing the
+  disposal, so a closed view no longer holds its consumer's callbacks.
+- The `fakeViews` disposer detaches the resolved view, as the adapter does.
+- `onPageReady` misses a page reloaded while visible (only Developer: Reload
+  Webview does that); the interface says so rather than claiming it never
+  misses a new page.
+
+Verification: `pnpm check`.

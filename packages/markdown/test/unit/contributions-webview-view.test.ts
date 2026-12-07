@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { contributions } from "../../scripts/contributions";
+import { defineManifest } from "../../src/shared/manifest";
+
+const pane = defineManifest({
+  id: "pane",
+  title: "Pane",
+  description: "A plugin with a webview view and a tree view.",
+  kind: "feature",
+  defaultEnabled: true,
+  surfaces: ["host"],
+  capabilities: ["views"],
+  contributes: {
+    views: [
+      {
+        id: "pane.page",
+        name: "Page",
+        type: "webview",
+        scope: "workbench",
+        visibility: "collapsed",
+      },
+      { id: "pane.tree", name: "Tree", scope: "workbench" },
+    ],
+  },
+});
+
+test("a webview view is contributed with type webview, a tree view without a type", async () => {
+  const views = (await contributions([pane])).views?.explorer ?? [];
+  assert.deepEqual(
+    views.find((view) => view.id === "lumiere.markdown.pane.page"),
+    {
+      id: "lumiere.markdown.pane.page",
+      name: "Page",
+      type: "webview",
+      when: "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.pane.enabled",
+      visibility: "collapsed",
+    },
+  );
+  const tree = views.find((view) => view.id === "lumiere.markdown.pane.tree");
+  assert.ok(tree);
+  assert.equal("type" in tree, false);
+});

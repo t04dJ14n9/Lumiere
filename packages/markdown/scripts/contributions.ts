@@ -22,8 +22,11 @@ export const LUMIERE_CONTAINER = "lumiere";
 /** Monochrome, 24x24; the activity bar paints it as a mask. */
 export const LUMIERE_CONTAINER_ICON = "media/lumiere-activity-bar.svg";
 
-/** Lumiere's `contributes`, generated from its plugin manifests. */
-export async function contributions() {
+/**
+ * Lumiere's `contributes`, generated from its plugin manifests and `extra`
+ * (a test's own manifests).
+ */
+export async function contributions(extra: readonly Manifest[] = []) {
   const manifests: Manifest[] = [];
   for (const directory of readdirSync(pluginsDirectory, {
     withFileTypes: true,
@@ -37,6 +40,7 @@ export async function contributions() {
     };
     manifests.push(module.default);
   }
+  manifests.push(...extra);
   const commands = manifests.flatMap((manifest) =>
     (manifest.contributes?.commands ?? []).map((command) => ({
       command: contributionId(command.id),
@@ -213,6 +217,7 @@ export async function contributions() {
 interface ContributedView {
   readonly id: string;
   readonly name: string;
+  readonly type?: "webview";
   readonly when: string;
   readonly visibility?: "visible" | "collapsed" | "hidden";
   readonly initialSize?: number;
@@ -229,6 +234,7 @@ function viewsByContainer(manifests: readonly Manifest[]) {
       views[view.container ?? "explorer"].push({
         id: contributionId(view.id),
         name: view.name,
+        ...(view.type ? { type: view.type } : {}),
         when: [whenEnabled(manifest, view.scope), view.when]
           .filter(Boolean)
           .join(" && "),

@@ -128,16 +128,50 @@ export interface LumierePanel {
   onDidChangeVisibility(listener: (visible: boolean) => void): Disposer;
   onDispose(listener: () => void): Disposer;
   dispose(): void;
-  readonly webview: {
-    readonly cspSource: string;
-    asset(relative: string): string;
-    setHTML(html: string): void;
-    post(message: unknown): void;
-    onMessage(listener: (message: unknown) => void): Disposer;
-  };
+  readonly webview: LumiereWebview;
 }
 
-/** Native views: trees, status bar entries and standalone webview panels. */
+/** The page inside a webview panel or webview view. */
+export interface LumiereWebview {
+  readonly cspSource: string;
+  asset(relative: string): string;
+  setHTML(html: string): void;
+  post(message: unknown): void;
+  onMessage(listener: (message: unknown) => void): Disposer;
+}
+
+/**
+ * A webview in a sidebar view. Its context is not retained: VS Code destroys
+ * the page while the view is hidden and loads the same HTML again when it is
+ * shown, so the new page starts with nothing the host sent the old one.
+ */
+export interface LumiereWebviewView {
+  readonly visible: boolean;
+  onDidChangeVisibility(listener: (visible: boolean) => void): Disposer;
+  /**
+   * A fresh page has spoken: fires with its first message, before that
+   * message reaches `webview.onMessage` listeners, so a consumer can forget
+   * what it sent the old page and answer with its full state. The host cannot
+   * see a page load, only its messages, so a page must message first. It may
+   * fire for a page that was not new (a page kept while hidden, or HTML set
+   * again unchanged). It misses only a page reloaded while it stays visible,
+   * which only Developer: Reload Webview does.
+   */
+  onPageReady(listener: () => void): Disposer;
+  /** The view was closed; a later resolve brings a new view object. */
+  onDispose(listener: () => void): Disposer;
+  readonly webview: LumiereWebview;
+}
+
+export interface WebviewViewHandlers {
+  /**
+   * The view is being shown and needs its HTML. Runs once per view object,
+   * and again with a new object after the old one is disposed.
+   */
+  resolve(view: LumiereWebviewView): void;
+}
+
+/** Native views: trees, status bar entries, webview panels and webview views. */
 export interface WorkbenchViews {
   /** True where `status` entries are visible; absent where they do nothing. */
   readonly statusBar?: boolean;
@@ -160,6 +194,12 @@ export interface WorkbenchViews {
    * call reveals the existing one.
    */
   panel(viewType: string, title: string): LumierePanel;
+  /**
+   * Provide the webview view contributed as `viewId` (manifest `type:
+   * "webview"`). Registering loads nothing: `handlers.resolve` runs only once
+   * VS Code shows the view. The disposer stops providing it.
+   */
+  webviewView(viewId: string, handlers: WebviewViewHandlers): Disposer;
 }
 
 /** Which note or PDF is in front, in this editor or a text editor. */
