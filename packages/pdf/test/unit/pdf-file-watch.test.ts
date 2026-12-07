@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 // First: files.ts imports 'vscode', which this points at the fake.
@@ -99,5 +100,22 @@ test("another window's save of a PDF's annotation file is noticed", () => {
     );
   } finally {
     Object.assign(fake.workspace, { getWorkspaceFolder: original });
+  }
+});
+
+test("hashing a large PDF yields to the host and preserves its digest", async () => {
+  const bytes = new Uint8Array(17 * 2 ** 20);
+  const original = fake.workspace.fs.readFile;
+  fake.workspace.fs.readFile = async () => bytes;
+  let yielded = false;
+  setImmediate(() => {
+    yielded = true;
+  });
+  try {
+    const hash = await vscodePdfFiles.hash("memory:/large.pdf");
+    assert.equal(yielded, true);
+    assert.equal(hash, createHash("sha256").update(bytes).digest("hex"));
+  } finally {
+    fake.workspace.fs.readFile = original;
   }
 });

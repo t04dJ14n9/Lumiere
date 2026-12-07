@@ -80,7 +80,7 @@ type Fields = Record<string, unknown>;
 
 export const MAX_ANNOTATION_SAVE_BYTES = 512_000_000;
 /** Stamps carry their images, so a store can be large; still far below a PDF. */
-const MAX_ANNOTATION_STORE_LENGTH = 64_000_000;
+export const MAX_ANNOTATION_STORE_LENGTH = 64_000_000;
 
 /** One parser per annotation message from the viewer; each checks every field. */
 export const ANNOTATION_VIEWER_PARSERS: Readonly<

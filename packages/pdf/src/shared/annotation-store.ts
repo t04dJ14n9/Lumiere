@@ -13,6 +13,7 @@
  */
 import { AnnotationTransfer } from "@embedpdf/engine-core/public";
 import type {
+  Annotation,
   AnnotationBundle,
   AnnotationRef,
 } from "@embedpdf/engine-core/public";
@@ -122,6 +123,16 @@ async function parseLegacyAnnotations(
   return { bundle, pages: "by-position", skipped };
 }
 
+/** A popup or reply belongs with its parent even when it has no ownership entry itself. */
+export function isOwnedAnnotation(
+  data: Annotation | AnnotationBundle["items"][number]["data"],
+  isOwn: (ref: AnnotationRef) => boolean,
+): boolean {
+  const owner =
+    data.subtype === "popup" ? data.parent : (data.reply?.to ?? null);
+  return isOwn(data.ref) || (owner !== null && isOwn(owner));
+}
+
 /**
  * The bundle with only the annotations Lumiere owns: what the file keeps.
  * A reply or popup goes with the annotation it belongs to, and the drawings
@@ -131,11 +142,9 @@ export function keepOwned(
   bundle: AnnotationBundle,
   isOwn: (ref: AnnotationRef) => boolean,
 ): AnnotationBundle {
-  const items = bundle.items.filter(({ data }) => {
-    const owner =
-      data.subtype === "popup" ? data.parent : (data.reply?.to ?? null);
-    return isOwn(data.ref) || (owner !== null && isOwn(owner));
-  });
+  const items = bundle.items.filter(({ data }) =>
+    isOwnedAnnotation(data, isOwn),
+  );
   const named = new Set<string>(
     items.flatMap((item) => Object.values(item.resources)),
   );

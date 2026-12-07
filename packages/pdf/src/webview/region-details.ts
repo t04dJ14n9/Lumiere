@@ -18,6 +18,7 @@ export interface RegionDetails {
 
 /** Where a region's text and picture come from; null until the document is ready. */
 export interface RegionSource {
+  rotation?: 0 | 90 | 180 | 270;
   text: TextAccess | null;
   render: RenderCapability | null;
 }
@@ -34,7 +35,7 @@ export async function readRegionDetails(
 ): Promise<RegionDetails> {
   const [text, image] = await Promise.all([
     readText(source.text, page, rect),
-    readImage(source.render, page, rect),
+    readImage(source, page, rect),
   ]);
   return { text, ...(image ? { image } : {}) };
 }
@@ -57,7 +58,7 @@ export async function readText(
 }
 
 async function readImage(
-  render: RenderCapability | null,
+  { render, rotation = 0 }: RegionSource,
   page: PageRef,
   [left, top, right, bottom]: PageRect,
 ): Promise<string | undefined> {
@@ -68,6 +69,7 @@ async function readImage(
         SNAPSHOT_SCALE,
         MAX_SNAPSHOT_SIDE / Math.max(right - left, bottom - top),
       ),
+      rotation,
       format: "png",
       includeAnnotations: true,
     });

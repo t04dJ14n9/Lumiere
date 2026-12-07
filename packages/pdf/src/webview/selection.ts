@@ -66,9 +66,13 @@ export function useSelectionReporting(
         return index < 0 ? undefined : index + 1;
       },
       readDetails: (page, rect) => {
-        const ref = documents.getPage(page - 1)?.ref;
-        return ref
-          ? readRegionDetails({ text, render }, ref, rect)
+        const info = documents.getPage(page - 1);
+        return info
+          ? readRegionDetails(
+              { text, render, rotation: info.rotation },
+              info.ref,
+              rect,
+            )
           : Promise.resolve({ text: "" });
       },
     }),
@@ -210,9 +214,9 @@ export class SelectionTracker {
     if (!selected) {
       return;
     }
-    this.annotationOwned = false;
-    this.region = undefined;
-    this.setRegion(undefined);
+    if (this.region) {
+      this.changeRegion(undefined);
+    }
     // Until this read ends, Cmd/Ctrl+C must not copy the selection it replaces.
     this.selectedText = undefined;
     void reportText(selection, this.source).then((text) => {

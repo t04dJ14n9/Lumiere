@@ -114,3 +114,15 @@ test("history messages flush view state first and carry the current load generat
     ],
   );
 });
+
+test("an oversized sidecar sends a save failure for its load", () => {
+  const { box, sent } = outbox();
+  box.post({
+    type: "annotationStoreSave",
+    load: 3,
+    sha256: "a".repeat(64),
+    text: "x".repeat(64_000_001),
+  });
+  assert.equal(sent[0]?.type, "annotationSaveFailed");
+  assert.equal(sent[0] && "load" in sent[0] && sent[0].load, 3);
+});

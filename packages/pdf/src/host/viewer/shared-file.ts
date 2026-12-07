@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hashInSlices } from "../pdf-hash";
 import { t } from "@workshop/l10n";
 import type { PdfFiles } from "../../shared/host";
 
@@ -14,9 +14,6 @@ const RELOAD_DELAY_MS = 150;
  * than only being slow.
  */
 export const MAX_PDF_BYTES = 512 * 2 ** 20;
-
-/** Hashed in slices, so a large PDF does not hold up the host's other work. */
-const HASH_SLICE_BYTES = 16 * 2 ** 20;
 
 /** One read of the file: its bytes and their hash. */
 export interface PdfBytes {
@@ -167,17 +164,6 @@ function tooLarge(name: string, limit: number): string {
         name,
         limit,
       );
-}
-
-async function hashInSlices(bytes: Uint8Array): Promise<string> {
-  const hash = createHash("sha256");
-  for (let start = 0; start < bytes.byteLength; start += HASH_SLICE_BYTES) {
-    if (start > 0) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-    hash.update(bytes.subarray(start, start + HASH_SLICE_BYTES));
-  }
-  return hash.digest("hex");
 }
 
 /** The bytes as an ArrayBuffer of their own, which the webview can take over. */

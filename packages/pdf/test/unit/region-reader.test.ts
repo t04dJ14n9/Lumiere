@@ -87,3 +87,22 @@ test("a page that cannot be read gives no text, whatever it is asked for", async
   assert.equal(await readRegionText(refused, [0, 0, 50, 10]), "");
   assert.equal(await readBoxesText(refused, [[0, 0, 50, 10]]), "");
 });
+
+test("all boxes of a mark share one layout read", async () => {
+  let reads = 0;
+  const counted = {
+    ...page,
+    layout: () => {
+      reads++;
+      return page.layout();
+    },
+  };
+  assert.equal(
+    await readBoxesText(counted, [
+      [0, 0, 20, 10],
+      [30, 0, 50, 10],
+    ]),
+    "ab cd",
+  );
+  assert.equal(reads, 1);
+});

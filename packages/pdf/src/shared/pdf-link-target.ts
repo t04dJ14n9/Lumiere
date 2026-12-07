@@ -4,6 +4,21 @@ import type {
   PdfLinkTarget,
 } from "@embedpdf/engine-core/runtime";
 
+type Pages = readonly { ref: PageRef }[];
+const numbersByPages = new WeakMap<Pages, Map<number, number>>();
+
+/** One index per immutable page list, shared by outline destinations and annotation rows. */
+export function pageNumberIn(pages: Pages, page: PageRef): number | undefined {
+  let numbers = numbersByPages.get(pages);
+  if (!numbers) {
+    numbers = new Map(
+      pages.map(({ ref }, index) => [ref.objectNumber, index + 1]),
+    );
+    numbersByPages.set(pages, numbers);
+  }
+  return numbers.get(page.objectNumber);
+}
+
 /**
  * Where a PDF names a page: a link's or a bookmark's target, as EmbedPDF
  * reads it. A `/Dest` and a `/A` Go To both read as `goto`.

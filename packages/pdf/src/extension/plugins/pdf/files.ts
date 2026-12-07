@@ -1,4 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
+import { hashInSlices } from "../../../host/pdf-hash";
+import { randomBytes } from "node:crypto";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
@@ -28,7 +29,7 @@ export const vscodePdfFiles: PdfFiles &
     (await vscode.workspace.fs.stat(vscode.Uri.parse(uri))).size,
   hash: async (uri) => {
     const bytes = await vscode.workspace.fs.readFile(vscode.Uri.parse(uri));
-    return createHash("sha256").update(bytes).digest("hex");
+    return hashInSlices(bytes);
   },
   writeAtomic: async (uri, bytes) => {
     const parsed = vscode.Uri.parse(uri);

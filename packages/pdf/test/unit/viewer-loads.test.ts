@@ -33,13 +33,13 @@ test("store saves about the shown load are taken until a reload reads the store"
   loads.finished();
   const attempt = loads.begin();
   assert.equal(loads.isCurrent(1), false);
-  assert.equal(loads.acceptsStoreSave(1), true);
-  loads.readingStore(attempt);
-  assert.equal(loads.acceptsStoreSave(1), false);
+  assert.equal(loads.acceptsStoreSave(1, "shown"), true);
+  loads.readingStore(attempt, "shown");
+  assert.equal(loads.acceptsStoreSave(1, "shown"), false);
   loads.storeRead(attempt);
   loads.next();
-  assert.equal(loads.acceptsStoreSave(1), false);
-  assert.equal(loads.acceptsStoreSave(2), true);
+  assert.equal(loads.acceptsStoreSave(1, "shown"), false);
+  assert.equal(loads.acceptsStoreSave(2, "shown"), true);
 });
 
 test("a store read of a load a newer one replaced no longer holds back the saves of the shown bytes", () => {
@@ -48,19 +48,19 @@ test("a store read of a load a newer one replaced no longer holds back the saves
   loads.next();
   loads.finished();
   const older = loads.begin();
-  loads.readingStore(older);
+  loads.readingStore(older, "shown");
   const newer = loads.begin();
   // The older one may still send, if the newer read fails: it holds saves back.
-  assert.equal(loads.acceptsStoreSave(1), false);
-  loads.readingStore(newer);
+  assert.equal(loads.acceptsStoreSave(1, "shown"), false);
+  loads.readingStore(newer, "shown");
   loads.storeRead(newer);
   assert.equal(loads.claim(newer), true);
   const delivered = loads.next();
   loads.finished();
   // The older read is still going, but its load will never send.
-  assert.equal(loads.acceptsStoreSave(delivered), true);
+  assert.equal(loads.acceptsStoreSave(delivered, "shown"), true);
   loads.storeRead(older);
-  assert.equal(loads.acceptsStoreSave(delivered), true);
+  assert.equal(loads.acceptsStoreSave(delivered, "shown"), true);
 });
 
 test("a store read of a load that replaced every older one is not held back by their reads", () => {
@@ -69,11 +69,11 @@ test("a store read of a load that replaced every older one is not held back by t
   loads.next();
   loads.finished();
   const older = loads.begin();
-  loads.readingStore(older);
+  loads.readingStore(older, "shown");
   const replacing = loads.begin(true);
-  assert.equal(loads.acceptsStoreSave(1), true);
-  loads.readingStore(replacing);
-  assert.equal(loads.acceptsStoreSave(1), false);
+  assert.equal(loads.acceptsStoreSave(1, "shown"), true);
+  loads.readingStore(replacing, "shown");
+  assert.equal(loads.acceptsStoreSave(1, "shown"), false);
 });
 
 test("a failed newer read does not end the loading while an older load that read is on its way", () => {

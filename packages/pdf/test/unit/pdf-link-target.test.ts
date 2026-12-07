@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PdfLinkTarget } from "@embedpdf/engine-core/runtime";
 import {
+  pageNumberIn,
   targetDestination,
   targetPage,
   targetTop,
@@ -137,4 +138,23 @@ test("an outline read flat becomes the tree the extension shows, with pages and 
     { title: "Web", children: [] },
     { title: "Group", children: [{ title: "Inside", page: 8, children: [] }] },
   ]);
+});
+
+test("page number lookups share one pass until the page order changes", () => {
+  let reads = 0;
+  const first = { kind: "objectNumber", objectNumber: 10 } as const;
+  const last = { kind: "objectNumber", objectNumber: 50 } as const;
+  const pages = [
+    {
+      get ref() {
+        reads++;
+        return first;
+      },
+    },
+    { ref: last },
+  ];
+  assert.equal(pageNumberIn(pages, last), 2);
+  assert.equal(pageNumberIn(pages, first), 1);
+  assert.equal(reads, 1);
+  assert.equal(pageNumberIn([...pages].reverse(), last), 1);
 });

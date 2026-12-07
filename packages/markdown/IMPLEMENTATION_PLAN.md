@@ -10254,3 +10254,35 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+### PDF audit (fix/pdf-audit)
+
+| Item | Result |
+| --- | --- |
+| Host 1 | Fixed. Closing a panel releases its annotation listeners. |
+| Host 2 | Fixed. Both readers retry engine startup and file reads after a transient failure. |
+| Host 3 | Fixed. Backlink watchers and save events check exclusions, and an added workspace folder gets scanned. |
+| Host 4 | Fixed. Expand All reveals branches and skips leaves. |
+| Host 5 | Fixed. Unrelated panel reports preserve the outline picker's existing rows. |
+| Host 7 | Fixed. The write check follows directory links and recognizes protected workspace roots and case aliases on the volume. |
+| Host 8 | Fixed. The VS Code file adapter yields between SHA-256 slices. |
+| Host 9 | Fixed for changed PDF bytes. A pending sidecar read holds back writes to its own hash only. The existing load and known-hash checks still apply. |
+| Annotations 2 | Fixed. The region renderer receives the page rotation with the crop. |
+| Annotations 4 | Fixed. A sidecar over the host's character limit reports a localized save failure before transmission. |
+| Annotations 5 | Fixed by host 8. |
+| Annotations 6 | Fixed. A ready, stable annotation list exports only owned marks and their dependent replies and popups. A changing or unavailable list uses the full engine export. |
+| Webview 1 | Fixed. All boxes of one mark reuse a single layout read and character-bounds array. |
+| Webview 3 | Fixed. Bookmark and annotation rows share a page-number index per immutable page list. |
+| Webview 4 | Fixed. A text selection superseding a region clears it from the host even when text extraction fails. |
+| PDF README | Fixed. The current tool count is checked against the MCP server's list. The earlier manual Cursor check is recorded separately. |
+
+Verification on Linux: 20 affected PDF unit-test files passed with
+`node --import tsx --test`. The branch adds 23 unit tests and extends existing
+coverage for Expand All, rotated crop options and the MCP tool count.
+`pnpm check` passed formatting, lint and typechecking, then stopped at the
+unit-test runner because the sandbox denied the tsx IPC listener (`listen
+EPERM`). The contributions and localization checks passed separately through
+`node --import tsx`. Browser, quality and real VS Code suites are reserved
+for the parent. Case-insensitive volume behavior and rotated image pixels
+were not independently verified on this host. Extension-host code changed.
+There are no package.json contribution changes.

@@ -1,6 +1,7 @@
 import { OutlineToken } from "@embedpdf/plugin-outline/contract";
 import { useDocuments, useOptionalCapability } from "@embedpdf/react/runtime";
 import { useEffect, useState } from "react";
+import { pageNumberIn } from "../shared/pdf-link-target";
 import type { OutlineItem } from "../shared/messages";
 import { reportToHost } from "./host";
 import { toOutline } from "./pdf-targets";
@@ -23,13 +24,10 @@ export function useOutline(): OutlineItem[] | undefined {
       setItems(read);
       reportToHost({ outline: read });
     };
-    const onRead = (): void =>
-      publish(
-        toOutline(outline.list(), (page) => {
-          const index = documents.getPageIndex(page);
-          return index < 0 ? undefined : index + 1;
-        }),
-      );
+    const onRead = (): void => {
+      const pages = documents.listPages();
+      publish(toOutline(outline.list(), (page) => pageNumberIn(pages, page)));
+    };
     // Nothing reads the outline when a document opens: ask for it, and
     // publish whenever it has been read (it fires for the first read too).
     const stop = outline.onResynced(onRead);
