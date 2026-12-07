@@ -116,9 +116,8 @@ export default defineManifest({
         scope: "workbench",
         container: "lumiere",
         visibility: "visible",
-        // The note's own backlinks are what the sidebar is opened for.
         initialSize: 40,
-        welcome: "Open a note or PDF in Lumiere to see its backlinks.",
+        welcome: "Open a note in Lumiere to see its backlinks.",
       },
     ],
   },
