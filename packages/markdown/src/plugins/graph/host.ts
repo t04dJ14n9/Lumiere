@@ -36,6 +36,8 @@ export const graphHost: Plugin = {
     );
     ctx.on("vault/changed", () => session.schedule());
     ctx.on("vault/resolved", () => session.schedule());
-    ctx.effect(() => ctx.settings.onChange(() => session.schedule()));
+    ctx.effect(() =>
+      ctx.settings.onChange(() => session.schedule({ force: true })),
+    );
   },
 };

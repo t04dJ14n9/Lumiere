@@ -98,10 +98,10 @@ function unresolvedPaths(vault: VaultIndex, source: string): string[] {
  * before the open-note overlay re-index lands (Obsidian is near-instant).
  */
 function registerKnownNotes(ctx: Context): void {
-  let sent = "";
+  let sent: readonly string[] = [];
   const current = () => {
     const keys = knownNoteKeys(ctx.vault);
-    sent = keys.join("\n");
+    sent = keys;
     return keys;
   };
   ctx.effect(() => ctx.rpc.handle(protocol, "knownNotes", current));
@@ -109,10 +109,17 @@ function registerKnownNotes(ctx: Context): void {
     ctx.vault.onDidResolve(() => {
       const previous = sent;
       const keys = current();
-      if (sent !== previous) {
+      // The same array: the vault's names did not change since it was made.
+      if (keys !== previous && !sameKeys(keys, previous)) {
         ctx.rpc.notify(protocol, "knownNotesChanged", keys, { coalesce: true });
       }
     }),
+  );
+}
+
+function sameKeys(a: readonly string[], b: readonly string[]): boolean {
+  return (
+    a.length === b.length && a.every((key, position) => key === b[position])
   );
 }
 

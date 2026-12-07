@@ -4,6 +4,8 @@ import type { Clock, Transport } from "../../shared/rpc/endpoint";
 import type { WorkbenchViews, LumierePanel } from "../../shared/host";
 import { contributionId } from "../../shared/setting-schema";
 import type { Vault } from "../vault/api";
+import { builtFrom, isUnchanged } from "./built-from";
+import type { BuiltFrom } from "./built-from";
 import { resolveScope } from "./choose";
 import type { HeldScope } from "./choose";
 import { collectNotes } from "./collect";
@@ -43,6 +45,10 @@ interface SessionState {
   generation: number;
   admitted: Set<string>;
   timer: ReturnType<typeof setTimeout> | undefined;
+  /** A scheduled drawing that must happen even if the vault did not change. */
+  forced: boolean;
+  /** What the drawing on screen was built from, while nothing else changed it. */
+  built: BuiltFrom | undefined;
   ticket: number;
   /** The panel's claim on the window's side bars and panel while it is open. */
   inspect: GraphInspect;
@@ -51,7 +57,11 @@ interface SessionState {
 export interface GraphSession {
   open(): Promise<void>;
   choose(): Promise<void>;
-  schedule(): void;
+  /**
+   * Draw again after a pause. A vault event draws only if the graph's own
+   * inputs changed; `force` (a setting changed) draws regardless.
+   */
+  schedule(options?: { force?: boolean }): void;
   dispose(): void;
 }
 
@@ -80,13 +90,15 @@ export function createGraphSession(ctx: Context): GraphSession {
     generation: 0,
     admitted: new Set(),
     timer: undefined,
+    forced: false,
+    built: undefined,
     ticket: 0,
     inspect: createGraphInspect(ctx.inspectLayout),
   };
   return {
     open: () => openPanel(state, false),
     choose: () => openPanel(state, true),
-    schedule: () => schedule(state),
+    schedule: (options) => schedule(state, options?.force === true),
     dispose: () => dispose(state),
   };
 }
@@ -193,6 +205,7 @@ function panelTransport(panel: LumierePanel): Transport {
 }
 
 function applyView(state: SessionState, params: ViewParams): void {
+  state.built = undefined;
   state.view = {
     mode: params.mode,
     depth: clampDepth(params.depth),
@@ -229,35 +242,44 @@ async function publish(state: SessionState): Promise<void> {
   }
   const ticket = ++state.ticket;
   try {
-    const snapshot = await buildSnapshot(state, ticket);
-    if (!snapshot || ticket !== state.ticket || state.endpoint !== endpoint) {
+    const built = await buildSnapshot(state, ticket);
+    if (!built || ticket !== state.ticket || state.endpoint !== endpoint) {
       return;
     }
-    remember(state, snapshot);
-    endpoint.notify(protocol, "snapshot", snapshot, { coalesce: true });
+    remember(state, built.snapshot);
+    state.built = built.from;
+    endpoint.notify(protocol, "snapshot", built.snapshot, { coalesce: true });
   } catch (error) {
     state.ctx.logger.error("Vault graph update failed", error);
   }
 }
 
+/** A snapshot and the inputs it was made from. */
+interface Built {
+  snapshot: GraphSnapshot;
+  from: BuiltFrom | undefined;
+}
+
 async function buildSnapshot(
   state: SessionState,
   ticket: number,
-): Promise<GraphSnapshot | undefined> {
+): Promise<Built | undefined> {
   // Numbered now, counted when sent (`remember`): the drawing on screen stays
   // current, and clickable, while this one waits for the vault.
   const generation = state.generation + 1;
   const scope = state.scope;
   if (!scope) {
-    return emptySnapshot(generation);
+    return { snapshot: emptySnapshot(generation), from: undefined };
   }
   await scope.vault.settled();
   if (ticket !== state.ticket) {
     return undefined;
   }
+  // Read in the same turn as the notes, so a change after it is seen later.
+  const from = builtFrom(scope);
   const collected = collectNotes(scope.vault);
   const settings = readGraphSettings(state.ctx.settings);
-  return presentSnapshot({
+  const snapshot = presentSnapshot({
     scope: scope.scope,
     notes: collected.notes,
     resolve: (linktext, sourcePath, syntax) =>
@@ -272,6 +294,7 @@ async function buildSnapshot(
     maxNodes: settings.maxNodes,
     maxEdges: settings.maxEdges,
   });
+  return { snapshot, from };
 }
 
 function focusOption(
@@ -322,6 +345,7 @@ async function openNode(
     return false;
   }
   await state.ctx.vaults.open(file.uri);
+  state.built = undefined;
   state.view.focusId = params.nodeId;
   if (state.view.mode === "local") {
     void publish(state);
@@ -329,12 +353,18 @@ async function openNode(
   return true;
 }
 
-function schedule(state: SessionState): void {
+function schedule(state: SessionState, force: boolean): void {
   if (state.timer) {
     clearTimeout(state.timer);
   }
+  state.forced ||= force;
   state.timer = setTimeout(() => {
     state.timer = undefined;
+    const isForced = state.forced;
+    state.forced = false;
+    if (!isForced && isUnchanged(state.built, state.scope)) {
+      return;
+    }
     void publish(state);
   }, DEBOUNCE_MS);
 }
@@ -354,6 +384,7 @@ function detach(state: SessionState, endpoint: Endpoint | undefined): void {
     return;
   }
   const release = state.release;
+  state.built = undefined;
   state.inspect.end();
   state.panel = undefined;
   state.endpoint = undefined;

@@ -31,7 +31,8 @@ switcher sets): its command notes how to open, then accepts the selected row
 - `host.ts`: the command, opening and creating.
 - `accept.ts`: the modifier keys' commands and the context key that scopes
   them to the open switcher.
-- `ranking.ts`: the ranked items for a query.
+- `ranking.ts`: the ranked items for a query; the candidates are kept while
+  the vault's files, aliases and links stand still, not made again per keystroke.
 - `recent.ts`: workspace-scoped recently opened file URIs.
 - `manifest.ts`: the command and the switcher keys' contributions.
 

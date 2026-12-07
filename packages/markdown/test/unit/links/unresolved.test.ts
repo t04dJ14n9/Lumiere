@@ -447,3 +447,49 @@ test("wikilink unresolved styling matches the literal path Follow Link opens", (
     "md-link md-link-rendered",
   );
 });
+
+test("known keys are made once while no name or alias changes, and always equal a fresh list", () => {
+  const build = () => {
+    const index = vaultOf(["Folder/Note.md", "Other.md", "pic.png"]);
+    index.setMetadata("Other.md", metadata("[[Note]]"));
+    return index;
+  };
+  const index = build();
+  let listed = 0;
+  const files = index.files.bind(index);
+  index.files = () => {
+    listed++;
+    return files();
+  };
+  const first = knownNoteKeys(index);
+  // Every panel asks after every typing pause; typing changes no name.
+  index.setMetadata("Other.md", metadata("words first, [[Note]]"));
+  assert.equal(knownNoteKeys(index), first);
+  assert.equal(knownNoteKeys(index), first);
+  assert.equal(listed, 1);
+
+  const entry = (path: string) => ({
+    uri: `memory:///vault/${path}`,
+    path,
+    mtime: 1,
+    size: 1,
+  });
+  const edits: [string, (index: MemoryVaultIndex) => void][] = [
+    [
+      "an alias",
+      (i) => i.setMetadata("Other.md", metadata("---\naliases: [Mapa]\n---\n")),
+    ],
+    ["a new file", (i) => i.upsertFile(entry("New.md"))],
+    ["a deleted file", (i) => i.deleteFile("pic.png")],
+    ["a rename", (i) => i.renameFile("Other.md", entry("Moved.md"))],
+  ];
+  const applied: ((index: MemoryVaultIndex) => void)[] = [];
+  for (const [name, edit] of edits) {
+    edit(index);
+    applied.push(edit);
+    assert.notEqual(knownNoteKeys(index), first, `${name} makes a new list`);
+    const fresh = build();
+    applied.forEach((apply) => apply(fresh));
+    assert.deepEqual(knownNoteKeys(index), knownNoteKeys(fresh), name);
+  }
+});

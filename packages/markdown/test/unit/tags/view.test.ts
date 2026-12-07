@@ -3,9 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRoot } from "@workshop/core";
 import tagsManifest from "../../../src/plugins/tags/manifest";
+import { metadata } from "../../../src/markdown/metadata";
 import {
   FIND_COMMAND,
   SEARCH_COMMAND,
+  TagsTree,
   VIEW_ID,
 } from "../../../src/plugins/tags/tree";
 import { tagsViewHost } from "../../../src/plugins/tags/view";
@@ -194,4 +196,46 @@ test("the Tags view follows the tags plugin's enabled setting", async () => {
   await wait();
   assert.equal(fake.trees.get(VIEW_ID)?.disposed, true);
   await root.dispose();
+});
+
+test("the tags tree is rebuilt only when a tag, a file or an option changed", async () => {
+  const { index } = memoryVaults({ "A.md": "#one", "B.md": "#two #two" });
+  type Index = typeof index;
+  const tree = new TagsTree();
+  const options = { sort: "frequency" as const, nested: true };
+  assert.equal(tree.update(index, options), true);
+  const shown = await render(tree);
+
+  // Typing that moves no tag: the same tree, not rebuilt.
+  index.setMetadata("A.md", metadata("words first, #one"));
+  assert.equal(tree.update(index, options), false);
+  assert.deepEqual(await render(tree), shown);
+
+  const fresh = async (change: (target: Index) => void) => {
+    const other = memoryVaults({ "A.md": "#one", "B.md": "#two #two" }).index;
+    change(other);
+    const copy = new TagsTree();
+    copy.update(other, options);
+    return render(copy);
+  };
+  index.setMetadata("A.md", metadata("#one #three"));
+  assert.equal(tree.update(index, options), true);
+  assert.deepEqual(
+    await render(tree),
+    await fresh((other) => other.setMetadata("A.md", metadata("#one #three"))),
+  );
+  const hide = (target: Index) =>
+    target.upsertFile({ ...target.file("B.md")!, excluded: true });
+  hide(index);
+  assert.equal(tree.update(index, options), true);
+  assert.deepEqual(
+    await render(tree),
+    await fresh((other) => {
+      other.setMetadata("A.md", metadata("#one #three"));
+      hide(other);
+    }),
+  );
+  assert.equal(tree.update(index, { ...options, nested: false }), true);
+  assert.equal(tree.update(index, { ...options, nested: false }), false);
+  assert.equal(tree.update(index, { sort: "name", nested: false }), true);
 });
