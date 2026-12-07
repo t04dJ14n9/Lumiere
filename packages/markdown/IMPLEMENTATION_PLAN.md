@@ -10254,3 +10254,79 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Vault and link correctness fixes from the audit (2026-12-07)
+
+Seven leads from a read-only audit of the vault, links and views plugins, each
+confirmed on the code with a failing unit test first (correctness only; the
+performance leads are another change). Branch `fix/vault-links-bugs`.
+
+1. **Partial path to a dotted note name** (`vault/resolve.ts`): confirmed,
+   fixed. `[[daily/2024.01.05]]` and `[[people/Dr. Smith]]` resolved only when
+   written as the note's whole path, because `suffixMatches` took `.05` and
+   ` Smith` for file extensions and so never tried `.md`. It now tries the name
+   as written, with `.md` and with `.markdown`, as `withExtension` already did
+   for an exact path. Tests: `resolve.test.ts` (two new). `linkLookupKey`
+   needed no change: the basename key of `2024.01.05` equals the note's stem.
+2. **Renaming a note to a name with `#`, `|` or `]]`** (`linkUpdates`):
+   confirmed, fixed, with a design choice. The raw name was written into the
+   wikilink (`[[a#b]]` reads as note `a`, subpath `b`), as were `]]` and a name
+   ending in `]` (`[[a]]]`). Obsidian is not installed here, so its behaviour
+   was not measured; the fix writes such a link as a Markdown link, which
+   resolves in every reader (`wikilink-fallback.ts`): the alias is the text (the
+   path when there is none), `!` of an embed, the `#subpath` and a table row's
+   escaped pipe are kept, the destination is percent-encoded (`#` `%` space
+   parentheses, and `|` as `%7C`), and the note's own extension (`.MD`) is
+   written. `^`, a lone `[` and a `]` inside the name are not converted: the
+   probe shows `[[a^b]]` reads back to `a^b.md`, so changing its form would be
+   worse than main. The existing "a plain value that cannot hold the new name"
+   test used `a #b: c`; its expectation became the Markdown link, which still
+   needs the double-quoted property value. Tests: `rewrite.test.ts` (five new).
+3. **`extension === "md"`** (quickSwitcher, backlinks, outgoingLinks, suggest,
+   templates): confirmed, fixed. The shared check already existed,
+   `isMarkdownPath` in `shared/vault-path.ts` (used by the vault index); the
+   seven sites now call it, and `slice(0, -3)` / `.replace(/\.md$/)` became
+   `withoutNoteExtension`, so `.markdown` notes get the right path text. Tests:
+   `ranking`, `expand`, `views`, `suggest` (one each). Not changed, same family:
+   `templates/host.ts:138` (`{{title}}` of a `.markdown` note keeps the
+   extension), `embeds/clicks.ts:29` (a `![[Note.markdown]]` embed is not
+   treated as a note), `embeds/missing.ts:51`, `host/navigation.ts:304`,
+   `host/reclaim-policy.ts:109`, `markdown/bases/values.ts:252`,
+   `vault/exclusion.ts:33`, and `quickSwitcher/ranking.ts` `hasNoteNamed`,
+   which strips any "extension" with `stemOf`, so typing `Dr. Smith` still
+   offers Create beside `Dr. Smith.md`.
+4. **One unreadable note breaks `[[^^`** (`suggest/sources.ts`): confirmed,
+   fixed. `prepareVaultBlocks` awaited the batch with `Promise.all`; a read that
+   rejects now leaves that note out and the next query reads it again (a failed
+   read is not cached, so a transient error heals; a vault of many permanently
+   unreadable notes pays one failed read each per query). Test:
+   `note-blocks.test.ts`.
+5. **Graph "index partial" counts files** (`graph/collect.ts`): confirmed,
+   fixed. The vault keeps `FILE_LIMIT` notes and, apart, as many other files
+   (`file-limit.ts`, `listing-budget.ts`), so only the note count says whether
+   notes are missing; a vault with 50,000 attachments showed the notice.
+   Test: `graph/scope.test.ts`.
+6. **Deleting one of two case-variant files** (`vault/file-table.ts`):
+   confirmed, fixed. The case-insensitive slot is shared and held by the last
+   file set; deleting that file dropped it although the other variant remained
+   (a rooted `[[/DIR/NOTE]]` no longer resolved, `hasFolder` said the folder was
+   gone). The slot now passes to a remaining variant with the same key. The
+   other order (deleting the earlier-set file) was already right. Tests: new
+   `vault/file-table.test.ts` (three).
+7. **Overlapping Backlinks refreshes** (`backlinks/tree.ts`): confirmed,
+   fixed; no change in `host.ts`. `setNote` cleared its caches before awaiting
+   the lookup and set the note after, so two calls could finish in the wrong
+   order, and a scan for Unlinked (or Linked) mentions started for the previous
+   note kept writing `lines` into the new note's map. `setNote` now keeps the
+   latest call's note (a call counter), clears when it applies, and a scan
+   compares a per-note epoch after each read and drops its result when the view
+   has moved on. The refresh in `host.ts` only reads the tree's state after
+   `setNote`, so it needed no ordering of its own. The whole-vault re-read at
+   every pause is not touched (performance). `OutgoingLinksTree.setNote` has the
+   same shape (clear, await, set) with a much shorter scan (one note's text
+   against the names), not changed. Tests: `views.test.ts` (two new).
+
+Verification: each new test fails on `origin/main`'s source (stashed) and passes
+with the fix; the affected unit files pass, and `pnpm check` exit 0. No browser,
+quality or VS Code suite was run. Nothing in `package.json` contributions or
+the extension host changed; the changes are in plugin code that the host loads.
