@@ -66,12 +66,10 @@ export class PdfOutlineReader {
     if (reading?.stamp === stamp) {
       return reading.sections;
     }
-    const sections = this.enqueue(() => this.read(uri));
+    const sections = this.enqueue(() => this.read(uri, stamp));
     this.reading.set(uri, { stamp, sections });
     try {
-      const found = await sections;
-      this.remember(uri, { stamp, sections: found });
-      return found;
+      return await sections;
     } finally {
       if (this.reading.get(uri)?.sections === sections) {
         this.reading.delete(uri);
@@ -92,28 +90,59 @@ export class PdfOutlineReader {
   }
 
   /**
-   * Never rejects. A failure is remembered like a result: the same bytes fail
-   * the same way, and the file's stamp changes when they do.
+   * Never rejects. PDFium failing to open the bytes is remembered like a
+   * result: the same bytes fail the same way, and the file's stamp changes
+   * when they do. Not remembered: a file that could not be read or an engine
+   * that could not start, which say nothing about the PDF, so the next ask
+   * tries again.
    */
-  private async read(uri: string): Promise<readonly OutlineSection[]> {
+  private async read(
+    uri: string,
+    stamp: string,
+  ): Promise<readonly OutlineSection[]> {
     if (this.disposed) {
       return [];
     }
+    let bytes: Uint8Array;
+    let engine: OutlineEngine;
     try {
-      const bytes = await this.options.files.read(uri);
+      bytes = await this.options.files.read(uri);
       // `dispose()` runs while the first read is in progress, before any
       // engine exists for it to stop; one started now would never be stopped.
       if (this.disposed) {
         return [];
       }
-      this.engine ??= this.options.engine();
-      return await (await this.engine).sections(bytes);
+      engine = await this.startedEngine();
     } catch (error) {
       this.options.log(
         `Could not read the outline of ${uri}: ${String(error)}`,
       );
       return [];
     }
+    let sections: readonly OutlineSection[] = [];
+    try {
+      sections = await engine.sections(bytes);
+    } catch (error) {
+      this.options.log(
+        `Could not read the outline of ${uri}: ${String(error)}`,
+      );
+    }
+    this.remember(uri, { stamp, sections });
+    return sections;
+  }
+
+  /** PDFium, started by the first read; a start that failed is not kept, so the next read starts it again. */
+  private startedEngine(): Promise<OutlineEngine> {
+    if (!this.engine) {
+      const starting = this.options.engine();
+      this.engine = starting;
+      starting.catch(() => {
+        if (this.engine === starting) {
+          this.engine = undefined;
+        }
+      });
+    }
+    return this.engine;
   }
 
   /** One at a time, so that PDFium holds one PDF's bytes at once. */

@@ -81,13 +81,15 @@ export class PdfTextReader {
       return pending.reading;
     }
     const reading = this.enqueue(() =>
-      this.read(uri, (engine, bytes) => engine.pages(bytes)),
+      this.read(
+        uri,
+        (engine, bytes) => engine.pages(bytes),
+        (found) => this.remember(uri, { stamp, reading: found }),
+      ),
     );
     this.pending.set(uri, { stamp, reading });
     try {
-      const found = await reading;
-      this.remember(uri, { stamp, reading: found });
-      return found;
+      return await reading;
     } finally {
       if (this.pending.get(uri)?.reading === reading) {
         this.pending.delete(uri);
@@ -140,32 +142,62 @@ export class PdfTextReader {
   }
 
   /**
-   * Never rejects. A failure is remembered like a result by `pages`: the
-   * same bytes fail the same way, and the file's stamp changes when they do.
+   * Never rejects. What it learned about the PDF is handed to `keep`: its
+   * text, or a refusal that holds for these bytes (locked, copy-forbidden,
+   * PDFium failing to open them), which fail the same way again, and the
+   * file's stamp changes when they do. A file that could not be read or an
+   * engine that could not start say nothing about the PDF: `keep` is not
+   * called, so the next ask tries again.
    */
   private async read<T>(
     uri: string,
     use: (engine: PdfTextEngine, bytes: Uint8Array) => Promise<PdfOpening<T>>,
+    keep?: (reading: PdfReading<T>) => void,
   ): Promise<PdfReading<T>> {
     if (this.disposed) {
       return refused("unreadable");
     }
+    let bytes: Uint8Array;
+    let engine: PdfTextEngine;
     try {
-      const bytes = await this.options.files.read(uri);
+      bytes = await this.options.files.read(uri);
       // `dispose()` runs while the first read is in progress, before any
       // engine exists for it to stop; one started now would never be stopped.
       if (this.disposed) {
         return refused("unreadable");
       }
-      this.engine ??= this.options.engine();
-      const opening = await use(await this.engine, bytes);
-      return opening.status === "ok"
-        ? { ok: true, value: opening.value }
-        : refused(opening.status);
+      engine = await this.startedEngine();
     } catch (error) {
       this.options.log(`Could not read the text of ${uri}: ${String(error)}`);
       return refused("unreadable");
     }
+    let reading: PdfReading<T>;
+    try {
+      const opening = await use(engine, bytes);
+      reading =
+        opening.status === "ok"
+          ? { ok: true, value: opening.value }
+          : refused(opening.status);
+    } catch (error) {
+      this.options.log(`Could not read the text of ${uri}: ${String(error)}`);
+      reading = refused("unreadable");
+    }
+    keep?.(reading);
+    return reading;
+  }
+
+  /** PDFium, started by the first read; a start that failed is not kept, so the next read starts it again. */
+  private startedEngine(): Promise<PdfTextEngine> {
+    if (!this.engine) {
+      const starting = this.options.engine();
+      this.engine = starting;
+      starting.catch(() => {
+        if (this.engine === starting) {
+          this.engine = undefined;
+        }
+      });
+    }
+    return this.engine;
   }
 
   /** One at a time, so that PDFium holds one PDF's bytes at once. */

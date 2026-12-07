@@ -165,6 +165,64 @@ test("an engine that cannot start leaves every PDF without sections", async () =
   assert.match(log[0]!, /outline-engine\.js is missing/);
 });
 
+test("an engine that failed to start is started again on the next ask, and the failure is not remembered", async () => {
+  const log: string[] = [];
+  let starts = 0;
+  let opened = 0;
+  const reader = new PdfOutlineReader({
+    files: {
+      stat: async () => ({ mtime: 1, size: 1 }),
+      read: async () => new Uint8Array(),
+    },
+    engine: async () => {
+      if (++starts === 1) {
+        throw new Error("outline-engine.js is missing");
+      }
+      return {
+        sections: async () => {
+          opened++;
+          return [{ title: "Chapter", page: 1, depth: 0 }];
+        },
+        dispose: async () => {},
+      };
+    },
+    log: (message) => log.push(message),
+  });
+  assert.deepEqual(await reader.sections("file:///a.pdf"), []);
+  assert.match(log[0]!, /outline-engine\.js is missing/);
+  // The file is the same, yet the empty answer was not kept.
+  assert.deepEqual(titles(await reader.sections("file:///a.pdf")), ["Chapter"]);
+  assert.equal(starts, 2);
+  // What it found is kept as before.
+  await reader.sections("file:///a.pdf");
+  assert.deepEqual([starts, opened], [2, 1]);
+});
+
+test("a PDF that could not be read from disk is read again on the next ask", async () => {
+  const log: string[] = [];
+  let reads = 0;
+  const reader = new PdfOutlineReader({
+    files: {
+      stat: async () => ({ mtime: 1, size: 1 }),
+      read: async () => {
+        if (++reads === 1) {
+          throw new Error("EBUSY");
+        }
+        return new Uint8Array();
+      },
+    },
+    engine: async () => ({
+      sections: async () => [{ title: "Chapter", page: 1, depth: 0 }],
+      dispose: async () => {},
+    }),
+    log: (message) => log.push(message),
+  });
+  assert.deepEqual(await reader.sections("file:///a.pdf"), []);
+  assert.match(log[0]!, /EBUSY/);
+  assert.deepEqual(titles(await reader.sections("file:///a.pdf")), ["Chapter"]);
+  assert.equal(reads, 2);
+});
+
 test("only the most recently asked PDFs are kept", async () => {
   const pdfs = Object.fromEntries(
     Array.from({ length: 40 }, (_, n) => [

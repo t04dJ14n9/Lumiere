@@ -201,6 +201,64 @@ test("an engine that cannot start leaves every PDF unreadable", async () => {
   assert.match(log[0]!, /outline-engine\.js is missing/);
 });
 
+test("an engine that failed to start is started again on the next ask, and the failure is not remembered", async () => {
+  const log: string[] = [];
+  let starts = 0;
+  let opened = 0;
+  const reader = new PdfTextReader({
+    files: {
+      stat: async () => ({ mtime: 1, size: 1 }),
+      read: async () => new Uint8Array(),
+    },
+    engine: async () => {
+      if (++starts === 1) {
+        throw new Error("outline-engine.js is missing");
+      }
+      return {
+        pages: async () => {
+          opened++;
+          return { status: "ok", value: ["Page one"] };
+        },
+        quotes: async () => ({ status: "ok", value: [] }),
+        dispose: async () => {},
+      };
+    },
+    log: (message) => log.push(message),
+  });
+  assert.deepEqual(await reader.pages("file:///a.pdf"), refused("unreadable"));
+  assert.match(log[0]!, /outline-engine\.js is missing/);
+  // The file is the same, yet the refusal was not kept.
+  assert.deepEqual(await reader.pages("file:///a.pdf"), ok(["Page one"]));
+  assert.equal(starts, 2);
+  // What it found is kept as before.
+  await reader.pages("file:///a.pdf");
+  assert.deepEqual([starts, opened], [2, 1]);
+});
+
+test("a PDF that could not be read from disk is read again on the next ask", async () => {
+  let reads = 0;
+  const reader = new PdfTextReader({
+    files: {
+      stat: async () => ({ mtime: 1, size: 1 }),
+      read: async () => {
+        if (++reads === 1) {
+          throw new Error("EBUSY");
+        }
+        return new Uint8Array();
+      },
+    },
+    engine: async () => ({
+      pages: async () => ({ status: "ok", value: ["Page one"] }),
+      quotes: async () => ({ status: "ok", value: [] }),
+      dispose: async () => {},
+    }),
+    log: () => {},
+  });
+  assert.deepEqual(await reader.pages("file:///a.pdf"), refused("unreadable"));
+  assert.deepEqual(await reader.pages("file:///a.pdf"), ok(["Page one"]));
+  assert.equal(reads, 2);
+});
+
 test("the text under marks is asked of the PDF each time, in order, and refused like pages", async () => {
   const { reader, calls } = setup({
     "file:///a.pdf": { mtime: 1, size: 10 },
