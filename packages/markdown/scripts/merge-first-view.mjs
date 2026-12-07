@@ -3,9 +3,8 @@
 //
 // After the editor's own static graph is folded into editor.js
 // (merge-entry-graph.mjs), the first view's features still import ~17 small
-// shared chunks (a median of about 1 KB) that two or more of them share. Each
-// is a request through VS Code's webview resource loader, about 0.5 ms each,
-// queued behind the others. They are one file here.
+// shared chunks, each a request through VS Code's webview resource loader.
+// They are one file here.
 //
 // The chunks are those of a note without frontmatter's first view, so the
 // Properties sheet's own (the YAML runtime and markdown-it) stay out. A chunk

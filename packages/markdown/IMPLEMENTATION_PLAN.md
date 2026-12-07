@@ -11118,10 +11118,17 @@ count, LF/CRLF mapping, debounce reads and cancellation, lazy Bases mounting
 and disposal, and Tags visibility. Extension-host code changed. Manifest
 contributions did not.
 
-Verification: formatting, lint and all TypeScript projects passed. `pnpm check`
-then stopped at the test runner's `listen EPERM`. Running the affected files
-directly with `node --import tsx --test` passed 263 tests in 29 files.
-The 50 Smart Lists command cases also passed bundled with the lang-markdown
-build plugin. Both builds linked all 841 Markdown webview modules. The
-production bundle report, third-party notices, contributions and localization
-checks passed.
+Review of the branch against origin/main:
+
+- Without hints for the Properties sheet, a plain note's paint phase waited
+  for its chunks after first paint, holding back Smart Lists' Enter. Fixed:
+  such a note turns the sheet on in the "all" phase (`phaseSettings`).
+- With the Tags view hidden, Find Tag could be the first lookup of the
+  workspace vault and report no tags. Fixed: it waits for the index when the
+  vault has no tags yet.
+- Opening a search match far down a note reads the note once more to decide
+  the hints (about 5 ms for 7.7 million characters). Left as is.
+
+Verification: `pnpm check`. Both builds linked all 841 Markdown webview
+modules, and the 50 Smart Lists command cases passed bundled with the
+lang-markdown build plugin.

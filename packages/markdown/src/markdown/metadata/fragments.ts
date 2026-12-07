@@ -14,9 +14,7 @@ type HeadingEntry = NoteMetadata["headings"][number];
 
 /**
  * What a link's `#fragment` can name: the note's headings and block ids, as
- * `metadata()` finds them. `metadata()` also reads the note's YAML, which no
- * fragment needs, and which would bring the YAML runtime into every page that
- * follows or embeds a link to a section.
+ * `metadata()` finds them, without `metadata()`'s YAML runtime.
  */
 function fragmentTargets(source: string): {
   headings: HeadingEntry[];

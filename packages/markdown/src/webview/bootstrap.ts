@@ -64,8 +64,9 @@ export async function bootstrap(
   // Chrome (Properties + lineNumbers) must not share the settle-window wire
   // with tables/callouts (wave 13, not the closed #288). Only a note with a
   // frontmatter fence needs the sheet graph (~490 KB of YAML and markdown-it)
-  // that early; other notes fetch Properties after `mw:first-paint`, so those
-  // chunks cannot compete with the entry's static graph for the loader.
+  // that early; other notes fetch Properties in the "all" phase
+  // (`phaseSettings`), so those chunks cannot compete with the entry's static
+  // graph for the loader.
   const hasFrontmatter = headerParts(init.text) !== undefined;
   const chromeChunks = preloadChrome(init, hasFrontmatter);
   const startPaint =
