@@ -67,6 +67,8 @@ export interface TreeNode {
   expanded?: boolean;
   /** Runs when the node is clicked. */
   command?: { id: string; args?: unknown[] };
+  /** Names the row's kind for `viewItem` in the `when` of `view/item/context` menus. */
+  contextValue?: string;
 }
 
 export interface TreeSource {

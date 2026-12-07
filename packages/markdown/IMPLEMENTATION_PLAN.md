@@ -11498,3 +11498,80 @@ a Move View and a reload keeping a view where the reader put it; and the
 Outline handoff (a PDF, a note, then code puts the native Outline back in the
 Explorer; leaving a PDF from the Lumiere container does not). The retargeted
 jump specs were not run.
+
+## All Properties view, part 1 (2026-12-07, `feat/pane-all-properties`)
+
+Obsidian's All properties view comes to the Lumiere container, with
+Rename across the vault. Based on `feat/lumiere-container`. Plan:
+`pane-properties.md` with its owner decision (align with Obsidian) and
+Codex's review. Change Type writing `.obsidian/types.json` waits for the
+safe config writer (`feat/obsidian-config-writer`) and the File properties
+pane for the webview-view host (`feat/webview-view-host`); neither is here.
+
+What each part became:
+
+1. Generator and tree seam. A manifest menu may go in `view/item/context`
+   (gated like a view title action), and a `TreeNode` carries a
+   `contextValue` that the VS Code tree adapter passes on. The root merge
+   keeps Lumiere PDF's bookmark row menus beside Lumiere's.
+2. Pure code. `markdown/properties/census.ts` counts properties one note at
+   a time: names folded by letter case, a note counted once per property, the
+   spelling most notes use, the chosen or built-in type, else the one every
+   non-empty value suggests, else `mixed`; four orders with ties by name.
+   `markdown/properties/vault-rename.ts` plans one note's rename from its
+   live text: the key as the note spells it; skips for `missing`, `ambiguous`
+   (two spellings), `collision` (the new name in any case) and `invalid`
+   YAML; `unchanged` when already spelled so. The edit itself is
+   `propertyChanges`' rename, which keeps every other byte.
+3. The view (`plugins/properties/view*.ts`), a window plugin named
+   `properties` started with the extension (not deferred), so Show All
+   Properties and the row commands answer before any Lumiere editor. `apply`
+   registers the tree and commands only; nothing is looked up or read until
+   the view is shown. While visible it binds to the active note's vault (or
+   the workspace's), builds the census once, collects changed paths from the
+   index's events and applies them when `paths` or `properties` moved; a
+   `paths` change rebuilds. It follows the active note, sort and type changes
+   (the shared type store, now exported as `sharedStores`, and
+   `obsidianCompat`), drops a refresh that a later one overtook, and ignores
+   other vaults' `vault/resolved`. Hidden, it drops the census and its index
+   listener. A row's id carries its vault and folded name, so a click or a
+   context menu acts on the row's own vault. The plugin takes its services at
+   `apply`: it restarts when `obsidianCompat` arrives, and a refresh still in
+   flight must not read the stopped context.
+4. Rename Property… (`rename-in-vault.ts`, `rename-report.ts`): one at a
+   time, with the view's refreshes held until it ends. It waits for the
+   vault to settle, fixes the counted notes with the name plus those whose
+   properties the index could not parse, asks for the new name and confirms
+   the count. Each note is opened, planned from its LF text with no await
+   before `apply`, and saved only if it was clean. Renamed, skipped (by
+   reason), failed and unsaved notes are told apart. The old name's type
+   moves to the new one only when no indexed note, excluded ones included,
+   keeps the old name and nothing was skipped or failed; a type already
+   chosen for the new name is kept; a case-only rename moves nothing
+   (`VaultPropertyTypes.move`).
+5. Manifest: the `allProperties` view (collapsed, with a welcome text),
+   `properties.viewSort` (default `frequency`), Show All Properties, the
+   four checked sort items cycling as the Tags view's do, Notes with Property
+   (a row's click) and Rename Property… (a row's context menu). Obsidian's
+   1.15.0 code for this view was not read: the default order, which rows
+   show (only properties some note uses), the collision rule and the counted
+   files are this extension's choices, marked unverified in PARITY.md.
+
+Tests: `properties/census.test.ts`, `properties/vault-rename.test.ts`
+(spellings, case-only, collisions in any case, ambiguous, invalid,
+quoting, untouched bytes), `properties/all-properties-view.test.ts` (no
+lookup or read while hidden; rows, icons, tooltips, the click; the four
+sorts; typing in a body with the view visible walks no vault and reads no
+note's properties, over the real `MemoryVaultIndex`, while a header change
+reads that note only; hiding drops the census; following the active note
+into another vault; a slow stale lookup dropped; types re-render; commands
+registered with no editor), `properties/rename-in-vault.test.ts` (settle,
+dismissals, per-note spelling, skips listed, the unparsed note checked,
+failed apply and failed save apart, a dirty note not saved, CRLF, type
+moves and stays), `contributions.test.ts` (the container's views, the row
+menu's `when`, PDF's row menus kept) and `identity/contribution-parity.test.ts`.
+
+Cost. At activation: one tree view, its commands and four `setContext`
+calls. Shown: one walk of the vault's indexed metadata, then work in
+proportion to the notes whose properties changed. Typing in a body: none
+past two counter reads per index update. Not timed in a real window.

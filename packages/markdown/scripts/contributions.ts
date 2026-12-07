@@ -1,7 +1,11 @@
 import { readdirSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
-import type { Manifest, ViewContainer } from "../src/shared/manifest";
+import type {
+  Manifest,
+  MenuLocation,
+  ViewContainer,
+} from "../src/shared/manifest";
 import {
   EDITOR_SUBMENUS,
   type EditorSubmenu,
@@ -125,6 +129,7 @@ export async function contributions() {
       "webview/context": noteMenu,
       ...submenus.menus,
       "view/title": manifestMenus(manifests, "view/title"),
+      "view/item/context": manifestMenus(manifests, "view/item/context"),
       "editor/title": [
         ...manifestMenus(manifests, "editor/title"),
         {
@@ -311,10 +316,10 @@ function contributionKeyWhen(
  */
 function menuEnablement(
   manifest: Manifest,
-  location: "editor/title" | "webview/context" | "view/title",
+  location: MenuLocation,
   command: string,
 ): string {
-  if (location === "view/title") {
+  if (location === "view/title" || location === "view/item/context") {
     return whenEnabled(manifest, "workbench");
   }
   if (location === "webview/context") {
@@ -341,7 +346,7 @@ function commandScope(
 
 function manifestMenus(
   manifests: readonly Manifest[],
-  location: "editor/title" | "webview/context" | "view/title",
+  location: MenuLocation,
   submenu?: EditorSubmenu,
 ) {
   return manifests.flatMap((manifest) =>

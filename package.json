@@ -645,6 +645,41 @@
         "category": "Lumiere"
       },
       {
+        "command": "lumiere.markdown.properties.showAll",
+        "title": "%command.lumiere.markdown.properties.showAll.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.properties.listNotes",
+        "title": "%command.lumiere.markdown.properties.listNotes.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.properties.renameInVault",
+        "title": "%command.lumiere.markdown.properties.renameInVault.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.allProperties.sortByFrequency",
+        "title": "%command.lumiere.markdown.allProperties.sortByFrequency.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.allProperties.sortByFrequencyReverse",
+        "title": "%command.lumiere.markdown.allProperties.sortByFrequencyReverse.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.allProperties.sortByName",
+        "title": "%command.lumiere.markdown.allProperties.sortByName.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.allProperties.sortByNameReverse",
+        "title": "%command.lumiere.markdown.allProperties.sortByNameReverse.title%",
+        "category": "Lumiere"
+      },
+      {
         "command": "lumiere.markdown.managePlugins",
         "title": "%command.lumiere.markdown.managePlugins.title%",
         "category": "Lumiere"
@@ -1800,6 +1835,12 @@
           "visibility": "visible"
         },
         {
+          "id": "lumiere.markdown.allProperties",
+          "name": "%view.lumiere.markdown.allProperties.name%",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled",
+          "visibility": "collapsed"
+        },
+        {
           "id": "lumiere.markdown.tags",
           "name": "%view.lumiere.markdown.tags.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled",
@@ -1822,6 +1863,11 @@
         "view": "lumiere.markdown.outline",
         "contents": "%viewsWelcome.lumiere.markdown.outline.0.contents%",
         "when": "!lumiere.markdown.outline.ready"
+      },
+      {
+        "view": "lumiere.markdown.allProperties",
+        "contents": "%viewsWelcome.lumiere.markdown.allProperties.0.contents%",
+        "when": "!lumiere.markdown.allProperties.ready"
       },
       {
         "view": "lumiere.markdown.tags",
@@ -2268,6 +2314,34 @@
         {
           "command": "lumiere.markdown.toggleFoldProperties",
           "when": "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.properties"
+        },
+        {
+          "command": "lumiere.markdown.properties.showAll",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled"
+        },
+        {
+          "command": "lumiere.markdown.properties.listNotes",
+          "when": "false"
+        },
+        {
+          "command": "lumiere.markdown.properties.renameInVault",
+          "when": "false"
+        },
+        {
+          "command": "lumiere.markdown.allProperties.sortByFrequency",
+          "when": "false"
+        },
+        {
+          "command": "lumiere.markdown.allProperties.sortByFrequencyReverse",
+          "when": "false"
+        },
+        {
+          "command": "lumiere.markdown.allProperties.sortByName",
+          "when": "false"
+        },
+        {
+          "command": "lumiere.markdown.allProperties.sortByNameReverse",
+          "when": "false"
         },
         {
           "command": "lumiere.markdown.managePlugins"
@@ -3053,6 +3127,26 @@
           "group": "outline@1"
         },
         {
+          "command": "lumiere.markdown.allProperties.sortByFrequency",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled && view == lumiere.markdown.allProperties && lumiere.markdown.allProperties.ready && lumiere.markdown.allProperties.sortFrequency",
+          "group": "propertiesSort@1"
+        },
+        {
+          "command": "lumiere.markdown.allProperties.sortByFrequencyReverse",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled && view == lumiere.markdown.allProperties && lumiere.markdown.allProperties.ready && lumiere.markdown.allProperties.sortFrequencyReverse",
+          "group": "propertiesSort@1"
+        },
+        {
+          "command": "lumiere.markdown.allProperties.sortByName",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled && view == lumiere.markdown.allProperties && lumiere.markdown.allProperties.ready && lumiere.markdown.allProperties.sortName",
+          "group": "propertiesSort@1"
+        },
+        {
+          "command": "lumiere.markdown.allProperties.sortByNameReverse",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled && view == lumiere.markdown.allProperties && lumiere.markdown.allProperties.ready && lumiere.markdown.allProperties.sortNameReverse",
+          "group": "propertiesSort@1"
+        },
+        {
           "command": "lumiere.markdown.tags.find",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready",
           "group": "navigation@1"
@@ -3106,6 +3200,33 @@
           "command": "lumiere.pdf.disableOutlineFollowCursor",
           "when": "view == lumiere.pdf.outline && lumiere.pdf.outlineFollowCursor",
           "group": "1_outline@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "lumiere.markdown.properties.renameInVault",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.properties.enabled && view == lumiere.markdown.allProperties && viewItem == lumiere.markdown.property",
+          "group": "1_modification@1"
+        },
+        {
+          "command": "lumiere.pdf.renameBookmark",
+          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
+          "group": "inline@1"
+        },
+        {
+          "command": "lumiere.pdf.deleteBookmark",
+          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
+          "group": "inline@2"
+        },
+        {
+          "command": "lumiere.pdf.renameBookmark",
+          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
+          "group": "1_modification@1"
+        },
+        {
+          "command": "lumiere.pdf.deleteBookmark",
+          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
+          "group": "1_modification@2"
         }
       ],
       "editor/title": [
@@ -3278,28 +3399,6 @@
           "command": "lumiere.pdf.historyForward",
           "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
           "group": "1_pdfPage@0.5"
-        }
-      ],
-      "view/item/context": [
-        {
-          "command": "lumiere.pdf.renameBookmark",
-          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
-          "group": "inline@1"
-        },
-        {
-          "command": "lumiere.pdf.deleteBookmark",
-          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
-          "group": "inline@2"
-        },
-        {
-          "command": "lumiere.pdf.renameBookmark",
-          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
-          "group": "1_modification@1"
-        },
-        {
-          "command": "lumiere.pdf.deleteBookmark",
-          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
-          "group": "1_modification@2"
         }
       ],
       "lumiere.pdf.annotationColor": [
@@ -3951,6 +4050,17 @@
             "maximum": 50,
             "default": 0,
             "description": "%config.lumiere.markdown.properties.listPreviewCount.description%",
+            "scope": "resource"
+          },
+          "lumiere.markdown.properties.viewSort": {
+            "enum": [
+              "frequency",
+              "frequencyReverse",
+              "name",
+              "nameReverse"
+            ],
+            "default": "frequency",
+            "description": "%config.lumiere.markdown.properties.viewSort.description%",
             "scope": "resource"
           },
           "lumiere.markdown.scratch.folder": {
