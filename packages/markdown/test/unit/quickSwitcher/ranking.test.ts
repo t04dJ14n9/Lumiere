@@ -170,3 +170,26 @@ test("a full .markdown name distinguishes sibling notes in Quick Switcher", () =
     "Topic.markdown",
   ]);
 });
+
+test("pasting a full note path matches every Markdown extension case", () => {
+  for (const extension of ["MD", "md", "mD", "MarkDown"]) {
+    const path = `notes/Guide.${extension}`;
+    const { index } = memoryVaults({ [path]: "" });
+    const items = switcherItems(index, path, { showUnsupportedFiles: true });
+    assert.deepEqual(
+      items.map(({ value }) => value.kind === "note" && value.file.path),
+      [path],
+    );
+  }
+});
+
+test("Create is offered for a distinct path with an existing basename", () => {
+  const { index } = memoryVaults({ "archive/Report.markdown": "" });
+  for (const path of ["drafts/Report.md", "archive/Report.md"]) {
+    assert.ok(
+      switcherItems(index, path).some(
+        ({ value }) => value.kind === "create" && value.name === path,
+      ),
+    );
+  }
+});

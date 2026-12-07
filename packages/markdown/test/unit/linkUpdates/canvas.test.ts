@@ -76,7 +76,7 @@ test("text node links resolve from the canvas and keep their form", () => {
   );
   assert.equal(
     result,
-    '{"nodes":[{"type":"text","text":"# Title\\n![[Renamed#Part|alias]] [o](Archive/Renamed.md)"}]}',
+    '{"nodes":[{"type":"text","text":"# Title\\n![[Renamed#Part|alias]] [o](Renamed.md)"}]}',
   );
 });
 

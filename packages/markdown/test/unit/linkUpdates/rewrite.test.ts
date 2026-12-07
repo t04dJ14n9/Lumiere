@@ -686,25 +686,6 @@ test("renaming to a pipe preserves existing Markdown links in a table", () => {
   );
 });
 
-test("a rewritten property link remains a backlink and follows the next rename", () => {
-  const text = '---\nup: "[[Old]]"\n---';
-  const renamed = "a]]b^.md";
-  const ctx = context({ ...vault, "A.md": text }, { "Old.md": renamed });
-  const result = apply(text, rewriteLinks(text, "A.md", ctx));
-  const notes = { "A.md": result, [renamed]: "" };
-  const { index } = memoryVaults(notes);
-  assert.deepEqual(Object.fromEntries(index.resolvedLinks("A.md")), {
-    [renamed]: 1,
-  });
-  assert.equal(
-    apply(
-      result,
-      rewriteLinks(result, "A.md", context(notes, { [renamed]: "End.md" })),
-    ),
-    '---\nup: "[End](End.md)"\n---',
-  );
-});
-
 test("fallback destinations reach a nested note in every link format", () => {
   const source = "journal/daily/Home.md";
   const text = "[[Old|Guide]]";
@@ -742,40 +723,7 @@ test("a renamed PDF embed keeps its page and height in both link syntaxes", () =
   }
 });
 
-test("property renames leave identical examples in code spans intact", () => {
-  for (const [old, renamed] of [
-    ["[Guide](Old.md)", "[Guide](New.md)"],
-    ["[[Old]]", "[[New]]"],
-  ]) {
-    const text =
-      "---\ndescription: Type `" + old + "` to insert " + old + "\n---";
-    const ctx = context({ ...vault, "A.md": text }, { "Old.md": "New.md" });
-    assert.equal(
-      apply(text, rewriteLinks(text, "A.md", ctx)),
-      text.replace("insert " + old, "insert " + renamed),
-    );
-  }
-});
-
-test("folded YAML keeps code examples and rewrites the identical live links", () => {
-  const text = [
-    "---",
-    "description: >-",
-    "  Type `[[Old]] [Guide](Old.md)`",
-    "  to insert [[Old]] and [Guide](Old.md)",
-    "---",
-  ].join("\n");
-  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "New.md" });
-  assert.equal(
-    apply(text, rewriteLinks(text, "A.md", ctx)),
-    text.replace(
-      "insert [[Old]] and [Guide](Old.md)",
-      "insert [[New]] and [Guide](New.md)",
-    ),
-  );
-});
-
-test("a converted link still opens its nested target after a second rename", () => {
+test("a second rename uses the configured shortest spelling for a converted link", () => {
   const text = "[[Old|Guide]]";
   const first = context(
     { "Home.md": text, "sub/Old.md": "" },
@@ -788,6 +736,37 @@ test("a converted link still opens its nested target after a second rename", () 
   );
   assert.equal(
     apply(converted, rewriteLinks(converted, "Home.md", second)),
-    "[Guide](sub/New.md)",
+    "[Guide](New.md)",
+  );
+});
+
+test("renaming a target preserves the closing fence after a folded property link", () => {
+  const text =
+    "---\ntitle: Index\ndescription: >-\n  [one\n  two](Old.md)\n---\nBody";
+  const ctx = context(
+    { "Index.md": text, "Old.md": "" },
+    { "Old.md": "New.md" },
+  );
+  assert.equal(apply(text, rewriteLinks(text, "Index.md", ctx)), text);
+});
+
+test("renaming a root note leaves a neighboring Markdown property link alone", () => {
+  const text = '---\nrelated: "[Plan](Plan.md)"\n---';
+  const ctx = context(
+    { "proj/Index.md": text, "proj/Plan.md": "", "Plan.md": "" },
+    { "Plan.md": "Root.md" },
+  );
+  assert.deepEqual(rewriteLinks(text, "proj/Index.md", ctx), []);
+});
+
+test("shortest keeps the vault path when a renamed neighbor has a namesake", () => {
+  const text = "[Plan](Old.md)";
+  const ctx = context(
+    { "proj/Index.md": text, "proj/Old.md": "", "archive/Plan.md": "" },
+    { "proj/Old.md": "proj/Plan.md" },
+  );
+  assert.equal(
+    apply(text, rewriteLinks(text, "proj/Index.md", ctx)),
+    "[Plan](proj/Plan.md)",
   );
 });

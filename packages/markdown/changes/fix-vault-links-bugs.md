@@ -5,11 +5,10 @@
   converts affected wikilinks to Markdown when needed. The destination follows
   the link-format setting, includes the file's extension and preserves embed
   parameters. Interior `^` and `[[` stay in wikilinks.
-- Markdown links in properties follow renames. Literal examples in YAML code
-  spans stay intact.
 - Quick Switcher, link suggestions, Unlinked mentions in both links views and
   the template picker recognize `.MD` and `.markdown` notes. Quick Switcher
-  suppresses Create for existing dotted note names. Long extensions remain
+  matches pasted note paths, suppresses Create for existing dotted note names
+  and offers Create for a distinct path. Long extensions remain
   visible and searchable in Quick Switcher and link suggestions.
 - Backlinks discards stale lookup and scan results after changing or closing
   the active note. Unlinked mentions skips a note that fails to read.

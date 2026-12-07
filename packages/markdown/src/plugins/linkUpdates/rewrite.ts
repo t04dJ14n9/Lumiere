@@ -138,56 +138,48 @@ function rewriterOf(
   return (original) => rewritten(original, change, newSource, context);
 }
 
-/** Markdown navigation tries the source folder and vault root, without a basename search. */
-function markdownTargetPath(
+/** The configured spelling, including the target's original extension. */
+function targetPath(
   target: string,
   source: string,
   context: RewriteContext,
 ): string {
-  const folder = folderOf(source);
-  const paths = lowerCasePaths(context.pathsAfter);
-  const relative = relativeLinkPath(folder, target, (path) =>
-    paths.has(path.toLowerCase()),
-  );
   if (context.format === "relative") {
-    return relative;
+    const paths = lowerCasePaths(context.pathsAfter);
+    return relativeLinkPath(folderOf(source), target, (path) =>
+      paths.has(path.toLowerCase()),
+    );
   }
-  if (context.format === "shortest" && relative.length < target.length) {
-    return relative;
-  }
-  // A bare name tries the source folder first, even for a root-level target.
   if (
-    folder &&
-    !target.includes("/") &&
-    paths.has(`${folder}/${target}`.toLowerCase())
+    context.format === "shortest" &&
+    lookupKeyCounts(context.pathsAfter).get(lookupKey(target)) === 1
   ) {
-    return `/${target}`;
+    return nameOf(target);
   }
   return target;
 }
 
-/** The new path text for a link, without the `.md` of notes. */
-function targetText(
+/** A Markdown destination must reach the file from the source folder or vault root. */
+function markdownDestination(
+  path: string,
   target: string,
   source: string,
   context: RewriteContext,
 ): string {
-  const withoutNote = (path: string) =>
-    isMarkdownPath(path) ? withoutNoteExtension(path) : path;
-  if (context.format === "relative") {
-    const after = lowerCasePaths(context.pathsAfter);
-    return withoutNote(
-      relativeLinkPath(folderOf(source), target, (path) =>
-        after.has(path.toLowerCase()),
-      ),
-    );
+  if (context.format === "relative" || path.includes("/")) {
+    return path;
   }
-  const isUnique = () =>
-    lookupKeyCounts(context.pathsAfter).get(lookupKey(target)) === 1;
-  if (context.format === "shortest" && isUnique()) {
-    return withoutNote(nameOf(target));
+  const folder = folderOf(source);
+  if (folder === folderOf(target)) {
+    return path;
   }
-  return withoutNote(target);
+  if (
+    !target.includes("/") &&
+    lowerCasePaths(context.pathsAfter).has(`${folder}/${target}`.toLowerCase())
+  ) {
+    return `/${target}`;
+  }
+  return target;
 }
 
 const keyCounts = new WeakMap<readonly string[], Map<string, number>>();
@@ -237,9 +229,13 @@ function rewritten(
     return original;
   }
   const isWikilink = source.opening.endsWith("[[");
-  const newPath = isWikilink
-    ? targetText(target, newSource, context)
-    : markdownTargetPath(target, newSource, context);
+  const path = targetPath(target, newSource, context);
+  let newPath = path;
+  if (isWikilink && isMarkdownPath(target)) {
+    newPath = withoutNoteExtension(path);
+  } else if (!isWikilink && context.format === "absolute") {
+    newPath = markdownDestination(path, target, newSource, context);
+  }
   const labelled =
     oldPath === undefined ? source : withRenamedLabel(source, oldPath, newPath);
   // A wikilink cannot spell every name (`a#b`, `a|b`): written there, it
@@ -247,7 +243,7 @@ function rewritten(
   if (isWikilink && !fitsWikilink(newPath)) {
     return wikilinkAsMarkdown(
       labelled,
-      markdownTargetPath(target, newSource, context),
+      markdownDestination(path, target, newSource, context),
       newPath,
     );
   }

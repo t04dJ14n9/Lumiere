@@ -11,7 +11,6 @@ import { SNAPSHOT_VERSION } from "../../../src/plugins/vault/snapshot";
  * results (as they kept `0~` and `12~` after the tag grammar changed).
  */
 const CORPUS = [
-  "---\ndescription: Type `[[Example]]` to insert [Guide](Guide.md)\n---",
   "---\naliases: [Start]\ntags: [fixture, ' #trimmed ']\n---\n# Title\n\nText.",
   "Tags: #a #b/c #0~#11 #12/#13 !!#0000ff (#q) [#r] #中文，标点 #ta~b #🙂em",
   "Links: [[Target]] [[Target#Heading|alias]] [[Target#^block]] ![[pic.png|200]]",
@@ -23,8 +22,8 @@ const CORPUS = [
 
 /** The digest for this SNAPSHOT_VERSION; change both together. */
 const PINNED = {
-  version: 5,
-  digest: "d72c91e49c1b5e55f917a7af459f37fcec98a43dbf8552f91733003d58c4c52f",
+  version: 4,
+  digest: "089dd8e1d7561434825d5265655e6949de3cb2823fbd9fc9d612f76c58e1533a",
 };
 
 test("the parser's output is pinned to the snapshot version, so cached vaults are parsed again when it changes", () => {

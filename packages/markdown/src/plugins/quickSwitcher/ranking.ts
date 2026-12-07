@@ -62,11 +62,15 @@ export function switcherItems(
   query: string,
   { limit = 50, recent = [], showUnsupportedFiles }: SwitcherOptions = {},
 ): PickItem<SwitcherTarget>[] {
+  const trimmed = query.trim();
   const candidates = [
-    ...noteCandidates(index, showUnsupportedFiles === true),
+    ...noteCandidates(
+      index,
+      showUnsupportedFiles === true,
+      isMarkdownPath(trimmed),
+    ),
     ...unresolvedCandidates(index),
   ];
-  const trimmed = query.trim();
   if (!trimmed) {
     const order = recentRank(recent);
     return candidates
@@ -109,6 +113,7 @@ export function switcherItems(
 function noteCandidates(
   index: VaultIndex,
   showUnsupportedFiles: boolean,
+  searchByExtension: boolean,
 ): Candidate[] {
   return index
     .files()
@@ -131,7 +136,9 @@ function noteCandidates(
         },
         texts: [
           label,
-          hideExtension ? withoutNoteExtension(file.path) : file.path,
+          hideExtension && !searchByExtension
+            ? withoutNoteExtension(file.path)
+            : file.path,
         ],
         mtime: file.mtime,
         penalty,
@@ -216,13 +223,19 @@ function bestScore(
 }
 
 function hasNoteNamed(index: VaultIndex, name: string): boolean {
-  const wanted = withoutNoteExtension(nameOf(name)).toLowerCase();
-  return index
-    .files()
-    .some(
-      (file) =>
-        isMarkdownPath(file.path) && file.basename.toLowerCase() === wanted,
-    );
+  const wanted = name.toLowerCase();
+  const qualified = name.includes("/");
+  const explicitExtension = isMarkdownPath(name);
+  return index.files().some((file) => {
+    if (!isMarkdownPath(file.path)) {
+      return false;
+    }
+    const candidate = qualified ? file.path : nameOf(file.path);
+    const spelling = explicitExtension
+      ? candidate
+      : withoutNoteExtension(candidate);
+    return spelling.toLowerCase() === wanted;
+  });
 }
 
 function createItem(name: string): PickItem<SwitcherTarget> {
