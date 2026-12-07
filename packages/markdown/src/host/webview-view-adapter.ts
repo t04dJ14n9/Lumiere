@@ -4,6 +4,7 @@ import {
   attachWebviewView,
   type BareWebviewView,
 } from "../shared/host/webview-page";
+import { viewReadyContext } from "../shared/view-context";
 import { listen, lumiereWebview } from "./panel-adapter";
 
 /** One contributed webview view: who provides it and what VS Code shows. */
@@ -39,6 +40,7 @@ export function createWebviewViews(
     }
     const current = slot;
     current.handlers = handlers;
+    setReady(viewId, true);
     if (current.live) {
       handOver(current, current.live);
     }
@@ -49,6 +51,7 @@ export function createWebviewViews(
       current.detach?.();
       current.detach = undefined;
       current.handlers = undefined;
+      setReady(viewId, false);
       // VS Code skips setting HTML equal to the current HTML, so a provider
       // registered again would keep the stopped one's page, which never
       // repeats its first message. A blank page makes the next HTML load.
@@ -57,6 +60,15 @@ export function createWebviewViews(
       }
     };
   };
+}
+
+/** The view's title actions show while a plugin provides it (`viewTitleWhen`). */
+function setReady(viewId: string, isReady: boolean): void {
+  void vscode.commands.executeCommand(
+    "setContext",
+    viewReadyContext(viewId),
+    isReady || undefined,
+  );
 }
 
 function registerProvider(viewId: string, slot: ViewSlot): void {
