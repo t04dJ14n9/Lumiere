@@ -25,6 +25,7 @@ export function createHostWorkspace(): HostWorkspace {
       const info = await vscode.workspace.fs.stat(vscode.Uri.parse(uri));
       return {
         mtime: info.mtime,
+        size: info.size,
         symbolicLink: Boolean(info.type & vscode.FileType.SymbolicLink),
       };
     },

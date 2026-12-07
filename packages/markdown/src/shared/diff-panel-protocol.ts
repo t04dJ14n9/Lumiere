@@ -38,3 +38,10 @@ export const diffAction = Schema.object({
   type: Schema.union(["action"]),
   action: Schema.union(["openFile", "openNative"]),
 });
+
+export const diffLink = Schema.object({
+  type: Schema.union(["link"]),
+  side: Schema.union(["left", "right"]),
+  href: Schema.string().max(8192),
+  wiki: Schema.boolean(),
+});

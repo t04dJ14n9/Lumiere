@@ -1,4 +1,6 @@
 {
+  "This note is too large to embed (4 MB limit).": "此笔记过大，无法嵌入（上限为 4 MB）。",
+  "This PDF is too large to embed ({0} MiB limit).": "此 PDF 过大，无法嵌入（上限为 {0} MiB）。",
   "(Untitled heading)": "（无标题）",
   "Actual size": "实际大小",
   "Add column to the left": "在左侧添加列",

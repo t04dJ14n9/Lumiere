@@ -164,3 +164,26 @@ test("a failed fetch or open is not kept", async () => {
   assert.equal(document.pageCount, 3);
   pass.abort();
 });
+
+test("PDF embeds enforce advertised and streamed sizes before opening the PDF", async () => {
+  const { readPdfBytes } =
+    await import("../../../src/plugins/embeds/pdf-documents");
+  const bytes = new Uint8Array([1, 2, 3]);
+  assert.deepEqual(await readPdfBytes(new Response(bytes), 3), bytes);
+  await assert.rejects(
+    readPdfBytes(
+      new Response(bytes, { headers: { "content-length": "4" } }),
+      3,
+    ),
+    /too large to embed/,
+  );
+  for (const headers of [
+    new Headers(),
+    new Headers({ "content-length": "1" }),
+  ]) {
+    await assert.rejects(
+      readPdfBytes(new Response(bytes, { headers }), 2),
+      /too large to embed/,
+    );
+  }
+});

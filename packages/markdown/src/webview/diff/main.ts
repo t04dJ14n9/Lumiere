@@ -3,10 +3,12 @@ import {
   diffUpdate,
   diffReady,
   diffAction,
+  diffLink,
   diffImageRequest,
   diffImageReply,
   parseDiffMessage,
 } from "../../shared/diff-panel-protocol";
+import { bindDiffLinks } from "./links";
 import { resolveDiffImages } from "./images";
 /**
  * The rendered diff panel (gitDiffEditor): both versions rendered with the
@@ -35,6 +37,9 @@ const render = (markdown: string, options: RenderOptions) =>
   renderer.renderMarkdown(markdown, { ...options, sanitize });
 
 const app = document.getElementById("app")!;
+bindDiffLinks(app, (side, href, wiki) => {
+  vscode.postMessage(diffLink.parse({ type: "link", side, href, wiki }));
+});
 const view = setupPanel(app, (action) =>
   vscode.postMessage(diffAction.parse({ type: "action", action })),
 );

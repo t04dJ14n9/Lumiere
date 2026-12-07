@@ -64,7 +64,11 @@ test("a rendered cell's entire image toolbar leaves the caption untouched", () =
     () => {
       const cell = document.querySelector("td")!;
       const pass = enhanceEmbeds({
-        pass: { container: cell, measure() {} } as unknown as RenderPass,
+        pass: {
+          ancestry: [],
+          container: cell,
+          measure() {},
+        } as unknown as RenderPass,
         resources: {} as Resources,
         render: {} as RenderService,
         open() {},

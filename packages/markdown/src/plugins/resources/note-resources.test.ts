@@ -105,6 +105,7 @@ test("authorizeTarget contains PDFs without requiring a known source note", asyn
 });
 
 interface DiskOptions {
+  size?: number;
   /** Vault paths the index lists; by default it knows no file. */
   indexed?: string[];
   /** URIs whose real path is outside the vault (a symbolic link). */
@@ -115,7 +116,7 @@ interface DiskOptions {
 function resourcesOnDisk(
   root: string,
   files: Record<string, string | undefined>,
-  { indexed = [], escaping }: DiskOptions = {},
+  { indexed = [], escaping, size = 0 }: DiskOptions = {},
 ) {
   const stats: string[] = [];
   // The index resolves a link with no path to the note it is in, when it
@@ -142,7 +143,7 @@ function resourcesOnDisk(
           if (!(uri in files) && !isFolder) {
             throw new Error("FileNotFound");
           }
-          return { mtime: 7, symbolicLink: false };
+          return { mtime: 7, size, symbolicLink: false };
         },
         ...(escaping
           ? {
@@ -444,4 +445,21 @@ test("a wikilink with a colon loads as a vault note; a Markdown scheme destinati
     resources.load("//host/page", undefined, "wikilink"),
     /Resource must be a vault link/,
   );
+});
+
+test("oversized on-disk and unsaved note embeds report the size refusal", async () => {
+  const root = "file:///vault";
+  const page = root + "/page.md";
+  const { resources } = resourcesOnDisk(root, {
+    [page]: "字".repeat(1_400_000),
+  });
+  await assert.rejects(resources.load("/page.md"), { name: "EmbedTooLarge" });
+  const onDisk = resourcesOnDisk(
+    root,
+    { [page]: "small" },
+    { size: 4_000_001 },
+  );
+  await assert.rejects(onDisk.resources.load("/page.md"), {
+    name: "EmbedTooLarge",
+  });
 });

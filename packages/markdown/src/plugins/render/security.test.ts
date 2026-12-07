@@ -1,3 +1,4 @@
+import { withDom } from "../../../test/support/jsdom-globals";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { insertRenderedHtml } from "./security";
@@ -86,4 +87,27 @@ test("an untrusted note's iframes and remote sources never reach the page", () =
   insertRenderedHtml(f.container, "<iframe></iframe><img>", false);
   assert.deepEqual(f.inserted, [[]]);
   assert.equal(image.getAttribute("src"), null);
+});
+
+test("Restricted Mode filters remote media before insertion and keeps local resources", () => {
+  withDom("<main></main>", (win) => {
+    const box = win.document.querySelector("main")!;
+    const html = `<img src=" local.png" srcset="local.png 1x, //example.test/img 2x">
+      <video poster=" https://example.test/poster"></video>
+      <svg><image href="https://example.test/a" xlink:href="//example.test/a"></image></svg>
+      <span style="background-image:url(https://example.test/b)"></span>
+      <i style="color: red"></i><a href="https://example.test/">link</a>`;
+    insertRenderedHtml(box, html, false);
+    assert.equal(
+      box.querySelector("[srcset], [poster], image[href], span[style]"),
+      null,
+    );
+    assert.equal(box.querySelector("image")!.hasAttribute("xlink:href"), false);
+    assert.ok(box.querySelector("i[style]"));
+    assert.ok(box.querySelector("img[src]"));
+    assert.ok(box.querySelector("a[href]"));
+    insertRenderedHtml(box, html, true);
+    assert.ok(box.querySelector("video[poster]"));
+    assert.ok(box.querySelector("img[srcset]"));
+  });
 });

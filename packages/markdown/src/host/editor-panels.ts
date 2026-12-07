@@ -215,9 +215,6 @@ function createPanelShell(
     },
     document: documents.wrap(document),
     cspSource: panel.webview.cspSource,
-    // `localResourceRoots` is the workspace, so a `cspSource` script entry
-    // would run any `.js` file in it. The editor's chunks inherit the nonce.
-    scriptsByNonceOnly: true,
     // Read when the page loads: trust granted later reloads it (editor/panel.ts).
     get trusted() {
       return vscode.workspace.isTrusted;

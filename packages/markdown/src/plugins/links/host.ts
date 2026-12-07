@@ -2,7 +2,6 @@ import type { Cancellation } from "../../shared/rpc/lifecycle";
 import { registerNavigation } from "./navigation-host";
 import type { Context, Infer, Plugin } from "@workshop/core";
 import type {
-  Navigation,
   NavigationIntent,
   OpenPlace,
   PanelShell,
@@ -21,9 +20,8 @@ import {
   linkParts,
   mayCreateNote,
   openedVaultTarget,
-  opensEditorPath,
 } from "./target";
-import { t } from "@workshop/l10n";
+import { openExternal } from "../../shared/link-policy";
 export const linksHost: Plugin<{ panel: PanelShell }> = {
   name: "links",
   inject: {
@@ -237,36 +235,6 @@ function placeOf(request: { side: boolean; tab?: boolean }): OpenPlace {
     return "side";
   }
   return request.tab ? "tab" : "here";
-}
-
-async function openExternal(
-  navigation: Navigation,
-  link: { scheme: string; href: string; trusted: boolean },
-  intent?: NavigationIntent,
-): Promise<boolean> {
-  const { scheme, href } = link;
-  if (
-    ["javascript", "data", "command", "file"].includes(scheme) ||
-    opensEditorPath(href, navigation.scheme)
-  ) {
-    throw new Error("Unsafe link scheme");
-  }
-  // The editor's own links (`vscode://extension.id/...`) reach other
-  // extensions' URI handlers: they open without asking only where the
-  // reader trusts the workspace the note came from.
-  const isWebOrMail = ["http", "https", "mailto"].includes(scheme);
-  const isOwnApp = scheme === navigation.scheme && link.trusted;
-  if (
-    !isWebOrMail &&
-    !isOwnApp &&
-    !(await navigation.confirm(t("Open {0} application link?", scheme)))
-  ) {
-    return false;
-  }
-  if (intent?.token.cancelled) {
-    return false;
-  }
-  return navigation.external(href);
 }
 
 function liveIntent(ctx: Context, intent?: NavigationIntent): boolean {

@@ -96,8 +96,9 @@ export function workspaceFolderOf(
   folders: readonly string[],
   uri: string,
 ): string {
-  const holding = folders.filter(
-    (folder) => relativeFilePath(uri, folder) !== undefined,
+  // Both values come from the host's URI serializer, including the remote authority.
+  const holding = folders.filter((folder) =>
+    uri.startsWith(folder.replace(/\/$/, "") + "/"),
   );
   return holding.sort((left, right) => right.length - left.length)[0] ?? "";
 }

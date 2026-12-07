@@ -10254,3 +10254,16 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Security and embeds audit (2026-12-07)
+
+1. Fixed. The host rejects editor file and remote-workspace targets. Opening the editor’s application links in Restricted Mode requires confirmation.
+2. Fixed. Editor and rendered-diff script policies authorize scripts by nonce. The editor retains the WebAssembly permission for inline PDF rendering.
+3. Fixed. Mermaid Allow requires workspace trust and is stored per folder, including remote workspace authorities. Outside workspace folders, Allow lasts for the view.
+4. Fixed. Each render tree shares 256 slots across embed types, reserved before resource loading and released when each pass ends. Reloading a placeholder reuses its slot. Depth and cycle checks still apply.
+5. Fixed. Rendered HTML in Restricted Mode drops remote media sources, source sets, posters, SVG image references and styles containing remote URLs before insertion.
+6. Fixed. Note and base embeds check the disk size and the current UTF-8 text against 4 MB, aligned with the editor’s clipboard transfer ceiling. PDF embeds enforce the background PDF reader’s 200 MiB ceiling on both reported and actual response sizes. A refusal is visible in the embed.
+7. Fixed the test gap. A jsdom corpus checks the DOM produced by DOMPurify and insertion under both trust settings, including permitted application links.
+8. Fixed. Primary and middle clicks in rendered diffs delegate external links to the host’s common link policy. The host derives the source for relative links from the compared side.
+
+All 75 affected Markdown unit test files passed with `node --import tsx --test`. The repository formatting, lint, and type checks passed. `pnpm check` stopped at the unit runner because the sandbox denied the tsx CLI’s IPC listener (`listen EPERM`). The contributions and localization checks passed when run directly with Node. Extension-host code changed. Package contributions are unchanged. The browser, quality and VS Code suites are reserved for the parent.

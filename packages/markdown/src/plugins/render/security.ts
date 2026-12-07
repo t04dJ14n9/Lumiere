@@ -36,9 +36,43 @@ export function constrainRemoteContent(
   if (trusted) {
     return;
   }
-  for (const media of container.querySelectorAll("[src]")) {
-    if (/^https?:/i.test(media.getAttribute("src") ?? "")) {
-      media.removeAttribute("src");
+  stripRemoteMedia(container);
+}
+
+function stripRemoteMedia(container: ParentNode): void {
+  for (const attribute of ["src", "poster", "background"]) {
+    for (const media of container.querySelectorAll(`[${attribute}]`)) {
+      if (isRemote(media.getAttribute(attribute) ?? "")) {
+        media.removeAttribute(attribute);
+      }
     }
   }
+  for (const media of container.querySelectorAll("[srcset]")) {
+    const candidates = (media.getAttribute("srcset") ?? "").split(",");
+    if (candidates.some(isRemote)) {
+      media.removeAttribute("srcset");
+    }
+  }
+  for (const image of container.querySelectorAll(
+    "svg image, svg use, svg feImage",
+  )) {
+    for (const attribute of ["href", "xlink:href"]) {
+      if (isRemote(image.getAttribute(attribute) ?? "")) {
+        image.removeAttribute(attribute);
+      }
+    }
+  }
+  for (const element of container.querySelectorAll("[style]")) {
+    // CSS escapes can spell any URL. Ordinary inline layout and colours stay.
+    const style = element.getAttribute("style") ?? "";
+    if (/https?:|\/\/|\\/i.test(style)) {
+      element.removeAttribute("style");
+    }
+  }
+}
+
+function isRemote(value: string): boolean {
+  return /^(?:https?:|[\\/]{2})/i.test(
+    value.replace(/[\t\r\n]/g, "").trimStart(),
+  );
 }

@@ -9,12 +9,13 @@ import { inspectImage } from "./image-dialog";
 import type { ImageZooms } from "./image-zoom";
 import { prepareImageActions, type EmbedPasses } from "./pass-images";
 import { IMAGE_EMBED, mountImageEmbedActions } from "./embed-actions";
-import { embeddedNote } from "./note";
+import { EmbedBudget } from "./budget";
+import { embeddedNote, RefusedEmbed } from "./note";
 import { renderBaseEmbed } from "./base-embed";
 import { mountPdfEmbed } from "./pdf-embed";
 import { mountHtmlCard } from "./html-embed";
 import { EmbedLives } from "./embed-lives";
-import { vaultEmbedResource } from "./resource-cache";
+import { isPendingResource, vaultEmbedResource } from "./resource-cache";
 import { NearViewport, waitsUntilNear } from "./near-viewport";
 import { t } from "@workshop/l10n";
 
@@ -56,12 +57,14 @@ class EmbedPass implements PassEmbeds {
   private readonly missing = new Set<HTMLElement>();
   private readonly standIns = new ImageStandIns();
   private readonly errors: EmbedErrors;
+  private readonly budget: EmbedBudget;
   /** How many times each embed was shown: only the latest lands. */
   private readonly showings = new Map<HTMLElement, number>();
   /** Notes, bases and PDFs load only when they come near the screen. */
   private readonly near = new NearViewport();
   private isActive = true;
   constructor(private readonly options: EmbedOptions) {
+    this.budget = EmbedBudget.forAncestry(options.pass.ancestry);
     this.errors = new EmbedErrors(
       options.pass,
       this.standIns,
@@ -107,6 +110,7 @@ class EmbedPass implements PassEmbeds {
     this.near.dispose();
     this.standIns.restoreAll();
     this.lives.releaseAll();
+    this.budget.release(this.showings.keys());
     for (const reset of this.restore) {
       reset();
     }
@@ -122,6 +126,10 @@ class EmbedPass implements PassEmbeds {
   /** Resolve an embed and show what it names, or why it cannot. */
   private show(node: HTMLElement, replace = () => {}): void {
     const target = node.dataset.resource ?? "";
+    if (!this.budget.admit(node)) {
+      this.errors.show(node, target, new RefusedEmbed("too many"));
+      return;
+    }
     // Only the latest showing of an embed lands: its file may change twice
     // before the first load answers.
     const showing = (this.showings.get(node) ?? 0) + 1;
@@ -138,7 +146,7 @@ class EmbedPass implements PassEmbeds {
         void this.apply(node, target, resolved).catch(showError);
       }
     };
-    if (!isPromise(resource)) {
+    if (!isPendingResource(resource)) {
       land(resource);
       return;
     }
@@ -409,7 +417,6 @@ class EmbedPass implements PassEmbeds {
       target,
       pass.ancestry,
     );
-    this.lives.onRelease(node, selection.release);
     const section = document.createElement("section");
     section.className = "note-embed";
     const content = document.createElement("div");
@@ -434,10 +441,4 @@ class EmbedPass implements PassEmbeds {
       await nested.dispose();
     }
   }
-}
-
-function isPromise(
-  value: Resource | Promise<Resource>,
-): value is Promise<Resource> {
-  return typeof (value as { then?: unknown }).then === "function";
 }

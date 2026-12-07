@@ -18,6 +18,8 @@
  * viewer's worker is a separate script that page does not load.
  */
 
+import { t } from "@workshop/l10n";
+
 /** One page drawn for an embed. */
 export interface RenderedPdfPage {
   readonly pageCount: number;
@@ -58,7 +60,51 @@ async function fetchBytes(
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
-  return new Uint8Array(await response.arrayBuffer());
+  return readPdfBytes(response);
+}
+
+// Match the background PDF text and outline readers. Count the actual body
+// as well: a provider may omit Content-Length or report compressed bytes.
+export async function readPdfBytes(
+  response: Response,
+  limit = 200 * 1024 * 1024,
+): Promise<Uint8Array> {
+  const tooLarge = () =>
+    new Error(
+      t("This PDF is too large to embed ({0} MiB limit).", limit / 2 ** 20),
+    );
+  if (Number(response.headers.get("content-length")) > limit) {
+    await response.body?.cancel();
+    throw tooLarge();
+  }
+  const reader = response.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (reader) {
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        size += value.length;
+        if (size > limit) {
+          await reader.cancel();
+          throw tooLarge();
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
 }
 
 /**

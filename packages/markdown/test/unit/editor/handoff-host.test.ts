@@ -1,3 +1,4 @@
+import { webviewHTML } from "../../../src/plugins/editor/webview-html";
 import test, { beforeEach, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import Module, { createRequire } from "node:module";
@@ -4705,5 +4706,9 @@ test("an editor panel runs its scripts by nonce only, never by the webview's sou
   };
   const document = { uri: Uri.parse(note), isDirty: false, version: 1 };
   provider.resolveCustomTextEditor(document, createFakeWebviewPanel());
-  assert.equal(openedShell?.scriptsByNonceOnly, true);
+  assert.ok(openedShell);
+  assert.match(
+    webviewHTML(openedShell),
+    /script-src 'nonce-[^']+' 'wasm-unsafe-eval';/,
+  );
 });

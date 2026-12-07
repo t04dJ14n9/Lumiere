@@ -46,7 +46,7 @@ export function createMermaidTrust({
         return true;
       }
       try {
-        return storage?.getItem(key) === "1";
+        return workspace !== "" && storage?.getItem(key) === "1";
       } catch {
         return false;
       }
@@ -58,7 +58,9 @@ export function createMermaidTrust({
       }
       memory = true;
       try {
-        storage?.setItem(key, "1");
+        if (workspace) {
+          storage?.setItem(key, "1");
+        }
       } catch {
         /* private mode / missing storage */
       }

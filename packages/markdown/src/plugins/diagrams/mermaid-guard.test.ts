@@ -536,3 +536,12 @@ test("svgDimensions reads viewBox dimensions and falls back to bounding box", as
     height: 600,
   });
 });
+
+test("Allow outside a workspace lasts only in the current view", () => {
+  const { storage } = memoryStorage();
+  const options = { workspaceTrusted: true, workspace: "", storage };
+  const first = createMermaidTrust(options);
+  first.allow();
+  assert.equal(first.isTrusted(), true);
+  assert.equal(createMermaidTrust(options).isTrusted(), false);
+});

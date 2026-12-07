@@ -6,6 +6,7 @@ import {
   diffUpdate,
   diffReady,
   diffAction,
+  diffLink,
   parseDiffMessage,
 } from "../shared/diff-panel-protocol";
 import { randomBytes } from "node:crypto";
@@ -178,6 +179,11 @@ class RenderedDiffPanel implements DiffPanel {
           this.ready = true;
           this.post();
         } else {
+          const link = parseDiffMessage(diffLink, message);
+          if (link) {
+            options.onLink(link.side, link.href, link.wiki);
+            return;
+          }
           const action = parseDiffMessage(diffAction, message);
           if (action) {
             options.onAction(action.action);

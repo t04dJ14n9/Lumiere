@@ -73,3 +73,9 @@ export function setCachedEmbedResource(
   }
   map.set(key, resource);
 }
+
+export function isPendingResource(
+  value: Resource | Promise<Resource>,
+): value is Promise<Resource> {
+  return typeof (value as { then?: unknown }).then === "function";
+}

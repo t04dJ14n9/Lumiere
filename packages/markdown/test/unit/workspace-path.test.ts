@@ -72,3 +72,11 @@ test("the workspace folder of a note is the nearest one that holds it", () => {
   assert.equal(workspaceFolderOf(folders, "file:///vault-two/a.md"), "");
   assert.equal(workspaceFolderOf([], "file:///vault/a.md"), "");
 });
+
+test("remote workspace folders are scoped by path and authority", () => {
+  const folders = [
+    "vscode-remote://ssh-remote+one/projects",
+    "vscode-remote://ssh-remote+two/projects",
+  ];
+  assert.equal(workspaceFolderOf(folders, folders[1] + "/note.md"), folders[1]);
+});

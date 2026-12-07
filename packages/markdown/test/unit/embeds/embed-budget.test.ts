@@ -2,11 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { JSDOM } from "jsdom";
-import { createRenderPass } from "../render/pass";
-import type { RenderPass, RenderService } from "../render/api";
-import type { Resource, Resources } from "../resources/api";
-import { enhanceEmbeds, type PassEmbeds } from "./post-process";
-import { MAX_NOTE_EMBEDS } from "./note";
+import { createRenderPass } from "../../../src/plugins/render/pass";
+import type {
+  RenderPass,
+  RenderService,
+} from "../../../src/plugins/render/api";
+import type { Resource, Resources } from "../../../src/plugins/resources/api";
+import {
+  enhanceEmbeds,
+  type PassEmbeds,
+} from "../../../src/plugins/embeds/post-process";
+import { MAX_EMBEDS } from "../../../src/plugins/embeds/budget";
 
 /**
  * Notes n0 ... n12: each embeds the next one `fan` times, a tree of `fan`^13
@@ -93,7 +99,7 @@ test("a note that embeds two notes, each embedding two more, shows no more than 
   const refused = [...root.querySelectorAll(".unresolved-embed")].filter(
     (node) => /too many embeds/.test(node.textContent ?? ""),
   );
-  assert.equal(sections, MAX_NOTE_EMBEDS);
+  assert.equal(sections, MAX_EMBEDS);
   assert.ok(refused.length > 0);
   // The refused ones say why, and name the note.
   assert.match(
@@ -101,4 +107,9 @@ test("a note that embeds two notes, each embedding two more, shows no more than 
     /^“n\d+” is not shown: this note already shows too many embeds\.$/,
   );
   await pass.dispose();
+  // Reusing the root ancestry after disposal can admit a fresh tree.
+  const next = await render.into(root, "![[n0]]", { ancestry: pass.ancestry });
+  await settle(root);
+  assert.equal(root.querySelectorAll(".note-embed").length, MAX_EMBEDS);
+  await next.dispose();
 });

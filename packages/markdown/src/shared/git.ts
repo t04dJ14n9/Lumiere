@@ -136,6 +136,7 @@ export interface DiffViews {
       roots: readonly string[];
       load(side: "left" | "right", target: string): Promise<string>;
     };
+    onLink(side: "left" | "right", href: string, wiki: boolean): void;
     /** Messages from the panel's buttons. */
     onAction(action: "openFile" | "openNative"): void;
   }): DiffPanel;
