@@ -113,18 +113,17 @@ function suffixMatches(
   sourcePath: string,
 ): VaultFile[] {
   const wanted = path.replace(/^\/+/, "").toLowerCase();
-  const wantedMd = extensionOf(wanted) ? wanted : `${wanted}.md`;
-  const wantedMarkdown = extensionOf(wanted) ? wanted : `${wanted}.markdown`;
+  // The text after the last dot is an extension only when a file really has
+  // it (`projects/Plan.pdf`). In `daily/2024.01.05` or `people/Dr. Smith` the
+  // dot is part of a note's name, so every form is tried, as `withExtension`
+  // does for an exact path.
+  const wantedForms = [wanted, `${wanted}.md`, `${wanted}.markdown`];
   const sourceFolder = folderOf(sourcePath);
   const matched = files
     .withKey(linkLookupKey(path))
     .filter((file) => {
       const candidate = file.path.toLowerCase();
-      return (
-        endsWithSegments(candidate, wantedMd) ||
-        endsWithSegments(candidate, wantedMarkdown) ||
-        endsWithSegments(candidate, wanted)
-      );
+      return wantedForms.some((form) => endsWithSegments(candidate, form));
     })
     .sort(byLengthThenPath);
   const isUnderSource = (file: VaultFile) =>
