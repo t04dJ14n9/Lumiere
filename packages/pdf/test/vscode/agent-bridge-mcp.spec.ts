@@ -38,6 +38,7 @@ const SHIM = path.join(
   "t04dj14n9.lumiere",
   "bridge-stdio.js",
 );
+const SETTINGS = path.join(paths.userData, "User", "settings.json");
 /** Where a running bridge announces itself; this profile's own home folder. */
 const BRIDGES = path.join(paths.home, ".agent-pdf-viewer", "bridges");
 /** A PDF next to the workspace folder, not in it. */
@@ -575,5 +576,17 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
     rmSync(path.join(paths.workspace, NOTE), { force: true });
   }
   // The bridge stops with its setting, and takes its discovery file with it.
-  await expect.poll(bridgeRecords, { timeout: 20_000 }).toHaveLength(0);
+  const originalSettings = readFileSync(SETTINGS, "utf8");
+  try {
+    writeFileSync(
+      SETTINGS,
+      JSON.stringify({
+        ...(JSON.parse(originalSettings) as Record<string, unknown>),
+        "lumiere.pdf.agentBridge.enabled": false,
+      }),
+    );
+    await expect.poll(bridgeRecords, { timeout: 20_000 }).toHaveLength(0);
+  } finally {
+    writeFileSync(SETTINGS, originalSettings);
+  }
 });
