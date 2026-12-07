@@ -334,3 +334,21 @@ test("Codex attachment failure promptly tells the user the context was copied", 
   assert.deepEqual(notices, ["IDE context copied; Codex attach failed"]);
   assert.equal((await sending).opened, "clipboard");
 });
+
+test("stopping while the target picker is open cancels delivery", async () => {
+  let live = true;
+  const executed: string[] = [];
+  const result = await sendIdeContext(mwPacket(), {
+    setting: "auto",
+    commands: both,
+    clipboardWrite: async () => {},
+    executeCommand: async (id) => void executed.push(id),
+    isLive: () => live,
+    showQuickPick: async () => {
+      live = false;
+      return "claudeCode";
+    },
+  });
+  assert.deepEqual(executed, []);
+  assert.equal(result.opened, "cancelled");
+});

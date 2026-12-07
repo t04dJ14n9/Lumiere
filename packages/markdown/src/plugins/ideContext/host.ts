@@ -78,8 +78,12 @@ async function captureSelection(selections: Selections, id: string) {
     if (!(error instanceof RpcError && error.code === "StaleSelection")) {
       throw error;
     }
+    const retry = await selections.capture(id);
+    if (!retry) {
+      throw error;
+    }
+    return retry;
   }
-  return selections.capture(id);
 }
 
 async function runCopy(ctx: Context): Promise<void> {

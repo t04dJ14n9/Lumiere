@@ -222,7 +222,7 @@ export async function sendIdeContext(
   await deps.clipboardWrite(md);
 
   const target = await pickSendTarget(deps);
-  if (target === "cancelled") {
+  if (target === "cancelled" || deps.isLive?.() === false) {
     return { markdown: md, opened: "cancelled" };
   }
   if (target === "clipboard") {

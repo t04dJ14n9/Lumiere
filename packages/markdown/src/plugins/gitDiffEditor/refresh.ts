@@ -42,18 +42,19 @@ export function watchDiffChanges(args: {
         readSide(ctx, original),
         readSide(ctx, modified),
       ]);
-      if (active()) {
+      if (active() && !pending) {
         const labeled = applySideLabels(original, modified, left, right);
         panel.update(labeled.left, labeled.right);
       }
     } catch (error) {
-      if (active()) {
+      if (active() && !pending) {
         ctx.logger.warn("Could not refresh the diff", error);
       }
     } finally {
-      timer = undefined;
-      if (pending) {
-        schedule();
+      if (pending && active()) {
+        void refresh();
+      } else {
+        timer = undefined;
       }
     }
   }

@@ -1039,3 +1039,38 @@ test("review: Git and file events refresh after both native documents close; dis
   assert.equal(h.changes.size, 0);
   await root.dispose();
 });
+
+test("an undo during a Git read refreshes immediately without painting the undone edit", async (t) => {
+  const h = harness("rendered");
+  const root = createRoot();
+  t.after(() => root.dispose());
+  provideHostServices(root, h.host);
+  root.plugin(gitDiffEditorHost);
+  await root.settled();
+  h.commands.get(contributionId("gitDiffEditor.open"))!();
+  await tick();
+  const panel = h.shown[0]!;
+  const uri = panel.right.uri;
+  const originalText = panel.right.text;
+  const first = deferred<HostDocument>();
+  const second = deferred<HostDocument>();
+  let reads = 0;
+  delete h.texts[panel.left.uri];
+  h.host.hostDocuments.open = () => (++reads === 1 ? first : second).promise;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  h.texts[uri] = "undone edit";
+  h.changes.forEach((notify) => notify({ uri }));
+  t.mock.timers.tick(250);
+  assert.equal(reads, 1);
+  h.texts[uri] = originalText;
+  h.changes.forEach((notify) => notify({ uri }));
+  const baseline = { getText: () => panel.left.text } as HostDocument;
+  first.resolve(baseline);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(panel.updates, 0);
+  assert.equal(reads, 2);
+  second.resolve(baseline);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(panel.updates, 1);
+  assert.equal(panel.right.text, originalText);
+});

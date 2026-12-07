@@ -151,3 +151,27 @@ test("send stops before clipboard and Claude when disposed during discovery", as
     { commands: [], writes: [] },
   );
 });
+
+for (const command of ["copy", "send"]) {
+  test(`${command} preserves the clipboard when a stale selection becomes a caret`, async (t) => {
+    const stale = new RpcError("StaleSelection", "typing");
+    let captures = 0;
+    const f = await fixture(async () => {
+      if (++captures === 1) {
+        throw stale;
+      }
+      return undefined;
+    });
+    t.after(() => f.root.dispose());
+    await assert.rejects(
+      async () => f.run(`ideContext.${command}`),
+      (error) => error === stale,
+    );
+    assert.equal(captures, 2);
+    assert.deepEqual(f.written, []);
+    assert.deepEqual(
+      f.executed.filter((id) => id !== "setContext"),
+      [],
+    );
+  });
+}

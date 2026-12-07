@@ -10289,3 +10289,21 @@ including the 31-edit sustained typing test, both products' single successful
 attachment, and the 10 ms fallback notice. Type checking and lint on the
 changed TypeScript files passed. Live Cursor, Codex and VS Code sessions were
 not exercised in this review.
+
+The final confirming review retained the selection retry and the 250 ms diff
+refresh window. Four regression tests failed before the fixes. All 73 tests in
+the Markdown `ideContext` and `gitDiffEditor` unit directories then passed with
+`node --import tsx --test --test-isolation=none`.
+
+- **Fixed (item 4).** If a stale capture retries and finds only a caret, both
+  Copy and Send propagate the original `StaleSelection` before writing the
+  clipboard or opening an agent.
+- **Fixed (item 5).** An edit or undo during a pending Git read invalidates
+  that refresh. When the read completes, the panel rereads both sides
+  immediately and paints only the current comparison.
+- **Fixed (item 3, exotic).** If the plugin stops while the target picker is
+  open, Send cancels delivery when the picker returns. The clipboard write
+  precedes the picker.
+- **Known (item 6, exotic, unverified at runtime).** Changing a `git replace`
+  ref for a cached commit may leave blame showing the previous body. The cache
+  uses the commit ID, which stays the same when its replacement changes.
