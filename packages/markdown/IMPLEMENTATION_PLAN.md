@@ -11383,3 +11383,94 @@ Verification: the units named above and `pnpm check`. `pnpm test:browser`,
 `pnpm test:quality` and `pnpm test:vscode` were not run, as asked; the
 `ActiveEditor.pdf()` adapter and the view's wiring are not seen in a real VS
 Code window.
+
+## Lumiere activity-bar container (2026-12-07, `feat/lumiere-container`)
+
+Backlinks, Forward Links, Markdown Outline and Tags leave the Explorer for a
+**Lumiere** container in the activity bar, as Obsidian keeps its sidebars
+apart from the file explorer. The branch is based on `feat/pdf-backlinks-view`.
+This is phase 1 of the plan; the Tags search filter and a Search pane are not
+built. Changes in the owner's order: the views move; Backlinks and Forward
+Links turn on by default; Tags, Outline and their defaults match Obsidian's.
+
+What each part became:
+
+1. The container. A manifest view gains `container: "lumiere"`,
+   `visibility`, `initialSize` and `welcome` (`shared/manifest.ts`);
+   `scripts/contributions.ts` emits the views by container, the container
+   (`viewsContainers.activitybar`, icon `media/lumiere-activity-bar.svg`, a
+   24x24 single-colour mark drawn for this project and allowlisted in
+   `.vscodeignore`) and a `viewsWelcome` entry per view. The view ids are
+   unchanged, so a view a user moved, and keybindings, survive. PDF Outline,
+   PDF Bookmarks and the cursor edit-prompt probe stay in the Explorer.
+2. The views' `when` clauses are the preset and the plugin switch only. They
+   were also gated on the active editor, which made the container's icon
+   appear and vanish with every tab; a test now reads each container view's
+   clause and fails on any key that is not a setting. Backlinks starts with
+   the most room (`initialSize: 40`); Tags starts collapsed.
+3. Before a view's plugin has registered its provider (the window plugins start
+   after the first Lumiere editor is ready, `DEFERRED_WINDOW_FEATURES`, which
+   is unchanged), VS Code shows the view's welcome text. The tree adapter sets
+   `<view>.ready` for as long as the view exists (`viewReadyContext`,
+   `shared/view-context.ts`); a welcome entry shows while it is not set, and
+   each title action's `when` (`viewTitleWhen`) needs it, so no action points
+   at a command that is not registered yet. A collapsed Tags view builds
+   nothing, and reads no vault, until it is first shown.
+4. Markdown Outline no longer stands in for VS Code's native Outline.
+   `outline/focus.ts` and `ActiveEditor.customEditorViewType()` go. The view
+   is shown whichever editor is in front and says to open a note in Lumiere
+   when none is. Lumiere PDF's own swap (`pdfOutline/focus.ts`) is the one
+   that remains, and it no longer treats a Markdown tab as a peer that owns
+   the swap: PDF, then a note, then code used to leave the native Outline
+   hidden, because the PDF side skipped its restore for the note and the
+   Markdown side no longer restored. The restore also waits while the reader
+   is in another container, so a Backlinks row that opens a note from a PDF
+   does not bring the Explorer up over the Lumiere container; the next PDF left
+   in the Explorer restores it. The three outline jump specs open the
+   container (**View: Show Lumiere**) and look in the Markdown Outline
+   section (`markdownOutlinePane`).
+5. Backlinks and Forward Links default to on (`defaultEnabled: true`), the
+   Backlinks status bar count with them (Obsidian's `defaultOn`). DESIGN.md
+   (the backlinks bullet and §25 question 5), PARITY.md, the manual plan, the
+   READMEs and CAPABILITIES.md say so.
+6. Parity defaults, in their own commit. Tags: nesting off
+   (`viewNested: false`); `viewSort` takes `frequency`, `frequencyReverse`,
+   `name` and `nameReverse`, the title bar has one checked item per order that
+   cycles to the next, as Backlinks and Forward Links do, and `tagTree` takes a
+   `reverse` flag. Outline: Follow Cursor off. With it off the tree has no
+   caret to open a path for, so every heading starts open (`parentsStartExpanded`
+   is true when Follow Cursor is off as well as for `expandMode: "all"`), where
+   before a collapsed tree of chapters would have shown. The tie order under
+   the reverse frequency sort (name A to Z) is this extension's choice; the
+   1.15.0 read recorded the four orders and the default, not that tie.
+
+Tests: `test/unit/contributions.test.ts` (views by container, the settings-only
+`when`s, visibility and `initialSize`, the icon, welcome texts, title actions
+gated on `.ready`, the defaults of the five settings above),
+`host/tree-ready.test.ts` (the `.ready` key is set on create and cleared on
+dispose), `tags/view.test.ts` (a collapsed view reads no vault, the flat default,
+the sort items cycling all four orders and re-sorting the view),
+`tags/view-menus.test.ts`, `ported/tag-tree.test.ts` (the four orders at every
+level), `outline/host.test.ts` (nothing but context keys is asked of VS Code as
+notes open and close; Follow Cursor off starts open and follows nothing),
+`views/views.test.ts` (both view plugins on with no setting written, and off
+when turned off), `identity/contribution-parity.test.ts`, and the Lumiere PDF
+`outline-focus.test.ts` (rewritten for the handoff above).
+
+Cost. No new work at activation: the container, its views and their welcome
+texts are manifest entries, `DEFERRED_WINDOW_FEATURES` is unchanged, and the
+only runtime additions are `setContext` calls when a view is created. Backlinks
+and Forward Links now start with the first editor instead of waiting for a
+switch, so each registers its provider, status item and commands after the
+first Lumiere editor is ready, as Tags and Outline already did; that extra work
+was not timed. Tags reads no vault until it is shown.
+
+Verification: the units named above and `pnpm check`. `pnpm test:browser`,
+`pnpm test:quality` and `pnpm test:vscode` were not run, as asked. Not seen in
+a real VS Code window: the container's icon and "View: Show Lumiere"; the
+welcome text appearing before the window plugins start and giving way to the
+provider; the title actions' hiding until `.ready`; the views' initial sizes;
+a Move View and a reload keeping a view where the reader put it; and the
+Outline handoff (a PDF, a note, then code puts the native Outline back in the
+Explorer; leaving a PDF from the Lumiere container does not). The retargeted
+jump specs were not run.
