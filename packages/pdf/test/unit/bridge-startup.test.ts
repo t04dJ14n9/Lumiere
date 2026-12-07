@@ -21,9 +21,12 @@ function activation(t: TestContext, isActivated = () => true) {
       extensionUri: vscode.Uri.file("/extension") as never,
       globalStorageUri: vscode.Uri.file("/storage") as never,
       globalState: {
-        get: () => {
-          setupReads++;
-          return true as never;
+        get: (key: string) => {
+          if (key === "agentBridge.cliSetupRan") {
+            setupReads++;
+            return true as never;
+          }
+          return undefined as never;
         },
         update: async () => {},
       },
