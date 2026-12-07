@@ -276,3 +276,62 @@ test(
     assert.equal(await readFile(marker, "utf8"), before);
   },
 );
+
+test("a moved editor re-registers its own entries with the new executable and leaves others alone", async (t) => {
+  const options = await fixture(t);
+  const old = "/Volumes/Downloads/Code.app/Contents/MacOS/Electron";
+  const claudeFile = path.join(options.env.CLAUDE_CONFIG_DIR, ".claude.json");
+  await writeFile(
+    claudeFile,
+    JSON.stringify({
+      mcpServers: { [name]: { command: old, args: [options.shim] } },
+    }),
+  );
+  const codexFile = path.join(options.env.CODEX_HOME, "config.toml");
+  await writeFile(
+    codexFile,
+    `[mcp_servers."${name}"]\ncommand="replacement"\nargs=[${JSON.stringify(options.shim)}]`,
+  );
+  await options.state.update("agentBridge.cliSetupRan", true);
+  await options.state.update("agentBridge.addedClients", [
+    { client: "claude", file: claudeFile, command: old, shim: options.shim },
+    { client: "codex", file: codexFile, command: old, shim: options.shim },
+  ]);
+  const calls: string[][] = [];
+  await setupClients(options, async (command, args) => {
+    if (command === process.execPath) {
+      return process.versions.node;
+    }
+    calls.push([command, ...args]);
+    if (args[1] === "remove") {
+      await writeFile(claudeFile, "{}");
+    }
+    return "";
+  });
+  assert.deepEqual(calls, [
+    ["claude", "mcp", "remove", "--scope", "user", name],
+    [
+      "claude",
+      "mcp",
+      "add",
+      "--scope",
+      "user",
+      name,
+      "--env",
+      "ELECTRON_RUN_AS_NODE=1",
+      "--",
+      process.execPath,
+      options.shim,
+    ],
+  ]);
+  const owned = options.state.get<{ client: string; command: string }[]>(
+    "agentBridge.addedClients",
+  );
+  assert.deepEqual(
+    owned.map(({ client, command }) => [client, command]).sort(),
+    [
+      ["claude", process.execPath],
+      ["codex", old],
+    ],
+  );
+});

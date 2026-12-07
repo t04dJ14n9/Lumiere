@@ -126,12 +126,66 @@ async function addClient(
   }
 }
 
+/** A moved or translocated editor leaves its entries pointing at an executable that is gone. */
+async function followMovedEditor(
+  options: SetupOptions,
+  run: Run,
+): Promise<void> {
+  const registrations =
+    options.state.get<(Client | Registration)[]>(owned) ?? [];
+  const moved = registrations.filter(
+    (entry): entry is Registration =>
+      typeof entry !== "string" &&
+      entry.command !== "node" &&
+      entry.command !== process.execPath &&
+      entry.shim === options.shim,
+  );
+  if (!moved.length) {
+    return;
+  }
+  const runtime = await editorRuntime(run, options.warn);
+  if (runtime !== process.execPath) {
+    return;
+  }
+  const kept = registrations.filter((entry) => !moved.some((m) => m === entry));
+  for (const registration of moved) {
+    const { client, file } = registration;
+    try {
+      const entry = await readEntry(client, file);
+      if (
+        file !== configPath(client, options.env) ||
+        !pointsToShim(entry, registration.command, registration.shim) ||
+        !options.canWrite()
+      ) {
+        kept.push(registration);
+        continue;
+      }
+      const scope = client === "claude" ? ["--scope", "user"] : [];
+      await run(
+        client,
+        ["mcp", "remove", ...scope, SERVER_NAME],
+        options.env,
+        options.canWrite,
+      );
+      const added = await addClient(client, options, run, runtime);
+      if (added) {
+        kept.push(added);
+      }
+    } catch (error) {
+      options.warn(`MCP update failed for ${client}: ${failureReason(error)}`);
+      kept.push(registration);
+    }
+  }
+  await options.state.update(owned, kept);
+}
+
 export async function setupClients(
   options: SetupOptions,
   run: Run = runCli,
 ): Promise<void> {
   const { state, shim, warn, info } = options;
   if (state.get<boolean>(completed)) {
+    await followMovedEditor(options, run);
     return;
   }
   // Two extension hosts can read the same globalState before either updates it.
