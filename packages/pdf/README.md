@@ -808,12 +808,13 @@ The native harness requests custom rendered menus for its DOM driver. Some forks
 (including Cursor 3.23 on macOS) still use native menus; verify those paths with
 native computer-use rather than replacing menu assertions with palette commands.
 
-`pnpm test:vscode:restricted` is an additional focused local check for changes
-to Restricted Mode support. It starts a fresh isolated profile with workspace
-trust enabled and proves that the viewer renders while workspace settings cannot
-override the user's disabled bridge and clipboard-only agent target. The normal
-`test:vscode` suite disables workspace trust, so it cannot establish this. Run
-the two native suites sequentially; both use the same throwaway test directory.
+`pnpm test:vscode:restricted` runs just the Restricted Mode specs
+(`test/vscode/restricted`); `pnpm test:vscode` and CI's `vscode (pdf-restricted)`
+job run them too. They start a fresh isolated profile with workspace trust
+enabled and prove that the viewer renders while workspace settings cannot
+override the user's disabled bridge and clipboard-only agent target. The other
+PDF specs disable workspace trust, so they cannot establish this. Run the
+native suites sequentially; they use the same throwaway test directory.
 
 **Before every push run `pnpm check` and `pnpm test:browser`. Before merging a
 pull request, and before pushing a change to editor integration, run the full
@@ -821,9 +822,10 @@ local check, `pnpm check:full`**. It runs `pnpm check`, `pnpm test:browser` and
 `pnpm test:vscode` sequentially, stopping at the first failure. `pnpm check`
 already includes unit tests; no separate unit run is needed. The full local
 check does not include the separate CI packaging/size, secret-scan or advisory
-audit gates listed below. GitHub Actions does not run the real-VS Code specs
-(`test/vscode`): they were flaky under load. AGENTS.md says what counts as
-editor integration.
+audit gates listed below. GitHub Actions runs the real-VS Code specs too (the
+`vscode` job, in the VS Code release pinned in the repository's
+`test/vscode/vscode-version`).
+AGENTS.md says what counts as editor integration.
 
 On a shared machine, run one heavy suite at a time and use a private X display
 for the VS Code tests. The browser harness uses port 8990 and can reuse an

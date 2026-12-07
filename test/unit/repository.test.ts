@@ -131,3 +131,44 @@ test("every Playwright config fails the run on a committed test.only in CI", asy
     assert.strictEqual(config.forbidOnly, Boolean(process.env.CI), file);
   }
 });
+
+test("every real-VS Code Playwright config runs in test:vscode, CI and the release", () => {
+  // packages/pdf/test/vscode/restricted was in none of the three: the base
+  // config ignores that folder, so nothing ran it.
+  const configs = execFileSync(
+    "git",
+    [
+      "ls-files",
+      "-z",
+      "--",
+      "test/vscode/playwright.config.ts",
+      "packages/pdf/test/vscode/**playwright.config.ts",
+    ],
+    { encoding: "utf8" },
+  )
+    .split("\0")
+    .filter(Boolean);
+  assert.ok(configs.length >= 3, "the real-VS Code configs were found");
+  const scripts = (
+    JSON.parse(readFileSync("package.json", "utf8")) as {
+      scripts: Record<string, string>;
+    }
+  ).scripts;
+  const workflows = ["ci.yml", "release.yml"].map((name) =>
+    readFileSync(`.github/workflows/${name}`, "utf8"),
+  );
+  for (const file of configs) {
+    assert.ok(
+      scripts["test:vscode"]!.includes(`-c ${file}`),
+      `test:vscode: ${file}`,
+    );
+    for (const workflow of workflows) {
+      assert.ok(workflow.includes(file), `a workflow runs ${file}`);
+    }
+  }
+  assert.ok(
+    scripts["test:vscode:restricted"]!.includes(
+      "-c packages/pdf/test/vscode/restricted/playwright.config.ts",
+    ),
+  );
+});

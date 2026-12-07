@@ -154,7 +154,8 @@ a headless box needs no `xvfb-run`; `LUMIERE_VSCODE_DISPLAY=inherit` keeps
 your display instead, to watch the window. On a Mac with more than one
 screen, the test window opens maximized on the built-in screen, off the
 external ones. CI's `vscode` job runs the real-VS Code specs (`test/vscode`,
-`packages/pdf/test/vscode`) in the VS Code release pinned in
+`packages/pdf/test/vscode`, and its `restricted` folder, a launch with
+workspace trust on) in the VS Code release pinned in
 `test/vscode/vscode-version` (bump it to test a newer one). Cursor cannot run
 there, so a Cursor-only change still needs a local run in Cursor.
 
