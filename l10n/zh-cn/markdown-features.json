@@ -47,7 +47,7 @@
   "Open VS Code's text diff": "打开 VS Code 的文本差异",
   "Open a note or a folder to see its tags.": "打开一篇笔记或一个文件夹以查看其标签。",
   "Open a note to see its backlinks.": "打开一篇笔记以查看其反向链接。",
-  "Open a note to see its outgoing links.": "打开一篇笔记以查看其出链。",
+  "Open a note to see its forward links.": "打开一篇笔记以查看其正向链接。",
   "Open the file": "打开文件",
   "Open {0}": "打开 {0}",
   "Open {0} application link?": "要打开 {0} 应用链接吗？",

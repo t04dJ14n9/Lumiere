@@ -836,7 +836,7 @@ Both are off by default (owner decision). Turn on
    context line each, and **Unlinked mentions** lists notes that mention
    "Target" without linking. The status bar shows the backlink count.
 2. Click a context line: the note opens at the link.
-3. **Outgoing Links** for `Links.md` lists its targets and `Missing note`
+3. **Forward Links** (Obsidian's Outgoing links) for `Links.md` lists its targets and `Missing note`
    under not created yet.
 4. Edit a note to add a link without saving: both views update; closing
    without saving reverts them. Turning the switches off hides the views.

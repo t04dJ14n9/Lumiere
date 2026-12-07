@@ -11028,3 +11028,40 @@ lightbox open. One known difference, accepted: with the Inspect view open on a
 diagram from an embedded note, Cursor Chat with Selection and Cursor Edit
 Selection from the palette do nothing, where main sent the passage selected in
 the note hidden behind the modal. Sending nothing matches what the view shows.
+## Forward Links, formerly Outgoing Links (2026-12-07)
+
+The owner asked to rename the Outgoing Links view to **Forward Links**, which
+pairs with Backlinks. Only user-visible names changed: the view's title, the
+plugin's manifest title and description, the `sortOrder` setting description,
+the empty-state message ("Open a note to see its forward links."), the zh-cn
+translations (正向链接, beside the existing 反向链接 for Backlinks; they said
+出链 before), and the current docs (README, CAPABILITIES, MANUAL_TEST_PLAN,
+PARITY, the plugin READMEs, ARCHITECTURE and the site).
+PARITY and the plugin README keep a note that Obsidian calls it Outgoing links.
+
+Deliberately kept: the plugin id `outgoingLinks`, its folder, the
+`lumiere.markdown.plugins.outgoingLinks.enabled`,
+`lumiere.markdown.outgoingLinks.sortOrder` and `.extraContext` settings, every
+command, view and context-key ID (renaming them would break users' settings
+and keybindings), the code identifiers and comments, DESIGN.md (its plugin
+table's column is Obsidian's name for each feature), and the historical
+records (changelogs, earlier phases here, `docs/checks`, `docs/plans`,
+HANDOVER). The site's sidebar screenshots still show the old name until they
+are retaken.
+
+`views.test.ts` pins the new empty-state message; three test titles that named
+the view were renamed. `pnpm check` passed.
+
+Verification: `pnpm test:browser`: Markdown 515 passed, PDF 250 passed.
+`pnpm test:quality`: 11 passed and the large-vault test passed.
+`pnpm test:vscode`: Markdown 32 passed. The PDF half failed every test in one
+run (a stuck VS Code instance); rerun alone it gave 30 passed, 2 skipped and
+one clipboard failure (Copy Link for Agents), which passed when its spec was
+run again. This change touches nothing in the PDF package.
+
+A scoped Codex review found no id, key or command change. Two known
+differences, accepted: the Settings editor still titles the setting
+"Outgoing Links: Enabled", because VS Code builds that heading from the key
+`lumiere.markdown.plugins.outgoingLinks.enabled`, which is kept so existing
+settings keep working; and the site's sidebar screenshots still show the old
+title until they are retaken.

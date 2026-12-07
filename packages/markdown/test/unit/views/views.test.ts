@@ -182,7 +182,7 @@ test("CREATE_COMMAND resolves a new note then opens it", async () => {
   await root.dispose();
 });
 
-test("Backlinks and Outgoing Links are off until turned on", async () => {
+test("Backlinks and Forward Links are off until turned on", async () => {
   const { vaults } = memoryVaults(notes);
   const fake = fakeViews();
   const root = createRoot();
@@ -225,6 +225,10 @@ test("view plugins follow the active note and their setting, and clean up when t
   const status = fake.statuses.get("lumiere.markdown.backlinks")!;
   const view = fake.trees.get(backlinksViewId)!;
   assert.equal(view.message, "Open a note to see its backlinks.");
+  assert.equal(
+    fake.trees.get(outgoingLinksViewId)!.message,
+    "Open a note to see its forward links.",
+  );
   assert.equal(status.text, undefined);
 
   fake.setActive(uriOf("Target.md"));

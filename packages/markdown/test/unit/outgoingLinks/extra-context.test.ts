@@ -40,7 +40,7 @@ test("mentionNodes adds adjacent context rows only when present", () => {
   );
 });
 
-test("Outgoing links view title exposes Show More Context toggle", async () => {
+test("Forward links view title exposes Show More Context toggle", async () => {
   const generated = await contributions();
   const actions = generated.menus["view/title"] ?? [];
   const byCommand = Object.fromEntries(
