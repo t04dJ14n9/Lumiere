@@ -55,6 +55,7 @@
       window.__exposeStage = true;
       // Like the extension, number each load sent to the viewer.
       let loads = 0;
+      let storeRevision = 0;
       window.hostSend = (message) =>
         window.postMessage(
           message?.type === "load" ? { load: ++loads, ...message } : message,
@@ -63,6 +64,22 @@
       window.acquireVsCodeApi = () => ({
         postMessage(message) {
           window.__messages.push(message);
+          // Like the extension, acknowledge each annotation save with what the file now holds.
+          if (message.type === "annotationStoreSave") {
+            setTimeout(() =>
+              window.postMessage(
+                {
+                  type: "annotationStoreChanged",
+                  load: message.load,
+                  sha256: message.sha256,
+                  revision: ++storeRevision,
+                  save: message.save,
+                  text: message.text,
+                },
+                "*",
+              ),
+            );
+          }
           const view = message.patch?.view;
           if (view && parameters.has("persist")) {
             const {
@@ -94,6 +111,7 @@
               window.hostSend({
                 type: "load",
                 data,
+                sha256: "0".repeat(64),
                 settings: viewSettings,
                 position: savedPosition,
                 sidePanel,

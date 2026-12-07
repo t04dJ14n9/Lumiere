@@ -1,3 +1,4 @@
+import { markText, editFields } from "./support/annotation-edit";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -493,7 +494,7 @@ test("Retry repeats the annotation file save when that failed after the PDF writ
     type: "annotationStoreSave",
     load: load.load,
     sha256: INITIAL_SHA,
-    text: "A",
+    ...editFields(markText("A")),
   });
   panel.postAnnotationRetry();
   assert.deepEqual(posted.at(-1), { type: "annotationRetry", load: load.load });
@@ -1806,7 +1807,7 @@ test("a mark saved to the annotation file on Keep mine's resync load is written 
     type: "annotationStoreSave",
     load: resynced.load,
     sha256: annotatedSha,
-    text: "A",
+    ...editFields(markText("A")),
   });
   assert.equal(run.storeWrites.length, 1);
   run.releaseWatcherLoad();

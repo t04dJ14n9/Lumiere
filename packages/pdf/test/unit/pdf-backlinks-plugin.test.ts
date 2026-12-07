@@ -158,6 +158,9 @@ function launch(options: {
       "node:path": path,
       "@workshop/l10n": l10n,
       "../../../host/pdf-hash": { hashInSlices: async () => "" },
+      "../../../host/conditional-annotation-write": {
+        replaceLocalAnnotations: async () => true,
+      },
       "../../../host/atomic-write": { writeAtomicFile: async () => undefined },
       "../../../shared/annotation-store": annotationStore,
       "../../../shared/bookmarks": bookmarks,

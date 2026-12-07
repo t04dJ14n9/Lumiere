@@ -2,7 +2,8 @@ import { t } from "@workshop/l10n";
 import type { PdfAnnotationFiles, PdfFiles } from "../../shared/host";
 import type { ViewerMessage } from "../../shared/messages";
 import {
-  mergeAnnotationFile,
+  applyAnnotationOps,
+  annotationEntries,
   sameAnnotations,
 } from "../../shared/annotation-merge";
 
@@ -25,13 +26,13 @@ interface SharedFiles {
 
 const shared = new WeakMap<PdfAnnotationFiles, SharedFiles>();
 
-/** Files sent to a viewer that it has not said it shows; older ones are forgotten. */
-const MAX_UNANSWERED = 16;
-
+type Save = Extract<ViewerMessage, { type: "annotationStoreSave" }>;
 /** What another editor's save left in the file kept for `sha256`. */
 export interface StoreChange {
   sha256: string;
   revision: number;
+  load?: number;
+  save?: number;
   text: string | undefined;
 }
 
@@ -68,24 +69,13 @@ function enqueue<T>(
  * the bytes the viewer made them on (`annotation-store`), so annotating never
  * writes the PDF.
  *
- * The same PDF can be open in two editors, each sending every annotation it
- * shows. A save is therefore merged into the file by annotation
- * (`annotation-merge`), against what this editor last had from the host
- * (`base`): so a mark made or deleted in one editor is never undone by the
- * other's save. The other editors of the file in this host are then sent
- * what it holds. An editor in another window has its own host: the file's
- * watcher tells it, and it is sent the file the same way.
+ * Each writer names the annotations it edited. A per-file queue serializes
+ * saves in this host; conditional replacement detects writes from other hosts.
  */
 export class AnnotationStore {
   private toldUnsupported = false;
-  /** By hash: the file's text as this editor's viewer last had it from the host. */
-  private readonly base = new Map<string, string | undefined>();
+  private readonly legacy = new Map<string, string>();
   private readonly shared: SharedFiles | undefined;
-  /** Files sent to the viewer after another editor's save, by revision, until it shows them. */
-  private readonly sent = new Map<
-    number,
-    { sha256: string; text: string | undefined }
-  >();
   private revision = 0;
   /** The file of the bytes the viewer was last given, watched for other windows' saves. */
   private watched: { key: string; stop: () => void } | undefined;
@@ -98,6 +88,7 @@ export class AnnotationStore {
       accepts: (load: number, sha256: string) => boolean;
       error: (message: string) => void;
       failed: (message: string) => void;
+      refused: (message: Save) => void;
       /** Another editor changed the file kept for these bytes; it now holds `text`. */
       changed: (change: StoreChange) => void;
     },
@@ -123,7 +114,9 @@ export class AnnotationStore {
         }
         return found;
       });
-      this.base.set(sha256, text);
+      if (text && isLegacy(text)) {
+        this.legacy.set(sha256, text);
+      }
       return text;
     } catch (error) {
       this.deps.error(
@@ -153,15 +146,20 @@ export class AnnotationStore {
     message: Extract<ViewerMessage, { type: "annotationStoreSave" }>,
   ): Promise<void> {
     if (!this.deps.accepts(message.load, message.sha256)) {
+      this.deps.error(
+        t("The PDF load changed before the annotations could be saved."),
+      );
+      this.deps.refused(message);
       return Promise.resolve();
     }
     const store = this.files.annotations;
     if (!store || !this.shared) {
       this.tellUnsupported();
+      this.deps.refused(message);
       return Promise.resolve();
     }
     return enqueue(this.shared, this.keyOf(message.sha256), () =>
-      this.saveNow(store, message.sha256, message.text ?? undefined),
+      this.saveNow(store, message),
     );
   }
 
@@ -181,53 +179,103 @@ export class AnnotationStore {
 
   private async saveNow(
     store: PdfAnnotationFiles,
-    sha256: string,
-    mine: string | undefined,
+    message: Save,
   ): Promise<void> {
+    const { sha256, save } = message;
     const key = this.keyOf(sha256);
-    let disk: string | undefined;
-    let written: string | undefined;
     try {
-      disk = await store.read(this.fileUri, sha256);
-      const merged = mergeAnnotationFile(disk, this.base.get(sha256), mine);
-      // Nothing of this editor's to add: writing would only put back what
-      // was read, over whatever another window wrote since (a viewer saves
-      // again after showing another window's marks).
-      written = sameAnnotations(merged, disk) ? disk : merged;
-      if (written !== disk) {
-        await store.write(this.fileUri, sha256, written);
+      for (let attempt = 0; attempt < 16; attempt++) {
+        const disk = await store.read(this.fileUri, sha256);
+        const next = this.applyEdits(disk, message);
+        const changed = !sameAnnotations(disk, next);
+        const written = changed ? next : disk;
+        if (
+          changed &&
+          !(await this.replace(store, message, { disk, written }))
+        ) {
+          continue;
+        }
+        this.notifyPeers(key, sha256, { disk, written });
+        this.deps.changed({
+          sha256,
+          load: message.load,
+          revision: ++this.revision,
+          text: written,
+          save,
+        });
+        this.legacy.delete(sha256);
+        return;
       }
+      throw new Error(
+        t("The annotation file changed during every save attempt."),
+      );
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);
       this.deps.error(t("Could not save PDF annotations: {0}", text));
       this.deps.failed(text);
-      return;
+      this.deps.refused(message);
     }
-    this.base.set(sha256, mine);
-    const known = this.shared?.known;
-    // Another window wrote the file since this host last saw it, and its
-    // watcher has not said so yet: this viewer has not seen that either.
-    const isNewToAll = known?.has(key) === true && known.get(key) !== disk;
-    if (known?.has(key)) {
-      known.set(key, written);
-    }
-    // Nothing changed for the others: telling them would only echo.
-    if (written === disk && !isNewToAll) {
-      return;
-    }
-    this.tell(key, sha256, written, isNewToAll ? undefined : this);
   }
 
-  /** Send the editors of the file `key` what it holds now, except `except`. */
+  private applyEdits(
+    disk: string | undefined,
+    message: Save,
+  ): string | undefined {
+    // The engine resolves legacy placeholder pages when it imports the file.
+    // Only its first write, against the exact legacy text it read, may migrate it.
+    if (
+      message.migrate &&
+      disk !== undefined &&
+      this.legacy.get(message.sha256) === disk
+    ) {
+      const migrated = message.text ?? undefined;
+      const entries = annotationEntries(migrated);
+      if (entries && message.upsert.every((id) => entries.has(id))) {
+        return migrated;
+      }
+    }
+    return applyAnnotationOps(disk, message);
+  }
+
+  private notifyPeers(
+    key: string,
+    sha256: string,
+    change: { disk: string | undefined; written: string | undefined },
+  ): void {
+    const known = this.shared?.known;
+    const missed = known?.has(key) && known.get(key) !== change.disk;
+    if (known?.has(key)) {
+      known.set(key, change.written);
+    }
+    if (change.disk !== change.written || missed) {
+      this.tell(key, sha256, change.written);
+    }
+  }
+
+  private async replace(
+    store: PdfAnnotationFiles,
+    message: Save,
+    change: { disk: string | undefined; written: string | undefined },
+  ): Promise<boolean> {
+    if (store.replace) {
+      return store.replace(this.fileUri, message.sha256, change);
+    }
+    if ((await store.read(this.fileUri, message.sha256)) !== change.disk) {
+      return false;
+    }
+    await store.write(this.fileUri, message.sha256, change.written);
+    return true;
+  }
+
   private tell(
     key: string,
     sha256: string,
     text: string | undefined,
-    except?: AnnotationStore,
+    includeSelf = false,
   ): void {
     for (const other of this.shared?.stores ?? []) {
-      if (other !== except && other.keyOf(sha256) === key) {
-        other.savedElsewhere(sha256, text);
+      if ((includeSelf || other !== this) && other.keyOf(sha256) === key) {
+        other.deps.changed({ sha256, revision: ++other.revision, text });
       }
     }
   }
@@ -284,7 +332,7 @@ export class AnnotationStore {
         return;
       }
       files.known.set(key, text);
-      this.tell(key, sha256, text);
+      this.tell(key, sha256, text, true);
     }).catch((error: unknown) => {
       // The next save reads and merges the file again; nothing is lost.
       this.deps.error(
@@ -296,58 +344,6 @@ export class AnnotationStore {
     });
   }
 
-  /**
-   * The viewer shows what `revision` sent it. Its base gains what the file
-   * held then, and keeps what that lost (an annotation deleted elsewhere,
-   * which this viewer may still show as it was: one it did not touch, so its
-   * next save does not bring it back). In the queue: a save it sent before
-   * showing the file is merged against the base it was made on.
-   */
-  shown(
-    message: Extract<ViewerMessage, { type: "annotationStoreShown" }>,
-  ): Promise<void> {
-    const sent = this.sent.get(message.revision);
-    if (
-      !this.shared ||
-      sent?.sha256 !== message.sha256 ||
-      !this.deps.accepts(message.load, message.sha256)
-    ) {
-      return Promise.resolve();
-    }
-    for (const revision of this.sent.keys()) {
-      if (revision <= message.revision) {
-        this.sent.delete(revision);
-      }
-    }
-    return enqueue(this.shared, this.keyOf(message.sha256), async () => {
-      const base = this.base.get(message.sha256);
-      this.base.set(
-        message.sha256,
-        mergeAnnotationFile(base, undefined, sent.text) ?? base,
-      );
-    });
-  }
-
-  /**
-   * Another editor saved the file kept for `sha256`. The base changes only
-   * when this viewer says it shows the new file (`shown`): a save it sends
-   * before then must not delete what it has not seen.
-   */
-  private savedElsewhere(sha256: string, text: string | undefined): void {
-    if (!this.base.has(sha256)) {
-      return;
-    }
-    const revision = ++this.revision;
-    this.sent.set(revision, { sha256, text });
-    // Only the latest few can still be answered: a viewer answers in order.
-    for (const old of this.sent.keys()) {
-      if (old <= revision - MAX_UNANSWERED) {
-        this.sent.delete(old);
-      }
-    }
-    this.deps.changed({ sha256, revision, text });
-  }
-
   private tellUnsupported(): void {
     if (!this.toldUnsupported) {
       this.toldUnsupported = true;
@@ -357,5 +353,14 @@ export class AnnotationStore {
         ),
       );
     }
+  }
+}
+
+function isLegacy(text: string): boolean {
+  try {
+    const value = JSON.parse(text);
+    return value?.version === 1 && Array.isArray(value.annotations);
+  } catch {
+    return false;
   }
 }

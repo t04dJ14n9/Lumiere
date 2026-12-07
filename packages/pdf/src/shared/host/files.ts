@@ -38,6 +38,12 @@ export interface PdfFiles {
 }
 
 export interface PdfAnnotationFiles {
+  /** Compare with the observed disk text immediately before publishing. False retries the edit. */
+  replace?(
+    uri: string,
+    sha256: string,
+    change: { disk: string | undefined; written: string | undefined },
+  ): Promise<boolean>;
   /** The file's text; undefined when there is none. */
   read(uri: string, sha256: string): Promise<string | undefined>;
   /** Replace the file with `text`, or remove it when `text` is undefined. */

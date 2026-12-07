@@ -1,3 +1,4 @@
+import { validStoreReply } from "../shared/annotation-messages";
 import { annotationKey } from "@embedpdf/engine-core/public";
 import {
   AnnotationToken,
@@ -23,24 +24,43 @@ const pdfWriteResults = new Set<(write: number, ok: boolean) => void>();
 interface StoreChange {
   sha256: string;
   revision: number;
+  save?: number;
   text: string | undefined;
 }
 
 /** Told what another editor of this PDF left in its annotation file. */
+const storeFailures = new Set<(save: number) => void>();
 const storeChanges = new Set<(change: StoreChange) => void>();
 
 /** Another editor saved the annotations of the bytes this viewer shows. */
 export function applyStoreChange(
-  message: Extract<HostMessage, { type: "annotationStoreChanged" }>,
+  message: Extract<
+    HostMessage,
+    { type: "annotationStoreChanged" | "annotationStoreFailed" }
+  >,
 ): void {
   const state = annotationLoadState();
-  if (message.load !== state?.load || message.sha256 !== state.sha256) {
+  if (
+    !validStoreReply(message) ||
+    message.load !== state?.load ||
+    message.sha256 !== state.sha256
+  ) {
     return;
+  }
+  if (message.type === "annotationStoreFailed") {
+    for (const listener of storeFailures) {
+      listener(message.save);
+    }
+    return;
+  }
+  if (!storeChanges.size) {
+    rememberStoreText(message.text ?? undefined);
   }
   for (const listener of storeChanges) {
     listener({
       sha256: message.sha256,
       revision: message.revision,
+      ...(message.save === undefined ? {} : { save: message.save }),
       text: message.text ?? undefined,
     });
   }
@@ -96,9 +116,12 @@ export function useAnnotationSaveSession(): {
     pdfWriteResults.add(listener);
     const showChange = (change: StoreChange): void =>
       session.showStoreFile(change);
+    const failed = (save: number) => session.storeFailed(save);
+    storeFailures.add(failed);
     storeChanges.add(showChange);
     return () => {
       pdfWriteResults.delete(listener);
+      storeFailures.delete(failed);
       storeChanges.delete(showChange);
     };
   }, [session]);

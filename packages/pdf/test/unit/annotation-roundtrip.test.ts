@@ -1,3 +1,4 @@
+import { editFields } from "./support/annotation-edit";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mkdtemp, readFile } from "node:fs/promises";
@@ -10,7 +11,7 @@ import { localEngine } from "@embedpdf/engine";
 import { writeAtomicFile } from "../../src/host/atomic-write";
 import {
   annotationEntries,
-  mergeAnnotationFile,
+  applyAnnotationOps,
 } from "../../src/shared/annotation-merge";
 import {
   parseAnnotations,
@@ -222,15 +223,13 @@ test("marks made on the same PDF in two panes, merged, both come back", async ()
     };
     const pane1 = await open(bytes);
     const pane2 = await open(bytes);
-    const afterPane1 = mergeAnnotationFile(
+    const afterPane1 = applyAnnotationOps(
       undefined,
-      undefined,
-      await mark(pane1, "A"),
+      editFields(await mark(pane1, "A")),
     );
-    const afterPane2 = mergeAnnotationFile(
+    const afterPane2 = applyAnnotationOps(
       afterPane1,
-      undefined,
-      await mark(pane2, "B"),
+      editFields(await mark(pane2, "B")),
     );
 
     const reopened = await open(bytes);

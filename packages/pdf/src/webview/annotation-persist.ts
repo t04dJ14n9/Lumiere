@@ -20,7 +20,9 @@ export type Restored =
   | { kind: "unreadable" }
   | {
       kind: "restored";
+      legacy: boolean;
       annotations: readonly Annotation[];
+      refMap: Awaited<ReturnType<AnnotationCapability["import"]>>["refMap"];
       /** Annotations, or parts of them, the file held that could not be restored. */
       lost: number;
     };
@@ -41,6 +43,7 @@ export async function restoreStoredAnnotations(
   }
   const result = await annotation.import(stored.bundle, {
     pages: stored.pages,
+    history: false,
     opId,
   });
   // A name the page already has was restored by an earlier import: nothing lost.
@@ -49,7 +52,9 @@ export async function restoreStoredAnnotations(
   );
   return {
     kind: "restored",
+    legacy: stored.pages === "by-position",
     annotations: result.annotations,
+    refMap: result.refMap,
     lost: stored.skipped + dropped.length,
   };
 }

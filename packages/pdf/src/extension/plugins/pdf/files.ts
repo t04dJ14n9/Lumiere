@@ -1,4 +1,8 @@
 import { hashInSlices } from "../../../host/pdf-hash";
+import {
+  replaceAnnotations,
+  replaceLocalAnnotations,
+} from "../../../host/conditional-annotation-write";
 import { randomBytes } from "node:crypto";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -96,6 +100,15 @@ function sidecarFiles(
       await vscode.workspace.fs.writeFile(temp, new TextEncoder().encode(text));
       await vscode.workspace.fs.rename(temp, file, { overwrite: true });
     },
+    replace: async (uri, sha256, change) => {
+      const file = fileOf(uri, sha256);
+      if (!file) {
+        throw new Error(noFolderMessage(kind));
+      }
+      return file.scheme === "file"
+        ? replaceLocalAnnotations(file.fsPath, change)
+        : replaceRemoteAnnotations(file, change);
+    },
     key: (uri, sha256) => fileOf(uri, sha256)?.toString() ?? sha256,
     // Another VS Code window has its own extension host: only the disk
     // tells this one that it saved the file.
@@ -104,6 +117,38 @@ function sidecarFiles(
       return file ? watchFile(file, onChange) : () => undefined;
     },
   };
+}
+
+/** Use the provider's no-overwrite rename to publish the lock. */
+function replaceRemoteAnnotations(
+  file: vscode.Uri,
+  change: { disk: string | undefined; written: string | undefined },
+): Promise<boolean> {
+  const folder = vscode.Uri.joinPath(file, "..");
+  const uri = (relative: string) => vscode.Uri.joinPath(folder, relative);
+  const fs = vscode.workspace.fs;
+  return replaceAnnotations(
+    {
+      mkdir: (p) => fs.createDirectory(uri(p)),
+      read: (p) => fs.readFile(uri(p)),
+      write: (p, bytes) => fs.writeFile(uri(p), bytes),
+      move: (from, to, overwrite) =>
+        fs.rename(uri(from), uri(to), { overwrite }),
+      remove: (p, recursive) => fs.delete(uri(p), { recursive }),
+      names: async (p) =>
+        (await fs.readDirectory(uri(p))).map(([name]) => name),
+      stat: async (p) => {
+        const stat = await fs.stat(uri(p));
+        return {
+          directory: stat.type === vscode.FileType.Directory,
+          mtime: stat.mtime,
+        };
+      },
+      missing: isNotFound,
+    },
+    path.posix.basename(file.path),
+    change,
+  );
 }
 
 function noFolderMessage(kind: "annotations" | "bookmarks"): string {
