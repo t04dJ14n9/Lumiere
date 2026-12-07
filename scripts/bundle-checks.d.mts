@@ -2,6 +2,13 @@
 export function keepsBasenameCreate(extensionJs: string): boolean;
 /** See bundle-checks.mjs. */
 export const gatedBundleRows: readonly string[];
+/** See bundle-checks.mjs. */
+export const hostExcludedPackages: readonly string[];
+/** See bundle-checks.mjs. */
+export function hostExcludedImportChain(
+  inputs: Record<string, { imports: { path: string }[] }>,
+  entry: string,
+): string[] | null;
 export interface BundleRowGrowth {
   name: string;
   before: number;

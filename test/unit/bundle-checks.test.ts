@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   bundleGrowth,
   gatedBundleRows,
+  hostExcludedImportChain,
   keepsBasenameCreate,
 } from "../../scripts/bundle-checks.mjs";
 
@@ -75,4 +76,58 @@ test("the baseline has every gated row and the PDF rows the report measures", ()
     assert.ok(report.includes(JSON.stringify(name)), name);
     assert.equal(typeof baseline[name], "number", name);
   }
+});
+
+const pnpm = (name: string) =>
+  `node_modules/.pnpm/${name.replace("/", "+")}@1.0.0/node_modules/${name}/dist/index.js`;
+
+function inputs(graph: Record<string, string[]>) {
+  return Object.fromEntries(
+    Object.entries(graph).map(([file, imported]) => [
+      file,
+      { imports: imported.map((path) => ({ path })) },
+    ]),
+  );
+}
+
+test("the host bundle's way to an editor-only CodeMirror package is reported as a chain", () => {
+  const graph = inputs({
+    "src/extension.ts": ["a.ts", "b.ts"],
+    "a.ts": [pnpm("@codemirror/state")],
+    "b.ts": ["barrel.ts"],
+    "barrel.ts": ["parser.ts", "language.ts"],
+    "parser.ts": [],
+    "language.ts": [pnpm("@codemirror/language")],
+    [pnpm("@codemirror/state")]: [],
+    [pnpm("@codemirror/language")]: [],
+  });
+  assert.deepEqual(hostExcludedImportChain(graph, "src/extension.ts"), [
+    "src/extension.ts",
+    "b.ts",
+    "barrel.ts",
+    "language.ts",
+    pnpm("@codemirror/language"),
+  ]);
+  for (const name of ["@codemirror/view", "@codemirror/lang-markdown"]) {
+    const chain = hostExcludedImportChain(
+      inputs({ "src/extension.ts": [pnpm(name)], [pnpm(name)]: [] }),
+      "src/extension.ts",
+    );
+    assert.equal(chain?.at(-1), pnpm(name));
+  }
+});
+
+test("the host's own CodeMirror packages, and cycles, pass", () => {
+  const graph = inputs({
+    "src/extension.ts": ["a.ts", pnpm("@codemirror/state")],
+    "a.ts": [
+      "src/extension.ts",
+      pnpm("@codemirror/collab"),
+      pnpm("@codemirror/language-data"),
+    ],
+    [pnpm("@codemirror/state")]: [],
+    [pnpm("@codemirror/collab")]: [],
+    [pnpm("@codemirror/language-data")]: [],
+  });
+  assert.equal(hostExcludedImportChain(graph, "src/extension.ts"), null);
 });

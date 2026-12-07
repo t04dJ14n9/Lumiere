@@ -10254,3 +10254,53 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Extension host bundle: no CodeMirror view or language (2026-12-07)
+
+The extension host loaded `@codemirror/view`, `@codemirror/language` and
+`@codemirror/lang-markdown` at activation in every window, although only the
+editor needs them. The chain was `host/bootstrap.ts` → `plugins/host.ts` →
+`tasks/host.ts` → `tasks/edits.ts` → `markdown/table-cell.ts` →
+`markdown/dialect/index.ts` → `dialect/language.ts`. `tasks/edits.ts` only
+wants `selectionCoversTable`, but `table-cell.ts` took `markdownParser` from the
+`./dialect` barrel, which re-exports `language.ts`, and that module builds its
+`Language` as it runs. `plugins/dialect/host-definition.ts` already says these
+must stay out of the host and imports `dialect/parser` for that reason.
+
+`table-cell.ts` now imports `./dialect/parser`, the same `markdownParser`
+object, so table behaviour is unchanged. `markdown/html/comments.ts` also uses
+the barrel; it is not in the host's import graph, so it is left alone.
+
+Size of `dist/extension.js` from `node scripts/build.mjs --production`:
+
+| | bytes |
+| --- | ---: |
+| main (before) | 1,052,820 |
+| this change (after) | 886,556 |
+| saved | 166,264 (15.8%) |
+
+A read-only Codex review measured the same two numbers by redirecting only that
+import. Activation time was not measured; the saving is bundle size, and the
+removed modules ran at activation.
+
+`scripts/build.mjs` now fails when the host's esbuild metafile reaches any of
+the three packages (`hostExcludedImportChain` in `scripts/bundle-checks.mjs`,
+unit-tested in `test/unit/bundle-checks.test.ts`), next to the check that
+`links/host.ts` is bundled from this checkout. The message names the package,
+prints the import chain from `src/extension.ts`, and says to import from a
+module that does not reach CodeMirror or to keep the code in the webview.
+`@codemirror/state` and `@codemirror/collab` are the host's own and are not
+excluded. With the old import put back, both `node scripts/build.mjs
+--production` and the development build fail with the chain above (through
+`table-cell.ts` and `dialect/index.ts` to `@codemirror/language`); with the fix
+both pass.
+
+`scripts/bundle-baseline.json`: the "extension host" row is 886,556 (was
+978,413). The package job fails the host above 10% over its baseline, and the
+old baseline would have let the host grow back to 1,076,254 bytes; the new one
+stops it at 975,211. The other rows are left as they are: they have drifted for
+reasons that are not this change (the webview entry is 37 KB over), and a bulk
+`--write-baseline` would hide that.
+
+Verification: `pnpm check` passed. No browser, quality or VS Code suite was
+run for this change.

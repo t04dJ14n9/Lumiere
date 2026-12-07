@@ -4,7 +4,7 @@
   "webview lazy chunks (total)": 22316206,
   "webview all JS": 22998995,
   "webview CSS": 80291,
-  "extension host": 978413,
+  "extension host": 886556,
   "workers": 510515,
   "pdf viewer (JS, CSS, WASM)": 12109161,
   "pdf agent bridge": 931840

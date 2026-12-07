@@ -13,6 +13,53 @@ export function keepsBasenameCreate(extensionJs) {
 }
 
 /**
+ * Editor-only CodeMirror packages the extension host must not bundle: they
+ * load at activation in every window, and `@codemirror/language` builds its
+ * language objects when the module runs. (`@codemirror/state` and
+ * `@codemirror/collab` are the host's own.)
+ */
+export const hostExcludedPackages = [
+  "@codemirror/view",
+  "@codemirror/language",
+  "@codemirror/lang-markdown",
+];
+
+/**
+ * The import chain from `entry` to the nearest bundled file of a package in
+ * `hostExcludedPackages`, or null when the host bundle has none. `inputs` is
+ * the esbuild metafile's `inputs`, whose import paths are keys of the same map.
+ * @param {Record<string, { imports: { path: string }[] }>} inputs
+ * @param {string} entry
+ * @returns {string[] | null}
+ */
+export function hostExcludedImportChain(inputs, entry) {
+  const isExcluded = (file) => {
+    const normalized = file.replaceAll("\\", "/");
+    return hostExcludedPackages.some((name) =>
+      normalized.includes(`node_modules/${name}/`),
+    );
+  };
+  const cameFrom = new Map([[entry, null]]);
+  const queue = [entry];
+  for (const file of queue) {
+    if (isExcluded(file)) {
+      const chain = [];
+      for (let step = file; step !== null; step = cameFrom.get(step)) {
+        chain.unshift(step);
+      }
+      return chain;
+    }
+    for (const { path: imported } of inputs[file]?.imports ?? []) {
+      if (!cameFrom.has(imported)) {
+        cameFrom.set(imported, file);
+        queue.push(imported);
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Rows of the bundle size report (scripts/bundle-size.mjs) whose growth over
  * the tolerance fails the package job: what every note pays for when it opens
  * (the webview entry) and every window at activation (the extension host).

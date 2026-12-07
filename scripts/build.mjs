@@ -13,7 +13,11 @@ import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
 import { lazyBridgeServer } from "../packages/pdf/scripts/lazy-bridge-server.mjs";
 import { lazyYaml } from "../packages/markdown/scripts/lazy-yaml.mjs";
-import { keepsBasenameCreate } from "./bundle-checks.mjs";
+import {
+  hostExcludedImportChain,
+  hostExcludedPackages,
+  keepsBasenameCreate,
+} from "./bundle-checks.mjs";
 
 const production = process.argv.includes("--production");
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -106,6 +110,25 @@ const expectedLinksHost = path
 if (!linksHost || linksHost.replaceAll("\\", "/") !== expectedLinksHost) {
   throw new Error(
     `extension bundle must include ${expectedLinksHost}, got ${linksHost ?? "(missing)"}`,
+  );
+}
+// The host must not bundle editor-only CodeMirror code: it loads at activation
+// in every window. (markdown/table-cell.ts once imported the `./dialect`
+// barrel, which re-exports `language.ts`, and added 166,264 bytes to the host.)
+const hostEntry = Object.values(host.metafile.outputs).find(
+  (output) => output.entryPoint,
+)?.entryPoint;
+const excludedChain = hostExcludedImportChain(host.metafile.inputs, hostEntry);
+if (excludedChain) {
+  throw new Error(
+    `extension bundle must not include ${hostExcludedPackages.join(", ")}, ` +
+      `but it reaches ${excludedChain.at(-1)} through:\n  ` +
+      `${excludedChain.slice(0, -1).join("\n  -> ")}\n` +
+      "Fix the import in that chain that pulls editor-only code into the host: " +
+      "import from a module that does not reach CodeMirror (for the Markdown " +
+      "dialect, `markdown/dialect/parser`, not the `markdown/dialect` barrel, " +
+      "which re-exports `language.ts`), or keep the code in the webview. " +
+      "See plugins/dialect/host-definition.ts.",
   );
 }
 

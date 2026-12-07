@@ -1,6 +1,6 @@
 import type { EditorState, SelectionRange } from "@codemirror/state";
 import type { SyntaxNode, Tree } from "@lezer/common";
-import { markdownParser } from "./dialect";
+import { markdownParser } from "./dialect/parser";
 
 /**
  * Whether `pos` lies within a parsed Markdown table. Obsidian's
