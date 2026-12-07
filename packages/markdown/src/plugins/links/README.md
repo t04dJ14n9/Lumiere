@@ -82,7 +82,7 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
   back would scroll it away, bring the bar over the target and, putting it back,
   the parent again.
 - `links.test.ts`: target parsing, caret lookup and reference-link units.
-- `host.test.ts`: source identity, scheme policy (editor links by workspace trust, `vscode://file` refused), side opens and handler lifecycle.
+- `host.test.ts`: source identity, scheme policy (editor links by workspace trust and file containment), side opens and handler lifecycle.
 - `test/unit/links/unresolved.test.ts`: unresolved keys, styled decorations and
   the host's set updates.
 - `links.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
@@ -107,8 +107,7 @@ another plugin may follow its token there (Tags searches a tag). Settings: plugi
 The native adapter rechecks containment and symlinks before opening or creating.
 External application schemes ask first, and the editor's own scheme
 (`vscode:`, `cursor:`) asks first too while the workspace is untrusted; script,
-data, command and file schemes are refused, as is an editor link that opens a
-path or a remote workspace (`vscode://file/...`, `vscode://vscode-remote/...`). That scheme policy, and percent-decoding of the path, apply to
+data, command and file schemes are refused, editor file links open only inside trusted workspace folders, and remote workspace links are refused. That scheme policy, and percent-decoding of the path, apply to
 Markdown and autolink destinations. A wikilink is a vault path or alias, so a
 colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
 `[[100% done]]`). Unresolved styling uses that same literal path, so a

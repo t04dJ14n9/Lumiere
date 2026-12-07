@@ -445,7 +445,14 @@ async function linksOn(trusted: boolean) {
   root.provide("rpc", host);
   provideHostServices(
     root,
-    fakeHost({ navigation, workspace: { isTrusted: () => trusted } }),
+    fakeHost({
+      navigation,
+      workspace: {
+        isTrusted: () => trusted,
+        folders: () => ["file:///vault", "file:///other", "file:///c%3A/work"],
+        realContains: async (_root, uri) => !uri.endsWith("escape.ts"),
+      },
+    }),
   );
   root.provide("vault", {
     root: "file:///vault",
@@ -521,4 +528,22 @@ test("another app's link with a file segment still asks as before", async () => 
   assert.equal(links.confirms.length, 1);
   assert.deepEqual(links.external, ["figma://file/abc123"]);
   await links.close();
+});
+
+test("a trusted editor link opens code in any workspace folder at its line and column", async (t) => {
+  const links = await linksOn(true);
+  t.after(links.close);
+  const href = "vscode://file/other/my%20file.ts:42:3";
+  assert.equal(await links.open(href), true);
+  const windows = "vscode://file/C:/work/code.ts:10";
+  assert.equal(await links.open(windows), true);
+  assert.deepEqual(links.external, [href, windows]);
+  assert.deepEqual(links.confirms, []);
+  for (const path of [
+    "/other-copy/a.ts",
+    "/other/../outside/a.ts",
+    "/other/escape.ts",
+  ]) {
+    await assert.rejects(links.open("vscode://file" + path), /Unsafe/);
+  }
 });

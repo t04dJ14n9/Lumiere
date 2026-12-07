@@ -158,7 +158,7 @@ async function openLink(
       const link = {
         scheme,
         href: request.href,
-        trusted: ctx.workspace.isTrusted(),
+        workspace: ctx.workspace,
       };
       return await openExternal(navigation, link, intent);
     }

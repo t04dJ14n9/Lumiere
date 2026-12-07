@@ -13,9 +13,7 @@ export interface HostWorkspace {
    */
   onDidGrantTrust(listener: () => void): Disposer;
   read(uri: string): Promise<Uint8Array>;
-  stat(
-    uri: string,
-  ): Promise<{ mtime: number; size?: number; symbolicLink: boolean }>;
+  stat(uri: string): Promise<{ mtime: number; symbolicLink: boolean }>;
   /**
    * Whether `uri` is inside `root` once both are resolved through symbolic
    * links on a local disk. Both are `file:` URIs; a missing path rejects.

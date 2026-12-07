@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { JSDOM } from "jsdom";
 import { createRenderPass } from "../../../src/plugins/render/pass";
@@ -66,7 +66,7 @@ async function settle(root: Element): Promise<void> {
   }
 }
 
-test("a note that embeds two notes, each embedding two more, shows no more than the render's budget", async (t) => {
+function renderRoot(t: TestContext): HTMLElement {
   const dom = new JSDOM("<body></body>");
   const globals = {
     document: dom.window.document,
@@ -90,9 +90,30 @@ test("a note that embeds two notes, each embedding two more, shows no more than 
       }
     }
   });
-  const { render } = renderer(vault(2));
   const root = dom.window.document.createElement("div");
   dom.window.document.body.append(root);
+  return root;
+}
+
+test("a flat gallery renders all 257 images", async (t) => {
+  const root = renderRoot(t);
+  const { render } = renderer({
+    load: async (target) => ({ kind: "image", source: target, url: target }),
+  });
+  const gallery = await render.into(
+    root,
+    Array(MAX_EMBEDS + 1)
+      .fill("![[photo.png]]")
+      .join("\n"),
+  );
+  await settle(root);
+  assert.equal(root.querySelectorAll("img").length, MAX_EMBEDS + 1);
+  await gallery.dispose();
+});
+
+test("a note that embeds two notes, each embedding two more, shows no more than the render's budget", async (t) => {
+  const root = renderRoot(t);
+  const { render } = renderer(vault(2));
   const pass = await render.into(root, "![[n0]]\n![[n0]]");
   await settle(root);
   const sections = root.querySelectorAll(".note-embed").length;

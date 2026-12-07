@@ -39,6 +39,7 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
       createMermaidTrust({
         workspaceTrusted: ctx.render.trusted === true,
         workspace: ctx.render.workspace ?? "",
+        documentUri: ctx.editor.source,
       }),
       (target, place, pass) => {
         void ctx.rpc

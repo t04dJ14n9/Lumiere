@@ -126,10 +126,6 @@ class EmbedPass implements PassEmbeds {
   /** Resolve an embed and show what it names, or why it cannot. */
   private show(node: HTMLElement, replace = () => {}): void {
     const target = node.dataset.resource ?? "";
-    if (!this.budget.admit(node)) {
-      this.errors.show(node, target, new RefusedEmbed("too many"));
-      return;
-    }
     // Only the latest showing of an embed lands: its file may change twice
     // before the first load answers.
     const showing = (this.showings.get(node) ?? 0) + 1;
@@ -224,6 +220,9 @@ class EmbedPass implements PassEmbeds {
   ): Promise<void> {
     if (!this.isActive) {
       return;
+    }
+    if (!this.budget.admit(node, resource.kind)) {
+      throw new RefusedEmbed("too many");
     }
     this.lives.setSource(node, resource.source);
     this.errors.clear(node);

@@ -33,15 +33,12 @@ export class EmbedErrors {
     const surface = this.standIns.surfaceFor(node);
     surface.classList.remove(IMAGE_EMBED);
     surface.classList.add("unresolved-embed");
-    surface.textContent =
-      error instanceof Error && error.name === "EmbedTooLarge"
-        ? error.message
-        : missingEmbedText(target, {
-            note: noteName(this.pass.documentUri),
-            section: error instanceof MissingSection,
-            refused: error instanceof RefusedEmbed ? error.reason : undefined,
-            fetchFailed: error instanceof ImageLoadError,
-          });
+    surface.textContent = missingEmbedText(target, {
+      note: noteName(this.pass.documentUri),
+      section: error instanceof MissingSection,
+      refused: error instanceof RefusedEmbed ? error.reason : undefined,
+      fetchFailed: error instanceof ImageLoadError,
+    });
     surface.title = String(error);
     this.pass.measure();
   }

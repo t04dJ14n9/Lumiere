@@ -1,4 +1,4 @@
-/** One slot per placeholder across a render tree, including in-flight loads. */
+/** One slot per resolved note or base across a render tree. */
 export const MAX_EMBEDS = 256;
 const trees = new WeakMap<readonly string[], EmbedBudget>();
 
@@ -14,7 +14,11 @@ export class EmbedBudget {
     return budget;
   }
 
-  admit(node: HTMLElement): boolean {
+  admit(node: HTMLElement, kind: string): boolean {
+    if (kind !== "note" && kind !== "base") {
+      this.slots.delete(node);
+      return true;
+    }
     if (this.slots.size >= MAX_EMBEDS && !this.slots.has(node)) {
       return false;
     }

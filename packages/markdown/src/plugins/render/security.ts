@@ -1,3 +1,5 @@
+import { stripRemoteStyle } from "./remote-style";
+
 /**
  * Puts sanitized HTML into `container` with its remote content already
  * constrained. An iframe in the page starts loading as soon as it is
@@ -63,11 +65,7 @@ function stripRemoteMedia(container: ParentNode): void {
     }
   }
   for (const element of container.querySelectorAll("[style]")) {
-    // CSS escapes can spell any URL. Ordinary inline layout and colours stay.
-    const style = element.getAttribute("style") ?? "";
-    if (/https?:|\/\/|\\/i.test(style)) {
-      element.removeAttribute("style");
-    }
+    stripRemoteStyle(element);
   }
 }
 

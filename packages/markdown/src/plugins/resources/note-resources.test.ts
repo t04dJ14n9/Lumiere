@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { VaultIndex } from "../vault/api";
 import type { LinkSyntax } from "../../shared/vault-path";
+import { noteFragment } from "../../markdown/metadata/fragments";
 import { NoteResources, resourceKind } from "./note-resources";
 
 test("resource kinds preserve note and PDF precedence and unknown-file fallback", () => {
@@ -447,19 +448,30 @@ test("a wikilink with a colon loads as a vault note; a Markdown scheme destinati
   );
 });
 
-test("oversized on-disk and unsaved note embeds report the size refusal", async () => {
+test("heading and block previews can select from a large note", async () => {
   const root = "file:///vault";
-  const page = root + "/page.md";
-  const { resources } = resourcesOnDisk(root, {
-    [page]: "字".repeat(1_400_000),
-  });
-  await assert.rejects(resources.load("/page.md"), { name: "EmbedTooLarge" });
-  const onDisk = resourcesOnDisk(
+  const text =
+    "# Summary\nOne line ^summary\n# Appendix\n" + "x".repeat(4_000_000);
+  const { resources } = resourcesOnDisk(
     root,
-    { [page]: "small" },
+    { [root + "/atlas.md"]: text },
+    { size: text.length },
+  );
+  for (const fragment of ["Summary", "^summary"]) {
+    const resource = await resources.load("/atlas.md#" + fragment);
+    const excerpt = noteFragment(resource.text!, fragment);
+    assert.ok(excerpt);
+    assert.ok(excerpt.text.includes("One line"));
+    assert.ok(excerpt.text.length < 40);
+  }
+});
+
+test("a small unsaved note embeds even when its disk size exceeds 4 MB", async () => {
+  const root = "file:///vault";
+  const { resources } = resourcesOnDisk(
+    root,
+    { [root + "/atlas.md"]: "current buffer" },
     { size: 4_000_001 },
   );
-  await assert.rejects(onDisk.resources.load("/page.md"), {
-    name: "EmbedTooLarge",
-  });
+  assert.equal((await resources.load("/atlas.md")).text, "current buffer");
 });

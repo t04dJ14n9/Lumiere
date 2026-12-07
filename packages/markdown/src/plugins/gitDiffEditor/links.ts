@@ -21,7 +21,7 @@ export async function openDiffLink(
     await openExternal(navigation, {
       scheme,
       href,
-      trusted: workspace.isTrusted(),
+      workspace,
     });
     return;
   }

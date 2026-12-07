@@ -150,7 +150,7 @@ workspace trust from Render (`render.trusted`, anything else is untrusted), and 
 
 ## Limits and differences from Obsidian
 
-One render shows up to 256 embeds including the contents of nested notes. A note or base above 4 MB and a PDF above 200 MiB show a size-limit message.
+One render tree shares a limit of 256 note and base embeds, including those inside nested notes. Images and other attachments use no slots.
 Cycles and ancestry depth of twelve are refused, and the embed says which (“A” embeds
 itself, so it is not shown again.); what Obsidian says is not measured. Local files remain host-contained;
 remote media requires a trusted workspace. A PDF embed draws one page (`#page=`,

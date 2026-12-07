@@ -10257,13 +10257,13 @@ suite was run for this change.
 
 ## Security and embeds audit (2026-12-07)
 
-1. Fixed. The host rejects editor file and remote-workspace targets. Opening the editor’s application links in Restricted Mode requires confirmation.
+1. Fixed. Trusted notes and rendered diffs can open editor file links within a workspace folder, including line and column targets. The host checks folder containment and symbolic links and refuses remote workspace targets. Other editor application links require confirmation in Restricted Mode.
 2. Fixed. Editor and rendered-diff script policies authorize scripts by nonce. The editor retains the WebAssembly permission for inline PDF rendering.
-3. Fixed. Mermaid Allow requires workspace trust and is stored per folder, including remote workspace authorities. Outside workspace folders, Allow lasts for the view.
-4. Fixed. Each render tree shares 256 slots across embed types, reserved before resource loading and released when each pass ends. Reloading a placeholder reuses its slot. Depth and cycle checks still apply.
-5. Fixed. Rendered HTML in Restricted Mode drops remote media sources, source sets, posters, SVG image references and styles containing remote URLs before insertion.
-6. Fixed. Note and base embeds check the disk size and the current UTF-8 text against 4 MB, aligned with the editor’s clipboard transfer ceiling. PDF embeds enforce the background PDF reader’s 200 MiB ceiling on both reported and actual response sizes. A refusal is visible in the embed.
+3. Fixed. Mermaid Allow requires workspace trust. The first trusted folder to use the legacy Allow inherits it once. New choices persist by folder URI or, for standalone notes, document URI.
+4. Fixed. Each render tree shares 256 slots across resolved note and base embeds. Flat image galleries use no slots. Reloads reuse the placeholder’s slot and disposal releases it. Depth and cycle checks still apply.
+5. Fixed. Before inserting rendered HTML in Restricted Mode, the renderer filters remote media sources, source sets, posters, SVG image references and individual inline style declarations that load remote URLs.
+6. Skipped. The 4 MB note/base ceiling rejected short excerpts from large notes and small unsaved buffers. File size does not measure recursive fan-out, which item 4 bounds directly. Embeds and hover previews use the current document text as on main. The 200 MiB PDF ceiling also rejected single pages from legitimate scans. Inline PDFs use main’s shared fetch and document lifetime.
 7. Fixed the test gap. A jsdom corpus checks the DOM produced by DOMPurify and insertion under both trust settings, including permitted application links.
 8. Fixed. Primary and middle clicks in rendered diffs delegate external links to the host’s common link policy. The host derives the source for relative links from the compared side.
 
-All 75 affected Markdown unit test files passed with `node --import tsx --test`. The repository formatting, lint, and type checks passed. `pnpm check` stopped at the unit runner because the sandbox denied the tsx CLI’s IPC listener (`listen EPERM`). The contributions and localization checks passed when run directly with Node. Extension-host code changed. Package contributions are unchanged. The browser, quality and VS Code suites are reserved for the parent.
+Regression verification reproduced all six review findings on the committed branch. After the fixes, all 93 affected Markdown unit test files passed with `node --import tsx --test`. The Markdown type checks, changed-file lint and formatting checks, and localization check passed. The PDF test uses a response advertising 201 MiB and a test renderer. Browser, quality and VS Code suites were not run for this follow-up.

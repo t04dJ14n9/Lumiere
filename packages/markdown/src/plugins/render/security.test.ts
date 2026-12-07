@@ -111,3 +111,23 @@ test("Restricted Mode filters remote media before insertion and keeps local reso
     assert.ok(box.querySelector("img[srcset]"));
   });
 });
+
+test("Restricted Mode removes the remote background and preserves the status box style", () => {
+  withDom("<main></main>", (win) => {
+    const box = win.document.querySelector("main")!;
+    insertRenderedHtml(
+      box,
+      `<span style="color:red; background-image:url(fallback.png); background-image:url('//example.test/a;b'); border:1px solid; --icon:url(local.png); --caption:'url(https://text.test)'; --remote:u\\72l(https://img.test)"></span>`,
+      false,
+    );
+    const style = box.querySelector("span")!.style;
+    assert.equal(style.color, "red");
+    assert.match(style.backgroundImage, /fallback.png/);
+    assert.equal(style.borderWidth, "1px");
+    assert.equal(style.getPropertyValue("--icon"), "url(local.png)");
+    assert.ok(
+      style.getPropertyValue("--caption").includes("https://text.test"),
+    );
+    assert.equal(style.getPropertyValue("--remote"), "");
+  });
+});

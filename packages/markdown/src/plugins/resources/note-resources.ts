@@ -1,5 +1,3 @@
-import { RpcError } from "../../shared/rpc/lifecycle";
-import { t } from "@workshop/l10n";
 import type { HostServices } from "../../shared/host";
 import { linkLocation } from "../../shared/link-location";
 import { isHtmlPath } from "../../shared/html-file";
@@ -37,8 +35,6 @@ interface ResourceLink {
 
 /** Links remembered as missing at most; the oldest are forgotten first. */
 const MISSING_LIMIT = 256;
-/** Same numeric ceiling as the editor clipboard transfer, measured in UTF-8 bytes. */
-const MAX_NOTE_BYTES = 4_000_000;
 /** Files remembered as shown at most; the least recently loaded go first. */
 const SHOWN_LIMIT = 1024;
 
@@ -96,7 +92,7 @@ export class NoteResources implements Resources {
     const kind = resourceKind(file.path);
     const text =
       kind === "note" || kind === "base"
-        ? await this.readNote(file.uri, stat.size)
+        ? await this.readNote(file.uri)
         : undefined;
     if (kind === "note" || kind === "base") {
       this.known.add(file.uri);
@@ -308,25 +304,8 @@ export class NoteResources implements Resources {
     return stat;
   }
 
-  private async readNote(uri: string, size = 0): Promise<string> {
-    const tooLarge = () =>
-      new RpcError(
-        "EmbedTooLarge",
-        t("This note is too large to embed (4 MB limit)."),
-      );
-    if (size > MAX_NOTE_BYTES) {
-      throw tooLarge();
-    }
+  private async readNote(uri: string): Promise<string> {
     const text = (await this.options.host.hostDocuments.open(uri)).getText();
-    // Unsaved edits can exceed the on-disk size. Three bytes per UTF-16 unit
-    // is the worst case, so small notes need no encoding pass.
-    if (
-      text.length > MAX_NOTE_BYTES ||
-      (text.length > MAX_NOTE_BYTES / 3 &&
-        new TextEncoder().encode(text).length > MAX_NOTE_BYTES)
-    ) {
-      throw tooLarge();
-    }
     return text.replace(/\r\n/g, "\n");
   }
 }

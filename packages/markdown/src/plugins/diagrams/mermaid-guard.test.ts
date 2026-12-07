@@ -250,15 +250,28 @@ test("mermaid trust persists Allow like Obsidian mermaid-vault-trust, per worksp
   );
 });
 
-test("a choice stored before keys were per workspace does not turn HTML labels on", () => {
+test("legacy Allow migrates once to a trusted folder", () => {
   const { bag, storage } = memoryStorage();
   bag.set(MERMAID_TRUST_KEY, "1");
-  const trust = createMermaidTrust({
-    workspaceTrusted: true,
-    workspace: "file:///a",
-    storage,
-  });
-  assert.equal(trust.isTrusted(), false);
+  const options = { workspaceTrusted: true, workspace: "file:///a", storage };
+  assert.equal(
+    createMermaidTrust({ ...options, workspaceTrusted: false }).isTrusted(),
+    false,
+  );
+  assert.equal(
+    createMermaidTrust({
+      ...options,
+      workspace: "",
+      documentUri: "file:///note.md",
+    }).isTrusted(),
+    false,
+  );
+  assert.equal(createMermaidTrust(options).isTrusted(), true);
+  assert.equal(
+    createMermaidTrust({ ...options, workspace: "file:///b" }).isTrusted(),
+    false,
+  );
+  assert.equal(createMermaidTrust(options).isTrusted(), true);
 });
 
 test("an untrusted workspace never has HTML labels, whatever was stored, and cannot allow them", () => {
@@ -537,11 +550,23 @@ test("svgDimensions reads viewBox dimensions and falls back to bounding box", as
   });
 });
 
-test("Allow outside a workspace lasts only in the current view", () => {
+test("Allow persists for a trusted standalone note on reopen", () => {
   const { storage } = memoryStorage();
-  const options = { workspaceTrusted: true, workspace: "", storage };
+  const options = {
+    workspaceTrusted: true,
+    workspace: "",
+    documentUri: "file:///single.md",
+    storage,
+  };
   const first = createMermaidTrust(options);
   first.allow();
   assert.equal(first.isTrusted(), true);
-  assert.equal(createMermaidTrust(options).isTrusted(), false);
+  assert.equal(createMermaidTrust(options).isTrusted(), true);
+  assert.equal(
+    createMermaidTrust({
+      ...options,
+      documentUri: "file:///different.md",
+    }).isTrusted(),
+    false,
+  );
 });
