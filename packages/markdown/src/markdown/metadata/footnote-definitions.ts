@@ -17,9 +17,18 @@ export function definitionOnLine(
   return match ? readDefinition(doc, number, match).note : undefined;
 }
 
-export function footnoteDefinitions(doc: Text, tree: Tree): Footnote[] {
+export function footnoteDefinitions(
+  doc: Text,
+  tree: Tree,
+  range?: { from: number; to: number },
+): Footnote[] {
   const definitions: Footnote[] = [];
-  for (let number = 1; number <= doc.lines; number++) {
+  const last = range ? doc.lineAt(range.to).number : doc.lines;
+  for (
+    let number = range ? doc.lineAt(range.from).number : 1;
+    number <= last;
+    number++
+  ) {
     const line = doc.line(number);
     const match = definitionStart.exec(line.text);
     if (!match) {

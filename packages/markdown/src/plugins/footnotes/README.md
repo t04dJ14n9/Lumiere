@@ -22,8 +22,9 @@ numbering, definitions and reference ranges. While a large note is still
 parsing, references are numbered from Live Preview's partial tree (a number
 depends only on the references before it) rather than a parse of the whole
 note; `carry.ts` moves the registry to the next document version through a
-plain edit that touches no footnote, so typing does not extract them all
-again. In a note without `[^`, an edit reads only its own lines to see
+plain edit that touches no footnote. Once parsing is complete, structural
+edits re-read the changed blocks and resolve references in document order.
+A definition continuing across the boundary falls back to a full extraction. In a note without `[^`, an edit reads only its own lines to see
 whether it wrote one (`marker-presence.ts`), so rendered blocks are
 re-rendered for a changed footnote without reading the note per keystroke. The
 markdown dialect claims `[^label]:` lines before CommonMark link-reference

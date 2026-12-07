@@ -104,20 +104,36 @@ test("an edit in the blocks of a footnote, or one that makes or ends a continuat
       { from: NOTE.indexOf("    continued"), to: NOTE.indexOf("continued") },
     ],
   ] as const) {
-    assert.equal(carried(state, change), undefined, name);
+    const next = state.update({ changes: change }).state;
+    const known = knownFootnotes(next.doc);
+    if (
+      name === "Enter beside a reference" ||
+      name === "a new reference" ||
+      name === "a definition's own line"
+    ) {
+      assert.ok(known, name);
+    }
+    assert.deepEqual(
+      described(footnoteRegistry(next.doc, next.field(documentTree))),
+      described(extractFootnotes(next.doc, next.field(documentTree))),
+      name,
+    );
   }
 });
 
-test("an indent that makes the next definition a continuation is not carried", () => {
+test("an indent that makes the next definition a continuation drops its old label", () => {
   const doc = "[^a]: one\n\ntext\n  [^b]: two\n\n[^c]: three";
   const state = opened(doc);
   const change = { from: doc.indexOf("text"), insert: "  " };
-  assert.equal(carried(state, change), undefined);
+  const registry = carried(state, change);
+  assert.ok(registry);
   const next = state.update({ changes: change }).state;
   assert.deepEqual(
-    extractFootnotes(next.doc, next.field(documentTree)).definitions.map(
-      (note) => note.label,
-    ),
+    described(registry),
+    described(extractFootnotes(next.doc, next.field(documentTree))),
+  );
+  assert.deepEqual(
+    registry.definitions.map((note) => note.label),
     ["a", "c"],
   );
 });
@@ -217,5 +233,26 @@ test("over random edits, footnotes carried through any edit equal a fresh extrac
     structural > 100,
     `${structural} carried through other than plain edits`,
   );
-  assert.ok(extracted > 100, `${extracted} edits extracted again`);
+  assert.ok(extracted > 0, `${extracted} edits extracted again`);
+});
+
+test("a changed definition resolves distant references and renumbers inline notes", () => {
+  const doc =
+    "Missing[^new] then ^[inline] and [^old].\n\n[^old]: first\n\n[^old]: second";
+  let state = opened(doc);
+  for (const [search, insert] of [
+    ["first", "changed"],
+    ["old]: second", "new]: second"],
+  ] as const) {
+    const at = state.doc.toString().indexOf(search);
+    state = state.update({
+      changes: { from: at, to: at + search.length, insert },
+    }).state;
+    const registry = knownFootnotes(state.doc);
+    assert.ok(registry);
+    assert.deepEqual(
+      described(registry),
+      described(extractFootnotes(state.doc, state.field(documentTree))),
+    );
+  }
 });

@@ -2,6 +2,7 @@ import { StateField, type Transaction } from "@codemirror/state";
 import {
   carryFootnotes,
   knownFootnotes,
+  updateFootnoteBlocks,
   type Footnotes,
 } from "../../markdown/metadata/footnote-extract";
 import { lowerBound } from "../../shared/positions";
@@ -31,6 +32,24 @@ export const footnoteCarry = StateField.define<null>({
       carryFootnotes(transaction.startState.doc, transaction.newDoc, (at) =>
         transaction.changes.mapPos(at),
       );
+    } else if (known) {
+      const region = changedBlocks(transaction);
+      const tree = transaction.state.field(documentTree, false);
+      if (
+        tree &&
+        tree.length === transaction.newDoc.length &&
+        region &&
+        transaction.startState.field(documentTree).length ===
+          transaction.startState.doc.length
+      ) {
+        updateFootnoteBlocks({
+          before: transaction.startState.doc,
+          after: transaction.newDoc,
+          changes: transaction.changes,
+          tree,
+          region,
+        });
+      }
     }
     return value;
   },
