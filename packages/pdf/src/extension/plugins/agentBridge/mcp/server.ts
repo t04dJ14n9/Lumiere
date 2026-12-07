@@ -28,7 +28,7 @@
  *   route label, and every logged line is scrubbed of the token.
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, copyFile } from "node:fs/promises";
+import { mkdir, copyFile, rename, rm } from "node:fs/promises";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as path from "node:path";
@@ -45,6 +45,7 @@ import { createBridgeServer } from "./tools";
 const SHUTDOWN_GRACE_MS = 2000;
 
 export interface RunningBridge {
+  shim: string;
   info: BridgeInfo;
   /** Undo everything; resolves when it is undone (see the invariants). */
   dispose(): Promise<void>;
@@ -165,6 +166,7 @@ async function listen(
   let stopping: Promise<void> | undefined;
   return {
     info,
+    shim,
     dispose: () =>
       (stopping ??= (async () => {
         for (const failure of await undoAll(steps)) {
@@ -294,13 +296,17 @@ async function copyShim(
     "pdf",
     "bridge-stdio.js",
   ).fsPath;
+  const temporary = options.shim + "." + randomBytes(8).toString("hex");
   try {
     await mkdir(path.dirname(options.shim), { recursive: true });
-    await copyFile(bundled, options.shim);
+    await copyFile(bundled, temporary);
+    await rename(temporary, options.shim);
     return options.shim;
   } catch (error) {
     log.warn(`Could not copy the stdio shim: ${describe(error)}`);
     return bundled;
+  } finally {
+    await rm(temporary, { force: true }).catch(() => undefined);
   }
 }
 

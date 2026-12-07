@@ -201,6 +201,11 @@
       "enablement": "lumiere.pdf.pdfActive"
     },
     {
+      "command": "lumiere.pdf.removeMcpSetup",
+      "title": "Remove MCP Setup from Claude Code / Codex",
+      "category": "PDF"
+    },
+    {
       "command": "lumiere.pdf.copyMcpSetup",
       "title": "Copy MCP Setup for Claude Code / Codex\u2026",
       "category": "PDF"
@@ -1194,8 +1199,8 @@
       },
       "lumiere.pdf.agentBridge.enabled": {
         "type": "boolean",
-        "default": false,
-        "markdownDescription": "**Experimental, off by default.** Serve the current PDF selection to coding agents (VS Code chat, Cursor, Claude Code, Codex) over a local MCP server: 127.0.0.1 only, a random port, a bearer token, no browser origins. It starts and stops when this changes. **PDF: Copy MCP Setup for Claude Code / Codex\u2026** gives the command that connects those agents."
+        "default": true,
+        "markdownDescription": "Serve Lumiere note and PDF context to coding agents in trusted workspaces. The server listens on 127.0.0.1 on a random port, requires a bearer token and refuses browser origins. On first start, Lumiere registers it with available Claude Code and Codex CLIs. Turn this off to stop the server."
       },
       "lumiere.pdf.view.defaultZoom": {
         "type": [

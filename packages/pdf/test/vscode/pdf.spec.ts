@@ -182,45 +182,37 @@ test("the viewer reloads when the PDF changes on disk", async ({
   await expect(outline.getByText("This PDF has no outline.")).toBeVisible();
 });
 
-test("the agent bridge is off by default, and its setting starts and stops it", async ({
+test("the bridge starts by default and follows changes to its setting", async ({
   workbench: page,
 }) => {
-  // The bridge starts a local MCP server, so it is opt-in (lumiere.pdf.agentBridge.enabled).
-  // A running bridge announces itself with a file in ~/.agent-pdf-viewer/bridges.
   const bridges = path.join(paths.home, ".agent-pdf-viewer", "bridges");
-  const announced = (): number =>
+  const announced = () =>
     existsSync(bridges)
       ? readdirSync(bridges).filter((name) => name.endsWith(".json")).length
       : 0;
   await openFile(page, PDF);
   await pdfViewer(page);
-  expect(announced()).toBe(0);
-
-  // Copy MCP Setup offers to turn it on.
-  await command(page, "PDF: Copy MCP Setup for Claude Code / Codex…");
-  const offer = page
-    .locator(".notification-toast")
-    .filter({ hasText: "The agent bridge is off." });
-  await expect(offer).toBeVisible();
-  await offer.getByRole("button", { name: "Turn On" }).click();
-  await expect.poll(announced, { timeout: 15_000 }).toBe(1);
-  await expect(page.locator(".quick-input-widget")).toBeVisible();
-  await page.keyboard.press("Escape");
-
-  // Turning the setting off stops the server, without a reload.
+  await expect.poll(announced).toBe(1);
   const settingsFile = path.join(paths.userData, "User", "settings.json");
-  const settings = JSON.parse(readFileSync(settingsFile, "utf8")) as Record<
-    string,
-    unknown
-  >;
-  expect(settings["lumiere.pdf.agentBridge.enabled"]).toBe(true);
-  writeFileSync(
-    settingsFile,
-    JSON.stringify(
-      { ...settings, "lumiere.pdf.agentBridge.enabled": false },
-      null,
-      2,
-    ),
-  );
-  await expect.poll(announced, { timeout: 15_000 }).toBe(0);
+  const original = readFileSync(settingsFile, "utf8");
+  try {
+    writeFileSync(
+      settingsFile,
+      JSON.stringify({
+        ...JSON.parse(original),
+        "lumiere.pdf.agentBridge.enabled": false,
+      }),
+    );
+    await expect.poll(announced, { timeout: 15_000 }).toBe(0);
+    await command(page, "PDF: Copy MCP Setup for Claude Code / Codex…");
+    const offer = page
+      .locator(".notification-toast")
+      .filter({ hasText: "The agent bridge is off." });
+    await offer.getByRole("button", { name: "Turn On" }).click();
+    await expect(page.locator(".quick-input-widget")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect.poll(announced, { timeout: 15_000 }).toBe(1);
+  } finally {
+    writeFileSync(settingsFile, original);
+  }
 });

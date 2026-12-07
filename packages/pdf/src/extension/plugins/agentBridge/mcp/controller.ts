@@ -5,9 +5,7 @@
  * server starts.
  *
  * Invariant: the server runs only while `lumiere.pdf.agentBridge.enabled`
- * is on, the folder is trusted, AND it has been used in this window: a PDF
- * editor was opened, or the user ran Copy MCP Setup. A trust grant starts it. Turning the setting off stops it at once, without
- * a reload; starts and stops run one at a time, in order.
+ * is on and the folder is trusted. Starts and stops run one at a time.
  *
  * Invariant: the returned `dispose()` resolves only after the bridge has
  * fully stopped (see server.ts): a start still in progress is finished or
@@ -17,22 +15,24 @@
 import * as vscode from "vscode";
 import { t } from "@workshop/l10n";
 import { AGENT_BRIDGE_COMMAND_IDS } from "../../../../shared/command-ids";
+import { setupClients, removeClients } from "./cli-setup";
 import { SERVER_NAME } from "./constants";
 import type { BridgeDeps } from "./deps";
 import type { BridgeLog, RunningBridge } from "./server";
 
-/** Whether the user has turned the bridge on. Off by default: it starts a local server. */
+/** Whether this window should serve Lumiere context in a trusted workspace. */
 export function agentBridgeEnabled(): boolean {
   return (
     vscode.workspace
       .getConfiguration("lumiere.pdf")
-      .get<boolean>("agentBridge.enabled", false) === true
+      .get<boolean>("agentBridge.enabled", true) === true
   );
 }
 
 export interface BridgeOptions {
   extensionUri: vscode.Uri;
   globalStorageUri: vscode.Uri;
+  globalState: Pick<vscode.Memento, "get" | "update">;
   /** What the tools read (see `BridgeDeps`). */
   deps: BridgeDeps;
   log: BridgeLog;
@@ -62,7 +62,10 @@ export function registerAgentBridge(
         void bridge.sync();
       }
     }),
-    options.deps.panels.onDidOpen(() => bridge.use()),
+    vscode.commands.registerCommand(
+      AGENT_BRIDGE_COMMAND_IDS.removeMcpSetup,
+      () => bridge.removeSetup(),
+    ),
     vscode.workspace.onDidGrantWorkspaceTrust(() => void bridge.sync()),
     vscode.commands.registerCommand(
       AGENT_BRIDGE_COMMAND_IDS.copyMcpSetup,
@@ -77,7 +80,6 @@ export function registerAgentBridge(
           return;
         }
         if (await bridgeTurnedOn()) {
-          bridge.use();
           await copyMcpSetup(shim);
         }
       },
@@ -96,25 +98,32 @@ export function registerAgentBridge(
 /** Starts and stops the bridge, one step at a time, towards the wanted state. */
 class BridgeController {
   private running: RunningBridge | undefined;
-  /**
-   * Used: a PDF editor was opened in this window, or Copy MCP Setup was run.
-   * Once used, the bridge stays up until the setting goes off, so an agent
-   * that connected does not lose it when the last PDF closes.
-   */
-  private used: boolean;
+  private setup = Promise.resolve();
   private stopped = false;
   private queue = Promise.resolve();
 
   constructor(
     private readonly options: BridgeOptions,
     private readonly shim: string,
-  ) {
-    this.used = options.deps.panels.all.length > 0;
+  ) {}
+
+  private get clientOptions() {
+    return {
+      state: this.options.globalState,
+      shim: this.shim,
+      warn: (message: string) => this.options.log.warn(message),
+    };
   }
 
-  use(): void {
-    this.used = true;
-    void this.sync();
+  async removeSetup(): Promise<void> {
+    await this.queue;
+    this.setup = this.setup.then(() =>
+      removeClients({
+        ...this.clientOptions,
+        notify: (message) => void vscode.window.showInformationMessage(message),
+      }),
+    );
+    await this.setup;
   }
 
   /** Stop for good; waits for a start in progress, then stops what it started. */
@@ -146,12 +155,7 @@ class BridgeController {
   }
 
   private wanted(): boolean {
-    return (
-      !this.stopped &&
-      this.used &&
-      agentBridgeEnabled() &&
-      vscode.workspace.isTrusted
-    );
+    return !this.stopped && agentBridgeEnabled() && vscode.workspace.isTrusted;
   }
 
   private async start(): Promise<void> {
@@ -164,6 +168,18 @@ class BridgeController {
     // The setting may have changed, or the plugin stopped, while it started.
     if (this.wanted()) {
       this.running = bridge;
+      if (bridge.shim === this.shim) {
+        this.setup = this.setup
+          .then(() =>
+            setupClients({
+              ...this.clientOptions,
+              info: (message) => this.options.log.info(message),
+            }),
+          )
+          .catch((error) =>
+            this.options.log.warn(`MCP client setup failed: ${String(error)}`),
+          );
+      }
     } else {
       await bridge.dispose();
     }

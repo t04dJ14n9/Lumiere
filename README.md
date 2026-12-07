@@ -180,9 +180,10 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   diagnostics) for Claude Code and Codex.
 - **Cursor.** In Cursor, Cmd/Ctrl+L and Cmd/Ctrl+K in a note open Chat and Edit
   on the selection.
-- **PDF selection over MCP** (experimental, off by default): a local server
-  that lets an agent ask for the PDF selection. Run **PDF: Copy MCP Setup for
-  Claude Code / Codex…** to connect.
+- **Lumiere context over MCP.** In trusted workspaces, agents can read the open
+  note, PDF page, and selection. Lumiere registers the bridge once in the
+  background through the available Claude Code and Codex CLIs. Turn off
+  `lumiere.pdf.agentBridge.enabled` to stop it. [Agent bridge setup and tools](packages/pdf/README.md#agent-bridge-mcp)
 - **A public API (v1)** for other VS Code extensions: markers, actions, link
   handlers and code block renderers ([packages/markdown/API.md](packages/markdown/API.md)).
 

@@ -361,3 +361,17 @@ test("the resource lumiere://ide-context lists and reads as the same JSON, as th
     assert.ok(fromResource.pdf && fromResource.note);
   });
 });
+
+test("initialize tells clients when to read Lumiere context", async () => {
+  await withClient(fakeDeps(), async (client) => {
+    const instructions = client.getInstructions() ?? "";
+    for (const phrase of [
+      "get_ide_context",
+      "get_current_note_selection",
+      "get_current_pdf_selection",
+      "the page I'm on",
+    ]) {
+      assert.ok(instructions.includes(phrase), phrase);
+    }
+  });
+});

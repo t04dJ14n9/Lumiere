@@ -76,6 +76,7 @@ function withProviders(plugin: Plugin): Plugin[] {
 
 async function startAndStop(selected: readonly Plugin[]): Promise<string[]> {
   errors.length = 0;
+  vscode.configuration.set("lumiere.pdf.agentBridge.enabled", false);
   const { root, handles } = startRoot(selected);
   await root.settled();
   assert.deepEqual(errors, []);
@@ -108,6 +109,7 @@ test("catalog: the whole catalog starts and stops without leaving a registration
     "command:lumiere.pdf.copyLinkForAgent",
     "command:vscodeEmbedPdf.bridge.envelope",
     "command:lumiere.pdf.copyMcpSetup",
+    "command:lumiere.pdf.removeMcpSetup",
   ]) {
     assert.ok(registered.includes(kind), kind);
   }

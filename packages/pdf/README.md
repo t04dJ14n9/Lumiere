@@ -524,14 +524,14 @@ reading page's link alone. A path with spaces, `#` or parentheses is
 percent-encoded, so the destination stays one token. There is no
 `#:~:text=` fragment: the quote above the link carries the words.
 
-## Agent bridge (MCP, experimental, off by default)
+## Agent bridge (MCP)
 
-Instead of pasting, an agent can ask the viewer for what you have selected.
-Turn on `lumiere.pdf.agentBridge.enabled` (or run **PDF: Copy MCP Setup
-for Claude Code / Codex…**, which offers to) and the extension starts a local
-[MCP](https://modelcontextprotocol.io/) server with these tools. In a folder
-that is not trusted the server does not run, and Copy MCP Setup says so; it
-starts when the folder is trusted.
+When Lumiere activates in a trusted workspace, it starts a local
+[MCP](https://modelcontextprotocol.io/) server. Turn off
+`lumiere.pdf.agentBridge.enabled` to stop it. In Restricted Mode it waits
+until you trust the workspace. Agents receive instructions to ask Lumiere for
+context when you refer to “this”, the current selection, or the open note or
+PDF. The bridge provides 10 tools and one IDE context resource.
 
 | Tool                         | What it does                                                                                                                                                                                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -585,7 +585,7 @@ What Lumiere's API does not report is left out: a note's caret (a selection
 comes as its lines and text; a caret with line and column comes only from a
 text editor showing the same note), and the lines a note shows.
 
-The server is off by default because it opens a port. When on, it listens on
+The server listens on
 `127.0.0.1` only, on a random port, requires a random bearer token in the
 `Authorization` header (never in the URL), and refuses requests that carry a
 browser `Origin`. Turning the setting off stops it at once; no reload is
@@ -603,24 +603,22 @@ needed.
   3.30.14, so a URL registration cannot carry the token.) Check it in
   **Cursor Settings → Tools & MCPs**: the server is listed as
   `extension-agent-pdf-viewer`, connected, with its tools.
-- **Claude Code** and **Codex** connect through the same small stdio shim:
-  **PDF: Copy MCP Setup for Claude Code / Codex…** copies the `claude mcp add …`
-  or `codex mcp add …` command (or a config snippet) to run once; on Windows
-  each command comes in a PowerShell and a cmd form, and the cmd form is left
-  out when the shim's path contains `%`, which cmd would expand. The shim picks
+- **Claude Code** and **Codex** connect through the stdio shim. On the first
+  start, Lumiere checks each CLI on the extension host’s PATH and silently adds
+  `agent-pdf-viewer` for the user if that name is available. Restart an
+  existing agent session to load its new entry. **PDF: Remove MCP Setup from
+  Claude Code / Codex** removes entries Lumiere added. Automatic setup runs
+  once. If you install a CLI later, or configure another stdio client, use
+  **PDF: Copy MCP Setup for Claude Code / Codex…** for a command or snippet.
+  Each start refreshes the shim in the extension’s per-user global storage.
+  Registration uses the editor runtime with `ELECTRON_RUN_AS_NODE=1` when it
+  can run independently, falling back to `node` on PATH. The shim picks
   the window whose workspace contains the agent's folder (the most specific
   one when workspaces nest), from the files each running bridge writes to
   `~/.agent-pdf-viewer/bridges/` (a bridge starting removes those of
   windows that crashed). If no window matches, or two match
   equally, it refuses rather than guess; set `AGENT_PDF_BRIDGE_PID` (shown
   in the extension's log) to name the window.
-
-This is a prototype: the tools, the stdio shim and the header-only token have
-a real-VS Code test (`test/vscode/agent-bridge-mcp.spec.ts`), but the Cursor
-registration is checked by unit tests against the API's shape, not by an
-automated test against a running Cursor (it was checked by hand in Cursor
-3.30.14: **Cursor Settings → Tools & MCPs** lists the server connected, with
-its 6 tools and 1 resource).
 
 ## Selection envelope
 
@@ -707,7 +705,7 @@ src/
 │       │                       side panel's Bookmarks (panel-feed.ts)
 │       ├── pdfRegions/         region snapshots saved for agents (size-capped)
 │       └── agentBridge/        AgentHandoff (Copy Link for Agents), the agent
-│                               chat, and the opt-in MCP bridge (mcp/), whose
+│                               chat, and the MCP bridge (mcp/), whose
 │                               server is a separate lazily loaded bundle
 └── webview/     the viewer (React + EmbedPDF), one module per concern
     ├── main.tsx, host.ts       entry and messages to the extension

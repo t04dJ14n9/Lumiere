@@ -405,6 +405,7 @@ test("the controller disposed while the server starts leaves no listener, file o
   vscode.configuration.set("lumiere.pdf.agentBridge.enabled", true);
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
+    globalState: { get: () => undefined, update: async () => {} },
     globalStorageUri: vscode.Uri.file(folder) as never,
     deps: depsWith(1),
     log,
@@ -428,7 +429,7 @@ test("the controller disposed while the server starts leaves no listener, file o
 
 test("Copy MCP Setup in an untrusted folder says so, and offers and copies nothing", async () => {
   vscode.setWorkspaceTrusted(false);
-  vscode.configuration.set("lumiere.pdf.agentBridge.enabled", false);
+  let setupReads = 0;
   const registerCommand = vscode.commands.registerCommand;
   const showInformationMessage = vscode.window.showInformationMessage;
   const showQuickPick = vscode.window.showQuickPick;
@@ -456,6 +457,13 @@ test("Copy MCP Setup in an untrusted folder says so, and offers and copies nothi
   }) as never;
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
+    globalState: {
+      get: () => {
+        setupReads++;
+        return undefined;
+      },
+      update: async () => {},
+    },
     globalStorageUri: vscode.Uri.file(folder) as never,
     deps: depsWith(0),
     log,
@@ -469,12 +477,8 @@ test("Copy MCP Setup in an untrusted folder says so, and offers and copies nothi
     ]);
     assert.equal(offered, false);
     assert.deepEqual(copied, []);
-    assert.equal(
-      vscode.workspace
-        .getConfiguration("lumiere.pdf")
-        .get("agentBridge.enabled", false),
-      false,
-    );
+    assert.equal(setupReads, 0);
+    assert.deepEqual(await readdir(folder), []);
   } finally {
     await controller.dispose();
     vscode.commands.registerCommand = registerCommand;
@@ -485,13 +489,13 @@ test("Copy MCP Setup in an untrusted folder says so, and offers and copies nothi
   }
 });
 
-test("an untrusted folder runs no bridge, and granting trust starts it", async () => {
+test("an untrusted folder runs no bridge, and granting trust starts it by default without a PDF", async () => {
   vscode.setWorkspaceTrusted(false);
-  vscode.configuration.set("lumiere.pdf.agentBridge.enabled", true);
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
+    globalState: { get: () => undefined, update: async () => {} },
     globalStorageUri: vscode.Uri.file(folder) as never,
-    deps: depsWith(1),
+    deps: depsWith(0),
     log,
     discoveryDir: path.join(folder, "bridges"),
     shutdownGraceMs: 100,
@@ -526,6 +530,7 @@ test("the controller disposed while the bridge runs waits for it to stop", async
   vscode.configuration.set("lumiere.pdf.agentBridge.enabled", true);
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
+    globalState: { get: () => undefined, update: async () => {} },
     globalStorageUri: vscode.Uri.file(folder) as never,
     deps: depsWith(1),
     log,
@@ -604,6 +609,7 @@ test("copyMcpSetup quotes a globalStorage path containing spaces", async () => {
     "/Users/alice/Library/Application Support/Code/User/globalStorage/t04dj14n9.lumiere";
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
+    globalState: { get: () => undefined, update: async () => {} },
     globalStorageUri: vscode.Uri.file(storage) as never,
     deps: depsWith(0),
     log,

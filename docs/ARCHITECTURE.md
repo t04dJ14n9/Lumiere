@@ -497,8 +497,8 @@ for Agents, with `copyLinkForAgent.target` choosing Cursor's chat, VS Code's cha
 Claude Code, Codex or only the clipboard), `ideContext` (Copy and Send IDE
 Context), `bridge` (a versioned JSON selection envelope) and `cursorBridge`
 (Cmd/Ctrl+L and K in Cursor). In Lumiere PDF: `agentBridge` (Copy Link for Agents,
-which only copies), `ideContext`, and an opt-in MCP server
-(`lumiere.pdf.agentBridge.enabled`, off by default: 127.0.0.1 only, a random
+which only copies), `ideContext`, and a local MCP server
+(`lumiere.pdf.agentBridge.enabled`, on by default in trusted workspaces: 127.0.0.1 only, a random
 port, a bearer token in a header) whose tools return the PDF and note selections,
 open a PDF location, describe a PDF and the notes that cite it, and return the
 IDE context (where the user is in notes and PDFs). A tool's file argument must

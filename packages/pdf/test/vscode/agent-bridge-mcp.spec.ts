@@ -31,8 +31,13 @@ import {
 
 const NOTE = "agent-bridge-note.md";
 const PDF = "docs/outline.pdf";
-const SHIM = path.join(paths.extension, "dist", "pdf", "bridge-stdio.js");
-const SETTINGS = path.join(paths.userData, "User", "settings.json");
+const SHIM = path.join(
+  paths.userData,
+  "User",
+  "globalStorage",
+  "t04dj14n9.lumiere",
+  "bridge-stdio.js",
+);
 /** Where a running bridge announces itself; this profile's own home folder. */
 const BRIDGES = path.join(paths.home, ".agent-pdf-viewer", "bridges");
 /** A PDF next to the workspace folder, not in it. */
@@ -214,7 +219,6 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
   workbench: page,
 }) => {
   test.setTimeout(120_000);
-  const originalSettings = readFileSync(SETTINGS, "utf8");
   const clients: StdioShim[] = [];
   try {
     copyFileSync(path.join(paths.fixtures, "outline.pdf"), OUTSIDE);
@@ -223,20 +227,9 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
     writeFileSync(path.join(paths.workspace, NOTE), NOTE_TEXT);
 
     const endpoint =
-      await test.step("turn the bridge on and open a PDF", async () => {
+      await test.step("open a PDF with the default bridge setting", async () => {
         await openFile(page, PDF);
         await pdfViewer(page);
-        writeFileSync(
-          SETTINGS,
-          JSON.stringify(
-            {
-              ...(JSON.parse(originalSettings) as Record<string, unknown>),
-              "lumiere.pdf.agentBridge.enabled": true,
-            },
-            null,
-            2,
-          ),
-        );
         await expect.poll(bridgeRecords, { timeout: 30_000 }).toHaveLength(1);
         const [name] = bridgeRecords();
         const record = JSON.parse(
@@ -278,7 +271,7 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
     });
 
     const shim = new StdioShim(SHIM, {
-      cwd: paths.workspace,
+      cwd: path.join(paths.workspace, "docs"),
       env: { HOME: paths.home, AGENT_PDF_BRIDGE_DIR: BRIDGES },
     });
     clients.push(shim);
@@ -571,7 +564,6 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
     });
   } finally {
     await Promise.all(clients.map((client) => client.close()));
-    writeFileSync(SETTINGS, originalSettings);
     rmSync(OUTSIDE, { force: true });
     rmSync(ESCAPE_LINK, { force: true });
     rmSync(path.join(paths.workspace, NOTE), { force: true });

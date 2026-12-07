@@ -636,3 +636,10 @@ test("bookmarks: Add Bookmark is Preview's Cmd+D (Ctrl+D elsewhere), and Go to B
   );
   assert.equal(taken.length, 1);
 });
+
+test("the PDF bridge defaults to enabled", () => {
+  const setting = contributes.configuration.properties[
+    "lumiere.pdf.agentBridge.enabled"
+  ] as { default: boolean };
+  assert.equal(setting.default, true);
+});

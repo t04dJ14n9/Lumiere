@@ -1064,6 +1064,11 @@
         "enablement": "lumiere.pdf.pdfActive"
       },
       {
+        "command": "lumiere.pdf.removeMcpSetup",
+        "title": "%command.lumiere.pdf.removeMcpSetup.title%",
+        "category": "PDF"
+      },
+      {
         "command": "lumiere.pdf.copyMcpSetup",
         "title": "%command.lumiere.pdf.copyMcpSetup.title%",
         "category": "PDF"
@@ -4095,7 +4100,7 @@
           },
           "lumiere.pdf.agentBridge.enabled": {
             "type": "boolean",
-            "default": false,
+            "default": true,
             "markdownDescription": "%config.lumiere.pdf.agentBridge.enabled.markdownDescription%"
           },
           "lumiere.pdf.view.defaultZoom": {

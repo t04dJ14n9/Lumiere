@@ -131,6 +131,7 @@ export const IDE_CONTEXT_COMMAND_IDS = {
 
 export const AGENT_BRIDGE_COMMAND_IDS = {
   copyLinkForAgent: "lumiere.pdf.copyLinkForAgent",
+  removeMcpSetup: "lumiere.pdf.removeMcpSetup",
   copyMcpSetup: "lumiere.pdf.copyMcpSetup",
   envelope: PDF_BRIDGE_ENVELOPE_COMMAND,
 } as const;

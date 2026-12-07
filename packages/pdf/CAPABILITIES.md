@@ -9,7 +9,7 @@ in [README.md](README.md). Highlight **store** is vault Markdown (Chrome
 | Plugin | What it does | Notes |
 | --- | --- | --- |
 | pdf | Custom editor, panels, Open Location, native links, **Copy Link for Notes** → clipboard quote and Markdown page link | Tracks editors per panel; clipboard only, needs the PDF in a workspace folder |
-| agentBridge | **Copy Link for Agents** → clipboard `@` locator and quote; MCP bridge (opt-in) | Clipboard only — does not open agent chat |
+| agentBridge | **Copy Link for Agents** → clipboard `@` locator and quote; MCP bridge in trusted workspaces (on by default) | Clipboard only — does not open agent chat |
 | ideContext | IDE Context delivery of a selection | Separate from Copy Link for Agents |
 | pdfAnnotations | Context menu on selected text: Highlight, Underline, Strikeout, Squiggly (side by side), Highlight with Note; on a mark: Edit Note…, Change Color ▸, Delete Annotation. A mark's note shows in a hover card as Markdown and is written in it (`webview/note-card.tsx`). Kept in `<annotations.folder>/<sha256>.json` (default `.lumiere/pdf-annotations`); Save Annotations into This PDF, Export Annotated Copy… | The PDF is written only by Save into This PDF, never under `annotations.protectedFolders` |
 | pdfBacklinks | Vault Markdown index → backlink overlays on open PDF | Derived cache only, built from the first PDF opened; refresh on MD save, one push per burst |

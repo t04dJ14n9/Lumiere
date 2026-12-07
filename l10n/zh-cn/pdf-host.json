@@ -138,5 +138,7 @@
   "{0} is in a protected folder ({1}), so Lumiere does not write it. Its annotations stay in .lumiere/pdf-annotations.": "{0} 位于受保护的文件夹中（{1}），因此 Lumiere 不会写入它。其批注保存在 .lumiere/pdf-annotations 中。",
   "{0} is larger than {1} MB, the most Lumiere PDF opens.": "{0} 大于 {1} MB，超过了 Lumiere PDF 可打开的上限。",
   "{0} is larger than {1} bytes, the most Lumiere PDF opens.": "{0} 大于 {1} 字节，超过了 Lumiere PDF 可打开的上限。",
-  "{0} — page {1}": "{0} — 第 {1} 页"
+  "{0} — page {1}": "{0} — 第 {1} 页",
+  "MCP removal was incomplete. See the Lumiere output for details.": "部分 MCP 条目未能移除。请查看 Lumiere 输出了解详情。",
+  "Lumiere has no automatically added MCP entries left to remove.": "Lumiere 自动添加的 MCP 条目均已清除。"
 }

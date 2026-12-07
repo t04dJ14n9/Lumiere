@@ -13,8 +13,7 @@ import { registerAgentBridge } from "./mcp/controller";
 /**
  * Everything that hands a selection to an agent: Copy Link for Agent (the
  * webview context-menu command), the `handoff` service behind it, and the
- * opt-in local MCP server (`lumiere.pdf.agentBridge.enabled`, off by
- * default).
+ * local MCP server for trusted workspaces.
  *
  * Naming: the plugin is `agentBridge`, its service is `AgentHandoff`, and its
  * clipboard command is `copyLinkForAgent`; Lumiere uses the same
@@ -73,6 +72,7 @@ export const agentBridgePlugin: Plugin = {
       registerAgentBridge({
         extensionUri: context.extensionUri,
         globalStorageUri: context.globalStorageUri,
+        globalState: context.globalState,
         deps: {
           panels,
           lastPdf,

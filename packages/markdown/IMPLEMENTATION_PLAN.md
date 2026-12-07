@@ -10308,3 +10308,28 @@ not cover it. `embed-actions.test.ts` pins the new look.
 
 Verification: `pnpm check`, both browser suites (515, 250), the quality
 checks and `pnpm test:vscode` (32 + 31 passed, 2 skipped) passed.
+
+### Default-on MCP context for notes and PDFs (2026-12-07)
+
+Lumiere starts the bridge on activation in a trusted workspace, including one
+with only notes open. Disabling `lumiere.pdf.agentBridge.enabled` stops it.
+The MCP initialize response directs agents to the context and selection tools.
+The shim still chooses the deepest workspace containing the client's folder.
+
+Each start refreshes the stdio shim atomically in the extension's per-user
+global storage. First start silently registers missing `agent-pdf-viewer` entries
+through the available Claude Code and Codex CLIs and logs the result. A runtime probe checks
+whether the editor can run Node outside its session. The remove command uses
+the CLIs for entries Lumiere added. Manual Copy MCP Setup remains available.
+
+Verification: the build, formatting, lint, type checks, manifest contributions
+and zh-cn checks passed. With tsx IPC denied, the affected unit tests ran via
+`node --import tsx --test`: 75 passed, and 15 server tests required loopback
+sockets denied by the sandbox. Real Claude Code and Codex added and removed
+entries in temporary homes. From a terminal with no PATH, the Linux VS Code
+runtime launched the registered shim and returned its missing-window MCP
+error. The real-VS Code specs were updated; running them and connecting a
+real agent to a live editor remained blocked by sandbox permissions.
+
+The silent setup and localization checks passed (10 unit tests with
+`node --import tsx --test`, plus the zh-cn catalog check).

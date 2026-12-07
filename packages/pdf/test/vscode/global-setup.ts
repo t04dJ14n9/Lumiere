@@ -192,6 +192,8 @@ function cleanEnvironment(): NodeJS.ProcessEnv {
   const environment: NodeJS.ProcessEnv = {
     ...withoutParentVsCode(process.env),
     HOME: paths.home,
+    CODEX_HOME: path.join(paths.home, ".codex"),
+    CLAUDE_CONFIG_DIR: path.join(paths.home, ".claude"),
     ...(display === undefined ? {} : { DISPLAY: display }),
   };
   delete environment.ELECTRON_RUN_AS_NODE;
