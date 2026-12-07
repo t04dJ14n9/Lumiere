@@ -1,0 +1,424 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  BacklinksTree,
+  OPEN_COMMAND,
+} from "../../../src/plugins/backlinks/tree";
+import type { Vaults } from "../../../src/plugins/vault/api";
+import { memoryVaults, render, uriOf } from "../views/fakes";
+
+const open = (tree: BacklinksTree, path: string) =>
+  tree.setTarget(uriOf(path), "pdf");
+
+/** The notes the view lists for the PDF, by path, with the count on each row. */
+async function listed(tree: BacklinksTree): Promise<string[]> {
+  const [linked] = await tree.roots();
+  const rows = linked ? await tree.children(linked) : [];
+  return rows.map(
+    (row) =>
+      `${row.resourceUri!.slice(uriOf("").length)}:${row.description!.split(" ").at(-1)}`,
+  );
+}
+
+test("a PDF lists the notes that link to it, each link with its page and passage", async () => {
+  const { vaults } = memoryVaults({
+    "papers/a.pdf": "",
+    "N1.md": [
+      "[p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]]",
+      "[start](papers/a.pdf#page=8#:~:text=from%20here,to%20there)",
+    ].join("\n"),
+    "N2.md": "[[a.pdf]] and [[a.pdf#page=7|seven]]",
+    "N3.md": "No link here, only papers/a.pdf as words.",
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "papers/a.pdf");
+  assert.equal(tree.linkedCount(), 2);
+  assert.deepEqual(await render(tree), [
+    [
+      "Linked mentions (2)",
+      [
+        [
+          "N1 (3)",
+          [
+            "[p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]] (p. 3 · “Scaled dot-product, attention”)",
+            "[p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]] (p. 2)",
+            "[start](papers/a.pdf#page=8#:~:text=from%20here,to%20there) (p. 8 · “from here … to there”)",
+          ],
+        ],
+        [
+          "N2 (2)",
+          [
+            "[[a.pdf]] and [[a.pdf#page=7|seven]]",
+            "[[a.pdf]] and [[a.pdf#page=7|seven]] (p. 7)",
+          ],
+        ],
+      ],
+    ],
+  ]);
+});
+
+test("a link names no page, no passage, or both: its row says what the link says", async () => {
+  const { vaults } = memoryVaults({
+    "a.pdf": "",
+    "N.md":
+      "[[a.pdf]]\n[[a.pdf#page=0]]\n[[a.pdf#height=300]]\n[[a.pdf#page=4]]",
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "a.pdf");
+  assert.deepEqual(await render(tree), [
+    [
+      "Linked mentions (1)",
+      [
+        [
+          "N (4)",
+          [
+            "[[a.pdf]]",
+            "[[a.pdf#page=0]]",
+            "[[a.pdf#height=300]]",
+            "[[a.pdf#page=4]] (p. 4)",
+          ],
+        ],
+      ],
+    ],
+  ]);
+});
+
+test("a passage is shortened to its first 60 characters", async () => {
+  const quote = "word ".repeat(20).trim();
+  const { vaults } = memoryVaults({
+    "a.pdf": "",
+    "N.md": `[x](a.pdf#page=1#:~:text=${quote.replaceAll(" ", "%20")})`,
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "a.pdf");
+  const [linked] = await tree.roots();
+  const [row] = await tree.children(linked!);
+  const [line] = await tree.children(row!);
+  assert.equal(line!.description, `p. 1 · “${quote.slice(0, 59)}…”`);
+});
+
+test("a PDF has no Unlinked mentions, though a note names it", async () => {
+  const { vaults } = memoryVaults({
+    "a.pdf": "",
+    "N.md": "Read a, the paper.",
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "a.pdf");
+  assert.deepEqual(
+    (await tree.roots()).map((node) => node.id),
+    ["linked"],
+  );
+  assert.equal(tree.linkedCount(), 0);
+  assert.deepEqual(await render(tree), [["Linked mentions (0)", []]]);
+});
+
+test("a PDF outside every vault has no backlinks", async () => {
+  const { vaults } = memoryVaults({ "a.pdf": "", "N.md": "[[a.pdf]]" });
+  const tree = new BacklinksTree(vaults);
+  await tree.setTarget("file:///elsewhere/a.pdf", "pdf");
+  assert.equal(tree.hasTarget, false);
+  assert.equal(tree.linkedCount(), 0);
+  assert.deepEqual(await tree.roots(), []);
+});
+
+test("a row opens its note at the link, with the lines around it when asked", async () => {
+  const text = "before\n[p. 5](a.pdf#page=5)\nafter";
+  const { vaults } = memoryVaults({ "a.pdf": "", "N.md": text });
+  const tree = new BacklinksTree(vaults, undefined, () => true);
+  await open(tree, "a.pdf");
+  const [linked] = await tree.roots();
+  const [note] = await tree.children(linked!);
+  const rows = await tree.children(note!);
+  assert.deepEqual(
+    rows.map((row) => [row.label, row.description]),
+    [
+      ["before", undefined],
+      ["[p. 5](a.pdf#page=5)", "p. 5"],
+      ["after", undefined],
+    ],
+  );
+  assert.deepEqual(rows[1]!.command, {
+    id: OPEN_COMMAND,
+    args: [uriOf("N.md"), text.indexOf("[p. 5]")],
+  });
+});
+
+test("the notes follow the sort order", async () => {
+  const { vaults } = memoryVaults({
+    "a.pdf": "",
+    "Note 2.md": "[[a.pdf]]",
+    "Note 10.md": "[[a.pdf]]",
+    "Alpha.md": "[[a.pdf]]",
+  });
+  const order = async (sort: "alphabetical" | "alphabeticalReverse") => {
+    const tree = new BacklinksTree(vaults, () => sort);
+    await open(tree, "a.pdf");
+    return (await render(tree, 1)).flatMap(
+      (root) => (root as [string, string[]])[1],
+    );
+  };
+  assert.deepEqual(await order("alphabetical"), [
+    "Alpha (1)",
+    "Note 2 (1)",
+    "Note 10 (1)",
+  ]);
+  assert.deepEqual(await order("alphabeticalReverse"), [
+    "Note 10 (1)",
+    "Note 2 (1)",
+    "Alpha (1)",
+  ]);
+});
+
+// What a click on each link opens, from the editor's rule: a bare name is the
+// note's neighbour, then the vault root's file; a path with folders starts at
+// the vault root, then at the note's folder; `./` and `../` start at the
+// note's folder; a leading `/` is the vault root. Nothing else is searched.
+test("a Markdown link counts when a click on it opens the PDF", async () => {
+  const links: Record<string, string> = {
+    "papers/beside.md": "[x](./a.pdf)",
+    "papers/bare.md": "[x](a.pdf)",
+    "root-folder.md": "[x](papers/a.pdf)",
+    "root-slash.md": "[x](/papers/a.pdf)",
+    "notes/up.md": "[x](../papers/a.pdf)",
+    "notes/from-root.md": "[x](papers/a.pdf)",
+    "notes/page.md": "[x](../papers/a.pdf#page=3)",
+    "notes/bare.md": "[x](a.pdf)",
+    "root-bare.md": "[x](a.pdf)",
+    "notes/own-folder.md": "[x](./papers/a.pdf)",
+    "root-wrong-slash.md": "[x](/a.pdf)",
+    "notes/wrong-slash.md": "[x](/notes/papers/a.pdf)",
+    "far/off.md": "[x](../../papers/a.pdf)",
+  };
+  const { vaults } = memoryVaults({ "papers/a.pdf": "", ...links });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "papers/a.pdf");
+  assert.deepEqual(await listed(tree), [
+    "papers/bare.md:1",
+    "papers/beside.md:1",
+    "notes/from-root.md:1",
+    "notes/page.md:1",
+    "root-folder.md:1",
+    "root-slash.md:1",
+    "notes/up.md:1",
+  ]);
+});
+
+test("a wikilink counts as the vault resolves it, in any form", async () => {
+  const { vaults } = memoryVaults({
+    "papers/a.pdf": "",
+    "N1.md": "[[a.pdf]]",
+    "N2.md": "[[papers/a.pdf]]",
+    "N3.md": "![[a.pdf#page=2]]",
+    "N4.md": "[[a]]",
+    "deep/er/N5.md": "[[A.PDF|the paper]]",
+    "N6.md": '---\npaper: "[[a.pdf]]"\n---\n',
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "papers/a.pdf");
+  assert.deepEqual(await listed(tree), [
+    "N1.md:1",
+    "N2.md:1",
+    "N3.md:1",
+    "deep/er/N5.md:1",
+    "N6.md:1",
+  ]);
+});
+
+test("with a PDF of the same name at the root and in a folder, a click picks the one beside the note", async () => {
+  const live = memoryVaults({
+    "a.pdf": "",
+    "notes/a.pdf": "",
+    "notes/n.md": "[paper](a.pdf#page=3)",
+    "m.md": "[paper](a.pdf)",
+    "x/o.md": "[paper](a.pdf) [also](/notes/a.pdf)",
+  });
+  // The index resolves a bare name by its exact path, whichever note says it.
+  assert.deepEqual(
+    live.index.backlinks("a.pdf").map((link) => link.path),
+    ["m.md", "notes/n.md", "x/o.md"],
+  );
+  const tree = new BacklinksTree(live.vaults);
+  await open(tree, "notes/a.pdf");
+  assert.equal(tree.linkedCount(), 2);
+  assert.deepEqual(await listed(tree), ["notes/n.md:1", "x/o.md:1"]);
+  await open(tree, "a.pdf");
+  assert.equal(tree.linkedCount(), 2);
+  assert.deepEqual(await listed(tree), ["m.md:1", "x/o.md:1"]);
+});
+
+test("with only the root's PDF, a note in a folder reaches it by its bare name", async () => {
+  const { vaults } = memoryVaults({
+    "a.pdf": "",
+    "notes/n.md": "[paper](a.pdf#page=3)",
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "a.pdf");
+  assert.deepEqual(await listed(tree), ["notes/n.md:1"]);
+});
+
+test("a Markdown link a click cannot open is not listed, though a wikilink to the same file is", async () => {
+  const { vaults } = memoryVaults({
+    "other/a.pdf": "",
+    "deep/n.md": "[x](a.pdf) and [[a.pdf]]",
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "other/a.pdf");
+  assert.deepEqual(await render(tree), [
+    ["Linked mentions (1)", [["n (deep  1)", ["[x](a.pdf) and [[a.pdf]]"]]]],
+  ]);
+});
+
+test("each workspace folder's vault has its own backlinks", async () => {
+  const one = memoryVaults(
+    { "papers/a.pdf": "", "n.md": "[[a.pdf]]" },
+    "memory:///one",
+  );
+  const two = memoryVaults(
+    { "papers/a.pdf": "", "m.md": "[x](/papers/a.pdf)", "k.md": "[[a.pdf]]" },
+    "memory:///two",
+  );
+  const [first] = one.vaults.all();
+  const [second] = two.vaults.all();
+  const vaults: Vaults = {
+    ...one.vaults,
+    locate: async (uri) =>
+      uri.startsWith("memory:///one/")
+        ? one.vaults.locate(uri)
+        : two.vaults.locate(uri),
+    text: async (uri) =>
+      uri.startsWith("memory:///one/")
+        ? one.vaults.text(uri)
+        : two.vaults.text(uri),
+    all: () => [first!, second!],
+  };
+  const tree = new BacklinksTree(vaults);
+  await tree.setTarget("memory:///one/papers/a.pdf", "pdf");
+  assert.deepEqual(await render(tree, 1), [["Linked mentions (1)", ["n (1)"]]]);
+  await tree.setTarget("memory:///two/papers/a.pdf", "pdf");
+  assert.deepEqual(await render(tree, 1), [
+    ["Linked mentions (2)", ["k (1)", "m (1)"]],
+  ]);
+});
+
+/** The vault of `notes`, with the notes read through `vaults.text` recorded and, when asked, held back. */
+function reading(notes: Record<string, string>) {
+  const live = memoryVaults(notes);
+  const reads: string[] = [];
+  const held = new Map<string, () => void>();
+  const read = live.vaults.text.bind(live.vaults);
+  const hold = new Set<string>();
+  live.vaults.text = async (uri) => {
+    reads.push(uri);
+    if (hold.has(uri)) {
+      await new Promise<void>((release) => held.set(uri, release));
+    }
+    return read(uri);
+  };
+  return { ...live, reads, hold, held };
+}
+
+test("a PDF's notes are listed without reading any, and a note is read when its row opens", async () => {
+  const live = reading({
+    "a.pdf": "",
+    "N1.md": "[[a.pdf#page=1]]",
+    "N2.md": "[[a.pdf#page=2]]",
+  });
+  const tree = new BacklinksTree(live.vaults);
+  await open(tree, "a.pdf");
+  const [linked] = await tree.roots();
+  const rows = await tree.children(linked!);
+  assert.deepEqual(
+    rows.map((row) => [row.label, row.description]),
+    [
+      ["N1", "1"],
+      ["N2", "1"],
+    ],
+  );
+  assert.deepEqual(live.reads, []);
+  await tree.children(rows[1]!);
+  assert.deepEqual(live.reads, [uriOf("N2.md")]);
+  await tree.children(rows[1]!);
+  assert.deepEqual(live.reads, [uriOf("N2.md")], "read once while it stands");
+  await open(tree, "a.pdf");
+  const [again] = await tree.children((await tree.roots())[0]!);
+  await tree.children(again!);
+  assert.deepEqual(live.reads, [uriOf("N2.md"), uriOf("N1.md")]);
+});
+
+test("a read that finishes after another tab came forward fills nothing", async () => {
+  const live = reading({
+    "a.pdf": "",
+    "b.pdf": "",
+    "N.md": "[[a.pdf#page=1]] and [[b.pdf#page=2]]",
+  });
+  const tree = new BacklinksTree(live.vaults);
+  await open(tree, "a.pdf");
+  const [linked] = await tree.roots();
+  const [row] = await tree.children(linked!);
+  live.hold.add(uriOf("N.md"));
+  const slow = tree.children(row!);
+  await open(tree, "b.pdf");
+  live.hold.clear();
+  live.held.get(uriOf("N.md"))!();
+  assert.deepEqual(await slow, [], "the old PDF's lines are dropped");
+  const [fresh] = await tree.children((await tree.roots())[0]!);
+  assert.deepEqual(
+    (await tree.children(fresh!)).map((line) => line.description),
+    ["p. 2"],
+    "the new PDF shows its own links",
+  );
+});
+
+test("the tab that came forward last is the one the view follows, however the locating ends", async () => {
+  const live = memoryVaults({
+    "a.pdf": "",
+    "b.pdf": "",
+    "N.md": "[[a.pdf]]",
+    "M.md": "[[b.pdf]] [[b.pdf]]",
+  });
+  const locate = live.vaults.locate.bind(live.vaults);
+  let release = () => {};
+  const vaults: Vaults = {
+    ...live.vaults,
+    locate: async (uri) => {
+      if (uri === uriOf("a.pdf")) {
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      return locate(uri);
+    },
+  };
+  const tree = new BacklinksTree(vaults);
+  const slow = tree.setTarget(uriOf("a.pdf"), "pdf");
+  await open(tree, "b.pdf");
+  release();
+  await slow;
+  assert.equal(tree.linkedCount(), 1);
+  assert.deepEqual(await render(tree, 1), [["Linked mentions (1)", ["M (2)"]]]);
+  const closing = tree.setTarget(undefined);
+  await closing;
+  assert.equal(tree.hasTarget, false);
+});
+
+test("switching from a note to a PDF and back changes what the view lists", async () => {
+  const { vaults } = memoryVaults({
+    "Target.md": "---\naliases: [Big Map]\n---\n",
+    "a.pdf": "",
+    "L.md": "[[Target]] and [[a.pdf#page=4]]",
+    "U.md": "Target, unlinked.",
+  });
+  const tree = new BacklinksTree(vaults);
+  await tree.setTarget(uriOf("Target.md"));
+  assert.deepEqual(await render(tree, 1), [
+    ["Linked mentions (1)", ["L (1)"]],
+    ["Unlinked mentions", ["U (1)"]],
+  ]);
+  await open(tree, "a.pdf");
+  assert.equal(tree.targetKind, "pdf");
+  assert.deepEqual(await render(tree, 1), [["Linked mentions (1)", ["L (1)"]]]);
+  await tree.setTarget(uriOf("Target.md"));
+  assert.equal(tree.targetKind, "note");
+  assert.deepEqual(await render(tree, 1), [
+    ["Linked mentions (1)", ["L (1)"]],
+    ["Unlinked mentions", ["U (1)"]],
+  ]);
+});

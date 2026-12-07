@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parsePdfLinkFragment } from "../../packages/markdown/src/shared/pdf-link-fragment";
-import { parsePdfDeepLinkFragment } from "../../packages/pdf/src/shared/text-fragment";
+import {
+  noteLinkText,
+  pageLinkText,
+} from "../../packages/pdf/src/shared/note-link-text";
+import {
+  formatPdfDeepLink,
+  parsePdfDeepLinkFragment,
+} from "../../packages/pdf/src/shared/text-fragment";
 
 // Lumiere reads a note's PDF links in two packages that do not import each
 // other: Lumiere PDF opens them, and Lumiere's Backlinks view lists them.
@@ -39,6 +46,49 @@ test("the Backlinks view reads a PDF link's page and quote as Lumiere PDF does",
         ...(quote === undefined ? {} : { quote }),
       },
       fragment,
+    );
+  }
+});
+
+/** The fragment of the first Markdown link in `text`, as the Backlinks view reads it. */
+function fragmentOfFirstLink(text: string): string {
+  const destination = /\]\(([^)]+)\)/.exec(text)![1]!;
+  return destination.slice(destination.indexOf("#") + 1);
+}
+
+test("a link Copy Link for Notes writes gives its page and no quote", () => {
+  const source = { path: "papers/attention.pdf" };
+  const selection = {
+    kind: "text" as const,
+    text: "Scaled dot-product attention",
+    pages: [
+      {
+        page: 4,
+        rects: [[72, 83, 150, 95] as [number, number, number, number]],
+      },
+    ],
+  };
+  assert.deepEqual(
+    parsePdfLinkFragment(fragmentOfFirstLink(noteLinkText(selection, source))),
+    { page: 4 },
+  );
+  assert.deepEqual(
+    parsePdfLinkFragment(fragmentOfFirstLink(pageLinkText(source, 9))),
+    { page: 9 },
+  );
+});
+
+test("a passage link Lumiere PDF writes gives its page and the passage it quoted", () => {
+  for (const text of [
+    "Scaled dot-product attention",
+    "one, two (three) 'four' *five* !six",
+    "tabs\tand\nlines   break",
+  ]) {
+    const link = formatPdfDeepLink("/papers/a.pdf", { page: 6, text });
+    assert.deepEqual(
+      parsePdfLinkFragment(link.slice(link.indexOf("#") + 1)),
+      { page: 6, quote: text.replace(/\s+/gu, " ") },
+      text,
     );
   }
 });

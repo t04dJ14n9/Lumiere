@@ -1,6 +1,6 @@
 import type { Plugin } from "@workshop/core";
 import type {} from "../vault/api";
-import type { HostSettings } from "../../shared/host";
+import type { ActiveEditor, HostSettings } from "../../shared/host";
 import {
   BacklinksTree,
   DISABLE_EXTRA_CONTEXT,
@@ -21,6 +21,7 @@ import {
   VIEW_ID,
   parseSortOrder,
   type BacklinkSortOrder,
+  type BacklinkTarget,
 } from "./tree";
 import { t } from "@workshop/l10n";
 
@@ -32,6 +33,35 @@ function wantsExtraContext(settings: HostSettings): boolean {
 }
 
 type BacklinksCtx = Parameters<NonNullable<Plugin["apply"]>>[0];
+
+/** The note in front, else the PDF in front. */
+function activeTarget(editor: ActiveEditor): {
+  uri: string | undefined;
+  kind: BacklinkTarget;
+} {
+  const note = editor.note();
+  return note === undefined
+    ? { uri: editor.pdf(), kind: "pdf" }
+    : { uri: note, kind: "note" };
+}
+
+function showCount(
+  status: ReturnType<BacklinksCtx["views"]["status"]>,
+  source: BacklinksTree,
+): void {
+  if (!source.hasTarget) {
+    status.hide();
+    return;
+  }
+  const count = source.linkedCount();
+  status.show(
+    count === 1 ? t("{0} backlink", count) : t("{0} backlinks", count),
+    source.targetKind === "pdf"
+      ? t("Notes that link to this PDF")
+      : t("Notes that link to this note"),
+    "lumiere.markdown.backlinks.focus",
+  );
+}
 
 function wireRefresh(
   ctx: BacklinksCtx,
@@ -49,21 +79,15 @@ function wireRefresh(
         wantsExtraContext(ctx.settings),
       ) as unknown,
     ).catch(() => undefined);
-    await source.setNote(ctx.activeEditor.note());
+    const { uri, kind } = activeTarget(ctx.activeEditor);
+    await source.setTarget(uri, kind);
     tree.setMessage(
-      source.hasNote ? undefined : t("Open a note to see its backlinks."),
+      source.hasTarget
+        ? undefined
+        : t("Open a note or PDF to see its backlinks."),
     );
     tree.refresh();
-    const count = source.linkedCount();
-    if (source.hasNote) {
-      status.show(
-        count === 1 ? t("{0} backlink", count) : t("{0} backlinks", count),
-        t("Notes that link to this note"),
-        "lumiere.markdown.backlinks.focus",
-      );
-    } else {
-      status.hide();
-    }
+    showCount(status, source);
   };
   const schedule = () => {
     clearTimeout(timer);
@@ -177,7 +201,7 @@ function wireExtraContext(ctx: BacklinksCtx, refresh: () => Promise<void>) {
   ctx.effect(() => () => clearExtraContext(ctx));
 }
 
-/** The Backlinks view and status bar count, following the active note. */
+/** The Backlinks view and status bar count, following the active note or PDF. */
 export const backlinksHost: Plugin = {
   name: "backlinks",
   inject: {
