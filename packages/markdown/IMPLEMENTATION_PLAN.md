@@ -11304,8 +11304,9 @@ What each part became:
    applies; it was not run (see Verification).
 2. `BacklinksTree.setNote` became `setTarget(uri, kind)`, `kind` `"note"` or
    `"pdf"`. A target holds its own file and line caches, and a call that is
-   not the latest, or a row read that ends after another tab came forward,
-   fills nothing (`latest`, `target !== this.target`).
+   not the latest, or any expansion that ends after another tab came forward
+   (a file row or a line row, for a note or a PDF), returns and fills
+   nothing (`latest`, and the `target !== this.target` check in `children`).
 3. Which notes link to a PDF (`backlinks/pdf-links.ts`). The index puts a
    Markdown link to a bare name under whichever file of that name it
    resolves to (`directMatch`: the exact path first), so with `a.pdf` and
@@ -11316,8 +11317,11 @@ What each part became:
    text read): a Markdown link by `linkLocation`'s folders in order and no
    other (`fileAtLinkLocation`, now in `shared/link-location.ts`, shared with
    the suggest plugin's `destinationFile`), a wikilink with
-   `index.resolveLink`. The count, the rows and the expanded lines use the
-   same test. The status count is the number of notes.
+   `index.resolveLink`. A Markdown embed (`![x](a.pdf)`) is resolved by
+   `index.resolveLink` too, which is what the embed loader (`NoteResources`)
+   asks first, so it is listed under the PDF the note shows; a test loads each
+   embed through the loader and compares. The count, the rows and the
+   expanded lines use the same test. The status count is the number of notes.
 4. Lines. `linkedLines` keeps each link's destination after its first `#`, as
    written (`MentionLine.fragment`), so two links on one line are two rows
    with their own page and passage. `shared/pdf-link-fragment.ts` reads the
@@ -11359,6 +11363,26 @@ Known differences, recorded and not changed here:
 - A Markdown link to a PDF in another letter case than the file's name is not
   listed (`fileAtLinkLocation` asks for the exact path), though the index
   resolves it and a click opens it on a case-insensitive file system.
+
+- A Markdown reference link (`[text][ref]` with `[ref]: ./paper.pdf#page=3`)
+  is not listed: the parsed links the index keeps leave it out on purpose, as
+  Obsidian counts none (`markdown/metadata/collect.ts`), and the view starts
+  from the index's entries. Counting it would change the index's resolved and
+  unresolved links, the Vault Graph and link updates, so it is not done here.
+- A Markdown link in a property (`source: "[PDF](./paper.pdf#page=4)"`) is not
+  listed for the same reason: only `[[wikilinks]]` in properties are parsed.
+- A relative Markdown link written with a folder (`fig/paper.pdf`) is looked
+  up from the vault root first, then from the note's folder, as Lumiere's click
+  does; with both `fig/paper.pdf` and `project/fig/paper.pdf`, VS Code's own
+  text editor opens the note-relative copy, and the view lists the note under
+  the root copy.
+- A PDF in a hidden folder (`/.attachments/paper.pdf`) is not in the vault
+  index, so its Backlinks count is zero even when a note links to it by its
+  rooted path.
+- `paper.pdf#zoom=100&page=9` shows `p. 9` in the row, as the PDF reader reads
+  the page, while following the link from Lumiere's Markdown sends the viewer
+  a location only when the fragment starts with `page=`, so it opens where it
+  was left.
 
 Cost. Nothing runs at startup beyond what a note tab already did: the view
 refreshes once when it starts, and with a PDF in front `vaults.locate` opens

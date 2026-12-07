@@ -1,5 +1,10 @@
 import { metadata } from "./metadata";
-import { linkpathOf, linkSyntax, vaultLinks } from "./metadata/linkpaths";
+import {
+  isEmbed,
+  linkpathOf,
+  linkSyntax,
+  vaultLinks,
+} from "./metadata/linkpaths";
 import type { LinkMetadata, Position } from "./metadata";
 import { splitLinktext, type LinkSyntax } from "../shared/vault-path";
 
@@ -30,12 +35,14 @@ const CONTEXT_LENGTH = 200;
 /** Lines of `text` whose links resolve to the target, one per link. */
 export function linkedLines(
   text: string,
-  isTarget: (linkpath: string, syntax: LinkSyntax) => boolean,
+  isTarget: (linkpath: string, syntax: LinkSyntax, embed: boolean) => boolean,
   options: MentionOptions = {},
 ): MentionLine[] {
   const lines = text.split("\n");
   return vaultLinks(metadata(text))
-    .filter((link) => isTarget(linkpathOf(link)!, linkSyntax(link)))
+    .filter((link) =>
+      isTarget(linkpathOf(link)!, linkSyntax(link), isEmbed(link)),
+    )
     .map((link) => linkedLine(lines, link, options))
     .sort((a, b) => a.offset - b.offset);
 }
