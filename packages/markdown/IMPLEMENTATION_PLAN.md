@@ -10254,3 +10254,33 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Vault Search view removed (2026-12-07)
+
+The owner found the Explorer's **Vault Search** view (added 2026-11-21,
+`cc9516ad`) useless beside VS Code's own search, and asked for it to be
+checked first. Find in Files covers text, regex, match case, whole word and
+folder or file-name searches (`path:`, `file:`), with live typing, match
+highlights and replace. What only the view did: `tag:` over front-matter tag
+lists (every note in the owner's vault keeps its tags there; the Tags view
+lists a tag's notes), terms anywhere in one note, `-term` excluding notes,
+`line:`, `block:`, `section:` and `task:` scopes, and rows grouped by note. A
+`query` block still runs all of these, so only the pane goes.
+
+Removed the window half (`search/view.ts`, `vault-search.ts`,
+`results-tree.ts`, `view-ids.ts`, their test), its commands, menus, view and
+context key, and the 15 zh-cn strings only it used. The manifest is back to
+its form before the view (title "Search blocks"). `searchVault` again
+requires the note holding the query (`source`), as before the view made it
+optional. The plugin id and `lumiere.markdown.plugins.search.enabled` are
+unchanged. READMEs, CAPABILITIES, PARITY, the manual test plan and the site
+no longer describe the view.
+
+The owner also asked for a search in the Tags panel. **Find Tag…**
+(`lumiere.markdown.tags.find`: a search button on the view's title bar, and a
+palette command) opens a quick pick of the vault's tags with their use
+counts, most used first, narrowed by `fuzzyMatch` as the reader types (a
+leading `#` is ignored); picking a tag runs the click's search
+(`pickTaggedNote`). It is host-only, in the view's window half, and loads
+nothing in the webview. `view.test.ts` covers the order, the narrowing,
+excluded files and disposal.

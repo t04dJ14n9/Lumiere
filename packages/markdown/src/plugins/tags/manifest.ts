@@ -33,6 +33,12 @@ export default defineManifest({
   contributes: {
     commands: [
       {
+        id: "tags.find",
+        title: "Find Tag…",
+        icon: "$(search)",
+        scope: "workbench",
+      },
+      {
         id: "tags.sortByFrequency",
         // Shown while Frequency is active; click switches to Name.
         title: "✓ Sort by Frequency",
@@ -56,6 +62,12 @@ export default defineManifest({
       },
     ],
     menus: [
+      {
+        command: "tags.find",
+        location: "view/title",
+        when: `view == ${VIEW_ID}`,
+        group: "navigation@1",
+      },
       {
         command: "tags.sortByFrequency",
         location: "view/title",

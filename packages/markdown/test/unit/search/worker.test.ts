@@ -144,6 +144,7 @@ test("a note whose evaluation times out is skipped and named, and the others are
   try {
     const response = await searchVault({
       vault,
+      source: "file:///vault/A.md",
       worker,
       token: new CancelToken(),
       read: async (uri) => texts[uri.replace("file:///vault/", "")]!,

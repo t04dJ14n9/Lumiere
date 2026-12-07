@@ -3,6 +3,7 @@ import { fuzzyMatch } from "../../shared/fuzzy";
 import type { Dialogs, PickItem } from "../../shared/host";
 import type { VaultFile, VaultIndex } from "../vault/api";
 import { t } from "@workshop/l10n";
+import { vaultTags } from "./tree";
 
 /** Metadata already includes YAML and footnote tags; no file reads are needed. */
 export function taggedNotes(
@@ -48,6 +49,41 @@ export function filterTagNotes(
     .sort(
       (a, b) => b.score - a.score || a.item.label.localeCompare(b.item.label),
     )
+    .map((value) => value.item);
+}
+
+/**
+ * Ask for one of the vault's tags, narrowed as the reader types; `undefined`
+ * when dismissed. With nothing typed the tags are in the view's default
+ * order, most used first.
+ */
+export async function pickTag(
+  dialogs: Pick<Dialogs, "pick">,
+  vault: VaultIndex,
+): Promise<string | undefined> {
+  const items = vaultTags(vault).map((tag) => ({
+    label: `#${tag.tag}`,
+    description: String(tag.count),
+    value: tag.tag,
+  }));
+  const selected = await dialogs.pick({
+    placeholder: t("Find a tag in this vault"),
+    items: (query) => filterTags(items, query.replace(/^#/, "")),
+  });
+  return selected?.item?.value;
+}
+
+/** The tags a query matches, best match first; ties keep the given order. */
+export function filterTags(
+  items: readonly PickItem<string>[],
+  query: string,
+): PickItem<string>[] {
+  return items
+    .flatMap((item, order) => {
+      const match = fuzzyMatch(query, item.value);
+      return match ? [{ item, order, score: match.score }] : [];
+    })
+    .sort((a, b) => b.score - a.score || a.order - b.order)
     .map((value) => value.item);
 }
 

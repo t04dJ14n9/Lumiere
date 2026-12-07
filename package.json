@@ -686,18 +686,6 @@
         "category": "Lumiere"
       },
       {
-        "command": "lumiere.markdown.search.vault",
-        "title": "%command.lumiere.markdown.search.vault.title%",
-        "category": "Lumiere",
-        "icon": "$(search)"
-      },
-      {
-        "command": "lumiere.markdown.search.clearResults",
-        "title": "%command.lumiere.markdown.search.clearResults.title%",
-        "category": "Lumiere",
-        "icon": "$(clear-all)"
-      },
-      {
         "command": "lumiere.markdown.openSettings",
         "title": "%command.lumiere.markdown.openSettings.title%",
         "category": "Lumiere"
@@ -851,6 +839,12 @@
         "command": "lumiere.markdown.tableSortDescending",
         "title": "%command.lumiere.markdown.tableSortDescending.title%",
         "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.tags.find",
+        "title": "%command.lumiere.markdown.tags.find.title%",
+        "category": "Lumiere",
+        "icon": "$(search)"
       },
       {
         "command": "lumiere.markdown.tags.sortByFrequency",
@@ -1777,12 +1771,6 @@
           "visibility": "visible"
         },
         {
-          "id": "lumiere.markdown.search",
-          "name": "%view.lumiere.markdown.search.name%",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.search.enabled && (activeCustomEditorId == 'lumiere.markdown.editor' || lumiere.markdown.search.hasResults)",
-          "visibility": "collapsed"
-        },
-        {
           "id": "lumiere.markdown.tags",
           "name": "%view.lumiere.markdown.tags.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && activeCustomEditorId == 'lumiere.markdown.editor'",
@@ -2253,14 +2241,6 @@
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.scratch.enabled"
         },
         {
-          "command": "lumiere.markdown.search.vault",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.search.enabled"
-        },
-        {
-          "command": "lumiere.markdown.search.clearResults",
-          "when": "false"
-        },
-        {
           "command": "lumiere.markdown.openSettings"
         },
         {
@@ -2370,6 +2350,10 @@
         {
           "command": "lumiere.markdown.tableSortDescending",
           "when": "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.tables"
+        },
+        {
+          "command": "lumiere.markdown.tags.find",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled"
         },
         {
           "command": "lumiere.markdown.tags.sortByFrequency",
@@ -2999,14 +2983,9 @@
           "group": "outline@1"
         },
         {
-          "command": "lumiere.markdown.search.vault",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.search.enabled && view == lumiere.markdown.search",
+          "command": "lumiere.markdown.tags.find",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags",
           "group": "navigation@1"
-        },
-        {
-          "command": "lumiere.markdown.search.clearResults",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.search.enabled && view == lumiere.markdown.search && lumiere.markdown.search.hasResults",
-          "group": "navigation@2"
         },
         {
           "command": "lumiere.markdown.tags.sortByFrequency",

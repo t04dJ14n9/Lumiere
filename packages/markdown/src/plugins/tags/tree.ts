@@ -6,6 +6,7 @@ import type { VaultIndex } from "../vault/api";
 
 export const VIEW_ID = contributionId("tags");
 export const SEARCH_COMMAND = contributionId("tags.search");
+export const FIND_COMMAND = contributionId("tags.find");
 export const SORT_SETTING = "tags.viewSort";
 export const NESTED_SETTING = "tags.viewNested";
 export const SORT_FREQUENCY_CONTEXT = `${VIEW_ID}.sortFrequency`;
@@ -33,6 +34,11 @@ function taggedNotesOf(index: VaultIndex): { id: string; tags: string[] }[] {
       tags: (index.metadata(file.path)?.tags ?? []).map((item) => item.tag),
     }))
     .filter((note) => note.tags.length > 0);
+}
+
+/** Every tag in the vault, most used first, as a flat list. */
+export function vaultTags(index: VaultIndex): TagNode[] {
+  return tagTree(taggedNotesOf(index), false, true);
 }
 
 /**
