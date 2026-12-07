@@ -2,18 +2,29 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import type * as vscode from "vscode";
 import { features } from "../plugins/catalog";
-import { firstViewFiles, type FeatureChunks } from "../shared/first-view";
+import {
+  firstViewFiles,
+  frontmatterOnlyFiles,
+  type FeatureChunks,
+} from "../shared/first-view";
 
-let cached: readonly string[] | undefined;
+/** The files the editor page hints (`PanelShell.preload`, `preloadWithFrontmatter`). */
+export interface FirstViewPreload {
+  readonly files: readonly string[];
+  readonly withFrontmatter: readonly string[];
+}
+
+let cached: FirstViewPreload | undefined;
 
 /**
  * What the editor page may fetch right after its entry, as paths under
  * dist/markdown: the entry itself, then the chunks of the first-view
  * features that are on by default (the build writes their lists to
  * webview/feature-chunks.json). Empty when the build has no such list, so the
- * page then just loads them as it needs them.
+ * page then just loads them as it needs them. `withFrontmatter` is the part
+ * only a note with a frontmatter fence needs.
  */
-export function firstViewPreload(extensionUri: vscode.Uri): readonly string[] {
+export function firstViewPreload(extensionUri: vscode.Uri): FirstViewPreload {
   cached ??= readFirstViewPreload(extensionUri);
   return cached;
 }
@@ -21,7 +32,7 @@ export function firstViewPreload(extensionUri: vscode.Uri): readonly string[] {
 /** `firstViewPreload` without remembering the answer. */
 export function readFirstViewPreload(
   extensionUri: Pick<vscode.Uri, "fsPath">,
-): readonly string[] {
+): FirstViewPreload {
   try {
     const file = path.join(
       extensionUri.fsPath,
@@ -39,11 +50,12 @@ export function readFirstViewPreload(
         )
         .map((manifest) => manifest.id),
     );
-    return [
-      "webview/editor.js",
-      ...firstViewFiles(chunks, (id) => onByDefault.has(id)),
-    ];
+    const isOn = (id: string) => onByDefault.has(id);
+    return {
+      files: ["webview/editor.js", ...firstViewFiles(chunks, isOn)],
+      withFrontmatter: frontmatterOnlyFiles(chunks, isOn),
+    };
   } catch {
-    return [];
+    return { files: [], withFrontmatter: [] };
   }
 }

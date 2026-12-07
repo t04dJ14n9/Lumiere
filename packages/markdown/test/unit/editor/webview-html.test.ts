@@ -104,6 +104,56 @@ test("the page lists the files the host says it will fetch as modulepreload hint
   }
 });
 
+const hints = (html: string) =>
+  [
+    ...html.matchAll(
+      /<link rel="modulepreload"[^>]*href="vscode-resource:\/([^"]*)"/g,
+    ),
+  ].map((match) => match[1]);
+
+test("a note without frontmatter gets no hint for the files only its Properties sheet needs", () => {
+  const preload = {
+    preload: [
+      "webview/editor.js",
+      "webview/properties.js",
+      "webview/yaml.js",
+      "webview/tables.js",
+    ],
+    preloadWithFrontmatter: ["webview/properties.js", "webview/yaml.js"],
+  };
+  const page = (hasFrontmatter?: () => boolean) =>
+    hints(
+      webviewHTML(
+        { ...shell(true), ...preload } as unknown as PanelShell,
+        "",
+        hasFrontmatter,
+      ),
+    );
+  assert.deepEqual(
+    page(() => false),
+    ["webview/editor.js", "webview/tables.js"],
+  );
+  assert.deepEqual(
+    page(() => true),
+    preload.preload,
+  );
+  // A caller that cannot tell keeps every hint, as before.
+  assert.deepEqual(page(), preload.preload);
+});
+
+test("the note is not asked about when the host names no file to drop", () => {
+  let asked = 0;
+  webviewHTML(
+    { ...shell(true), preload: ["webview/editor.js"] } as unknown as PanelShell,
+    "",
+    () => {
+      asked++;
+      return false;
+    },
+  );
+  assert.equal(asked, 0);
+});
+
 test("a host with nothing to preload gets a page without hints", () => {
   assert.doesNotMatch(webviewHTML(shell(true)), /modulepreload/);
 });

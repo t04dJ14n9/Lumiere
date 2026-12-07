@@ -5,6 +5,7 @@ import {
   CHROME_FEATURE_IDS,
   PAINT_FEATURE_IDS,
   firstViewFiles,
+  frontmatterOnlyFiles,
 } from "../../../src/shared/first-view";
 
 const chunks = {
@@ -47,4 +48,29 @@ test("every first-view feature id names a feature with a webview half", () => {
   for (const id of [...CHROME_FEATURE_IDS, ...PAINT_FEATURE_IDS]) {
     assert.ok(webview.has(id), `${id} is not a webview feature`);
   }
+});
+
+test("only a note with frontmatter needs the files the Properties sheet alone carries", () => {
+  const withYaml = {
+    ...chunks,
+    properties: [
+      "webview/properties.js",
+      "webview/shared.js",
+      "webview/yaml.js",
+    ],
+  };
+  // shared.js is also tables', so every note's first view has it.
+  assert.deepEqual(
+    frontmatterOnlyFiles(withYaml, (id) => id !== "vim"),
+    ["webview/properties.js", "webview/yaml.js"],
+  );
+  // A feature that is off carries nothing, and Properties off leaves nothing.
+  assert.deepEqual(
+    frontmatterOnlyFiles(withYaml, (id) => id !== "tables" && id !== "vim"),
+    ["webview/properties.js", "webview/shared.js", "webview/yaml.js"],
+  );
+  assert.deepEqual(
+    frontmatterOnlyFiles(withYaml, (id) => id !== "properties"),
+    [],
+  );
 });

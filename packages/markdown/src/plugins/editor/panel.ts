@@ -13,6 +13,7 @@ import { config as editorConfig } from "./manifest";
 import { protocol } from "./protocol";
 import { platformOf } from "./font";
 import { isPropertiesCollapsed } from "../../shared/properties-collapse";
+import { headerParts } from "../../markdown/properties/header-parts";
 import { webviewSnapshot } from "./snapshot";
 import { opensAtTop } from "./snapshot-layout";
 import { webviewHTML } from "./webview-html";
@@ -49,9 +50,7 @@ export function createPanel(
   // plugins configure, so download overlaps with host work. ready still
   // waits for owned.settled() and settings prepare.
   const loadPage = () =>
-    shell.setHTML(
-      webviewHTML(shell, pageSnapshot(shell, session, host, owned.logger)),
-    );
+    shell.setHTML(pageHTML(shell, session, host, owned.logger));
   loadPage();
   configure(owned, shell);
   const reporting = panelReporting(owned, rpc, shell.document, host);
@@ -116,6 +115,20 @@ function registerTrustReload(
       wasTrusted = true;
       loadPage();
     }),
+  );
+}
+
+/** The page's first HTML: the editor's script, hints and the note's first screen. */
+function pageHTML(
+  shell: PanelShell,
+  session: Pick<EditorPanel["session"], "text">,
+  host: Pick<HostServices, "settings" | "storage">,
+  logger: Logger,
+): string {
+  return webviewHTML(
+    shell,
+    pageSnapshot(shell, session, host, logger),
+    () => headerParts(session.text) !== undefined,
   );
 }
 

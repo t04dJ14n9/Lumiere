@@ -31,8 +31,15 @@ function importEditor(entry: string): string {
 /**
  * The webview's first HTML. `snapshot` (snapshot.ts) is the note's first
  * screen as inert markup inside `#app`, painted before the script loads.
+ * `hasFrontmatter` says whether the note opens with a frontmatter fence, which
+ * decides whether the Properties sheet's chunks are hinted; it is asked only
+ * when the host has such hints to drop, since it reads the note.
  */
-export function webviewHTML(panel: PanelShell, snapshot = ""): string {
+export function webviewHTML(
+  panel: PanelShell,
+  snapshot = "",
+  hasFrontmatter: () => boolean = () => true,
+): string {
   const nonce = scriptNonce();
   const source = panel.cspSource;
   // A module's imports, static or `import()`, inherit its nonce, so the
@@ -43,7 +50,7 @@ export function webviewHTML(panel: PanelShell, snapshot = ""): string {
   const script = snapshot
     ? `<script nonce="${nonce}">${importEditor(entry)}</script>`
     : `<script type="module" nonce="${nonce}" src="${escape(entry)}"></script>`;
-  return `<!doctype html><html lang="${escape(l10nLanguage())}"><head><meta charset="UTF-8">${l10nMeta()}<meta http-equiv="Content-Security-Policy" content="${escape(policy)}"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="${escape(panel.asset("webview/editor.css"))}">${preloads(panel, nonce)}<style>html,body,#app{height:100%;margin:0;background:var(--vscode-editor-background,transparent)}</style></head><body><main id="app" data-pdfium-wasm="${escape(panel.pdfEngine ?? panel.asset("webview/embedpdf.wasm"))}">${snapshot}</main>${script}</body></html>`;
+  return `<!doctype html><html lang="${escape(l10nLanguage())}"><head><meta charset="UTF-8">${l10nMeta()}<meta http-equiv="Content-Security-Policy" content="${escape(policy)}"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="${escape(panel.asset("webview/editor.css"))}">${preloads(panel, nonce, hasFrontmatter)}<style>html,body,#app{height:100%;margin:0;background:var(--vscode-editor-background,transparent)}</style></head><body><main id="app" data-pdfium-wasm="${escape(panel.pdfEngine ?? panel.asset("webview/embedpdf.wasm"))}">${snapshot}</main>${script}</body></html>`;
 }
 
 /**
@@ -52,10 +59,21 @@ export function webviewHTML(panel: PanelShell, snapshot = ""): string {
  * entry's own imports are still unknown: their fetches overlap instead of
  * following one another (the page evaluates none of them until it imports it).
  * Each carries the nonce: under a nonce-only policy a hint without it fails,
- * and the module it names would then fail to import as well.
+ * and the module it names would then fail to import as well. A note with no
+ * frontmatter fence gets none for the Properties sheet, which then loads after
+ * first paint (webview/bootstrap.ts) instead of competing with the entry.
  */
-function preloads(panel: PanelShell, nonce: string): string {
+function preloads(
+  panel: PanelShell,
+  nonce: string,
+  hasFrontmatter: () => boolean,
+): string {
+  const optional = panel.preloadWithFrontmatter ?? [];
+  const skipped = new Set(
+    optional.length > 0 && !hasFrontmatter() ? optional : [],
+  );
   return (panel.preload ?? [])
+    .filter((file) => !skipped.has(file))
     .map(
       (file) =>
         `<link rel="modulepreload" nonce="${nonce}" href="${escape(panel.asset(file))}">`,

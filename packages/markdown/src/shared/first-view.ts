@@ -92,3 +92,23 @@ export function firstViewFiles(
   const files = ids.filter(enabled).flatMap((id) => chunks[id] ?? []);
   return [...new Set(files)];
 }
+
+/**
+ * The files only a note with a frontmatter fence fetches before first paint:
+ * those of the Properties sheet (it carries the YAML runtime and markdown-it)
+ * that no other first-view feature needs. Without a fence the webview leaves
+ * the sheet to the settle window after first paint (webview/bootstrap.ts), so
+ * the page need not hint them. Listed in `firstViewFiles` order.
+ */
+export function frontmatterOnlyFiles(
+  chunks: FeatureChunks,
+  enabled: (id: string) => boolean,
+): string[] {
+  const others = new Set(
+    firstViewFiles(chunks, (id) => id !== "properties" && enabled(id)),
+  );
+  return firstViewFiles(
+    chunks,
+    (id) => id === "properties" && enabled(id),
+  ).filter((file) => !others.has(file));
+}
