@@ -254,6 +254,7 @@ test("a search stops at 1000 matching notes, says so, and evaluates no more", as
   const { index, worker, evaluations } = allMatchingVault(1001);
   const result = await searchVault({
     vault: index,
+    source: "file:///vault/N0000.md",
     worker,
     token: new CancelToken(),
     read: async () => "x",
@@ -278,6 +279,7 @@ test("a search stops after 10 notes too slow to evaluate, says so, and evaluates
   const { index, worker, evaluations } = allSlowVault(12);
   const result = await searchVault({
     vault: index,
+    source: "file:///vault/N0000.md",
     worker,
     token: new CancelToken(),
     read: async () => "x",
@@ -291,6 +293,7 @@ test("a search whose last note is its 10th too slow to evaluate is not cut short
   const { index, worker } = allSlowVault(10);
   const result = await searchVault({
     vault: index,
+    source: "file:///vault/N0000.md",
     worker,
     token: new CancelToken(),
     read: async () => "x",
@@ -303,6 +306,7 @@ test("a search of exactly 1000 matching notes is not cut short", async () => {
   const { index, worker } = allMatchingVault(1000);
   const result = await searchVault({
     vault: index,
+    source: "file:///vault/N0000.md",
     worker,
     token: new CancelToken(),
     read: async () => "x",
@@ -370,32 +374,12 @@ test("searchVault supports EMBEDS.md query syntax (tag:#project status:done) and
   );
 });
 
-test("with no source note, links are relative to the vault's root", async () => {
-  const result = await searchVault({
-    vault: vault(),
-    worker: {
-      ready: Promise.resolve(),
-      includesFiles: false,
-      requiresText: true,
-      requiresMetadata: false,
-      stopped: false,
-      matches: inWorker("content:meeting"),
-      dispose: async () => {},
-    },
-    token: new CancelToken(),
-    read: async (uri: string) => (uri.endsWith("canvas") ? "{}" : "Meeting"),
-  });
-  assert.deepEqual(
-    result.results.map((item) => item.href),
-    ["other/A%20%23.md", "folder/Note.md"],
-  );
-});
-
 test("cancelling the search ends it, even when the evaluation then times out", async () => {
   const token = new CancelToken();
   await assert.rejects(
     searchVault({
       vault: vault(),
+      source: "file:///vault/folder/Note.md",
       worker: {
         ready: Promise.resolve(),
         includesFiles: false,

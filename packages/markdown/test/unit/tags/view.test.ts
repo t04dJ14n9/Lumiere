@@ -3,7 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRoot } from "@workshop/core";
 import tagsManifest from "../../../src/plugins/tags/manifest";
-import { SEARCH_COMMAND, VIEW_ID } from "../../../src/plugins/tags/tree";
+import {
+  FIND_COMMAND,
+  SEARCH_COMMAND,
+  VIEW_ID,
+} from "../../../src/plugins/tags/tree";
 import { tagsViewHost } from "../../../src/plugins/tags/view";
 import { workbenchFeatures } from "../../../src/host/workbench-features";
 import {
@@ -72,6 +76,58 @@ test("the Tags view lists the vault's tags and a click picks a note to open", as
   assert.deepEqual(opened, [{ uri: uriOf("A.md") }]);
   await root.dispose();
   assert.equal(view.disposed, true);
+});
+
+test("Find Tag narrows the vault's tags as the reader types, then picks a note to open", async () => {
+  const { root, fake, opened } = await start(
+    {
+      "A.md": "#project/alpha and #Ideas",
+      "B.md": "---\ntags: [project]\n---\nbody",
+      "Hidden.md": "#secret",
+    },
+    {},
+    ["Hidden.md"],
+  );
+  const shown: string[][] = [];
+  fake.dialogs.pick = async (options) => {
+    const isTagList = shown.length === 0;
+    if (isTagList) {
+      // Nothing typed: every tag, most used first, with its use count.
+      shown.push(
+        options.items("").map((item) => `${item.label} ${item.description}`),
+      );
+      shown.push(options.items("ide").map((item) => item.label));
+    }
+    const items = options.items(isTagList ? "#alp" : "");
+    shown.push(items.map((item) => item.label));
+    const item = items[0];
+    return { ...(item && { item }), query: "" };
+  };
+  await fake.commands.get(FIND_COMMAND)!();
+  assert.deepEqual(shown, [
+    ["#project 2", "#Ideas 1", "#project/alpha 1"],
+    ["#Ideas"],
+    ["#project/alpha"],
+    ["A.md"],
+  ]);
+  assert.deepEqual(opened, [{ uri: uriOf("A.md") }]);
+  await root.dispose();
+  assert.equal(fake.commands.has(FIND_COMMAND), false);
+});
+
+test("Find Tag in a vault with no tags says so and opens no list", async () => {
+  const { root, fake } = await start({ "A.md": "no tags here" });
+  let picks = 0;
+  fake.dialogs.pick = async () => {
+    picks++;
+    return undefined;
+  };
+  const told: string[] = [];
+  fake.dialogs.inform = (message) => void told.push(message);
+  await fake.commands.get(FIND_COMMAND)!();
+  assert.equal(picks, 0);
+  assert.deepEqual(told, ["No tags in this vault yet."]);
+  await root.dispose();
 });
 
 test("every use counts, case variants merge, and excluded files are left out", async () => {

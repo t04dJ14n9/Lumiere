@@ -10873,3 +10873,55 @@ only for flows a real user could meet that are worse than on main, and found:
 - Exotic only: a fresh parse of a note with an 8 MiB fence-like property line
   takes about 0.8 ms instead of 0.1 ms; typing below it costs what it does on
   main.
+## Vault Search view removed (2026-12-07)
+
+The owner found the Explorer's **Vault Search** view (added 2026-11-21,
+`cc9516ad`) useless beside VS Code's own search, and asked for it to be
+checked first. Find in Files covers text, regex, match case, whole word and
+folder or file-name searches (`path:`, `file:`), with live typing, match
+highlights and replace. What only the view did: `tag:` over front-matter tag
+lists (every note in the owner's vault keeps its tags there; the Tags view
+lists a tag's notes), terms anywhere in one note, `-term` excluding notes,
+`line:`, `block:`, `section:` and `task:` scopes, and rows grouped by note. A
+`query` block still runs all of these, so only the pane goes.
+
+Removed the window half (`search/view.ts`, `vault-search.ts`,
+`results-tree.ts`, `view-ids.ts`, their test), its commands, menus, view and
+context key, and the 15 zh-cn strings only it used. The manifest is back to
+its form before the view (title "Search blocks"). `searchVault` again
+requires the note holding the query (`source`), as before the view made it
+optional. The plugin id and `lumiere.markdown.plugins.search.enabled` are
+unchanged. READMEs, CAPABILITIES, PARITY, the manual test plan and the site
+no longer describe the view.
+
+The owner also asked for a search in the Tags panel. **Find Tag…**
+(`lumiere.markdown.tags.find`: a search button on the view's title bar, and a
+palette command) opens a quick pick of the vault's tags with their use
+counts, most used first, narrowed by `fuzzyMatch` as the reader types (a
+leading `#` is ignored); picking a tag runs the click's search
+(`pickTaggedNote`). It is host-only, in the view's window half, and loads
+nothing in the webview. `view.test.ts` covers the order, the narrowing,
+excluded files and disposal.
+
+Codex review (read-only) found, and this branch fixes: Find Tag… was offered
+in the palette of a fresh window, where the Tags view half has not started
+(it is a deferred window feature) and VS Code reports the command as not
+found, so it is now offered only while a Lumiere editor is active, as the
+view is shown; a vault with no tags opened an empty list, and now says so;
+the zh-cn setting description, a PARITY row and a comment in
+`search/limits.ts` still named the view; and Find in Files was said to search
+the vault, where it searches the workspace. Dismissed, as the Tags view and a
+click on its row behave the same: a loose note falls back to the workspace's
+vault, and a pick still open when the plugin is turned off completes. Left as
+a stated limit: the list holds the tags indexed when it opens.
+
+Verification: `pnpm check` passed, including 4,566 Markdown unit tests.
+`pnpm test:browser`: Markdown 515 passed, PDF 250 passed. `pnpm test:quality`:
+11 passed and the large-vault test passed. `pnpm test:vscode`: Markdown 32
+passed; PDF 29 passed, 2 skipped and 2 failed (the context-menu highlight
+and Copy Link for Agents, whose clipboard read came back empty), both
+passing on a rerun of their two specs. This branch changes nothing in the PDF
+package. In an earlier full run, Markdown's three last specs failed after
+`templates.spec.ts` reloaded the window (the palette never offered
+**Reopen Editor With…**); they passed on a rerun of those specs and in the
+next full run.

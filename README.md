@@ -87,8 +87,8 @@ vault over.
 - **Vault tools.** A **Quick Switcher** over notes, aliases and unresolved
   links; **Markdown Outline** and **Go to Heading…** (Ctrl/Cmd+Shift+O) in
   the Explorer, where you can drag a heading to move its section; a **Tags**
-  view; **Search Vault…** with Obsidian's search syntax, and `query` blocks
-  that show live results in a note; **Open Vault Graph**, global or local.
+  view; `query` blocks, with Obsidian's search syntax, that show live
+  results in a note; **Open Vault Graph**, global or local.
 - **Backlinks and Outgoing Links** views in the Explorer, with unlinked
   mentions. Both are off by default; turn on
   `lumiere.markdown.plugins.backlinks.enabled` and
@@ -272,9 +272,9 @@ or not yet:
 - **Embeds that differ.** A PDF embed shows one page, not Obsidian's whole
   viewer; YouTube links are not embedded (VS Code's webview sends no referrer,
   and YouTube answers Error 153).
-- **Native views, not panes.** The outline, backlinks, tags and search results
-  are Explorer views. Search Vault… has no sort or match-case controls, and
-  there is no Dataview. The graph refuses a vault of more than 2,000 notes or
+- **Native views, not panes.** The outline, backlinks and tags are Explorer
+  views. There is no search pane (VS Code's Find in Files searches the
+  workspace) and no Dataview. The graph refuses a vault of more than 2,000 notes or
   20,000 links instead of sampling it, and has no 3D view.
 - **Footnote references** are superscript numbers in the paper style, not
   Obsidian's.

@@ -1,10 +1,11 @@
 import type { Plugin } from "@workshop/core";
 import type { ActiveEditor, Dialogs } from "../../shared/host";
 import type { Vault, Vaults } from "../vault/api";
-import { pickTaggedNote } from "./search";
+import { pickTag, pickTaggedNote } from "./search";
 import {
   DISABLE_NESTED,
   ENABLE_NESTED,
+  FIND_COMMAND,
   NESTED_CONTEXT,
   NESTED_SETTING,
   SEARCH_COMMAND,
@@ -57,6 +58,27 @@ function wireTagRefresh(
     ),
   );
   return { refresh, schedule };
+}
+
+/**
+ * Find Tag…: pick one of the vault's tags by typing part of it, then a note
+ * that uses it, as a click on the tag's row does.
+ */
+function wireTagFind(ctx: TagsViewCtx) {
+  const { activeEditor, dialogs, vaults } = ctx;
+  ctx.effect(() =>
+    ctx.hostCommands.register(FIND_COMMAND, async () => {
+      const vault = await currentVault(activeEditor, vaults);
+      if (!vault) {
+        dialogs.inform(t("Open a note or a folder to see its tags."));
+        return;
+      }
+      const tag = await pickTag(dialogs, vault.index);
+      if (tag !== undefined) {
+        await searchTag(dialogs, vaults, vault.index.root, tag);
+      }
+    }),
+  );
 }
 
 function wireTagViewMenus(ctx: TagsViewCtx, schedule: () => void) {
@@ -124,6 +146,7 @@ export const tagsViewHost: Plugin = {
     ctx.effect(() => () => tree.dispose());
     const { refresh, schedule } = wireTagRefresh(ctx, source, tree);
     wireTagViewMenus(ctx, schedule);
+    wireTagFind(ctx);
     void refresh();
   },
 };
