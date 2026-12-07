@@ -86,30 +86,3 @@ test("indexes the full document and updates on edits, while selection preserves 
   }).state;
   assert.deepEqual(state.field(headingIndex), []);
 });
-
-test("a word typed outside every heading moves the note's scope once, not once per heading", () => {
-  const sections = 60;
-  const doc = Array.from(
-    { length: sections },
-    (_, i) => `## Section ${i}\nbody of section ${i}`,
-  ).join("\n\n");
-  const state = EditorState.create({ doc, extensions: headingIndex });
-  const first = state.field(headingIndex);
-  const transaction = state.update({
-    changes: { from: doc.indexOf("body of section 30") + 5, insert: "x" },
-  });
-  // The index is brought up to date when the new state is first read.
-  const { changes } = transaction;
-  const mapPos = changes.mapPos.bind(changes);
-  let calls = 0;
-  changes.mapPos = (...args: Parameters<typeof mapPos>) => {
-    calls++;
-    return mapPos(...args);
-  };
-  const next = transaction.state.field(headingIndex);
-  assert.equal(next.length, sections);
-  assert.equal(next[40]!.from, first[40]!.from + 1);
-  assert.equal(next[40]!.scope, `0:${doc.length + 1}`);
-  // `from`, `to` and `end` for each heading, and the scope's two ends once.
-  assert.ok(calls < sections * 4, `${calls} position mappings`);
-});

@@ -1,6 +1,6 @@
 import { saveDocument } from "./save";
 import { Authority } from "../../shared/document/authority";
-import { hostTextDocument } from "../../shared/document/wire";
+import { textDocument } from "../../shared/document/wire";
 import type { Prepared } from "../../shared/document/authority";
 import type { Text } from "@codemirror/state";
 import type { HostDocument, HostServices, TextEdit } from "../../shared/host";
@@ -151,13 +151,8 @@ export class Session implements DocumentSession {
   }
   changed(): void {
     const hostText = this.document.getText();
-    // Built once: on a large note each build is a pass over the whole text,
-    // and none at all when the host holds what a panel's edit asked for.
-    const hostDocument = hostTextDocument(
-      hostText,
-      this.document.eol,
-      this.expected?.text,
-    );
+    // Built once: on a large note each build is a pass over the whole text.
+    const hostDocument = textDocument(hostText);
     // A change event with no new text (a dirty-state change; Cursor can send
     // one before an edit lands) must not consume the expected panel edit.
     if (hostDocument.eq(this.authority.doc)) {
