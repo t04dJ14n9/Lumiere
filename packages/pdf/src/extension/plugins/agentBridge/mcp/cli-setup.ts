@@ -1,13 +1,23 @@
-import { execFile } from "node:child_process";
+import { execute } from "./cli-process";
+import {
+  configPath,
+  pointsToShim,
+  readEntry,
+  type Client,
+} from "./client-config";
 import { writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import type { Memento } from "vscode";
 import { t } from "@workshop/l10n";
 import { windowsCli } from "./windows-cli";
 import { SERVER_NAME } from "./constants";
 
 const clients = ["claude", "codex"] as const;
-type Client = (typeof clients)[number];
+interface Registration {
+  client: Client;
+  file: string;
+  command: string;
+  shim: string;
+}
 const names = { claude: "Claude Code", codex: "Codex" };
 const completed = "agentBridge.cliSetupRan";
 const owned = "agentBridge.addedClients";
@@ -16,84 +26,37 @@ type Run = (
   command: string,
   args: string[],
   env?: NodeJS.ProcessEnv,
+  canWrite?: () => boolean,
 ) => Promise<string>;
 
 interface SetupOptions {
   state: Pick<Memento, "get" | "update">;
   shim: string;
+  canWrite(): boolean;
+  env?: NodeJS.ProcessEnv;
   warn(message: string): void;
   info(message: string): void;
 }
 
-const execute: Run = (command, args, env = process.env) =>
-  new Promise((resolve, reject) => {
-    const child = execFile(
-      command,
-      args,
-      {
-        cwd: homedir(),
-        env,
-        shell: false,
-        windowsHide: true,
-        timeout: 10000,
-        killSignal: "SIGKILL",
-        maxBuffer: 1024 * 1024,
-      },
-      (error, stdout, stderr) => {
-        if (error) {
-          reject(Object.assign(error, { stderr }));
-        } else {
-          resolve(stdout);
-        }
-      },
-    );
-    child.stdin?.end();
-  });
-
-const runCli: Run = async (command, args, env) => {
+const runCli: Run = async (command, args, env, canWrite) => {
   if (
-    process.platform !== "win32" ||
-    (command !== "claude" && command !== "codex")
+    process.platform === "win32" &&
+    (command === "claude" || command === "codex")
   ) {
-    return execute(command, args, env);
-  }
-  const program = await windowsCli(
-    command,
-    (process.env.PATH ?? "").split(";"),
-  );
-  if (program.script) {
-    return execute(program.command, [program.script, ...args], env);
-  }
-  return execute(program.command, args, env);
-};
-
-async function hasEntry(client: Client, run: Run): Promise<boolean> {
-  if (client === "codex") {
-    const entries: unknown = JSON.parse(
-      await run(client, ["mcp", "list", "--json"]),
+    const program = await windowsCli(
+      command,
+      (process.env.PATH ?? "").split(";"),
     );
-    if (
-      !Array.isArray(entries) ||
-      !entries.every((entry) => typeof entry?.name === "string")
-    ) {
-      throw new Error("Unexpected codex mcp list result");
+    command = program.command;
+    if (program.script) {
+      args = [program.script, ...args];
     }
-    return entries.some((entry) => entry.name === SERVER_NAME);
   }
-  try {
-    await run(client, ["mcp", "get", SERVER_NAME]);
-    return true;
-  } catch (error) {
-    const failure = error as { code?: unknown; stderr?: string };
-    if (
-      failure.code === 1 &&
-      failure.stderr?.includes(`No MCP server named "${SERVER_NAME}"`)
-    ) {
-      return false;
-    }
-    throw error;
+  if (canWrite && !canWrite()) {
+    throw new Error("Bridge is no longer enabled in a trusted window");
   }
-}
+  return execute(command, args, env);
+};
 
 async function editorRuntime(
   run: Run,
@@ -133,27 +96,33 @@ async function addClient(
   options: SetupOptions,
   run: Run,
   runtime: string,
-): Promise<boolean> {
+): Promise<Registration | undefined> {
   try {
-    if (await hasEntry(client, run)) {
-      return false;
+    const file = configPath(client, options.env);
+    if ((await readEntry(client, file)) !== undefined || !options.canWrite()) {
+      return undefined;
     }
     const scope = client === "claude" ? ["--scope", "user"] : [];
     const env = runtime === "node" ? [] : ["--env", "ELECTRON_RUN_AS_NODE=1"];
-    await run(client, [
-      "mcp",
-      "add",
-      ...scope,
-      SERVER_NAME,
-      ...env,
-      "--",
-      runtime,
-      options.shim,
-    ]);
-    return true;
+    await run(
+      client,
+      [
+        "mcp",
+        "add",
+        ...scope,
+        SERVER_NAME,
+        ...env,
+        "--",
+        runtime,
+        options.shim,
+      ],
+      options.env,
+      options.canWrite,
+    );
+    return { client, file, command: runtime, shim: options.shim };
   } catch (error) {
     options.warn(`MCP setup skipped ${client}: ${failureReason(error)}`);
-    return false;
+    return undefined;
   }
 }
 
@@ -177,32 +146,69 @@ export async function setupClients(
   }
   await state.update(completed, true);
   const runtime = await editorRuntime(run, warn);
-  const added: Client[] = [];
+  const added: Registration[] = [];
   for (const client of clients) {
-    if (await addClient(client, options, run, runtime)) {
-      added.push(client);
+    const entry = await addClient(client, options, run, runtime);
+    if (entry) {
+      added.push(entry);
       await state.update(owned, [...added]);
     }
   }
   info(
     added.length
-      ? `Added Lumiere MCP to ${added.map((client) => names[client]).join(", ")}`
+      ? `Added Lumiere MCP to ${added.map(({ client }) => names[client]).join(", ")}`
       : "No new Lumiere MCP entries were added",
   );
 }
 
 export async function removeClients(
-  options: Pick<SetupOptions, "state" | "warn"> & {
+  options: Pick<
+    SetupOptions,
+    "state" | "warn" | "canWrite" | "env" | "shim"
+  > & {
     notify(message: string): void;
   },
   run: Run = runCli,
 ): Promise<void> {
-  const remaining = new Set(options.state.get<Client[]>(owned) ?? []);
-  for (const client of remaining) {
+  const remaining = new Set(
+    options.state.get<(Client | Registration)[]>(owned) ?? [],
+  );
+  for (const registration of remaining) {
+    const legacy = typeof registration === "string";
+    const client = legacy ? registration : registration.client;
     try {
-      const scope = client === "claude" ? ["--scope", "user"] : [];
-      await run(client, ["mcp", "remove", ...scope, SERVER_NAME]);
-      remaining.delete(client);
+      const file = configPath(client, options.env);
+      if (!legacy && file !== registration.file) {
+        options.warn(
+          `MCP removal skipped ${client}: configuration location changed (${registration.file})`,
+        );
+        continue;
+      }
+      const entry = await readEntry(client, file);
+      const matches = legacy
+        ? ["node", process.execPath].some((command) =>
+            pointsToShim(entry, command, options.shim),
+          )
+        : pointsToShim(entry, registration.command, registration.shim);
+      if (!matches) {
+        options.warn(
+          `MCP removal left ${client} unchanged: entry is missing or no longer points to Lumiere's shim`,
+        );
+      } else if (options.canWrite()) {
+        const scope = client === "claude" ? ["--scope", "user"] : [];
+        await run(
+          client,
+          ["mcp", "remove", ...scope, SERVER_NAME],
+          options.env,
+          options.canWrite,
+        );
+      } else {
+        options.warn(
+          `MCP removal skipped ${client}: bridge disabled or workspace untrusted`,
+        );
+        continue;
+      }
+      remaining.delete(registration);
       await options.state.update(owned, [...remaining]);
     } catch (error) {
       options.warn(`MCP removal failed for ${client}: ${failureReason(error)}`);

@@ -11,12 +11,6 @@ import {
 import { windowsCli } from "../../src/extension/plugins/agentBridge/mcp/windows-cli";
 
 const name = "agent-pdf-viewer";
-const missing = () =>
-  Object.assign(new Error(), {
-    code: 1,
-    stderr: `No MCP server named "${name}"`,
-  });
-
 async function fixture(t: TestContext) {
   const folder = await mkdtemp(path.join(tmpdir(), "cli setup "));
   t.after(() => rm(folder, { recursive: true, force: true }));
@@ -25,6 +19,8 @@ async function fixture(t: TestContext) {
   const logs: string[] = [];
   const warnings: string[] = [];
   return {
+    env: { CODEX_HOME: folder, CLAUDE_CONFIG_DIR: folder },
+    canWrite: () => true,
     shim: path.join(folder, "bridge stdio.js"),
     state: {
       get<T>(key: string, fallback?: T): T {
@@ -56,8 +52,20 @@ test("first start registers missing entries once with discrete argv and removes 
       assert.equal(env?.ELECTRON_RUN_AS_NODE, "1");
       return process.versions.node;
     }
-    if (args.includes("get")) {
-      throw missing();
+    assert.ok(["add", "remove"].includes(args[1]!));
+    if (args.includes("add")) {
+      const entry = { command: process.execPath, args: [options.shim] };
+      if (command === "claude") {
+        await writeFile(
+          path.join(options.env.CLAUDE_CONFIG_DIR, ".claude.json"),
+          JSON.stringify({ mcpServers: { [name]: entry } }),
+        );
+      } else {
+        await writeFile(
+          path.join(options.env.CODEX_HOME, "config.toml"),
+          `[mcp_servers."${name}"]\ncommand=${JSON.stringify(entry.command)}\nargs=${JSON.stringify(entry.args)}`,
+        );
+      }
     }
     return "[]";
   };
@@ -65,7 +73,6 @@ test("first start registers missing entries once with discrete argv and removes 
   assert.deepEqual(options.messages, []);
   assert.deepEqual(options.logs, ["Added Lumiere MCP to Claude Code, Codex"]);
   assert.deepEqual(calls.slice(1), [
-    ["claude", "mcp", "get", name],
     [
       "claude",
       "mcp",
@@ -79,7 +86,6 @@ test("first start registers missing entries once with discrete argv and removes 
       process.execPath,
       options.shim,
     ],
-    ["codex", "mcp", "list", "--json"],
     [
       "codex",
       "mcp",
@@ -106,6 +112,10 @@ test("first start registers missing entries once with discrete argv and removes 
 
 test("an existing entry or an absent CLI is skipped without taking ownership", async (t) => {
   const options = await fixture(t);
+  await writeFile(
+    path.join(options.env.CODEX_HOME, "config.toml"),
+    `mcp_servers = { "${name}" = { command = "other" } }`,
+  );
   const calls: string[][] = [];
   const run = async (command: string, args: string[]) => {
     if (command === process.execPath) {
@@ -122,29 +132,40 @@ test("an existing entry or an absent CLI is skipped without taking ownership", a
   assert.deepEqual(options.logs, ["No new Lumiere MCP entries were added"]);
   await removeClients(options, run);
   assert.deepEqual(calls, [
-    ["claude", "mcp", "get", name],
-    ["codex", "mcp", "list", "--json"],
+    [
+      "claude",
+      "mcp",
+      "add",
+      "--scope",
+      "user",
+      name,
+      "--env",
+      "ELECTRON_RUN_AS_NODE=1",
+      "--",
+      process.execPath,
+      options.shim,
+    ],
   ]);
   assert.match(options.warnings[0]!, /ENOENT/u);
 });
 
 test("a failed inspection never authorizes add; a failed runtime probe registers node without env", async (t) => {
   const options = await fixture(t);
+  await writeFile(
+    path.join(options.env.CLAUDE_CONFIG_DIR, ".claude.json"),
+    "{",
+  );
   const adds: string[][] = [];
   await setupClients(options, async (command, args) => {
     if (command === process.execPath) {
       throw Error("editor unavailable");
     }
-    if (command === "claude") {
-      throw Error("configuration could not be read");
-    }
-    if (args.includes("list")) {
-      return "[]";
-    }
-    adds.push(args);
+    adds.push([command, ...args]);
     return "";
   });
-  assert.deepEqual(adds, [["mcp", "add", name, "--", "node", options.shim]]);
+  assert.deepEqual(adds, [
+    ["codex", "mcp", "add", name, "--", "node", options.shim],
+  ]);
 });
 
 test("a Windows npm command uses the package entry directly, preserving paths with spaces", async (t) => {
@@ -175,3 +196,83 @@ test("a recorded setup skips all work even if the shim was refreshed in a new di
   assert.deepEqual(options.messages, []);
   assert.deepEqual(options.warnings, []);
 });
+
+test("remove preserves replacements that change the command or the shim arguments", async (t) => {
+  const options = await fixture(t);
+  await setupClients(options, async () => process.versions.node);
+  await writeFile(
+    path.join(options.env.CLAUDE_CONFIG_DIR, ".claude.json"),
+    JSON.stringify({
+      mcpServers: { [name]: { command: "replacement", args: [options.shim] } },
+    }),
+  );
+  await writeFile(
+    path.join(options.env.CODEX_HOME, "config.toml"),
+    `[mcp_servers.${name}]\ncommand=${JSON.stringify(process.execPath)}\nargs=["different.js"]`,
+  );
+  const calls: string[] = [];
+  await removeClients(options, async (client) => {
+    calls.push(client);
+    return "";
+  });
+  assert.deepEqual(calls, []);
+  assert.equal(
+    options.warnings.filter((line) => line.includes("no longer points")).length,
+    2,
+  );
+});
+
+test("a disabled bridge between registrations prevents the next CLI write", async (t) => {
+  const options = await fixture(t);
+  const writes: string[] = [];
+  await setupClients(options, async (client) => {
+    if (client === process.execPath) {
+      return process.versions.node;
+    }
+    writes.push(client);
+    options.canWrite = () => false;
+    return "";
+  });
+  assert.deepEqual(writes, ["claude"]);
+});
+
+test("ownership records the selected CODEX_HOME and removal respects a changed destination", async (t) => {
+  const options = await fixture(t);
+  await setupClients(options, async () => process.versions.node);
+  const original = path.join(options.env.CODEX_HOME, "config.toml");
+  const added = options.state.get<{ client: string; file: string }[]>(
+    "agentBridge.addedClients",
+  );
+  assert.equal(added.find((entry) => entry.client === "codex")?.file, original);
+  options.env.CODEX_HOME += "-another";
+  await removeClients(options, async () => assert.fail("unexpected remove"));
+  assert.ok(options.warnings.some((line) => line.includes(original)));
+});
+
+test(
+  "timeout terminates a CLI descendant that inherited its output",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const { execute } =
+      await import("../../src/extension/plugins/agentBridge/mcp/cli-process");
+    const { readFile } = await import("node:fs/promises");
+    const options = await fixture(t);
+    const marker = path.join(path.dirname(options.shim), "heartbeat");
+    const descendant =
+      'const fs=require("node:fs");setInterval(()=>fs.appendFileSync(process.argv[1],"x"),20).unref();setTimeout(()=>{},3000)';
+    const parent =
+      'require("node:child_process").spawn(process.execPath,["-e",process.argv[1],process.argv[2]],{stdio:"inherit"}).unref()';
+    await assert.rejects(
+      execute(
+        process.execPath,
+        ["-e", parent, descendant, marker],
+        process.env,
+        800,
+      ),
+      { code: "ETIMEDOUT" },
+    );
+    const before = await readFile(marker, "utf8");
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    assert.equal(await readFile(marker, "utf8"), before);
+  },
+);
