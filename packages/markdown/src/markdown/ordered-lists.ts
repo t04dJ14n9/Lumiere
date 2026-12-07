@@ -110,17 +110,21 @@ export function renumberRuns(
   { restart, kept }: RunStarts = {},
 ): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
+  // Every item of a run has the same run, so once one is numbered the others
+  // need no search: a paste of many lines in a long list reads it once.
   const done = new Set<number>();
   for (const candidate of candidates) {
-    if (candidate < 1 || candidate > doc.lines) {
+    if (candidate < 1 || candidate > doc.lines || done.has(candidate)) {
       continue;
     }
     const run = orderedRun(doc, candidate, tabSize);
     const head = run[0];
-    if (!head || done.has(head.line)) {
+    if (!head) {
       continue;
     }
-    done.add(head.line);
+    for (const item of run) {
+      done.add(item.line);
+    }
     const restarts =
       restart !== undefined &&
       head.line >= restart.first &&
