@@ -10348,12 +10348,14 @@ before the 64 KiB mark, at it and past it, with a line break and with the end of
 the note, and checks that the parser, `headerParts` and the guard agree on each.
 The limit counts the characters each reads: the editor's text has no `\r`, and
 the text of a CRLF file does, so a header whose fence is within a few kilobytes
-of 64 KiB in a CRLF file can be one to one reader and not to another. The vault
-index sees the change for a header past 64 KiB (it indexed one as properties,
-and now indexes its headings, links and tags), so `snapshot-version.test.ts` has
-such a note in its corpus. `SNAPSHOT_VERSION` is still 5: main has 4, and this
-change set bumps it once; a build made from an earlier commit of it would need
-6.
+of 64 KiB in a CRLF file can be one to one reader and not to another. The
+writers go through `headerParts` too (Properties edits, template insert, merge):
+for a header past 64 KiB they see no header, as the editor does, and no test
+covers that path. The vault index sees the change for a header past 64 KiB (it
+indexed one as properties, and now indexes its headings, links and tags), so
+`snapshot-version.test.ts` has such a note in its corpus. `SNAPSHOT_VERSION` is
+still 5: main has 4, and this change set bumps it once; a build made from an
+earlier commit of it would need 6.
 
 `parseMarkdown(doc, fragments)` took old fragments and cached its tree by
 document; no caller passed any, and the invalidation above lives only in the
@@ -10378,7 +10380,12 @@ recorded Obsidian behaviour and is not this bug, for it never accepted a
 no-break space. The header patterns of the word count, mentions and search
 (`---` or `...` then an optional `\r`) accept no blanks after the fence at all;
 they differ from `headerParts` there, not in the no-break space, and are left as
-they are.
+they are. Two more places read a header themselves and are left alone, because
+neither can hide or lock text: `isClosed` in `editor/literal-lines.ts` tests the
+last line of a node the parser made (every closed `Frontmatter` node ends on a
+line its `\s*` pattern accepts), and `frontmatterRange` in `gitGutter/peek.ts`
+only widens the git-gutter peek to the header's lines, as a union with the
+tree's blocks (exact `---` or `...` within 2,000 lines, as before).
 
 The vault index. A note such as `---\n# Heading\n[[Target]]` used to index as
 one `Frontmatter` block, with no heading and no link. The indexer keeps a cached
@@ -10387,14 +10394,16 @@ note's metadata until its text changes, so `SNAPSHOT_VERSION` is now 5 and
 past 64 KiB above): the old dialect gives that corpus another digest, so the
 next parser change of this kind cannot skip the bump.
 
-First paint. The placeholder's completeness guard (`completeFrontmatter`) is
-unchanged. The first paint is CodeMirror's parse of the whole text, stopped
-after the first 10,000 characters at a block boundary; the read-ahead sees past
-that stop, so a closing line beyond the band (and within 64 KiB) still makes
-the whole `Frontmatter` node, and keeps its Properties at first paint. The old placeholder test fed `markdownParser` the first 10,000 characters
-of the text and expected a `Frontmatter` node from it; that text has no closing
-line and now parses as a rule and paragraphs, so the test asserts the real
-first-paint tree instead and keeps a synthetic cut node for the guard.
+First paint. The placeholder's completeness guard (`completeFrontmatter`) keeps
+its logic; it gives `headerParts` one character past the probe, as above. The
+first paint is CodeMirror's parse of the whole text, stopped after the first
+10,000 characters at a block boundary; the read-ahead sees past that stop, so a
+closing line beyond the band (and within 64 KiB) still makes the whole
+`Frontmatter` node, and keeps its Properties at first paint. The old placeholder
+test fed `markdownParser` the first 10,000 characters of the text and expected a
+`Frontmatter` node from it; that text has no closing line and now parses as a
+rule and paragraphs, so the test asserts the real first-paint tree instead and
+keeps a synthetic cut node for the guard.
 
 Not changed: Toggle Fold Properties (`plugins/properties/folding.ts`) keeps its
 recorded Obsidian 1.15.0 scan (the exact-dash closer, `...` alone not folding);
@@ -10410,11 +10419,13 @@ characters read for an edit below an unclosed opener, in a long and a longer
 note, and below a closed header),
 `test/unit/markdown/frontmatter-incremental.test.ts` (new: CodeMirror's finished
 tree against a fresh parse, for the three cases review found, each its own test,
-and a seeded fuzz of 50 notes with 40 edits each: undo, deletion at the end of
-the note, multi-line paste, edits across the first parse's 3,000 characters,
-with the parse often left partial; 2,000 edits in about 0.3 s; all five fail on
-the fragment rule of the commit before this one),
-`plugins/properties/caret-guard.test.ts` (the guard, the parser and
+that the blocks below the header are the old tree's own objects after an edit
+(closed header and unclosed opener), and a seeded fuzz of 50 notes with 40 edits
+each: undo, deletion at the end of the note, multi-line paste, edits across the
+first parse's 3,000 characters, with the parse often left partial; 2,000 edits
+in about 0.3 s; all but the reuse test fail on the fragment rule of the commit
+before this one, and the reuse test fails if the first-line rule drops every
+fragment), `plugins/properties/caret-guard.test.ts` (the guard, the parser and
 `headerParts` at the 64 KiB mark; the lines the guard reads),
 `livePreview/frontmatter-placeholder.test.ts` (the first-paint tree, the
 cut-node guard, no Properties block for an unclosed opener, the block index

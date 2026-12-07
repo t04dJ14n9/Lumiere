@@ -8,6 +8,7 @@ import {
   markdownLanguageSupport,
   markdownParser,
 } from "../../../src/markdown/dialect";
+import { note } from "../../support/perf-note";
 
 const NOW = 1e9;
 
@@ -120,6 +121,31 @@ test("a closing fence made by two edits that meet at the first parse's boundary 
   state = state.update({ changes: { from: at + 1, to: at + 2 } }).state;
   assert.ok(state.doc.toString().includes("\n...\n"));
   assert.equal(firstBlock(assertFresh(state, "two edits")), "Frontmatter");
+});
+
+test("the blocks below the header are reused after an edit, whether it closes or not", () => {
+  const blocksOf = (tree: Tree) => {
+    const nodes = [];
+    for (let node = tree.topNode.firstChild; node; node = node.nextSibling) {
+      nodes.push(node);
+    }
+    return nodes;
+  };
+  for (const header of ["---\nkey: value\n---\n\n", "---\n\n"]) {
+    let state = editor(`${header}${note(80)}`);
+    const before = blocksOf(finished(state));
+    state = state.update({
+      changes: { from: state.doc.length - 3, insert: "x" },
+    }).state;
+    const after = blocksOf(assertFresh(state, header));
+    // Every block between the header and the edited one is the old tree's.
+    const between = before.slice(1, -2);
+    assert.ok(between.length > 70);
+    for (const [index, block] of between.entries()) {
+      assert.ok(block.tree, `${header} ${block.name} ${index}`);
+      assert.equal(block.tree, after[index + 1]!.tree, `${index}`);
+    }
+  }
 });
 
 /** A small deterministic generator, so a failure repeats. */

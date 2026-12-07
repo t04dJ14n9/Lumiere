@@ -20,4 +20,5 @@
   The editor's parser, Properties, the vault index, HTML export and the caret
   guard all keep that one limit, so none of them can disagree about a note,
   and typing in a long note that opens with an unclosed `---` reads no more
-  than those 64 KiB.
+  than those 64 KiB. The writers that find a note's header (Properties edits,
+  template insert, merge) see no header for one past that limit.
