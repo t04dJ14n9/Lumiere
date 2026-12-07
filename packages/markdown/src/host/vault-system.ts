@@ -49,11 +49,13 @@ export function createVaultSystem(
     onSettingsChanged: (listener) => configuration.onDidChange(listener),
     onDocumentChanged: (listener) =>
       toDisposer(
-        vscode.workspace.onDidChangeTextDocument((event) => {
-          if (event.contentChanges.length > 0 && isNote(event.document)) {
-            listener(event.document.uri.toString(), event.document.getText());
-          }
-        }),
+        vscode.workspace.onDidChangeTextDocument(
+          ({ document, contentChanges }) => {
+            if (contentChanges.length > 0 && isNote(document)) {
+              listener(document.uri.toString(), () => document.getText());
+            }
+          },
+        ),
       ),
     onDocumentClosed: (listener) =>
       toDisposer(

@@ -177,6 +177,12 @@ function pdfEngine(webview: vscode.Webview, extensionUri: vscode.Uri): string {
   return webview.asWebviewUri(file).toString();
 }
 
+/** The hints for the first view's chunks (`PanelShell.preload`). */
+function preloadFields(extensionUri: vscode.Uri) {
+  const { files, withFrontmatter } = firstViewPreload(extensionUri);
+  return { preload: files, preloadWithFrontmatter: withFrontmatter };
+}
+
 function panelOpenFields(options: {
   openedFromNativeSelection?: boolean;
   openingSelection?: { anchor: number; head: number; topLine?: number };
@@ -221,7 +227,7 @@ function createPanelShell(
     },
     ...panelOpenFields(options),
     transport: panelTransport(panel, binding.shellDisposeListeners),
-    preload: firstViewPreload(extensionUri),
+    ...preloadFields(extensionUri),
     pdfEngine: pdfEngine(panel.webview, extensionUri),
     active: () => isActivePanel(provider.viewType, binding.document, panel),
     reveal() {

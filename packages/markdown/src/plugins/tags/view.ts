@@ -15,6 +15,7 @@ import {
   SORT_SETTING,
   TagsTree,
   VIEW_ID,
+  vaultTags,
 } from "./tree";
 import { t } from "@workshop/l10n";
 
@@ -72,6 +73,10 @@ function wireTagFind(ctx: TagsViewCtx) {
       if (!vault) {
         dialogs.inform(t("Open a note or a folder to see its tags."));
         return;
+      }
+      // The first lookup of a vault starts its indexing.
+      if (vaultTags(vault.index).length === 0) {
+        await vault.settled();
       }
       const tag = await pickTag(dialogs, vault.index);
       if (tag !== undefined) {
@@ -147,7 +152,10 @@ export const tagsViewHost: Plugin = {
     const { refresh, schedule } = wireTagRefresh(ctx, source, tree);
     wireTagViewMenus(ctx, schedule);
     wireTagFind(ctx);
-    void refresh();
+    // A hidden view reads the tags when first shown (`wireTagRefresh`).
+    if (tree.visible) {
+      void refresh();
+    }
   },
 };
 

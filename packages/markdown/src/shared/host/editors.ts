@@ -40,6 +40,12 @@ export interface PanelShell {
    * after its entry, so the page can ask for them all at once.
    */
   readonly preload?: readonly string[];
+  /**
+   * The files in `preload` that only a note with a frontmatter fence fetches
+   * before first paint (the Properties sheet's YAML runtime): the page leaves
+   * their hints out for a note without one.
+   */
+  readonly preloadWithFrontmatter?: readonly string[];
   resource(uri: string): string;
   onDispose(listener: () => void): Disposer;
   onState(listener: () => void): Disposer;

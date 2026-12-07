@@ -14,6 +14,7 @@ import { protocol } from "./protocol";
 import { platformOf } from "./font";
 import { isPropertiesCollapsed } from "../../shared/properties-collapse";
 import { workspaceFolderOf } from "../../shared/workspace-path";
+import { headerParts } from "../../markdown/properties/header-parts";
 import { webviewSnapshot } from "./snapshot";
 import { opensAtTop } from "./snapshot-layout";
 import { webviewHTML } from "./webview-html";
@@ -50,9 +51,7 @@ export function createPanel(
   // plugins configure, so download overlaps with host work. ready still
   // waits for owned.settled() and settings prepare.
   const loadPage = () =>
-    shell.setHTML(
-      webviewHTML(shell, pageSnapshot(shell, session, host, owned.logger)),
-    );
+    shell.setHTML(pageHTML(shell, session, host, owned.logger));
   loadPage();
   configure(owned, shell);
   const reporting = panelReporting(owned, rpc, shell.document, host);
@@ -120,6 +119,22 @@ function registerTrustReload(
   );
 }
 
+/** The page's first HTML: the editor's script, hints and the note's first screen. */
+function pageHTML(
+  shell: PanelShell,
+  session: Pick<EditorPanel["session"], "text">,
+  host: Pick<HostServices, "settings" | "storage">,
+  logger: Logger,
+): string {
+  let text: string | undefined;
+  const readText = () => (text ??= session.text);
+  return webviewHTML(
+    shell,
+    pageSnapshot(shell, readText, host, logger),
+    () => headerParts(readText()) !== undefined,
+  );
+}
+
 /**
  * The note's first screen for the page's first HTML (snapshot.ts); "" when it
  * has none. A search match or a transferred view opens elsewhere than the top.
@@ -127,7 +142,7 @@ function registerTrustReload(
  */
 function pageSnapshot(
   shell: PanelShell,
-  session: Pick<EditorPanel["session"], "text">,
+  readText: () => string,
   host: Pick<HostServices, "settings" | "storage">,
   logger: Logger,
 ): string {
@@ -141,7 +156,7 @@ function pageSnapshot(
     }
     const note = host.settings.forNote(shell.document);
     return webviewSnapshot(
-      session.text,
+      readText(),
       note,
       platformOf(hostPlatform()),
       isPropertiesCollapsed(host.storage, uri),

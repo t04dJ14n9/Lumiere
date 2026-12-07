@@ -168,7 +168,10 @@ arrive before the editor's own listener are kept and replayed by
   in `commands/toggle-text-editor-keys.ts`.
 - `webview-html.ts`: CSP, scripts and native webview HTML, with
   `<link rel="modulepreload">` hints for the chunks the first view needs
-  (`PanelShell.preload`, from `host/feature-chunks.ts`).
+  (`PanelShell.preload`, from `host/feature-chunks.ts`). A note with no
+  frontmatter fence gets none for the Properties sheet's own files
+  (`PanelShell.preloadWithFrontmatter`: its YAML runtime and markdown-it),
+  which the webview loads after first paint for such a note.
 - `snapshot.ts`, `snapshot-blocks.ts`, `snapshot-inline.ts`: the first-screen
   snapshot: the note's first lines as inert markup in the page's first HTML.
 - `snapshot-layout.ts`: the presentation the snapshot assumes, as a key the

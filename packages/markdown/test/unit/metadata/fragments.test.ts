@@ -5,6 +5,7 @@ import {
   noteFragment,
 } from "../../../src/markdown/metadata/fragments";
 import { metadata } from "../../../src/markdown/metadata";
+import { staticInputs } from "../../support/static-inputs";
 
 const headingAt = (source: string, fragment: string) => {
   const range = noteFragment(source, fragment);
@@ -175,5 +176,27 @@ test("a child task ticked through an embed of its parent item changes the source
   assert.equal(
     source.slice(0, edit.from) + edit.insert + source.slice(edit.to),
     ["- top", "  - [ ] parent ^p", "    - [x] child", ""].join("\n"),
+  );
+});
+
+test("a note with frontmatter keeps its headings and block ids reachable", () => {
+  const source =
+    "---\ntitle: A [[Link]]\ntags: [a]\n---\n# First\ntext ^abc\n## Second\n";
+  assert.equal(headingAt(source, "Second"), "## Second");
+  assert.equal(noteFragment(source, "^abc")?.text, "text");
+  // The same spans `metadata()` records, which the editor's indexes use.
+  const note = metadata(source);
+  assert.equal(
+    noteFragment(source, "First")?.from,
+    note.headings.find((heading) => heading.heading === "First")?.from,
+  );
+});
+
+test("reaching a section needs no YAML runtime", async () => {
+  const inputs = await staticInputs("src/markdown/metadata/fragments.ts");
+  assert.ok(inputs.some((file) => file.endsWith("metadata/fragments.ts")));
+  assert.deepEqual(
+    inputs.filter((file) => file.startsWith("node_modules/yaml/")),
+    [],
   );
 });

@@ -17,8 +17,8 @@ const GLOBALS = [
   "AbortController",
 ] as const;
 
-/** Run `run` with a jsdom document as the global one, then put the globals back. */
-export function withDom<T>(html: string, run: (window: DomWindow) => T): T {
+/** Make a jsdom document the global one; the result puts the globals back. */
+function install(html: string): { window: DomWindow; restore(): void } {
   const dom = new JSDOM(`<!doctype html><body>${html}</body>`);
   const globals = globalThis as Record<string, unknown>;
   const previous = GLOBALS.map((name) => globals[name]);
@@ -26,12 +26,36 @@ export function withDom<T>(html: string, run: (window: DomWindow) => T): T {
     globals[name] =
       name === "window" ? dom.window : (dom.window as never)[name];
   }
+  return {
+    window: dom.window,
+    restore() {
+      GLOBALS.forEach((name, index) => {
+        globals[name] = previous[index];
+      });
+      dom.window.close();
+    },
+  };
+}
+
+/** Run `run` with a jsdom document as the global one, then put the globals back. */
+export function withDom<T>(html: string, run: (window: DomWindow) => T): T {
+  const { window, restore } = install(html);
   try {
-    return run(dom.window);
+    return run(window);
   } finally {
-    GLOBALS.forEach((name, index) => {
-      globals[name] = previous[index];
-    });
-    dom.window.close();
+    restore();
+  }
+}
+
+/** `withDom` for a run that waits: the globals stay until it has settled. */
+export async function withDomAsync<T>(
+  html: string,
+  run: (window: DomWindow) => Promise<T>,
+): Promise<T> {
+  const { window, restore } = install(html);
+  try {
+    return await run(window);
+  } finally {
+    restore();
   }
 }

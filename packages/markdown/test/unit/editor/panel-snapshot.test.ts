@@ -18,18 +18,22 @@ async function pageFor(
     note?: () => NoteSettings;
     isOn?: boolean;
     opening?: PanelShell["openingSelection"];
+    text?: string;
+    hints?: Pick<PanelShell, "preload" | "preloadWithFrontmatter">;
   } = {},
 ) {
+  const text = options.text ?? TEXT;
   const pages: string[] = [];
   const warnings: unknown[][] = [];
   let reads = 0;
   const shell = {
     id: "panel",
     column: undefined,
-    document: fakeDocument({ uri: "file:///notes/a.md", getText: () => TEXT }),
+    document: fakeDocument({ uri: "file:///notes/a.md", getText: () => text }),
     cspSource: "test",
     trusted: true,
     ...(options.opening ? { openingSelection: options.opening } : {}),
+    ...options.hints,
     transport: { send() {}, listen: () => () => {} },
     active: () => true,
     reveal() {},
@@ -45,7 +49,7 @@ async function pageFor(
       ({
         get text() {
           reads++;
-          return TEXT;
+          return text;
         },
         version: 1,
         attach: () => () => {},
@@ -119,4 +123,29 @@ test("a failure drawing it is logged and the note still opens", async () => {
   assert.equal(html.includes("mw-snapshot"), false);
   assert.match(html, /<script type="module"/);
   assert.equal(warnings.length, 1);
+});
+
+test("a note's page hints the Properties sheet's files only when the note has frontmatter", async () => {
+  const hints = {
+    preload: ["webview/editor.js", "webview/properties.js"],
+    preloadWithFrontmatter: ["webview/properties.js"],
+  };
+  const hinted = (html: string) =>
+    [...html.matchAll(/modulepreload"[^>]*href="asset:([^"]*)"/g)].map(
+      (match) => match[1],
+    );
+  const plain = await pageFor({ hints });
+  assert.equal(plain.reads(), 1);
+  assert.deepEqual(hinted(plain.html), ["webview/editor.js"]);
+  const noted = await pageFor({
+    hints,
+    text: "---\ntitle: A\n---\n# Title\n",
+  });
+  assert.deepEqual(hinted(noted.html), [
+    "webview/editor.js",
+    "webview/properties.js",
+  ]);
+  // A thematic break is not a fence: nothing closes it.
+  const rule = await pageFor({ hints, text: "---\n\nText\n" });
+  assert.deepEqual(hinted(rule.html), ["webview/editor.js"]);
 });

@@ -186,12 +186,30 @@ export function chromePreloadIds(withProperties: boolean): readonly string[] {
 }
 
 /**
+ * The settings a phase applies. A note without a frontmatter fence turns the
+ * Properties sheet on in the "all" phase, so its unhinted chunks hold back no
+ * first-view feature.
+ */
+export function phaseSettings(
+  settings: FeatureSettings,
+  phase: FeaturePhase,
+  hasFrontmatter: boolean,
+): FeatureSettings {
+  if (phase === "all" || hasFrontmatter) {
+    return settings;
+  }
+  return {
+    ...settings,
+    properties: { enabled: false, config: settings.properties?.config ?? {} },
+  };
+}
+
+/**
  * Chrome chunks for the settle window. The line-number gutter is small
  * geometry needed on the first frame. The Properties sheet pulls the YAML
  * runtime and markdown-it (~490 KB) with it; only a note with a frontmatter
- * fence needs that graph before first paint. For every other note the chrome
- * configure fetches Properties after `mw:first-paint`, so those chunks cannot
- * compete with the entry's static graph for the resource loader.
+ * fence needs that graph before first paint. Every other note fetches it in
+ * the "all" phase (`phaseSettings`).
  */
 export function preloadChromeFeatures(withProperties: boolean): Promise<void> {
   return preload(chromePreloadIds(withProperties));

@@ -136,8 +136,8 @@ export class VaultIndexer {
     this.queue.enqueue(path);
   }
 
-  /** The unsaved text of an open note, indexed after a short pause. */
-  setOverlay(path: string, text: string, uri?: string): void {
+  /** The unsaved text of an open note, read and indexed after a short pause. */
+  setOverlay(path: string, text: () => string, uri?: string): void {
     if (
       !this.listingReady &&
       !this.disposed &&
@@ -150,7 +150,7 @@ export class VaultIndexer {
       ]);
     }
     this.timers.debounce(`overlay:${path}`, this.delays.overlay, () =>
-      this.queue.setOverlay(path, text),
+      this.queue.setOverlay(path, text()),
     );
   }
 

@@ -1,6 +1,15 @@
+import { markdownLanguage } from "./markdown-language.mjs";
+import { require as requireTs } from "tsx/cjs/api";
+import { checkFirstViewInputs } from "./first-view-inputs.mjs";
+import { staticGraph, outputOfEntry } from "./static-graph.mjs";
 import { prismPlugin } from "./prism.mjs";
 import { featureChunks } from "./feature-chunks.mjs";
 import { mergeEntryGraph } from "./merge-entry-graph.mjs";
+import {
+  foldedFeatureChunks,
+  FIRST_VIEW_FILE,
+  mergeFirstView,
+} from "./merge-first-view.mjs";
 // Builds Lumiere's assets into this package's dist/: the editor,
 // diff and graph webviews, the vault and search workers, and the public API
 // declarations. The extension host is bundled by the repository root
@@ -12,6 +21,7 @@ import path from "node:path";
 import * as esbuild from "esbuild";
 import { embedPdfStubs } from "../../../scripts/embedpdf-stubs.mjs";
 const require = createRequire(import.meta.url);
+const { firstViewFiles } = requireTs("./first-view-files.ts", import.meta.url);
 const watch = process.argv.includes("--watch");
 const shared = {
   bundle: true,
@@ -45,7 +55,11 @@ const webview = {
   plugins: [prismPlugin, embedPdfStubs({ workerSource: true })],
 };
 const builds = [
-  { ...webview, entryPoints: { editor: "src/webview/main.ts" } },
+  {
+    ...webview,
+    plugins: [...webview.plugins, markdownLanguage],
+    entryPoints: { editor: "src/webview/main.ts" },
+  },
   { ...webview, entryPoints: { diff: "src/webview/diff/main.ts" } },
   {
     ...webview,
@@ -75,22 +89,28 @@ const builds = [
 ];
 /**
  * After the editor build: list each feature's chunks (the host puts the first
- * view's in the page as modulepreload hints), then fold the entry's static
- * graph into editor.js (scripts/merge-entry-graph.mjs).
+ * view's in the page as modulepreload hints), fold the entry's static graph
+ * into editor.js (scripts/merge-entry-graph.mjs), then the shared chunks the
+ * first view's features load into first-view.js (scripts/merge-first-view.mjs)
+ * and take the files it replaces from the lists.
  */
 async function finishEditorBuild(result, options) {
   const workingDirectory = process.cwd();
-  await writeFile(
-    "dist/webview/feature-chunks.json",
-    JSON.stringify(
-      featureChunks({
-        metafile: result.metafile,
-        workingDirectory,
-        distDirectory: "dist",
-      }),
-    ),
+  const chunksFile = "dist/webview/feature-chunks.json";
+  const chunks = featureChunks({
+    metafile: result.metafile,
+    workingDirectory,
+    distDirectory: "dist",
+  });
+  const firstView = firstViewFiles(chunks);
+  const entry = outputOfEntry(result.metafile, "src/webview/main.ts");
+  checkFirstViewInputs(
+    result.metafile,
+    staticGraph(result.metafile, entry),
+    firstView.map((file) => path.posix.join("dist", file)),
   );
-  await mergeEntryGraph({
+
+  const merge = {
     metafile: result.metafile,
     workingDirectory,
     directory: path.resolve("dist/webview"),
@@ -99,7 +119,15 @@ async function finishEditorBuild(result, options) {
       sourcemap: options.sourcemap,
       target: options.target,
     },
-  });
+  };
+  await mergeEntryGraph(merge);
+  const folded = await mergeFirstView({ ...merge, files: firstView });
+  await writeFile(
+    chunksFile,
+    JSON.stringify(
+      foldedFeatureChunks(chunks, folded, `webview/${FIRST_VIEW_FILE}`),
+    ),
+  );
 }
 const inputs = new Set();
 for (const options of builds) {

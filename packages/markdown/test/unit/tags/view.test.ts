@@ -2,6 +2,7 @@ import { provideHostServices } from "../../../src/shared/host";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRoot } from "@workshop/core";
+import { metadata } from "../../../src/markdown/metadata";
 import tagsManifest from "../../../src/plugins/tags/manifest";
 import {
   FIND_COMMAND,
@@ -162,6 +163,82 @@ test("an empty vault says so", async () => {
   const { root, view } = await start({ "A.md": "no tags" });
   assert.deepEqual(await render(view.source), []);
   assert.equal(view.message, "No tags in this vault yet.");
+  await root.dispose();
+});
+
+test("a hidden Tags view looks up no vault until it is shown", async () => {
+  const fake = fakeViews();
+  const { vaults } = memoryVaults({ "A.md": "#tag" });
+  const lookups: string[] = [];
+  const forWorkspace = vaults.forWorkspace.bind(vaults);
+  const locate = vaults.locate.bind(vaults);
+  vaults.forWorkspace = () => {
+    lookups.push("workspace");
+    return forWorkspace();
+  };
+  vaults.locate = (uri) => {
+    lookups.push("locate");
+    return locate(uri);
+  };
+  let show = (_visible: boolean) => {};
+  const host = hostWith(fake);
+  const tree = host.views.tree.bind(host.views);
+  host.views.tree = (id, source) => ({
+    ...tree(id, source),
+    visible: false,
+    onVisibilityChanged: (listener) => {
+      show = listener;
+      return () => {};
+    },
+  });
+  const root = createRoot();
+  provideHostServices(root, host);
+  root.provide("vaults", vaults);
+  root.plugin(tagsViewHost);
+  await root.settled();
+  await wait();
+  assert.deepEqual(lookups, []);
+  assert.deepEqual(await render(fake.trees.get(VIEW_ID)!.source), []);
+
+  show(true);
+  await wait();
+  assert.deepEqual(lookups, ["workspace"]);
+  assert.deepEqual(await render(fake.trees.get(VIEW_ID)!.source), ["tag (1)"]);
+  await root.dispose();
+});
+
+test("Find Tag with the Tags view hidden lists the tags of a vault it starts indexing", async () => {
+  const fake = fakeViews();
+  const { vaults, index } = memoryVaults({});
+  const vault = (await vaults.forWorkspace())!;
+  vault.settled = async () => {
+    index.replaceFiles([
+      { uri: uriOf("A.md"), path: "A.md", mtime: 1, size: 1 },
+    ]);
+    index.setMetadata("A.md", metadata("#project"));
+  };
+  const host = hostWith(fake);
+  const tree = host.views.tree.bind(host.views);
+  host.views.tree = (id, source) => ({
+    ...tree(id, source),
+    visible: false,
+    onVisibilityChanged: () => () => {},
+  });
+  const root = createRoot();
+  provideHostServices(root, host);
+  root.provide("vaults", vaults);
+  root.plugin(tagsViewHost);
+  await root.settled();
+  const shown: string[][] = [];
+  fake.dialogs.pick = async (options) => {
+    shown.push(options.items("").map((item) => item.label));
+    return undefined;
+  };
+  const told: string[] = [];
+  fake.dialogs.inform = (message) => void told.push(message);
+  await fake.commands.get(FIND_COMMAND)!();
+  assert.deepEqual(told, []);
+  assert.deepEqual(shown, [["#project"]]);
   await root.dispose();
 });
 

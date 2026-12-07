@@ -1,5 +1,5 @@
 import type { Context } from "@workshop/core";
-import { frontmatter } from "../../markdown/properties";
+import { headerParts } from "../../markdown/properties/header-parts";
 import type { RenderPass } from "../render/api";
 import type { EditorService } from "../editor/api";
 import { taskEdit } from "./edits";
@@ -32,7 +32,7 @@ export function bindRenderedTasks(options: TaskControls): void {
   cleanups.add(cleanup);
   pass.onDispose(cleanup);
   const removed =
-    pass.source.slice(0, frontmatter(pass.source)?.end ?? 0).split("\n")
+    pass.source.slice(0, headerParts(pass.source)?.end ?? 0).split("\n")
       .length - 1;
   const lines = pass.source.split("\n");
   for (const box of controls) {

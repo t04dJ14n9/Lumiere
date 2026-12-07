@@ -7,7 +7,8 @@ import { frontmatterLinks } from "./frontmatter";
 import { extractHeadings } from "./heading-extract";
 import { extractBlocks } from "./block-extract";
 import { linkReferences, MetadataCollector } from "./collect";
-import type { NoteMetadata, Position } from "./types";
+import { positionIn } from "./position";
+import type { NoteMetadata } from "./types";
 export type {
   NoteMetadata,
   Position,
@@ -30,14 +31,7 @@ export function metadata(input: string | Text): NoteMetadata {
 function extractMetadata(doc: Text): NoteMetadata {
   const source = doc.toString();
   const tree = parseMarkdown(doc);
-  const point = (offset: number) => {
-    const line = doc.lineAt(Math.min(offset, doc.length));
-    return { line: line.number - 1, col: offset - line.from, offset };
-  };
-  const position = (from: number, to: number): Position => ({
-    start: point(from),
-    end: point(to),
-  });
+  const position = positionIn(doc);
   const header = frontmatter(source);
   const result: NoteMetadata = {
     links: [],

@@ -164,7 +164,7 @@ export const wait = (ms = 10) =>
 
 /** A VaultSystem over one in-memory workspace at memory:///vault. */
 export function memorySystem(fs: MemoryFileSystem, markers: string[] = []) {
-  const changed = new Set<(uri: string, text: string) => void>();
+  const changed = new Set<Parameters<VaultSystem["onDocumentChanged"]>[0]>();
   const closed = new Set<(uri: string) => void>();
   const value: VaultSystem = {
     list: (root, limit, shallow) =>
@@ -213,7 +213,7 @@ export function memorySystem(fs: MemoryFileSystem, markers: string[] = []) {
   return {
     value,
     type: (uri: string, text: string) =>
-      changed.forEach((listener) => listener(uri, text)),
+      changed.forEach((listener) => listener(uri, () => text)),
     close: (uri: string) => closed.forEach((listener) => listener(uri)),
   };
 }

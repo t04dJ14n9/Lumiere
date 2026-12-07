@@ -69,6 +69,7 @@ test("the baseline has every gated row and the PDF rows the report measures", ()
   ) as Record<string, number>;
   const rows = [
     ...gatedBundleRows,
+    "webview first-view JS (plain note)",
     "pdf viewer (JS, CSS, WASM)",
     "pdf agent bridge",
   ];
