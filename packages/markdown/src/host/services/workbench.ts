@@ -72,21 +72,8 @@ export function createActiveEditor(): ActiveEditor {
         vscode.window.onDidChangeTextEditorSelection(() => listener()),
       ),
     closeSiblingTabs: closeToggleSiblingTabs,
-    customEditorViewType: activeCustomEditorViewType,
     hasTextEditor: true,
   };
-}
-
-function activeCustomEditorViewType(): string | undefined {
-  // Unit stubs resolve `vscode` to a forbidden placeholder without window APIs.
-  const input = vscode.window?.tabGroups?.activeTabGroup?.activeTab?.input;
-  if (
-    typeof vscode.TabInputCustom === "function" &&
-    input instanceof vscode.TabInputCustom
-  ) {
-    return input.viewType;
-  }
-  return undefined;
 }
 
 /** The file in the active tab, when it is shown in this editor, a custom editor or a text editor. */

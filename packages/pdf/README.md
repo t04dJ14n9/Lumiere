@@ -157,11 +157,14 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   `lumiere.pdf.outline.followCursor`.
   Opening a PDF never changes which side bar is shown: from Search or Quick
   Open, Search stays. Wherever the Explorer is shown, **PDF Outline** appears
-  in it and VS Code's native **Outline** is hidden; leaving the PDF restores
-  the native Outline after a short debounce, only if it was hidden, and not
-  when Lumiere already owns the active tab; restoring it leaves the keyboard
-  focus where it is. VS Code lists PDF Outline
-  collapsed the first time; it remembers once you expand it.
+  in it and VS Code's native **Outline** is hidden; leaving the PDF, for a
+  note or for code, restores the native Outline after a short debounce, only
+  if it was hidden and the Explorer is still what you are looking at (from
+  another container, such as Lumiere's, it waits for the next PDF you leave
+  in the Explorer rather than bring the Explorer up over it), and not while
+  another PDF tab is taking over; restoring it leaves the keyboard focus
+  where it is. VS Code lists PDF Outline collapsed the first time; it
+  remembers once you expand it.
 - **Bookmarks.** Your own named places in a PDF, such as where you stopped
   in a book or a chapter to revisit: **PDF: Add Bookmark**, **PDF: Go to
   Bookmark…** and a **PDF Bookmarks** view in the Explorer. They are not the

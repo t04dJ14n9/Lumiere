@@ -192,7 +192,6 @@ export function fakeViews(
     textEditor: () => undefined,
     onTextSelectionChanged: () => () => {},
     closeSiblingTabs: async () => {},
-    customEditorViewType: () => undefined,
   };
   const host = fakeHost({
     views,

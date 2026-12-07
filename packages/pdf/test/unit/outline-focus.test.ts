@@ -3,8 +3,8 @@ import test from "node:test";
 import {
   createOutlineFocus,
   LEAVE_RESTORE_MS,
-  MARKDOWN_LUMIERE_EDITOR,
   NATIVE_OUTLINE_ID,
+  PDF_LUMIERE_EDITOR,
 } from "../../src/extension/plugins/pdfOutline/focus";
 
 /** PDF Outline's view id (`pdfOutline/outline-follower.ts`, which needs VS Code). */
@@ -107,14 +107,24 @@ test("leaving a PDF opened under Search restores nothing it did not hide", async
   );
 });
 
-test("leaving restores native Outline after the debounce window", async () => {
-  const executed: string[] = [];
+const MARKDOWN_EDITOR = "lumiere.markdown.editor";
+
+/**
+ * A PDF focus whose leave timer the test fires itself. `screen.shown` is
+ * whether PDF Outline is on screen, so whether the Explorer is the container
+ * the reader is in; `active.viewType` is the custom editor in front.
+ */
+function pdfFocus() {
+  const executed: unknown[][] = [];
+  const screen = { shown: true };
+  const active = { viewType: undefined as string | undefined };
   let pending: (() => void) | undefined;
   const focus = createOutlineFocus({
-    execute: async (command) => {
-      executed.push(command);
+    execute: async (...call: unknown[]) => {
+      executed.push(call);
     },
-    activeCustomEditorViewType: () => undefined,
+    isOutlineShown: () => screen.shown,
+    activeCustomEditorViewType: () => active.viewType,
     leaveDelayMs: LEAVE_RESTORE_MS,
     schedule: (run) => {
       pending = run;
@@ -125,16 +135,35 @@ test("leaving restores native Outline after the debounce window", async () => {
       };
     },
   });
+  return {
+    focus,
+    executed,
+    screen,
+    active,
+    /** The leave timer elapses. */
+    elapse: async () => {
+      const run = pending;
+      pending = undefined;
+      run?.();
+      await settle();
+    },
+    isLeavePending: () => pending !== undefined,
+    commands: () => executed.map(([command]) => command),
+  };
+}
+
+test("leaving restores native Outline after the debounce window", async () => {
+  const { focus, executed, elapse, isLeavePending } = pdfFocus();
   focus.sync(true);
-  focus.outlineShown();
   await settle();
   executed.length = 0;
   focus.sync(false);
-  assert.equal(typeof pending, "function");
+  assert.equal(isLeavePending(), true);
   assert.deepEqual(executed, []);
-  pending!();
-  await settle();
-  assert.deepEqual(executed, [`${NATIVE_OUTLINE_ID}.focus`]);
+  await elapse();
+  assert.deepEqual(executed, [
+    [`${NATIVE_OUTLINE_ID}.focus`, { preserveFocus: true }],
+  ]);
   focus.dispose();
   await settle();
 });
@@ -168,74 +197,81 @@ test("a quick re-enter cancels the pending native Outline restore", async () => 
   await settle();
 });
 
-test("leave after peer Lumiere is active does not restore native Outline", async () => {
-  const executed: string[] = [];
-  let pending: (() => void) | undefined;
-  const active = { viewType: undefined as string | undefined };
-  const focus = createOutlineFocus({
-    execute: async (command) => {
-      executed.push(command);
-    },
-    activeCustomEditorViewType: () => active.viewType,
-    schedule: (run) => {
-      pending = run;
-      return {
-        dispose() {
-          pending = undefined;
-        },
-      };
-    },
-  });
+test("leaving a PDF for a note restores the native Outline, once: Markdown Outline no longer swaps it", async () => {
+  const { focus, executed, active, elapse, commands } = pdfFocus();
   focus.sync(true);
+  await settle();
+  assert.deepEqual(commands(), [`${NATIVE_OUTLINE_ID}.removeView`]);
+  executed.length = 0;
+
+  // PDF -> Markdown: the Markdown tab is in front when the PDF's leave fires.
+  focus.sync(false);
+  active.viewType = MARKDOWN_EDITOR;
+  await elapse();
+  assert.deepEqual(commands(), [`${NATIVE_OUTLINE_ID}.focus`]);
+
+  // Markdown -> code: nothing here hides or shows anything again.
+  executed.length = 0;
+  active.viewType = undefined;
+  focus.sync(false);
+  await elapse();
+  assert.deepEqual(executed, []);
+  focus.dispose();
+  await settle();
+  assert.deepEqual(executed, []);
+});
+
+test("leaving a PDF from another sidebar container restores nothing now, so the Explorer does not come up over it, and the next PDF left in the Explorer does", async () => {
+  const { focus, screen, elapse, commands, executed } = pdfFocus();
+  focus.sync(true);
+  await settle();
+  // The reader opens the Lumiere container, then a Backlinks row opens a note.
+  screen.shown = false;
+  focus.sync(false);
+  await elapse();
+  assert.deepEqual(commands(), [`${NATIVE_OUTLINE_ID}.removeView`]);
+
+  // Later a PDF is read in the Explorer: the native Outline is already hidden.
+  executed.length = 0;
+  focus.sync(true);
+  screen.shown = true;
   focus.outlineShown();
   await settle();
-  executed.length = 0;
+  assert.deepEqual(executed, [], "not hidden twice");
   focus.sync(false);
-  active.viewType = MARKDOWN_LUMIERE_EDITOR;
-  pending!();
-  await settle();
-  assert.deepEqual(
-    executed,
-    [],
-    "handoff: peer owns the sidebar so leave must not call outline.focus",
-  );
+  await elapse();
+  assert.deepEqual(commands(), [`${NATIVE_OUTLINE_ID}.focus`]);
   focus.dispose();
   await settle();
 });
 
-test("dispose restores native Outline unless a peer Lumiere owns the tab", async () => {
-  const executed: string[] = [];
-  const active = { viewType: undefined as string | undefined };
-  const focus = createOutlineFocus({
-    execute: async (command) => {
-      executed.push(command);
-    },
-    activeCustomEditorViewType: () => active.viewType,
-    schedule: () => ({ dispose() {} }),
-  });
+test("a PDF tab in front when the leave fires is taking over, so the hide is kept for its leave", async () => {
+  const { focus, executed, active, elapse, commands } = pdfFocus();
   focus.sync(true);
-  focus.outlineShown();
   await settle();
   executed.length = 0;
+  focus.sync(false);
+  active.viewType = PDF_LUMIERE_EDITOR;
+  await elapse();
+  assert.deepEqual(executed, [], "another PDF owns the swap");
+
+  active.viewType = undefined;
+  focus.sync(false);
+  await elapse();
+  assert.deepEqual(commands(), [`${NATIVE_OUTLINE_ID}.focus`]);
   focus.dispose();
   await settle();
-  assert.deepEqual(executed, [`${NATIVE_OUTLINE_ID}.focus`]);
+});
 
-  const peer = createOutlineFocus({
-    execute: async (command) => {
-      executed.push(command);
-    },
-    activeCustomEditorViewType: () => active.viewType,
-    schedule: () => ({ dispose() {} }),
-  });
-  peer.sync(true);
-  peer.outlineShown();
+test("dispose restores the native Outline whichever tab is in front", async () => {
+  const { focus, executed, active, commands } = pdfFocus();
+  focus.sync(true);
   await settle();
   executed.length = 0;
-  active.viewType = MARKDOWN_LUMIERE_EDITOR;
-  peer.dispose();
+  active.viewType = MARKDOWN_EDITOR;
+  focus.dispose();
   await settle();
-  assert.deepEqual(executed, [], "peer owns the swap; dispose skips restore");
+  assert.deepEqual(commands(), [`${NATIVE_OUTLINE_ID}.focus`]);
 });
 
 // The restore runs a debounce after the reader left, and over Remote-SSH its
@@ -244,25 +280,12 @@ test("dispose restores native Outline unless a peer Lumiere owns the tab", async
 // focus out of it (an editor moved into a new window lost every click), so
 // the restore shows the native Outline and leaves the focus where it is.
 test("restoring the native Outline leaves the keyboard focus where the reader put it", async () => {
-  const executed: unknown[][] = [];
-  let pending: (() => void) | undefined;
-  const focus = createOutlineFocus({
-    execute: async (...call: unknown[]) => {
-      executed.push(call);
-    },
-    activeCustomEditorViewType: () => undefined,
-    schedule: (run) => {
-      pending = run;
-      return { dispose() {} };
-    },
-  });
+  const { focus, executed, elapse } = pdfFocus();
   focus.sync(true);
-  focus.outlineShown();
   await settle();
   executed.length = 0;
   focus.sync(false);
-  pending!();
-  await settle();
+  await elapse();
   assert.deepEqual(executed, [
     [`${NATIVE_OUTLINE_ID}.focus`, { preserveFocus: true }],
   ]);
