@@ -10326,17 +10326,31 @@ across the first parse's 3,000-character stop). Deriving edits from fragments is
 too fragile, and it is gone (`touchesClosingFence`, `lineStart`, `lineEnd`,
 `editedClosingFence`, `keepsOpener`, `firstBlock`).
 
-The rule in `markdown/dialect/language.ts` is now one line. It already cut the
-fragments after the first line when that line was edited (a first line no
-fragment covers is one that changed); while the first line is an opening fence
-it makes that cut after every edit. The old first block, the header or the rule,
-is never reused, so it is parsed again each time, whatever the edit was, and the
-blocks after the first line keep being reused as usual (only the first block
-depends on text it cannot see). An edit under an opener costs one search for the
-closing fence, which stops at the closing line of a note that has one (a closed
-note: the header's length), and reads to the end of the note when there is none,
-and then the header's own lines. A note that does not start with `---` pays
-nothing.
+The rule in `markdown/dialect/language.ts` is one line and one exception. It
+already cut the fragments after the first line when that line was edited (a
+first line no fragment covers is one that changed); while the first line is an
+opening fence it makes that cut after every edit, so the old first block, the
+header or the rule, is parsed again whatever the edit was, and the blocks after
+the first line keep being reused as usual (only the first block depends on text
+it cannot see). An edit under an opener costs one search for the closing fence,
+which stops at the closing line of a note that has one (a closed note: the
+header's length) and reads to the end of the note when there is none, and then
+the header's own lines. A note that does not start with `---` pays nothing.
+
+The exception, from review of that version, which parsed a 4.5 MB YAML list
+header again on every edit below it (44 to 48 ms against 0.1 to 0.4 ms on main):
+the old first block is kept when every old fragment that starts the note (`from
+<= 0`) has offset 0 and a `Frontmatter` node as its first block
+(`startsWithHeader`). The dialect makes a `Frontmatter` node only for a closed
+header, so it ends at its first closing line, and an edit after that line cannot
+move it; an edit inside the header cuts the fragment there, so Lezer does not
+reuse the node. Every fragment must pass, not one: after an undo before the
+background parse finishes CodeMirror holds a newer fragment whose first block is
+a rule and an older one whose first block is the header, and Lezer reuses the
+newer, so one passing fragment is not enough. A rule, or a fragment with another
+offset (text was deleted above the header), is cut as before. Lezer still reuses
+a node only up to 25 characters before an edit, so an edit that close below the
+closing line parses the header again, as on main, and then pays the search too.
 
 Cost, measured against `origin/main` with the same edit (a character typed in
 the middle of the note, then CodeMirror's tree finished; medians of 15 edits,
@@ -10362,9 +10376,16 @@ ms; a 1 MB or a 5 MB body under a small header, main 2.7 to 3.6 ms and 19 to 26
 ms, branch 3.5 to 4.1 ms and 21 to 24 ms; under a 50 KB header the branch
 measured faster than main (0.7 to 0.9 ms against 2.2 to 3.1 ms at 1 MB, 2.2 to
 2.7 against 20 to 23 at 5 MB), unexplained, with the tree checked equal to a
-fresh parse. What would lower the unclosed figure further is not to scan again
-for the same text (a cache by document), or a search that does not read the note
-through `sliceString`; neither is done.
+fresh parse. A 4.5 MB YAML list header with a short body, a character typed at
+the end of the note: main 0.36 ms, this branch 0.35 ms (the version before the
+exception above: 48 ms); under a 1 MB body, an edit in the middle of it, main
+3.7 ms and branch 3.2 ms. An edit inside that header is parsed again on both,
+main 29 ms and branch 37 ms; an edit within 25 characters below it too, main 16
+ms and branch 49 ms, the search and Lezer's restart of a parse that CodeMirror
+stopped after its 20 ms budget (the difference to main is the search, 9 ms a
+scan, run again by the restart). What would lower the unclosed figure further is
+not to scan again for the same text (a cache by document), or a search that does
+not read the note through `sliceString`; neither is done.
 
 `parseMarkdown(doc, fragments)` took old fragments and cached its tree by
 document; no caller passed any, and the invalidation above lives only in the
@@ -10399,6 +10420,35 @@ note's metadata until its text changes, so `SNAPSHOT_VERSION` is now 5 (main has
 no-break space in its corpus: the old parser gives that corpus another digest,
 so the next parser change of this kind cannot skip the bump.
 
+Toggle Marp (`markdown/marp.ts`). A no-break space after a closing fence now
+closes the header for `headerParts`, so the Marp helpers saw headers they did
+not on main, and review found two outputs that were not main's. (1) The flag was
+written over the line break before the fence: `MARP_LINE` ends in `\s*$`, so
+when `marp:` is the last property its match took the `\n` after it and
+`setMarpEnabled` wrote `marp: true---` on one line. On main that needed no
+no-break space: `---\nmarp: false\n---\n` toggled to `---\nmarp: true---\n`, the
+same bug, and a header whose closing fence was a later `---`, such as a slide
+separator after a no-break-space fence, hid it, because the match then stopped
+before a `---` line. `rewriteMarpLine` now replaces only `marp:` and its value
+(the two groups of the match), so a line break, a `\r` or blank lines after the
+flag stay where they are; main also dropped a `\r` and the blank lines after the
+flag when a property followed it. (2) The flag was written inside a header
+closed with `...` (`---\ntitle: a\n...\u00A0\n`) and `isMarpDocument` takes a
+`...` header for no deck (Marp reads a `---` fence), so the deck stayed off
+however often it was toggled; main prepended a `---` header only because it did
+not see that closing line. Both helpers now go through `marpHeader`, a header
+closed with `---`, so detection and editing agree: a header closed with `...` is
+none to Marp and the flag goes into a `---` header of its own, as main did for
+the no-break space. That is also a change for a plain `...` header, where main
+wrote the flag into it and the deck stayed off. A header closed with `---` and a
+no-break space is a Marp header (the flag is flipped in it, and the fence keeps
+its own line, as main wrote when a slide separator came later); main prepended a
+second header when no later `---` followed. Where a `...` and no-break space
+header has a slide separator below it, main wrote the flag into the span from
+the first `---` to the separator, which the parser had closed at the `...` line;
+the toggle now adds a `---` header. Whether Marp for VS Code takes a no-break
+space after `---` as the closing fence is not checked here.
+
 First paint. The placeholder's completeness guard (`completeFrontmatter`) keeps
 its logic; it gives `headerParts` one character past the probe, as above. The
 first paint is CodeMirror's parse of the whole text, stopped after the first
@@ -10429,15 +10479,25 @@ the blocks below the header are the old tree's own objects after an edit (closed
 header and unclosed opener), and a seeded fuzz of 50 notes with 40 edits each:
 undo, deletion at the end of the note, multi-line paste, edits across the first
 parse's 3,000 characters, no-break-space fences, with the parse often left
-partial; 2,000 edits in about 0.3 s; all but the reuse test fail on the earlier fragment
-and seam rule, and the reuse test fails if the first-line rule drops
-every fragment), `plugins/properties/caret-guard.test.ts` (the guard, the parser
-and `headerParts` on a list of closing lines; the no-break-space header),
+partial; 2,000 edits in about 0.3 s; all but the reuse test fail on the earlier
+fragment and seam rule, and the reuse test fails if the first-line rule drops
+every fragment), plus three for the exception (deleting the text above a header,
+an older fragment whose first block is a header under a newer one that starts
+with a rule, and an edit below a closed header against one below an unclosed
+opener: the header node is the old tree's own object in the first and a new one
+in the second; the exception is mutated to "some fragment", "no offset test",
+"always keep" and "always drop", and each is caught),
+`plugins/properties/caret-guard.test.ts` (the guard, the parser and
+`headerParts` on a list of closing lines; the no-break-space header),
 `livePreview/frontmatter-placeholder.test.ts` (the first-paint tree, the
 cut-node guard, no Properties block for an unclosed opener, the block index
-after a closer is added or removed far below),
-`test/unit/editor/snapshot.test.ts` (a header longer than the probe gives no
-snapshot) and `test/unit/vault/snapshot-version.test.ts`.
+after a closer is added or removed far below), `test/unit/marp/detect.test.ts`
+(the Marp toggle with a no-break space after the fence, a `...` header with and
+without a no-break space, detection and toggling agreeing on `...`, and the line
+break kept before the fence, in LF and CRLF; the expected texts of the first two
+are `origin/main`'s output, run against it), `test/unit/editor/snapshot.test.ts`
+(a header longer than the probe gives no snapshot) and
+`test/unit/vault/snapshot-version.test.ts`.
 
 Known difference: the 64 KB probe (`FRONTMATTER_PROBE_MAX`) bounds what the
 startup snapshot and the placeholder read, as on main, and nothing else does:

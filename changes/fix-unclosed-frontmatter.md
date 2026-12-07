@@ -9,3 +9,6 @@
   neither goes blank nor locks the caret; notes that open with an unclosed
   `---`, or close their header that way, get their headings, links and
   properties in the vault index once Lumiere has indexed the vault again.
+- Markdown: Toggle Marp no longer breaks the closing fence when `marp:` is the
+  last property of the header, and a header closed with `...` gets a `---`
+  header with the flag, so the deck turns on.

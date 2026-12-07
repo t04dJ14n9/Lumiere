@@ -29,6 +29,75 @@ test("toggling Marp keeps the other frontmatter", () => {
   assert.match(setMarpEnabled(enabled, false), /title: Deck/);
 });
 
+// The expected texts below are what the code before the closing-fence grammar
+// changed wrote (`origin/main`): a closing line followed by a no-break space
+// (`\u00A0`) is a fence to the editor's parser, and the toggle must still keep
+// it on its own line.
+test("toggling Marp flips the flag before a closing fence that has a no-break space after it", () => {
+  const source = "---\nmarp: false\n---\u00A0\n# Slide\n\n---\n\n# Two\n";
+  const enabled = setMarpEnabled(source, true);
+  assert.equal(
+    enabled,
+    "---\nmarp: true\n---\u00A0\n# Slide\n\n---\n\n# Two\n",
+  );
+  assert.equal(isMarpDocument(enabled), true);
+  assert.equal(setMarpEnabled(enabled, false), source);
+  const middle = "---\ntitle: a\nmarp: false\n---\u00A0\n# Slide\n\n---\n";
+  assert.equal(
+    setMarpEnabled(middle, true),
+    "---\ntitle: a\nmarp: true\n---\u00A0\n# Slide\n\n---\n",
+  );
+});
+
+test("toggling Marp on a header closed with ... and a no-break space adds a --- header", () => {
+  const source = "---\ntitle: a\n...\u00A0\n# Slide\n";
+  assert.equal(isMarpDocument(source), false);
+  const enabled = setMarpEnabled(source, true);
+  assert.equal(enabled, `---\nmarp: true\n---\n\n${source}`);
+  assert.equal(isMarpDocument(enabled), true);
+  assert.equal(
+    setMarpEnabled(enabled, false),
+    `---\nmarp: false\n---\n\n${source}`,
+  );
+});
+
+test("Marp detection and toggling agree on a header closed with ...", () => {
+  // Before, toggling wrote the flag into the ... header and the deck stayed
+  // off: the same document toggled again and again.
+  for (const closer of ["...", "...\u00A0", "... "]) {
+    const source = `---\nmarp: true\n${closer}\n# Slide\n`;
+    assert.equal(isMarpDocument(source), false);
+    const enabled = setMarpEnabled(source, true);
+    assert.equal(enabled, `---\nmarp: true\n---\n\n${source}`);
+    assert.equal(isMarpDocument(enabled), true);
+  }
+});
+
+test("toggling Marp never takes the line break before the fence", () => {
+  // The flag as the last property: the code before wrote `marp: true---`.
+  assert.equal(
+    setMarpEnabled("---\nmarp: false\n---\n\n# Slide\n", true),
+    "---\nmarp: true\n---\n\n# Slide\n",
+  );
+  assert.equal(
+    setMarpEnabled("---\r\nmarp: false\r\n---\r\n# Slide\r\n", true),
+    "---\r\nmarp: true\r\n---\r\n# Slide\r\n",
+  );
+  assert.equal(
+    setMarpEnabled("---\nmarp: true\n--- \n# Slide\n", false),
+    "---\nmarp: false\n--- \n# Slide\n",
+  );
+  // Nor the blank lines and the line ending after it.
+  assert.equal(
+    setMarpEnabled("---\nmarp:   false\n\ntitle: a\n---\n", true),
+    "---\nmarp: true\n\ntitle: a\n---\n",
+  );
+  assert.equal(
+    setMarpEnabled("---\r\nmarp: false\r\ntitle: a\r\n---\r\n", true),
+    "---\r\nmarp: true\r\ntitle: a\r\n---\r\n",
+  );
+});
+
 test("textEditor mode redirects a deck unless it was kept", () => {
   assert.equal(
     shouldOpenMarpAsText({ mode: "textEditor", isMarp: true, allowed: false }),

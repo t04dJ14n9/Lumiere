@@ -3,7 +3,7 @@ import test from "node:test";
 import { history, undo } from "@codemirror/commands";
 import { EditorState, type ChangeSpec } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
-import type { Tree } from "@lezer/common";
+import { TreeFragment, type Tree } from "@lezer/common";
 import {
   markdownLanguageSupport,
   markdownParser,
@@ -146,6 +146,59 @@ test("the blocks below the header are reused after an edit, whether it closes or
       assert.equal(block.tree, after[index + 1]!.tree, `${index}`);
     }
   }
+});
+
+test("deleting the text above a header makes the header the first block", () => {
+  // The old tree's first block is another header; the fragment that starts the
+  // note now starts with a rule that was further down.
+  const first = "---\na: 1\n---\n\n";
+  const second = "---\nx: 1\n---\n\nmore text\n";
+  const doc = `${first}${"word ".repeat(60)}\n\n${second}${"tail\n\n".repeat(40)}`;
+  let state = editor(doc);
+  finished(state);
+  state = state.update({
+    changes: { from: 0, to: doc.indexOf(second) },
+  }).state;
+  assert.ok(state.doc.toString().startsWith(second));
+  assert.equal(firstBlock(assertFresh(state, "deleted")), "Frontmatter");
+});
+
+test("an older fragment that starts with a header cannot make a newer one's rule the first block", () => {
+  // After an undo CodeMirror holds both: the newer fragment, from the text
+  // with the closing line spoilt, starts with a rule; the older with the
+  // header the undo restored. Lezer reuses the first in the list.
+  const { parser } = markdownLanguageSupport().language;
+  const closed = `---\n${"key: value\n".repeat(30)}---\n\n${note(20)}`;
+  const spoilt = closed.replace("---\n\n", "---x\n\n");
+  const newer = parser.parse(spoilt);
+  const older = parser.parse(closed);
+  assert.equal(newer.topNode.firstChild!.name, "HorizontalRule");
+  assert.equal(older.topNode.firstChild!.name, "Frontmatter");
+  // The newer fragment covers the text before the spoilt closing line only.
+  const fragments = [
+    new TreeFragment(0, 100, newer, 0, false, false),
+    new TreeFragment(0, closed.length - 100, older, 0, false, false),
+  ];
+  const tree = parser.parse(closed, fragments);
+  assert.equal(tree.topNode.firstChild!.name, "Frontmatter");
+  assert.equal(shape(tree), shape(markdownParser.parse(closed)));
+});
+
+test("an edit below a closed header reuses the header, and one below an unclosed opener does not reuse its rule", () => {
+  const first = (header: string) => {
+    let state = editor(`${header}${note(60)}`);
+    const before = finished(state).topNode.firstChild!;
+    state = state.update({
+      changes: { from: state.doc.length - 3, insert: "x" },
+    }).state;
+    return [before.tree, finished(state).topNode.firstChild!.tree] as const;
+  };
+  const [closedBefore, closedAfter] = first("---\nkey: value\n---\n\n");
+  assert.ok(closedBefore);
+  assert.equal(closedAfter, closedBefore);
+  const [openBefore, openAfter] = first("---\n\n");
+  assert.ok(openBefore);
+  assert.notEqual(openAfter, openBefore);
 });
 
 /** A small deterministic generator, so a failure repeats. */
