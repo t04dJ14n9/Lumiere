@@ -1,9 +1,13 @@
 import type { Plugin } from "@workshop/core";
 import type {} from "../vault/api";
 import { contributionId } from "../../shared/setting-schema";
+import { registerLocalGraph } from "./local-session";
 import { createGraphSession } from "./session";
 
-/** Window panel for one vault's graph. It does not follow the active note later. */
+/**
+ * The vault graph panel, for one vault, and the Local graph pane, which
+ * follows the active note.
+ */
 export const graphHost: Plugin = {
   name: "graph",
   inject: {
@@ -34,6 +38,7 @@ export const graphHost: Plugin = {
         });
       }),
     );
+    registerLocalGraph(ctx);
     ctx.on("vault/changed", () => session.schedule());
     ctx.on("vault/resolved", () => session.schedule());
     ctx.effect(() =>

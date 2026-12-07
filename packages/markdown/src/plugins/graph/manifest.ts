@@ -1,5 +1,7 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
+import { contributionId } from "../../shared/setting-schema";
+import { viewTitleWhen } from "../../shared/view-context";
 import { DEFAULT_DEPTH, MAX_DEPTH, MIN_DEPTH } from "./depth";
 
 export const config = Schema.object({
@@ -32,11 +34,11 @@ export default defineManifest({
   id: "graph",
   title: "Vault Graph",
   description:
-    "Draw a vault's notes as a directed graph in a panel of its own.",
+    "Draw a vault's notes as a directed graph in a panel of its own, and the active note's neighbourhood in the Local Graph pane.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host"],
-  capabilities: ["commands", "vaultIndex", "navigation"],
+  capabilities: ["commands", "vaultIndex", "navigation", "views"],
   needs: ["panels"],
   config,
   contributes: {
@@ -44,12 +46,36 @@ export default defineManifest({
       {
         id: "graph.open",
         title: "Open Vault Graph",
+        icon: "$(globe)",
         scope: "workbench",
       },
       {
         id: "graph.chooseVault",
         title: "Choose Vault for Graph",
         scope: "workbench",
+      },
+      {
+        id: "graph.openLocal",
+        title: "Open Local Graph",
+        scope: "workbench",
+      },
+    ],
+    menus: [
+      {
+        command: "graph.open",
+        location: "view/title",
+        when: viewTitleWhen(contributionId("localGraph")),
+        group: "navigation@1",
+      },
+    ],
+    views: [
+      {
+        id: "localGraph",
+        name: "Local Graph",
+        type: "webview",
+        scope: "workbench",
+        container: "lumiere",
+        visibility: "collapsed",
       },
     ],
   },

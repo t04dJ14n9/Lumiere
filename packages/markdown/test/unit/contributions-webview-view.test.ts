@@ -41,3 +41,20 @@ test("a webview view is contributed with type webview, a tree view without a typ
   assert.ok(tree);
   assert.equal("type" in tree, false);
 });
+
+test("the Local Graph pane is a webview view in the Lumiere container, shown whatever editor is active", async () => {
+  const { default: graph } = await import("../../src/plugins/graph/manifest");
+  const generated = await contributions([graph]);
+  const containers = Object.entries(generated.views ?? {});
+  const [container, views] =
+    containers.find(([, list]) =>
+      list.some((view) => view.id === "lumiere.markdown.localGraph"),
+    ) ?? [];
+  assert.notEqual(container, "explorer");
+  const view = views?.find((item) => item.id === "lumiere.markdown.localGraph");
+  assert.equal(view?.type, "webview");
+  assert.equal(
+    view?.when,
+    "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.graph.enabled",
+  );
+});

@@ -155,7 +155,7 @@ test("tree hosts register open and search commands outside contributes", async (
   }
 });
 
-test("tree hosts register the view ids from package.json", async () => {
+test("view hosts register the view ids from package.json", async () => {
   const captured = await captureTreeHostCommands();
   assert.deepEqual(captured.problems, []);
   const contributed = contributes.views.map((view) => view.id);
@@ -343,6 +343,8 @@ async function captureTreeHostCommands(): Promise<{
   root.plugin(tagsViewHost);
   root.plugin(backlinksHost);
   root.plugin(outgoingLinksHost);
+  root.provide("inspectLayout", {} as InspectLayout);
+  root.plugin(graphHost);
   root.provide("selections", {
     async capture() {
       return undefined;
@@ -370,7 +372,7 @@ function fakeOutlineHub(views: HostServices["views"]): OutlineHub {
   };
 }
 
-/** Tree and status handles the view hosts touch while registering. */
+/** Tree, webview view and status handles the view hosts touch while registering. */
 function viewHostWorkbench(
   ids: Set<string>,
   treeIds: Set<string>,
@@ -389,6 +391,10 @@ function viewHostWorkbench(
           onVisibilityChanged: () => () => {},
           dispose() {},
         };
+      },
+      webviewView: (viewId) => {
+        treeIds.add(viewId);
+        return () => {};
       },
     },
   });
