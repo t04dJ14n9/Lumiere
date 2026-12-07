@@ -5,14 +5,20 @@ import {
   type Text,
   type Transaction,
 } from "@codemirror/state";
-import { CLOSING_FENCE } from "../../markdown/properties/header-parts";
+import {
+  CLOSING_FENCE,
+  FRONTMATTER_PROBE_MAX,
+  readsClosingLine,
+} from "../../markdown/properties/header-parts";
 
 /**
  * Where the note's body begins: the offset after the closing `---` line of a
  * closed frontmatter block, or undefined without one. It mirrors the Markdown
  * dialect's Frontmatter rule (an unclosed block is not a properties block),
- * with the same closing line (`CLOSING_FENCE`): a line the dialect does not
- * close the block with must not hold the caret out of visible Markdown.
+ * with the same closing line (`CLOSING_FENCE`) read within the same part of
+ * the note (`readsClosingLine`): a line the dialect does not close the block
+ * with must not hold the caret out of visible Markdown. It reads no further
+ * than the dialect does, however long the note is.
  */
 export function frontmatterBodyStart(doc: Text): number | undefined {
   if (doc.lines < 2 || !/^\uFEFF?---$/.test(doc.line(1).text)) {
@@ -20,7 +26,13 @@ export function frontmatterBodyStart(doc: Text): number | undefined {
   }
   for (let number = 2; number <= doc.lines; number++) {
     const line = doc.line(number);
-    if (CLOSING_FENCE.test(line.text)) {
+    if (line.from >= FRONTMATTER_PROBE_MAX) {
+      break;
+    }
+    if (
+      CLOSING_FENCE.test(line.text) &&
+      readsClosingLine(line.to, doc.length)
+    ) {
       return Math.min(doc.length, line.to + 1);
     }
   }

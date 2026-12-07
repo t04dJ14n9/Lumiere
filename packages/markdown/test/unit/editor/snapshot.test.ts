@@ -360,6 +360,13 @@ test("frontmatter that Properties does not draw gives no snapshot", () => {
   assert.notEqual(snapshot("# A\n", properties({ display: "hidden" })), "");
 });
 
+test("a header whose closing fence is past the first 64 KiB is not frontmatter, and the snapshot leaves the note to the editor", () => {
+  const header = (rows: number) =>
+    `---\n${"key: value\n".repeat(rows)}---\n\n# Body\n\nText\n`;
+  assert.notEqual(snapshot(header(5000)), "", "55 KB: a header");
+  assert.equal(snapshot(header(7000)), "", "77 KB: a rule, then Markdown");
+});
+
 test("a CRLF note draws as its LF text does", () => {
   const source = "# Title\n\nParagraph one\ncontinued\n\n- item\n";
   assert.equal(snapshot(source.replaceAll("\n", "\r\n")), snapshot(source));

@@ -19,12 +19,14 @@ const CORPUS = [
   "Footnote[^1] and #tag-in-text.\n\n[^1]: Note with #footnote-tag.",
   "```js\n#not-a-tag [[NotALink]]\n```\n\n`#code` and %%#comment%% #after",
   "---\n# Heading\n[[Target]] #unclosed",
+  // A header whose closing fence is past the first 64 KiB is Markdown.
+  `---\n# Far\n[[Target]] #far\n${"key: value\n".repeat(7000)}---\n\nText.`,
 ];
 
 /** The digest for this SNAPSHOT_VERSION; change both together. */
 const PINNED = {
   version: 5,
-  digest: "b79da06f52b147bbc013f957bc79edbad628b8e9f87ecf8b2fdab8a0efd09498",
+  digest: "c0d3074d8347151003b5f1df8103a223d4853c139bbc90123847b74b41d1c1eb",
 };
 
 test("the parser's output is pinned to the snapshot version, so cached vaults are parsed again when it changes", () => {

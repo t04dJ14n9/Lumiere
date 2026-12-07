@@ -1,6 +1,10 @@
 import type { Input, PartialParse } from "@lezer/common";
 import type { BlockContext, Line, MarkdownConfig } from "@lezer/markdown";
-import { CLOSING_FENCE } from "../properties/header-parts";
+import {
+  CLOSING_FENCE,
+  FRONTMATTER_PROBE_MAX,
+  readsClosingLine,
+} from "../properties/header-parts";
 
 /**
  * The fence may follow a byte order mark, as headerParts reads it. A note
@@ -42,15 +46,16 @@ export function unfinishedFence(line: string): string | undefined {
   return line.slice(0, 3) + (line.endsWith("\r") ? "\r" : "");
 }
 
-/** True when a closing fence line starts in `[from, to)`; `from` starts a line. */
-function hasClosingFence(
-  input: Input,
-  from: number,
-  to = input.length,
-): boolean {
+/**
+ * True when the note has a closing fence line after `from`, which starts a
+ * line, read within the probe (`readsClosingLine`): a header is looked for in
+ * the first `FRONTMATTER_PROBE_MAX` characters, never further.
+ */
+function hasClosingFence(input: Input, from: number): boolean {
+  const end = Math.min(input.length, FRONTMATTER_PROBE_MAX);
   let line: string | undefined = "";
-  for (let at = from; at < to; at += WINDOW) {
-    const pieces = input.read(at, Math.min(at + WINDOW, to)).split("\n");
+  for (let at = from; at < end; at += WINDOW) {
+    const pieces = input.read(at, Math.min(at + WINDOW, end)).split("\n");
     for (const [index, piece] of pieces.entries()) {
       if (index > 0) {
         if (line !== undefined && CLOSING_FENCE.test(line)) {
@@ -61,45 +66,11 @@ function hasClosingFence(
       line = line === undefined ? undefined : unfinishedFence(line + piece);
     }
   }
-  return line !== undefined && CLOSING_FENCE.test(line);
-}
-
-/** Where the line that holds `position` starts. */
-function lineStart(input: Input, position: number): number {
-  for (let end = position; end > 0; end -= WINDOW) {
-    const start = Math.max(0, end - WINDOW);
-    const at = input.read(start, end).lastIndexOf("\n");
-    if (at >= 0) {
-      return start + at + 1;
-    }
-  }
-  return 0;
-}
-
-/** Where the line that holds `position` ends. */
-function lineEnd(input: Input, position: number): number {
-  for (let at = position; at < input.length; at += WINDOW) {
-    const eol = input
-      .read(at, Math.min(at + WINDOW, input.length))
-      .indexOf("\n");
-    if (eol >= 0) {
-      return at + eol;
-    }
-  }
-  return input.length;
-}
-
-/**
- * True when a closing fence is among the lines that touch `[from, to]`, read
- * in whole: what an edit of that span may have made a closing fence of, even
- * with a character of it.
- */
-export function touchesClosingFence(
-  input: Input,
-  from: number,
-  to: number,
-): boolean {
-  return hasClosingFence(input, lineStart(input, from), lineEnd(input, to));
+  return (
+    line !== undefined &&
+    CLOSING_FENCE.test(line) &&
+    readsClosingLine(end, input.length)
+  );
 }
 
 /**

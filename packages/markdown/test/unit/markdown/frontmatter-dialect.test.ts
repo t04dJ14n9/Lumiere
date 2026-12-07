@@ -8,7 +8,10 @@ import {
   markdownParser,
 } from "../../../src/markdown/dialect";
 import { unfinishedFence } from "../../../src/markdown/dialect/frontmatter";
-import { headerParts } from "../../../src/markdown/properties/header-parts";
+import {
+  FRONTMATTER_PROBE_MAX,
+  headerParts,
+} from "../../../src/markdown/properties/header-parts";
 import { note } from "../../support/perf-note";
 
 /** The top-level blocks of `source` as `Name:from-to`. */
@@ -123,8 +126,8 @@ test("a line the search is partway through is kept only while it can still be a 
   }
 });
 
-test("a long line is read once, in windows, however long it is", () => {
-  const source = `---\ntitle: ${"x".repeat(4 * 1024 * 1024)}\n---\n\n# H\n`;
+/** The windows the parser reads `source` in, and the tree it makes. */
+function readsOf(source: string) {
   const reads: number[] = [];
   const input: Input = {
     length: source.length,
@@ -136,13 +139,34 @@ test("a long line is read once, in windows, however long it is", () => {
     },
   };
   const tree = markdownParser.parse(input);
-  assert.equal(tree.topNode.firstChild!.name, "Frontmatter");
-  assert.ok(Math.max(...reads) <= 4096, `${Math.max(...reads)}`);
-  const total = reads.reduce((sum, length) => sum + length, 0);
-  assert.ok(total <= source.length, `${total} characters read in all`);
+  return {
+    first: tree.topNode.firstChild!.name,
+    longest: Math.max(0, ...reads),
+    total: reads.reduce((sum, length) => sum + length, 0),
+  };
+}
+
+test("a long line is read once, in windows, however long it is", () => {
+  // Within the first 64 KiB, a line is read once, whole.
+  const value = `---\ntitle: ${"x".repeat(60 * 1024)}\n---\n\n# H\n`;
+  const within = readsOf(value);
+  assert.equal(within.first, "Frontmatter");
+  assert.ok(within.longest <= 4096, `${within.longest}`);
+  assert.ok(within.total <= value.length, `${within.total} read in all`);
   // A line of blanks after the fence is no longer than a line of value.
-  const blank = `---\n${"x: y\n".repeat(10)}---${" ".repeat(4 * 1024 * 1024)}\n`;
+  const blank = `---\n${"x: y\n".repeat(10)}---${" ".repeat(60 * 1024)}\n`;
   assert.deepEqual(blocks(blank), [`Frontmatter:0-${blank.length - 1}`]);
+});
+
+test("a header is looked for in the first 64 KiB of the note, and no further", () => {
+  // A header whose closing line is not read whole within them is Markdown.
+  const far = `---\ntitle: ${"x".repeat(256 * 1024)}\n---\n\n# H\n`;
+  const long = readsOf(far);
+  assert.equal(long.first, "HorizontalRule");
+  assert.ok(long.longest <= 4096, `${long.longest}`);
+  assert.ok(long.total <= FRONTMATTER_PROBE_MAX, `${long.total} read in all`);
+  const blank = `---\nx: y\n---${" ".repeat(256 * 1024)}\n`;
+  assert.deepEqual(blocks(blank).slice(0, 1), ["HorizontalRule:0-3"]);
 });
 
 test("a note is frontmatter to the parser exactly when its header is one to headerParts", () => {
@@ -234,21 +258,6 @@ test("adding or removing a closing fence inside the frontmatter of a long note r
   );
 });
 
-test("an edit below the frontmatter keeps its parsed block", () => {
-  const source = `---\ntitle: a\n---\n\n${body}`;
-  let state = EditorState.create({
-    doc: source,
-    extensions: [markdownLanguageSupport()],
-  });
-  const before = ensureSyntaxTree(state, state.doc.length, 1e9)!;
-  state = state.update({
-    changes: { from: source.length - 2, insert: "x" },
-  }).state;
-  const after = ensureSyntaxTree(state, state.doc.length, 1e9)!;
-  assert.equal(after.topNode.firstChild!.name, "Frontmatter");
-  assert.equal(after.topNode.firstChild!.tree, before.topNode.firstChild!.tree);
-});
-
 test("an edit that makes a closing fence of a line, however small, is found under an unclosed opener", () => {
   // Lines that are one character from a closing fence, or that an edit joins.
   const source = `---\n${body}\n--\n\n---x\n\ny---\n\ntail\n`;
@@ -282,22 +291,38 @@ function countingInput(text: string) {
   return input;
 }
 
-test("an ordinary edit under an unclosed opener does not read the rest of the note", () => {
+/** An edit of the text `note(count)`, parsed as CodeMirror does, with the characters read for it. */
+function readsForEdit(source: string) {
   const { parser } = markdownLanguageSupport().language;
-  const reads = [300, 6000].map((count) => {
-    const before = `---\n${note(count)}`;
-    const at = before.indexOf("Paragraph", before.length / 2);
-    const after = `${before.slice(0, at)}x${before.slice(at)}`;
-    const fragments = TreeFragment.applyChanges(
-      TreeFragment.addTree(parser.parse(before)),
-      [{ fromA: at, toA: at, fromB: at, toB: at + 1 }],
-    );
-    const input = countingInput(after);
-    const tree = parser.parse(input, fragments);
-    assert.equal(tree.topNode.firstChild!.name, "HorizontalRule");
-    assert.equal(tree.length, after.length);
-    return input.chars;
+  const at = source.indexOf("Paragraph", source.length / 2);
+  const after = `${source.slice(0, at)}x${source.slice(at)}`;
+  const fragments = TreeFragment.applyChanges(
+    TreeFragment.addTree(parser.parse(source)),
+    [{ fromA: at, toA: at, fromB: at, toB: at + 1 }],
+  );
+  const input = countingInput(after);
+  const tree = parser.parse(input, fragments);
+  assert.equal(tree.length, after.length);
+  return { first: tree.topNode.firstChild!.name, chars: input.chars };
+}
+
+test("an ordinary edit below an unclosed opener reads 64 KiB at most, however long the note is", () => {
+  // The search for a closing fence reads the first 64 KiB, not the rest.
+  const reads = [4000, 8000].map((count) => {
+    const source = `---\n${note(count)}`;
+    assert.ok(source.length > 2 * FRONTMATTER_PROBE_MAX);
+    const { first, chars } = readsForEdit(source);
+    assert.equal(first, "HorizontalRule");
+    return chars;
   });
-  // A scan of the note would read all of it: 12 KB at the least for the short note, 240 KB for the long.
-  assert.ok(Math.max(...reads) <= 3 * 4096, reads.join(", "));
+  assert.ok(Math.max(...reads) <= FRONTMATTER_PROBE_MAX + 4096, `${reads}`);
+  assert.ok(Math.abs(reads[0]! - reads[1]!) <= 4096, `${reads}`);
+});
+
+test("an ordinary edit below a closed header reads the header, and not the rest", () => {
+  const header = `---\n${"title: a\n".repeat(20)}---\n\n`;
+  const { first, chars } = readsForEdit(`${header}${note(6000)}`);
+  assert.equal(first, "Frontmatter");
+  // The search stops at the closing fence, within its window.
+  assert.ok(chars <= 2 * 4096, `${chars}`);
 });

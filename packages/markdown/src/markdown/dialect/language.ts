@@ -11,7 +11,7 @@ import {
   type Input,
   type PartialParse,
 } from "@lezer/common";
-import { isOpeningFence, touchesClosingFence } from "./frontmatter";
+import { isOpeningFence } from "./frontmatter";
 import { markdownParser } from "./parser";
 
 // Share lang-markdown's language data facet so its commands (list and
@@ -32,13 +32,19 @@ const editorParser = markdownParser.configure([
 
 /**
  * The parser CodeMirror's language runs: the editor's Markdown parser, with
- * one rule Lezer's reuse of old blocks does not know. Only the first line
- * can open frontmatter, so after an edit there the lines after it may have
+ * one rule Lezer's reuse of old blocks does not know. The first line is the
+ * only one that can open frontmatter, and the closing fence it needs may be
+ * anywhere below it, so a block there depends on text that Lezer does not see
+ * change. After an edit on the first line, the lines after it may have
  * become frontmatter or stopped being it: their old blocks are parsed again,
  * not reused. (CodeMirror cuts the old tree's fragments at the edit, so a
- * first line no fragment still covers is a first line that changed.) The same
- * goes for an opening fence the old tree left as a rule, for it had no closing
- * fence, when an edit further down has made a closing fence of a line.
+ * first line no fragment still covers is a first line that changed.) And
+ * while the first line is an opening fence, the old first block is parsed
+ * again after every edit, whatever the edit was: that block is the header, or
+ * the rule an opener without a closing fence is, and an edit anywhere can have
+ * added or removed the closing fence. It costs a search for the closing fence
+ * (`FRONTMATTER_PROBE_MAX` characters at most, and until it is found) and the
+ * header's lines; the blocks after the header are reused as usual.
  */
 class EditorMarkdownParser extends Parser {
   createParse(
@@ -63,12 +69,10 @@ function afterFirstLineEdit(
   }
   const lineEnd = firstLineEnd(input);
   const end = Math.min(input.length, lineEnd + 1);
-  const isOpener = isOpeningFence(input.read(0, lineEnd));
-  const keepsFirstLine = (fragment: TreeFragment) =>
-    fragment.from <= 0 &&
-    fragment.to >= end &&
-    (!isOpener || keepsOpener(input, fragment, fragments));
-  if (fragments.some(keepsFirstLine)) {
+  const keepsFirstLine =
+    !isOpeningFence(input.read(0, lineEnd)) &&
+    fragments.some((fragment) => fragment.from <= 0 && fragment.to >= end);
+  if (keepsFirstLine) {
     return fragments;
   }
   return fragments.flatMap((fragment) =>
@@ -84,58 +88,6 @@ function afterFirstLineEdit(
             fragment.openEnd,
           ),
         ],
-  );
-}
-
-/** The name of the old tree's first block, if it is where the fragment says. */
-function firstBlock(fragment: TreeFragment): string | undefined {
-  return fragment.offset === 0
-    ? fragment.tree.topNode.firstChild?.name
-    : undefined;
-}
-
-/**
- * Whether the old blocks under an opening fence, and the fence's own, are
- * still right. Frontmatter is, for an edit inside it cuts its block from the
- * fragments. A rule is, while no closing fence has appeared: the old parse
- * found none anywhere, so one can only be in the lines the edit touched, which
- * are the text no fragment covers. Anything else is parsed again.
- */
-function keepsOpener(
-  input: Input,
-  fragment: TreeFragment,
-  fragments: readonly TreeFragment[],
-): boolean {
-  const block = firstBlock(fragment);
-  return (
-    block === "Frontmatter" ||
-    (block === "HorizontalRule" && !editedClosingFence(input, fragments))
-  );
-}
-
-/**
- * Whether a closing fence is among the lines of the text no fragment covers,
- * or of a seam where the text between two fragments was deleted (the offset
- * of the fragments changes there, though they meet).
- */
-function editedClosingFence(
-  input: Input,
-  fragments: readonly TreeFragment[],
-): boolean {
-  let covered = 0;
-  let offset = 0;
-  for (const fragment of [...fragments].sort((a, b) => a.from - b.from)) {
-    const isEdited =
-      fragment.from > covered ||
-      (fragment.from === covered && fragment.offset !== offset);
-    if (isEdited && touchesClosingFence(input, covered, fragment.from)) {
-      return true;
-    }
-    covered = Math.max(covered, fragment.to);
-    offset = fragment.offset;
-  }
-  return (
-    covered < input.length && touchesClosingFence(input, covered, input.length)
   );
 }
 

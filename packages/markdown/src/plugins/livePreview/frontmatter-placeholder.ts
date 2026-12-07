@@ -1,12 +1,14 @@
 import { WidgetType, type EditorView } from "@codemirror/view";
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNodeRef } from "@lezer/common";
-import { headerParts } from "../../markdown/properties/header-parts";
+import {
+  FRONTMATTER_PROBE_MAX,
+  headerParts,
+} from "../../markdown/properties/header-parts";
 import {
   frontmatterPlaceholderHeight,
   FRONTMATTER_PLACEHOLDER_CLASS,
   frontmatterPlaceholder,
-  FRONTMATTER_PROBE_MAX,
 } from "../../markdown/properties/frontmatter-placeholder";
 import { rememberSheetHeight } from "../../markdown/properties/sheet-height-memory";
 import { blockRenderers } from "./registry";
@@ -34,8 +36,12 @@ export function completeFrontmatter(
   // node ends mid-YAML while headerParts on the real fence still finds the
   // closing marker further down. Lezer's node.to omits the trailing EOL that
   // headerParts includes in `end`.
+  // One character past the probe tells headerParts the note goes on.
   const header = headerParts(
-    state.doc.sliceString(0, Math.min(state.doc.length, FRONTMATTER_PROBE_MAX)),
+    state.doc.sliceString(
+      0,
+      Math.min(state.doc.length, FRONTMATTER_PROBE_MAX + 1),
+    ),
   );
   if (!header) {
     return false;

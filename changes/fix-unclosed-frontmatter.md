@@ -7,3 +7,6 @@
 - Markdown: a `---` closer followed by a no-break space no longer blanks the
   note, and notes that open with an unclosed `---` get their headings and
   links in the vault index once Lumiere has indexed the vault again.
+- Markdown: a properties header longer than 64 KiB is now shown as ordinary
+  Markdown, and typing in a long note that opens with an unclosed `---` stays
+  fast.

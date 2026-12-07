@@ -10,6 +10,27 @@
 export const CLOSING_FENCE = /(?<![^\n])(?:---|\.\.\.)[ \t]*\r?(?:\n|$)/;
 
 /**
+ * How much of a note is read to find its header's closing fence: a header
+ * whose closing line is not read whole within the first 64 KiB is not a header,
+ * and the note is Markdown from its first line. This bounds every search for
+ * the fence (the editor's parser runs it on each edit), and, as the one
+ * limit, keeps the places that decide whether a note has a header in step.
+ */
+export const FRONTMATTER_PROBE_MAX = 64 * 1024;
+
+/**
+ * Whether a closing line is read whole within the probe: its line break (at
+ * `end`, or the end of the note when it has none) is among the first
+ * `FRONTMATTER_PROBE_MAX` characters of a note `length` long.
+ */
+export function readsClosingLine(end: number, length: number): boolean {
+  return (
+    end < FRONTMATTER_PROBE_MAX ||
+    (end === length && length <= FRONTMATTER_PROBE_MAX)
+  );
+}
+
+/**
  * Locate an Obsidian-style YAML frontmatter fence without loading the YAML
  * package. Callers that only need the body span (or a no-fence fast path)
  * stay off the YAML runtime.
@@ -21,14 +42,18 @@ export function headerParts(source: string) {
   if (!opening) {
     return undefined;
   }
-  const rest = source.slice(opening[0].length);
+  const offset = opening[0].length;
+  const rest = source.slice(offset, FRONTMATTER_PROBE_MAX);
   const closing = CLOSING_FENCE.exec(rest);
   if (!closing) {
     return undefined;
   }
-  const offset = opening[0].length;
-  const body = rest.slice(0, closing.index);
   const end = offset + closing.index + closing[0].length;
+  const lineBreak = closing[0].endsWith("\n") ? 1 : 0;
+  if (!readsClosingLine(end - lineBreak, source.length)) {
+    return undefined;
+  }
+  const body = rest.slice(0, closing.index);
   return {
     body,
     // Where the header's text starts: after the byte order mark, if any.

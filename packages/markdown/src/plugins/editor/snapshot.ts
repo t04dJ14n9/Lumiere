@@ -4,9 +4,11 @@ import { escape } from "../../markdown/html/helpers";
 import {
   FRONTMATTER_PLACEHOLDER_CLASS,
   frontmatterPlaceholder,
-  FRONTMATTER_PROBE_MAX,
 } from "../../markdown/properties/frontmatter-placeholder";
-import { headerParts } from "../../markdown/properties/header-parts";
+import {
+  FRONTMATTER_PROBE_MAX,
+  headerParts,
+} from "../../markdown/properties/header-parts";
 import type { NoteSettings } from "../../shared/host";
 import type { Platform } from "./font";
 import { config as editorConfig } from "./manifest";
@@ -118,7 +120,7 @@ function firstScreenSource(
   source: string,
   isEnd: boolean,
 ): { text: string; isWhole: boolean } {
-  const fence = headerParts(source.slice(0, FRONTMATTER_PROBE_MAX))?.end ?? 0;
+  const fence = headerParts(source)?.end ?? 0;
   let body = source.slice(fence, fence + MAX_CHARS);
   if (fence + body.length < source.length) {
     body = body.slice(0, Math.max(body.lastIndexOf("\n"), 0));

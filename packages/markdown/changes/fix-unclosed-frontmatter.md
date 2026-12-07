@@ -15,3 +15,9 @@
   `---` after a byte order mark is a rule, as it is without one. The vault
   index parses notes that open with an unclosed `---` again once after the
   upgrade, so their headings and links count.
+- Changed: a header counts only when its closing `---` or `...` line ends
+  within the first 64 KiB of the note; a longer header is shown as Markdown.
+  The editor's parser, Properties, the vault index, HTML export and the caret
+  guard all keep that one limit, so none of them can disagree about a note,
+  and typing in a long note that opens with an unclosed `---` reads no more
+  than those 64 KiB.
