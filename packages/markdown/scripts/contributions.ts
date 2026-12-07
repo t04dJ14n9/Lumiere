@@ -1,7 +1,7 @@
 import { readdirSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
-import type { Manifest } from "../src/shared/manifest";
+import type { Manifest, ViewContainer } from "../src/shared/manifest";
 import {
   EDITOR_SUBMENUS,
   type EditorSubmenu,
@@ -12,9 +12,15 @@ import {
   whenWebview,
 } from "../src/shared/editor-provider";
 import { contributionId, SETTING_PREFIX } from "../src/shared/setting-schema";
+import { viewReadyContext } from "../src/shared/view-context";
 const pluginsDirectory = fileURLToPath(
   new URL("../src/plugins", import.meta.url),
 );
+
+/** The activity-bar container for Lumiere's vault views; VS Code rejects dots in a container id. */
+export const LUMIERE_CONTAINER = "lumiere";
+/** Monochrome, 24x24; the activity bar paints it as a mask. */
+export const LUMIERE_CONTAINER_ICON = "media/lumiere-activity-bar.svg";
 
 /** Lumiere's `contributes`, generated from its plugin manifests. */
 export async function contributions() {
@@ -55,15 +61,19 @@ export async function contributions() {
       ),
     ),
   );
-  const views = manifests.flatMap((manifest) =>
-    (manifest.contributes?.views ?? []).map((view) => ({
-      id: contributionId(view.id),
-      name: view.name,
-      when: [whenEnabled(manifest, view.scope), view.when]
-        .filter(Boolean)
-        .join(" && "),
-      ...(view.visibility ? { visibility: view.visibility } : {}),
-    })),
+  const views = viewsByContainer(manifests);
+  const viewsWelcome = manifests.flatMap((manifest) =>
+    (manifest.contributes?.views ?? []).flatMap((view) =>
+      view.welcome
+        ? [
+            {
+              view: contributionId(view.id),
+              contents: view.welcome,
+              when: `!${viewReadyContext(contributionId(view.id))}`,
+            },
+          ]
+        : [],
+    ),
   );
   return {
     customEditors: [
@@ -95,7 +105,21 @@ export async function contributions() {
         ),
       ),
     ),
-    ...(views.length > 0 ? { views: { explorer: views } } : {}),
+    views,
+    ...(viewsWelcome.length > 0 ? { viewsWelcome } : {}),
+    ...(views.lumiere.length > 0
+      ? {
+          viewsContainers: {
+            activitybar: [
+              {
+                id: LUMIERE_CONTAINER,
+                title: "Lumiere",
+                icon: LUMIERE_CONTAINER_ICON,
+              },
+            ],
+          },
+        }
+      : {}),
     menus: {
       commandPalette: menus,
       "webview/context": noteMenu,
@@ -186,6 +210,36 @@ export async function contributions() {
     },
   };
 }
+interface ContributedView {
+  readonly id: string;
+  readonly name: string;
+  readonly when: string;
+  readonly visibility?: "visible" | "collapsed" | "hidden";
+  readonly initialSize?: number;
+}
+
+/** The views each container shows, in plugin order. */
+function viewsByContainer(manifests: readonly Manifest[]) {
+  const views: Record<ViewContainer, ContributedView[]> = {
+    explorer: [],
+    lumiere: [],
+  };
+  for (const manifest of manifests) {
+    for (const view of manifest.contributes?.views ?? []) {
+      views[view.container ?? "explorer"].push({
+        id: contributionId(view.id),
+        name: view.name,
+        when: [whenEnabled(manifest, view.scope), view.when]
+          .filter(Boolean)
+          .join(" && "),
+        ...(view.visibility ? { visibility: view.visibility } : {}),
+        ...(view.initialSize ? { initialSize: view.initialSize } : {}),
+      });
+    }
+  }
+  return views;
+}
+
 /**
  * The when-clause for a plugin's command or view. In the editor, the editor
  * host keeps `lumiere.markdown.plugin.<id>` current for the active panel.

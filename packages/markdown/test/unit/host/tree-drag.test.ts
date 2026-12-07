@@ -30,6 +30,12 @@ function treeOptions(source: TreeSource): {
     DataTransferItem: class {
       constructor(readonly value: unknown) {}
     },
+    Disposable: class {
+      static from(...items: { dispose(): void }[]) {
+        return { dispose: () => items.forEach((item) => item.dispose()) };
+      }
+    },
+    commands: { executeCommand: () => Promise.resolve() },
     window: {
       createTreeView: (_id: string, given: typeof options) => {
         options = given;

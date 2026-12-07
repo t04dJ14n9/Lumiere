@@ -1,8 +1,9 @@
 # Tags
 
 Renders clickable tags and finds notes containing a tag or its descendants,
-corresponding to Obsidian's inline tags and tag search. The Explorer's **Tags**
-view lists every tag in the vault, nested by `/`, like Obsidian's Tags view;
+corresponding to Obsidian's inline tags and tag search. The **Tags** view in
+the Lumiere activity-bar container lists every tag in the vault, as a flat list or nested by `/` when you turn
+nesting on, like Obsidian's Tags view;
 clicking a tag runs the same search, and **Find Tag…** on its title bar
 finds a tag by typing part of it.
 
@@ -44,7 +45,7 @@ on a tie). Counts are uses, as in Obsidian's Tags pane: every use of a tag
 counts, and a parent counts each use of its descendants.
 Excluded files are left out, as in search. The view rebuilds 300 ms after the
 vault re-resolves, the active note changes or settings change, and only while
-it is visible. Both halves follow `lumiere.markdown.plugins.tags.enabled`. The Explorer view is limited to `activeCustomEditorId == 'lumiere.markdown.editor'` so Tags hide when another editor is active; Outline's enter/leave focus also reveals Tags while Lumiere is active.
+it is visible. Both halves follow `lumiere.markdown.plugins.tags.enabled`. The view starts collapsed and reads no vault until it is first shown. Until the plugin has registered the view (it starts after the first editor is ready), the container says what the view waits for.
 
 ## Files
 
@@ -73,8 +74,9 @@ for its own completion syntax, and to `links/followToken`: Follow Link (or
 Open Link in New Tab or to Side) on a tag searches for it, as a click does
 and as Obsidian's commands do; the view listens to `vault/resolved`. Emits no
 kernel events. Settings: `lumiere.markdown.plugins.tags.enabled` (true),
-`lumiere.markdown.tags.viewSort` (`frequency` or `name`, default `frequency`) and
-`lumiere.markdown.tags.viewNested` (true). **Find Tag…**
+`lumiere.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name` or
+`nameReverse`, default `frequency`) and `lumiere.markdown.tags.viewNested`
+(false: a flat list, as in Obsidian; the title bar cycles the four orders). **Find Tag…**
 (`lumiere.markdown.tags.find`, no key) is on the view's title bar and, while
 a Lumiere editor is active, in the palette: a quick pick of every tag with its use count, most used first,
 narrowed by fuzzy match as you type (`pickTag` in `search.ts`); picking one

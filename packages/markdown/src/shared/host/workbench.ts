@@ -179,8 +179,6 @@ export interface ActiveEditor {
    * `keep` is the view that should remain: host text or Lumiere.
    */
   closeSiblingTabs(uri: string, keep: "text" | "lumiere"): Promise<void>;
-  /** The view type of the custom editor in the active tab, if one is there. */
-  customEditorViewType(): string | undefined;
   /**
    * Whether the host has its own text editor to open a note in (VS Code). Then
    * Toggle Live Preview/Source Mode opens it instead of Lumiere's Source mode.

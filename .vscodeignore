@@ -8,6 +8,7 @@
 !LICENSE
 !THIRD_PARTY_NOTICES.md
 !media/icon.png
+!media/lumiere-activity-bar.svg
 !dist/**/*.js
 !dist/**/*.cjs
 !dist/**/*.css

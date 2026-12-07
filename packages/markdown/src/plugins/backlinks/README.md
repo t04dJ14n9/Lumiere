@@ -49,7 +49,8 @@ for a PDF.
 
 ## Limits and differences from Obsidian
 
-- The view is an Explorer section rather than a sidebar pane. File lists
+- The view is a section of the Lumiere activity-bar container rather than a
+  sidebar pane, on by default as in Obsidian. File lists
   honour Obsidian sortOrder for file name and modified time (title-bar
   cycle), names compared numerically as Obsidian compares them ("Note 2"
   before "Note 10"); created-time sorts are omitted because the vault index stores

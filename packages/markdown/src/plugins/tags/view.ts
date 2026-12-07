@@ -8,13 +8,16 @@ import {
   FIND_COMMAND,
   NESTED_CONTEXT,
   NESTED_SETTING,
+  NEXT_SORT,
   SEARCH_COMMAND,
-  SORT_BY_FREQUENCY,
-  SORT_BY_NAME,
-  SORT_FREQUENCY_CONTEXT,
+  SORT_COMMANDS,
+  SORT_CONTEXTS,
+  SORT_ORDERS,
   SORT_SETTING,
   TagsTree,
   VIEW_ID,
+  parseSortOrder,
+  type TagSortOrder,
 } from "./tree";
 import { t } from "@workshop/l10n";
 
@@ -31,10 +34,9 @@ function wireTagRefresh(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const refresh = async () => {
     const vault = await currentVault(ctx.activeEditor, ctx.vaults);
-    const sort = String(ctx.settings.get(SORT_SETTING, "frequency"));
     const isRebuilt = source.update(vault?.index, {
-      sort: sort === "name" ? "name" : "frequency",
-      nested: Boolean(ctx.settings.get(NESTED_SETTING, true)),
+      sort: parseSortOrder(ctx.settings.get(SORT_SETTING, "frequency")),
+      nested: Boolean(ctx.settings.get(NESTED_SETTING, false)),
     });
     tree.setMessage(message(vault, source.isEmpty));
     if (isRebuilt) {
@@ -84,7 +86,7 @@ function wireTagFind(ctx: TagsViewCtx) {
 }
 
 function wireTagViewMenus(ctx: TagsViewCtx, schedule: () => void) {
-  const setSort = async (sort: "frequency" | "name") => {
+  const setSort = async (sort: TagSortOrder) => {
     await ctx.settings.access.update(SORT_SETTING, sort);
     await syncTagViewContext(ctx);
     schedule();
@@ -94,12 +96,13 @@ function wireTagViewMenus(ctx: TagsViewCtx, schedule: () => void) {
     await syncTagViewContext(ctx);
     schedule();
   };
-  ctx.effect(() =>
-    ctx.hostCommands.register(SORT_BY_FREQUENCY, () => setSort("name")),
-  );
-  ctx.effect(() =>
-    ctx.hostCommands.register(SORT_BY_NAME, () => setSort("frequency")),
-  );
+  for (const order of SORT_ORDERS) {
+    ctx.effect(() =>
+      ctx.hostCommands.register(SORT_COMMANDS[order], () =>
+        setSort(NEXT_SORT[order]),
+      ),
+    );
+  }
   ctx.effect(() =>
     ctx.hostCommands.register(ENABLE_NESTED, () => setNested(true)),
   );
@@ -112,14 +115,13 @@ function wireTagViewMenus(ctx: TagsViewCtx, schedule: () => void) {
     );
   };
   ctx.effect(() => ctx.settings.onChange(syncContext));
+  // Captured while live: the reset runs after the context is disposed.
+  const commands = ctx.hostCommands;
   ctx.effect(() => () => {
     void (async () => {
-      await ctx.hostCommands.execute(
-        "setContext",
-        SORT_FREQUENCY_CONTEXT,
-        undefined,
-      );
-      await ctx.hostCommands.execute("setContext", NESTED_CONTEXT, undefined);
+      for (const key of [...Object.values(SORT_CONTEXTS), NESTED_CONTEXT]) {
+        await commands.execute("setContext", key, undefined);
+      }
     })().catch(() => undefined);
   });
   syncContext();
@@ -149,7 +151,11 @@ export const tagsViewHost: Plugin = {
     const { refresh, schedule } = wireTagRefresh(ctx, source, tree);
     wireTagViewMenus(ctx, schedule);
     wireTagFind(ctx);
-    void refresh();
+    // A collapsed view builds nothing: the tree is built when it is first
+    // shown, so a vault's tags are not read for a view nobody opened.
+    if (tree.visible) {
+      void refresh();
+    }
   },
 };
 
@@ -189,13 +195,14 @@ async function syncTagViewContext(ctx: {
     execute(command: string, ...args: unknown[]): Promise<unknown>;
   };
 }): Promise<void> {
-  const frequency =
-    String(ctx.settings.get(SORT_SETTING, "frequency")) === "frequency";
-  const nested = Boolean(ctx.settings.get(NESTED_SETTING, true));
-  await ctx.hostCommands.execute(
-    "setContext",
-    SORT_FREQUENCY_CONTEXT,
-    frequency,
-  );
+  const order = parseSortOrder(ctx.settings.get(SORT_SETTING, "frequency"));
+  for (const candidate of SORT_ORDERS) {
+    await ctx.hostCommands.execute(
+      "setContext",
+      SORT_CONTEXTS[candidate],
+      candidate === order,
+    );
+  }
+  const nested = Boolean(ctx.settings.get(NESTED_SETTING, false));
   await ctx.hostCommands.execute("setContext", NESTED_CONTEXT, nested);
 }

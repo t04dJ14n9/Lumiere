@@ -1,11 +1,11 @@
 import { defineManifest } from "../../shared/manifest";
-import { MARKDOWN_EDITOR, whenActive } from "../../shared/editor-provider";
 import { Schema } from "@workshop/core";
 import { FOLLOW_CURSOR_CONTEXT, VIEW_ID } from "./commands";
+import { viewTitleWhen } from "../../shared/view-context";
 
 export const config = Schema.object({
   followCursor: Schema.boolean()
-    .default(true)
+    .default(false)
     .description(
       "Select and reveal the current heading in Markdown Outline as the cursor moves or the note scrolls, without taking focus.",
     ),
@@ -74,19 +74,19 @@ export default defineManifest({
       {
         command: "outline.expandAll",
         location: "view/title",
-        when: `view == ${VIEW_ID}`,
+        when: viewTitleWhen(VIEW_ID),
         group: "navigation@1",
       },
       {
         command: "outline.enableFollowCursor",
         location: "view/title",
-        when: `view == ${VIEW_ID} && !${FOLLOW_CURSOR_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, `!${FOLLOW_CURSOR_CONTEXT}`),
         group: "outline@1",
       },
       {
         command: "outline.disableFollowCursor",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${FOLLOW_CURSOR_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, FOLLOW_CURSOR_CONTEXT),
         group: "outline@1",
       },
     ],
@@ -95,8 +95,9 @@ export default defineManifest({
         id: "outline",
         name: "Markdown Outline",
         scope: "workbench",
-        when: whenActive(MARKDOWN_EDITOR),
+        container: "lumiere",
         visibility: "visible",
+        welcome: "Open a note in Lumiere to see its headings.",
       },
     ],
   },

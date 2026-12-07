@@ -4,14 +4,19 @@ export const NATIVE_OUTLINE_ID = "outline";
 /** Lumiere PDF custom editor view type. */
 export const PDF_LUMIERE_EDITOR = "lumiere.pdf.viewer";
 
-/** Lumiere custom editor view type (peer product). */
-export const MARKDOWN_LUMIERE_EDITOR = "lumiere.markdown.editor";
-
 /**
  * Delay before restoring the native Outline after leaving a Lumiere PDF
- * editor. Lets a Lumiere tab take over without flashing Outline.
+ * editor. Lets another PDF tab take over without flashing Outline.
  */
 export const LEAVE_RESTORE_MS = 120;
+
+/**
+ * True while the native Outline waits to be restored the next time the
+ * Explorer is shown. PDF Outline's `when` includes it, so the view stays in
+ * the Explorer and its becoming visible says the Explorer is back.
+ */
+export const RESTORE_PENDING_CONTEXT =
+  "lumiere.pdf.nativeOutlineRestorePending";
 
 export type OutlineFocusExecute = (
   command: string,
@@ -32,8 +37,8 @@ export type OutlineFocusOptions = {
    */
   isOutlineShown?: () => boolean;
   /**
-   * Active tab's custom editor viewType, if any. Used to abort native Outline
-   * restore when Markdown or Lumiere PDF already owns the sidebar swap.
+   * Active tab's custom editor viewType, if any. A PDF tab already in front
+   * when the leave timer fires is taking over: the swap goes on.
    */
   activeCustomEditorViewType?: () => string | undefined;
   /** This product's custom editor id (defaults to Lumiere PDF). */
@@ -42,19 +47,16 @@ export type OutlineFocusOptions = {
   schedule?: OutlineFocusSchedule;
 };
 
-/** True when a Lumiere custom editor (MW or PDF) is the active tab. */
-export function lumiereEditorOwnsOutline(
-  viewType: string | undefined,
-): boolean {
-  return (
-    viewType === MARKDOWN_LUMIERE_EDITOR || viewType === PDF_LUMIERE_EDITOR
-  );
-}
-
 type FocusState = {
   engaged: boolean;
   /** The native Outline was hidden here and has not been restored yet. */
   nativeHidden: boolean;
+  /**
+   * The reader left a PDF from another sidebar container: restoring then
+   * would bring the Explorer up over where they are, so it waits for them to
+   * come back to the Explorer.
+   */
+  restorePending: boolean;
   leave: { dispose: () => void } | undefined;
 };
 
@@ -70,16 +72,21 @@ type ResolvedFocus = {
 /**
  * One-shot sidebar swap while a Lumiere PDF custom editor is active: PDF
  * Outline replaces the native Outline, which comes back on leave (debounced
- * for Lumiere↔Markdown handoffs).
+ * for a PDF tab taking over from another). Markdown Outline lives in the
+ * Lumiere container and takes no part: leaving a PDF for a note restores the
+ * native Outline like leaving it for code.
  *
- * It never changes which sidebar container is shown, as the Markdown
- * product's outline does. PDF Outline is a view of the Explorer, and VS
- * Code's `<view>.focus` command reveals the view's container: a PDF opened
- * from Search or Quick Open swapped the Search view for the Explorer. So the
- * view is never asked for; it shows itself wherever the Explorer is the
- * container. The native Outline is hidden once it does: `outline.removeView`
- * only acts while the Explorer is the container shown, so asking before that
- * would do nothing. It is restored only if it was hidden.
+ * It never changes which sidebar container is shown on the way in. PDF
+ * Outline is a view of the Explorer, and VS Code's `<view>.focus` command
+ * reveals the view's container: a PDF opened from Search or Quick Open
+ * swapped the Search view for the Explorer. So the view is never asked for;
+ * it shows itself wherever the Explorer is the container. The native Outline
+ * is hidden once it does: `outline.removeView` only acts while the Explorer
+ * is the container shown, so asking before that would do nothing. It is
+ * restored only if it was hidden. Left from another sidebar container (a
+ * Backlinks row in the Lumiere container opened a note), it is restored when
+ * the reader next shows the Explorer, not at once: that would bring the
+ * Explorer up over the container they are in.
  */
 export function createOutlineFocus(options: OutlineFocusOptions): {
   sync: (pdfActive: boolean) => void;
@@ -91,6 +98,7 @@ export function createOutlineFocus(options: OutlineFocusOptions): {
   const state: FocusState = {
     engaged: false,
     nativeHidden: false,
+    restorePending: false,
     leave: undefined,
   };
   let queue: Promise<void> = Promise.resolve();
@@ -109,18 +117,29 @@ export function createOutlineFocus(options: OutlineFocusOptions): {
     outlineShown() {
       if (state.engaged) {
         hideNativeOutline(state, resolved, enqueue);
+        return;
+      }
+      if (state.restorePending) {
+        setRestorePending(state, false, resolved.execute);
+        state.nativeHidden = false;
+        enqueue(async () => {
+          await restoreNativeOutline("leave", resolved.execute);
+        });
       }
     },
     dispose() {
       state.leave?.dispose();
       state.leave = undefined;
       state.engaged = false;
+      if (state.restorePending) {
+        setRestorePending(state, false, resolved.execute);
+      }
       if (!state.nativeHidden) {
         return;
       }
       state.nativeHidden = false;
       enqueue(async () => {
-        await restoreNativeOutline(resolved, "dispose");
+        await restoreNativeOutline("dispose", resolved.execute);
       });
     },
   };
@@ -148,6 +167,9 @@ function enterFocus(
     return;
   }
   state.engaged = true;
+  if (state.restorePending) {
+    setRestorePending(state, false, options.execute);
+  }
   // The editor can become active after its Outline is already on screen.
   if (options.isOutlineShown()) {
     hideNativeOutline(state, options, enqueue);
@@ -177,37 +199,44 @@ function scheduleLeave(
   if (!state.engaged || state.leave) {
     return;
   }
+  // Asked now, before the view hides: VS Code hides it only after it has seen
+  // the context key of the PDF going, so this says where the reader was.
+  const inExplorer = options.isOutlineShown();
   state.leave = options.schedule(() => {
     state.leave = undefined;
-    if (!state.engaged) {
+    if (options.activeViewType() === options.ownEditorViewType) {
       return;
     }
     state.engaged = false;
     if (!state.nativeHidden) {
       return;
     }
+    if (!inExplorer) {
+      setRestorePending(state, true, options.execute);
+      return;
+    }
     state.nativeHidden = false;
     enqueue(async () => {
-      await restoreNativeOutline(options, "leave");
+      await restoreNativeOutline("leave", options.execute);
     });
   }, options.leaveDelayMs);
 }
 
+function setRestorePending(
+  state: FocusState,
+  pending: boolean,
+  execute: OutlineFocusExecute,
+): void {
+  state.restorePending = pending;
+  void Promise.resolve(
+    execute("setContext", RESTORE_PENDING_CONTEXT, pending || undefined),
+  ).catch(() => undefined);
+}
+
 async function restoreNativeOutline(
-  options: ResolvedFocus,
   reason: "leave" | "dispose",
+  execute: OutlineFocusExecute,
 ): Promise<void> {
-  const active = options.activeViewType();
-  if (reason === "leave" && lumiereEditorOwnsOutline(active)) {
-    return;
-  }
-  if (
-    reason === "dispose" &&
-    lumiereEditorOwnsOutline(active) &&
-    active !== options.ownEditorViewType
-  ) {
-    return;
-  }
   try {
     // `preserveFocus` shows the view without focusing it. The Outline is in
     // the main window's sidebar, and this debounced restore lands (later
@@ -216,7 +245,7 @@ async function restoreNativeOutline(
     // active editor group, would take the focus from wherever that is. The
     // view still brings up the Explorer; only the native Outline this module
     // hid is worth that.
-    await options.execute(`${NATIVE_OUTLINE_ID}.focus`, {
+    await execute(`${NATIVE_OUTLINE_ID}.focus`, {
       preserveFocus: true,
     });
   } catch (error) {

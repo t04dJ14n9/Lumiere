@@ -9,7 +9,6 @@ import {
   OPEN_COMMAND,
   TOGGLE_COMMAND,
 } from "../../../src/plugins/outline/commands";
-import { LEAVE_RESTORE_MS } from "../../../src/plugins/outline/focus";
 import { OUTLINE_JUMP_MS } from "../../../src/plugins/outline/jump-window";
 import { deferred, outlineFixture, tick } from "./fixture";
 import { render, uriOf, wait } from "../views/fakes";
@@ -33,129 +32,30 @@ test("the Markdown Outline shows and follows the first editor opened", async (t)
   assert.deepEqual(fixture.warnings, []);
 });
 
-test("opening from a native selection leaves the Search sidebar in place", async (t) => {
+test("the Markdown Outline asks VS Code for nothing but its context keys as notes open and close", async (t) => {
   const fixture = await outlineFixture();
   t.after(() => fixture.root.dispose());
-  const { panel } = fixture.panel("search-result");
-  Object.assign(panel, { openedFromNativeSelection: true });
-
+  const { panel } = fixture.panel("one");
   fixture.open(panel);
   await tick();
+  fixture.show(false);
+  fixture.show(true);
+  fixture.switchTo(undefined);
+  await wait(REMOVED_RESTORE_DEBOUNCE_MS);
 
+  // The view lives in the Lumiere container. The native Outline stays in the
+  // Explorer for code and Lumiere PDF, so nothing hides, restores or reveals
+  // either container (outline.removeView, outline.focus, a view's focus).
   assert.deepEqual(
-    fixture.executed.filter(([command]) =>
-      [
-        "outline.removeView",
-        "lumiere.markdown.outline.focus",
-        "workbench.action.focusActiveEditorGroup",
-      ].includes(String(command)),
-    ),
+    fixture.executed
+      .map(([command]) => command)
+      .filter((command) => command !== "setContext"),
     [],
   );
 });
 
-/** Commands that show a view, and with it the container (the Explorer) the view is in. */
-const REVEALING_COMMANDS = [
-  "lumiere.markdown.outline.focus",
-  "outline.focus",
-  "workbench.view.explorer",
-];
-
-/** What the host asked VS Code to do to the sidebar, in order. */
-function sidebarCommands(fixture: { executed: unknown[][] }): string[] {
-  return fixture.executed
-    .map(([command]) => String(command))
-    .filter(
-      (command) =>
-        command === "outline.removeView" ||
-        command === "workbench.action.focusActiveEditorGroup" ||
-        REVEALING_COMMANDS.includes(command),
-    );
-}
-
-test("opening a note with the Search view showing does not bring up the Explorer", async (t) => {
-  const fixture = await outlineFixture();
-  t.after(() => fixture.root.dispose());
-  // Markdown Outline is a view of the Explorer: not on screen under Search.
-  fixture.show(false);
-  const { panel } = fixture.panel("quick-open");
-
-  fixture.open(panel);
-  await tick();
-
-  assert.deepEqual(sidebarCommands(fixture), []);
-});
-
-test("with the Explorer showing, Markdown Outline replaces the native Outline without being focused", async (t) => {
-  const fixture = await outlineFixture();
-  t.after(() => fixture.root.dispose());
-  const { panel } = fixture.panel("one");
-
-  fixture.open(panel);
-  await tick();
-
-  assert.deepEqual(sidebarCommands(fixture), ["outline.removeView"]);
-});
-
-test("switching to the Explorer under an open note then replaces the native Outline", async (t) => {
-  const fixture = await outlineFixture();
-  t.after(() => fixture.root.dispose());
-  fixture.show(false);
-  const { panel } = fixture.panel("one");
-  fixture.open(panel);
-  await tick();
-  assert.deepEqual(sidebarCommands(fixture), []);
-
-  fixture.show(true);
-  await tick();
-  assert.deepEqual(sidebarCommands(fixture), ["outline.removeView"]);
-
-  fixture.show(false);
-  fixture.show(true);
-  await tick();
-  assert.deepEqual(
-    sidebarCommands(fixture),
-    ["outline.removeView"],
-    "the reader may show the native Outline again: hidden once per note",
-  );
-});
-
-test("closing the note restores the native Outline only where it was hidden", async (t) => {
-  const search = await outlineFixture();
-  t.after(() => search.root.dispose());
-  search.show(false);
-  const underSearch = search.panel("search").panel;
-  search.open(underSearch);
-  await tick();
-  search.switchTo(undefined);
-  await restoreWindow();
-  assert.deepEqual(
-    sidebarCommands(search),
-    [],
-    "nothing was hidden, so nothing is shown (and the Explorer stays away)",
-  );
-
-  const explorer = await outlineFixture();
-  t.after(() => explorer.root.dispose());
-  const underExplorer = explorer.panel("explorer").panel;
-  explorer.open(underExplorer);
-  await tick();
-  explorer.switchTo(undefined);
-  await restoreWindow();
-  assert.deepEqual(sidebarCommands(explorer), [
-    "outline.removeView",
-    "outline.focus",
-  ]);
-  assert.deepEqual(
-    explorer.executed.find(([command]) => command === "outline.focus"),
-    ["outline.focus", { preserveFocus: true }],
-    "shown without taking the focus from wherever the reader went",
-  );
-});
-
-/** Past the debounce that lets a PDF tab take over without flashing the Outline. */
-const restoreWindow = () =>
-  new Promise<void>((resolve) => setTimeout(resolve, LEAVE_RESTORE_MS + 80));
+/** Longer than the 120 ms debounce the native-Outline swap used before the view moved. */
+const REMOVED_RESTORE_DEBOUNCE_MS = 200;
 
 test("Follow Cursor commands persist the setting and update the checked context", async (t) => {
   const fixture = await outlineFixture();
@@ -698,6 +598,39 @@ test("expandMode all keeps parents expanded on build and only reveals on follow"
   assert.deepEqual(fixture.expands, []);
   assert.deepEqual(fixture.collapses, []);
   assert.equal(fixture.reveals.at(-1)?.node.label, "B1a");
+});
+
+test("with Follow Cursor off, as it is until the reader turns it on, every heading is open and nothing follows the caret", async (t) => {
+  const fixture = await outlineFixture({ "A.md": NESTED }, { follow: false });
+  t.after(() => fixture.root.dispose());
+  const { panel, cursor } = fixture.panel("one");
+  fixture.open(panel);
+  await tick();
+  assert.equal(fixture.followsCursor, false);
+  const roots = await fixture.view.source.roots();
+  assert.equal(roots[0]?.expanded, true, "chapters start open");
+  const [nested] = await fixture.view.source.children(roots[0]!);
+  assert.equal(nested?.expanded, true, "so do their sections");
+  fixture.reveals.length = 0;
+  cursor.head = fixture.texts.get("A.md")!.indexOf("body-b");
+  fixture.root.emit("editor/selectionChanged", panel, true);
+  await tick();
+  assert.deepEqual(fixture.reveals, []);
+  assert.deepEqual(fixture.expands, []);
+  assert.deepEqual(fixture.collapses, []);
+});
+
+test("turning Follow Cursor on makes the outline follow the caret", async (t) => {
+  const fixture = await outlineFixture({ "A.md": NESTED }, { follow: false });
+  t.after(() => fixture.root.dispose());
+  const { panel } = fixture.panel("one");
+  fixture.open(panel);
+  await tick();
+  await fixture.fake.commands.get(ENABLE_FOLLOW_COMMAND)!();
+  fixture.root.emit("editor/selectionChanged", panel, false);
+  await tick();
+  assert.equal(fixture.followsCursor, true);
+  assert.equal(fixture.reveals.at(-1)?.node.label, "A");
 });
 
 test("Expand All is folded back to the active path on the next follow", async (t) => {

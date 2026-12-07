@@ -61,6 +61,9 @@ export type Capability =
  */
 export type HostNeed = "workbench" | "git" | "panels";
 
+/** The sidebar container a native view is contributed to. */
+export type ViewContainer = "explorer" | "lumiere";
+
 export interface Manifest {
   readonly config?: Schema<unknown>;
   /** Public setting paths for fields shared with the files namespace. */
@@ -126,18 +129,28 @@ export interface Manifest {
       /** Extra when-clause fragment, merged with plugin enablement. */
       when?: string;
     }[];
-    /** Native views in the Explorer; `editor` views show only beside this editor. */
+    /** Native views, in the Explorer unless `container` says otherwise. */
     views?: readonly {
       id: string;
       name: string;
       scope?: "editor" | "workbench";
       /** A further when-clause, for example to show only beside this editor. */
       when?: string;
+      /** Where the view lives: the Explorer (the default) or the Lumiere activity-bar container. */
+      container?: ViewContainer;
       /**
-       * Initial Explorer section state (`visible` | `collapsed` | `hidden`).
-       * Only Markdown Outline starts expanded; other Lumiere subpanels collapse.
+       * Initial section state (`visible` | `collapsed` | `hidden`).
+       * Applies when the view is first shown in its container.
        */
       visibility?: "visible" | "collapsed" | "hidden";
+      /** The container's flex weight for the view's first layout (VS Code's default is 20). Lumiere's container only. */
+      initialSize?: number;
+      /**
+       * Text VS Code shows in the view until its plugin has registered the
+       * view's provider (`viewReadyContext`), so a view opened before then
+       * says what it waits for instead of staying blank.
+       */
+      welcome?: string;
     }[];
   };
 }

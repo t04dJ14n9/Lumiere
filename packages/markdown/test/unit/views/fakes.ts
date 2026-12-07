@@ -69,11 +69,21 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
  * Views, prompts, commands and the active note, recording what plugins
  * create. `host` holds them as overrides for `fakeHost`.
  */
-export function fakeViews(settings: Record<string, unknown> = {}) {
+export function fakeViews(
+  settings: Record<string, unknown> = {},
+  { viewsVisible = true } = {},
+) {
   const trees = new Map<
     string,
     // What setMessage and show/hide last set; undefined means none is shown.
-    { source: TreeSource; message: string | undefined; disposed: boolean }
+    {
+      source: TreeSource;
+      message: string | undefined;
+      disposed: boolean;
+      visible: boolean;
+      /** Show or hide the view, as the reader expanding or collapsing it does. */
+      show(visible: boolean): void;
+    }
   >();
   const statuses = new Map<
     string,
@@ -91,10 +101,16 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
   let renameListener: Parameters<HostDocuments["onWillRename"]>[0] | undefined;
   const views: WorkbenchViews = {
     tree(id, source) {
+      const listeners = new Set<(visible: boolean) => void>();
       const record = {
         source,
         message: undefined as string | undefined,
         disposed: false,
+        visible: viewsVisible,
+        show(visible: boolean) {
+          record.visible = visible;
+          listeners.forEach((listener) => listener(visible));
+        },
       };
       trees.set(id, record);
       return {
@@ -103,8 +119,15 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
         async reveal() {},
         async expand() {},
         async collapse() {},
-        visible: true,
-        onVisibilityChanged: () => () => {},
+        get visible() {
+          return record.visible;
+        },
+        onVisibilityChanged: (listener) => {
+          listeners.add(listener);
+          return () => {
+            listeners.delete(listener);
+          };
+        },
         dispose: () => (record.disposed = true),
       };
     },
@@ -169,7 +192,6 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
     textEditor: () => undefined,
     onTextSelectionChanged: () => () => {},
     closeSiblingTabs: async () => {},
-    customEditorViewType: () => undefined,
   };
   const host = fakeHost({
     views,

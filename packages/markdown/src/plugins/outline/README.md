@@ -9,7 +9,8 @@ Pick while the Lumiere editor is active.
 ## How it works
 
 The view parses the active panel's authoritative document text into nested
-headings and refreshes after edits. Follow Cursor defaults to on; its checked
+headings and refreshes after edits. Follow Cursor defaults to off, as in
+Obsidian, and every heading starts open until it is turned on; its checked
 overflow action persists `outline.followCursor` through VS Code settings.
 When enabled, cursor movement, scrolling, panel changes and view visibility
 reveal and select the current section without taking focus. A scroll follows
@@ -90,26 +91,18 @@ and navigates through the same path as the tree. Dismissed or stale picks
 Ctrl+Alt+O (Control+Command+O on macOS) toggles Markdown Outline while the Lumiere
 editor is active (editor-scoped keybinding, so Lumiere PDF keeps the same keys).
 The command palette entry is workbench/config-gated like Quick Switcher. Hiding
-targets the view itself, including after moving it to the secondary sidebar or
+targets the view itself, including after moving it to another container or the
 panel; showing restores and focuses it in its current location.
 
-When a Lumiere editor is active, **Markdown Outline** stands in for VS Code's
-native **Outline**: the native one is hidden as soon as Markdown Outline is on
-screen, and comes back when the last Lumiere editor is left (after a short
-debounce, skipped if Lumiere PDF or another Lumiere editor already owns the
-active tab), but only if this plugin hid it, and without taking the keyboard
-focus: the reader may be in another window by then. Opening a note never changes which
-sidebar container is shown: a note opened from Search or Quick Open leaves the
-Search view in place, because focusing the view (`lumiere.markdown.outline.focus`)
-would bring up the Explorer. Markdown Outline is therefore never focused on open. It
-shows itself where the Explorer is already the container; VS Code lists an
-extension's Explorer views collapsed the first time, so the reader expands it
-once and VS Code remembers that. (Until then the native Outline is left alone.)
-**Tags** and other Explorer subpanels stay collapsed by default
-(`visibility: "collapsed"`). Manual changes to Outline while a Lumiere editor
-stays active are left alone: the native Outline is hidden once per time a note
-becomes active. Tags also use the same `activeCustomEditorId` when-clause as
-Markdown Outline so they do not linger beside non-Lumiere editors.
+Markdown Outline is a view of the Lumiere activity-bar container, beside
+Backlinks, Forward Links and Tags, and is shown whatever tab is active (with
+no note open it says so). It no longer replaces VS Code's native **Outline**,
+which stays in the Explorer: opening or leaving a note hides, restores and
+reveals nothing. Lumiere PDF alone swaps the native Outline for PDF Outline
+while a PDF is open, and restores it when the PDF is left, for a note or for
+code alike. Before the first Lumiere editor is ready the plugin has not
+started and the view shows its welcome text; its title actions wait for the
+plugin, through the `lumiere.markdown.outline.ready` context key.
 
 ## Files
 
@@ -130,7 +123,6 @@ Markdown Outline so they do not linger beside non-Lumiere editors.
 - `view.ts`: refresh timing, cursor following and expansion traversal.
 - `jump-window.ts`: the second after an outline click, when the tree and scroll follow are left alone.
 - `actions.ts`: commands, configuration reads and the follow context key.
-- `focus.ts`: native Outline ↔ Markdown Outline swap while a Lumiere editor is active, without changing the sidebar container (Tags stay collapsed).
 - `commands.ts`: view, command, setting and context identifiers.
 - `headings.ts`: nesting headings and finding the caret's section.
 - `manifest.ts`: view/title actions, the view, keybinding and the follow setting.
@@ -157,7 +149,7 @@ Markdown Outline so they do not linger beside non-Lumiere editors.
   running, so editor-scoped shortcuts (Go to Heading, Ctrl+Alt+O) reflect its
   lifetime. The Toggle Markdown Outline palette entry uses workbench/config gating.
 - Settings: `lumiere.markdown.plugins.outline.enabled`,
-  `lumiere.markdown.outline.followCursor` (default `true`, resource-scoped),
+  `lumiere.markdown.outline.followCursor` (default `false`, resource-scoped),
   and `lumiere.markdown.outline.expandMode` (default `accordion`,
   resource-scoped; `all` expands every parent).
 - Commands: `lumiere.markdown.outline.expandAll`,
