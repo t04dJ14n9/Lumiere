@@ -127,6 +127,18 @@ async function addClient(
   }
 }
 
+async function claim(file: string): Promise<boolean> {
+  try {
+    await writeFile(file, "", { flag: "wx", mode: 0o600 });
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      return false;
+    }
+    throw error;
+  }
+}
+
 /** A moved or translocated editor leaves its entries pointing at an executable that is gone. */
 async function followMovedEditor(
   options: SetupOptions,
@@ -149,16 +161,8 @@ async function followMovedEditor(
     .update(process.execPath)
     .digest("hex")
     .slice(0, 12);
-  try {
-    await writeFile(`${options.shim}.setup-${executable}`, "", {
-      flag: "wx",
-      mode: 0o600,
-    });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      return;
-    }
-    throw error;
+  if (!(await claim(`${options.shim}.setup-${executable}`))) {
+    return;
   }
   const runtime = await editorRuntime(run, options.warn);
   if (runtime !== process.execPath) {
@@ -207,13 +211,8 @@ export async function setupClients(
   }
   // Two extension hosts can read the same globalState before either updates it.
   // Claim the one-time attempt next to the stable per-user shim.
-  try {
-    await writeFile(shim + ".setup", "", { flag: "wx", mode: 0o600 });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      return;
-    }
-    throw error;
+  if (!(await claim(shim + ".setup"))) {
+    return;
   }
   await state.update(completed, true);
   const runtime = await editorRuntime(run, warn);
