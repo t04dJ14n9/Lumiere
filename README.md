@@ -274,7 +274,7 @@ or not yet:
   and YouTube answers Error 153).
 - **Native views, not panes.** The outline, backlinks and tags are Explorer
   views. There is no search pane (VS Code's Find in Files searches the
-  vault) and no Dataview. The graph refuses a vault of more than 2,000 notes or
+  workspace) and no Dataview. The graph refuses a vault of more than 2,000 notes or
   20,000 links instead of sampling it, and has no 3D view.
 - **Footnote references** are superscript numbers in the paper style, not
   Obsidian's.

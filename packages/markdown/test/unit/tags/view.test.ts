@@ -115,6 +115,21 @@ test("Find Tag narrows the vault's tags as the reader types, then picks a note t
   assert.equal(fake.commands.has(FIND_COMMAND), false);
 });
 
+test("Find Tag in a vault with no tags says so and opens no list", async () => {
+  const { root, fake } = await start({ "A.md": "no tags here" });
+  let picks = 0;
+  fake.dialogs.pick = async () => {
+    picks++;
+    return undefined;
+  };
+  const told: string[] = [];
+  fake.dialogs.inform = (message) => void told.push(message);
+  await fake.commands.get(FIND_COMMAND)!();
+  assert.equal(picks, 0);
+  assert.deepEqual(told, ["No tags in this vault yet."]);
+  await root.dispose();
+});
+
 test("every use counts, case variants merge, and excluded files are left out", async () => {
   const notes = {
     "A.md": "#Project/one #project/two #project",

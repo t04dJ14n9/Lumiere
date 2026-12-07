@@ -75,10 +75,11 @@ and as Obsidian's commands do; the view listens to `vault/resolved`. Emits no
 kernel events. Settings: `lumiere.markdown.plugins.tags.enabled` (true),
 `lumiere.markdown.tags.viewSort` (`frequency` or `name`, default `frequency`) and
 `lumiere.markdown.tags.viewNested` (true). **Find Tag…**
-(`lumiere.markdown.tags.find`, no key) is on the view's title bar and in the
-palette: a quick pick of every tag with its use count, most used first,
+(`lumiere.markdown.tags.find`, no key) is on the view's title bar and, while
+a Lumiere editor is active, in the palette: a quick pick of every tag with its use count, most used first,
 narrowed by fuzzy match as you type (`pickTag` in `search.ts`); picking one
-lists its notes. The view registers the internal
+lists its notes. The list holds the tags indexed when it opens, for the
+vault the view shows; a vault with no tags says so. The view registers the internal
 `lumiere.markdown.tags.search` command for its clicks.
 
 ## Limits and differences from Obsidian

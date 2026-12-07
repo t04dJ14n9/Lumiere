@@ -315,7 +315,7 @@
   "config.lumiere.markdown.plugins.quickSwitcher.enabled.description": "按名称、别名或路径查找笔记，或新建笔记，类似 Obsidian 的快速切换器。",
   "config.lumiere.markdown.plugins.scratch.enabled.description": "在临时文件夹中创建临时笔记。",
   "config.lumiere.markdown.plugins.scrollAxisLock.enabled.description": "触控板或滚轮的滚动若接近纯垂直或纯水平，则笔记、其表格和代码块只沿该单一轴移动，遵循 editor.scrollPredominantAxis。",
-  "config.lumiere.markdown.plugins.search.enabled.description": "将查询块渲染为实时的仓库搜索结果，并在“仓库搜索”视图中使用 Obsidian 语法搜索仓库。",
+  "config.lumiere.markdown.plugins.search.enabled.description": "将查询块渲染为实时的仓库搜索结果。",
   "config.lumiere.markdown.plugins.smartLists.enabled.description": "Markdown 编辑器中的智能列表。",
   "config.lumiere.markdown.plugins.spellcheck.enabled.description": "Markdown 编辑器中的拼写检查。",
   "config.lumiere.markdown.plugins.stickyScroll.enabled.description": "在实时预览和源码模式中滚动时，将上级 Markdown 标题固定在顶部。点击已固定的标题可返回该标题。",

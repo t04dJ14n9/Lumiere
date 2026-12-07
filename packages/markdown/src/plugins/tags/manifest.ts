@@ -36,7 +36,9 @@ export default defineManifest({
         id: "tags.find",
         title: "Find Tag…",
         icon: "$(search)",
-        scope: "workbench",
+        // The view half starts with the first Lumiere editor (bootstrap's
+        // deferred window features), so the palette offers it only then.
+        scope: "editor",
       },
       {
         id: "tags.sortByFrequency",

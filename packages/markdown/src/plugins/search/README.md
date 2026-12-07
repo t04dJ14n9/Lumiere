@@ -2,7 +2,7 @@
 
 Shows matching vault files inside fenced `query` blocks, corresponding to
 Obsidian's embedded search results. There is no search pane: VS Code's Find
-in Files searches the vault, and the Tags view lists a tag's notes.
+in Files searches the workspace, and the Tags view lists a tag's notes.
 
 ## How it works
 

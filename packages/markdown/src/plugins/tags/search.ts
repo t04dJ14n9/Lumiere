@@ -55,10 +55,11 @@ export function filterTagNotes(
 /**
  * Ask for one of the vault's tags, narrowed as the reader types; `undefined`
  * when dismissed. With nothing typed the tags are in the view's default
- * order, most used first.
+ * order, most used first. The list is the index's tags when it opens: tags
+ * indexed after that show the next time.
  */
 export async function pickTag(
-  dialogs: Pick<Dialogs, "pick">,
+  dialogs: Pick<Dialogs, "pick" | "inform">,
   vault: VaultIndex,
 ): Promise<string | undefined> {
   const items = vaultTags(vault).map((tag) => ({
@@ -66,6 +67,10 @@ export async function pickTag(
     description: String(tag.count),
     value: tag.tag,
   }));
+  if (items.length === 0) {
+    dialogs.inform(t("No tags in this vault yet."));
+    return undefined;
+  }
   const selected = await dialogs.pick({
     placeholder: t("Find a tag in this vault"),
     items: (query) => filterTags(items, query.replace(/^#/, "")),

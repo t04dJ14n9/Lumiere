@@ -47,7 +47,7 @@ product choices for VS Code, not parity claims.
 | tasks | Clickable checkboxes in notes, embeds and callouts; checklist commands | Any status but a space is checked, like Obsidian's default theme; `data-task` attributes let a snippet style custom statuses |
 | tags | Tag rendering and search, Explorer **Tags** view with **Find Tag…** | A clicked tag's notes are a quick pick, not a search pane |
 | suggest | `[[`, `[[#`, `[[^`, `[[^^` and `#` completions; a picked block without an id gets one, as in Obsidian | At most 50 results |
-| search | `query` blocks with Obsidian's search syntax | No Dataview. No search pane: VS Code's Find in Files searches the vault, and the Tags view lists a tag's notes |
+| search | `query` blocks with Obsidian's search syntax | No Dataview. No search pane: VS Code's Find in Files searches the workspace, and the Tags view lists a tag's notes |
 | outline | Explorer **Markdown Outline** and **Go to Heading…** (Ctrl+Shift+O); drag a heading to move its section | A section dropped on a heading goes before it (VS Code's tree has no drop position after a row; below the last row is the note's end); VS Code's native Outline and breadcrumbs apply to the plain text editor |
 | backlinks | Explorer **Backlinks** with unlinked mentions and a status bar count | Off by default (owner decision) |
 | outgoingLinks | Explorer **Outgoing Links** | Off by default; no unlinked mentions section |
