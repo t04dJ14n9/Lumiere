@@ -187,6 +187,27 @@ test("the checklist commands are refused inside a table cell and run outside one
   }
 });
 
+test("a stale checkbox click is refused before the lines above it are summed", (t) => {
+  const text = Array.from({ length: 2000 }, (_, n) => `- [ ] task ${n}`).join(
+    "\n",
+  );
+  // Summing the lengths of the lines above is the one reduce on this path.
+  const reduce = Array.prototype.reduce;
+  const summed = { calls: 0 };
+  Array.prototype.reduce = function (this: unknown[], ...args: unknown[]) {
+    summed.calls++;
+    return (reduce as (...a: unknown[]) => unknown).apply(this, args);
+  } as typeof Array.prototype.reduce;
+  t.after(() => {
+    Array.prototype.reduce = reduce;
+  });
+  assert.equal(taskEdit(text, 1500, "- [ ] edited since", true), undefined);
+  assert.equal(taskEdit(text, 5000, "- [ ] past the end", true), undefined);
+  assert.equal(summed.calls, 0);
+  assert.deepEqual(taskEdit(text, 1500, "- [ ] task 1500", true)?.insert, "x");
+  assert.equal(summed.calls, 1);
+});
+
 test("clicking a task box edits its line through the document, not a copy of the note", () => {
   withSheetWindow((window) => {
     const doc = Text.of(["- [ ] first", "- [ ] second"]);

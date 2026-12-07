@@ -11099,9 +11099,14 @@ work" for the last two). Every fix has a unit test that fails without it.
   `t()` text through `dialogs.error`, with zh-cn translations in
   `l10n/zh-cn/markdown-host.json`. Tests: `invalid-yaml.test.ts` (the webview
   sends it, the log stays quiet) and `host.test.ts` (the host shows the text).
-  Not changed, only noted: `add()` also refuses a note whose first line is an
-  unclosed `---`, which since #1052 is a rule and not properties; that branch
-  looks stale and its message now shows, so it is worth a look.
+  Review follow-up: `add()` also refuses a note whose first line is an
+  unclosed `---`, which since #1052 is a rule and not properties, so "invalid
+  YAML" would be wrong there. It shows nothing and does nothing, as on main:
+  `propertyChanges` (`createHeader`) deliberately adds no second header over a
+  broken fence, which may be a header still being typed (pinned by
+  `bom.test.ts`, "a note with a byte order mark and a broken fence gets no second
+  header"), so adding one above is a change of that rule, not made here. Test in
+  `invalid-yaml.test.ts`, with and without a byte order mark.
 - 4, a render pass leaks when pre- or post-processing rejects, and one failing
   disposer skips the rest: **confirmed and fixed.** The rejected promise carried
   no pass, so nobody could dispose it. `render.into` now disposes the pass
@@ -11111,11 +11116,15 @@ work" for the last two). Every fix has a unit test that fails without it.
   stop-time cleanup carries on past a failing pass. Tests: `pass.test.ts`,
   `webview.test.ts` (pre rejects, pre throws, post rejects, cleanup fails).
 - 5, `renumberRuns` reads the run once per candidate line: **confirmed and
-  fixed.** All items of a run are marked done once it is numbered. Measured on a
+  fixed.** The runs already numbered are kept as found and a candidate is looked
+  up in them by binary search, so one candidate in a 20,000-item run adds nothing
+  per item (first version put every item of the run in a set; review caught that).
+  Measured on a
   5,000-item run with 201 candidates (a paste): 1,005,000 `doc.line` reads and
   391 ms before, 5,000 reads and about 20 ms after. Tests in
-  `test/unit/markdown/ordered-lists.test.ts` pin the read count and the same
-  changes as the old per-candidate loop over every line of a mixed note.
+  `test/unit/markdown/ordered-lists.test.ts` pin the read count, the same
+  changes as the old per-candidate loop over every line of a mixed note, and
+  that numbering one line of a 5,000-item run makes under 100 set additions.
 - 6, YAML reparsed on every `docChanged` in `css-classes.ts`: **confirmed and
   fixed.** The classes field now keeps its value when the transaction leaves
   the closed header untouched (`keepsHeader` in `caret-guard.ts`, the guard's own
@@ -11137,18 +11146,23 @@ work" for the last two). Every fix has a unit test that fails without it.
   (98 ms), none on a second call. The editor's finished tree is remembered in the
   same cache.
 - 11, sync status set on every view update, and the find bar's "debounce" is a
-  throttle: **both confirmed and fixed.** Every update that found nothing to send
-  called `status("")`, which set the `data-sync-status` attribute and the status
-  line again; `ViewConnection.attach` now passes on a message only when it
-  differs from the last one (`view-connection-status.test.ts`: 50 updates, one
-  report, not 50). The find bar's `pendingCount ??= setTimeout` fired 150 ms
-  after the first keystroke of a burst; each keystroke now pushes it back
-  (`find-panel.test.ts`, fake timers).
+  throttle: **the sync status confirmed and fixed; the find bar skipped.** Every
+  update that found nothing to send called `status("")`, which set the
+  `data-sync-status` attribute and the status line again; `ViewConnection.attach`
+  now passes on a message only when it differs from the last one
+  (`view-connection-status.test.ts`: 50 updates, one report, not 50). The find
+  bar's `pendingCount ??= setTimeout` does fire 150 ms after the first keystroke
+  of a burst, but that is the better behaviour for the user: the match count
+  keeps up during a long burst of typing, where a true debounce would leave it
+  stale until typing stops. The first version of this fix changed it and was
+  reverted on review; find-panel.ts is as on main.
 - 13, a task checkbox click does `doc.toString()` and `split`: **confirmed and
   fixed.** `taskEditInDoc` reads the one line from the `Text` (the host and
-  post-process callers keep `taskEdit` on strings). Tests in `tasks.test.ts`:
-  same results as `taskEdit`, and a click on the widget never reads the whole
-  document.
+  post-process callers keep `taskEdit` on strings). Both check that the line is
+  still the one drawn before they find its offset, so a stale click costs no sum
+  over the lines above (the first version summed first; review caught that).
+  Tests in `tasks.test.ts`: same results as `taskEdit`, a click on the widget
+  never reads the whole document, and a stale click does no summing.
 - `markdown/table-cell.ts` and `links/follow-caret.ts` reparse the whole note per
   command: **confirmed and fixed**, but with `parseMarkdown(doc)` and not
   `markdownTree(state)`, which the audit suggested. `markdownTree` can be a
@@ -11171,7 +11185,7 @@ handles `invalidYaml`) and the properties protocol; `package.json` contributions
 did not change, so `pnpm test:vscode` is worth a run for the host plugin graph.
 
 Verification: the affected unit files (render, ordered-lists and smart-lists,
-properties, css-classes, document, tasks, find-panel, table-cell, links,
+properties, css-classes, document, tasks, table-cell, links,
 read-only-commands), each new test run against the unfixed source to see it fail;
 `pnpm l10n --check` and `pnpm check`. `pnpm test:browser`, `test:quality` and
 `test:vscode` were not run (the parent runs them).

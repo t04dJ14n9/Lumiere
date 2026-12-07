@@ -106,3 +106,13 @@ test("a paste of many lines into a long list reads the list once, not once per l
   // Walking the run once reads each line about twice; per candidate it was 200 times that.
   assert.ok(reads < items * 6, `${reads} line reads`);
 });
+
+test("numbering one line of a long run remembers the run, not each of its items", (t) => {
+  const items = 5000;
+  const text = doc(Array.from({ length: items }, () => "1. item").join("\n"));
+  const added = t.mock.method(Set.prototype, "add");
+  const changes = renumberRuns(text, [2500], 4);
+  assert.equal(changes.length, items - 1);
+  // A set of the run's lines would be `items` additions.
+  assert.ok(added.mock.callCount() < 100, `${added.mock.callCount()} adds`);
+});

@@ -196,8 +196,15 @@ export class PropertyEditing {
     }
     const source = view.state.doc.toString();
     const header = frontmatter(source);
-    if (header?.error || (!header && /^\uFEFF?---(?:\r?\n|$)/.test(source))) {
+    if (header?.error) {
       this.options.refuseOnInvalidYaml("addProperty");
+      return true;
+    }
+    // An unclosed `---` first line is a rule, not properties, so the YAML is
+    // not invalid. `propertyChanges` still adds no second header over what may
+    // be a header still being typed (the data layer's rule), so there is
+    // nothing to show and nothing to do.
+    if (!header && /^\uFEFF?---(?:\r?\n|$)/.test(source)) {
       return true;
     }
     this.options.show();

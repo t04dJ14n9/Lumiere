@@ -20,14 +20,15 @@ export function taskEdit(
     return undefined;
   }
   const lines = text.split("\n");
-  const line = lines[lineNumber];
-  if (line === undefined) {
+  const marker = markerIndex(lines[lineNumber], expected);
+  if (marker === undefined) {
     return undefined;
   }
-  const start = lines
-    .slice(0, lineNumber)
-    .reduce((sum, previous) => sum + previous.length + 1, 0);
-  return markerEdit({ line, start }, expected, checked);
+  // Only a line that is still the one drawn is worth finding the offset of.
+  const from =
+    lines.slice(0, lineNumber).reduce((sum, line) => sum + line.length + 1, 0) +
+    marker;
+  return { from, to: from + 1, insert: checked ? "x" : " " };
 }
 
 /**
@@ -47,26 +48,26 @@ export function taskEditInDoc(
   ) {
     return undefined;
   }
-  const { text, from } = doc.line(lineNumber + 1);
-  return markerEdit({ line: text, start: from }, expected, checked);
-}
-
-/** The edit that sets the box of `line`, if it is still the line drawn. */
-function markerEdit(
-  { line, start }: { line: string; start: number },
-  expected: string,
-  checked: boolean,
-): TextEdit | undefined {
-  if (!isSameTaskLine(line, expected)) {
-    return undefined;
-  }
-  const marker = taskMarker(line);
+  const { text, from: start } = doc.line(lineNumber + 1);
+  const marker = markerIndex(text, expected);
   if (marker === undefined) {
     return undefined;
   }
   const from = start + marker;
   return { from, to: from + 1, insert: checked ? "x" : " " };
 }
+
+/** Where the box's status character is in `line`, if it is still the line drawn. */
+function markerIndex(
+  line: string | undefined,
+  expected: string,
+): number | undefined {
+  if (line === undefined || !isSameTaskLine(line, expected)) {
+    return undefined;
+  }
+  return taskMarker(line);
+}
+
 /**
  * Whether the source line is still the line a checkbox was drawn from. An
  * embedded list item's children are shown with the item's indentation

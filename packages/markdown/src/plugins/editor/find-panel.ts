@@ -256,10 +256,8 @@ export class FindPanel implements Panel {
       this.refresh();
     } else if (update.docChanged) {
       // Typing in the note searches it again once the typing pauses, not
-      // on every keystroke and not every 150 ms of a long burst: each
-      // keystroke pushes the search back.
-      clearTimeout(this.pendingCount);
-      this.pendingCount = setTimeout(() => this.refresh(), 150);
+      // on every keystroke.
+      this.pendingCount ??= setTimeout(() => this.refresh(), 150);
     } else if (update.selectionSet) {
       // Only which match is selected changed: no new search.
       this.refresh();

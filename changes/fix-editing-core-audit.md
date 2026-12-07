@@ -8,9 +8,8 @@
   35-line header, each keystroke). Renumbering a long ordered list after a
   paste reads the list once, not once per pasted line (a 5,000-item list with 201
   pasted lines: 391 ms before, 20 ms now). Clicking a task checkbox no longer
-  copies the whole note. The find bar recounts matches once typing pauses,
-  not every 150 ms of a long burst. Moving the selection or scrolling no longer
-  rewrites the sync status each time.
+  copies the whole note. Moving the selection or scrolling no longer rewrites
+  the sync status each time.
 - Markdown: the list, blockquote, code block, checklist and Insert Callout
   commands, and Follow Link, no longer parse the whole note again on every run:
   they use the parse the editor already holds, or parse once and share it
