@@ -354,6 +354,11 @@ async function openNode(
 }
 
 function schedule(state: SessionState, force: boolean): void {
+  // With no panel open there is nothing to draw, and every typing pause in
+  // the vault calls this.
+  if (!state.endpoint) {
+    return;
+  }
   if (state.timer) {
     clearTimeout(state.timer);
   }
