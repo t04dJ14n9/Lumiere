@@ -40,6 +40,46 @@ test("linked lines tell the target check which syntax wrote each link", () => {
   ]);
 });
 
+test("linked lines tell the target check which links are embeds", () => {
+  const seen: [string, boolean][] = [];
+  linkedLines(
+    "[[a]] ![[b]] [c](c.md) ![d](d.png) <https://e.org> ---\n",
+    (linkpath, _syntax, embed) => {
+      seen.push([linkpath, embed]);
+      return false;
+    },
+  );
+  assert.deepEqual(seen, [
+    ["a", false],
+    ["c.md", false],
+    ["b", true],
+    ["d.png", true],
+  ]);
+});
+
+test("a linked line carries the destination after the first #, as written, per link", () => {
+  const text = [
+    "---",
+    'paper: "[[a.pdf#page=9]]"',
+    "---",
+    "See [p. 3](papers/a.pdf#page=3#:~:text=x%2C%20y) and ![[a.pdf#page=2&height=400|wide]], [[a.pdf]].",
+  ].join("\n");
+  const lines = linkedLines(text, (linkpath) => /a\.pdf$/.test(linkpath));
+  assert.deepEqual(
+    lines.map(({ offset, fragment }) => [
+      text.slice(offset, offset + 4),
+      fragment,
+    ]),
+    [
+      ["[[a.", "page=9"],
+      ["[p. ", "page=3#:~:text=x%2C%20y"],
+      ["![[a", "page=2&height=400"],
+      ["[[a.", undefined],
+    ],
+  );
+  assert.ok(!("fragment" in lines[3]!), "a link with no # has no fragment");
+});
+
 test("unlinked mentions match whole words, any case, outside links and properties", () => {
   const text = [
     "---",

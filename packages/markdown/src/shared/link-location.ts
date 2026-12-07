@@ -5,6 +5,8 @@
  * cannot drift apart.
  */
 
+import { folderOf, joinVaultPath } from "./vault-path";
+
 /** A folder a link path can be joined onto. */
 export type LinkFolder = "vault" | "source";
 
@@ -41,6 +43,30 @@ export function linkLocation(link: string): LinkLocation {
     relative: link,
     folders: link.includes("/") ? ["vault", "source"] : ["source", "vault"],
   };
+}
+
+/**
+ * The indexed file a click on `link` in the note `source` opens: `linkLocation`'s
+ * folders in order, each joined with the link path, the first that holds a file
+ * wins. A link that leaves the vault names none.
+ */
+export function fileAtLinkLocation<File>(
+  files: { file(path: string): File | undefined },
+  link: string,
+  source: string,
+): File | undefined {
+  const { relative, folders } = linkLocation(link);
+  for (const folder of folders) {
+    const path = joinVaultPath(
+      folder === "vault" ? "" : folderOf(source),
+      relative,
+    );
+    const file = path ? files.file(path) : undefined;
+    if (file) {
+      return file;
+    }
+  }
+  return undefined;
 }
 
 /**

@@ -280,7 +280,7 @@
   "config.lumiere.markdown.plugins.agentBridge.enabled.description": "复制所选文本，并附带指向其已保存源码行的链接，供代理使用。",
   "config.lumiere.markdown.plugins.attachments.enabled.description": "将拖放、粘贴以及从 HTML 粘贴的图片保存到仓库附件文件夹，并使用 Obsidian 风格的嵌入。",
   "config.lumiere.markdown.plugins.autoPair.enabled.description": "Markdown 编辑器中的自动配对。",
-  "config.lumiere.markdown.plugins.backlinks.enabled.description": "活动笔记的反向链接视图和状态栏计数，包含未链接提及。",
+  "config.lumiere.markdown.plugins.backlinks.enabled.description": "活动笔记或 PDF 的反向链接视图和状态栏计数；笔记另含未链接提及。",
   "config.lumiere.markdown.plugins.bridge.enabled.description": "为代理构建带版本的选区信封，来源为笔记中的选区，否则为 PDF 中的选区。不会打开聊天。",
   "config.lumiere.markdown.plugins.callouts.enabled.description": "渲染标注块，并按面板记住其展开状态。",
   "config.lumiere.markdown.plugins.codeBlocks.enabled.description": "高亮显示渲染后及可编辑的代码围栏，并支持复制代码。",

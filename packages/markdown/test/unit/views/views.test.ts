@@ -39,7 +39,7 @@ const notes = {
 test("backlinks list linking notes with context lines, and unlinked mentions on request", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new BacklinksTree(vaults);
-  await tree.setNote(uriOf("Target.md"));
+  await tree.setTarget(uriOf("Target.md"));
   assert.equal(tree.linkedCount(), 2);
   assert.deepEqual(await render(tree), [
     [
@@ -73,7 +73,7 @@ test("backlinks list linking notes with context lines, and unlinked mentions on 
 test("a line opens its note at the mention", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new BacklinksTree(vaults);
-  await tree.setNote(uriOf("Target.md"));
+  await tree.setTarget(uriOf("Target.md"));
   const [linked] = await tree.roots();
   const [fileA] = await tree.children(linked!);
   const [first] = await tree.children(fileA!);
@@ -224,7 +224,7 @@ test("view plugins follow the active note and their setting, and clean up when t
   await wait();
   const status = fake.statuses.get("lumiere.markdown.backlinks")!;
   const view = fake.trees.get(backlinksViewId)!;
-  assert.equal(view.message, "Open a note to see its backlinks.");
+  assert.equal(view.message, "Open a note or PDF to see its backlinks.");
   assert.equal(
     fake.trees.get(outgoingLinksViewId)!.message,
     "Open a note to see its forward links.",

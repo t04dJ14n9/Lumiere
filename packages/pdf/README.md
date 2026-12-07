@@ -87,8 +87,10 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
   to highlight writes them): the viewer paints
   **backlink overlays** from those links (hover preview, click opens the
-  note; Del ignores overlays). **Copy Link for Agents** copies an `@` locator
-  for agents, not such a link. See [CAPABILITIES.md](CAPABILITIES.md).
+  note; Del ignores overlays). The notes that link to the PDF in front are
+  listed by Lumiere's **Backlinks** view (Explorer, off by default; its status
+  bar count follows the PDF tab too). **Copy Link for Agents** copies an `@`
+  locator for agents, not such a link. See [CAPABILITIES.md](CAPABILITIES.md).
 - **Annotate from the context menu.** There is no Annotate mode or button.
   Select text and right-click: **Highlight**, **Underline**, **Strikeout**
   or **Squiggly**, side by side, then **Highlight with Note**; **Copy Link for

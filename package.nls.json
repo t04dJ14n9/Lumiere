@@ -280,7 +280,7 @@
   "config.lumiere.markdown.plugins.agentBridge.enabled.description": "Copy selected text with a link to its saved source lines, for an agent.",
   "config.lumiere.markdown.plugins.attachments.enabled.description": "Save dropped, pasted, and HTML-paste images into the vault attachment folder with Obsidian-style embeds.",
   "config.lumiere.markdown.plugins.autoPair.enabled.description": "Auto pair in the Markdown editor.",
-  "config.lumiere.markdown.plugins.backlinks.enabled.description": "Backlinks view and status bar count for the active note, with unlinked mentions.",
+  "config.lumiere.markdown.plugins.backlinks.enabled.description": "Backlinks view and status bar count for the active note or PDF, with unlinked mentions for a note.",
   "config.lumiere.markdown.plugins.bridge.enabled.description": "Build a versioned selection envelope for an agent, from the note's selection or else the PDF's. This does not open a chat.",
   "config.lumiere.markdown.plugins.callouts.enabled.description": "Render callouts and remember their disclosure state per panel.",
   "config.lumiere.markdown.plugins.codeBlocks.enabled.description": "Highlight rendered and editable code fences; copy code.",

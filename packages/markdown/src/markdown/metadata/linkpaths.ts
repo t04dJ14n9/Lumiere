@@ -11,6 +11,11 @@ export function linkSyntax(link: Pick<LinkMetadata, "original">): LinkSyntax {
   return /^!?\[\[/.test(link.original) ? "wikilink" : "markdown";
 }
 
+/** Whether a link is an embed (`![[a.pdf]]`, `![alt](a.pdf)`): the note shows what it names. */
+export function isEmbed(link: Pick<LinkMetadata, "original">): boolean {
+  return link.original.startsWith("!");
+}
+
 /**
  * The vault path a link names, as written and without its `#subpath`, or
  * `undefined` for external URLs and in-note links (`#Heading`). A wikilink

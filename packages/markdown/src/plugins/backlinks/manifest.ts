@@ -31,7 +31,7 @@ export default defineManifest({
   id: "backlinks",
   title: "Backlinks",
   description:
-    "Backlinks view and status bar count for the active note, with unlinked mentions.",
+    "Backlinks view and status bar count for the active note or PDF, with unlinked mentions for a note.",
   kind: "feature",
   defaultEnabled: false,
   surfaces: ["host"],
