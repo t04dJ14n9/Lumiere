@@ -1,5 +1,6 @@
 import type { Infer } from "@workshop/core";
 import { HARD_MAX_PAYLOAD_BYTES } from "./admission";
+import { DEFAULT_DEPTH } from "./depth";
 import { graphFacets } from "./facets";
 import type { GraphFilters } from "./filters";
 import type { protocol } from "./protocol";
@@ -41,7 +42,7 @@ export function emptySnapshot(generation: number): GraphSnapshot {
     scopeName: "",
     scopePath: "",
     mode: "global",
-    depth: 2,
+    depth: DEFAULT_DEPTH,
     colorBy: "type",
     focusExcluded: false,
     accepted: true,

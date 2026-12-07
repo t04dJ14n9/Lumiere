@@ -1,3 +1,4 @@
+import { clampDepth, MAX_DEPTH, MIN_DEPTH } from "../../plugins/graph/depth";
 import type { GraphSnapshot } from "../../plugins/graph/snapshot";
 import type { GraphViewState } from "./persist";
 import { t } from "@workshop/l10n";
@@ -89,8 +90,8 @@ function buildControls(root: HTMLElement, initial: GraphViewState): Fields {
   );
   const depth = document.createElement("input");
   depth.type = "number";
-  depth.min = "1";
-  depth.max = "3";
+  depth.min = String(MIN_DEPTH);
+  depth.max = String(MAX_DEPTH);
   depth.value = String(initial.depth);
   const color = select(
     [
@@ -322,9 +323,5 @@ function colorValue(value: string): GraphViewState["colorBy"] {
 }
 
 function numberValue(value: string): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) {
-    return 2;
-  }
-  return Math.min(3, Math.max(1, Math.floor(parsed)));
+  return clampDepth(Number(value));
 }

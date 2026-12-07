@@ -267,7 +267,7 @@
   "config.lumiere.markdown.gitGutter.compareTo.description": "What the change bars compare the note with: the last commit (HEAD) or the staged version (index).",
   "config.lumiere.markdown.graph.colorBy.description": "Color graph notes by type, folder or first tag.",
   "config.lumiere.markdown.graph.defaultMode.description": "Open the vault graph in global or local mode.",
-  "config.lumiere.markdown.graph.localDepth.description": "How many hops the local graph includes.",
+  "config.lumiere.markdown.graph.localDepth.description": "How many hops a local graph includes, as Obsidian's Depth slider.",
   "config.lumiere.markdown.graph.maxEdges.description": "Hard cap on aggregated links drawn in the vault graph.",
   "config.lumiere.markdown.graph.maxNodes.description": "Hard cap on notes drawn in the vault graph.",
   "config.lumiere.markdown.linkUpdates.mode.description": "Obsidian's Automatically update internal links: `prompt` (the default, matching `alwaysUpdateLinks: false`) asks before rewriting links in other notes when a file is renamed or moved; its Always Update button sets this to `always` for the note's workspace folder, `always` rewrites without asking, and `never` leaves links untouched.",

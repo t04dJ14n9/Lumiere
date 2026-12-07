@@ -64,7 +64,7 @@ and `settings`, and `vaults` and `inspectLayout`. Provides nothing. Listens to `
 `vault/resolved`. Commands are `lumiere.markdown.graph.open` and
 `lumiere.markdown.graph.chooseVault` (vault picker). Settings:
 `lumiere.markdown.graph.maxNodes` (2000), `maxEdges` (20000), `defaultMode`
-(`global`), `localDepth` (2) and `colorBy` (`type`).
+(`global`), `localDepth` (1, from 1 to 5) and `colorBy` (`type`).
 
 ## Limits and differences from Obsidian
 

@@ -267,7 +267,7 @@
   "config.lumiere.markdown.gitGutter.compareTo.description": "更改栏将笔记与什么进行比较：最近一次提交（HEAD）或暂存的版本（index）。",
   "config.lumiere.markdown.graph.colorBy.description": "按类型、文件夹或第一个标签为关系图谱中的笔记着色。",
   "config.lumiere.markdown.graph.defaultMode.description": "以全局或局部模式打开仓库关系图谱。",
-  "config.lumiere.markdown.graph.localDepth.description": "局部关系图谱包含多少跳。",
+  "config.lumiere.markdown.graph.localDepth.description": "局部关系图谱包含多少跳，同 Obsidian 的“深度”滑块。",
   "config.lumiere.markdown.graph.maxEdges.description": "仓库关系图谱中绘制的聚合链接数的硬性上限。",
   "config.lumiere.markdown.graph.maxNodes.description": "仓库关系图谱中绘制的笔记数的硬性上限。",
   "config.lumiere.markdown.linkUpdates.mode.description": "Obsidian 的“自动更新内部链接”：`prompt`（默认值，对应 `alwaysUpdateLinks: false`）会在文件被重命名或移动时，先询问再改写其他笔记中的链接；其中的“始终更新”按钮会为该笔记所在的工作区文件夹将此项设为 `always`，`always` 不询问直接改写，`never` 则保持链接不变。",

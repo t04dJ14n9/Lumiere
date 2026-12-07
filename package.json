@@ -3817,8 +3817,8 @@
           "lumiere.markdown.graph.localDepth": {
             "type": "number",
             "minimum": 1,
-            "maximum": 3,
-            "default": 2,
+            "maximum": 5,
+            "default": 1,
             "description": "%config.lumiere.markdown.graph.localDepth.description%",
             "scope": "resource"
           },

@@ -9,6 +9,7 @@ import type { BuiltFrom } from "./built-from";
 import { resolveScope } from "./choose";
 import type { HeldScope } from "./choose";
 import { collectNotes } from "./collect";
+import { clampDepth } from "./depth";
 import { emptyFilters } from "./filters";
 import type { GraphFilters } from "./filters";
 import { graphPanelHtml } from "./html";
@@ -216,13 +217,6 @@ function applyView(state: SessionState, params: ViewParams): void {
       ? { focusId: state.view.focusId }
       : {}),
   };
-}
-
-function clampDepth(depth: number): number {
-  if (!Number.isFinite(depth)) {
-    return 2;
-  }
-  return Math.min(3, Math.max(1, Math.floor(depth)));
 }
 
 function copyFilters(filters: ViewParams["filters"]): GraphFilters {
