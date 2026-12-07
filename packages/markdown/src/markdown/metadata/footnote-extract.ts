@@ -86,7 +86,8 @@ export function knownFootnotes(doc: Text): Footnotes | undefined {
   return registries.get(doc) ?? partialRegistries.get(doc)?.registry;
 }
 
-function mapFootnotes(
+/** `registry` with every position moved by `map`, each footnote once. */
+export function mapFootnotes(
   registry: Footnotes,
   map: (position: number) => number,
 ): Footnotes {

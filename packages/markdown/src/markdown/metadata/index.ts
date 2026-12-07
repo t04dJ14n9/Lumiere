@@ -8,7 +8,8 @@ import { extractHeadings } from "./heading-extract";
 import { extractBlocks } from "./block-extract";
 import { linkReferences, MetadataCollector } from "./collect";
 import { positionIn } from "./position";
-import type { NoteMetadata } from "./types";
+import { inSourceOffsets, withoutCarriageReturns } from "./source-offsets";
+import type { NoteMetadata, Position } from "./types";
 export type {
   NoteMetadata,
   Position,
@@ -18,6 +19,18 @@ export type {
 const cache = new WeakMap<Text, NoteMetadata>();
 /** One full-document parse, shared with editor indexes through the immutable Text key. */
 export function metadata(input: string | Text): NoteMetadata {
+  if (typeof input === "string" && input.includes("\r\n")) {
+    // Lezer and the extractors end lines at `\n` and would keep each `\r` as
+    // text, so a CRLF note is read as its LF text and its offsets moved back
+    // into the file's own. Not through `metadata(text)`: a `\r` left before a
+    // line break is text, and would be read as part of a CRLF again.
+    const { text, toSource } = withoutCarriageReturns(input);
+    return inSourceOffsets(
+      extractMetadata(Text.of(text.split("\n"))),
+      input,
+      toSource,
+    );
+  }
   const doc = typeof input === "string" ? Text.of(input.split("\n")) : input;
   const cached = cache.get(doc);
   if (cached) {
