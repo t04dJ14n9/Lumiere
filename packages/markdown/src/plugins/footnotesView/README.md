@@ -23,13 +23,13 @@ Rows are named footnotes from their definitions and inline footnotes from the
 references, in number order; a definition nothing references comes last. A
 row's label is the number and the first line of the text, its tooltip the
 whole text. A footnote referenced more than once lists each reference by line.
-Each row's command carries the note's URI, the index revision of the note it
-was listed at, the offset and what is written there (`[^label]` or `^[`). A
-click jumps only if the note is still the active one, its revision is
-unchanged, and the text still has that marker at the offset; otherwise it
-lists the note again. The revision rises as soon as the note's text changes,
-before the index parses it, and the marker check covers a parse of older text
-published after a newer edit. A note in a text tab is revealed in that tab;
+Each row's command carries the note's URI, the number of the list it is
+from and the offset. A click jumps only if the note is still the active one,
+the row is from the view's latest list, that list's metadata is still the
+index's, and the index parsed it from the note's current text
+(`VaultIndex.isParsedFrom`); otherwise it lists the note again. That covers an
+edit the index has not parsed yet and a parse of older text published after a
+newer edit. A note in a text tab is revealed in that tab;
 any other opens in Lumiere through the Links plugin (`shared/note-jump.ts`).
 
 ## Files
@@ -56,4 +56,4 @@ any other opens in Lumiere through the Links plugin (`shared/note-jump.ts`).
 - A reference with no definition is not listed: the footnote registry drops it.
 - A note outside a workspace folder is not listed; the view says so.
 - A click right after typing, before the index has parsed the note, lists the
-  note again instead of jumping; the next click jumps.
+  note again instead of jumping; a click once the list has caught up jumps.

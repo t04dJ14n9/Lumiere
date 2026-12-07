@@ -116,7 +116,7 @@ export class ParseQueue {
         });
         this.options.onSnapshotChanged();
       }
-      index.setMetadata(path, metadata, isUnsaved ? text : undefined);
+      index.setMetadata(path, metadata, isUnsaved ? text : undefined, hash);
     } catch (error) {
       if (file.mtime !== 0 || file.size !== 0 || this.overlays.has(path)) {
         this.options.onError(path, error);

@@ -117,21 +117,38 @@ function textEditor(uri: string) {
   };
 }
 
+/**
+ * Moves the caret of the text editor in the active tab, if it shows `uri`.
+ * Nothing is awaited before the caret moves, so a tab switch cannot bring a
+ * tab the reader just left back.
+ */
 async function revealInTextEditor(
   uri: string,
   offset: number,
 ): Promise<boolean> {
   const group = vscode.window.tabGroups.activeTabGroup;
   const input = group.activeTab?.input;
-  if (!(input instanceof vscode.TabInputText) || input.uri.toString() !== uri) {
+  const editor = vscode.window.visibleTextEditors.find(
+    (candidate) =>
+      candidate.viewColumn === group.viewColumn &&
+      candidate.document.uri.toString() === uri,
+  );
+  if (
+    !(input instanceof vscode.TabInputText) ||
+    input.uri.toString() !== uri ||
+    !editor
+  ) {
     return false;
   }
-  const document = await vscode.workspace.openTextDocument(input.uri);
   // The document's text is the file's, CRLF included, as the offset is.
-  const position = document.positionAt(offset);
-  await vscode.window.showTextDocument(document, {
+  const position = editor.document.positionAt(offset);
+  editor.selection = new vscode.Selection(position, position);
+  editor.revealRange(
+    new vscode.Range(position, position),
+    vscode.TextEditorRevealType.InCenterIfOutsideViewport,
+  );
+  await vscode.window.showTextDocument(editor.document, {
     viewColumn: group.viewColumn,
-    selection: new vscode.Range(position, position),
   });
   return true;
 }

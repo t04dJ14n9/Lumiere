@@ -6,8 +6,10 @@ const LABEL_LENGTH = 120;
 /** One footnote of a note, as the Footnotes view lists it. */
 export interface FootnoteRow {
   /**
-   * Distinct within the note: a definition by its place among the note's
-   * definitions (two may share a label), an inline footnote by its number.
+   * Distinct within the note: a definition by its label and, as two may share
+   * one, its place among the definitions with that label; an inline footnote
+   * by its number. Inserting one definition leaves the others' keys, so VS
+   * Code keeps their rows' expansion and selection.
    */
   key: string;
   /** Undefined for a definition no reference uses. */
@@ -28,8 +30,9 @@ export interface FootnoteRow {
  * no row.
  */
 export function footnoteRows(footnotes: Footnotes): FootnoteRow[] {
-  const named = footnotes.definitions.map((note, index): FootnoteRow => ({
-    key: `d${index}`,
+  const occurrences = new Map<string, number>();
+  const named = footnotes.definitions.map((note): FootnoteRow => ({
+    key: `d${definitionKey(note.label, occurrences)}`,
     ...(note.number === undefined ? {} : { number: note.number }),
     label: note.label,
     text: note.text,
@@ -58,9 +61,14 @@ export function footnoteRows(footnotes: Footnotes): FootnoteRow[] {
   return [...numbered, ...named.filter((row) => row.number === undefined)];
 }
 
-/** What is written where a row's click lands, so a jump can check it is still there. */
-export function markerOf(row: Pick<FootnoteRow, "label">): string {
-  return row.label === "" ? "^[" : `[^${row.label}]`;
+/** `label`, then `label#2` for the second definition with that label, and so on. */
+function definitionKey(
+  label: string,
+  occurrences: Map<string, number>,
+): string {
+  const occurrence = (occurrences.get(label) ?? 0) + 1;
+  occurrences.set(label, occurrence);
+  return occurrence === 1 ? `:${label}` : `:${label}#${occurrence}`;
 }
 
 /** The row's title: its number and the first line of its text. */
@@ -71,16 +79,30 @@ export function rowLabel(row: FootnoteRow): string {
   return row.number === undefined ? clipped : `${row.number}. ${clipped}`;
 }
 
-/** The 1-based line of each offset in `text`, for offsets in ascending order. */
-export function linesAt(text: string, offsets: readonly number[]): number[] {
-  let line = 1;
-  let scanned = 0;
-  return offsets.map((offset) => {
-    for (; scanned < offset && scanned < text.length; scanned++) {
-      if (text.charCodeAt(scanned) === 10) {
-        line++;
-      }
+/** Where each line of `text` starts. */
+export function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (
+    let at = text.indexOf("\n");
+    at !== -1;
+    at = text.indexOf("\n", at + 1)
+  ) {
+    starts.push(at + 1);
+  }
+  return starts;
+}
+
+/** The 1-based line of an offset, given the text's `lineStarts`. */
+export function lineAt(starts: readonly number[], offset: number): number {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (starts[middle]! <= offset) {
+      low = middle;
+    } else {
+      high = middle - 1;
     }
-    return line;
-  });
+  }
+  return low + 1;
 }

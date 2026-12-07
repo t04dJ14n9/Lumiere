@@ -3,8 +3,8 @@ import test from "node:test";
 import { metadata } from "../../../src/markdown/metadata";
 import {
   footnoteRows,
-  linesAt,
-  markerOf,
+  lineAt,
+  lineStarts,
   rowLabel,
 } from "../../../src/plugins/footnotesView/rows";
 
@@ -30,9 +30,7 @@ test("a row opens the definition, and an inline footnote its reference", () => {
   const text = "a[^n] and ^[inline]\n\n[^n]: body\n";
   const [named, inline] = rowsOf(text);
   assert.equal(named!.target, text.indexOf("[^n]:"));
-  assert.equal(text.startsWith(markerOf(named!), named!.target), true);
   assert.equal(inline!.target, text.indexOf("^[inline]"));
-  assert.equal(text.startsWith(markerOf(inline!), inline!.target), true);
   assert.deepEqual(inline!.references, [inline!.target]);
 });
 
@@ -54,7 +52,13 @@ test("each reference of a footnote is listed in the note's order", () => {
     text.indexOf("[^a]"),
     text.indexOf("[^a]", text.indexOf("three")),
   ]);
-  assert.deepEqual(linesAt(text, row!.references), [1, 3]);
+  const starts = lineStarts(text);
+  assert.deepEqual(
+    row!.references.map((offset) => lineAt(starts, offset)),
+    [1, 3],
+  );
+  assert.equal(lineAt(starts, 0), 1);
+  assert.equal(lineAt(starts, text.length), 6);
 });
 
 test("two definitions with one label are two rows, each at its own definition", () => {
@@ -70,4 +74,17 @@ test("two definitions with one label are two rows, each at its own definition", 
 
 test("a reference with no definition has no row", () => {
   assert.deepEqual(rowsOf("a[^missing] b\n"), []);
+});
+
+test("inserting a definition keeps the other rows' keys", () => {
+  const before = rowsOf("x[^b] y[^b]\n\n[^b]: B\n[^b]: B again\n");
+  const after = rowsOf(
+    "w[^a] x[^b] y[^b]\n\n[^a]: A\n[^b]: B\n[^b]: B again\n",
+  );
+  const keyOf = (rows: typeof before, text: string) =>
+    rows.find((row) => row.text === text)!.key;
+  for (const text of ["B", "B again"]) {
+    assert.equal(keyOf(after, text), keyOf(before, text));
+  }
+  assert.notEqual(keyOf(after, "A"), keyOf(before, "B"));
 });

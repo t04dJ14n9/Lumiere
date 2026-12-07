@@ -43,7 +43,11 @@ while the counters it used stand still (`versionStamp` in
 `src/shared/version-stamp.ts`). A feature that kept what it read from a
 note's text asks `revision(path)`, which rises on every file event for the
 note (whatever its time and size say), the moment its unsaved text changes in
-an editor, and when the editor closes, ahead of the parse that follows.
+an editor, and when the editor closes, ahead of the parse that follows. A
+feature that uses a note's metadata offsets in its current text asks
+`isParsedFrom(path, text)`: the index keeps the hash of the text each note's
+metadata was parsed from (the parse queue's, the snapshot's), because a parse
+of older text can publish after a newer edit without the revision rising.
 
 ## Files
 

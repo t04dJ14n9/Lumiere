@@ -1,29 +1,27 @@
 import type { TreeNode, TreeSource } from "../../shared/host";
 import { OPEN_COMMAND } from "./commands";
-import { linesAt, markerOf, rowLabel, type FootnoteRow } from "./rows";
+import { lineAt, lineStarts, rowLabel, type FootnoteRow } from "./rows";
 import { t } from "@workshop/l10n";
 
-/**
- * The note the rows were read from, at the index revision they were read at:
- * a row's offsets hold only while that revision stands.
- */
+/** The note the rows were read from, and which list of the view they are. */
 export interface ListedNote {
   uri: string;
-  revision: number;
+  /** A row's offsets hold only while this list is the view's latest. */
+  listing: number;
   rows: readonly FootnoteRow[];
 }
 
-/** What a row's click carries: where to go, and what must still be written there. */
+/** What a row's click carries: where to go, in which list. */
 export interface FootnoteJump {
   uri: string;
-  revision: number;
+  listing: number;
   offset: number;
-  marker: string;
 }
 
 /** The rows of the listed note, as native tree nodes. */
 export class FootnoteTree implements TreeSource {
   private listed: ListedNote | undefined;
+  private lines: { listing: number; starts: Promise<number[]> } | undefined;
 
   constructor(
     /** The note's current text, to number the lines of its references. */
@@ -51,7 +49,7 @@ export class FootnoteTree implements TreeSource {
       description: rowDescription(row),
       tooltip: row.text,
       ...(row.references.length >= 2 ? { expanded: false } : {}),
-      command: openAt(listed, row.target, markerOf(row)),
+      command: openAt(listed, row.target),
     }));
   }
 
@@ -63,13 +61,26 @@ export class FootnoteTree implements TreeSource {
     if (!listed || !row) {
       return [];
     }
-    const lines = linesAt(await this.text(listed.uri), row.references);
-    const marker = markerOf(row);
+    const starts = await this.lineStartsOf(listed);
+    if (listed !== this.listed) {
+      return [];
+    }
     return row.references.map((offset, index) => ({
       id: `${node.id}/r${index}`,
-      label: t("Line {0}", lines[index]!),
-      command: openAt(listed, offset, marker),
+      label: t("Line {0}", lineAt(starts, offset)),
+      command: openAt(listed, offset),
     }));
+  }
+
+  /** The note's line starts, read once per list for every expanded row. */
+  private lineStartsOf(listed: ListedNote): Promise<number[]> {
+    if (this.lines?.listing !== listed.listing) {
+      this.lines = {
+        listing: listed.listing,
+        starts: this.text(listed.uri).then(lineStarts),
+      };
+    }
+    return this.lines.starts;
   }
 }
 
@@ -81,13 +92,11 @@ function rowDescription(row: FootnoteRow): string {
 function openAt(
   listed: ListedNote,
   offset: number,
-  marker: string,
 ): { id: string; args: unknown[] } {
   const jump: FootnoteJump = {
     uri: listed.uri,
-    revision: listed.revision,
+    listing: listed.listing,
     offset,
-    marker,
   };
   return { id: OPEN_COMMAND, args: [jump] };
 }

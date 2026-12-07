@@ -11520,20 +11520,32 @@ What it became:
    reader who keeps notes in the text editor may never open one). Starting
    only creates the tree and registers two commands; nothing is read until the
    view is visible, and every event handler returns at once while it is hidden
-   or the event is for another note.
+   or the event is for another note. A refresh remembers the note it was asked
+   for before its lookup, and drops the lookup's result if the view was hidden
+   or the active note changed meanwhile.
 3. Data: `index.metadata(path).footnotes` from the vault index, never a parse
    on the host. Named rows come from `definitions` (by their ordinal, so two
    definitions with one label are two rows), inline ones from `references`
    (snapshot-revived references are copies, so nothing relies on identity).
+   A definition's row key is its label and its place among the definitions
+   with that label, so inserting a definition keeps the other rows' expansion.
+   The reference rows' line numbers come from one read of the note per list,
+   shared by every expanded row.
 4. Jumps are bound to what was listed: a row's command carries the note's URI,
-   the index revision read together with the metadata, the offset and the
-   marker written there. A click jumps only if the note is still active, its
-   revision is unchanged and the text has the marker at the offset; else the
-   view lists the note again. The revision rises on every unsaved edit before
-   the parse; the marker check covers a parse of older text that publishes
-   after a newer edit (the parse queue compares file entries only).
+   the number of the view's list it is from and the offset. A click jumps only
+   if the note is still active, the row is from the latest list, that list's
+   metadata object is still the index's, and the index parsed that metadata
+   from the note's current text; else the view lists the note again. For the
+   last check the vault index now keeps the hash of the text each note's
+   metadata was parsed from (`VaultIndex.isParsedFrom`; the parse queue and
+   the snapshot pass the hash they already compute): a parse of older text can
+   publish after a newer edit without `revision` rising, and a check of the
+   marker at the offset was not enough (Codex's scoped review reproduced
+   `^[alpha]` turning into `^[other] ^[alpha]`).
 5. Two routes: a note whose active tab is VS Code's text editor is revealed
-   there (`ActiveEditor.revealInTextEditor`, a new optional host method); any
+   there (`ActiveEditor.revealInTextEditor`, a new optional host method, which
+   moves the visible editor's caret with nothing awaited first, so a tab switch
+   cannot bring the tab back); any
    other opens in Lumiere through `openNoteAt` (`shared/note-jump.ts`, lifted
    from Outline in its own commit), which refuses with a message when Links is
    off for the note.
@@ -11543,11 +11555,15 @@ What it became:
 
 Tests: `test/unit/footnotesView/rows.test.ts` (number order with inline
 footnotes, unreferenced last, first line and clipping, references in order,
-duplicate definitions, missing definitions) and `host.test.ts` (registered with
+duplicate definitions, missing definitions, keys kept across an inserted
+definition) and `host.test.ts` (registered with
 no editor, Show focuses the view, hidden reads nothing and showing lists, other
 notes and vaults ignored, a tab switch discarding a slower lookup, identical
 notes keeping their own ids and jumps, a click after an unpublished edit, a
-stale parse published after an edit, a row of a note no longer active,
+stale parse published after an edit (also one whose offset holds the same
+marker), a click between a publish and the refresh, returning to the listed
+note during another note's lookup, one note read shared by expanded rows, a
+row of a note no longer active,
 duplicate definitions, references by line, the empty states, the text-editor
 route, Links off). The CRLF jump test is skipped until `fix/footnotes-crlf`
 lands: without it the metadata of a CRLF note has no footnotes.

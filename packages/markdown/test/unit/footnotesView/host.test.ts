@@ -4,6 +4,7 @@ import {
   SHOW_COMMAND,
   VIEW_ID,
 } from "../../../src/plugins/footnotesView/commands";
+import { metadata } from "../../../src/markdown/metadata";
 import { footnotesFixture, ROOT, tick, uriOf, wait } from "./fixture";
 
 const NOTE = "Read [^a] and [^b].\n\n[^a]: Alpha\n[^b]: Beta\n";
@@ -137,6 +138,85 @@ test("a parse of older text published after a newer edit does not jump to its of
   assert.deepEqual(fixture.memory.opened, [
     { uri: uriOf("A.md"), offset: edited.indexOf("[^a]:") },
   ]);
+  await fixture.root.dispose();
+});
+
+test("a stale parse whose offset still holds the same marker does not jump", async () => {
+  const before = "^[alpha]\n";
+  const edited = "^[other] ^[alpha]\n";
+  const fixture = await footnotesFixture({ "A.md": before });
+  await fixture.activate("A.md");
+  fixture.edit("A.md", edited);
+  await fixture.publish("A.md", before);
+  const [alpha] = await fixture.roots();
+  assert.equal(alpha!.label, "1. alpha");
+  await fixture.click(alpha!);
+  assert.deepEqual(fixture.memory.opened, []);
+  await fixture.root.dispose();
+});
+
+test("a click between a parse's publication and the view's refresh does not use the older list", async () => {
+  const fixture = await footnotesFixture({ "A.md": NOTE });
+  await fixture.activate("A.md");
+  const [alpha] = await fixture.roots();
+  const edited = `A new first line.\n${NOTE}`;
+  fixture.edit("A.md", edited);
+  fixture.memory.index.setMetadata("A.md", metadata(edited), edited, edited);
+  await fixture.click(alpha!);
+  assert.deepEqual(fixture.memory.opened, []);
+  const [current] = await fixture.roots();
+  await fixture.click(current!);
+  assert.deepEqual(fixture.memory.opened, [
+    { uri: uriOf("A.md"), offset: edited.indexOf("[^a]:") },
+  ]);
+  await fixture.root.dispose();
+});
+
+test("returning to the listed note while another note's lookup is pending keeps the listed note", async () => {
+  const fixture = await footnotesFixture({
+    "A.md": "a[^x]\n\n[^x]: from A\n",
+    "B.md": "b[^y]\n\n[^y]: from B\n",
+  });
+  await fixture.activate("A.md");
+  let release!: () => void;
+  fixture.holds.set(
+    uriOf("B.md"),
+    new Promise((resolve) => {
+      release = resolve;
+    }),
+  );
+  await fixture.activate("B.md");
+  await fixture.activate("A.md");
+  release();
+  await tick();
+  await tick();
+  assert.deepEqual(
+    (await fixture.roots()).map((row) => row.label),
+    ["1. from A"],
+  );
+  await fixture.root.dispose();
+});
+
+test("expanded footnotes share one read of the note per list", async () => {
+  const text = "one[^a] two[^b]\nthree[^a] four[^b]\n\n[^a]: A\n[^b]: B\n";
+  const fixture = await footnotesFixture({ "A.md": text });
+  await fixture.activate("A.md");
+  let reads = 0;
+  const read = fixture.memory.vaults.text;
+  fixture.memory.vaults.text = async (uri) => {
+    reads++;
+    return read(uri);
+  };
+  const rows = await fixture.roots();
+  const children = await Promise.all(rows.map((row) => fixture.children(row)));
+  assert.deepEqual(
+    children.map((lines) => lines.map((line) => line.label)),
+    [
+      ["Line 1", "Line 2"],
+      ["Line 1", "Line 2"],
+    ],
+  );
+  assert.equal(reads, 1);
   await fixture.root.dispose();
 });
 

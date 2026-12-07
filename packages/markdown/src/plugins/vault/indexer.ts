@@ -94,11 +94,10 @@ export class VaultIndexer {
     const { folderNote, linkFormat, excludedFiles } = settings;
     this.indexedWith = indexSettingsKey(settings);
     this.isExcluded = exclusionMatcher(excludedFiles);
-    this.index = new MemoryVaultIndex({
-      root: options.root,
-      folderNote,
-      linkFormat,
-    });
+    this.index = new MemoryVaultIndex(
+      { root: options.root, folderNote, linkFormat },
+      options.hash,
+    );
     this.fileLimit = new FileLimit(options, this.index);
     this.fileListReady = new Promise<void>((resolve) => {
       this.markFileListReady = resolve;
@@ -257,7 +256,7 @@ export class VaultIndexer {
         ? this.snapshot.metadata[file.hash]
         : undefined;
       if (metadata) {
-        this.index.setMetadata(path, metadata);
+        this.index.setMetadata(path, metadata, undefined, file.hash);
       }
     });
   }
@@ -367,7 +366,7 @@ export class VaultIndexer {
       this.scheduleSave();
     }
     if (!this.index.metadata(file.path)) {
-      this.index.setMetadata(file.path, metadata);
+      this.index.setMetadata(file.path, metadata, undefined, hash);
     }
     return false;
   }

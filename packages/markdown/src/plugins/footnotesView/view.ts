@@ -1,7 +1,8 @@
 import type { ActiveEditor, TreeHandle } from "../../shared/host";
+import type { NoteMetadata } from "../../markdown/metadata";
 import type { Vault, VaultChange, Vaults } from "../vault/api";
 import { footnoteRows } from "./rows";
-import type { FootnoteJump, FootnoteTree } from "./tree";
+import type { FootnoteJump, FootnoteTree, ListedNote } from "./tree";
 import { t } from "@workshop/l10n";
 
 /** Index changes for the note wait for a burst of them to end. */
@@ -28,9 +29,14 @@ interface LocatedNote {
  * extension host after each typing pause, so the view never parses a note.
  */
 export class FootnotesView {
+  /** The note the latest refresh is for, located or not. */
+  private requested: string | undefined;
   private located: LocatedNote | undefined;
   /** Rises with each refresh, so a slower earlier one cannot overwrite it. */
   private generation = 0;
+  /** Rises with each list of rows; a row's jump names the list it is from. */
+  private listing = 0;
+  private listedMetadata: NoteMetadata | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly options: FootnotesViewOptions) {}
@@ -39,7 +45,7 @@ export class FootnotesView {
   activeChanged(): void {
     if (
       this.options.tree.visible &&
-      this.options.activeEditor.note() !== this.located?.uri
+      this.options.activeEditor.note() !== this.requested
     ) {
       void this.refresh();
     }
@@ -83,13 +89,18 @@ export class FootnotesView {
     }
     const generation = ++this.generation;
     const uri = this.options.activeEditor.note();
+    this.requested = uri;
     if (uri === undefined) {
       this.located = undefined;
       this.list(undefined, t("Open a note to see its footnotes."));
       return;
     }
     const located = await this.locate(uri);
-    if (generation !== this.generation) {
+    if (
+      generation !== this.generation ||
+      !this.options.tree.visible ||
+      this.options.activeEditor.note() !== uri
+    ) {
       return;
     }
     this.located = located;
@@ -105,21 +116,29 @@ export class FootnotesView {
 
   /**
    * Whether a row's jump still lands where it was listed: its note is still
-   * the active one, the index has not seen the note change since, and the
-   * footnote is still written at the offset. The index's revision rises with
-   * each unsaved edit, before the parse that follows, so an edit the list has
-   * not caught up with fails here instead of jumping to a moved offset.
+   * the active one, its row is from the latest list, that list's metadata is
+   * still the index's, and the index parsed it from the note's current text.
+   * An edit the index has not parsed yet, or a parse of older text published
+   * after a newer edit, fails here instead of jumping to a moved offset.
    */
   async isCurrent(jump: FootnoteJump): Promise<boolean> {
-    const isListed = () =>
+    const listedPath = () =>
       this.options.activeEditor.note() === jump.uri &&
       this.located?.uri === jump.uri &&
-      this.located.vault.index.revision(this.located.path) === jump.revision;
-    if (!isListed()) {
+      jump.listing === this.listing &&
+      this.located.vault.index.metadata(this.located.path) ===
+        this.listedMetadata
+        ? this.located
+        : undefined;
+    if (!listedPath()) {
       return false;
     }
     const text = await this.options.vaults.text(jump.uri);
-    return isListed() && text.startsWith(jump.marker, jump.offset);
+    const located = listedPath();
+    return (
+      located !== undefined &&
+      located.vault.index.isParsedFrom(located.path, text)
+    );
   }
 
   dispose(): void {
@@ -135,7 +154,6 @@ export class FootnotesView {
     return found && { uri, vault: found.vault, path: found.path };
   }
 
-  /** Reads the note's metadata and its revision together, with no await between. */
   private listIndexed({ uri, vault, path }: LocatedNote): void {
     if (!vault.index.file(path)) {
       this.list(
@@ -153,17 +171,22 @@ export class FootnotesView {
       return;
     }
     const rows = footnoteRows(metadata.footnotes);
+    this.listedMetadata = metadata;
     this.list(
-      { uri, revision: vault.index.revision(path), rows },
+      { uri, rows },
       rows.length === 0 ? t("This note has no footnotes.") : undefined,
     );
   }
 
   private list(
-    listed: Parameters<FootnoteTree["show"]>[0],
+    note: Omit<ListedNote, "listing"> | undefined,
     message: string | undefined,
   ): void {
-    this.options.rows.show(listed);
+    this.listing++;
+    if (!note) {
+      this.listedMetadata = undefined;
+    }
+    this.options.rows.show(note && { ...note, listing: this.listing });
     this.options.tree.setMessage(message);
     this.options.tree.refresh();
   }

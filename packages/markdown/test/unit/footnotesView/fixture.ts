@@ -29,6 +29,7 @@ export async function footnotesFixture(
   const holds = new Map<string, Promise<void>>();
   const vaults: Vaults = {
     ...memory.vaults,
+    text: (uri) => memory.vaults.text(uri),
     locate: async (uri) => {
       located.push(uri);
       await holds.get(uri);
@@ -133,7 +134,7 @@ export async function footnotesFixture(
     },
     /** The index publishes a parse of `text` for the note. */
     async publish(path: string, text: string) {
-      memory.index.setMetadata(path, metadata(text), text);
+      memory.index.setMetadata(path, metadata(text), text, text);
       root.emit("vault/changed", ROOT, { type: "modify", path });
       await wait(350);
       await tick();
