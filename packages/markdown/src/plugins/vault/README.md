@@ -74,7 +74,9 @@ The VS Code adapter is `src/host/vault-system.ts`; the worker is
 
 - Injects `vaultSystem` (root), optionally `navigation` (root), `vaults`
   (panel) and optionally the host service `git` (panel). Provides `vaults`
-  and `vault`.
+  and `vault`. `vaults.rootOf(uri)` finds a vault's root from the root
+  markers alone, without opening or indexing the vault (the Bookmarks view
+  uses it).
 - Emits `vault/changed (root, change)` and `vault/resolved (root)`.
 - Settings: `lumiere.markdown.vault.rootMarkers` (default `[".obsidian"]`),
   `lumiere.markdown.vault.excludedFiles`,

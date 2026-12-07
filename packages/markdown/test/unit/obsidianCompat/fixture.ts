@@ -103,6 +103,8 @@ export async function compatFixture(options: CompatOptions = {}) {
       lookups.push("workspace");
       return vaults[0];
     },
+    rootOf: async (uri) =>
+      vaults.find((item) => item.pathOf(uri) !== undefined)?.index.root,
     async locate(uri) {
       const vault = await this.forDocument(uri);
       const path = vault.pathOf(uri);

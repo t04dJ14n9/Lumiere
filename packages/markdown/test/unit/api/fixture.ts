@@ -154,6 +154,7 @@ export async function fixture() {
     all: () => [vault],
     forDocument: async () => vault,
     forWorkspace: async () => vault,
+    rootOf: async () => "file:///vault",
     locate: async (value) => ({ vault, path: vault.pathOf(value)! }),
     text: async () => "",
     open: async () => {},

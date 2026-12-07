@@ -194,6 +194,7 @@ test("search host cancels work on disable and registers again on enable", async 
       pathOf: () => "Note.md",
     }),
     forWorkspace: async () => undefined,
+    rootOf: async () => undefined,
     locate: async () => undefined,
     open: async () => {},
     all: () => [],

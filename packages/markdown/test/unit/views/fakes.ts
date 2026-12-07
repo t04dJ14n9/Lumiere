@@ -49,6 +49,7 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
   const vaults: Vaults = {
     forDocument: async () => vault,
     forWorkspace: async () => vault,
+    rootOf: async (uri) => (vault.pathOf(uri) === undefined ? undefined : root),
     locate: async (uri) => {
       const path = vault.pathOf(uri);
       return path === undefined ? undefined : { vault, path };

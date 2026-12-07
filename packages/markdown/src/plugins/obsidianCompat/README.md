@@ -43,19 +43,25 @@ for it.
 - `precedence.ts`: pure detection of all explicit inspect layers.
 - `config-dir.ts`: independent, contained config-folder selection.
 - `config-files.ts`: strict contained reads, watchers and read-only write rejection.
+- `config-reader.ts`: `obsidianConfigFiles`, reading and watching a file by
+  vault root, without resolving the vault.
 - `vault-config.ts`: one vault's file watchers and app/property snapshots.
 - `vault-configs.ts`: caches, scope resolution, profile changes and teardown.
 
 ## Services, events and settings
 
-Injects the host services `activeEditor`, `settings` and `workspace`, plus `vaults` and, when present, `editors`; provides `obsidianCompat`. All registry methods
+Injects the host services `activeEditor`, `settings` and `workspace`, plus `vaults` and, when present, `editors`; provides `obsidianCompat` and `obsidianConfigFiles`. All registry methods
 take `{vaultRoot}` or `{documentUri}`. Getters return promises so scope discovery
 cannot silently fall back to the active editor. `getPropertyTypes` returns an
 immutable map including unknown type strings. `setPropertyType(scope, name,
 wireType | null)` rejects on the current host because it cannot replace a file
 conditionally; the registry is read-only.
 `getObsidianOverrides` returns mapped candidates, before explicit-setting filtering.
-`onDidChangeVaultConfig` returns a disposer. Consumers own subscriptions with
+`onDidChangeVaultConfig` returns a disposer.
+`obsidianConfigFiles.read(vaultRoot, file)` and `watch(vaultRoot, file,
+changed)` give one of Obsidian's files (`bookmarks.json` for the Bookmarks
+view) by vault root, inside the configured config folder; nothing is read or
+watched until asked, and no vault is resolved for it. Consumers own subscriptions with
 their context. Listens to `editor/opened`, `vault/resolved`, configuration
 changes and, after the warm-up delay, active-note changes; emits `obsidianCompat/changed` with `{vaultRoot}`.
 

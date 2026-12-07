@@ -17,6 +17,9 @@ export type ObsidianOverrides = Readonly<Partial<Record<string, unknown>>>;
 export interface VaultConfigChange {
   readonly vaultRoot: string;
 }
+/** The files in a vault's Obsidian config folder that Lumiere reads. */
+export type ObsidianConfigFile =
+  "types.json" | "app.json" | "templates.json" | "bookmarks.json";
 
 export interface ObsidianCompat {
   /** Resolves the supplied identity before returning an immutable snapshot. */
@@ -34,9 +37,29 @@ export interface ObsidianCompat {
   ): Disposer;
 }
 
+/**
+ * Obsidian's own files in a vault's config folder (`.obsidian`, or the
+ * `obsidianCompat.configFolder` setting). Paths stay inside that folder, and
+ * a symbolic link there that leads out of it is refused. Nothing is read or
+ * watched until a caller asks.
+ */
+export interface ObsidianConfigFiles {
+  /** The file's text; undefined when it is missing. */
+  read(
+    vaultRoot: string,
+    file: ObsidianConfigFile,
+  ): Promise<string | undefined>;
+  watch(
+    vaultRoot: string,
+    file: ObsidianConfigFile,
+    changed: () => void,
+  ): Disposer;
+}
+
 declare module "@workshop/core" {
   interface Services {
     obsidianCompat: ObsidianCompat;
+    obsidianConfigFiles: ObsidianConfigFiles;
   }
   interface Events {
     /** @mode emit */ "obsidianCompat/changed": (

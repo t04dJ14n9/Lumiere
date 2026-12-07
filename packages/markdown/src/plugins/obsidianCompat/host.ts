@@ -4,6 +4,7 @@ import type {} from "../editor/api";
 import { OVERRIDE_KEYS } from "./app-settings";
 import { CORE_PLUGIN_OVERRIDE_KEYS } from "./core-plugin-settings";
 import { ContainedConfigFiles } from "./config-files";
+import { ObsidianConfigReader } from "./config-reader";
 import { hasExplicitSetting } from "./precedence";
 import { VaultConfigs } from "./vault-configs";
 
@@ -13,23 +14,31 @@ export const obsidianCompatHost: Plugin = {
     required: ["settings", "workspace", "activeEditor", "vaults"],
     optional: ["editors"],
   },
-  provides: ["obsidianCompat"],
+  provides: ["obsidianCompat", "obsidianConfigFiles"],
   apply(ctx) {
     const configs = createConfigs(ctx);
     registerService(ctx, configs);
+    registerConfigFiles(ctx);
     registerOverrides(ctx, configs);
     registerConfigRefresh(ctx, configs);
     registerVaultPreparation(ctx, configs);
   },
 };
 
+function configFolder(ctx: Context, root: string): string {
+  return (
+    ctx.settings.effective.get(
+      "obsidianCompat.configFolder",
+      ".obsidian",
+      root,
+    ) ?? ".obsidian"
+  );
+}
 function createConfigs(ctx: Context): VaultConfigs {
   const configuration = ctx.settings.effective;
   return new VaultConfigs({
     vaults: ctx.vaults,
-    configFolder: (root) =>
-      configuration.get("obsidianCompat.configFolder", ".obsidian", root) ??
-      ".obsidian",
+    configFolder: (root) => configFolder(ctx, root),
     files: (root, directory) => new ContainedConfigFiles(ctx, root, directory),
     warn: (message, error) => ctx.logger.warn(message, error),
     changed(change) {
@@ -43,6 +52,16 @@ function createConfigs(ctx: Context): VaultConfigs {
 function registerService(ctx: Context, configs: VaultConfigs): void {
   ctx.provide("obsidianCompat", configs);
   ctx.effect(() => () => configs.dispose());
+}
+/** Builds nothing and touches no file until a caller asks. */
+function registerConfigFiles(ctx: Context): void {
+  ctx.provide(
+    "obsidianConfigFiles",
+    new ObsidianConfigReader({
+      host: ctx,
+      configFolder: (root) => configFolder(ctx, root),
+    }),
+  );
 }
 function isEnabled(configuration: Configuration, resource: string): boolean {
   return (
