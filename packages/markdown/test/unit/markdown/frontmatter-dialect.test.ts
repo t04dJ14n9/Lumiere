@@ -131,6 +131,63 @@ test("a line the search is partway through is kept only while it can still be a 
   }
 });
 
+test("a closing fence right after a line that starts like one is found", () => {
+  for (const source of [
+    "---\n---x\n---",
+    "---\nx\n---x\n---\nmore\n",
+    "---\nx\n....\n...\nmore\n",
+    "---\n....\n...\n",
+    "---\n---x\n....\n---x\n...",
+    `---\n${"x".repeat(4090)}\n---x\n---\n`,
+  ]) {
+    assert.equal(blocks(source)[0]!.startsWith("Frontmatter"), true, source);
+  }
+  assert.equal(blocks("---\n---x\n....\n")[0], "HorizontalRule:0-3");
+});
+
+test("the windowed search finds the closing fence headerParts finds, in random notes with lines around the window edge", () => {
+  let seed = 20261207;
+  const next = (below: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    return (seed >>> 8) % below;
+  };
+  const pieces = [
+    "---",
+    "...",
+    "--- ",
+    "---\u00A0",
+    "...\t",
+    "--",
+    "..",
+    "-",
+    "---x",
+    "....",
+    "",
+    "text",
+    "- item",
+    "x".repeat(4093),
+    "x".repeat(4094),
+    "x".repeat(4095),
+    "x".repeat(4096),
+    "---".padEnd(4093, " "),
+    "---".padEnd(4097, " "),
+    "...".padEnd(4094, "\u00A0"),
+    "-".repeat(4095),
+  ];
+  for (let note = 0; note < 400; note++) {
+    const lines = ["---"];
+    for (let count = 1 + next(8); count > 0; count--) {
+      lines.push(pieces[next(pieces.length)]!);
+    }
+    const source = lines.join(next(4) === 0 ? "\r\n" : "\n");
+    assert.equal(
+      blocks(source)[0]!.startsWith("Frontmatter"),
+      headerParts(source) !== undefined,
+      `${note}: ${lines.map((line) => line.length).join(" ")}`,
+    );
+  }
+});
+
 /** The windows the parser reads `source` in, and the tree it makes. */
 function readsOf(source: string) {
   const reads: number[] = [];

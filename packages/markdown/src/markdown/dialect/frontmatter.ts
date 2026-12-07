@@ -36,24 +36,54 @@ export function unfinishedFence(line: string): string | undefined {
   return FENCE_PREFIX.test(line) ? line.slice(0, 3) : undefined;
 }
 
-/** True when a closing fence line starts at or after `from`, which starts a line. */
+const DASH = 45;
+const DOT = 46;
+
+/** What the last line of a window, which may go on in the next, carries. */
+function lastLine(line: string): string | undefined {
+  const char = line.charCodeAt(0);
+  return line === "" || char === DASH || char === DOT
+    ? unfinishedFence(line)
+    : undefined;
+}
+
+/**
+ * True when a closing fence line starts at or after `from`, which starts a
+ * line. Each window is searched for the lines that start like a fence (`---`
+ * or `...`) and only those are tested, so a line of any other text costs the
+ * search and no more. The last line of a window, which may go on in the next,
+ * is carried in `unfinishedFence`'s few characters.
+ */
 function hasClosingFence(input: Input, from: number): boolean {
-  let line: string | undefined = "";
+  let carry: string | undefined = "";
   for (let at = from; at < input.length; at += WINDOW) {
-    const pieces = input
-      .read(at, Math.min(at + WINDOW, input.length))
-      .split("\n");
-    for (const [index, piece] of pieces.entries()) {
-      if (index > 0) {
-        if (line !== undefined && CLOSING_FENCE.test(line)) {
-          return true;
-        }
-        line = "";
-      }
-      line = line === undefined ? undefined : unfinishedFence(line + piece);
+    const text = input.read(at, Math.min(at + WINDOW, input.length));
+    const first = text.indexOf("\n");
+    if (first < 0) {
+      carry = carry === undefined ? undefined : unfinishedFence(carry + text);
+      continue;
     }
+    if (carry !== undefined) {
+      carry = unfinishedFence(carry + text.slice(0, first));
+      if (carry !== undefined && CLOSING_FENCE.test(carry)) {
+        return true;
+      }
+    }
+    const starts = /\n(?:---|\.\.\.)/g;
+    starts.lastIndex = first;
+    for (let hit = starts.exec(text); hit; hit = starts.exec(text)) {
+      const end = text.indexOf("\n", hit.index + 1);
+      if (end < 0) {
+        break;
+      }
+      if (CLOSING_FENCE.test(text.slice(hit.index + 1, end))) {
+        return true;
+      }
+      starts.lastIndex = end;
+    }
+    carry = lastLine(text.slice(text.lastIndexOf("\n") + 1));
   }
-  return line !== undefined && CLOSING_FENCE.test(line);
+  return carry !== undefined && CLOSING_FENCE.test(carry);
 }
 
 /**

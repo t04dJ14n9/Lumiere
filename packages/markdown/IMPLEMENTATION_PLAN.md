@@ -10287,16 +10287,20 @@ line separator is no closer to any of them. Tests compare the three over a list
 of closing lines, with LF and CRLF, and pin the header that ends at the first
 fence with a rule below it.
 
-A long line costs nothing extra. The scan carries the line it is partway through
-from one window to the next; keeping that text whole made a 4 MiB single-line
-value quadratic (about 500 ms in review, against 1 ms on main).
-`unfinishedFence` now keeps a line only while it can still become a closing
-fence and folds the blanks after the fence away, so the carried text is at most
-three characters and each character is looked at once. The tests pin the
-three-character bound, that reads are contiguous windows of at most 4,096
-characters that add up to no more than the text (for a 1 MiB value, an unclosed
-note, and a closing line of 1 MiB of blanks), and the closers that straddle a
-window edge with every kind of tail.
+A long line costs nothing extra, and a line of text costs the search only. The
+scan reads 4 KB windows and finds the lines that start like a fence (`---` or
+`...`) with one regex per window; only those lines are tested against
+`CLOSING_FENCE`, so no window is split into lines and no line is allocated. The
+last line of a window, which may go on in the next, is carried: keeping that
+text whole made a 4 MiB single-line value quadratic (about 500 ms in review,
+against 1 ms on main), so `unfinishedFence` keeps a line only while it can still
+become a closing fence and folds the blanks after the fence away, and the
+carried text is at most three characters. The tests pin the three-character
+bound, that reads are contiguous windows of at most 4,096 characters that add up
+to no more than the text (for a 1 MiB value, an unclosed note, and a closing
+line of 1 MiB of blanks), the closers that straddle a window edge with every
+kind of tail, closers right after a line that starts like one, and 400 random
+notes with lines of 4,093 to 4,097 characters against `headerParts`.
 
 A byte order mark. Without the mark an unclosed opener is Lezer's own
 `HorizontalRule`; Lezer does not see a `---` after a mark, so the note began
@@ -10335,20 +10339,32 @@ and then the header's own lines. A note that does not start with `---` pays
 nothing.
 
 Cost, measured against `origin/main` with the same edit (a character typed in
-the middle of the note, then CodeMirror's tree finished; medians of 15 edits
-here, on a noisy machine, so read the ratio and not the digits). An unclosed
+the middle of the note, then CodeMirror's tree finished; medians of 15 edits,
+three runs, on a noisy machine, so read the ratios and not the digits). Unclosed
 opener, where main's `Frontmatter` node spans to the end of the note and one
-line loop reparses it: 1 MB note, main 2.4 to 4.1 ms and this branch 8.3 to 13.2
-ms; 5 MB note, main 12.5 to 23.4 ms and this branch 63 to 79 ms, three to five
-times slower. With the search stubbed out the branch takes 4.3 and 28.7 ms,
-main's figures, so the cost is the closing-fence search (windows, a split into
-lines and a test per line), which main's loop does not need: main has one leaf
-node where this parse also has the note's blocks (reused). A closed header is
-the usual note and costs little more: with a 50 KB header and a short body 0.28
-ms on main, 0.39 ms here; with a 92-character header 0.09 and 0.10 ms; a 1 MB
-body under a small or a 50 KB header takes no longer than on main. The unclosed
-case is the one that is slower, and it is a note whose first line is a stray
-`---`; it is flagged in review as open.
+line loop reparses it: 1 MB note, main 2.3 to 2.6 ms, this branch 5.2 to 6.1 ms
+(once 8.6) (8.3 to 13.2 ms with the first version of the scan, which split each
+window into lines); 5 MB note, main 11.3 to 13.1 ms, this branch 75 to 80 ms (33
+to 35 ms in some runs). It is not equal to main and cannot be with a scan: (1)
+the search reads the note through `input.read`, which CodeMirror answers with
+`doc.sliceString`, about 2 ms per MB here (the regex search is 0.2 ms per MB),
+so one scan of a 5 MB note is 11 to 15 ms, and a parse that CodeMirror stops and
+starts again runs it again (two scans in every other edit at 5 MB, which is
+where 74 ms against 33 ms comes from); and (2) the branch parses the note's
+blocks (reused) where main had one leaf, which is the cost of an ordinary note:
+with the search stubbed out the branch takes 3.4 ms at 1 MB and 28 to 31 ms at 5
+MB, and a note with no header at all takes 2.3 to 2.9 ms (main) and 2.8 to 4.3
+ms (branch) at 1 MB, 23.6 to 25.5 ms (main) and 20.7 to 26.2 ms (branch) at 5
+MB. Main's figure for an unclosed note is low because the whole note is one
+node, which is the bug. Closed headers: a 92-character header and a short body,
+0.09 ms on main and 0.10 here; a 50 KB header and a short body, 0.28 and 0.39
+ms; a 1 MB or a 5 MB body under a small header, main 2.7 to 3.6 ms and 19 to 26
+ms, branch 3.5 to 4.1 ms and 21 to 24 ms; under a 50 KB header the branch
+measured faster than main (0.7 to 0.9 ms against 2.2 to 3.1 ms at 1 MB, 2.2 to
+2.7 against 20 to 23 at 5 MB), unexplained, with the tree checked equal to a
+fresh parse. What would lower the unclosed figure further is not to scan again
+for the same text (a cache by document), or a search that does not read the note
+through `sliceString`; neither is done.
 
 `parseMarkdown(doc, fragments)` took old fragments and cached its tree by
 document; no caller passed any, and the invalidation above lives only in the
