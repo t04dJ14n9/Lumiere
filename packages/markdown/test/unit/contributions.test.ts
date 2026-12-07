@@ -185,6 +185,7 @@ test("macOS Vim consumes Control keys while preserving Command editor shortcuts"
 /** The vault views the Lumiere container holds, in the order it lists them. */
 const CONTAINER_VIEWS = [
   "lumiere.markdown.backlinks",
+  "lumiere.markdown.localGraph",
   "lumiere.markdown.outgoingLinks",
   "lumiere.markdown.outline",
   "lumiere.markdown.tags",
@@ -255,10 +256,12 @@ test("every container view's visibility depends only on settings, so the activit
   }
 });
 
-test("a container view says what it waits for until its plugin has registered it", async () => {
+// VS Code shows welcome text only in tree views; a webview view's plugin
+// starts with the window instead (bootstrap).
+test("a container tree view says what it waits for until its plugin has registered it", async () => {
   const { views, viewsWelcome } = await contributions();
   assert.ok(viewsWelcome);
-  for (const view of views.lumiere) {
+  for (const view of views.lumiere.filter((item) => item.type !== "webview")) {
     const own: { contents: string; when: string }[] = viewsWelcome.filter(
       (entry) => entry.view === view.id,
     );

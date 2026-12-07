@@ -1,7 +1,8 @@
 # Vault Graph
 
 Draws a vault's notes as a directed graph in its own panel, similar to
-Obsidian's graph view.
+Obsidian's graph view, and the active note's neighbourhood in the Local Graph
+pane, as Obsidian's local graph.
 
 ## How it works
 
@@ -20,6 +21,38 @@ that of the last drawing sent, so a click still opens while a refresh waits for
 the vault. A vault event draws again only when the graph's own inputs changed
 (the index's `files`, `paths`, `links` and `properties` counters): most typing pauses
 move none of them. A changed setting, a view change and a click always draw.
+
+The **Local Graph** pane is a webview view in the Lumiere container
+(`local-session.ts`). The plugin starts with the window, not with the first
+Lumiere editor, so a pane restored expanded has its provider; starting only
+registers it. Nothing is built until the pane is shown and its page says
+`ready`; every new page (VS Code destroys a hidden one) gets the whole drawing,
+and after that a drawing equal to the one on screen is not sent, and keeps
+its generation, so clicks still open. The pane follows the note in front: a
+note switch, a hide or a close takes ownership of the drawing in progress, so
+one that waited for the vault is dropped. The neighbourhood
+(`neighbourhood.ts`) is a breadth-first search over the index's
+`resolvedLinks`, `unresolvedLinks` and `backlinks` (the vault keeps backlinks
+inverted as links resolve), so it costs the neighbourhood, never the vault. A
+vault event redraws only when the index's `paths`, `links`, `tags` or
+`properties` counters moved, so a typing pause in prose does nothing, and a
+hidden pane does nothing at all. The page owns its Filters (kept in its webview
+state, as Obsidian keeps them per leaf in `workspace.json`); the host keeps
+them for the window and never overwrites them from a drawing.
+
+Edges, on the triangle A → B → C → A drawn around A (unverified against
+Obsidian): each hop follows the enabled directions from the nodes the last hop
+reached and draws the links it followed; **Neighbor links** adds every other
+link among the nodes reached.
+
+| Depth | Incoming | Outgoing | Neighbor | Nodes | Edges |
+| --- | --- | --- | --- | --- | --- |
+| 1 | on | on | off | A, B, C | A → B, C → A |
+| 1 | on | on | on | A, B, C | A → B, B → C, C → A |
+| 1 | off | on | off or on | A, B | A → B |
+| 1 | on | off | off | A, C | C → A |
+| 2 | off | on | off | A, B, C | A → B, B → C |
+| 2 | off | on | on | A, B, C | all three |
 
 ## Files
 
@@ -40,11 +73,18 @@ move none of them. A changed setting, a view change and a click always draw.
 - `inspect.ts`: the panel's one Inspect view, as the window's layout record sees it.
 - `session.ts`: one panel, its endpoint and rebuilds.
 - `host.ts`: commands and vault listeners.
-- `html.ts`: the panel document and its content security policy.
+- `html.ts`: the panel and pane document and its content security policy.
+- `depth.ts`: the depth range, 1–5 from 1.
+- `local-options.ts`: the pane's Filters and their defaults.
+- `local-protocol.ts`: the pane's ready, options, open and snapshot RPC.
+- `neighbourhood.ts`: the local search over one note's links.
+- `local-snapshot.ts`: the pane's drawing: filters, caps and colours by role.
+- `local-session.ts`: the pane, its page, note following and redraws.
 - `project.test.ts`, `scope.test.ts`, `snapshot.test.ts`: builder, scope and admission.
+- `neighbourhood.test.ts`, `depth.test.ts`: the triangle table and the depth range.
 
-The panel script and layout worker live in `src/webview/graph/` and are not
-part of the editor bundle. The panel's page answers the host's size questions
+The panel and pane scripts and the layout worker live in `src/webview/graph/`
+(`panel.ts`, `local.ts`) and are not part of the editor bundle. The panel's page answers the host's size questions
 (`src/webview/ui/view-size.ts`).
 
 While the graph panel is open, VS Code's primary and secondary side bars and
@@ -62,9 +102,11 @@ command that leaves an open part open.
 Injects the host services `hostCommands`, `dialogs`, `views`, `activeEditor`
 and `settings`, and `vaults` and `inspectLayout`. Provides nothing. Listens to `vault/changed` and
 `vault/resolved`. Commands are `lumiere.markdown.graph.open` and
-`lumiere.markdown.graph.chooseVault` (vault picker). Settings:
+`lumiere.markdown.graph.chooseVault` (vault picker) and
+`lumiere.markdown.graph.openLocal` (reveals the `lumiere.markdown.localGraph`
+pane). Settings:
 `lumiere.markdown.graph.maxNodes` (2000), `maxEdges` (20000), `defaultMode`
-(`global`), `localDepth` (2) and `colorBy` (`type`).
+(`global`), `localDepth` (1, from 1 to 5) and `colorBy` (`type`).
 
 ## Limits and differences from Obsidian
 
@@ -76,3 +118,11 @@ is refused, not sampled. There is no 3D view, saved layout or trust badge,
 and no "only orphans" view (the old `orphans` filter was removed, and a saved
 panel that has it opens with all notes). Layout is a bounded force pass in a
 worker that stops while the panel is hidden and when the panel closes.
+
+The Local Graph pane: tag and unresolved nodes are where a search stops, so
+notes sharing a tag are not reached through it (Obsidian may reach them).
+Search matches file names and paths, not Obsidian's search syntax. Clicking a
+tag or unresolved node does nothing (Obsidian searches the tag or creates the
+note). Groups, Display, Forces and Animate are absent. Obsidian's defaults,
+range, edge rule and where it keeps the options are recalled from 1.15, not
+measured (PARITY.md). The filters are not written to `.obsidian`.

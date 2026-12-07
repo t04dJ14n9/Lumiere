@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p src/host && tsc -p src/webview && tsc -p src/plugins/tsconfig.host.json && tsc -p src/plugins/tsconfig.webview.json && tsc -p src/workers && tsc -p src/workers/tsconfig.web.json && tsc -p test",
     "test": "node scripts/test.mjs",
     "test:browser": "node scripts/build.mjs && playwright test -c test/browser/playwright.config.ts",
-    "test:quality": "node scripts/build.mjs && playwright test -c test/quality/playwright.config.ts && tsx --test test/quality/large-vault.test.ts",
+    "test:quality": "node scripts/build.mjs && playwright test -c test/quality/playwright.config.ts && tsx --test --test-concurrency=1 test/quality/large-vault.test.ts test/quality/local-graph.test.ts",
     "sample": "node scripts/build-sample.mjs",
     "ledger": "node scripts/test-ledger.mjs",
     "measure:vault": "node scripts/build.mjs && tsx scripts/measure-vault.ts",

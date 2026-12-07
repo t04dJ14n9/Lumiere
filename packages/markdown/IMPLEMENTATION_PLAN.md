@@ -11498,3 +11498,144 @@ a Move View and a reload keeping a view where the reader put it; and the
 Outline handoff (a PDF, a note, then code puts the native Outline back in the
 Explorer; leaving a PDF from the Lumiere container does not). The retargeted
 jump specs were not run.
+## Webview views in the host services (2026-12-07)
+
+Groundwork for the Local Graph and File Properties panes, which are webview
+views in the sidebar. `WorkbenchViews.webviewView(viewId, { resolve })`
+(`shared/host/workbench.ts`) registers a provider; VS Code calls `resolve`
+only when it shows the view, so registering loads no HTML or script. The view
+handed to `resolve` has the panel's `webview` surface (now the named type
+`LumiereWebview`), `visible`, `onDidChangeVisibility`, `onDispose` and
+`onPageReady`.
+
+- **New pages.** Views do not retain context: VS Code destroys a hidden
+  view's page and loads the same HTML when it is shown again, with the same
+  view object. The host cannot see the page load, so `attachWebviewView`
+  (`shared/host/webview-page.ts`, pure) marks a page as new after the handle
+  is created, after `setHTML`, and after a hidden-to-visible edge, and fires
+  `onPageReady` with that page's first message, before the message reaches
+  `onMessage` listeners. It may fire for a page that was kept (never misses a
+  new one); a consumer answers with its full state. The page must speak
+  first, as the graph page's `ready` does.
+- **Adapter.** `host/webview-view-adapter.ts` registers each view id with
+  `registerWebviewViewProvider` once (`retainContextWhenHidden: false`;
+  scripts on, `dist/markdown` as the only resource root, as panels). The
+  registration is kept for the extension's lifetime: a provider registered
+  again after a plugin restart would not be asked to resolve a view already
+  showing, so the disposer only detaches the plugin's handlers and the next
+  registration is handed the live view. Panels and views share
+  `lumiereWebview` (`host/panel-adapter.ts`).
+- **Manifest.** A view may set `type: "webview"`; the generator copies it
+  (`scripts/contributions.ts`), which takes extra manifests for tests.
+- **Fakes.** `fakeHost` registers webview views and resolves none;
+  `fakeViews` records the handlers and `resolveWebviewView(id)` shows one over
+  `fakeWebviewView()`, whose page can be hidden, shown, spoken from and
+  disposed.
+
+Tests: `test/unit/host/webview-view-adapter.test.ts` (registration, options,
+messages, hide and show, dispose and re-resolve, a restarted provider),
+`test/unit/views/webview-view.test.ts` (page handshakes, detach, the fake),
+`test/unit/contributions-webview-view.test.ts` (generated `type`). Not yet
+checked in a real window, since no view is contributed: whether VS Code
+reloads a hidden view's page on every hide, and the restart path.
+
+Verification: `pnpm check`.
+
+### Webview views, Codex review fixes (2026-12-07)
+
+- A provider registered again after a plugin restart blanks the live view's
+  page first: VS Code skips setting HTML equal to the current HTML, so the
+  replacement would otherwise keep the stopped plugin's page, which never
+  repeats its first message.
+- A disposed view's handle drops its listeners after announcing the
+  disposal, so a closed view no longer holds its consumer's callbacks.
+- The `fakeViews` disposer detaches the resolved view, as the adapter does.
+- `onPageReady` misses a page reloaded while visible (only Developer: Reload
+  Webview does that); the interface says so rather than claiming it never
+  misses a new page.
+
+Verification: `pnpm check`.
+
+## Local Graph pane (2026-12-07, `feat/pane-local-graph`)
+
+Delivered: the Local Graph pane (`lumiere.markdown.localGraph`), a webview
+view in the Lumiere container, collapsed by default, inside the graph plugin
+(one plugin, one page bundle: `src/webview/graph/main.ts` picks the panel's
+page or the pane's by `data-surface`). Owner decisions applied: Obsidian's
+depth (1, range 1–5, now also `graph.localDepth` and the panel's local mode),
+its Incoming, Outgoing and Neighbor links toggles, and its filters (search,
+Tags, Attachments, Existing files only, Orphans); Graph registers at
+activation.
+
+- **Neighbourhood** (`neighbourhood.ts`, pure): breadth-first from the focus
+  over `resolvedLinks`, `unresolvedLinks` and `backlinks`. `LinkMaps` already
+  keeps backlinks inverted as links resolve (`incoming`), so no pane-side
+  reverse map was needed. The edge rule is specified on the triangle
+  A → B → C → A in the README and pinned by a test table: a hop draws the
+  links it followed; Neighbor links adds the other links among reached nodes.
+  With all three on, nodes and directed edges equal the panel's local mode.
+  Attachments are searched through only when shown; tag and unresolved nodes
+  are leaves.
+- **Session** (`local-session.ts`): builds only while visible and after the
+  page's `ready`; `onPageReady` clears what the old page showed, so every new
+  page gets the full drawing; equal drawings are not sent and keep the
+  generation, so clicks still open. One ticket owns the drawing in progress
+  and moves on a real note switch, hide or close; `locate` and `settled` are
+  rechecked against it, and the click check is keyed by vault root and
+  generation. A vault event returns before any work unless the index's
+  `paths`, `links`, `tags` or `properties` counters moved. A vault still
+  indexing after 150 ms gets an "Indexing notes…" drawing first (an idle
+  vault takes a few turns to settle, so a shorter probe drew twice). A
+  changed setting (the caps) redraws a visible pane.
+- **Preferences**: the page owns its Filters (webview state); the host keeps
+  them for the window and returns them in `ready`; drawings never write into
+  the controls, so an empty pane or another note keeps them. Obsidian keeps
+  local graph options per leaf in `workspace.json`, not `.obsidian/graph.json`
+  (recalled, unverified), so nothing is read from or written to `.obsidian`.
+- **Activation**: `graph` left the deferred window features; starting
+  registers the provider, three commands and listeners. The webview view
+  adapter now sets `<viewId>.ready` while a plugin provides the view, so the
+  pane's title action (Open Vault Graph) uses `viewTitleWhen`. Webview views
+  have no welcome text (VS Code shows it in trees only).
+- **Panel fix**: the panel's scheduler returns before allocating a timer when
+  no panel is open.
+
+Measurements (`test/quality/local-graph.test.ts`, now part of
+`pnpm test:quality`; 3,000 files with 1,000 linked notes, this Linux box):
+collapsed activation median 5.5 ms over 5 runs, and 5.8 ms against 6.0–6.3 ms
+with Graph still deferred (15-run medians: no measurable cost); restored
+expanded, activation to the first complete drawing 132–144 ms (the vault's
+first indexing included); first drawing on a settled vault 0.9 ms, reading
+one note's links and backlinks (depth 1). Five prose edits in the focused note through
+the parse queue: 0 `files()`, 0 `resolvedLinks`, 0 `backlinks` reads and no
+drawing; a link edit: 1 and 1 reads, a new drawing; hidden pane, a note
+switch and a link edit: 0 reads. Timings are recorded, not budgeted.
+
+Tests: `neighbourhood.test.ts`, `depth.test.ts`, `html.test.ts`,
+`test/unit/graph/local-snapshot.test.ts`, `local-session.test.ts`,
+`local-persist.test.ts`, the panel scheduler test in `session.test.ts`,
+bootstrap (pane provided before any editor), contributions, adapter ready key.
+Not checked in a real window: VS Code's hidden-page reload for this view, and
+Obsidian's numbers (PARITY.md marks them unverified).
+
+Verification: `pnpm check`.
+
+### Local Graph pane, Codex review fixes (2026-12-07)
+
+- The indexing preview waits 150 ms: an idle vault's `settled()` crosses
+  several turns, so the one-microtask probe drew "indexing" then "ready",
+  and the second drawing moved the generation under a click.
+- The page leaves the canvas alone when only a drawing's status changed, so
+  that change no longer stops a layout that was still starting; any other
+  change is laid out again.
+- A Filters edit made before the host answers `ready` is not overwritten by
+  the answer.
+- A changed setting redraws a visible pane, so a raised or lowered cap
+  applies.
+- A hidden pane does not read the note in front on tab changes.
+- A focus path too long for the protocol is refused with a message instead
+  of failing to send.
+- The two host quality files run one after the other
+  (`--test-concurrency=1`).
+
+Verification: `pnpm check`.

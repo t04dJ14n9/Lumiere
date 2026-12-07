@@ -115,7 +115,9 @@ export async function bootstrap(
 // open yet: VS Code activates the extension for a contributed command and
 // then looks the handler up, so a handler registered only after the first
 // panel is "not found" in a fresh window. Insert Template needs an open
-// panel anyway, so it can wait.
+// panel anyway, so it can wait. Graph starts at once: the Local Graph pane
+// can be restored expanded, or opened, with no Lumiere editor ever opening,
+// and its start only registers (the pane builds when it is shown).
 const DEFERRED_WINDOW_FEATURES = [
   "backlinks",
   "outgoingLinks",
@@ -130,7 +132,6 @@ const DEFERRED_WINDOW_FEATURES = [
   "gitDiffEditor",
   "marp",
   "tags",
-  "graph",
   "linkUpdates",
 ];
 

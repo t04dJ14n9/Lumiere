@@ -72,3 +72,33 @@ select {
   border: 1px solid var(--vscode-input-border, transparent);
   font: inherit;
 }
+
+body[data-surface="sidebar"] {
+  background: var(--vscode-sideBar-background);
+}
+
+body[data-surface="sidebar"] header {
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+body[data-surface="sidebar"] #graph-canvas {
+  min-height: 120px;
+}
+
+.graph-filters[open] {
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.graph-filters label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.graph-filters input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 4px 0;
+}

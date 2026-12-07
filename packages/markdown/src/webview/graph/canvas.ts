@@ -20,6 +20,8 @@ export interface CanvasNode {
   color: string;
   /** Its metadata is not parsed yet. */
   indexing: boolean;
+  /** The note a local graph is drawn around. */
+  focus?: boolean;
 }
 
 export interface CanvasEdge {
@@ -289,7 +291,7 @@ function replaceGraph(
     graph.addNode(node.id, {
       x: point.x,
       y: point.y,
-      size: node.indexing ? 4 : 5,
+      size: sizeOf(node),
       color: node.color,
       label: labelFor(node),
     });
@@ -342,6 +344,13 @@ function shiftCount(
     }
   }
   return count;
+}
+
+function sizeOf(node: CanvasNode): number {
+  if (node.focus) {
+    return 8;
+  }
+  return node.indexing ? 4 : 5;
 }
 
 function labelFor(node: CanvasNode): string {

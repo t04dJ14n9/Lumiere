@@ -477,11 +477,17 @@
       {
         "command": "lumiere.markdown.graph.open",
         "title": "%command.lumiere.markdown.graph.open.title%",
-        "category": "Lumiere"
+        "category": "Lumiere",
+        "icon": "$(globe)"
       },
       {
         "command": "lumiere.markdown.graph.chooseVault",
         "title": "%command.lumiere.markdown.graph.chooseVault.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.graph.openLocal",
+        "title": "%command.lumiere.markdown.graph.openLocal.title%",
         "category": "Lumiere"
       },
       {
@@ -1788,6 +1794,13 @@
           "initialSize": 40
         },
         {
+          "id": "lumiere.markdown.localGraph",
+          "name": "%view.lumiere.markdown.localGraph.name%",
+          "type": "webview",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.graph.enabled",
+          "visibility": "collapsed"
+        },
+        {
           "id": "lumiere.markdown.outgoingLinks",
           "name": "%view.lumiere.markdown.outgoingLinks.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled",
@@ -2143,6 +2156,10 @@
         },
         {
           "command": "lumiere.markdown.graph.chooseVault",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.graph.enabled"
+        },
+        {
+          "command": "lumiere.markdown.graph.openLocal",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.graph.enabled"
         },
         {
@@ -3008,6 +3025,11 @@
           "group": "backlinks@1"
         },
         {
+          "command": "lumiere.markdown.graph.open",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.graph.enabled && view == lumiere.markdown.localGraph && lumiere.markdown.localGraph.ready",
+          "group": "navigation@1"
+        },
+        {
           "command": "lumiere.markdown.outgoingLinks.sortByAlphabetical",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.ready && lumiere.markdown.outgoingLinks.sortAlphabetical",
           "group": "outgoingSort@1"
@@ -3817,8 +3839,8 @@
           "lumiere.markdown.graph.localDepth": {
             "type": "number",
             "minimum": 1,
-            "maximum": 3,
-            "default": 2,
+            "maximum": 5,
+            "default": 1,
             "description": "%config.lumiere.markdown.graph.localDepth.description%",
             "scope": "resource"
           },

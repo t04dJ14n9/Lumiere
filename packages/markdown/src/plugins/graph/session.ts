@@ -9,6 +9,7 @@ import type { BuiltFrom } from "./built-from";
 import { resolveScope } from "./choose";
 import type { HeldScope } from "./choose";
 import { collectNotes } from "./collect";
+import { clampDepth } from "./depth";
 import { emptyFilters } from "./filters";
 import type { GraphFilters } from "./filters";
 import { graphPanelHtml } from "./html";
@@ -218,13 +219,6 @@ function applyView(state: SessionState, params: ViewParams): void {
   };
 }
 
-function clampDepth(depth: number): number {
-  if (!Number.isFinite(depth)) {
-    return 2;
-  }
-  return Math.min(3, Math.max(1, Math.floor(depth)));
-}
-
 function copyFilters(filters: ViewParams["filters"]): GraphFilters {
   return {
     types: filters.types,
@@ -354,6 +348,11 @@ async function openNode(
 }
 
 function schedule(state: SessionState, force: boolean): void {
+  // With no panel open there is nothing to draw, and every typing pause in
+  // the vault calls this.
+  if (!state.endpoint) {
+    return;
+  }
   if (state.timer) {
     clearTimeout(state.timer);
   }

@@ -70,3 +70,24 @@ test("a click on the drawn graph opens its note while a refresh waits for the va
     "once the new drawing is sent, the old one's clicks are refused",
   );
 });
+
+test("a vault change with no graph panel open starts no timer", async (t) => {
+  const fixture = await graphFixture(NOTES);
+  t.after(() => fixture.root.dispose());
+  const original = globalThis.setTimeout;
+  let timers = 0;
+  globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => {
+    timers += 1;
+    return original(...args);
+  }) as typeof setTimeout;
+  try {
+    fixture.root.emit("vault/changed", "memory:///vault", {
+      type: "modify",
+      path: "A.md",
+    });
+    fixture.root.emit("vault/resolved", "memory:///vault");
+  } finally {
+    globalThis.setTimeout = original;
+  }
+  assert.equal(timers, 0);
+});

@@ -95,7 +95,7 @@ export type FakeGraphPanel = ReturnType<typeof fakeGraphPanel>;
 
 export const VIEW = {
   mode: "global" as const,
-  depth: 2,
+  depth: 1,
   colorBy: "type" as const,
   filters: { types: [], tags: [], folders: [], text: "", showOrphans: true },
   relayout: false,
