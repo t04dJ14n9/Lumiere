@@ -38,7 +38,7 @@ test("B4: scoped snapshots, rejected edits and override caches keep two vaults i
   f.focus.uri = NOTE_B;
   await assert.rejects(
     f.service.setPropertyType({ documentUri: NOTE_A }, "status", "date"),
-    /read-only.*atomic conditional writes/,
+    /read-only.*does not write types\.json/,
   );
   assert.equal(
     (await f.service.getPropertyTypes({ vaultRoot: ROOT_A })).status,
@@ -165,7 +165,7 @@ test("B1: base A checked, then external B arrives before mutation; A-derived edi
   release.resolve();
   const error = await outcome;
   assert.ok(error instanceof Error, "the A-derived edit must reject");
-  assert.match(error.message, /read-only.*atomic conditional writes/);
+  assert.match(error.message, /read-only.*does not write types\.json/);
   assert.equal(f.data.get(uri), external);
   assert.equal(f.writes.length, 0);
   await f.change(uri, external);

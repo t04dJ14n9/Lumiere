@@ -138,5 +138,10 @@
   "{0} year ago": "{0} 年前",
   "{0} years ago": "{0} 年前",
   "{0} — image unavailable": "{0} — 图片不可用",
-  "{0} → Working tree": "{0} → 工作树"
+  "{0} → Working tree": "{0} → 工作树",
+  "{0} changed on disk while Lumiere was saving it, so it was not changed. Try again.": "Lumiere 保存 {0} 时，该文件在磁盘上被修改，因此未作更改。请重试。",
+  "{0} is a symbolic link, so Lumiere did not change it.": "{0} 是符号链接，因此 Lumiere 未修改它。",
+  "This vault has no {0} folder, so {1} was not changed.": "此仓库没有 {0} 文件夹，因此未更改 {1}。",
+  "{0} is not valid JSON, so Lumiere did not change it.": "{0} 不是有效的 JSON，因此 Lumiere 未修改它。",
+  "Lumiere cannot change {0} here: this window cannot replace files safely.": "Lumiere 无法在此更改 {0}：此窗口无法安全地替换文件。"
 }

@@ -1,7 +1,8 @@
 import type { HostServices } from "../../shared/host";
 import { joinContained } from "../../shared/workspace-path";
+import type { ObsidianConfigFile } from "./api";
 
-export type ConfigFile = "types.json" | "app.json" | "templates.json";
+export type ConfigFile = ObsidianConfigFile;
 export interface ConfigFiles {
   read(file: ConfigFile): Promise<string | undefined>;
   /** Atomically replace the expected source, or reject without writing. */
@@ -36,11 +37,11 @@ export class ContainedConfigFiles implements ConfigFiles {
     _text: string,
     _expectedSource: string | undefined,
   ): Promise<void> {
-    // Neither writeText nor move can condition replacement on the observed base.
-    // Re-reading before either still races external writers, so fail closed
-    // before any filesystem mutation, including creating a missing directory.
+    // The properties plugin falls back to its own storage when this rejects.
+    // It moves to `obsidianConfigFiles.update` with the All Properties pane;
+    // until then nothing it does writes `types.json`.
     throw new Error(
-      "Obsidian property types are read-only: the host file API does not support atomic conditional writes.",
+      "Obsidian property types are read-only in Lumiere for now: the properties plugin does not write types.json yet.",
     );
   }
 

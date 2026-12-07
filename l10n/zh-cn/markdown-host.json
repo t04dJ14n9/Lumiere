@@ -230,5 +230,6 @@
   "{0}: off": "{0}：关",
   "{0}: on": "{0}：开",
   "“{0}” could not be read, so it was not added to the note.": "无法读取“{0}”，因此未添加到笔记。",
-  "“{0}” is larger than {1} MB, so it was not added to the note.": "“{0}”大于 {1} MB，因此未添加到笔记。"
+  "“{0}” is larger than {1} MB, so it was not added to the note.": "“{0}”大于 {1} MB，因此未添加到笔记。",
+  "Only files on this computer can be replaced safely.": "只有此计算机上的文件才能安全替换。"
 }

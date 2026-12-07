@@ -1298,14 +1298,47 @@ defaults to `.obsidian` and is independently configurable and contained.
 
 The feature also provides a vault/document-scoped `types.json` registry. Wire
 `aliases` and `tags` stay distinct; UI `list` maps to wire `multitext`. It retains
-last-good snapshots and unknown entries. The current host has no atomic
-conditional-write API, so property-type edits reject before any filesystem
-mutation, including creating missing files or folders. Writes require an adapter
-that atomically replaces the expected source or rejects without writing; a
-separate read/check followed by write or rename is insufficient. Each vault
-retains its identity through async work and profile replacement.
-The existing properties UI keeps its preference storage; the scoped service is
-available for a later consumer. See [the plugin contract](src/plugins/obsidianCompat/README.md).
+last-good snapshots and unknown entries. Each vault retains its identity through
+async work and profile replacement. The registry's `setPropertyType` still
+rejects, and the properties UI keeps its preference storage, until the All
+Properties pane moves Change Type onto the writer below.
+See [the plugin contract](src/plugins/obsidianCompat/README.md).
+
+**Lumiere reads and writes Obsidian's own files, safely** (owner decision,
+2026-12-07, replacing "Lumiere never writes `.obsidian`"). Lumiere follows
+Obsidian's storage: a feature Obsidian keeps in `.obsidian/<file>.json`
+(bookmarks in `bookmarks.json`, property types in `types.json`) is read from
+and written to that file, in Obsidian's format, so both apps share it.
+Settings only Lumiere has go in VS Code settings or `.lumiere/`. Every write
+goes through one service, `obsidianConfigFiles.update(vaultRoot, file,
+mutate)`, which:
+
+- re-reads the file right before writing and applies `mutate` to that fresh
+  parse, never to a cached copy; `mutate` gets the whole object and returns
+  the whole object, so fields and item types Lumiere does not know survive;
+- writes a temporary file in the config folder and renames it over the
+  original in one step (rename(2), through the host's
+  `WorkspaceFiles.replace`), so a reader never sees a half-written or
+  missing file;
+- compares the file's modification time and size before the read and just
+  before the rename, and its text too (coarse timestamps can hide an edit of
+  the same length); if they changed, it runs once more on the new contents,
+  then gives up with a localized message, removing its temporary file;
+- runs one update at a time per file in this window;
+- keeps every path inside the vault's config folder (`.obsidian`, or the
+  `obsidianCompat.configFolder` setting), refusing a symbolic link that leads
+  out of it and a file that is itself a link;
+- creates the config folder only when the caller asks (a user's first
+  bookmark), never otherwise; invalid JSON is never overwritten.
+
+What it cannot prevent: another program, or Lumiere in another window (the
+queue is per window), writing in the moment between the last check and the
+rename, and a running Obsidian that later saves its in-memory copy over
+Lumiere's change. The replaced file takes the temporary file's default
+permissions, not the original's. Whether Obsidian reloads these files
+when they change on disk is unmeasured; each consumer records what it found.
+The two-space, no-final-newline JSON Lumiere writes matches what Obsidian is
+believed to write; it is not yet checked against a file Obsidian wrote.
 
 ### 15.3 Deliberate divergences from Obsidian
 
