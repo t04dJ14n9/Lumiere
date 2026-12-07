@@ -5,7 +5,7 @@ import {
   type Text,
   type Transaction,
 } from "@codemirror/state";
-import { CLOSING_FENCE } from "../../markdown/properties/header-parts";
+import { closingFenceOnLine } from "../../markdown/properties/header-parts";
 
 /**
  * Where the note's body begins: the offset after the closing `---` line of a
@@ -15,13 +15,15 @@ import { CLOSING_FENCE } from "../../markdown/properties/header-parts";
  * close the block with must not hold the caret out of visible Markdown.
  */
 export function frontmatterBodyStart(doc: Text): number | undefined {
-  if (doc.lines < 2 || !/^\uFEFF?---$/.test(doc.line(1).text)) {
+  if (doc.lines < 2 || !/^\uFEFF?---\r?$/.test(doc.line(1).text)) {
     return undefined;
   }
   for (let number = 2; number <= doc.lines; number++) {
     const line = doc.line(number);
-    if (CLOSING_FENCE.test(line.text)) {
-      return Math.min(doc.length, line.to + 1);
+    const fence = closingFenceOnLine(line.text);
+    if (fence) {
+      const end = line.from + fence[0].length;
+      return end < line.to ? end : Math.min(doc.length, line.to + 1);
     }
   }
   return undefined;

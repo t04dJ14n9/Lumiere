@@ -10513,3 +10513,20 @@ the property images without the header of a note longer than that, and that a
 CRLF file's text and the editor's differ in length, so the cap was removed.
 
 Verification: `pnpm check`. No browser, quality or VS Code suite was run.
+
+Review follow-up. Toggle Marp again edits an ordinary `...` header in place,
+matching main's output and retaining its indexed aliases and tags. Marp still
+requires a dash closer for deck detection. Inserting the flag into an empty
+header keeps the opener's line ending before the closer. A lone CR can now end
+the fence for the parser, metadata and Properties guard, with the following
+Markdown outside the header. Unit tests cover those cases and verify that a
+body edit skips fence matching on a 4 MiB property value.
+
+Follow-up verification in the sandbox. The four regressions failed their new
+tests before the fixes and passed afterward. With a 4 MiB property value, a
+body edit took a median 0.006 ms, against 0.929 ms before and 0.011 ms on
+main. Root `pnpm check` passed formatting, lint and types, then exited 1 when
+`tsx` could not open its IPC socket (EPERM). Using Node's `tsx` loader,
+913 of 921 unit test files passed, including all frontmatter and Marp tests.
+The eight failures were in subprocess and bridge tests. Contributions and
+localization both passed through the loader.

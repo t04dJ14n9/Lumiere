@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { metadata } from "../../../src/markdown/metadata";
 import { isMarpDocument, setMarpEnabled } from "../../../src/markdown/marp";
 import { exportDeck, keepDeck } from "../../../src/plugins/marp/actions";
 import type { MarpActions } from "../../../src/plugins/marp/actions";
@@ -61,14 +62,29 @@ test("toggling Marp on a header closed with ... and a no-break space adds a --- 
   );
 });
 
-test("Marp detection and toggling agree on a header closed with ...", () => {
-  // Before, toggling wrote the flag into the ... header and the deck stayed
-  // off: the same document toggled again and again.
-  for (const closer of ["...", "...\u00A0", "... "]) {
-    const source = `---\nmarp: true\n${closer}\n# Slide\n`;
-    assert.equal(isMarpDocument(source), false);
+test("toggling a dot-closed header keeps its aliases and tags indexed", () => {
+  const yaml = "aliases: [Project]\ntags: [work]\n";
+  for (const closer of ["...", "... \t"]) {
+    const source = `---\n${yaml}${closer}\n# Slide\n`;
     const enabled = setMarpEnabled(source, true);
-    assert.equal(enabled, `---\nmarp: true\n---\n\n${source}`);
+    assert.equal(enabled, `---\nmarp: true\n${yaml}${closer}\n# Slide\n`);
+    const note = metadata(enabled);
+    assert.deepEqual(note.aliases, ["Project"]);
+    assert.deepEqual(
+      note.tags.map(({ tag }) => tag),
+      ["work"],
+    );
+  }
+});
+
+test("enabling Marp in an empty header leaves the fence on its own line", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    const source = ["---", "---\u00A0", "# Slide", ""].join(eol);
+    const enabled = setMarpEnabled(source, true);
+    assert.equal(
+      enabled,
+      ["---", "marp: true", "---\u00A0", "# Slide", ""].join(eol),
+    );
     assert.equal(isMarpDocument(enabled), true);
   }
 });

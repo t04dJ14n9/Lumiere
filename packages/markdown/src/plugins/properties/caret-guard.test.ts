@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, Text } from "@codemirror/state";
 import { markdownParser } from "../../markdown/dialect";
-import { headerParts } from "../../markdown/properties/header-parts";
+import { metadata } from "../../markdown/metadata";
+import {
+  CLOSING_FENCE,
+  headerParts,
+} from "../../markdown/properties/header-parts";
 import { frontmatterBodyStart, propertyCaretGuard } from "./caret-guard";
 
 const start = (source: string) =>
@@ -47,6 +51,7 @@ test("the guard, the parser and headerParts read the same closing line", () => {
     "---\u00A0",
     "...\u00A0",
     "---\u2028",
+    "---\r# Body",
     "--- x",
     "----",
     "-- -",
@@ -97,4 +102,36 @@ test("Markdown below an opener the dialect leaves as a rule can hold the caret a
     userEvent: "input.type",
   }).state;
   assert.equal(state.doc.toString(), "---\n# xVisible\n--- x\nbody");
+});
+
+test("a lone CR after the fence starts the editable Markdown body", () => {
+  const source = "---\naliases: [Project]\ntags: [work]\n---\r# Body\n";
+  const body = source.indexOf("# Body");
+  assert.equal(headerParts(source)?.end, body);
+  assert.equal(start(source), body);
+  const tree = markdownParser.parse(source);
+  assert.equal(tree.topNode.getChild("Frontmatter")?.to, body - 1);
+  assert.equal(tree.topNode.getChild("ATXHeading1")?.from, body);
+  const note = metadata(source);
+  assert.deepEqual(note.aliases, ["Project"]);
+  assert.deepEqual(
+    note.tags.map(({ tag }) => tag),
+    ["work"],
+  );
+});
+
+test("typing below Properties skips fence matching on a large property value", (t) => {
+  const property = "description: " + "x".repeat(4 * 1024 * 1024);
+  const doc = ["---", property, "---", "# Body"].join("\n");
+  const state = EditorState.create({
+    doc,
+    extensions: [propertyCaretGuard(() => true)],
+  });
+  const match = t.mock.method(CLOSING_FENCE, "exec");
+  const edit = state.update({
+    changes: { from: doc.length, insert: "!" },
+    userEvent: "input.type",
+  });
+  assert.equal(edit.newDoc.length, doc.length + 1);
+  assert.ok(match.mock.calls.every((call) => call.arguments[0] !== property));
 });

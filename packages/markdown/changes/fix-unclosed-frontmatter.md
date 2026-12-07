@@ -21,6 +21,8 @@
 - Fixed: Toggle Marp wrote `marp: true---` on one line when `marp:` was the
   last property of the header, which broke the closing fence (it also dropped a
   carriage return and the blank lines after the flag). It now replaces only the
-  flag. A header closed with `...` is no Marp header, as detection already
-  took it, so the toggle adds a `---` header with the flag instead of writing
-  it where the deck would stay off.
+  flag and keeps the line break when inserting it into an empty header.
+  Toggling an ordinary `...` header preserves its indexed aliases and tags.
+- Fixed: a lone carriage return after the fence ends Properties, keeping YAML
+  metadata indexed and the following Markdown editable. Typing below a large
+  property value skips searching that value for a fence.

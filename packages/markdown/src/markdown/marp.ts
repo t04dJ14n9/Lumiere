@@ -8,26 +8,24 @@ import { headerParts } from "./properties/frontmatter";
 const MARP_LINE = /^(marp\s*: +)(.*)\s*$/m;
 
 export function isMarpDocument(source: string): boolean {
-  const header = marpHeader(stripBom(source));
-  const line = header && MARP_LINE.exec(header.body);
-  return line?.[2] === "true";
-}
-
-/**
- * The frontmatter Marp reads: one closed with `---`. A header closed with
- * `...` is none to Marp, so a deck's flag goes into a `---` header of its own.
- */
-function marpHeader(text: string): ReturnType<typeof headerParts> {
-  const header = headerParts(text);
-  return header && closedWithFence(header.raw) ? header : undefined;
+  const header = headerParts(stripBom(source));
+  if (!header || !closingLine(header).startsWith("---")) {
+    return false;
+  }
+  return MARP_LINE.exec(header.body)?.[2] === "true";
 }
 
 /** Insert or flip the `marp` flag. Other frontmatter bytes stay put. */
 export function setMarpEnabled(source: string, enabled: boolean): string {
   const bom = source.charCodeAt(0) === 0xfeff ? "\uFEFF" : "";
   const text = bom ? source.slice(1) : source;
-  const header = marpHeader(text);
-  if (!header) {
+  const header = headerParts(text);
+  // Keep editing ordinary YAML document ends in place, as earlier versions
+  // did. A dot fence with a non-ASCII blank historically got a new deck header.
+  if (
+    !header ||
+    !/^(?:---|\.\.\.[ \t]*(?:\r\n?|\n)?$)/.test(closingLine(header))
+  ) {
     if (!enabled) {
       return source;
     }
@@ -48,8 +46,7 @@ function rewriteMarpLine(body: string, enabled: boolean, eol: string): string {
     if (!enabled) {
       return body;
     }
-    const inserted = `marp: ${value}`;
-    return body.length === 0 ? inserted : `${inserted}${eol}${body}`;
+    return `marp: ${value}${eol}${body}`;
   }
   if (line[2] === value) {
     return body;
@@ -66,7 +63,8 @@ function stripBom(source: string): string {
   return source.charCodeAt(0) === 0xfeff ? source.slice(1) : source;
 }
 
-/** Marp's fence is `---`. A YAML `...` end is not a Marp deck. */
-function closedWithFence(raw: string): boolean {
-  return /---[ \t]*$/.test(raw.trimEnd());
+function closingLine(
+  header: NonNullable<ReturnType<typeof headerParts>>,
+): string {
+  return header.raw.slice(header.offset + header.body.length);
 }

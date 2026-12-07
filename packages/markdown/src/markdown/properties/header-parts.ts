@@ -1,14 +1,16 @@
 /**
- * A closing fence line: `---` or `...`, then any blanks (what `\s` takes,
- * except the line break, so a no-break space or a `\r` counts). It is the one
- * definition of that line, shared by the editor's parser
- * (`dialect/frontmatter.ts`), `headerParts` and the Properties caret guard, so
- * a note is frontmatter to all of them or to none: when they differed, the
- * parser closed a header the sheet did not see and Properties drew nothing.
- * Lines end at `\n` only, as the parser's do. Tested on one line, or found in
- * text at a line start, where it also takes the line break.
+ * A fence starts at the beginning of an LF-delimited line. After the marker
+ * and any blanks, LF, CRLF, a lone CR or end of input terminates the header.
+ * The parser, headerParts and Properties caret guard share this grammar.
  */
-export const CLOSING_FENCE = /(?<![^\n])(?:---|\.\.\.)[^\S\n]*(?:\n|$)/;
+export const CLOSING_FENCE = /(?<![^\n])(?:---|\.\.\.)[^\S\r\n]*(?:\r\n?|\n|$)/;
+
+/** A single editor line can only close the header at its first character. */
+export function closingFenceOnLine(line: string) {
+  return line.startsWith("---") || line.startsWith("...")
+    ? CLOSING_FENCE.exec(line)
+    : null;
+}
 
 /**
  * Locate an Obsidian-style YAML frontmatter fence without loading the YAML

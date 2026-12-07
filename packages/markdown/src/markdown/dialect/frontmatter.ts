@@ -1,6 +1,6 @@
 import type { Input, PartialParse } from "@lezer/common";
 import type { BlockContext, Line, MarkdownConfig } from "@lezer/markdown";
-import { CLOSING_FENCE } from "../properties/header-parts";
+import { CLOSING_FENCE, closingFenceOnLine } from "../properties/header-parts";
 
 /**
  * The fence may follow a byte order mark, as headerParts reads it. A note
@@ -49,41 +49,32 @@ function lastLine(line: string): string | undefined {
 
 /**
  * True when a closing fence line starts at or after `from`, which starts a
- * line. Each window is searched for the lines that start like a fence (`---`
- * or `...`) and only those are tested, so a line of any other text costs the
- * search and no more. The last line of a window, which may go on in the next,
- * is carried in `unfinishedFence`'s few characters.
+ * line. A trailing partial line only needs its possible fence prefix carried
+ * forward. A match ending at a window boundary still needs a line ending or
+ * EOF before we can accept it.
  */
 function hasClosingFence(input: Input, from: number): boolean {
   let carry: string | undefined = "";
   for (let at = from; at < input.length; at += WINDOW) {
-    const text = input.read(at, Math.min(at + WINDOW, input.length));
-    const first = text.indexOf("\n");
-    if (first < 0) {
-      carry = carry === undefined ? undefined : unfinishedFence(carry + text);
-      continue;
+    const end = Math.min(at + WINDOW, input.length);
+    const chunk = input.read(at, end);
+    let text: string;
+    if (carry === undefined) {
+      const newline = chunk.indexOf("\n");
+      if (newline < 0) {
+        continue;
+      }
+      text = chunk.slice(newline + 1);
+    } else {
+      text = carry + chunk;
     }
-    if (carry !== undefined) {
-      carry = unfinishedFence(carry + text.slice(0, first));
-      if (carry !== undefined && CLOSING_FENCE.test(carry)) {
-        return true;
-      }
-    }
-    const starts = /\n(?:---|\.\.\.)/g;
-    starts.lastIndex = first;
-    for (let hit = starts.exec(text); hit; hit = starts.exec(text)) {
-      const end = text.indexOf("\n", hit.index + 1);
-      if (end < 0) {
-        break;
-      }
-      if (CLOSING_FENCE.test(text.slice(hit.index + 1, end))) {
-        return true;
-      }
-      starts.lastIndex = end;
+    const fence = CLOSING_FENCE.exec(text);
+    if (fence && (end === input.length || /[\r\n]$/.test(fence[0]))) {
+      return true;
     }
     carry = lastLine(text.slice(text.lastIndexOf("\n") + 1));
   }
-  return carry !== undefined && CLOSING_FENCE.test(carry);
+  return false;
 }
 
 /**
@@ -125,8 +116,19 @@ export const frontmatter: MarkdownConfig = {
         }
         const from = cx.lineStart;
         while (cx.nextLine()) {
-          if (CLOSING_FENCE.test(line.text)) {
-            const to = cx.lineStart + line.text.length;
+          const fence = closingFenceOnLine(line.text);
+          if (fence) {
+            const length = fence[0].length;
+            if (length < line.text.length) {
+              // Lezer split at LF. Resume block parsing after the lone CR
+              // on this same physical line so its body stays visible.
+              cx.addElement(
+                cx.elt("Frontmatter", from, cx.lineStart + length - 1),
+              );
+              line.moveBase(length);
+              return null;
+            }
+            const to = cx.lineStart + length;
             cx.nextLine();
             cx.addElement(cx.elt("Frontmatter", from, to));
             return true;
