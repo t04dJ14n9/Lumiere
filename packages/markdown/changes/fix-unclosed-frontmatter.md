@@ -10,7 +10,8 @@
 - Fixed: a closing `---` or `...` line followed by a no-break space (or any
   character other than spaces and tabs) no longer closes the header for the
   editor's parser while the Properties sheet ignores it, which left the note
-  blank. Both now read the same closing line. An unclosed `---` after a byte
-  order mark is a rule, as it is without one. The vault index parses notes
-  that open with an unclosed `---` again once after the upgrade, so their
-  headings and links count.
+  blank, and the Properties caret guard no longer holds the caret out of the
+  text of such a note. All of them now read the same closing line. An unclosed
+  `---` after a byte order mark is a rule, as it is without one. The vault
+  index parses notes that open with an unclosed `---` again once after the
+  upgrade, so their headings and links count.

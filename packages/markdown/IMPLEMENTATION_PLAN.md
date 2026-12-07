@@ -10303,11 +10303,46 @@ does not know that a first-line `---` depends on a line far below it. After the
 closing line was typed under an unclosed opener, the old `HorizontalRule` at 0
 was reused and no `Frontmatter` appeared until the next full parse. The rule
 in `markdown/dialect/language.ts` that already reparses after a first-line edit
-now also drops the first line's old blocks when the first line is an opener and
-the old tree did not take it for frontmatter (its first block was not
-`Frontmatter`, or the fragment was shifted). A closed note keeps its
-`Frontmatter` block across edits below it. Deleting a closing line needs no
-rule: the old node spans the edit, so Lezer parses it again.
+now also covers an opener: its old blocks are kept when the old first block was
+`Frontmatter` (an edit inside the header cuts that block from the fragments),
+and when it was the rule and no line the edit touched is a closing fence. The
+old parse looked at the whole note and found none, so a closing fence can only
+be in the edited lines. The tree fragments cover the text no edit touched, so
+the edited text is what no fragment covers, plus the seam where text between two
+fragments was deleted (they meet, with different offsets); `touchesClosingFence`
+reads those spans widened to whole lines, a few windows however long the note
+is, and the first-line rule drops reuse only when one is a closing fence. The
+first version of this change dropped the opener's reuse on every edit, so each
+keystroke under an unclosed opener ran the read-ahead to the end of the note (a
+5 MB note: 21 to 45 ms per edit, found in review); a test counts the characters
+read for an edit in a short and in a long note. A scratch fuzz (600 notes,
+15,000 random edits of `-`, `.`, blanks and newlines against fresh parses) found
+no stale tree, and found 996 without the closing-fence check. A closed note
+keeps its `Frontmatter` block across edits below it. Deleting a closing line
+needs no rule: the old node spans the edit, so Lezer parses it again.
+
+Two costs remain, each one read of the rest of the note for the parse. The
+check reads the unparsed tail of a partial tree, which is text no fragment
+covers. And where the rule cannot be reused, the read-ahead runs: an edit
+within 128 characters of the start, or with no blank line between the start and
+the edit (Lezer reuses old blocks only up to a blank line).
+
+`parseMarkdown(doc, fragments)` took old fragments and cached its tree by
+document; no caller passed any, and the invalidation above lives only in the
+editor's parser wrapper, so a tree built from them could be stale and stay
+cached. It no longer takes them.
+
+The Properties caret guard (`plugins/properties/caret-guard.ts`) found the
+header's end with `\s*` after the dashes, so after the change above a note
+`---\n# Visible\n--- \u00A0\nbody` was a rule and a heading to the parser but a
+header to the guard, which moved the caret to the body and dropped typing at
+the heading. It uses `CLOSING_FENCE` now (`frontmatterBodyStart` also gates
+Fold All in `folding.ts`, which is right the same way). Toggle Fold Properties'
+own scan (`frontmatterFold`, an exact `---`) is the recorded Obsidian
+behaviour and is not this bug, for it never accepted a no-break space. The
+header patterns of the word count, mentions and search (`---` or `...` then an
+optional `\r`) accept no blanks after the fence at all; they differ from
+`headerParts` there, not in the no-break space, and are left as they are.
 
 The vault index. A note such as `---\n# Heading\n[[Target]]` used to index as
 one `Frontmatter` block, with no heading and no link. The indexer keeps a

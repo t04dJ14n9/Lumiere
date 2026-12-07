@@ -1,5 +1,5 @@
 import type { Text } from "@codemirror/state";
-import type { Tree, TreeFragment } from "@lezer/common";
+import type { Tree } from "@lezer/common";
 import { parser, GFM } from "@lezer/markdown";
 import { frontmatter } from "./frontmatter";
 import { math } from "./math";
@@ -33,13 +33,16 @@ export const markdownParser = parser.configure([
 
 const trees = new WeakMap<Text, Tree>();
 
-export function parseMarkdown(
-  doc: Text,
-  fragments: readonly TreeFragment[] = [],
-): Tree {
+/**
+ * The tree of `doc`, parsed once and kept. It takes no old fragments: an
+ * opening `---` depends on a closing line far below it, which Lezer's reuse
+ * cannot know (`language.ts` decides what the editor's parse may reuse), so
+ * a tree reused from them could be stale, and the cache would keep it.
+ */
+export function parseMarkdown(doc: Text): Tree {
   let tree = trees.get(doc);
   if (!tree) {
-    tree = markdownParser.parse(doc.toString(), fragments);
+    tree = markdownParser.parse(doc.toString());
     trees.set(doc, tree);
   }
   return tree;

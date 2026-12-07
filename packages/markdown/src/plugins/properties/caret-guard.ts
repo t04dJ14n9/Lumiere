@@ -5,11 +5,14 @@ import {
   type Text,
   type Transaction,
 } from "@codemirror/state";
+import { CLOSING_FENCE } from "../../markdown/properties/header-parts";
 
 /**
  * Where the note's body begins: the offset after the closing `---` line of a
  * closed frontmatter block, or undefined without one. It mirrors the Markdown
- * dialect's Frontmatter rule (an unclosed block is not a properties block).
+ * dialect's Frontmatter rule (an unclosed block is not a properties block),
+ * with the same closing line (`CLOSING_FENCE`): a line the dialect does not
+ * close the block with must not hold the caret out of visible Markdown.
  */
 export function frontmatterBodyStart(doc: Text): number | undefined {
   if (doc.lines < 2 || !/^\uFEFF?---$/.test(doc.line(1).text)) {
@@ -17,7 +20,7 @@ export function frontmatterBodyStart(doc: Text): number | undefined {
   }
   for (let number = 2; number <= doc.lines; number++) {
     const line = doc.line(number);
-    if (/^(---|\.\.\.)\s*$/.test(line.text)) {
+    if (CLOSING_FENCE.test(line.text)) {
       return Math.min(doc.length, line.to + 1);
     }
   }

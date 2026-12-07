@@ -11,7 +11,7 @@ import {
   type Input,
   type PartialParse,
 } from "@lezer/common";
-import { isOpeningFence } from "./frontmatter";
+import { isOpeningFence, touchesClosingFence } from "./frontmatter";
 import { markdownParser } from "./parser";
 
 // Share lang-markdown's language data facet so its commands (list and
@@ -37,8 +37,8 @@ const editorParser = markdownParser.configure([
  * become frontmatter or stopped being it: their old blocks are parsed again,
  * not reused. (CodeMirror cuts the old tree's fragments at the edit, so a
  * first line no fragment still covers is a first line that changed.) The same
- * goes for an opening fence the old tree did not take for frontmatter, for it
- * had no closing fence: an edit further down may have added one.
+ * goes for an opening fence the old tree left as a rule, for it had no closing
+ * fence, when an edit further down has made a closing fence of a line.
  */
 class EditorMarkdownParser extends Parser {
   createParse(
@@ -67,7 +67,7 @@ function afterFirstLineEdit(
   const keepsFirstLine = (fragment: TreeFragment) =>
     fragment.from <= 0 &&
     fragment.to >= end &&
-    (!isOpener || startsWithFrontmatter(fragment));
+    (!isOpener || keepsOpener(input, fragment, fragments));
   if (fragments.some(keepsFirstLine)) {
     return fragments;
   }
@@ -87,11 +87,55 @@ function afterFirstLineEdit(
   );
 }
 
-/** Whether the old tree's first block, at the same place, is frontmatter. */
-function startsWithFrontmatter(fragment: TreeFragment): boolean {
+/** The name of the old tree's first block, if it is where the fragment says. */
+function firstBlock(fragment: TreeFragment): string | undefined {
+  return fragment.offset === 0
+    ? fragment.tree.topNode.firstChild?.name
+    : undefined;
+}
+
+/**
+ * Whether the old blocks under an opening fence, and the fence's own, are
+ * still right. Frontmatter is, for an edit inside it cuts its block from the
+ * fragments. A rule is, while no closing fence has appeared: the old parse
+ * found none anywhere, so one can only be in the lines the edit touched, which
+ * are the text no fragment covers. Anything else is parsed again.
+ */
+function keepsOpener(
+  input: Input,
+  fragment: TreeFragment,
+  fragments: readonly TreeFragment[],
+): boolean {
+  const block = firstBlock(fragment);
   return (
-    fragment.offset === 0 &&
-    fragment.tree.topNode.firstChild?.name === "Frontmatter"
+    block === "Frontmatter" ||
+    (block === "HorizontalRule" && !editedClosingFence(input, fragments))
+  );
+}
+
+/**
+ * Whether a closing fence is among the lines of the text no fragment covers,
+ * or of a seam where the text between two fragments was deleted (the offset
+ * of the fragments changes there, though they meet).
+ */
+function editedClosingFence(
+  input: Input,
+  fragments: readonly TreeFragment[],
+): boolean {
+  let covered = 0;
+  let offset = 0;
+  for (const fragment of [...fragments].sort((a, b) => a.from - b.from)) {
+    const isEdited =
+      fragment.from > covered ||
+      (fragment.from === covered && fragment.offset !== offset);
+    if (isEdited && touchesClosingFence(input, covered, fragment.from)) {
+      return true;
+    }
+    covered = Math.max(covered, fragment.to);
+    offset = fragment.offset;
+  }
+  return (
+    covered < input.length && touchesClosingFence(input, covered, input.length)
   );
 }
 

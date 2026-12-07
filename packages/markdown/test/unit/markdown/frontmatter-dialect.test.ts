@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EditorState, type ChangeSpec } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
-import type { Input, Tree } from "@lezer/common";
+import { TreeFragment, type Input, type Tree } from "@lezer/common";
 import {
   markdownLanguageSupport,
   markdownParser,
 } from "../../../src/markdown/dialect";
 import { unfinishedFence } from "../../../src/markdown/dialect/frontmatter";
 import { headerParts } from "../../../src/markdown/properties/header-parts";
+import { note } from "../../support/perf-note";
 
 /** The top-level blocks of `source` as `Name:from-to`. */
 function blocks(source: string): string[] {
@@ -246,4 +247,57 @@ test("an edit below the frontmatter keeps its parsed block", () => {
   const after = ensureSyntaxTree(state, state.doc.length, 1e9)!;
   assert.equal(after.topNode.firstChild!.name, "Frontmatter");
   assert.equal(after.topNode.firstChild!.tree, before.topNode.firstChild!.tree);
+});
+
+test("an edit that makes a closing fence of a line, however small, is found under an unclosed opener", () => {
+  // Lines that are one character from a closing fence, or that an edit joins.
+  const source = `---\n${body}\n--\n\n---x\n\ny---\n\ntail\n`;
+  const edits = [
+    { from: source.indexOf("--\n\n---x") + 2, insert: "-" },
+    { from: source.indexOf("---x") + 3, to: source.indexOf("---x") + 4 },
+    { from: source.indexOf("y---") + 1, insert: "\n" },
+    { from: source.indexOf("--\n\n---x") + 2, insert: "\n---\n" },
+  ];
+  for (const edit of edits) {
+    assert.deepEqual(
+      afterEdits(source, [edit]),
+      ["Frontmatter"],
+      `${edit.from}`,
+    );
+  }
+});
+
+/** An input that counts the characters read through `read`, as the search for a closing fence does. */
+function countingInput(text: string) {
+  const input: Input & { read: Input["read"]; chars: number } = {
+    length: text.length,
+    lineChunks: false,
+    chars: 0,
+    chunk: (from) => text.slice(from),
+    read(from, to) {
+      input.chars += to - from;
+      return text.slice(from, to);
+    },
+  };
+  return input;
+}
+
+test("an ordinary edit under an unclosed opener does not read the rest of the note", () => {
+  const { parser } = markdownLanguageSupport().language;
+  const reads = [300, 6000].map((count) => {
+    const before = `---\n${note(count)}`;
+    const at = before.indexOf("Paragraph", before.length / 2);
+    const after = `${before.slice(0, at)}x${before.slice(at)}`;
+    const fragments = TreeFragment.applyChanges(
+      TreeFragment.addTree(parser.parse(before)),
+      [{ fromA: at, toA: at, fromB: at, toB: at + 1 }],
+    );
+    const input = countingInput(after);
+    const tree = parser.parse(input, fragments);
+    assert.equal(tree.topNode.firstChild!.name, "HorizontalRule");
+    assert.equal(tree.length, after.length);
+    return input.chars;
+  });
+  // A scan of the note would read all of it: 12 KB at the least for the short note, 240 KB for the long.
+  assert.ok(Math.max(...reads) <= 3 * 4096, reads.join(", "));
 });
