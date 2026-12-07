@@ -38,6 +38,23 @@ function findBodyStart(doc: Text): number | undefined {
   return undefined;
 }
 
+/**
+ * Whether `transaction` leaves the note's closed header exactly as it was. It
+ * then ends at the same offset in the new document, which is recorded, so
+ * nothing below the header (the body, however long) is read again. An edit at
+ * the header's exact end counts as touching it: it can extend a fence at the
+ * end of the note or form a CRLF. False without a closed header, since any
+ * edit may close one.
+ */
+export function keepsHeader(transaction: Transaction): boolean {
+  const before = frontmatterBodyStart(transaction.startState.doc);
+  if (before === undefined || transaction.changes.touchesRange(0, before)) {
+    return false;
+  }
+  bodyStarts.set(transaction.newDoc, before);
+  return true;
+}
+
 const typed = (transaction: Transaction) =>
   transaction.isUserEvent("input") ||
   transaction.isUserEvent("delete") ||
@@ -58,17 +75,14 @@ export function propertyCaretGuard(active: () => boolean): Extension {
       return transaction;
     }
     const before = frontmatterBodyStart(transaction.startState.doc);
-    if (before !== undefined && transaction.docChanged) {
-      if (!transaction.changes.touchesRange(0, before)) {
-        // Immutable text retains the same closed header after body-only edits.
-        // An edit at its exact end can extend a fence at EOF or form a CRLF.
-        bodyStarts.set(transaction.newDoc, before);
-      } else if (
-        typed(transaction) &&
-        transaction.changes.touchesRange(0, before - 1)
-      ) {
-        return [];
-      }
+    if (
+      before !== undefined &&
+      transaction.docChanged &&
+      !keepsHeader(transaction) &&
+      typed(transaction) &&
+      transaction.changes.touchesRange(0, before - 1)
+    ) {
+      return [];
     }
     const start = frontmatterBodyStart(transaction.newDoc);
     if (start === undefined) {

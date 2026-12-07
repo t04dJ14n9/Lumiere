@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
+import { EditorState, type Text } from "@codemirror/state";
 import {
   orderedRun,
   renumberAround,
+  renumberRuns,
 } from "../../../src/markdown/ordered-lists";
 
 const doc = (text: string) => EditorState.create({ doc: text }).doc;
@@ -32,4 +33,86 @@ test("runs around moved lines count on, from 1 where a moved item leads", () => 
   assert.equal(renumbered("1. a\n1. b\n2. c", 2), "1. a\n2. b\n3. c");
   assert.equal(renumbered("5. a\n7. b", 2), "5. a\n6. b");
   assert.equal(renumbered("- a\n- b", 2), "- a\n- b");
+});
+
+/** What `renumberRuns` did before it skipped candidates inside a run it had numbered. */
+function renumberRunsPerCandidate(
+  text: Text,
+  candidates: number[],
+  restart?: { first: number; last: number },
+) {
+  const changes: { from: number; to: number; insert: string }[] = [];
+  const done = new Set<number>();
+  for (const candidate of candidates) {
+    const run = orderedRun(text, candidate, 4);
+    const head = run[0];
+    if (!head || done.has(head.line)) {
+      continue;
+    }
+    done.add(head.line);
+    let next =
+      restart && head.line >= restart.first && head.line <= restart.last
+        ? 1
+        : head.number;
+    for (const item of run) {
+      if (item.number !== next) {
+        changes.push({ from: item.from, to: item.to, insert: String(next) });
+      }
+      next++;
+    }
+  }
+  return changes;
+}
+
+test("numbering many candidate lines gives what numbering each did", () => {
+  const text = doc(
+    [
+      "1. a",
+      "1. b",
+      "\t5. x",
+      "\t5. y",
+      "",
+      "7. c",
+      "para",
+      "9. d",
+      "9. e",
+      "1) f",
+      "1) g",
+      "- h",
+      "3. i",
+    ].join("\n"),
+  );
+  const candidates = Array.from({ length: text.lines }, (_, n) => n + 1);
+  for (const restart of [undefined, { first: 2, last: 4 }]) {
+    assert.deepEqual(
+      renumberRuns(text, candidates, 4, restart ? { restart } : {}),
+      renumberRunsPerCandidate(text, candidates, restart),
+    );
+  }
+});
+
+test("a paste of many lines into a long list reads the list once, not once per line", () => {
+  const items = 2000;
+  const text = doc(Array.from({ length: items }, () => "1. item").join("\n"));
+  const candidates = Array.from({ length: 200 }, (_, n) => n + 1);
+  let reads = 0;
+  const line = text.line.bind(text);
+  text.line = (n: number) => {
+    reads++;
+    return line(n);
+  };
+  const changes = renumberRuns(text, candidates, 4);
+  assert.equal(changes.length, items - 1);
+  // Walking the run once reads each line about twice; per candidate it was 200 times that.
+  assert.ok(reads < items * 6, `${reads} line reads`);
+});
+
+test("numbering one line of a long run remembers the run, not each of its items", (t) => {
+  const items = 5000;
+  const text = doc(Array.from({ length: items }, () => "1. item").join("\n"));
+  const added = t.mock.method(Set.prototype, "add");
+  const changes = renumberRuns(text, [2500], 4);
+  assert.equal(changes.length, items - 1);
+  // A set of the run's lines would be `items` additions.
+  assert.ok(added.mock.callCount() < 100, `${added.mock.callCount()} adds`);
 });

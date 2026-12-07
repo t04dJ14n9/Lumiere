@@ -28,7 +28,7 @@ test("property edits reject stale headers and combine displayed ordering with on
   } as unknown as EditorView;
   const editing = new PropertyEditing({
     view: () => view,
-    setStatus: () => {},
+    refuseOnInvalidYaml: () => {},
     action: () => {},
     refresh: () => {},
     sheetChanged: () => {},
@@ -72,7 +72,7 @@ test("clearing the file properties keeps a byte order mark before the fence", ()
   } as unknown as EditorView;
   const editing = new PropertyEditing({
     view: () => view,
-    setStatus: () => {},
+    refuseOnInvalidYaml: () => {},
     action: () => {},
     refresh: () => {},
     sheetChanged: () => {},
@@ -99,7 +99,7 @@ test("clearing the file properties does not turn a body's --- block into the pro
   } as unknown as EditorView;
   const editing = new PropertyEditing({
     view: () => view,
-    setStatus: () => {},
+    refuseOnInvalidYaml: () => {},
     action: () => {},
     refresh: () => {},
     sheetChanged: () => {},
@@ -119,7 +119,7 @@ function countingEditing(collapsed?: boolean) {
   const calls = { sheet: 0, blocks: 0, setCollapsed: [] as boolean[] };
   const editing = new PropertyEditing({
     view: () => undefined,
-    setStatus: () => {},
+    refuseOnInvalidYaml: () => {},
     action: () => {},
     refresh: () => {
       calls.blocks++;

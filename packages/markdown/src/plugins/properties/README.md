@@ -107,8 +107,8 @@ note opens.
 
 ## Services, events and settings
 
-The host injects `rpc`, `vault` and the host service `storage`, and
-optionally `obsidianCompat` for `types.json`; the webview injects `editor`,
+The host injects `rpc`, `vault` and the host services `storage` and
+`dialogs`, and optionally `obsidianCompat` for `types.json`; the webview injects `editor`,
 `document`, `livePreview`, `commands`, `rpc` and `menu`. The webview provides
 `propertyRenderers`, so another feature can replace one property's markup.
 Widgets bind sheet content; heading interactions call `editor/focusTitle`.
@@ -128,6 +128,9 @@ or unfolds the front matter instead, as Obsidian 1.15.0 does in Source mode,
 through CodeMirror's fold state (nothing while the Folding plugin is off).
 Listens to `folding/allCommand`: Fold All and Unfold All both collapse the
 sheet of a note with front matter, as in Obsidian, where neither expands it.
+Add property and Add alias refuse a note whose properties are not valid YAML;
+the webview tells the host (`invalidYaml`), which shows an error message, so
+the refusal is visible in Source mode and with the sheet hidden too.
 Settings are `lumiere.markdown.properties.display`
 (`visible`, `hidden`, `source`) and `lumiere.markdown.plugins.properties.enabled`.
 

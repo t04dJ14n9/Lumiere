@@ -1,6 +1,6 @@
 import type { EditorState, SelectionRange } from "@codemirror/state";
 import type { SyntaxNode, Tree } from "@lezer/common";
-import { markdownParser } from "./dialect/parser";
+import { parseMarkdown } from "./dialect/parser";
 
 /**
  * Whether `pos` lies within a parsed Markdown table. Obsidian's
@@ -13,7 +13,7 @@ export function isInTableCell(
   state: EditorState,
   pos: number = state.selection.main.head,
 ): boolean {
-  return isInTable(markdownParser.parse(state.doc.toString()), pos);
+  return isInTable(parseMarkdown(state.doc), pos);
 }
 
 /**
@@ -26,7 +26,7 @@ export function selectionTouchesTableCell(
   state: EditorState,
   ranges: readonly SelectionRange[] = state.selection.ranges,
 ): boolean {
-  const tree = markdownParser.parse(state.doc.toString());
+  const tree = parseMarkdown(state.doc);
   return ranges.some(
     (range) =>
       isInTable(tree, range.head) ||
@@ -41,7 +41,7 @@ export function selectionTouchesTableCell(
  * everything `selectionTouchesTableCell` refuses.
  */
 export function selectionCoversTable(state: EditorState): boolean {
-  const tree = markdownParser.parse(state.doc.toString());
+  const tree = parseMarkdown(state.doc);
   return state.selection.ranges.some((range) => {
     let found = false;
     tree.iterate({

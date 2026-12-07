@@ -30,7 +30,7 @@ test("a disclosure from another panel updates the offscreen sheet's stored heigh
       refresh: () => assert.fail("a host answer must not redraw all blocks"),
       action() {},
       setType() {},
-      setStatus() {},
+      refuseOnInvalidYaml() {},
       show() {},
       focusTitle() {},
       pageHeading() {},

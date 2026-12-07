@@ -196,7 +196,7 @@ test("Add file property, Add alias and Clear file properties refuse a read-only 
       let shown = 0;
       const editing = new PropertyEditing({
         view: () => view,
-        setStatus: () => {},
+        refuseOnInvalidYaml: () => {},
         action: () => {},
         refresh: () => {},
         sheetChanged: () => {},
@@ -364,7 +364,7 @@ test("a property value edit refuses a read-only editor and a writable one still 
     const { view, dispatches } = fakeView(source, readOnly, dom);
     const editing = new PropertyEditing({
       view: () => view,
-      setStatus: () => {},
+      refuseOnInvalidYaml: () => {},
       action: () => {},
       refresh: () => {},
       sheetChanged: () => {},

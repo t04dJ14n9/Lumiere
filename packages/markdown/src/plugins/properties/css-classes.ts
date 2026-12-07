@@ -5,7 +5,7 @@ import type { Context } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../render/api";
 import { noteCssClasses } from "../../markdown/properties";
-import { frontmatterBodyStart } from "./caret-guard";
+import { frontmatterBodyStart, keepsHeader } from "./caret-guard";
 import { protocol } from "./protocol";
 
 function computeClasses(doc: Text): readonly string[] {
@@ -36,7 +36,8 @@ const cssClassesField = StateField.define<readonly string[]>({
     return computeClasses(state.doc);
   },
   update(value, transaction) {
-    if (!transaction.docChanged) {
+    // The classes come from the header alone: an edit below it parses no YAML.
+    if (!transaction.docChanged || keepsHeader(transaction)) {
       return value;
     }
     const next = computeClasses(transaction.newDoc);

@@ -91,6 +91,25 @@ export function orderedRun(
   return items;
 }
 
+/** Whether `run` (in line order) has an item on `line`. */
+function hasItemOn(run: readonly OrderedItem[], line: number): boolean {
+  let low = 0;
+  let high = run.length - 1;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    const at = run[middle]!.line;
+    if (at === line) {
+      return true;
+    }
+    if (at < line) {
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return false;
+}
+
 /** Where runs start counting, other than at their first item's number. */
 export interface RunStarts {
   /** Runs whose first item lies in these lines count from 1. */
@@ -110,17 +129,25 @@ export function renumberRuns(
   { restart, kept }: RunStarts = {},
 ): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
-  const done = new Set<number>();
+  // Every item of a run has the same run, so a candidate inside one already
+  // numbered needs no search: a paste of many lines in a long list reads it
+  // once. The runs are kept as they were found, and a candidate is looked up in
+  // them, so a long run costs no more to remember than to read.
+  const numbered: OrderedItem[][] = [];
   for (const candidate of candidates) {
-    if (candidate < 1 || candidate > doc.lines) {
+    if (
+      candidate < 1 ||
+      candidate > doc.lines ||
+      numbered.some((run) => hasItemOn(run, candidate))
+    ) {
       continue;
     }
     const run = orderedRun(doc, candidate, tabSize);
     const head = run[0];
-    if (!head || done.has(head.line)) {
+    if (!head) {
       continue;
     }
-    done.add(head.line);
+    numbered.push(run);
     const restarts =
       restart !== undefined &&
       head.line >= restart.first &&

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
+import { EditorState, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { HostWorkspace } from "../../../src/shared/host";
 import {
@@ -64,6 +64,93 @@ test("noteCssClassesExtension provides editorAttributes and contentAttributes an
   }).state;
   assert.deepEqual(state.facet(EditorView.editorAttributes).at(-1), {});
   assert.deepEqual(state.facet(EditorView.contentAttributes).at(-1), {});
+});
+
+/**
+ * How many times the header text was read while `run` ran: the one place the
+ * classes field reads it is `doc.sliceString(0, end)`, before the YAML parse.
+ */
+function headerReads(run: () => void): number {
+  const leaf = Object.getPrototypeOf(Text.of(["a"])) as Text;
+  const original = leaf.sliceString;
+  let reads = 0;
+  leaf.sliceString = function (this: Text, from, to, lineSep) {
+    if (to !== undefined) {
+      reads++;
+    }
+    return original.call(this, from, to, lineSep);
+  };
+  try {
+    run();
+  } finally {
+    leaf.sliceString = original;
+  }
+  return reads;
+}
+
+const classesOf = (state: EditorState) =>
+  (
+    state.facet(EditorView.editorAttributes).at(-1) as {
+      "data-cssclasses"?: string;
+    }
+  )["data-cssclasses"];
+
+test("an edit below the header parses no YAML and keeps the classes", () => {
+  let state = EditorState.create({
+    doc: "---\ncssclasses: wide-page\n---\nBody\n",
+    extensions: [noteCssClassesExtension()],
+  });
+  const reads = headerReads(() => {
+    for (const [at, insert] of [
+      [state.doc.length, "more"],
+      [state.doc.length + 4, "\nlines"],
+      [state.doc.length + 10, "\n"],
+    ] as const) {
+      state = state.update({ changes: { from: at, insert } }).state;
+    }
+  });
+  assert.equal(reads, 0);
+  assert.equal(classesOf(state), "wide-page");
+});
+
+test("an edit in or at the end of the header reads the classes again", () => {
+  let state = EditorState.create({
+    doc: "---\ncssclasses: wide-page\n---\nBody\n",
+    extensions: [noteCssClassesExtension()],
+  });
+  const header = "---\ncssclasses: wide-page\n---\n".length;
+  // Inside the header.
+  state = state.update({
+    changes: { from: "---\ncssclasses: ".length, insert: "cards " },
+  }).state;
+  assert.equal(classesOf(state), "cards wide-page");
+  // At the header's exact end: the text there may join the header's last line.
+  assert.ok(
+    headerReads(() => {
+      state = state.update({
+        changes: { from: header + "cards ".length, insert: "x" },
+      }).state;
+    }) > 0,
+  );
+  assert.equal(classesOf(state), "cards wide-page");
+  // Closing a header that was open: any edit may close one.
+  let open = EditorState.create({
+    doc: "---\ncssclasses: wide-page\nBody\n",
+    extensions: [noteCssClassesExtension()],
+  });
+  assert.equal(classesOf(open), undefined);
+  open = open.update({
+    changes: { from: "---\ncssclasses: wide-page\n".length, insert: "---\n" },
+  }).state;
+  assert.equal(classesOf(open), "wide-page");
+  // Removing the closing line takes the classes away.
+  open = open.update({
+    changes: {
+      from: "---\ncssclasses: wide-page\n".length,
+      to: "---\ncssclasses: wide-page\n---\n".length,
+    },
+  }).state;
+  assert.equal(classesOf(open), undefined);
 });
 
 test("loadVaultCssSnippets loads only the snippets appearance.json enables", async () => {

@@ -30,3 +30,45 @@ test("render passes dispose in reverse order and immediately clean late registra
   await pass.dispose();
   assert.deepEqual(seen, ["second", "late", "first"]);
 });
+
+test("a failing disposer does not keep the later ones from running", async () => {
+  const seen: string[] = [];
+  const pass = createRenderPass({
+    container: {} as RenderPass["container"],
+    source: "text",
+    context: {},
+    passes: new Set<RenderPass>(),
+  });
+  pass.onDispose(() => {
+    seen.push("first");
+  });
+  pass.onDispose(() => {
+    throw new Error("second fails");
+  });
+  pass.onDispose(() => {
+    seen.push("third");
+  });
+  await assert.rejects(pass.dispose(), /second fails/);
+  assert.deepEqual(seen, ["third", "first"]);
+});
+
+test("several failing disposers are all reported", async () => {
+  const pass = createRenderPass({
+    container: {} as RenderPass["container"],
+    source: "text",
+    context: {},
+    passes: new Set<RenderPass>(),
+  });
+  pass.onDispose(() => {
+    throw new Error("a");
+  });
+  pass.onDispose(() => Promise.reject(new Error("b")));
+  await assert.rejects(pass.dispose(), (error: unknown) => {
+    assert.ok(error instanceof AggregateError);
+    assert.deepEqual(
+      error.errors.map((e: Error) => e.message),
+      ["b", "a"],
+    );
+    return true;
+  });
+});

@@ -110,3 +110,56 @@ test("property RPC shares preferences, validates keys and disposes handlers on d
   host.dispose();
   client.dispose();
 });
+
+test("a refused Add property or Add alias is shown to the user", async () => {
+  let hostReceive = (_value: unknown) => {};
+  let clientReceive = (_value: unknown) => {};
+  const clock = { after: () => () => {} };
+  const host = new Endpoint(
+    {
+      send: (value) => clientReceive(value),
+      listen(fn) {
+        hostReceive = fn;
+        return () => {};
+      },
+    },
+    clock,
+  );
+  const client = new Endpoint(
+    {
+      send: (value) => hostReceive(value),
+      listen(fn) {
+        clientReceive = fn;
+        return () => {};
+      },
+    },
+    clock,
+  );
+  const shown: string[] = [];
+  const root = createRoot();
+  root.provide("rpc", host);
+  root.provide("vault", {
+    root: "file:///vault",
+    files: () => [],
+    metadata: () => undefined,
+  } as unknown as VaultIndex);
+  provideHostServices(
+    root,
+    fakeHost({ dialogs: { error: (message) => shown.push(message) } }),
+  );
+  root.plugin(propertiesHost, {
+    panel: { document: { uri: "file:///vault/One.md" } } as PanelShell,
+  });
+  await root.settled();
+  client.notify(protocol, "invalidYaml", { command: "addAlias" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  client.notify(protocol, "invalidYaml", { command: "addProperty" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(shown, [
+    "Fix the properties source before adding an alias.",
+    "Fix the properties source before adding a field.",
+  ]);
+  await root.dispose();
+  host.dispose();
+  client.dispose();
+});

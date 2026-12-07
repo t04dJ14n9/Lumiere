@@ -4,7 +4,7 @@ import {
   destroyElement,
   untilDestroyed,
 } from "../../webview/ui/element-lifetime";
-import { taskEdit } from "./edits";
+import { taskEditInDoc } from "./edits";
 import { t } from "@workshop/l10n";
 export class TaskBox extends WidgetType {
   constructor(
@@ -42,8 +42,8 @@ export class TaskBox extends WidgetType {
       (event) => {
         event.stopPropagation();
         const line = view.state.doc.lineAt(view.posAtDOM(checkbox)).number - 1;
-        const change = taskEdit(
-          view.state.doc.toString(),
+        const change = taskEditInDoc(
+          view.state.doc,
           line,
           this.line,
           checkbox.checked,

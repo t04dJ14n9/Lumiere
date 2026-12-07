@@ -66,6 +66,8 @@
   "Export needs Marp for VS Code.": "导出需要 Marp for VS Code。",
   "Failed": "失败",
   "Find or create a note…": "查找或新建笔记…",
+  "Fix the properties source before adding a field.": "请先修正属性源码，再添加字段。",
+  "Fix the properties source before adding an alias.": "请先修正属性源码，再添加别名。",
   "Go back in note": "在笔记中后退",
   "Go forward in note": "在笔记中前进",
   "HEAD ({0})": "HEAD ({0})",

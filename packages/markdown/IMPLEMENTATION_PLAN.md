@@ -11075,3 +11075,117 @@ browsed) and AI (the agent features) beside Visualization and Other, and the
 keywords gain `editor` and `wysiwyg`.
 
 Verification: `pnpm check`.
+
+## Editing-core audit fixes (fix/editing-core-audit; 2026-12-07)
+
+A read-only audit of the editing core left leads; each was checked on the code
+first. Item numbers are the audit's ("Editing core", and "Per-keystroke webview
+work" for the last two). Every fix has a unit test that fails without it.
+
+- 2, Toggle Fold Properties ignores a `...` closer: **skipped, Obsidian
+  parity.** `frontmatterFold` folds from a first `---` line through the next
+  exact `---` line because that is what Obsidian 1.15.0's fold service does
+  (read in its shipped code; "Fold All, Unfold All and Toggle Fold Properties
+  fold Properties", #787, above; PARITY.md "folding"). The record of the
+  unclosed-frontmatter fix says the same. Not changed.
+- 3, Add property / Add alias on invalid YAML only logged: **confirmed and
+  fixed.** `createEditing` passed `setStatus` to `ctx.logger.warn`, so in
+  Source mode, or with the sheet hidden, nothing showed (Live Preview shows
+  the YAML error in the sheet, but not why the command did nothing), and the two
+  English strings never went through `t()`. `PropertyEditing` now takes
+  `refuseOnInvalidYaml(command)`; the webview sends the `invalidYaml`
+  notification (an enum, not free text: the host owns the wording, as webviews
+  are untrusted); the properties host, which now also injects `dialogs`, shows
+  `t()` text through `dialogs.error`, with zh-cn translations in
+  `l10n/zh-cn/markdown-host.json`. Tests: `invalid-yaml.test.ts` (the webview
+  sends it, the log stays quiet) and `host.test.ts` (the host shows the text).
+  Review follow-up: `add()` also refuses a note whose first line is an
+  unclosed `---`, which since #1052 is a rule and not properties, so "invalid
+  YAML" would be wrong there. It shows nothing and does nothing, as on main:
+  `propertyChanges` (`createHeader`) deliberately adds no second header over a
+  broken fence, which may be a header still being typed (pinned by
+  `bom.test.ts`, "a note with a byte order mark and a broken fence gets no second
+  header"), so adding one above is a change of that rule, not made here. Test in
+  `invalid-yaml.test.ts`, with and without a byte order mark.
+- 4, a render pass leaks when pre- or post-processing rejects, and one failing
+  disposer skips the rest: **confirmed and fixed.** The rejected promise carried
+  no pass, so nobody could dispose it. `render.into` now disposes the pass
+  before the rejection reaches the caller (a cleanup error is logged, not
+  thrown over the failure), `RenderPass.dispose` runs every disposer and
+  rethrows the failure (an `AggregateError` for several), and the plugin's
+  stop-time cleanup carries on past a failing pass. Tests: `pass.test.ts`,
+  `webview.test.ts` (pre rejects, pre throws, post rejects, cleanup fails).
+- 5, `renumberRuns` reads the run once per candidate line: **confirmed and
+  fixed.** The runs already numbered are kept as found and a candidate is looked
+  up in them by binary search, so one candidate in a 20,000-item run adds nothing
+  per item (first version put every item of the run in a set; review caught that).
+  Measured on a
+  5,000-item run with 201 candidates (a paste): 1,005,000 `doc.line` reads and
+  391 ms before, 5,000 reads and about 20 ms after. Tests in
+  `test/unit/markdown/ordered-lists.test.ts` pin the read count, the same
+  changes as the old per-candidate loop over every line of a mixed note, and
+  that numbering one line of a 5,000-item run makes under 100 set additions.
+- 6, YAML reparsed on every `docChanged` in `css-classes.ts`: **confirmed and
+  fixed.** The classes field now keeps its value when the transaction leaves
+  the closed header untouched (`keepsHeader` in `caret-guard.ts`, the guard's own
+  rule, which the guard now shares: an edit at the header's exact end counts as
+  touching it). A body keystroke used to cost one header parse (1.3 ms for a
+  35-line header) and now costs none. Tests in
+  `test/unit/properties/css-classes.test.ts` count header reads and cover edits
+  inside, at the end of, closing and removing a header.
+  The caret-guard part, checked: for a closed header it is already cheap on main
+  (cached per document, body edits skipped: 0.011 ms/keystroke on a 20,000-line
+  note). A note whose first line is an unclosed `---` still scans to its last line
+  once per typing transaction (2.97 ms/keystroke at 20,000 lines); the unclosed-
+  frontmatter record calls that older and out of scope, and it is not changed here.
+- 9, Insert Footnote parses the whole note for one line: **skipped, does not
+  hold.** `parseMarkdown(state.doc)` is cached per document, and
+  `nextFootnoteNumber` (`footnotes(doc)`) already needs the whole note's
+  definitions, so the heading check reuses that parse. Measured on a fresh
+  20,000-line note: one `markdownParser.parse` call in all of `insertFootnote`
+  (98 ms), none on a second call. The editor's finished tree is remembered in the
+  same cache.
+- 11, sync status set on every view update, and the find bar's "debounce" is a
+  throttle: **the sync status confirmed and fixed; the find bar skipped.** Every
+  update that found nothing to send called `status("")`, which set the
+  `data-sync-status` attribute and the status line again; `ViewConnection.attach`
+  now passes on a message only when it differs from the last one
+  (`view-connection-status.test.ts`: 50 updates, one report, not 50). The find
+  bar's `pendingCount ??= setTimeout` does fire 150 ms after the first keystroke
+  of a burst, but that is the better behaviour for the user: the match count
+  keeps up during a long burst of typing, where a true debounce would leave it
+  stale until typing stops. The first version of this fix changed it and was
+  reverted on review; find-panel.ts is as on main.
+- 13, a task checkbox click does `doc.toString()` and `split`: **confirmed and
+  fixed.** `taskEditInDoc` reads the one line from the `Text` (the host and
+  post-process callers keep `taskEdit` on strings). Both check that the line is
+  still the one drawn before they find its offset, so a stale click costs no sum
+  over the lines above (the first version summed first; review caught that).
+  Tests in `tasks.test.ts`: same results as `taskEdit`, a click on the widget
+  never reads the whole document, and a stale click does no summing.
+- `markdown/table-cell.ts` and `links/follow-caret.ts` reparse the whole note per
+  command: **confirmed and fixed**, but with `parseMarkdown(doc)` and not
+  `markdownTree(state)`, which the audit suggested. `markdownTree` can be a
+  prefix tree of a large note still parsing, so a table or link past the prefix
+  would be missed, and `src/markdown` may not import a plugin's API.
+  `parseMarkdown` is cached per `Text` and holds the editor's tree as soon as it
+  covers the whole note, so a command reads that, or parses once and shares it
+  between the checks (a 20,000-line note parses in about 230 ms). `caretLinkAt`
+  also parsed twice (link, then reference); it takes the tree and parses at most
+  once. Tests: `test/unit/formatting/table-cell.test.ts`, `links.test.ts` (parse
+  counts, including `registerCaretFollowing`'s `follow` with a remembered tree).
+  Not covered: a table cell's Follow Link still parses the outer note's text once.
+- `metadataField` in `markdown/metadata/state.ts`: **skipped, not dead.**
+  `headingIndex` in the same file reads it and provides it. (`headingIndex` itself
+  is imported only by `test/unit/ported/document-tree.test.ts`; the file looks
+  like test-only code, left alone.)
+
+Extension-host code changed: `plugins/properties/host.ts` (injects `dialogs`,
+handles `invalidYaml`) and the properties protocol; `package.json` contributions
+did not change, so `pnpm test:vscode` is worth a run for the host plugin graph.
+
+Verification: the affected unit files (render, ordered-lists and smart-lists,
+properties, css-classes, document, tasks, table-cell, links,
+read-only-commands), each new test run against the unfixed source to see it fail;
+`pnpm l10n --check` and `pnpm check`. `pnpm test:browser`, `test:quality` and
+`test:vscode` were not run (the parent runs them).

@@ -115,7 +115,7 @@ function registerFocusProperties(ctx: Context): void {
   });
 }
 
-function createEditing(
+export function createEditing(
   ctx: Context,
   signal: AbortSignal,
   navigation: {
@@ -127,7 +127,8 @@ function createEditing(
   const view = ctx.editor.view;
   const editing = new PropertyEditing({
     view: () => (signal.aborted ? undefined : view),
-    setStatus: (message) => ctx.logger.warn(message),
+    refuseOnInvalidYaml: (command) =>
+      ctx.rpc.notify(protocol, "invalidYaml", { command }),
     action: (action) => {
       void ctx.rpc
         .call(actions, "action", { action })
