@@ -1,4 +1,9 @@
-import type { EditorState, Line, TransactionSpec } from "@codemirror/state";
+import type {
+  EditorState,
+  Line,
+  Text,
+  TransactionSpec,
+} from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { lineMarkup } from "../../markdown/list-markup";
 import { selectedLines } from "../../markdown/selected-lines";
@@ -16,16 +21,50 @@ export function taskEdit(
   }
   const lines = text.split("\n");
   const line = lines[lineNumber];
-  if (line === undefined || !isSameTaskLine(line, expected)) {
+  if (line === undefined) {
+    return undefined;
+  }
+  const start = lines
+    .slice(0, lineNumber)
+    .reduce((sum, previous) => sum + previous.length + 1, 0);
+  return markerEdit({ line, start }, expected, checked);
+}
+
+/**
+ * `taskEdit` for a line of an open document, which reads that line alone: a
+ * click on a checkbox in a long note must not copy and split all of it.
+ */
+export function taskEditInDoc(
+  doc: Text,
+  lineNumber: number,
+  expected: string,
+  checked: boolean,
+): TextEdit | undefined {
+  if (
+    !Number.isSafeInteger(lineNumber) ||
+    lineNumber < 0 ||
+    lineNumber >= doc.lines
+  ) {
+    return undefined;
+  }
+  const { text, from } = doc.line(lineNumber + 1);
+  return markerEdit({ line: text, start: from }, expected, checked);
+}
+
+/** The edit that sets the box of `line`, if it is still the line drawn. */
+function markerEdit(
+  { line, start }: { line: string; start: number },
+  expected: string,
+  checked: boolean,
+): TextEdit | undefined {
+  if (!isSameTaskLine(line, expected)) {
     return undefined;
   }
   const marker = taskMarker(line);
   if (marker === undefined) {
     return undefined;
   }
-  const from =
-    lines.slice(0, lineNumber).reduce((sum, line) => sum + line.length + 1, 0) +
-    marker;
+  const from = start + marker;
   return { from, to: from + 1, insert: checked ? "x" : " " };
 }
 /**

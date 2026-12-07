@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorSelection, EditorState } from "@codemirror/state";
+import { EditorSelection, EditorState, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { taskEdit, checklistEdit, runChecklist } from "./edits";
+import { withSheetWindow } from "../../../test/support/sheet-window";
+import { TaskBox } from "./widget";
+import { taskEdit, taskEditInDoc, checklistEdit, runChecklist } from "./edits";
 test("checkbox changes check the expected line and preserve quotes, labels and custom states", () => {
   const text = "> 1. [?] 🧠 task\n- [ ] second";
   const edit = taskEdit(text, 0, "> 1. [?] 🧠 task", true)!;
@@ -15,6 +17,34 @@ test("checkbox changes check the expected line and preserve quotes, labels and c
   assert.equal(taskEdit(text, 0, "> 1. [ ] stale", true), undefined);
   assert.equal(taskEdit(text, 2, "missing", true), undefined);
   assert.equal(taskEdit("plain", 0, "plain", true), undefined);
+});
+test("a checkbox click edits one line of the document without reading the rest", () => {
+  const text =
+    "# 🧠 title\n> 1. [?] 🧠 task\n\n- [ ] second\n  - [x] nested\nplain";
+  const doc = Text.of(text.split("\n"));
+  const wholeNote = () => {
+    throw new Error("read the whole document");
+  };
+  doc.toString = wholeNote;
+  doc.sliceString = wholeNote;
+  for (const [line, expected, checked] of [
+    [1, "> 1. [?] 🧠 task", true],
+    [3, "- [ ] second", true],
+    [4, "- [x] nested", false],
+    [4, "- [x] stale", false],
+    [4, "  - [x] nested", false],
+    [5, "plain", true],
+    [6, "past the end", true],
+    [-1, "before", true],
+    [1.5, "fraction", true],
+  ] as const) {
+    assert.deepEqual(
+      taskEditInDoc(doc, line, expected, checked),
+      taskEdit(text, line, expected, checked),
+      `${line} ${expected}`,
+    );
+  }
+  assert.equal(taskEditInDoc(doc, 3, "- [ ] second", true)?.from, 32);
 });
 test("checklist cycling preserves list identity and includes a final column-zero line, as Obsidian 1.15 does", () => {
   let state = EditorState.create({
@@ -155,4 +185,25 @@ test("the checklist commands are refused inside a table cell and run outside one
     assert.equal(runChecklist(allowed.view, cycle), true);
     assert.equal(allowed.didDispatch(), true);
   }
+});
+
+test("clicking a task box edits its line through the document, not a copy of the note", () => {
+  withSheetWindow((window) => {
+    const doc = Text.of(["- [ ] first", "- [ ] second"]);
+    const wholeNote = () => {
+      throw new Error("read the whole document");
+    };
+    doc.toString = wholeNote;
+    const dispatched: unknown[] = [];
+    const view = {
+      state: { doc },
+      posAtDOM: () => doc.line(2).from,
+      dispatch: (spec: unknown) => dispatched.push(spec),
+    } as unknown as EditorView;
+    const box = new TaskBox("- [ ] second", false).toDOM(view);
+    box.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    assert.deepEqual(dispatched, [
+      { changes: { from: 15, to: 16, insert: "x" }, userEvent: "input.task" },
+    ]);
+  });
 });
