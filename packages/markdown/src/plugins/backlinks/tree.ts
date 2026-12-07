@@ -1,9 +1,11 @@
 import { folderOf, stemOf, type LinkSyntax } from "../../shared/vault-path";
 import type { TreeNode, TreeSource } from "../../shared/host";
-import type { Vault, Vaults } from "../vault/api";
+import type { Vault, VaultFile, Vaults } from "../vault/api";
+import { UnlinkedCache } from "./unlinked-cache";
 import { linkedLines, unlinkedLines } from "../../markdown/mentions";
+import type { NoteMetadata } from "../../markdown/metadata";
 import { contributionId } from "../../shared/setting-schema";
-import type { MentionLine } from "../../markdown/mentions";
+import type { MentionLine, MentionOptions } from "../../markdown/mentions";
 import { t } from "@workshop/l10n";
 
 export const VIEW_ID = contributionId("backlinks");
@@ -58,6 +60,8 @@ export class BacklinksTree implements TreeSource {
   /** Files and lines under each group, computed when first expanded. */
   private readonly files = new Map<Group, Promise<string[]>>();
   private readonly lines = new Map<string, MentionLine[]>();
+  /** What each note's text said last time, for the refresh after every typing pause. */
+  private readonly mentions = new UnlinkedCache();
 
   constructor(
     private readonly vaults: Vaults,
@@ -159,6 +163,8 @@ export class BacklinksTree implements TreeSource {
     const linked = new Set(index.backlinks(note.path).map((link) => link.path));
     const paths: string[] = [];
     const options = { extraContext: this.extraContext() };
+    const key = JSON.stringify([names, options.extraContext]);
+    const visited = new Set<string>();
     for (const file of index.files()) {
       const isCandidate =
         file.extension === "md" &&
@@ -168,17 +174,38 @@ export class BacklinksTree implements TreeSource {
       if (!isCandidate) {
         continue;
       }
-      const lines = unlinkedLines(
-        await this.vaults.text(file.uri),
+      visited.add(file.path);
+      const lines = await this.mentionsIn(file, index.metadata(file.path), {
         names,
         options,
-      );
+        key,
+      });
       if (lines.length > 0) {
         this.lines.set(`unlinked:${file.path}`, lines);
         paths.push(file.path);
       }
     }
+    this.mentions.retain(visited);
     return this.sorted(paths);
+  }
+
+  /** The lines of a note that mention `names`, read only when its text may have changed. */
+  private async mentionsIn(
+    file: VaultFile,
+    metadata: NoteMetadata | undefined,
+    scan: { names: readonly string[]; options: MentionOptions; key: string },
+  ): Promise<MentionLine[]> {
+    const kept = this.mentions.find(file, metadata, scan.key);
+    if (kept) {
+      return kept;
+    }
+    const lines = unlinkedLines(
+      await this.vaults.text(file.uri),
+      scan.names,
+      scan.options,
+    );
+    this.mentions.keep(file, metadata, scan.key, lines);
+    return lines;
   }
 
   private sorted(paths: readonly string[]): string[] {
