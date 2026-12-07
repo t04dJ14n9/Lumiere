@@ -10322,5 +10322,11 @@ checked each fails against the matching mutation (parse progress ignored by
 `changesMetadata`; the decoration field returning its mapped value for any
 transaction with an effect).
 
-Verification: `pnpm check` passed. No browser, quality or VS Code suite was
-run for these fixes.
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515
+passed, PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault
+test passed. No `package.json` contribution changed, so `pnpm test:vscode`
+was not required.
+
+Codex reviewed the change (read-only) and found the two issues fixed above:
+parse progress carried only by a decoration-only transaction, and mixed-effect
+tests that passed without a redraw.
