@@ -526,8 +526,9 @@ percent-encoded, so the destination stays one token. There is no
 
 ## Agent bridge (MCP)
 
-When Lumiere activates in a trusted workspace, it starts a local
-[MCP](https://modelcontextprotocol.io/) server. Turn off
+In a trusted workspace Lumiere loads its local [MCP](https://modelcontextprotocol.io/)
+server after a three-second warm-up, once the extension host is idle. Opening a PDF
+or requesting **Copy MCP Setup** starts it immediately. Turn off
 `lumiere.pdf.agentBridge.enabled` to stop it. In Restricted Mode it waits
 until you trust the workspace. Agents receive instructions to ask Lumiere for
 context when you refer to “this”, the current selection, or the open note or
@@ -604,21 +605,28 @@ needed.
   **Cursor Settings → Tools & MCPs**: the server is listed as
   `extension-agent-pdf-viewer`, connected, with its tools.
 - **Claude Code** and **Codex** connect through the stdio shim. On the first
-  start, Lumiere checks each CLI on the extension host’s PATH and silently adds
-  `agent-pdf-viewer` for the user if that name is available. Restart an
-  existing agent session to load its new entry. **PDF: Remove MCP Setup from
-  Claude Code / Codex** removes entries Lumiere added. Automatic setup runs
-  once. If you install a CLI later, or configure another stdio client, use
-  **PDF: Copy MCP Setup for Claude Code / Codex…** for a command or snippet.
-  Each start refreshes the shim in the extension’s per-user global storage.
-  Registration uses the editor runtime with `ELECTRON_RUN_AS_NODE=1` when it
-  can run independently, falling back to `node` on PATH. The shim picks
-  the window whose workspace contains the agent's folder (the most specific
-  one when workspaces nest), from the files each running bridge writes to
-  `~/.agent-pdf-viewer/bridges/` (a bridge starting removes those of
-  windows that crashed). If no window matches, or two match
-  equally, it refuses rather than guess; set `AGENT_PDF_BRIDGE_PID` (shown
-  in the extension's log) to name the window.
+  start in a trusted **local** window, Lumiere reads the user configuration
+  for Claude Code (`~/.claude.json`) and Codex (`$CODEX_HOME/config.toml`,
+  default `~/.codex/config.toml`). When the name `agent-pdf-viewer` is
+  available, Lumiere adds it through the corresponding CLI on PATH. Restart
+  an existing agent session to load the entry.
+  **PDF: Remove MCP Setup from Claude Code / Codex** checks the recorded config
+  location, command and shim argument before removal. Replacements stay in
+  place, with the reason in the Lumiere output. Run removal while the bridge
+  is enabled in a trusted workspace.
+  In remote windows, or if you install a CLI later, use **PDF: Copy MCP Setup
+  for Claude Code / Codex…** for a command or snippet.
+  Each start refreshes the shim in the extension’s global storage. The
+  one-time setup marker lives beside it. Automatic registration uses the
+  editor runtime with `ELECTRON_RUN_AS_NODE=1` when it can run independently,
+  falling back to `node` on PATH.
+  The shim reads `~/.agent-pdf-viewer/bridges/` and chooses the deepest
+  workspace containing the agent's folder. When several windows match that
+  folder, a new connection uses the most recently focused window.
+  `AGENT_PDF_BRIDGE_PID` (shown in the Lumiere output) selects a specific window.
+  With no matching window the client still initializes and lists tools.
+  A tool call explains how to open the folder in a trusted Lumiere window.
+  The next call checks for a window again.
 
 ## Selection envelope
 

@@ -181,8 +181,9 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
 - **Cursor.** In Cursor, Cmd/Ctrl+L and Cmd/Ctrl+K in a note open Chat and Edit
   on the selection.
 - **Lumiere context over MCP.** In trusted workspaces, agents can read the open
-  note, PDF page, and selection. Lumiere registers the bridge once in the
-  background through the available Claude Code and Codex CLIs. Turn off
+  note, PDF page, and selection. The bridge starts after an idle warm-up, or
+  immediately when you open a PDF or request setup. Local windows register
+  missing Claude Code and Codex entries once. Remote windows offer **Copy MCP Setup**. Turn off
   `lumiere.pdf.agentBridge.enabled` to stop it. [Agent bridge setup and tools](packages/pdf/README.md#agent-bridge-mcp)
 - **A public API (v1)** for other VS Code extensions: markers, actions, link
   handlers and code block renderers ([packages/markdown/API.md](packages/markdown/API.md)).

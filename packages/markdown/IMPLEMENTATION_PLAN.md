@@ -10311,25 +10311,33 @@ checks and `pnpm test:vscode` (32 + 31 passed, 2 skipped) passed.
 
 ### Default-on MCP context for notes and PDFs (2026-12-07)
 
-Lumiere starts the bridge on activation in a trusted workspace, including one
-with only notes open. Disabling `lumiere.pdf.agentBridge.enabled` stops it.
-The MCP initialize response directs agents to the context and selection tools.
-The shim still chooses the deepest workspace containing the client's folder.
+The server and MCP SDK stay in their lazy bundle during normal activation.
+A three-second timer checks extension-host event-loop utilization and defers
+again while busy. A PDF or Copy MCP Setup bypasses the warm-up. Even an
+early request waits until VS Code reports extension activation complete.
+The bridge requires trust and an enabled setting. The stdio shim initializes
+and lists the tool schemas even without a matching window. Calls explain
+how to open a trusted window and discovery runs again on the next request.
+Focus timestamps break ties between equally specific workspace matches.
+An explicit PID still selects its window.
 
-Each start refreshes the stdio shim atomically in the extension's per-user
-global storage. First start silently registers missing `agent-pdf-viewer` entries
-through the available Claude Code and Codex CLIs and logs the result. A runtime probe checks
-whether the editor can run Node outside its session. The remove command uses
-the CLIs for entries Lumiere added. Manual Copy MCP Setup remains available.
+Only local windows attempt automatic CLI registration. Lumiere reads
+Claude Code's user mcpServers and Codex's TOML mcp_servers before running
+a CLI. Each write rechecks the setting and workspace trust. The runner
+starts a separate process group and terminates the tree on timeout.
+Removal verifies the recorded config location, command and shim argument,
+and logs when an entry has been replaced. Remote windows retain manual setup.
 
-Verification: the build, formatting, lint, type checks, manifest contributions
-and zh-cn checks passed. With tsx IPC denied, the affected unit tests ran via
-`node --import tsx --test`: 75 passed, and 15 server tests required loopback
-sockets denied by the sandbox. Real Claude Code and Codex added and removed
-entries in temporary homes. From a terminal with no PATH, the Linux VS Code
-runtime launched the registered shim and returned its missing-window MCP
-error. The real-VS Code specs were updated; running them and connecting a
-real agent to a live editor remained blocked by sandbox permissions.
+The owner chose to honor CODEX_HOME, including outside the home directory.
+The default is ~/.codex/config.toml. Each registration records its config
+path. The stable shim and the exclusive one-time .setup marker live in VS
+Code global storage, which can also be outside the home directory.
 
-The silent setup and localization checks passed (10 unit tests with
-`node --import tsx --test`, plus the zh-cn catalog check).
+Verification used `node --import tsx --test`. Across the affected suites,
+142 tests passed, including all review regressions. Seventeen existing
+loopback tests could not run successfully under the sandbox socket restriction.
+The request to run those tests with loopback access was rejected.
+In a temporary copy, restoring each reviewed behavior made the corresponding
+regression test fail, including separate checks for CLI probes and process-group
+cleanup. The extension build, affected type checks and lint passed. The updated
+real-VS Code spec and Windows process-tree cleanup were not run on this host.
