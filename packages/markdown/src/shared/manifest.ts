@@ -130,6 +130,8 @@ export interface Manifest {
     views?: readonly {
       id: string;
       name: string;
+      /** `webview` for a webview view (`views.webviewView`); a tree otherwise. */
+      type?: "webview";
       scope?: "editor" | "workbench";
       /** A further when-clause, for example to show only beside this editor. */
       when?: string;

@@ -78,6 +78,8 @@ function defaultHost(): HostServices {
       panel: () => {
         throw new Error("No webview panels in this fake host");
       },
+      // Registering is free and VS Code shows nothing here, so no view resolves.
+      webviewView: none,
     },
     activeEditor: {
       note: () => undefined,

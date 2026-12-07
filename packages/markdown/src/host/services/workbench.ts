@@ -10,6 +10,7 @@ import type {
 } from "../../shared/host";
 import { isMarkdownPath } from "../../shared/vault-path";
 import { createLumierePanel } from "../panel-adapter";
+import { createWebviewViews } from "../webview-view-adapter";
 import { toDisposer } from "./documents";
 import { closeToggleSiblingTabs } from "../toggle-sibling-tabs";
 
@@ -51,6 +52,7 @@ export function createWorkbenchViews(extensionUri: vscode.Uri): WorkbenchViews {
     statusBar: true,
     status: createStatus,
     panel: createLumierePanel(extensionUri),
+    webviewView: createWebviewViews(extensionUri),
   };
 }
 
