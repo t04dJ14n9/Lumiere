@@ -5,6 +5,7 @@ import {
   LEAVE_RESTORE_MS,
   NATIVE_OUTLINE_ID,
   PDF_LUMIERE_EDITOR,
+  RESTORE_PENDING_CONTEXT,
 } from "../../src/extension/plugins/pdfOutline/focus";
 
 /** PDF Outline's view id (`pdfOutline/outline-follower.ts`, which needs VS Code). */
@@ -221,28 +222,76 @@ test("leaving a PDF for a note restores the native Outline, once: Markdown Outli
   assert.deepEqual(executed, []);
 });
 
-test("leaving a PDF from another sidebar container restores nothing now, so the Explorer does not come up over it, and the next PDF left in the Explorer does", async () => {
+test("leaving a PDF from another sidebar container restores the native Outline when the reader comes back to the Explorer, not before", async () => {
   const { focus, screen, elapse, commands, executed } = pdfFocus();
   focus.sync(true);
   await settle();
   // The reader opens the Lumiere container, then a Backlinks row opens a note.
   screen.shown = false;
+  executed.length = 0;
   focus.sync(false);
   await elapse();
-  assert.deepEqual(commands(), [`${NATIVE_OUTLINE_ID}.removeView`]);
+  assert.deepEqual(
+    executed,
+    [["setContext", RESTORE_PENDING_CONTEXT, true]],
+    "PDF Outline stays in the Explorer to learn when it is shown",
+  );
 
-  // Later a PDF is read in the Explorer: the native Outline is already hidden.
+  // A code file later, then the Explorer: PDF Outline shows there again.
+  executed.length = 0;
+  focus.sync(false);
+  focus.outlineShown();
+  await settle();
+  assert.deepEqual(executed, [
+    ["setContext", RESTORE_PENDING_CONTEXT, undefined],
+    [`${NATIVE_OUTLINE_ID}.focus`, { preserveFocus: true }],
+  ]);
+  executed.length = 0;
+  focus.outlineShown();
+  focus.dispose();
+  await settle();
+  assert.deepEqual(commands(), [], "restored once");
+});
+
+test("a PDF read again before the Explorer is shown takes the pending restore over", async () => {
+  const { focus, screen, elapse, commands, executed } = pdfFocus();
+  focus.sync(true);
+  await settle();
+  screen.shown = false;
+  focus.sync(false);
+  await elapse();
   executed.length = 0;
   focus.sync(true);
   screen.shown = true;
   focus.outlineShown();
   await settle();
-  assert.deepEqual(executed, [], "not hidden twice");
+  assert.deepEqual(
+    executed,
+    [["setContext", RESTORE_PENDING_CONTEXT, undefined]],
+    "not hidden twice",
+  );
+  executed.length = 0;
   focus.sync(false);
   await elapse();
   assert.deepEqual(commands(), [`${NATIVE_OUTLINE_ID}.focus`]);
   focus.dispose();
   await settle();
+});
+
+test("stopping with a restore pending clears the key and restores the native Outline", async () => {
+  const { focus, screen, elapse, executed } = pdfFocus();
+  focus.sync(true);
+  await settle();
+  screen.shown = false;
+  focus.sync(false);
+  await elapse();
+  executed.length = 0;
+  focus.dispose();
+  await settle();
+  assert.deepEqual(executed, [
+    ["setContext", RESTORE_PENDING_CONTEXT, undefined],
+    [`${NATIVE_OUTLINE_ID}.focus`, { preserveFocus: true }],
+  ]);
 });
 
 test("a PDF tab in front when the leave fires is taking over, so the hide is kept for its leave", async () => {

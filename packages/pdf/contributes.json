@@ -16,7 +16,7 @@
       {
         "id": "lumiere.pdf.outline",
         "name": "PDF Outline",
-        "when": "lumiere.pdf.pdfActive",
+        "when": "lumiere.pdf.pdfActive || lumiere.pdf.nativeOutlineRestorePending",
         "visibility": "visible"
       },
       {
@@ -36,7 +36,7 @@
     {
       "view": "lumiere.pdf.outline",
       "contents": "This PDF has no outline.",
-      "when": "!lumiere.pdf.outlineLoading"
+      "when": "lumiere.pdf.pdfActive && !lumiere.pdf.outlineLoading"
     },
     {
       "view": "lumiere.pdf.bookmarks",

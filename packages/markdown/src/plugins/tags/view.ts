@@ -115,10 +115,12 @@ function wireTagViewMenus(ctx: TagsViewCtx, schedule: () => void) {
     );
   };
   ctx.effect(() => ctx.settings.onChange(syncContext));
+  // Captured while live: the reset runs after the context is disposed.
+  const commands = ctx.hostCommands;
   ctx.effect(() => () => {
     void (async () => {
       for (const key of [...Object.values(SORT_CONTEXTS), NESTED_CONTEXT]) {
-        await ctx.hostCommands.execute("setContext", key, undefined);
+        await commands.execute("setContext", key, undefined);
       }
     })().catch(() => undefined);
   });
