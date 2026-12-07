@@ -10,7 +10,9 @@ import {
 import { diagramSelection } from "./diagram-selection";
 import { config } from "./manifest";
 import { InlineDiagrams } from "./inline-diagrams";
-import { diagramSourceSelection, projectDiagramSelection } from "./selection";
+import { inspectorMenuStamp } from "./inspected-menu";
+import { projectDiagramOrInspectorSelection } from "./inspected-selection";
+import { diagramSourceSelection } from "./selection";
 import { watchMermaidTheme } from "./theme";
 
 export function diagramLanguage(info: string): boolean {
@@ -61,16 +63,18 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
     ctx.effect(() => watchMermaidTheme(() => ctx.emit("render/changed")));
     ctx.effect(() => ctx.editor.extend(diagramSelection()));
     ctx.effect(() => ctx.editor.extend(diagramSourceSelection()));
+    ctx.effect(() => ctx.editor.extend(inspectorMenuStamp()));
     registerDiagramBlocks(ctx, renderer);
     registerDiagramFences(ctx, renderer);
     // Copy link to this and agent captures on text selected in a
-    // rendered diagram get the label's source, not CodeMirror's caret.
-    // The mapping is remembered if the command palette or a CodeMirror
+    // rendered diagram get the label's source, not CodeMirror's caret;
+    // with the lightbox open, the one it shows (its text, else its whole
+    // fence). The mapping is remembered if the command palette or a CodeMirror
     // update clears the typographic DOM selection. Writers such as
     // Insert Template opt out of this projection, and it is not
     // `editor/projectSelection`, which other readers (paste) also call.
     ctx.on("editor/projectDiagramSelection", () =>
-      projectDiagramSelection(ctx.editor.view),
+      projectDiagramOrInspectorSelection(ctx.editor.view),
     );
   },
 };

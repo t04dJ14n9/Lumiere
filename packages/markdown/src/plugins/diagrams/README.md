@@ -48,17 +48,21 @@ Pass and plugin disposal restore the source and prevent late results from writin
 - `mount-queue.ts`: the render queue (start on mount, one at a time, ahead of the reader and nearest first) and the SVG cache.
 - `diagrams.test.ts` / `mount-queue.test.ts`: language recognition, editing, and render-queue coverage.
 - `clone-svg.ts` / `clone-svg.test.ts`: lightbox SVG clone keeps a unique id and rewrites Mermaid `#id`-scoped theme CSS.
-- `diagram-dialog.ts`: inspect lightbox (zoom/pan); clones via `cloneDiagramSvg`. It announces itself open (after `showModal()`) and closed (from its one `close()`) through `src/webview/ui/inspect-view.ts`, so the Inspect layout plugin closes VS Code's side bars and panel while it is open.
+- `diagram-dialog.ts`: inspect lightbox (zoom/pan); clones via `cloneDiagramSvg`. It announces itself open (after `showModal()`) and closed (from its one `close()`) through `src/webview/ui/inspect-view.ts`, so the Inspect layout plugin closes VS Code's side bars and panel while it is open. While open it is recorded in `inspected-diagram.ts`.
 - `diagram-zoom.ts` / `diagram-zoom.test.ts`: the zoom buttons and Ctrl or Cmd with the wheel on a drawn diagram; sets the SVG's layout width from its own attributes (nothing is read at 100 %) and puts it back as Mermaid drew it.
 - `inline-diagrams.ts` / `inline-diagrams.test.ts`: restores session widths and applies changed defaults; controls and the wheel listener wait for the first interaction with a drawing.
 - Shared with Embeds, which zooms images the same way: `src/shared/zoom.ts` (range, steps, Fit), `zoom-store.ts` (the per-note zooms), `zoom-width.ts` (the widths and the scroll anchor), `wheel-zoom.ts` (how much a wheel event or trackpad pinch zooms: in proportion to its delta, a mouse notch is 15 %; the lightbox uses it too), and `src/webview/ui/zoom-controls.ts`, `zoom-binding.ts`, `zoom-wheel.ts` (the buttons, what they do, and the wheel listener).
 - `selection.ts` / `selection.test.ts`: maps text selected in a rendered diagram to its source in the fence (the whole fence when it touches several nodes), for Copy link to this and agent captures. The mapping is remembered if the command palette or a CodeMirror update clears the typographic DOM selection. Commands that write into the note use the editor's real selection.
+- `inspected-diagram.ts`: the open lightbox (its dialog, its clone and the drawing in the note it was cloned from).
+- `drawing-fence.ts`: the fence of this note that a rendered diagram draws: by the position of its widget, or, inside a callout (one widget for the whole quote), the quote's fence written as the source the renderer left on the drawing; none for an embedded note's diagram or when two fences of the quote are alike.
+- `inspected-selection.ts`: what Copy Link for Agents and Copy Link for Notes refer to while the lightbox is open: the selected label's source (the whole fence across several nodes, or with nothing selected), mapped by the same `selectedDiagramSource` as the note, and for a drawing that is no fence of this note an empty range at the caret, never the editor's own selection.
+- `inspected-menu.ts`: gives the lightbox its right-click menu context (`inspectorMenuContext`) when a menu opens in it, for a drawing that is a fence of this note. Tested in `test/unit/diagrams/inspector-selection.test.ts`.
 - `diagrams.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
 
 ## Services, events and settings
 
 Injects `editor`, `livePreview` and `render`, and optionally `rpc`; provides no services. Listens to `render/fence`
-and answers `editor/projectDiagramSelection` for a selection inside a rendered diagram;
+and answers `editor/projectDiagramSelection` for a selection inside a rendered diagram, or for the open inspector;
 emits `render/changed` when the editor palette changes. `lumiere.markdown.plugins.diagrams.enabled` defaults to true.
 `lumiere.markdown.diagrams.zoom` (percent, 25 to 400, default 100) is the zoom a diagram starts at; it applies
 immediately, to every diagram that has not been zoomed since the note opened. Images have no such setting: they start at 100 %.
@@ -88,6 +92,19 @@ panel are closed, so it has the window's room, and the ones that were open come
 back when it closes, however it closes (see
 [Inspect layout](../inspectLayout/README.md), which also says what a note in a
 separate window gets).
+Copy Link for Agents and Copy Link for Notes work in the inspector as on the
+diagram in the note, from its right-click menu and the command palette: text
+selected in it links the label's source in the fence (the whole fence across
+several nodes), and with nothing selected they link the whole diagram. The
+inspector is a modal dialog outside the editor, so it gets its own menu
+context, a section that only those two items match: the note's Format, Insert
+and Look Up items, which act on the note behind it, are not offered. A diagram
+in a callout is found by the source the renderer left on it, among the quote's
+fences. A diagram that is not a fence of this note (an embedded note's, or one
+of two alike fences in a callout) refers to nothing: its menu offers neither
+item and the commands copy nothing, instead of whatever the note behind the
+inspector has selected. (A label selected in such a diagram in the note itself
+still falls back to the editor's selection.)
 Sankey node defaults are supplied through Mermaid’s per-node configuration using
 its parsed, normalized CSV IDs; authored `nodeColors` and other frontmatter/init
 styles keep their normal precedence. Temporary per-diagram defaults are restored

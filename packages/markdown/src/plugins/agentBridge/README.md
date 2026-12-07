@@ -44,7 +44,7 @@ webview injects `editor`, `commands`, `document`, `rpc` and `menu`. Host listens
 to editor open/close and configuration changes; saving awaits
 `document/willSave`. Webview contributes to `editor/selectionMenu`.
 `plugins.agentBridge.enabled` defaults to true. Command: Copy Link for Agents
-(no shortcut; selection menu and editor context menu).
+(no shortcut; selection menu, editor context menu and the diagram inspector's menu).
 `lumiere.markdown.copyLinkForAgent.target` forces the agent.
 
 Copy Link for Notes (a quote and a link that reopens the lines, for pasting

@@ -1,4 +1,5 @@
 import { cloneDiagramSvg } from "./clone-svg";
+import { openInspectedDiagram } from "./inspected-diagram";
 import { wheelZoomFactor } from "../../shared/wheel-zoom";
 import { announceInspectView } from "../../webview/ui/inspect-view";
 import { t } from "@workshop/l10n";
@@ -85,6 +86,8 @@ class DiagramInspector {
   private area?: HTMLElement;
   /** Tells the inspectLayout plugin the dialog closed; set while it is open. */
   private announceClosed?: () => void;
+  /** Stops the editor's commands from referring to this diagram; set while the dialog is open. */
+  private forgetInspected?: () => void;
 
   constructor(
     private readonly trigger: HTMLButtonElement,
@@ -104,6 +107,8 @@ class DiagramInspector {
     delete this.controls;
     this.announceClosed?.();
     delete this.announceClosed;
+    this.forgetInspected?.();
+    delete this.forgetInspected;
     if (
       restoreFocus &&
       this.trigger.isConnected &&
@@ -134,6 +139,14 @@ class DiagramInspector {
       close: () => this.close(),
     });
     document.body.append(parts.dialog);
+    // Copy Link for Agents and for Notes refer to the diagram this shows
+    // (inspected-selection.ts, inspected-menu.ts): the dialog is outside the
+    // editor's DOM.
+    this.forgetInspected = openInspectedDiagram({
+      dialog: parts.dialog,
+      clone: parts.clone,
+      original: this.svg,
+    });
     this.bindEvents(parts.dialog, parts.area, this.abort.signal);
     parts.dialog.showModal?.();
     // After the dialog is up: hiding the window's side bars never delays it.

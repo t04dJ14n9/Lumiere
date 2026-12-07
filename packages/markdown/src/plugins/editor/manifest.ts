@@ -172,10 +172,11 @@ export default defineManifest({
         group: "navigation",
       },
       {
-        // Right after Copy Link for Agents (0_agent@1), on the same condition.
+        // Right after Copy Link for Agents (0_agent@1), on the same condition:
+        // the note's selection, or the diagram lightbox (its menu context).
         command: "copyLinkForNotes",
         location: "webview/context",
-        when: "webviewSection == 'markdownContent' && lumiere.markdown.hasSelection",
+        when: "(webviewSection == 'markdownContent' || webviewSection == 'diagramInspector') && lumiere.markdown.hasSelection",
         group: "0_agent@2",
       },
       {

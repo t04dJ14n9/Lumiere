@@ -13,7 +13,8 @@ export default defineManifest({
       {
         command: "copyLinkForAgent",
         location: "webview/context",
-        when: "webviewSection == 'markdownContent' && lumiere.markdown.hasSelection",
+        when: "(webviewSection == 'markdownContent' || webviewSection == 'diagramInspector') && lumiere.markdown.hasSelection",
+        // The diagram lightbox is a section of its own (shared/menu-context.ts).
         // Rank ahead of other webview/context items (matches PDF 0_agent@1).
         group: "0_agent@1",
       },

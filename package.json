@@ -2656,12 +2656,12 @@
       "webview/context": [
         {
           "command": "lumiere.markdown.copyLinkForAgent",
-          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.agentBridge && webviewSection == 'markdownContent' && lumiere.markdown.hasSelection",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.agentBridge && (webviewSection == 'markdownContent' || webviewSection == 'diagramInspector') && lumiere.markdown.hasSelection",
           "group": "0_agent@1"
         },
         {
           "command": "lumiere.markdown.copyLinkForNotes",
-          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor && webviewSection == 'markdownContent' && lumiere.markdown.hasSelection",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor && (webviewSection == 'markdownContent' || webviewSection == 'diagramInspector') && lumiere.markdown.hasSelection",
           "group": "0_agent@2"
         },
         {

@@ -18,3 +18,18 @@ export function menuContext(
     [contributionId("selectionOnHeading")]: isOnHeading,
   });
 }
+
+/**
+ * The `data-vscode-context` of the diagram lightbox. Its own section, not the
+ * note's: the lightbox is a modal over the note, and the note's items that
+ * edit it (Format, Insert) or read the pointer's word (Look Up) would act on
+ * what the reader cannot see. Only Copy Link for Agents and Copy Link for
+ * Notes also match it. Their selection is always there: with no text selected
+ * they refer to the whole diagram (diagrams/inspected-selection.ts).
+ */
+export function inspectorMenuContext(): string {
+  return JSON.stringify({
+    webviewSection: "diagramInspector",
+    [contributionId("hasSelection")]: true,
+  });
+}
