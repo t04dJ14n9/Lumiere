@@ -104,3 +104,27 @@ test("collectNotes includes every markdown note in the vault", () => {
     "wiki/b.md",
   ]);
 });
+
+// The vault keeps up to PARTIAL_FILE_COUNT notes and as many other files, so
+// only the notes say whether the graph is missing some.
+test("collectNotes is partial by its notes, not by every file of the vault", () => {
+  const vaultOf = (paths: string[]) =>
+    ({
+      index: {
+        files: () => paths.map((path) => ({ path })),
+        metadata: () => ({}),
+      },
+    }) as never;
+  const attachments = Array.from(
+    { length: PARTIAL_FILE_COUNT },
+    (_, index) => `media/${index}.png`,
+  );
+  const few = collectNotes(vaultOf(["a.md", "b.md", ...attachments]));
+  assert.equal(few.notes.length, 2);
+  assert.equal(few.completeness, "ready");
+  const notes = Array.from(
+    { length: PARTIAL_FILE_COUNT },
+    (_, index) => `n${index}.md`,
+  );
+  assert.equal(collectNotes(vaultOf(notes)).completeness, "partial");
+});
