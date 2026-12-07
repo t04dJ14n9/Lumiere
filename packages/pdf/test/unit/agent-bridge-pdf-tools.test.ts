@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import type * as NodeFsPromises from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -546,6 +547,11 @@ test("the new tools are read-only, and open_pdf_location is not", async () => {
     fakeDeps(),
     async (client) => (await client.listTools()).tools,
   );
+  const readme = await readFile(
+    new URL("../../README.md", import.meta.url),
+    "utf8",
+  );
+  assert.ok(readme.includes(`exposes ${tools.length} tools`));
   const readOnly = new Map(
     tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint === true]),
   );

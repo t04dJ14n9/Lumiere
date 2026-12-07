@@ -81,7 +81,7 @@ test("a PDF that forbids copying gives no text, and the picture still comes", as
   };
   try {
     const details = await readRegionDetails(
-      { text: refused, render },
+      { text: refused, render, rotation: 90 },
       page,
       [0, 0, 120, 40],
     );
@@ -98,6 +98,7 @@ test("a PDF that forbids copying gives no text, and the picture still comes", as
       {
         rect: { x: 0, y: 0, width: 120, height: 40 },
         scale: 2,
+        rotation: 90,
         format: "png",
         includeAnnotations: true,
       },

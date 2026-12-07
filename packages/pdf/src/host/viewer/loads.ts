@@ -20,7 +20,7 @@ export class ViewerLoads {
   /** The load whose viewer reported a view of its PDF: the host's one sign that it opened. */
   private viewedLoad: number | undefined;
   /** Attempts reading the annotation store for the bytes they will send. */
-  private readonly storeReading = new Set<number>();
+  private readonly storeReading = new Map<number, string>();
 
   /**
    * A load starts reading the file; returns its attempt for `abandon`. With
@@ -113,8 +113,8 @@ export class ViewerLoads {
   }
 
   /** `attempt` reads the annotations kept for its bytes, until `storeRead`. */
-  readingStore(attempt: number): void {
-    this.storeReading.add(attempt);
+  readingStore(attempt: number, sha256: string): void {
+    this.storeReading.set(attempt, sha256);
   }
 
   storeRead(attempt: number): void {
@@ -125,16 +125,16 @@ export class ViewerLoads {
    * Whether an annotation store save about `load` may be written. Unlike
    * other messages it is still taken while new bytes are read: it is filed
    * under the hash of the bytes it was made on, and dropping it loses the
-   * change. Once a load that will send reads the store, a save would come too
+   * change. Once a load that will send reads the same store, a save would come too
    * late for it. One a newer load has replaced never sends (`pending`), so
    * its read must not hold back the saves of the bytes shown instead.
    */
-  acceptsStoreSave(load: number): boolean {
+  acceptsStoreSave(load: number, sha256: string): boolean {
     if (load !== this.current) {
       return false;
     }
-    for (const attempt of this.storeReading) {
-      if (this.pending.has(attempt)) {
+    for (const [attempt, readingHash] of this.storeReading) {
+      if (readingHash === sha256 && this.pending.has(attempt)) {
         return false;
       }
     }

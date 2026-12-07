@@ -7,6 +7,8 @@
  * pending patch; `loaded` marks the start of a new load, so later patches
  * carry the number the host gave it.
  */
+import { t } from "@workshop/l10n";
+import { MAX_ANNOTATION_STORE_LENGTH } from "../shared/annotation-messages";
 import type { ViewerMessage, ViewerPatch } from "../shared/messages";
 
 type HistoryMessage = Extract<
@@ -61,6 +63,21 @@ export function createOutbox(
     },
     post(message) {
       flush();
+      if (
+        message.type === "annotationStoreSave" &&
+        message.text !== null &&
+        message.text.length > MAX_ANNOTATION_STORE_LENGTH
+      ) {
+        send({
+          type: "annotationSaveFailed",
+          load: message.load,
+          message: t(
+            "The annotation file exceeds the {0} character limit.",
+            MAX_ANNOTATION_STORE_LENGTH,
+          ),
+        });
+        return;
+      }
       send(
         message.type.startsWith("history")
           ? ({ ...message, load } as ViewerMessage)

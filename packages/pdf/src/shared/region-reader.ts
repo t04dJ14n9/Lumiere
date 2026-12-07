@@ -11,7 +11,7 @@ import type {
   TextRange,
 } from "@embedpdf/engine-core/public";
 import type { PageRect } from "./geometry";
-import { regionRuns, regionText } from "./region-text";
+import { regionRuns, regionText, type CharBox } from "./region-text";
 import { charBounds } from "./text-boxes";
 
 /** One page's text, as the engine reads it. */
@@ -31,8 +31,20 @@ export async function readRegionText(
   page: RegionPage,
   rect: PageRect,
 ): Promise<string> {
+  return readBox(page, rect, pageBounds(page));
+}
+
+async function pageBounds(page: RegionPage): Promise<CharBox[]> {
+  return charBounds(await page.layout());
+}
+
+async function readBox(
+  page: RegionPage,
+  rect: PageRect,
+  bounds: Promise<CharBox[]>,
+): Promise<string> {
   try {
-    const runs = regionRuns(charBounds(await page.layout()), rect);
+    const runs = regionRuns(await bounds, rect);
     if (runs.length === 0) {
       return "";
     }
@@ -82,8 +94,12 @@ export async function readBoxesText(
   page: RegionPage,
   boxes: readonly PageRect[],
 ): Promise<string> {
+  if (!boxes.length) {
+    return "";
+  }
+  const bounds = pageBounds(page);
   const lines = await Promise.all(
-    boxes.map((box) => readRegionText(page, box)),
+    boxes.map((box) => readBox(page, box, bounds)),
   );
   return lines.join(" ");
 }

@@ -89,6 +89,7 @@ function open(
         })),
       };
     },
+    getStatus: () => "loading",
     export: async () => {
       exports += 1;
       await options.gate;
@@ -241,6 +242,7 @@ test("a save that fails tells the host, which can ask again", async () => {
   const posted: OutgoingMessage[] = [];
   const session = new StoreSession(
     {
+      getStatus: () => "loading",
       export: async () => {
         throw new Error("no permission");
       },

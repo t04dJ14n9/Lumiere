@@ -434,3 +434,16 @@ test("Cmd/Ctrl+C does not copy the previous text selection while a new selection
   await tick();
   assert.equal(tracker.selectedText, "second");
 });
+
+test("an unreadable text selection clears the region last sent to agents", async () => {
+  const reports: unknown[] = [];
+  const { SelectionTracker } = loadSelectionTracker(reports);
+  const tracker = new SelectionTracker(() => undefined);
+  const text = mockSelection();
+  tracker.follow(text.selection, source);
+  tracker.setAnnotationRegion(annotationRegion);
+  text.select();
+  text.reads[0]!.reject(new Error("permission-denied"));
+  await tick();
+  assert.deepEqual(plain(reports.at(-1)), { selection: { selection: null } });
+});

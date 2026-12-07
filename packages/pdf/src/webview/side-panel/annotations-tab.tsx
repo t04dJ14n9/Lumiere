@@ -10,6 +10,7 @@ import {
   type AnnotationRow,
   type MarkInput,
 } from "../../shared/annotation-rows";
+import { pageNumberIn } from "../../shared/pdf-link-target";
 import { EmptyMessage, SectionHeader } from "./section-header";
 import type { SidePanelJump } from "./side-panel";
 import { Tree, type TreeNode } from "./tree";
@@ -34,9 +35,10 @@ export function AnnotationsTab({
   const marks = useAnnotationList();
   const documents = useDocuments();
   const [selected, setSelected] = useState<string>();
+  const pages = documents.listPages();
   const rows = useMemo(
-    () => markRows(marks, (page) => documents.getPageIndex(page) + 1),
-    [marks, documents],
+    () => markRows(marks, (page) => pageNumberIn(pages, page) ?? 0),
+    [marks, pages],
   );
   const open = useCallback(
     (row: MarkRow) => {

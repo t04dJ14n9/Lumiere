@@ -1,3 +1,4 @@
+import { exportStoreText } from "../../src/webview/annotation-persist";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { annotationKey } from "@embedpdf/engine-core/public";
@@ -44,6 +45,7 @@ function viewer(marks: Mark[]) {
   };
   ownership.imported(marks.map((mark) => annotationKey(add(mark))));
   const annotation = {
+    getStatus: () => "loading",
     export: async () =>
       bundle(
         [...present].map(([number, mark]) => ({ ref: refOn(number), ...mark })),
@@ -132,4 +134,73 @@ test("a file in a form this viewer cannot compare is shown and deleted nothing, 
   );
   assert.equal(result, undefined);
   assert.deepEqual(one.shown(), ["uuid-a=A"]);
+});
+
+test("a sidecar exports the owned mark and its reply without the PDF's unrelated stamp", async () => {
+  const parent = refOn(42);
+  const reply = refOn(43);
+  const all = bundle([
+    { ref: parent },
+    { ref: reply, reply: { to: parent } },
+    { ref: refOn(44), subtype: "stamp" },
+  ]);
+  const marks = all.items.map(({ data }) => data);
+  const calls: unknown[] = [];
+  const annotation = {
+    getStatus: () => "ready",
+    list: () => marks,
+    export: async (selection: unknown) => {
+      calls.push(selection);
+      return all;
+    },
+  } as unknown as AnnotationCapability;
+  const ownership = new AnnotationOwnership();
+  ownership.imported([annotationKey(parent)]);
+  const result = await exportStoreText(annotation, ownership);
+  assert.deepEqual(calls, [{ refs: [parent, reply] }]);
+  assert.equal((await parseAnnotations(result!))?.bundle.items.length, 2);
+});
+
+test("an edit settling during a scoped export saves the settled set of marks", async () => {
+  const kept = refOn(42);
+  const stable = bundle([{ ref: kept }, { ref: refOn(44) }]);
+  let marks = stable.items.slice(1).map(({ data }) => data);
+  const annotation = {
+    getStatus: () => "ready",
+    list: () => marks,
+    export: async (selection?: unknown) => {
+      marks = stable.items.map(({ data }) => data);
+      return selection ? bundle([]) : stable;
+    },
+  } as unknown as AnnotationCapability;
+  const ownership = new AnnotationOwnership();
+  ownership.imported([annotationKey(kept)]);
+  const result = await exportStoreText(annotation, ownership);
+  assert.deepEqual(
+    (await parseAnnotations(result!))?.bundle.items.map(({ data }) => data.ref),
+    [kept],
+  );
+});
+
+test("a ref already gone from the engine falls back to exporting the remaining marks", async () => {
+  const removed = refOn(42);
+  const visible = bundle([{ ref: removed }, { ref: refOn(44) }]).items.map(
+    ({ data }) => data,
+  );
+  const calls: unknown[] = [];
+  const annotation = {
+    getStatus: () => "ready",
+    list: () => visible,
+    export: async (selection?: unknown) => {
+      calls.push(selection);
+      if (selection) {
+        throw new Error("not-found");
+      }
+      return bundle([{ ref: refOn(44) }]);
+    },
+  } as unknown as AnnotationCapability;
+  const ownership = new AnnotationOwnership();
+  ownership.imported([annotationKey(removed)]);
+  assert.equal(await exportStoreText(annotation, ownership), null);
+  assert.deepEqual(calls, [{ refs: [removed] }, undefined]);
 });

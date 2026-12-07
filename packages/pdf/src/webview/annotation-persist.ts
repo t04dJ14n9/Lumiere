@@ -2,6 +2,7 @@ import { annotationKey } from "@embedpdf/engine-core/public";
 import { t } from "@workshop/l10n";
 import type {
   Annotation,
+  AnnotationRef,
   AnnotationCapability,
 } from "@embedpdf/react/annotation";
 import type { DocumentsCapability } from "@embedpdf/react/runtime";
@@ -9,6 +10,7 @@ import type { AnnotationOwnership } from "../shared/annotation-ownership";
 import { MAX_ANNOTATION_SAVE_BYTES } from "../shared/annotation-messages";
 import {
   keepOwned,
+  isOwnedAnnotation,
   parseAnnotations,
   serializeAnnotations,
 } from "../shared/annotation-store";
@@ -57,9 +59,35 @@ export async function exportStoreText(
   annotation: AnnotationCapability,
   ownership: Pick<AnnotationOwnership, "isOwn">,
 ): Promise<string | null> {
-  const bundle = await annotation.export();
-  const own = keepOwned(bundle, (ref) => ownership.isOwn(annotationKey(ref)));
-  return serializeAnnotations(own) ?? null;
+  const isOwn = (ref: AnnotationRef) => ownership.isOwn(annotationKey(ref));
+  const bundle = await exportOwned(annotation, isOwn);
+  return serializeAnnotations(keepOwned(bundle, isOwn)) ?? null;
+}
+
+async function exportOwned(
+  annotation: AnnotationCapability,
+  isOwn: (ref: AnnotationRef) => boolean,
+) {
+  if (annotation.getStatus() !== "ready") {
+    return annotation.export();
+  }
+  const marks = annotation.list();
+  const refs = marks
+    .filter((mark) => isOwnedAnnotation(mark, isOwn))
+    .map((mark) => mark.ref);
+  if (refs.length === marks.length) {
+    return annotation.export();
+  }
+  // Export waits for pending edits to settle.
+  try {
+    const bundle = await annotation.export({ refs });
+    if (annotation.list() === marks && annotation.getStatus() === "ready") {
+      return bundle;
+    }
+  } catch {
+    // A full export needs no projected refs.
+  }
+  return annotation.export();
 }
 
 /**

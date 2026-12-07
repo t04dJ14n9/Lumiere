@@ -79,7 +79,8 @@ export class PanelAnnotations implements Subscription {
     this.store = new AnnotationStore(fileUri, host.files, {
       // Only a hash the viewer was given names a file: it is untrusted.
       accepts: (load, sha256) =>
-        deps.loads.acceptsStoreSave(load) && this.save.knows(load, sha256),
+        deps.loads.acceptsStoreSave(load, sha256) &&
+        this.save.knows(load, sha256),
       error: (message) => host.error(message),
       failed: (message) => this.fail("file", message),
       changed: (change) => this.storeChanged(change),
@@ -118,7 +119,7 @@ export class PanelAnnotations implements Subscription {
    * load `attempt`. A save made meanwhile would come too late for it.
    */
   async read(sha256: string, attempt: number): Promise<string | undefined> {
-    this.deps.loads.readingStore(attempt);
+    this.deps.loads.readingStore(attempt, sha256);
     const text = await this.store.read(sha256);
     this.deps.loads.storeRead(attempt);
     return text;

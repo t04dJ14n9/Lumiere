@@ -174,7 +174,14 @@ async function pickOutlineDestination(
   picker.title = t("Go to Outline Item");
   picker.matchOnDescription = true;
   picker.matchOnDetail = true;
+  // Replacing picker items resets the selection, even on a page-only update.
+  let shown: { outline: OutlineItem[] | undefined } | undefined;
   const applyOutline = (): void => {
+    const isHere = !isDisposed() && panels.active === panel;
+    if (isHere && shown && shown.outline === panel.outline) {
+      return;
+    }
+    shown = { outline: panel.outline };
     refreshOutlinePicker(picker, panel, panels, isDisposed);
   };
   applyOutline();
@@ -219,8 +226,7 @@ async function goToOutlineItem(
 }
 
 /**
- * Expand every bookmark. reveal's numeric expansion depth is capped by VS
- * Code, so visit every node: arbitrarily deep trees expand completely.
+ * VS Code caps reveal's expansion depth per call.
  */
 async function expandAll({
   panels,
@@ -234,7 +240,7 @@ async function expandAll({
     follower.isDisposed ||
     panels.active !== panel ||
     panel?.outline !== outline;
-  for (const item of provider.nodes) {
+  for (const item of provider.nodes.filter(isParent)) {
     if (stale()) {
       return;
     }
@@ -247,6 +253,10 @@ async function expandAll({
       throw error;
     }
   }
+}
+
+function isParent(item: OutlineItem): boolean {
+  return item.children.length > 0;
 }
 
 class OutlineProvider

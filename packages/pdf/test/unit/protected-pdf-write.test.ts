@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  symlink,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { after, before, test } from "node:test";
@@ -59,5 +66,80 @@ test("the protected folders come from lumiere.pdf.annotations.protectedFolders",
     );
   } finally {
     fake.configuration.delete(key);
+  }
+});
+
+test("a matching workspace name or ancestor leaves ordinary PDFs writable", async () => {
+  const key = ".lumiere.pdf.annotations.protectedFolders";
+  fake.configuration.set(key, ["src"]);
+  const original = {
+    getWorkspaceFolder: fake.workspace.getWorkspaceFolder,
+    asRelativePath: fake.workspace.asRelativePath,
+  };
+  try {
+    for (const relative of ["src", "src/project"]) {
+      const root = path.join(vault, relative);
+      Object.assign(fake.workspace, {
+        getWorkspaceFolder: () => ({ uri: fake.Uri.file(root) }),
+        asRelativePath: (file: fake.Uri) => path.relative(root, file.fsPath),
+      });
+      const uri = await pdfAt(relative + "/reading.pdf");
+      await vscodePdfFiles.writeAtomic!(
+        uri,
+        new TextEncoder().encode("%PDF-new"),
+      );
+      assert.equal(
+        await readFile(path.join(root, "reading.pdf"), "utf8"),
+        "%PDF-new",
+      );
+      const protectedUri = await pdfAt(relative + "/src/source.pdf");
+      await assert.rejects(
+        vscodePdfFiles.writeAtomic!(protectedUri, new Uint8Array()),
+        /protected folder/u,
+      );
+    }
+  } finally {
+    fake.configuration.delete(key);
+    Object.assign(fake.workspace, original);
+  }
+});
+
+test("a directory link into the protected folder cannot overwrite its PDF", async () => {
+  await pdfAt(".raw/linked.pdf");
+  await symlink(
+    path.join(vault, ".raw"),
+    path.join(vault, "alias"),
+    "junction",
+  );
+  await assert.rejects(
+    vscodePdfFiles.writeAtomic!(
+      pathToFileURL(path.join(vault, "alias/linked.pdf")).href,
+      new Uint8Array(),
+    ),
+    /protected folder/u,
+  );
+  assert.equal(
+    await readFile(path.join(vault, ".raw/linked.pdf"), "utf8"),
+    "%PDF-original",
+  );
+});
+
+test("case variants follow the volume's directory identity", async () => {
+  await pdfAt(".raw/case.pdf");
+  const name = ".RAW/case.pdf";
+  const aliasesProtected = await readFile(path.join(vault, name)).then(
+    () => true,
+    () => false,
+  );
+  const uri = await pdfAt(name);
+  const writing = vscodePdfFiles.writeAtomic!(uri, new Uint8Array([1]));
+  if (aliasesProtected) {
+    await assert.rejects(writing, /protected folder/u);
+  } else {
+    await writing;
+    assert.equal(
+      await readFile(path.join(vault, ".raw/case.pdf"), "utf8"),
+      "%PDF-original",
+    );
   }
 });

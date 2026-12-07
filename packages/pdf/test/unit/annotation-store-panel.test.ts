@@ -721,3 +721,47 @@ test("a save that adds nothing does not write over another window's write that l
   });
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-a", "uuid-b"]);
 });
+
+test("a save on the shown bytes reaches their sidecar while different bytes read theirs", async () => {
+  const { store, kept } = memoryStore();
+  let signalRead!: () => void;
+  let finishRead!: () => void;
+  const started = new Promise<void>((resolve) => {
+    signalRead = resolve;
+  });
+  const release = new Promise<void>((resolve) => {
+    finishRead = resolve;
+  });
+  let bytes = PDF;
+  const { panel, receive, load } = open(
+    {
+      ...store,
+      read: async (uri, hash) => {
+        if (hash !== PDF_SHA) {
+          signalRead();
+          await release;
+        }
+        return store.read(uri, hash);
+      },
+    },
+    { read: async () => bytes },
+  );
+  await receive({ type: "ready", mac: false });
+  const shown = load();
+  bytes = new Uint8Array([1]);
+  const reload = panel.reloadFromDisk();
+  await started;
+  try {
+    await receive({
+      type: "annotationStoreSave",
+      load: shown.load,
+      sha256: PDF_SHA,
+      text: markA,
+    });
+    assert.equal(kept.get(PDF_SHA), markA);
+  } finally {
+    finishRead();
+    await reload;
+    panel.dispose();
+  }
+});
