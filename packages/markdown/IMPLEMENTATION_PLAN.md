@@ -11075,3 +11075,40 @@ browsed) and AI (the agent features) beside Visualization and Other, and the
 keywords gain `editor` and `wysiwyg`.
 
 Verification: `pnpm check`.
+
+## Per-keystroke audit (2026-12-07)
+
+Measured against `origin/main` with the same 1.03 MB note (35,048 lines,
+3,901 headings, 1,950 definitions and 1,950 embeds). Run
+`node --import tsx scripts/measure-keystroke.ts 1950` in the Markdown package.
+Times are lower quartiles in milliseconds, with five warm-ups and 40 edits at
+different positions. Gutter runs query 80 lines. The host probe times 60
+pushes and subtracts the fake workbench's edit time. These are CPU-side
+measurements. They exclude painting and real extension-host IPC.
+
+| Item | Result on the large note |
+| --- | --- |
+| Webview 1, footnotes | Fixed. For Enter beside a reference, transaction plus registry/key work fell from 2.32 + 26.67 ms to 5.41 + 0.24 ms. Enter in marker-free prose fell from 2.31 + 26.75 ms to 3.06 + <0.01 ms. Read changed blocks and renumber references, including formerly unresolved labels. Carry the render key when only positions move. Partial trees and continuations straddling the changed region keep the full extraction fallback. |
+| Webview 2, embeds/images | Fixed. Off-screen drawing after Enter in prose fell from 14.59 to 1.27 ms. After plain typing it fell from 6.81 to 1.45 ms. Built-in embeds opt in to moving their drawing across edits. Changed blocks and both caret scopes redraw. |
+| Webview 4, fold gutter | Fixed. A plain edit under the note-wide title took 1.41 → 0.11 ms for the top gutter, 0.12 → 0.11 ms in the middle. Long section boundaries can survive edits away from headings. |
+| Webview 5, sticky scroll | Fixed repeated scope mapping. A plain edit with the heading index took 2.99 → 1.63 ms (tree alone 1.03 → 1.14 ms). Skipped a separate scroll-frame index. Six probes over all headings took 0.15 ms before and after. |
+| Webview 7, pending Properties sheet | Fixed. Checking for a header after a body edit took 0.550 → 0.00052 ms (100 edits, DOM work excluded). The empty sheet needs only header presence and its empty row source. |
+| Editing 7, pushed edits | Fixed. Session work on a matching LF push fell from 2.86 to 0.64 ms. Verify the host string before reusing the prepared text. Other host text and line endings use the normal conversion. |
+| Editing 8, open-panel undo | Confirmed retention, skipped trimming. In both versions 1,000 pushes left 1,000 transport revisions available for catch-up from revision zero. In a fake native stack, 100 grouped undos reached the original text and 100 redos restored all 1,000 steps. The host exposes no oldest reachable undo checkpoint, and a sent revision does not acknowledge panel receipt. The existing code drops redo on a new edit. |
+| Editing 10, fold caches | Fixed the costly invalidation with webview 4. A title spanning the whole note now survives Enter in body text (top gutter 1.56 → 0.10 ms). A heading in either changed region invalidates the boundary. Short sections and indent folds keep their per-document caches. |
+
+Unit coverage compares incremental footnotes and embed drawings with fresh
+results, checks late definition resolution and numbering, exercises distant
+fold boundaries, counts sticky heading mappings, checks the pending sheet
+through a body edit and new YAML, and covers matching, mismatching and mixed
+line endings at the host. The affected files were run directly with
+`node --import tsx --test` after the sandbox refused the tsx CLI's IPC listener.
+Formatting, lint and typechecking passed. `pnpm check` then stopped at the
+tsx IPC restriction. Running the unit files directly passed 921 of 929
+files, including the affected tests. The eight failures were the root
+repository checks, Markdown diff protection, native blame, Git inline and
+layer checks, and PDF bridge server, discovery file and discovery sweep.
+These files exercise subprocess pipes or local listeners restricted by the
+sandbox. The contributions and localization checks passed directly with Node.
+Extension-host code changed. Manifest contributions did not. Browser,
+quality and real VS Code verification are reserved for the parent.

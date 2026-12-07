@@ -5,9 +5,16 @@
  * middle of the note. For each, the editor state's transaction (the indexes
  * that update with it) and the work the plugins do after it, as lower quartiles.
  * Run: pnpm exec tsx scripts/measure-keystroke.ts [sections] [name ...]
- * where a name is footnotes, folds, sticky, embeds or host.
+ * where a name is footnotes, folds, sticky, embeds, properties, host or history.
  */
-import { EditorState, ChangeSet, type Transaction } from "@codemirror/state";
+import assert from "node:assert/strict";
+import {
+  EditorState,
+  ChangeSet,
+  type Text,
+  type Extension,
+  type Transaction,
+} from "@codemirror/state";
 import { ensureSyntaxTree, foldable, foldService } from "@codemirror/language";
 import { WidgetType } from "@codemirror/view";
 import { documentTree } from "../src/plugins/livePreview/document-tree";
@@ -17,7 +24,11 @@ import {
   parseMarkdown,
 } from "../src/markdown/dialect";
 import { footnoteCarry } from "../src/plugins/footnotes/carry";
-import { footnoteRegistry } from "../src/markdown/metadata/footnote-extract";
+import {
+  definitionKey,
+  footnoteRegistry,
+} from "../src/markdown/metadata/footnote-extract";
+import { sectionCarry } from "../src/plugins/folding/section-cache";
 import { foldRange } from "../src/plugins/folding/webview";
 import {
   headingIndex,
@@ -33,6 +44,9 @@ import {
   type OffscreenDrawing,
   type OffscreenReuse,
 } from "../src/plugins/livePreview/offscreen-reuse";
+import { frontmatterBodyStart } from "../src/plugins/properties/caret-guard";
+import { Authority } from "../src/shared/document/authority";
+import { UndoGroups } from "../src/plugins/document/undo-groups";
 import { Session } from "../src/plugins/document/session";
 import { protocol } from "../src/plugins/document/protocol";
 import { fakeDocument, fakeHost } from "../test/support/vscode-fake";
@@ -86,14 +100,10 @@ export function lowerQuartile(values: number[]): number {
 const round = (ms: number) => Math.round(ms * 100) / 100;
 
 /** The state as the editor holds it once the note has finished parsing. */
-export function open(doc: string, extensions: unknown[]): EditorState {
+export function open(doc: string, extensions: Extension[]): EditorState {
   const state = EditorState.create({
     doc,
-    extensions: [
-      markdownLanguageSupport(),
-      documentTree,
-      ...(extensions as []),
-    ],
+    extensions: [markdownLanguageSupport(), documentTree, ...extensions],
   });
   // CodeMirror parses only a prefix on opening; the rest is done by the
   // time anyone types.
@@ -136,7 +146,7 @@ const edits: Edit[] = [
 type Row = Record<string, number>;
 
 /**
- * The same edit at 40 places in the middle of the note: the median of the
+ * The same edit at 40 places in the middle of the note: the lower quartile of the
  * transaction that makes the next state, and of each `work` after it.
  */
 function measureEdit(
@@ -191,17 +201,13 @@ function footnotes(doc: string): void {
   const base = open(doc, [footnoteCarry]);
   // What the footnotes plugin's update listener does after each edit.
   const listener = (state: EditorState) => {
-    const { definitions } = footnoteRegistry(
-      state.doc,
-      state.field(documentTree, false),
-    );
-    JSON.stringify(
-      definitions.map((note) => [note.label, note.number, note.text]),
+    definitionKey(
+      footnoteRegistry(state.doc, state.field(documentTree, false)),
     );
   };
   listener(base);
   report(
-    "footnotes (1,800 definitions and references)",
+    "footnotes",
     Object.fromEntries(
       edits.map((edit) => [
         edit.name,
@@ -212,8 +218,9 @@ function footnotes(doc: string): void {
 }
 
 function folds(doc: string): void {
-  const options = { heading: true, indent: false } as never;
+  const options = { heading: true, indent: false };
   const base = open(doc, [
+    sectionCarry,
     foldService.of((state, from, to) => foldRange(state, from, to, options)),
   ]);
   // The fold gutter asks about every line of the viewport on each update.
@@ -223,6 +230,7 @@ function folds(doc: string): void {
       foldable(state, line.from, line.to);
     }
   };
+  gutter(base, 1);
   report(
     "fold gutter (80 lines)",
     Object.fromEntries(
@@ -287,6 +295,7 @@ class Embed extends WidgetType {
 const embedRenderer = inlineRenderers.of({
   nodes: ["WikiEmbed", "Image"],
   persistent: true,
+  reuseAfterEdit: true,
   decorate(node, cx) {
     const source = cx.state.sliceDoc(node.from, node.to);
     const line = cx.state.doc.lineAt(node.from);
@@ -312,7 +321,7 @@ function embeds(doc: string): void {
     inlineDecorations(state, screen(state), reuse ? { reuse } : {});
   };
   report(
-    "off-screen embeds (1,800)",
+    "off-screen embeds",
     Object.fromEntries(
       edits.map((edit) => [
         edit.name,
@@ -372,6 +381,65 @@ async function host(doc: string): Promise<void> {
   await pair.dispose();
 }
 
+/** Cost of checking whether the pending sheet now has a real header. */
+function properties(source: string): void {
+  const state = EditorState.create({ doc: source });
+  const times: number[] = [];
+  for (let i = -10; i < 100; i++) {
+    const doc = state.update({
+      changes: { from: Math.min(1000 + i, source.length), insert: "x" },
+    }).newDoc;
+    const start = performance.now();
+    const header = frontmatterBodyStart(doc);
+    const elapsed = performance.now() - start;
+    assert.equal(header, undefined);
+    if (i >= 0) {
+      times.push(elapsed);
+    }
+  }
+  console.log("pending sheet header ms", lowerQuartile(times));
+}
+
+/** A long-lived panel with delayed catch-up and a native step for each edit. */
+async function history(source: string): Promise<void> {
+  const authority = new Authority(source);
+  const groups = new UndoGroups<Text>((a, b) => a.eq(b));
+  const states = [authority.doc];
+  for (let i = 0; i < 1000; i++) {
+    const before = authority.doc;
+    const change = ChangeSet.of(
+      { from: Math.min(1200 + i, before.length), insert: "a" },
+      before.length,
+    );
+    const prepared = authority.prepare(
+      authority.version,
+      [change.toJSON()],
+      "panel",
+    )!;
+    authority.record(prepared.text, prepared);
+    groups.record(before, authority.doc, String(Math.floor(i / 10)));
+    states.push(authority.doc);
+  }
+  let step = 1000;
+  for (const action of ["undo", "redo"] as const) {
+    for (let i = 1; i <= 100; i++) {
+      await groups.run(
+        action,
+        () => states[step]!,
+        async () => {
+          step += action === "undo" ? -1 : 1;
+        },
+      );
+      assert.equal(step, action === "undo" ? 1000 - i * 10 : i * 10);
+    }
+    console.log(action, "reached native step", step);
+  }
+  console.log(
+    "revisions available from version zero",
+    authority.since(0).length,
+  );
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const sections = Number(args.find((arg) => /^\d+$/.test(arg)) ?? 1800);
@@ -380,7 +448,7 @@ async function main(): Promise<void> {
   console.log(
     `${sections} sections, ${(doc.length / 1e6).toFixed(2)} MB, ${doc.split("\n").length} lines`,
   );
-  const all = { footnotes, folds, sticky, embeds, host };
+  const all = { footnotes, folds, sticky, embeds, host, properties, history };
   for (const [name, run] of Object.entries(all)) {
     if (!names.length || names.includes(name)) {
       await run(doc);
