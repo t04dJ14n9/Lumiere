@@ -27,11 +27,7 @@ export async function runChat(
   }
 }
 
-/**
- * Edit failed or is unavailable: open Chat instead of leaving a dead mirror.
- * Documents the product choice when `aipopup.action.modal.generate` is missing
- * or silently no-ops after handoff.
- */
+/** Edit failed or is unavailable: open Chat instead of leaving a dead mirror. */
 export async function runEditFallbackChat(
   ctx: Context,
   text: string,
