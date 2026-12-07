@@ -4,6 +4,7 @@ import type {
   AnnotationRef,
 } from "@embedpdf/react/annotation";
 import type { DocumentsCapability } from "@embedpdf/react/runtime";
+import { mergeAnnotationFile } from "../shared/annotation-merge";
 import { AnnotationOwnership } from "../shared/annotation-ownership";
 import {
   downloadPdf,
@@ -20,6 +21,9 @@ import { t } from "@workshop/l10n";
  */
 let lastPdfWrite = 0;
 
+/** Numbers the saves of the annotation file of every session on this page, for the same reason. */
+let lastStoreSave = 0;
+
 /**
  * The write that brings back Lumiere's annotations. Its events carry this id as
  * `origin.transaction.id`, which tells the file's annotations from new ones.
@@ -30,18 +34,25 @@ export const RESTORE_OP_ID = "lumiere-restore-annotations";
 export interface SessionHost {
   post(message: OutgoingMessage): void;
   loadState(): LoadState | undefined;
-  /** The viewer shows this file text from the host now (another editor's save). */
+  /** The viewer's base for the annotation file is this text now: what the host kept of its own save, or another editor's save it shows. */
   keepStoreText(text: string | undefined): void;
 }
 
 interface LoadState {
   load: number;
   sha256: string;
-  /** The annotation file's text as this viewer last had it from the host. */
+  /** The annotation file's text as this viewer last had it from the host, or as the host kept this viewer's own save of it: its base. */
   annotations?: string;
 }
 
 type Change = "create" | "update" | "delete";
+
+/** The host kept this viewer's save number `save` of the file for `sha256` (`annotationStoreSaved`). */
+export interface StoreSaved {
+  load: number;
+  sha256: string;
+  save: number;
+}
 
 /**
  * What the save session of one open document knows: which annotations are
@@ -62,6 +73,17 @@ export class StoreSession {
   private readonly pdfWrites = new Map<
     number,
     { sent: ReadonlySet<string>; changedSince: Set<string> }
+  >();
+  /**
+   * Saves of the annotation file that the host has not confirmed, by number:
+   * what was sent. The base moves to it when the host confirms (`storeSaved`).
+   * One the host failed is never confirmed, and nothing says which: they all
+   * stay until a later one is confirmed. Dropping any earlier would lose the
+   * base of a write that is only slow.
+   */
+  private readonly unconfirmedSaves = new Map<
+    number,
+    { sha256: string; text: string | undefined }
   >();
   /** The file could not be read back: saving would replace what is in it with less. */
   private fileLeftAlone = false;
@@ -193,10 +215,16 @@ export class StoreSession {
           const text = await exportStoreText(this.annotation, {
             isOwn: (key) => own.has(key),
           });
+          const save = ++lastStoreSave;
+          this.unconfirmedSaves.set(save, {
+            sha256: state.sha256,
+            text: text ?? undefined,
+          });
           this.host.post({
             type: "annotationStoreSave",
             load: state.load,
             sha256: state.sha256,
+            save,
             text,
           });
         } catch (error) {
@@ -208,6 +236,35 @@ export class StoreSession {
         this.saveQueued = false;
       },
     );
+  }
+
+  /**
+   * The host kept a save of the file: what this viewer sent is now this
+   * viewer's base, which its next save is merged against and another editor's
+   * file is compared with. Exactly what it sent, not the file the host wrote:
+   * that has other editors' annotations this viewer may not show. In turn
+   * with `showStoreFile`, which has already brought what was sent up to date
+   * with any file it showed meanwhile (`bringSavesUpToDate`). A save the host
+   * failed is never confirmed and leaves the base as it was, for the retry.
+   */
+  storeSaved(saved: StoreSaved): void {
+    this.run(async (state) => {
+      const sent = this.unconfirmedSaves.get(saved.save);
+      if (
+        state.load !== saved.load ||
+        state.sha256 !== saved.sha256 ||
+        sent?.sha256 !== saved.sha256
+      ) {
+        return;
+      }
+      // A confirmation is in order: an earlier save that never came was lost.
+      for (const save of this.unconfirmedSaves.keys()) {
+        if (save <= saved.save) {
+          this.unconfirmedSaves.delete(save);
+        }
+      }
+      this.host.keepStoreText(sent.text);
+    });
   }
 
   /**
@@ -258,7 +315,17 @@ export class StoreSession {
         );
         return;
       }
-      this.host.keepStoreText(change.text);
+      // The PDF was opened again while the file was imported: this is not the
+      // one that is shown now, and what it holds is no base of the new load's.
+      if (this.host.loadState()?.load !== state.load) {
+        return;
+      }
+      this.bringSavesUpToDate(change, state.annotations);
+      // The host's step (`AnnotationStore.shown`): with nothing saved since,
+      // the base before and now are the same, and this is the file.
+      this.host.keepStoreText(
+        mergeAnnotationFile(change.text, state.annotations, state.annotations),
+      );
       this.host.post({
         type: "annotationStoreShown",
         load: state.load,
@@ -266,6 +333,23 @@ export class StoreSession {
         revision: change.revision,
       });
     });
+  }
+
+  /**
+   * Saves sent before another editor's file was shown were made without it,
+   * and the host has not confirmed them yet. Their confirmation must not take
+   * the base back from what is shown now: each becomes the file with that
+   * save's own changes, which is what the display just became.
+   */
+  private bringSavesUpToDate(
+    change: { sha256: string; text: string | undefined },
+    previous: string | undefined,
+  ): void {
+    for (const sent of this.unconfirmedSaves.values()) {
+      if (sent.sha256 === change.sha256) {
+        sent.text = mergeAnnotationFile(change.text, previous, sent.text);
+      }
+    }
   }
 
   /**

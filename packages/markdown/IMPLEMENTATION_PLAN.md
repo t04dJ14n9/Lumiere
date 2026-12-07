@@ -10254,3 +10254,133 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## PDF: two panes of one PDF keep the same merge base (2026-12-07)
+
+With the same PDF in two panes, each save is merged into the annotation file
+against what that pane last had from the host (`base`). The host moved its base
+to the text of every save it kept (`AnnotationStore.saveNow`); the viewer moved
+its own (`LoadState.annotations`) only when a peer's file reached it
+(`showStoreFile`). So after pane 1 created and saved a mark, pane 1's base was
+still empty: when pane 2 deleted the mark, pane 1 took it for its own unsaved
+work and kept showing it; when pane 2 changed its note, pane 1 kept the old
+note and the host then counted pane 1's next save as a change back to it,
+writing the old note to disk.
+
+The host now confirms a kept save: `annotationStoreSave` carries the viewer's
+number for it (`save`, numbered per page like `lastPdfWrite`), and
+`annotationStoreSaved { load, sha256, save }` names it. It is sent in
+`saveNow` right after the host's base moves, so also for a save that added
+nothing and before the sender is told a peer's file, and never for a failed
+save. The viewer (`StoreSession.storeSaved`) keeps each snapshot it sent under
+its number and, on the confirmation, makes exactly that snapshot its base, not
+the merged file, which can hold marks of other panes it never showed. The
+confirmation runs in the session's queue after the files already shown, and a
+file shown while a save was unconfirmed rewrites that snapshot as the file with
+the save's own changes (`mergeAnnotationFile(file, previousBase, snapshot)`,
+the rule the display just applied), so a late confirmation can neither roll
+the base back nor lose the viewer's own marks. A confirmation for another load
+or hash is ignored; a failed save stays unconfirmed, the base stays, and the
+retry's save replaces it. No snapshot is evicted: a failed save is never
+answered, so nothing says which are lost and which are only slow.
+
+Codex's review of that commit found the base still had two owners. The host
+took a shown peer file with the file winning (`base ∪ file`), so when pane 1
+had kept its own note A while pane 2's B was shown, the host's base became B
+while the viewer's and the display were A, and pane 1's change to B was read as
+no change and dropped. (That was already so on main: its panes ended on A and B
+and the same edit was dropped.) Both owners now take the same step with the
+same two bases: after showing file R a pane's base is
+`mergeAnnotationFile(R, baseWhenRWasTold, baseNow)`, R with the pane's own saves
+since put back. The host keeps the base a file was sent from in its `sent`
+entry (the base when it was sent), applies the step when the viewer answers, in
+the queue, and brings the base of every file sent after it up to date with that
+step then (`AnnotationStore.shown`), not when it is sent: a file the viewer never
+answers, because it failed to show it or the notification was held back, is
+skipped by those after it, as the viewer skips it. (A fold at send time assumed
+every file would be shown, and a failed show then left the host with a base
+the viewer did not have: its next deletion was merged away.) The host forgets
+answered entries in the queue so a file told meanwhile still sees them, and
+forgets the entries of a hash on its read. The viewer takes the step with its
+live base twice (`mergeAnnotationFile(R, base, base)`) and in each unconfirmed
+snapshot. Host messages reach the viewer in the order the host posted them and
+run in the session queue, so the base the viewer shows R from is the one the
+host sent it with. The host still keeps only the last 16 unanswered files (as
+before this change); a file answered after it was dropped is skipped by the
+files after it, which each hold the whole file, so the bases end the same.
+
+Codex's second review found more cases, each run on the branch and on main's
+source (`24663e4e`) in the two-pane harness:
+
+- A show that failed (or whose notification a pending reload held back) left
+  the next deletion unsaved, and a viewer answering 17 files late did too: both
+  worse than main, fixed by the answer-time fold above, which needs no new
+  message.
+- A deletion the engine refused was swallowed and the file then counted as
+  shown, so the next save wrote the other pane's deleted mark back to disk.
+  On main the file was not acknowledged and the disk stayed right, so this was
+  worse than main. `showStoreFile` now looks at what is shown again when a
+  deletion was refused (a popup or reply goes with its mark, so a refusal alone
+  is no failure) and fails the show if a mark it deleted is still there.
+- A show that ended after the PDF was opened again wrote its base into the new
+  load (`rememberStoreText` writes to the current load), so the new viewer
+  restored a file older than the host's base and its first save deleted a
+  peer's mark. The same on main; fixed in a line: `StoreSession.showStoreFile`
+  does nothing when the load changed.
+- A sidecar that could not be read on a reload left the host the old base
+  while the viewer was given no marks, so its first save deleted all of them
+  from the file. The same on main; the host now starts from no base then.
+- The host kept one base per PDF hash for the life of the pane. It now drops
+  the bases of the bytes the viewer showed before, in the queue of each
+  file after the saves already accepted for it (`forgetOthers`). The viewer
+  keeps a snapshot per save until one is confirmed: only a disk that keeps
+  failing makes that grow, one file's text per edit, until it recovers or the
+  pane closes.
+
+Known issues, all the same on main (the branch is better or equal in each, none
+of them is new), left as follow-up work:
+
+- A show that fails after it deleted a mark (the import of the other pane's
+  version throws) leaves the display without the mark while the base still has
+  it, so the next save deletes the other pane's version from the file. The
+  viewer would have to answer a failed show with what it holds, and fix the
+  unconfirmed saves the same way.
+- A mark deleted while the import of a file that has it runs is imported again
+  (the engine drops name conflicts at the moment it imports, and the mark is
+  gone then): the next save writes it back. The import would have to leave out
+  every mark that was shown when it started.
+- A reload whose sidecar read ends after a newer load opened still installs its
+  text as the host base (`AnnotationStore.read` sets it before the panel
+  knows the load was replaced), so a save already sent by the active viewer is
+  merged against a file it never received. The base would have to be set where
+  the load is sent (`PanelAnnotations.loaded`), which changes the tests that
+  read first.
+- Three panes: A deletes a mark, B edits it, C deletes it. Disk and A and B end
+  without it, C shows the edited version: when B's file arrives, C's pending
+  deletion cannot be told from a snapshot that had no change. On main B and C
+  both showed it. C's next save leaves the file as it is.
+- A partial show leaves the pane showing what it could (the mark another pane
+  changed is gone, the changed version missing) until the PDF is opened again.
+
+A mark deleted here while another pane saved a file that still has it was
+imported again by `showStoreFile` and then shown for good (also on main). The
+import now takes the file with this viewer's changes since the base put back
+(`mergeAnnotationFile(next, previous, shown)`), so a mark deleted here stays
+deleted.
+
+`annotation-two-panes.test.ts` runs two real `StoreSession`s on two real
+`AnnotationStore`s over one in-memory file: the mark deleted in the other
+pane, the note changed in the other pane (display and file after the pane's
+next save), the confirmation before, just after and long after a peer's file,
+the same note changed in both panes at once, a mark deleted while another pane
+saves it, 17 later saves before a confirmation, two peer files shown before the
+first answer, a failed save, a confirmation for another load or hash, and for
+the second review: a failed show before a shown one, 17 files shown late, a
+refused deletion, a show ending in a new load, an unreadable sidecar on reload,
+and the bases dropped for other bytes. `annotation-store-sync.test.ts` covers
+the refused deletion and the popup that goes with its mark. The panel tests
+cover the confirmation, the required `save`, and a file told while the answer
+to an earlier one waits in the queue.
+
+Verification: `pnpm check` passed. No browser, quality or VS Code suite was
+run for this change.

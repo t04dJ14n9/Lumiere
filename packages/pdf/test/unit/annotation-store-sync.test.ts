@@ -32,8 +32,14 @@ const file = (marks: Array<Mark & { number?: number }>) =>
 /**
  * A viewer showing `marks` (all Lumiere's), with the parts of EmbedPDF the
  * sync uses: an import drops a name the page already has, as EmbedPDF does.
+ * Deleting a mark in `refuses` is rejected, and leaves it; deleting one in
+ * `takes` also deletes the mark it names, as a mark takes its popup with it,
+ * and deleting a mark that is gone is rejected.
  */
-function viewer(marks: Mark[]) {
+function viewer(
+  marks: Mark[],
+  behaviour: { refuses?: string[]; takes?: Record<string, string> } = {},
+) {
   const present = new Map<number, Mark>();
   const ownership = new AnnotationOwnership();
   let next = 200;
@@ -49,7 +55,17 @@ function viewer(marks: Mark[]) {
         [...present].map(([number, mark]) => ({ ref: refOn(number), ...mark })),
       ),
     delete: async (ref: { objectNumber: number }) => {
+      const mark = present.get(ref.objectNumber);
+      if (!mark || behaviour.refuses?.includes(mark.nm)) {
+        throw new Error("could not delete");
+      }
       present.delete(ref.objectNumber);
+      const taken = behaviour.takes?.[mark.nm];
+      for (const [number, other] of present) {
+        if (other.nm === taken) {
+          present.delete(number);
+        }
+      }
     },
     import: async (incoming: AnnotationBundle) => {
       const names = new Set([...present.values()].map((mark) => mark.nm));
@@ -132,4 +148,31 @@ test("a file in a form this viewer cannot compare is shown and deleted nothing, 
   );
   assert.equal(result, undefined);
   assert.deepEqual(one.shown(), ["uuid-a=A"]);
+});
+
+test("a deletion the engine refuses fails the show, which is not taken for shown", async () => {
+  // The other pane deleted A; here it stays. Calling the file shown would
+  // make the next save take A for a mark made here and put it back.
+  const one = viewer([A, B], { refuses: ["uuid-a"] });
+  await assert.rejects(
+    showStoreFile(
+      one.annotation,
+      one.ownership,
+      { previous: file([A, B]), next: file([B]) },
+      "op",
+    ),
+    /could not be deleted/,
+  );
+  assert.deepEqual(one.shown(), ["uuid-a=A", "uuid-b=B"]);
+});
+
+test("a deletion of a mark that went with the one before it is no failure", async () => {
+  const one = viewer([A, B], { takes: { "uuid-a": "uuid-b" } });
+  await showStoreFile(
+    one.annotation,
+    one.ownership,
+    { previous: file([A, B]), next: undefined },
+    "op",
+  );
+  assert.deepEqual(one.shown(), []);
 });

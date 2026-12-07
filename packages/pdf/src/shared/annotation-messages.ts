@@ -27,6 +27,8 @@ export type AnnotationViewerMessage =
       type: "annotationStoreSave";
       load: number;
       sha256: string;
+      /** The viewer's number for this save; `annotationStoreSaved` names it. */
+      save: number;
       text: string | null;
     }
   /**
@@ -61,6 +63,12 @@ export type AnnotationHostMessage =
       message: string;
     }
   | { type: "annotationRetry"; load: number }
+  /**
+   * The host kept the viewer's `annotationStoreSave` number `save` in the file
+   * for `sha256`; not sent for a save that failed. The viewer's base for the
+   * file is then exactly what that save sent.
+   */
+  | { type: "annotationStoreSaved"; load: number; sha256: string; save: number }
   /**
    * Another editor of the same PDF saved Lumiere's annotations: the file kept
    * for `sha256` now holds `text` (null: no file). The viewer shows the same
@@ -110,6 +118,7 @@ export const ANNOTATION_VIEWER_PARSERS: Readonly<
   annotationStoreSave: (message) =>
     isLoad(message.load) &&
     isSha256(message.sha256) &&
+    isLoad(message.save) &&
     (message.text === null ||
       (typeof message.text === "string" &&
         message.text.length <= MAX_ANNOTATION_STORE_LENGTH))
@@ -117,6 +126,7 @@ export const ANNOTATION_VIEWER_PARSERS: Readonly<
           type: "annotationStoreSave",
           load: message.load,
           sha256: message.sha256,
+          save: message.save,
           text: message.text,
         }
       : undefined,

@@ -14,7 +14,7 @@ import {
   settlePdfWrite,
   type SaveResult,
 } from "./annotation-load-state";
-import { StoreSession } from "./annotation-store-session";
+import { StoreSession, type StoreSaved } from "./annotation-store-session";
 import { postToHost } from "./host";
 
 /** Told how each Save into This PDF ended, by the viewer's number for its write. */
@@ -43,6 +43,19 @@ export function applyStoreChange(
       revision: message.revision,
       text: message.text ?? undefined,
     });
+  }
+}
+
+/** Told which of this viewer's saves of its annotation file the host kept. */
+const storeSaves = new Set<(saved: StoreSaved) => void>();
+
+/** The host kept a save of the annotations of the bytes this viewer shows. */
+export function applyStoreSaved(
+  message: Extract<HostMessage, { type: "annotationStoreSaved" }>,
+): void {
+  const { load, sha256, save } = message;
+  for (const listener of storeSaves) {
+    listener({ load, sha256, save });
   }
 }
 
@@ -97,9 +110,12 @@ export function useAnnotationSaveSession(): {
     const showChange = (change: StoreChange): void =>
       session.showStoreFile(change);
     storeChanges.add(showChange);
+    const confirmSave = (saved: StoreSaved): void => session.storeSaved(saved);
+    storeSaves.add(confirmSave);
     return () => {
       pdfWriteResults.delete(listener);
       storeChanges.delete(showChange);
+      storeSaves.delete(confirmSave);
     };
   }, [session]);
 

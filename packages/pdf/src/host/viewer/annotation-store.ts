@@ -35,6 +35,13 @@ export interface StoreChange {
   text: string | undefined;
 }
 
+/** The file kept for `sha256` holds what save number `save` of load `load` sent. */
+export interface StoreSaved {
+  load: number;
+  sha256: string;
+  save: number;
+}
+
 function sharedFiles(files: PdfAnnotationFiles): SharedFiles {
   let found = shared.get(files);
   if (!found) {
@@ -81,10 +88,16 @@ export class AnnotationStore {
   /** By hash: the file's text as this editor's viewer last had it from the host. */
   private readonly base = new Map<string, string | undefined>();
   private readonly shared: SharedFiles | undefined;
-  /** Files sent to the viewer after another editor's save, by revision, until it shows them. */
+  /**
+   * Files sent to the viewer after another editor's save, by revision, until
+   * it shows them (`shown`): the file, and this editor's base when it was
+   * sent, with the files shown since (`shown` brings it up to date) as the
+   * base the viewer shows it from. A file the viewer never answers, because
+   * it failed to show it, is skipped by the ones after it.
+   */
   private readonly sent = new Map<
     number,
-    { sha256: string; text: string | undefined }
+    { sha256: string; text: string | undefined; base: string | undefined }
   >();
   private revision = 0;
   /** The file of the bytes the viewer was last given, watched for other windows' saves. */
@@ -100,6 +113,8 @@ export class AnnotationStore {
       failed: (message: string) => void;
       /** Another editor changed the file kept for these bytes; it now holds `text`. */
       changed: (change: StoreChange) => void;
+      /** This editor's save was kept: its viewer takes what it sent as its base. */
+      saved: (saved: StoreSaved) => void;
     },
   ) {
     this.shared = files.annotations && sharedFiles(files.annotations);
@@ -123,9 +138,12 @@ export class AnnotationStore {
         }
         return found;
       });
-      this.base.set(sha256, text);
+      this.startFrom(sha256, text);
       return text;
     } catch (error) {
+      // The viewer gets no annotations, so nothing is its to delete: its saves
+      // only add, and the file's own stay.
+      this.startFrom(sha256, undefined);
       this.deps.error(
         t(
           "Could not read the annotations of {0}: {1}",
@@ -134,6 +152,38 @@ export class AnnotationStore {
         ),
       );
       return undefined;
+    }
+  }
+
+  /** The viewer starts from `text` as the file for `sha256`. Files sent to it before are never shown. */
+  private startFrom(sha256: string, text: string | undefined): void {
+    this.base.set(sha256, text);
+    this.dropSent(sha256);
+  }
+
+  private dropSent(sha256: string): void {
+    for (const [revision, sent] of this.sent) {
+      if (sent.sha256 === sha256) {
+        this.sent.delete(revision);
+      }
+    }
+  }
+
+  /**
+   * The viewer is sent the bytes hashing to `sha256`: the bases kept for the
+   * bytes it showed before are of no use any more. Dropped in the queue of
+   * each file, after the saves already accepted for it, which are merged
+   * against its base.
+   */
+  forgetOthers(sha256: string): void {
+    const files = this.shared;
+    for (const other of this.base.keys()) {
+      if (files && other !== sha256) {
+        void enqueue(files, this.keyOf(other), async () => {
+          this.base.delete(other);
+          this.dropSent(other);
+        });
+      }
     }
   }
 
@@ -161,7 +211,7 @@ export class AnnotationStore {
       return Promise.resolve();
     }
     return enqueue(this.shared, this.keyOf(message.sha256), () =>
-      this.saveNow(store, message.sha256, message.text ?? undefined),
+      this.saveNow(store, message),
     );
   }
 
@@ -181,9 +231,10 @@ export class AnnotationStore {
 
   private async saveNow(
     store: PdfAnnotationFiles,
-    sha256: string,
-    mine: string | undefined,
+    message: Extract<ViewerMessage, { type: "annotationStoreSave" }>,
   ): Promise<void> {
+    const { sha256, load, save } = message;
+    const mine = message.text ?? undefined;
     const key = this.keyOf(sha256);
     let disk: string | undefined;
     let written: string | undefined;
@@ -204,6 +255,10 @@ export class AnnotationStore {
       return;
     }
     this.base.set(sha256, mine);
+    // Before the returns below: a save that adds nothing was kept all the
+    // same. And before `tell`, which may send this editor the file as well:
+    // its viewer must take its own save first.
+    this.deps.saved({ load, sha256, save });
     const known = this.shared?.known;
     // Another window wrote the file since this host last saw it, and its
     // watcher has not said so yet: this viewer has not seen that either.
@@ -297,11 +352,14 @@ export class AnnotationStore {
   }
 
   /**
-   * The viewer shows what `revision` sent it. Its base gains what the file
-   * held then, and keeps what that lost (an annotation deleted elsewhere,
-   * which this viewer may still show as it was: one it did not touch, so its
-   * next save does not bring it back). In the queue: a save it sent before
-   * showing the file is merged against the base it was made on.
+   * The viewer shows what `revision` sent it. Its base becomes that file with
+   * this viewer's own changes put back: what it saved since the file was sent
+   * against the base the file was sent with (`sent.base`). One it kept as it
+   * had changed it stays so, and one it had not changed takes the file's
+   * version, or goes with the file's deletion, so its next save neither undoes
+   * the file nor repeats the base. The viewer takes the same step with the
+   * same two bases (`StoreSession.showStoreFile`). In the queue: a save it sent
+   * before showing the file is merged against the base it was made on.
    */
   shown(
     message: Extract<ViewerMessage, { type: "annotationStoreShown" }>,
@@ -314,16 +372,27 @@ export class AnnotationStore {
     ) {
       return Promise.resolve();
     }
-    for (const revision of this.sent.keys()) {
-      if (revision <= message.revision) {
-        this.sent.delete(revision);
-      }
-    }
     return enqueue(this.shared, this.keyOf(message.sha256), async () => {
-      const base = this.base.get(message.sha256);
+      // Answered twice, or forgotten since.
+      if (this.sent.get(message.revision) !== sent) {
+        return;
+      }
+      for (const [revision, other] of this.sent) {
+        if (revision <= message.revision) {
+          this.sent.delete(revision);
+        } else if (other.sha256 === message.sha256) {
+          // Shown from the base this file leaves, if shown at all: a file the
+          // viewer failed to show is not folded into those after it.
+          other.base = mergeAnnotationFile(sent.text, sent.base, other.base);
+        }
+      }
       this.base.set(
         message.sha256,
-        mergeAnnotationFile(base, undefined, sent.text) ?? base,
+        mergeAnnotationFile(
+          sent.text,
+          sent.base,
+          this.base.get(message.sha256),
+        ),
       );
     });
   }
@@ -338,7 +407,7 @@ export class AnnotationStore {
       return;
     }
     const revision = ++this.revision;
-    this.sent.set(revision, { sha256, text });
+    this.sent.set(revision, { sha256, text, base: this.base.get(sha256) });
     // Only the latest few can still be answered: a viewer answers in order.
     for (const old of this.sent.keys()) {
       if (old <= revision - MAX_UNANSWERED) {
