@@ -23,6 +23,7 @@ typing pause), and a block keeps its results until the new ones arrive. Result l
 - `protocol.ts`: query, response and change-notification schemas.
 - `worker-protocol.ts`: validated worker startup, submissions and replies.
 - `runner.ts`: worker startup, deadlines, pending requests and termination.
+- `api.ts`: `SearchWorker` for other plugins (the Backlinks filter).
 - `query.ts`: indexed file eligibility, cached metadata/live reads and result ordering.
 - `read-ahead.ts`: bounded, in-order read-ahead of the notes a query evaluates.
 - `match-lines.ts`: content-needle scan for Obsidian-style match-line snippets (run in the worker: it runs user regexes).

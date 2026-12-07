@@ -10,6 +10,8 @@ export interface MentionLine {
   /** Offset of the mention in the note's text. */
   offset: number;
   text: string;
+  /** The whole source line, trimmed but not cut, for the Backlinks filter. */
+  whole: string;
   /** The link's destination after its first `#`, as written, when it has one. */
   fragment?: string;
   /** Previous source line when Obsidian extraContext ("show more context") is on. */
@@ -127,6 +129,7 @@ function contextLine(
     col,
     offset,
     text: trimContext(raw, col),
+    whole: raw.trim(),
   };
   if (extraContext) {
     if (line > 0) {

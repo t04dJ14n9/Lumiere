@@ -30,18 +30,39 @@ index only for the notes to look at and resolves their links again. A
 wikilink resolves as the vault resolves it. There are no Unlinked mentions
 for a PDF.
 
+**Show Search Filter** (the title bar's search button, Obsidian's "Show
+search filter") opens a box that filters the view as you type, once typing
+pauses for 150 ms; Enter keeps the filter, Escape clears it, and so does the
+**Clear Filter** button that shows while one is set. The view's message says
+`Filter: <query>`. The query is Obsidian search syntax, evaluated in the
+search plugin's worker (`SearchWorker`, one per query, started only when a
+query is typed), since it may hold regular expressions. Each mention line is
+matched as a one-line note with the linking note's path: a note stays when a
+line matches, and shows the lines that match; a query that matches the note's
+name matches all its lines. The filter works on the lines the view already
+read, whole (a row shows at most 200 characters), and remembers each line's
+verdict, so a new query or a refresh reads no note again; Unlinked mentions
+are still scanned only when that section is expanded, and a scan stops when
+the view follows another tab. The status bar count is not filtered.
+
 ## Files
 
 - `host.ts`: the plugin: view, status bar, refresh and the open command.
 - `tree.ts`: the view's tree for one note or PDF.
 - `pdf-links.ts`: the notes that link to a PDF and what each link says (page, quoted passage).
 - `unlinked-cache.ts`: the unlinked mentions found in each note, kept until its text may have changed.
+- `filter.ts`: which mention lines a search filter keeps.
+- `filter-input.ts`: the filter box, its debounce and its worker.
 - Linked/unlinked mention line matching lives in `src/markdown/mentions.ts` (shared with Forward links); a PDF link's fragment is read by `src/shared/pdf-link-fragment.ts`.
 - `manifest.ts`: the view contribution.
 
 ## Services, events and settings
 
-- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`. Listens to `vault/resolved`.
+- Injects the host services `settings`, `hostCommands`, `views`,
+  `activeEditor`, `dialogs` and `extensions` (the search worker), plus
+  `vaults`. Listens to `vault/resolved`. Imports `SearchWorker` from the
+  search plugin's `api.ts`.
+- Context key `lumiere.markdown.backlinks.filtered` shows Clear Filter.
 - Settings: `lumiere.markdown.plugins.backlinks.enabled`;
   `lumiere.markdown.backlinks.sortOrder` (default `alphabetical`);
   `lumiere.markdown.backlinks.extraContext` (default false).
@@ -62,3 +83,10 @@ for a PDF.
   Backlinks.
 - Unlinked mentions read every candidate note when expanded, which takes a
   moment in large vaults. Excluded files are skipped, as in Obsidian.
+- The filter's rule (a note stays when its name or one of its mention lines
+  matches) is not verified against Obsidian. Each line is matched alone: a
+  phrase across two lines, `section:` or `block:` beyond the line, and a
+  note's properties or frontmatter tags do not match. Matches are not
+  highlighted (a native tree row cannot), and the section counts are not
+  filtered. The box is VS Code's input box, so it stays open over the view
+  until Enter or Escape.

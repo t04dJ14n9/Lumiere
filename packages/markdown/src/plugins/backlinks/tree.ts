@@ -5,7 +5,9 @@ import { UnlinkedCache } from "./unlinked-cache";
 import { linksToPdf, pdfBacklinks, pdfLinkDescription } from "./pdf-links";
 import { linkedLines, unlinkedLines } from "../../markdown/mentions";
 import { contributionId } from "../../shared/setting-schema";
+import { CancelToken } from "../../shared/rpc/lifecycle";
 import type { MentionLine, MentionOptions } from "../../markdown/mentions";
+import { keptMentions, type MentionFilter } from "./filter";
 import { t } from "@workshop/l10n";
 
 export const VIEW_ID = contributionId("backlinks");
@@ -14,6 +16,9 @@ export const EXTRA_CONTEXT_SETTING = "backlinks.extraContext";
 export const EXTRA_CONTEXT_CONTEXT = `${VIEW_ID}.extraContext`;
 export const ENABLE_EXTRA_CONTEXT = `${VIEW_ID}.enableExtraContext`;
 export const DISABLE_EXTRA_CONTEXT = `${VIEW_ID}.disableExtraContext`;
+export const SHOW_FILTER = `${VIEW_ID}.showFilter`;
+export const CLEAR_FILTER = `${VIEW_ID}.clearFilter`;
+export const FILTERED_CONTEXT = `${VIEW_ID}.filtered`;
 
 /** Obsidian BacklinkView.sortOrder values we can honour (vault index has mtime, not ctime). */
 export const SORT_ORDERS = [
@@ -56,6 +61,13 @@ interface Target {
   /** Files and lines under each group, computed when first expanded. */
   files: Map<Group, Promise<string[]>>;
   lines: Map<string, MentionLine[]>;
+  /** What the filter keeps of each group, for the filter it was worked out for. */
+  kept: Map<
+    Group,
+    { filter: MentionFilter; notes: Promise<Map<string, MentionLine[]>> }
+  >;
+  /** Cancelled when the view follows another note or PDF: stops the Unlinked scan. */
+  scan: CancelToken;
 }
 
 type Group = "linked" | "unlinked";
@@ -71,6 +83,7 @@ export class BacklinksTree implements TreeSource {
   private latest = 0;
   /** What each note's text said last time, for the refresh after every typing pause. */
   private readonly mentions = new UnlinkedCache();
+  private filter: MentionFilter | undefined;
 
   constructor(
     private readonly vaults: Vaults,
@@ -88,6 +101,7 @@ export class BacklinksTree implements TreeSource {
     if (call !== this.latest) {
       return;
     }
+    this.target?.scan.cancel();
     if (!located || !uri) {
       delete this.target;
       return;
@@ -100,7 +114,17 @@ export class BacklinksTree implements TreeSource {
       pdfLinks: kind === "pdf" ? pdfBacklinks(vault.index, path) : [],
       files: new Map(),
       lines: new Map(),
+      kept: new Map(),
+      scan: new CancelToken(),
     };
+  }
+
+  /**
+   * Show only the mentions `filter` keeps, or all with `undefined`. The lines
+   * already read are filtered again: nothing is read for a new query.
+   */
+  setFilter(filter: MentionFilter | undefined): void {
+    this.filter = filter;
   }
 
   get hasTarget(): boolean {
@@ -148,7 +172,7 @@ export class BacklinksTree implements TreeSource {
     if (node.id === "linked" || node.id === "unlinked") {
       return this.fileNodes(target, node.id);
     }
-    const lines = await this.linesOf(target, node.id);
+    const lines = await this.shownLinesOf(target, node.id);
     if (target !== this.target) {
       return [];
     }
@@ -170,9 +194,15 @@ export class BacklinksTree implements TreeSource {
     const counts = new Map(
       target.pdfLinks.map((link) => [link.path, link.count]),
     );
-    return (await files).map((path) => {
+    const kept = await this.keptOf(target, group);
+    const paths = (await files).filter((path) => !kept || kept.has(path));
+    return paths.map((path) => {
       const id = `${group}:${path}`;
-      const count = target.lines.get(id)?.length ?? counts.get(path) ?? 0;
+      const count =
+        kept?.get(path)?.length ??
+        target.lines.get(id)?.length ??
+        counts.get(path) ??
+        0;
       return {
         id,
         label: stemOf(path),
@@ -181,6 +211,42 @@ export class BacklinksTree implements TreeSource {
         expanded: false,
       };
     });
+  }
+
+  /** The lines a note's row shows: those the filter keeps, when one is set. */
+  private async shownLinesOf(
+    target: Target,
+    id: string,
+  ): Promise<MentionLine[]> {
+    const kept = await this.keptOf(
+      target,
+      id.slice(0, id.indexOf(":")) as Group,
+    );
+    return kept
+      ? (kept.get(id.slice(id.indexOf(":") + 1)) ?? [])
+      : this.linesOf(target, id);
+  }
+
+  /** The notes of a group the filter keeps, with their lines; undefined with no filter. */
+  private keptOf(
+    target: Target,
+    group: Group,
+  ): Promise<Map<string, MentionLine[]>> | undefined {
+    const filter = this.filter;
+    if (!filter) {
+      return undefined;
+    }
+    let kept = target.kept.get(group);
+    if (kept?.filter !== filter) {
+      const notes = (async () =>
+        keptMentions(filter, (await target.files.get(group)) ?? [], {
+          linesOf: (path) => this.linesOf(target, `${group}:${path}`),
+          isCurrent: () => target === this.target && filter === this.filter,
+        }))();
+      kept = { filter, notes };
+      target.kept.set(group, kept);
+    }
+    return kept.notes;
   }
 
   /** The lines of a note's row, read when the row is first expanded for a PDF. */
@@ -243,6 +309,9 @@ export class BacklinksTree implements TreeSource {
     const key = JSON.stringify([names, options.extraContext]);
     const visited = new Set<string>();
     for (const file of index.files()) {
+      if (target.scan.cancelled) {
+        return [];
+      }
       const isCandidate =
         file.extension === "md" &&
         !file.excluded &&
@@ -261,6 +330,10 @@ export class BacklinksTree implements TreeSource {
         target.lines.set(`unlinked:${file.path}`, lines);
         paths.push(file.path);
       }
+    }
+    // A cancelled scan did not visit every note: it must not forget theirs.
+    if (target.scan.cancelled) {
+      return [];
     }
     this.mentions.retain(visited);
     return this.sorted(target, paths);

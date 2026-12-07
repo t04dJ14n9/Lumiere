@@ -11383,3 +11383,66 @@ Verification: the units named above and `pnpm check`. `pnpm test:browser`,
 `pnpm test:quality` and `pnpm test:vscode` were not run, as asked; the
 `ActiveEditor.pdf()` adapter and the view's wiring are not seen in a real VS
 Code window.
+
+## Backlinks search filter (2026-12-07, `feat/backlinks-filter`)
+
+Obsidian's backlinks pane has a "Show search filter" button; the Backlinks
+view now has one (phase 2 of the Lumiere container plan, with the changes
+after its review: full lines cached, Unlinked kept lazy, obsolete results
+dropped). The branch is based on `feat/pdf-backlinks-view`.
+
+What each part became:
+
+1. `MentionLine.whole` (`markdown/mentions.ts`): the mention's whole source
+   line, trimmed but not cut; `text` stays cut to 200 characters for the row.
+   The filter matches `whole`, so a term past the cut still counts.
+2. `backlinks/filter.ts`: `MentionFilter` matches each line as a one-line
+   document `{ path: <linking note>, text: <whole line> }` in the search
+   worker, so a query matching the note's name (`file:`, a plain term in the
+   name) keeps all its lines, a `path:` scope combines with a term in the
+   line, and a negation drops the lines that contain the term. Verdicts are
+   kept per line for the query, so a refresh after a typing pause sends only
+   new lines; a failed or timed-out line counts as no match and is not kept.
+   `keptMentions` walks a group's notes in order and stops when the view
+   moved on.
+3. `BacklinksTree.setFilter`: the group rows list only kept notes, with their
+   kept lines and counts. What a group keeps is computed once per target and
+   filter from the lines already read (a PDF's lines are read once into
+   `target.lines`, as on expand), so a new query reads no note. Unlinked
+   mentions are filtered only after their section is expanded. Each target
+   has a `CancelToken` (`scan`), cancelled when the view follows another tab
+   or refreshes; the Unlinked scan stops at its next note and skips
+   `UnlinkedCache.retain`, so the notes it did read stay cached.
+4. `backlinks/filter-input.ts`: `FilterSession` debounces typing by 150 ms,
+   starts one `SearchWorker` per query (none at activation or for an empty
+   query), disposes a superseded or replaced worker, and keeps the last valid
+   filter while a query does not parse (`Filter: <query> (<error>)`). The
+   message is composed in one place (`viewMessage` in `host.ts`), so a refresh
+   no longer clears it. The status bar count stays unfiltered, like
+   Obsidian's (not observed running).
+5. `Dialogs.input` gained `onChange` and `keepOpen` (`shared/host/workbench.ts`;
+   the VS Code adapter maps them to `validateInput`, VS Code's per-edit call,
+   and `ignoreFocusOut`). Without `keepOpen`, a click in the tree would
+   dismiss the box, and dismissing clears the filter.
+6. `plugins/search/api.ts` re-exports `SearchWorker` for other plugins (the
+   boundary rule allows only `api`, `manifest` and `protocol` across
+   plugins). Backlinks injects `dialogs` and `extensions`.
+7. Manifest: `backlinks.showFilter` (search icon) and `backlinks.clearFilter`
+   (while `lumiere.markdown.backlinks.filtered`), both in the view title's
+   navigation group, palette off. Strings with zh-cn.
+
+Not done, on purpose: no match highlight (a native tree row cannot show one),
+group counts are not filtered, and no new real-VS Code spec (AGENTS.md needs
+the owner's approval). The rule "a note stays when its name or a mention line
+matches" is marked unverified in PARITY.md.
+
+Tests: `test/unit/backlinks/filter.test.ts` (line verdicts: a term, a regex,
+a negation, a name match, `file:`, `path:` with a term, a phrase across two
+lines, a long line past the cut, one send per line, a failed line retried,
+stopping when stale; the tree: both groups, no reads for a new query, no
+Unlinked scan while collapsed, a PDF target, the Unlinked scan stopping at a
+switch with its reads kept), `filter-host.test.ts` (no worker at activation,
+debounce, Enter, Escape, Clear Filter, the filter across a note switch, an
+invalid query, the unfiltered status count, the context key; the real worker
+code runs in process), `host/input-box.test.ts` (the adapter's `onChange`
+and `keepOpen`).

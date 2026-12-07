@@ -11,6 +11,7 @@ test("mentionNodes adds adjacent context rows only when present", () => {
     col: 0,
     offset: 10,
     text: "see [[Target]]",
+    whole: "see [[Target]]",
     before: "alpha",
     after: "omega",
   };
@@ -30,6 +31,7 @@ test("mentionNodes adds adjacent context rows only when present", () => {
       col: 0,
       offset: 0,
       text: "only",
+      whole: "only",
     }).length,
     1,
   );
