@@ -1,11 +1,7 @@
 import type { Resource } from "../resources/api";
 import type { OpenBaseTarget } from "./base-embed-views";
 
-/**
- * Draws a base in its embed. The Bases runtime (YAML, formulas, the views) is
- * a third of the embeds feature's code, and a note with no base never needs
- * it: it is fetched with the first base shown.
- */
+/** Draws a base in its embed, fetching the Bases runtime with the first base shown. */
 export async function mountBaseEmbed(options: {
   node: HTMLElement;
   target: string;

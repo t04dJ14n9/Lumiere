@@ -125,7 +125,6 @@ function pageHTML(
   host: Pick<HostServices, "settings" | "storage">,
   logger: Logger,
 ): string {
-  // The snapshot and hints share a single materialization of the session text.
   let text: string | undefined;
   const readText = () => (text ??= session.text);
   return webviewHTML(

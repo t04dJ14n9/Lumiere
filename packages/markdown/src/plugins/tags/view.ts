@@ -147,9 +147,7 @@ export const tagsViewHost: Plugin = {
     const { refresh, schedule } = wireTagRefresh(ctx, source, tree);
     wireTagViewMenus(ctx, schedule);
     wireTagFind(ctx);
-    // A hidden view reads the tags when it is shown (`wireTagRefresh`).
-    // Reading them now would look up, and so index, a vault for a view nobody
-    // has opened.
+    // A hidden view reads the tags when first shown (`wireTagRefresh`).
     if (tree.visible) {
       void refresh();
     }
