@@ -393,7 +393,7 @@
   "view.lumiere.markdown.tags.name": "标签",
   "view.lumiere.pdf.bookmarks.name": "PDF 书签",
   "view.lumiere.pdf.outline.name": "PDF 大纲",
-  "viewsWelcome.lumiere.markdown.backlinks.0.contents": "在 Lumiere 中打开笔记或 PDF，即可查看其反向链接。",
+  "viewsWelcome.lumiere.markdown.backlinks.0.contents": "在 Lumiere 中打开笔记，即可查看其反向链接。",
   "viewsWelcome.lumiere.markdown.outgoingLinks.0.contents": "在 Lumiere 中打开笔记，即可查看其正向链接。",
   "viewsWelcome.lumiere.markdown.outline.0.contents": "在 Lumiere 中打开笔记，即可查看其标题。",
   "viewsWelcome.lumiere.markdown.tags.0.contents": "在 Lumiere 中打开笔记，即可查看其笔记库中的标签。",

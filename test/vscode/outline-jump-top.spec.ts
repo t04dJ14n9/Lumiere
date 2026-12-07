@@ -5,8 +5,8 @@ import path from "node:path";
 import { paths, readState } from "./state";
 import {
   closeBrowser,
-  command,
   markdownOutlinePane,
+  showMarkdownOutline,
   openWorkbench,
   workbenchPage,
 } from "./workbench";
@@ -94,7 +94,7 @@ test("clicking a heading in the Markdown Outline puts it at the top of the edito
   try {
     const page = workbenchPage(browser);
     await openWorkbench(page);
-    await command(page, "View: Show Lumiere");
+    await showMarkdownOutline(page);
     await clickOutline(page, "Middle");
     await expectAtTop(page, "Middle");
     await clickOutline(page, "Late");
