@@ -6,9 +6,10 @@ import { linkDestination } from "../../markdown/html/helpers";
 export function linkAt(
   text: string,
   at: number,
+  tree: Tree = markdownParser.parse(text),
 ): { href: string; wiki: boolean } | undefined {
   let found: { href: string; wiki: boolean } | undefined;
-  markdownParser.parse(text).iterate({
+  tree.iterate({
     enter(node) {
       if (node.from > at || node.to < at) {
         return false;
@@ -114,8 +115,8 @@ export function referenceLinkAt(
   text: string,
   at: number,
   note: string = text,
+  tree: Tree = markdownParser.parse(text),
 ): { href: string; wiki: false } | undefined {
-  const tree = markdownParser.parse(text);
   const label = referenceLabelAt(tree, text, at);
   if (label === undefined) {
     return undefined;
@@ -128,14 +129,17 @@ export function referenceLinkAt(
 /**
  * The link Obsidian's Follow Link commands take at `at`: a wikilink, inline
  * link or bare URL, else a full or collapsed reference link, whose definition
- * is read from `note` (see `referenceLinkAt`).
+ * is read from `note` (see `referenceLinkAt`). `tree` is the parse of `text`
+ * when the caller has one (the editor's, which a command need not parse the
+ * note again for); without it the note is parsed once for both searches.
  */
 export function caretLinkAt(
   text: string,
   at: number,
   note: string = text,
+  tree: Tree = markdownParser.parse(text),
 ): { href: string; wiki: boolean } | undefined {
-  return linkAt(text, at) ?? referenceLinkAt(text, at, note);
+  return linkAt(text, at, tree) ?? referenceLinkAt(text, at, note, tree);
 }
 
 /**

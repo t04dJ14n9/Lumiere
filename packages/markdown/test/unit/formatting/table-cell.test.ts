@@ -1,9 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorSelection, EditorState } from "@codemirror/state";
+import {
+  markdownParser,
+  rememberParsedMarkdown,
+} from "../../../src/markdown/dialect/parser";
 import type { EditorView } from "@codemirror/view";
 import {
   isInTableCell,
+  selectionCoversTable,
   selectionTouchesTableCell,
 } from "../../../src/markdown/table-cell";
 import { formattingCommands } from "../../../src/plugins/formatting/webview";
@@ -262,4 +267,21 @@ test("the guard matches Obsidian's list: headings are not refused", () => {
   const { view, dispatched } = fakeView(state(TABLE, TABLE.indexOf("c")));
   assert.notEqual(commands.get("editor:set-heading-2")!(view), false);
   assert.equal(dispatched(), true);
+});
+
+test("the table predicates parse a note once, and not at all when its tree is known", (t) => {
+  const parse = t.mock.method(markdownParser, "parse");
+  const fresh = state(WITH_TEXT, WITH_TEXT.indexOf("c"));
+  assert.equal(isInTableCell(fresh), true);
+  assert.equal(selectionTouchesTableCell(fresh), true);
+  assert.equal(selectionCoversTable(fresh), true);
+  assert.equal(parse.mock.callCount(), 1);
+  // The editor's finished tree is remembered for its document; a command
+  // reads that one rather than parsing the note again.
+  const known = state(WITH_TEXT, WITH_TEXT.indexOf("c"));
+  rememberParsedMarkdown(known.doc, markdownParser.parse(WITH_TEXT));
+  parse.mock.resetCalls();
+  assert.equal(isInTableCell(known), true);
+  assert.equal(selectionCoversTable(known), true);
+  assert.equal(parse.mock.callCount(), 0);
 });

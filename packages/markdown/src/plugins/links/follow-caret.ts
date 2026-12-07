@@ -3,6 +3,7 @@ import { keymap, type EditorView } from "@codemirror/view";
 import type { Context } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../commands/api";
+import { parseMarkdown } from "../../markdown/dialect";
 import { caretLinkAt, ownsCaretKey } from "./caret-link";
 import type { OpenLink } from "./clicks";
 import type { LinkPlace } from "./api";
@@ -102,7 +103,12 @@ function followAtCaret(
   { state, place, note }: CaretTarget,
 ): boolean | Promise<boolean> {
   const at = state.selection.main.head;
-  const link = caretLinkAt(state.doc.toString(), at, note);
+  const link = caretLinkAt(
+    state.doc.toString(),
+    at,
+    note,
+    parseMarkdown(state.doc),
+  );
   if (link) {
     return open(link.href, link.wiki, place);
   }

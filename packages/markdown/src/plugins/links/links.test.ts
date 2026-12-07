@@ -5,6 +5,10 @@ import { linkAt } from "./webview";
 import { protocol } from "./protocol";
 import { caretLinkAt, ownsCaretKey, referenceLinkAt } from "./caret-link";
 import { EditorState } from "@codemirror/state";
+import { markdownParser } from "../../markdown/dialect";
+import { rememberParsedMarkdown } from "../../markdown/dialect/parser";
+import type { Context } from "@workshop/core";
+import { registerCaretFollowing } from "./follow-caret";
 import type { EditorView } from "@codemirror/view";
 test("links retain aliases, Unicode fragments and source caret identity", () => {
   assert.deepEqual(linkParts("Note%20one#Hello%20there|alias"), {
@@ -140,6 +144,51 @@ test("a reference link's definition comes from the note when the caret's text is
     referenceLinkAt("[web][s] [s]: https://cell.example", 2, TABLE_NOTE),
     undefined,
   );
+});
+
+test("following the link at the caret parses the note once, or not at all with the editor's tree", (t) => {
+  const note = "[web][r]\n\n[r]: https://example.com\n";
+  const at = 2;
+  const example = { href: "https://example.com", wiki: false };
+  const parse = t.mock.method(markdownParser, "parse");
+  // A reference link is found by the second search, which used to parse again.
+  assert.deepEqual(caretLinkAt(note, at), example);
+  assert.equal(parse.mock.callCount(), 1);
+  const tree = markdownParser.parse(note);
+  parse.mock.resetCalls();
+  assert.deepEqual(caretLinkAt(note, at, note, tree), example);
+  assert.deepEqual(caretLinkAt(note, at, undefined, tree), example);
+  assert.equal(parse.mock.callCount(), 0);
+});
+
+test("the link commands read the tree already known for the note", async (t) => {
+  const text = "[web][r]\n\n[r]: https://example.com\n";
+  const state = EditorState.create({ doc: text, selection: { anchor: 2 } });
+  rememberParsedMarkdown(state.doc, markdownParser.parse(text));
+  const contentDOM = {};
+  const view = {
+    state,
+    composing: false,
+    contentDOM,
+    dom: { ownerDocument: { activeElement: contentDOM } },
+  } as unknown as EditorView;
+  let follow: ((view: EditorView) => boolean) | undefined;
+  const opened: string[] = [];
+  const ctx = {
+    provide: (_name: string, service: { follow: typeof follow }) => {
+      follow = service.follow;
+    },
+    effect: () => {},
+    logger: { warn: () => {} },
+  } as unknown as Context;
+  registerCaretFollowing(ctx, async (href) => {
+    opened.push(href);
+    return true;
+  });
+  const parse = t.mock.method(markdownParser, "parse");
+  assert.equal(follow!(view), true);
+  assert.deepEqual(opened, ["https://example.com"]);
+  assert.equal(parse.mock.callCount(), 0);
 });
 
 test("a link in a cell that is not a reference is found without the note, and wins over it", () => {
