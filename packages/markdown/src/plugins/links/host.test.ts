@@ -389,3 +389,136 @@ test("a wikilink with a colon or a bare percent opens or creates that note", asy
   host.dispose();
   client.dispose();
 });
+
+/** The links plugin on a loopback RPC, with the workspace trusted or not. */
+async function linksOn(trusted: boolean) {
+  let a: (value: unknown) => void = () => {};
+  let b: (value: unknown) => void = () => {};
+  const stub = {
+    after() {
+      return () => {};
+    },
+  };
+  const host = new Endpoint(
+    {
+      send: (value) => b(value),
+      listen(fn) {
+        a = fn;
+        return () => {};
+      },
+    },
+    stub,
+  );
+  const client = new Endpoint(
+    {
+      send: (value) => a(value),
+      listen(fn) {
+        b = fn;
+        return () => {};
+      },
+    },
+    stub,
+  );
+  const root = createRoot();
+  const external: string[] = [];
+  const confirms: string[] = [];
+  const navigation: Navigation = {
+    scheme: "vscode",
+    registerReveal: () => () => {},
+    registerNativeLinks: () => () => {},
+    external: async (href) => {
+      external.push(href);
+      return true;
+    },
+    confirm: async (message) => {
+      confirms.push(message);
+      return true;
+    },
+    resolve: async () => undefined,
+    open: async () => {},
+  };
+  root.provide("resources", {
+    async load() {
+      throw new Error("unused");
+    },
+  });
+  root.provide("rpc", host);
+  provideHostServices(
+    root,
+    fakeHost({ navigation, workspace: { isTrusted: () => trusted } }),
+  );
+  root.provide("vault", {
+    root: "file:///vault",
+    resolveLink: () => undefined,
+    unresolvedLinks: () => new Map(),
+    onDidResolve: () => () => {},
+  } as unknown as VaultIndex);
+  const panel = {
+    document: { uri: "file:///vault/Note.md" },
+    active: () => true,
+  } as PanelShell;
+  root.plugin(linksHost, { panel });
+  await root.settled();
+  const open = (href: string) =>
+    client.call(protocol, "open", { href, wiki: false, side: false });
+  const close = async () => {
+    await root.dispose();
+    host.dispose();
+    client.dispose();
+  };
+  return { open, external, confirms, close };
+}
+
+test("an editor application link opens without asking only in a trusted workspace", async () => {
+  const trusted = await linksOn(true);
+  await trusted.open("vscode://vscode.git/clone?url=https%3A%2F%2Fa.test%2Fr");
+  assert.deepEqual(trusted.confirms, []);
+  assert.equal(trusted.external.length, 1);
+  await trusted.close();
+
+  const restricted = await linksOn(false);
+  await restricted.open(
+    "vscode://vscode.git/clone?url=https%3A%2F%2Fa.test%2Fr",
+  );
+  assert.equal(restricted.confirms.length, 1);
+  assert.equal(restricted.external.length, 1);
+  // Web and mail links are unchanged by trust.
+  await restricted.open("https://example.com");
+  await restricted.open("mailto:a@example.com");
+  assert.equal(restricted.confirms.length, 1);
+  assert.equal(restricted.external.length, 3);
+  await restricted.close();
+});
+
+test("an editor link that opens a path or a remote workspace is refused, trusted or not", async () => {
+  for (const trusted of [true, false]) {
+    const links = await linksOn(trusted);
+    for (const href of [
+      "vscode://file/etc/passwd",
+      "vscode://file/C:/Windows/System32:1:1",
+      "VSCODE://FILE/etc/passwd",
+      "vscode://%66ile/etc/passwd",
+      "vscode://file:80/etc/passwd",
+      "vscode:/file/etc/passwd",
+      "vscode:file/etc/passwd",
+      "vscode:///file/etc/passwd",
+      "vscode://vscode-remote/ssh-remote+host/home",
+      "vscode-insiders://file/etc/passwd",
+      "vscode-remote://ssh-remote+host/home",
+      "cursor://file/etc/passwd",
+    ]) {
+      await assert.rejects(links.open(href), /Unsafe link scheme/, href);
+    }
+    assert.deepEqual(links.external, []);
+    assert.deepEqual(links.confirms, []);
+    await links.close();
+  }
+});
+
+test("another app's link with a file segment still asks as before", async () => {
+  const links = await linksOn(true);
+  await links.open("figma://file/abc123");
+  assert.equal(links.confirms.length, 1);
+  assert.deepEqual(links.external, ["figma://file/abc123"]);
+  await links.close();
+});

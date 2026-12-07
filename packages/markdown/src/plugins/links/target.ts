@@ -30,6 +30,43 @@ export function externalScheme(href: string): string | undefined {
 }
 
 /**
+ * Whether an editor's own URL asks it to open a file, a folder or a remote
+ * workspace: `vscode://file/etc/passwd`, `cursor://vscode-remote/ssh-remote+x`.
+ * The editor's URL handler takes those two first segments as "open this path"
+ * for any path on disk, which a note's link must not reach (`file:` links are
+ * refused for the same reason). `productScheme` is the running editor's own
+ * scheme. Other apps' links (`figma://file/...`) are not editor links.
+ */
+export function opensEditorPath(href: string, productScheme: string): boolean {
+  // The handler sees the string as written; a tab or a space in it must not
+  // hide the segment from this check.
+  const compact = href.replace(/[\u0000-\u0020]/g, "");
+  const parts = /^([a-z][a-z\d+.-]*):\/*([^/?#]*)/i.exec(compact);
+  if (!parts) {
+    return false;
+  }
+  const scheme = parts[1]!.toLowerCase();
+  if (scheme === "vscode-remote") {
+    return true;
+  }
+  const isEditor =
+    scheme === productScheme ||
+    scheme.startsWith("vscode") ||
+    scheme.startsWith("cursor");
+  if (!isEditor) {
+    return false;
+  }
+  let first = parts[2]!;
+  try {
+    first = decodeURIComponent(first);
+  } catch {
+    // An undecodable segment is compared as written.
+  }
+  const host = first.slice(first.lastIndexOf("@") + 1).split(":")[0]!;
+  return ["file", "vscode-remote"].includes(host.toLowerCase());
+}
+
+/**
  * A link target's key in the host's unresolved / known-notes sets: the path
  * without its `#subpath` or a note's `.md` (as Obsidian names it), lower-cased
  * because links resolve regardless of case. Markdown destinations are

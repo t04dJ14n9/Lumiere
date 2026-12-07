@@ -82,7 +82,7 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
   back would scroll it away, bring the bar over the target and, putting it back,
   the parent again.
 - `links.test.ts`: target parsing, caret lookup and reference-link units.
-- `host.test.ts`: source identity, scheme policy, side opens and handler lifecycle.
+- `host.test.ts`: source identity, scheme policy (editor links by workspace trust, `vscode://file` refused), side opens and handler lifecycle.
 - `test/unit/links/unresolved.test.ts`: unresolved keys, styled decorations and
   the host's set updates.
 - `links.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
@@ -94,7 +94,7 @@ Listens to `suggest/trigger` for its own completion syntax: wikilinks and
 Markdown link destinations.
 
 Webview injects `editor`, `livePreview`, `commands` and `rpc`; host injects `rpc`,
-the host services `dialogs`, `settings` and `navigation`, `vault` and `resources`. Webview provides `links` for focused-editor
+the host services `dialogs`, `settings`, `navigation` and `workspace`, `vault` and `resources`. Webview provides `links` for focused-editor
 caret following; host provides no service. Queries `link/click`,
 `links/open` and `links/followToken` with bail semantics: when Follow Link,
 Open Link in New Tab or Open Link to Side finds no link at the caret,
@@ -105,8 +105,10 @@ another plugin may follow its token there (Tags searches a tag). Settings: plugi
 ## Limits and differences from Obsidian
 
 The native adapter rechecks containment and symlinks before opening or creating.
-External application schemes ask first; script, data, command and file schemes
-are refused. That scheme policy, and percent-decoding of the path, apply to
+External application schemes ask first, and the editor's own scheme
+(`vscode:`, `cursor:`) asks first too while the workspace is untrusted; script,
+data, command and file schemes are refused, as is an editor link that opens a
+path or a remote workspace (`vscode://file/...`, `vscode://vscode-remote/...`). That scheme policy, and percent-decoding of the path, apply to
 Markdown and autolink destinations. A wikilink is a vault path or alias, so a
 colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
 `[[100% done]]`). Unresolved styling uses that same literal path, so a

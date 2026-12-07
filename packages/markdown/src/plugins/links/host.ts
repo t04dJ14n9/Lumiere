@@ -21,6 +21,7 @@ import {
   linkParts,
   mayCreateNote,
   openedVaultTarget,
+  opensEditorPath,
 } from "./target";
 import { t } from "@workshop/l10n";
 export const linksHost: Plugin<{ panel: PanelShell }> = {
@@ -33,6 +34,7 @@ export const linksHost: Plugin<{ panel: PanelShell }> = {
       "navigation",
       "vault",
       "resources",
+      "workspace",
     ],
   },
   apply(ctx, { panel }) {
@@ -155,7 +157,12 @@ async function openLink(
     // A wikilink is a vault path or alias: a colon is not a URI scheme.
     const scheme = request.wiki ? undefined : externalScheme(request.href);
     if (scheme) {
-      return await openExternal(navigation, scheme, request.href, intent);
+      const link = {
+        scheme,
+        href: request.href,
+        trusted: ctx.workspace.isTrusted(),
+      };
+      return await openExternal(navigation, link, intent);
     }
     return await openInternal(
       ctx,
@@ -234,15 +241,24 @@ function placeOf(request: { side: boolean; tab?: boolean }): OpenPlace {
 
 async function openExternal(
   navigation: Navigation,
-  scheme: string,
-  href: string,
+  link: { scheme: string; href: string; trusted: boolean },
   intent?: NavigationIntent,
 ): Promise<boolean> {
-  if (["javascript", "data", "command", "file"].includes(scheme)) {
+  const { scheme, href } = link;
+  if (
+    ["javascript", "data", "command", "file"].includes(scheme) ||
+    opensEditorPath(href, navigation.scheme)
+  ) {
     throw new Error("Unsafe link scheme");
   }
+  // The editor's own links (`vscode://extension.id/...`) reach other
+  // extensions' URI handlers: they open without asking only where the
+  // reader trusts the workspace the note came from.
+  const isWebOrMail = ["http", "https", "mailto"].includes(scheme);
+  const isOwnApp = scheme === navigation.scheme && link.trusted;
   if (
-    !["http", "https", "mailto", navigation.scheme].includes(scheme) &&
+    !isWebOrMail &&
+    !isOwnApp &&
     !(await navigation.confirm(t("Open {0} application link?", scheme)))
   ) {
     return false;
