@@ -61,6 +61,14 @@ export type Capability =
  */
 export type HostNeed = "workbench" | "git" | "panels";
 
+/**
+ * Where a manifest menu item goes: the note's title bar or context menu, a
+ * view's title bar, or the context menu of a view's rows (`view/item/context`,
+ * matched by the row's `contextValue` in `when`).
+ */
+export type MenuLocation =
+  "editor/title" | "webview/context" | "view/title" | "view/item/context";
+
 /** The sidebar container a native view is contributed to. */
 export type ViewContainer = "explorer" | "lumiere";
 
@@ -91,7 +99,7 @@ export interface Manifest {
   readonly contributes?: {
     menus?: readonly {
       command: string;
-      location: "editor/title" | "webview/context" | "view/title";
+      location: MenuLocation;
       /** In this submenu of the note's menu (`webview/context` only), not at its top. */
       submenu?: EditorSubmenu;
       when?: string;

@@ -37,7 +37,7 @@ import {
   gitDiffEditorHost,
   marpHost,
   tagsViewHost,
-  filePropertiesViewHost,
+  propertiesWindowHost,
   settingsHost,
   obsidianCompatHost,
   graphHost,
@@ -136,9 +136,10 @@ const DEFERRED_WINDOW_FEATURES = [
 ];
 
 /**
- * Window plugins, including the Tags and File Properties views, which share
- * an editor feature's manifest. File Properties is not deferred: VS Code
- * shows its view without any editor open, and registering it loads nothing.
+ * Window plugins, including the Tags, All Properties and File Properties
+ * views, which share an editor feature's manifest. The properties views are
+ * not deferred: their commands answer before the first Lumiere editor, VS Code
+ * can show them with no editor open, and registering them reads nothing.
  */
 function startWindowFeatures(root: BaseContext, host: HostServices): void {
   const plugins = [
@@ -158,7 +159,7 @@ function startWindowFeatures(root: BaseContext, host: HostServices): void {
     gitDiffEditorHost,
     marpHost,
     tagsViewHost,
-    filePropertiesViewHost,
+    propertiesWindowHost,
     obsidianCompatHost,
     graphHost,
     vimHost,

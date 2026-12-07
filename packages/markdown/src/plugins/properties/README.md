@@ -3,7 +3,9 @@
 Edit frontmatter in an inline sheet with typed values, pills, property menus and
 keyboard navigation, like Obsidian 1.14.4’s Properties in document. The File
 Properties view in the Lumiere side bar shows the same sheet for the note in
-front, as Obsidian's File properties view does.
+front, as Obsidian's File properties view does. The **All Properties** view
+lists the vault's properties with their note counts and types, and renames
+one across the vault, like Obsidian's All properties view.
 
 ## How it works
 
@@ -41,6 +43,19 @@ replaces it, and the sheet starts from the height the skeleton measured
 measures. The sheet fades from the skeleton's opacity to full once, while the
 note opens.
 
+All Properties is the window half (`view.ts`). It starts with the extension,
+so its commands work before any Lumiere editor, but reads nothing until the
+view is shown. Then it binds to the active note's vault (or the workspace's)
+and builds a census of the indexed notes' properties once (`view-census.ts`):
+names folded by letter case, a note counted once per property, the spelling
+most notes use. Changed paths are collected from the index's events and
+applied only when its `paths` or `properties` counter moved, so typing in a
+note's body costs nothing and a changed header costs that note. Hidden, it
+drops the census and listens to nothing. Rename Property… waits for indexing,
+fixes the notes it will touch, asks for the name and confirms the count, then
+reads each note's live text, renames the key as that note spells it
+(`markdown/properties/vault-rename.ts`) and saves the notes that were clean.
+
 ## Files
 
 - `manifest.ts`: display configuration, feature identity and Add File Property.
@@ -55,6 +70,17 @@ note opens.
   and Unfold All.
 - `folding.test.ts`: the front matter's fold and both commands.
 - `property-names.ts`: vault metadata and registered-name suggestions.
+- `view.ts`: the All Properties plugin: its tree, commands and listeners.
+- `view-ids.ts`: the view's command, setting and context ids, and row ids
+  that carry their vault.
+- `view-refresh.ts`: binding to the active vault, refreshes while visible,
+  dropping stale ones, nothing while hidden.
+- `view-census.ts`: one vault's census, caught up from changed paths.
+- `view-tree.ts`: rows, type icons and tooltips.
+- `view-notes.ts`: the counted notes and the picker a row's click opens.
+- `rename-in-vault.ts`: Rename Property… across the vault and moving the
+  old name's type.
+- `rename-report.ts`: what a rename did, told note by note.
 - `name-suggestions.ts`: one pending row’s accessible filtered popup.
 - `webview.ts`: named display, controls, preferences and draft-flush registrations.
 - `presentation.ts`: display changes and a sheet for notes without YAML.
@@ -147,6 +173,14 @@ inline sheets (`sharedStores`).
 Settings are `lumiere.markdown.properties.display`
 (`visible`, `hidden`, `source`) and `lumiere.markdown.plugins.properties.enabled`.
 
+All Properties injects the host services `settings`, `hostCommands`,
+`hostDocuments`, `views`, `activeEditor`, `dialogs` and `storage`, plus
+`vaults`, and optionally `obsidianCompat`; it listens to `vault/resolved`,
+the type store and `obsidianCompat`'s config changes. Its setting is
+`lumiere.markdown.properties.viewSort` (`frequency`, the default,
+`frequencyReverse`, `name`, `nameReverse`); `plugins.properties.enabled`
+turns it off with the sheet, as the core plugin does in Obsidian.
+
 ## Limits and differences from Obsidian
 
 A note whose Properties are stored collapsed (`collapse-store.ts`) gets the
@@ -224,6 +258,28 @@ Limit: VS Code destroys a hidden view's page (`retainContextWhenHidden` is
 off), so edits accepted but not yet sent when the view is hidden are lost;
 the edit in flight still lands. Only rapid edits followed at once by hiding
 the view reach this.
+
+All Properties: a click lists the notes with the property, where Obsidian
+searches `[name]`, because there is no Search pane yet. Excluded files are
+not counted, as the Tags view leaves them out. A property's type is shown,
+not changed, in the view: Change Type waits for a safe `types.json` writer.
+A property only in `types.json`, used by no note, has no row. A type is the
+chosen or built-in one, else the one every non-empty value suggests, else
+"mixed". Rename skips, and lists, a note that already has the new name in
+any letter case (it never merges values), one with the old name twice in
+different case, one whose YAML is invalid, and one where the new name would
+read back as something else (`a,b` in a flow mapping); Obsidian's rules for
+these were not compared. A note the index could not parse is checked but not
+renamed, since the confirmation did not count it; a vault index restored
+from its snapshot no longer knows which notes those were. A numeric key
+(`2026:`) has a row but is skipped as invalid. A clean note is saved after
+the edit unless someone typed in it meanwhile. As in the Tags view, an
+active note outside every workspace folder shows the workspace's vault. The
+type moves to the new name in Lumiere's store (`types.json` is read-only)
+and only when no note, excluded ones included, keeps the old name, and no
+renamed note failed to save. Undo is
+per note. The default order and the sort items follow Obsidian's Tags pane,
+unverified for All properties.
 
 ## The caret never enters the block
 

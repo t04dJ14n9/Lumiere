@@ -55,6 +55,27 @@ export class VaultPropertyTypes {
     return this.read();
   }
 
+  /**
+   * Give `to` the type chosen for `from`, and drop `from`'s, after a rename
+   * across the vault left no note using `from`. A type already chosen for
+   * `to` is kept; built-in names have no type to move.
+   */
+  async move(from: string, to: string): Promise<void> {
+    const types = await this.read();
+    const kind = types[from.toLowerCase()];
+    if (
+      !kind ||
+      !canSetPropertyType(from, null) ||
+      !canSetPropertyType(to, kind)
+    ) {
+      return;
+    }
+    if (!Object.hasOwn(types, to.toLowerCase())) {
+      await this.set(to, kind);
+    }
+    await this.set(from, null);
+  }
+
   /** `types.json`'s editable types, by lower-case name. */
   private async registry(): Promise<PropertyTypes> {
     const types = await this.registryTypes();

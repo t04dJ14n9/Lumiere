@@ -187,6 +187,7 @@ const CONTAINER_VIEWS = [
   "lumiere.markdown.backlinks",
   "lumiere.markdown.outgoingLinks",
   "lumiere.markdown.outline",
+  "lumiere.markdown.allProperties",
   "lumiere.markdown.fileProperties",
   "lumiere.markdown.tags",
 ];
@@ -358,7 +359,7 @@ test("Tags nest nothing and sort most used first until the reader chooses, as Ob
   ]);
 });
 
-test("the container's Backlinks, Forward Links and Outline start expanded, Tags collapsed, and Backlinks gets the most room", async () => {
+test("the container's Backlinks, Forward Links and Outline start expanded, Tags and All Properties collapsed, and Backlinks gets the most room", async () => {
   const { views } = await contributions();
   const byId = Object.fromEntries(
     views.lumiere.map((view) => [view.id, view] as const),
@@ -371,6 +372,7 @@ test("the container's Backlinks, Forward Links and Outline start expanded, Tags 
     assert.equal(byId[id]?.visibility, "visible", `${id} starts expanded`);
   }
   assert.equal(byId["lumiere.markdown.tags"]?.visibility, "collapsed");
+  assert.equal(byId["lumiere.markdown.allProperties"]?.visibility, "collapsed");
   const weights = views.lumiere.map((view) => view.initialSize ?? 20);
   assert.equal(
     Math.max(...weights),
@@ -711,4 +713,46 @@ test("no contribution waits for a plugin context key that nothing sets", async (
     [...used].filter((id) => !settable.has(id)),
     [],
   );
+});
+
+test("a view row's context menu items follow the plugin's setting and match the row's kind", async () => {
+  const { menus } = await contributions();
+  const rename = menus["view/item/context"].find(
+    (item) => item.command === "lumiere.markdown.properties.renameInVault",
+  );
+  assert.ok(rename, "Rename Property… is on a property row's menu");
+  const when = (enabled: boolean, viewItem: string) =>
+    evaluateWhen(rename.when, (key) => {
+      if (key === "view") {
+        return "lumiere.markdown.allProperties";
+      }
+      if (key === "viewItem") {
+        return viewItem;
+      }
+      if (key === "config.lumiere.markdown.preset") {
+        return "obsidian";
+      }
+      if (key === "config.lumiere.markdown.plugins.properties.enabled") {
+        return enabled;
+      }
+      // The evaluator reads an unquoted right-hand side as a key; VS Code
+      // reads it as the literal, so the ids stand for themselves.
+      return key.startsWith("lumiere.") ? key : undefined;
+    });
+  assert.equal(when(true, "lumiere.markdown.property"), true);
+  assert.equal(when(false, "lumiere.markdown.property"), false);
+  assert.equal(when(true, "lumiere.pdf.bookmark"), false);
+  assert.doesNotMatch(rename.when, /activeCustomEditorId/);
+});
+
+test("the shipped manifest keeps Lumiere PDF's row menus beside Lumiere's", () => {
+  const shipped = JSON.parse(readFileSync("../../package.json", "utf8")) as {
+    contributes: { menus: Record<string, { command: string }[]> };
+  };
+  const commands = shipped.contributes.menus["view/item/context"]!.map(
+    (item) => item.command,
+  );
+  assert.ok(commands.includes("lumiere.markdown.properties.renameInVault"));
+  assert.ok(commands.includes("lumiere.pdf.renameBookmark"));
+  assert.ok(commands.includes("lumiere.pdf.deleteBookmark"));
 });

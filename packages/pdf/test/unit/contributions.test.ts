@@ -556,9 +556,13 @@ test("bookmarks: PDF Bookmarks is an Explorer view shown while a PDF is active, 
   const outline = explorer.find((view) => view.id === "lumiere.pdf.outline");
   const view = explorer.find((entry) => entry.id === "lumiere.pdf.bookmarks");
   assert.equal(view?.name, "PDF Bookmarks");
-  // The same condition as PDF Outline: not shown once the PDF is left.
-  assert.equal(view?.when, outline?.when);
+  // Not shown once the PDF is left. PDF Outline also stays while the native
+  // Outline waits to be restored (pdfOutline/focus.ts).
   assert.equal(view?.when, "lumiere.pdf.pdfActive");
+  assert.equal(
+    outline?.when,
+    "lumiere.pdf.pdfActive || lumiere.pdf.nativeOutlineRestorePending",
+  );
   const welcome = bookmarks.viewsWelcome.filter(
     (entry) => entry.view === "lumiere.pdf.bookmarks",
   );

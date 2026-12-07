@@ -11,6 +11,8 @@ export { tasksHost } from "./tasks/host";
 export { gitGutterHost } from "./gitGutter/host";
 export { propertiesHost } from "./properties/host";
 export { filePropertiesViewHost } from "./properties/file-view";
+export { propertiesViewHost } from "./properties/view";
+export { propertiesWindowHost } from "./properties/window";
 export { foldingHost } from "./folding/host";
 export { backlinksHost } from "./backlinks/host";
 export { outgoingLinksHost } from "./outgoingLinks/host";

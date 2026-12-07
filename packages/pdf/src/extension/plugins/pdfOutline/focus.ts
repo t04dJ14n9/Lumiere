@@ -10,6 +10,14 @@ export const PDF_LUMIERE_EDITOR = "lumiere.pdf.viewer";
  */
 export const LEAVE_RESTORE_MS = 120;
 
+/**
+ * True while the native Outline waits to be restored the next time the
+ * Explorer is shown. PDF Outline's `when` includes it, so the view stays in
+ * the Explorer and its becoming visible says the Explorer is back.
+ */
+export const RESTORE_PENDING_CONTEXT =
+  "lumiere.pdf.nativeOutlineRestorePending";
+
 export type OutlineFocusExecute = (
   command: string,
   ...args: unknown[]
@@ -41,12 +49,14 @@ export type OutlineFocusOptions = {
 
 type FocusState = {
   engaged: boolean;
-  /**
-   * The native Outline was hidden here and has not been restored yet. It
-   * outlives `engaged` when the reader left a PDF from another sidebar
-   * container: restoring it would bring the Explorer up over where they are.
-   */
+  /** The native Outline was hidden here and has not been restored yet. */
   nativeHidden: boolean;
+  /**
+   * The reader left a PDF from another sidebar container: restoring then
+   * would bring the Explorer up over where they are, so it waits for them to
+   * come back to the Explorer.
+   */
+  restorePending: boolean;
   leave: { dispose: () => void } | undefined;
 };
 
@@ -73,9 +83,10 @@ type ResolvedFocus = {
  * it shows itself wherever the Explorer is the container. The native Outline
  * is hidden once it does: `outline.removeView` only acts while the Explorer
  * is the container shown, so asking before that would do nothing. It is
- * restored only if it was hidden, and only while the reader is still in the
- * Explorer: bringing the Explorer up over the Lumiere container, from a
- * Backlinks row that opened a note, would take the reader out of it.
+ * restored only if it was hidden. Left from another sidebar container (a
+ * Backlinks row in the Lumiere container opened a note), it is restored when
+ * the reader next shows the Explorer, not at once: that would bring the
+ * Explorer up over the container they are in.
  */
 export function createOutlineFocus(options: OutlineFocusOptions): {
   sync: (pdfActive: boolean) => void;
@@ -87,6 +98,7 @@ export function createOutlineFocus(options: OutlineFocusOptions): {
   const state: FocusState = {
     engaged: false,
     nativeHidden: false,
+    restorePending: false,
     leave: undefined,
   };
   let queue: Promise<void> = Promise.resolve();
@@ -105,12 +117,23 @@ export function createOutlineFocus(options: OutlineFocusOptions): {
     outlineShown() {
       if (state.engaged) {
         hideNativeOutline(state, resolved, enqueue);
+        return;
+      }
+      if (state.restorePending) {
+        setRestorePending(state, false, resolved.execute);
+        state.nativeHidden = false;
+        enqueue(async () => {
+          await restoreNativeOutline("leave", resolved.execute);
+        });
       }
     },
     dispose() {
       state.leave?.dispose();
       state.leave = undefined;
       state.engaged = false;
+      if (state.restorePending) {
+        setRestorePending(state, false, resolved.execute);
+      }
       if (!state.nativeHidden) {
         return;
       }
@@ -144,6 +167,9 @@ function enterFocus(
     return;
   }
   state.engaged = true;
+  if (state.restorePending) {
+    setRestorePending(state, false, options.execute);
+  }
   // The editor can become active after its Outline is already on screen.
   if (options.isOutlineShown()) {
     hideNativeOutline(state, options, enqueue);
@@ -182,7 +208,11 @@ function scheduleLeave(
       return;
     }
     state.engaged = false;
-    if (!state.nativeHidden || !inExplorer) {
+    if (!state.nativeHidden) {
+      return;
+    }
+    if (!inExplorer) {
+      setRestorePending(state, true, options.execute);
       return;
     }
     state.nativeHidden = false;
@@ -190,6 +220,17 @@ function scheduleLeave(
       await restoreNativeOutline("leave", options.execute);
     });
   }, options.leaveDelayMs);
+}
+
+function setRestorePending(
+  state: FocusState,
+  pending: boolean,
+  execute: OutlineFocusExecute,
+): void {
+  state.restorePending = pending;
+  void Promise.resolve(
+    execute("setContext", RESTORE_PENDING_CONTEXT, pending || undefined),
+  ).catch(() => undefined);
 }
 
 async function restoreNativeOutline(

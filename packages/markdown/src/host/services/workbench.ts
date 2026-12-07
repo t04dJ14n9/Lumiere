@@ -275,6 +275,9 @@ function treeItem(node: TreeNode): vscode.TreeItem {
   if (node.icon) {
     item.iconPath = new vscode.ThemeIcon(node.icon);
   }
+  if (node.contextValue) {
+    item.contextValue = node.contextValue;
+  }
   if (node.command) {
     item.command = {
       title: node.label,
