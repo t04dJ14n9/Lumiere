@@ -11286,3 +11286,88 @@ Verification: the units named above, `pnpm typecheck`, ESLint and Prettier on
 the changed files, and the benchmark script (kept outside the repository)
 against `origin/main` and this branch. `pnpm check` ran once at the end.
 `pnpm test:browser`, `test:quality` and `test:vscode` were not run, as asked.
+
+## Backlinks follow a PDF tab (2026-12-07, `feat/pdf-backlinks-view`)
+
+With a PDF in front, the Explorer **Backlinks** view and its status bar count
+list the notes that link to it, as they do for a note (Obsidian's backlinks
+pane also follows a PDF file, per the request; not observed running). The
+branch is based on `perf/vault-audit`, which also changes `backlinks/tree.ts`
+and `host.ts`; open the pull request after that branch merges.
+
+What each part became:
+
+1. `ActiveEditor.pdf()` (`shared/host/workbench.ts`, the VS Code adapter in
+   `host/services/workbench.ts`): the URI of the active custom or text tab
+   whose path ends in `.pdf`, case-insensitive. `onNoteChanged` already fires
+   on every tab change. This is extension-host code, so `pnpm test:vscode`
+   applies; it was not run (see Verification).
+2. `BacklinksTree.setNote` became `setTarget(uri, kind)`, `kind` `"note"` or
+   `"pdf"`. A target holds its own file and line caches, and a call that is
+   not the latest, or a row read that ends after another tab came forward,
+   fills nothing (`latest`, `target !== this.target`).
+3. Which notes link to a PDF (`backlinks/pdf-links.ts`). The index puts a
+   Markdown link to a bare name under whichever file of that name it
+   resolves to (`directMatch`: the exact path first), so with `a.pdf` and
+   `notes/a.pdf`, `[p](a.pdf)` in `notes/n.md`, which a click opens as
+   `notes/a.pdf`, is the index's backlink of the root `a.pdf`. The view takes
+   the notes to look at from `index.backlinks` of every file with the PDF's
+   name, and resolves each of their parsed links again (`index.metadata`, no
+   text read): a Markdown link by `linkLocation`'s folders in order and no
+   other (`fileAtLinkLocation`, now in `shared/link-location.ts`, shared with
+   the suggest plugin's `destinationFile`), a wikilink with
+   `index.resolveLink`. The count, the rows and the expanded lines use the
+   same test. The status count is the number of notes.
+4. Lines. `linkedLines` keeps each link's destination after its first `#`, as
+   written (`MentionLine.fragment`), so two links on one line are two rows
+   with their own page and passage. `shared/pdf-link-fragment.ts` reads the
+   page (the `page=` parameter, `>= 1`) and the `:~:text=` quote by Lumiere
+   PDF's rules, split at the raw `,` and `-` before decoding; a passage with
+   an end reads `start … end`. It is a copy of the part of
+   `packages/pdf/src/shared/text-fragment.ts` and `pdf-location.ts` that a
+   note's views need, since the packages do not import each other;
+   `test/unit/pdf-link-fragment-parity.test.ts` keeps the two equal and checks
+   that a link Copy Link for Notes writes shows just its page. A row shows
+   `p. N` only when the link names a page, and the quote is cut at 60
+   characters.
+5. Lazy reads. The PDF's note rows come from the entries of step 3 and the
+   description count from them, with no read; a note is read when its row
+   expands, once per refresh.
+6. No Unlinked mentions group for a PDF. Strings: the empty state ("Open a
+   note or PDF to see its backlinks."), the PDF status tooltip, `p. {0}`, with
+   zh-cn; the manifest description names the PDF (`package.nls.json` is
+   regenerated, `package.json` is not changed).
+
+Not done, on purpose: Forward Links is unchanged (its prompt already says to
+open a note); there are no Backlinks for other attachment types, and no
+forward links from a PDF. No new real-VS Code spec (AGENTS.md needs the
+owner's approval for new native coverage); switching, the status bar,
+outside-vault PDFs and lazy reads are unit tests.
+
+Known differences, recorded and not changed here:
+
+- The PDF overlays (`packages/pdf/src/shared/pdf-backlink-index.ts`) take a
+  bare name from the note's folder only; a click also tries the vault root, as
+  this view does. A note in a folder linking `a.pdf` when only the root has it
+  is listed here and gets no overlay. The overlays also read only inline
+  Markdown destinations with a valid page, while the view includes plain
+  links, wikilinks, embeds and property links.
+- A Markdown link whose bare name is neither beside the note nor at the vault
+  root is not listed for a PDF, though the index (and so the Vault Graph and
+  Forward Links) resolves it by name, because a click opens nothing for it.
+  The index's resolution of Markdown links to notes is unchanged.
+
+Tests: `test/unit/backlinks/pdf-target.test.ts` (rows with page and passage,
+shortened quote, no Unlinked group, outside the vault, open command and extra
+context, sort, every link form against the editor's rule, duplicate names in
+both directions, root-only, an unopenable Markdown link beside a wikilink,
+two workspace folders, lazy reads, stale reads and stale locates, switching),
+`pdf-host.test.ts` (status count and tooltip, the empty state, switching
+tabs), `shared/pdf-link-fragment.test.ts`, `shared/link-location.test.ts`
+(`fileAtLinkLocation`), `host/active-note.test.ts` (`pdf()`),
+`backlinks/mentions.test.ts` (the fragment), and the parity test above.
+
+Verification: the units named above and `pnpm check`. `pnpm test:browser`,
+`pnpm test:quality` and `pnpm test:vscode` were not run, as asked; the
+`ActiveEditor.pdf()` adapter and the view's wiring are not seen in a real VS
+Code window.
