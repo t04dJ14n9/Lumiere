@@ -17,7 +17,7 @@ export default defineManifest({
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host", "webview"],
-  capabilities: ["rendering", "editing", "commands"],
+  capabilities: ["rendering", "editing", "commands", "views"],
   config,
   contributes: {
     menus: [
@@ -46,6 +46,21 @@ export default defineManifest({
         id: "toggleFoldProperties",
         title: "Toggle Fold Properties",
         editorCommand: "editor:toggle-fold-properties",
+      },
+      {
+        id: "properties.showFile",
+        title: "Show File Properties",
+        scope: "workbench",
+      },
+    ],
+    views: [
+      {
+        id: "fileProperties",
+        name: "File Properties",
+        type: "webview",
+        scope: "workbench",
+        container: "lumiere",
+        visibility: "collapsed",
       },
     ],
   },

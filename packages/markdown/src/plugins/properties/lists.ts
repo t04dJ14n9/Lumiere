@@ -1,5 +1,5 @@
-import { EditorView } from "@codemirror/view";
 import { bindPropertyChips, itemOccurrence } from "./chips";
+import { PROPERTY_OWNER } from "./control-edits";
 import { frontmatter, type PropertyScalar } from "../../markdown/properties";
 import type { PropertyContext } from "./context";
 import { bindListInput } from "./list-input";
@@ -26,6 +26,7 @@ interface ListOptions {
   openMenu: PropertyContext["openMenu"];
   copy: PropertyContext["copy"];
   expandList?: (key: string) => void;
+  measure?: (element: HTMLElement) => void;
 }
 
 export function bindPropertyLists(
@@ -61,6 +62,7 @@ export function bindPropertyLists(
         openMenu: context.openMenu,
         copy: context.copy,
         ...(context.expandList ? { expandList: context.expandList } : {}),
+        ...(context.measure ? { measure: context.measure } : {}),
       });
       cleanups.set(list, binding.bind());
     });
@@ -136,7 +138,7 @@ class PropertyList {
 
   private update(next: PropertyScalar[], refocus = true): boolean {
     const { container, editor, key } = this.options;
-    const owner = container.closest(".cm-editor");
+    const owner = container.closest(PROPERTY_OWNER);
     this.input.dataset.propertyCommitting = "true";
     let applied: boolean | undefined;
     try {
@@ -250,7 +252,6 @@ class PropertyList {
     }
     button.dataset.listMoreBound = "1";
     button.addEventListener("click", () => {
-      const view = EditorView.findFromDOM(button);
       this.options.list
         .querySelectorAll<HTMLElement>("[data-property-chip-extra]")
         .forEach((chip) => {
@@ -259,7 +260,7 @@ class PropertyList {
         });
       button.remove();
       this.options.expandList?.(this.options.key);
-      view?.requestMeasure();
+      this.options.measure?.(this.options.list);
     });
   }
 

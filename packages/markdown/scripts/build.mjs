@@ -11,6 +11,10 @@ import { copyFile, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import * as esbuild from "esbuild";
 import { embedPdfStubs } from "../../../scripts/embedpdf-stubs.mjs";
+import {
+  excludedImportChain,
+  sidePageExcludedPackages,
+} from "../../../scripts/bundle-checks.mjs";
 const require = createRequire(import.meta.url);
 const watch = process.argv.includes("--watch");
 const shared = {
@@ -53,6 +57,12 @@ const builds = [
       graph: "src/webview/graph/main.ts",
       "graph-layout": "src/webview/graph/layout-worker.ts",
     },
+  },
+  // The File Properties view's page: the Properties sheet, loaded only when
+  // the view is shown, and without the editor (checked below).
+  {
+    ...webview,
+    entryPoints: { fileProperties: "src/webview/fileProperties/main.ts" },
   },
   {
     ...shared,
@@ -101,6 +111,33 @@ async function finishEditorBuild(result, options) {
     },
   });
 }
+/**
+ * The File Properties page loads in the side bar while a note is open, so it
+ * must not carry CodeMirror, whose editor code is the editor page's. Judged
+ * by what the outputs hold, as the extension host's check is.
+ */
+function checkSidePage(metafile) {
+  for (const output of Object.values(metafile.outputs)) {
+    if (!output.entryPoint) {
+      continue;
+    }
+    const chain = excludedImportChain({
+      inputs: metafile.inputs,
+      entry: output.entryPoint,
+      bundled: Object.fromEntries(
+        Object.values(metafile.outputs).flatMap((part) =>
+          Object.entries(part.inputs),
+        ),
+      ),
+      packages: sidePageExcludedPackages,
+    });
+    if (chain) {
+      throw new Error(
+        `The File Properties page must not include CodeMirror, but it reaches ${chain.at(-1)} through:\n  ${chain.slice(0, -1).join("\n  -> ")}`,
+      );
+    }
+  }
+}
 const inputs = new Set();
 for (const options of builds) {
   if (watch) {
@@ -109,6 +146,9 @@ for (const options of builds) {
     const result = await esbuild.build(options);
     if (options.entryPoints.editor) {
       await finishEditorBuild(result, options);
+    }
+    if (options.entryPoints.fileProperties) {
+      checkSidePage(result.metafile);
     }
     for (const input of Object.keys(result.metafile.inputs)) {
       inputs.add(input);

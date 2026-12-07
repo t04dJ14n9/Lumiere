@@ -38,9 +38,35 @@ export const hostExcludedPackages = [
  * @returns {string[] | null}
  */
 export function hostExcludedImportChain(inputs, entry, bundled) {
+  return excludedImportChain({
+    inputs,
+    entry,
+    bundled,
+    packages: hostExcludedPackages,
+  });
+}
+
+/**
+ * The packages the File Properties view's page must not bundle: it shows
+ * the Properties sheet without an editor, and loads when its view is shown.
+ */
+export const sidePageExcludedPackages = ["@codemirror"];
+
+/**
+ * As `hostExcludedImportChain`, for any entry and list of packages (a scope
+ * such as `@codemirror` names all of its packages).
+ * @param {{
+ *   inputs: Record<string, { imports: { path: string }[] }>,
+ *   entry: string,
+ *   bundled: Record<string, { bytesInOutput: number }>,
+ *   packages: readonly string[],
+ * }} options
+ * @returns {string[] | null}
+ */
+export function excludedImportChain({ inputs, entry, bundled, packages }) {
   const isExcluded = (file) => {
     const normalized = file.replaceAll("\\", "/");
-    return hostExcludedPackages.some((name) =>
+    return packages.some((name) =>
       normalized.includes(`node_modules/${name}/`),
     );
   };

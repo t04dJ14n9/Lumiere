@@ -227,6 +227,7 @@ function createSheetContext(
     listPreviewCount: listUi.listPreviewCount,
     expandedLists: listUi.expandedLists,
     expandList: listUi.expandList,
+    measure: (element) => EditorView.findFromDOM(element)?.requestMeasure(),
     readClipboard: () => ctx.editor.clipboard.read(),
     copy: (text) => {
       void ctx.editor.clipboard

@@ -30,8 +30,11 @@ export const propertiesHost: Plugin<{ panel: PanelShell }> = {
   },
 };
 
-/** One store per workspace storage, shared by every panel's properties. */
-function sharedStores(storage: WorkspaceStorage): PropertyStores {
+/**
+ * One store per workspace storage, shared by every panel's properties and
+ * the File Properties view.
+ */
+export function sharedStores(storage: WorkspaceStorage): PropertyStores {
   let preferences = stores.get(storage);
   if (!preferences) {
     preferences = {

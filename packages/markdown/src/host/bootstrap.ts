@@ -37,6 +37,7 @@ import {
   gitDiffEditorHost,
   marpHost,
   tagsViewHost,
+  filePropertiesViewHost,
   settingsHost,
   obsidianCompatHost,
   graphHost,
@@ -134,7 +135,11 @@ const DEFERRED_WINDOW_FEATURES = [
   "linkUpdates",
 ];
 
-/** Window plugins, including the Tags view, which shares an editor-feature manifest. */
+/**
+ * Window plugins, including the Tags and File Properties views, which share
+ * an editor feature's manifest. File Properties is not deferred: VS Code
+ * shows its view without any editor open, and registering it loads nothing.
+ */
 function startWindowFeatures(root: BaseContext, host: HostServices): void {
   const plugins = [
     nativeLinksHost,
@@ -153,6 +158,7 @@ function startWindowFeatures(root: BaseContext, host: HostServices): void {
     gitDiffEditorHost,
     marpHost,
     tagsViewHost,
+    filePropertiesViewHost,
     obsidianCompatHost,
     graphHost,
     vimHost,
