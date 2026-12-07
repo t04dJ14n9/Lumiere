@@ -22,6 +22,7 @@ import { readGraphSettings } from "./settings";
 
 export const LOCAL_GRAPH_VIEW = contributionId("localGraph");
 const DEBOUNCE_MS = 300;
+const INDEXING_PREVIEW_MS = 150;
 
 type OpenParams = Infer<(typeof localProtocol.requests)["open"]["params"]>;
 
@@ -93,6 +94,14 @@ export function registerLocalGraph(ctx: Context): void {
   ctx.effect(() => ctx.activeEditor.onNoteChanged(() => noteChanged(state)));
   ctx.on("vault/changed", (root) => vaultChanged(state, root));
   ctx.on("vault/resolved", (root) => vaultChanged(state, root));
+  // The node and link caps are settings; the pane's own Filters are not.
+  ctx.effect(() =>
+    ctx.settings.onChange(() => {
+      if (state.view?.visible) {
+        void refresh(state);
+      }
+    }),
+  );
 }
 
 function attach(state: PaneState, view: LumiereWebviewView): void {
@@ -168,14 +177,16 @@ function defaults(state: PaneState): LocalGraphOptions {
 }
 
 function noteChanged(state: PaneState): void {
+  // A hidden pane's drawing was already dropped when it hid, and the next
+  // page's `ready` reads the note in front.
+  if (!state.view?.visible || !state.endpoint) {
+    return;
+  }
   // Fires for any tab or group change; only another note moves the focus.
   if (state.ctx.activeEditor.note() === state.focusUri) {
     return;
   }
-  invalidate(state);
-  if (state.view?.visible && state.endpoint) {
-    void refresh(state);
-  }
+  void refresh(state);
 }
 
 /**
@@ -235,15 +246,17 @@ async function refresh(state: PaneState): Promise<void> {
       deliver(state, emptyLocalSnapshot(emptyReason(uri)), undefined);
       return;
     }
-    let isSettled = false;
-    const settling = target.vault.settled().then(() => {
-      isSettled = true;
-    });
-    // A vault that has settled already resolves before this turn ends.
-    await Promise.resolve();
-    if (!isSettled && ticket === state.ticket) {
-      draw(state, { ...target, options, completeness: "indexing" });
-      await settling;
+    // An idle vault still takes a few turns to say so: only a vault that is
+    // really indexing gets a drawing while it waits.
+    const preview = setTimeout(() => {
+      if (ticket === state.ticket) {
+        draw(state, { ...target, options, completeness: "indexing" });
+      }
+    }, INDEXING_PREVIEW_MS);
+    try {
+      await target.vault.settled();
+    } finally {
+      clearTimeout(preview);
     }
     if (ticket === state.ticket) {
       draw(state, { ...target, options, completeness: "ready" });

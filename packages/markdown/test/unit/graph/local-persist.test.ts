@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { defaultLocalOptions } from "../../../src/plugins/graph/local-options";
-import { layoutKey } from "../../../src/webview/graph/local-layout";
+import { drawingKey } from "../../../src/webview/graph/local-layout";
 import { readLocalState } from "../../../src/webview/graph/local-persist";
 
 test("the pane's saved Filters come back in range; positions are not kept", () => {
@@ -25,12 +25,16 @@ test("the pane's saved Filters come back in range; positions are not kept", () =
   });
 });
 
-test("a drawing is laid out again when its focus or its nodes change, not otherwise", () => {
-  const snapshot = (focusId: string, ids: string[]) => ({
+test("a snapshot that changes only its status leaves the drawing alone", () => {
+  const snapshot = (
+    focusId: string,
+    ids: string[],
+    completeness: "ready" | "indexing" = "ready",
+  ) => ({
     scopeId: "vault",
     generation: 1,
     focusId,
-    completeness: "ready" as const,
+    completeness,
     nodes: ids.map((id) => ({
       id,
       title: id,
@@ -41,8 +45,8 @@ test("a drawing is laid out again when its focus or its nodes change, not otherw
     })),
     edges: [],
   });
-  const drawn = layoutKey(snapshot("A.md", ["A.md", "B.md"]));
-  assert.equal(layoutKey(snapshot("A.md", ["B.md", "A.md"])), drawn);
-  assert.notEqual(layoutKey(snapshot("B.md", ["A.md", "B.md"])), drawn);
-  assert.notEqual(layoutKey(snapshot("A.md", ["A.md", "C.md"])), drawn);
+  const drawn = drawingKey(snapshot("A.md", ["A.md", "B.md"], "indexing"));
+  assert.equal(drawingKey(snapshot("A.md", ["A.md", "B.md"])), drawn);
+  assert.notEqual(drawingKey(snapshot("B.md", ["A.md", "B.md"])), drawn);
+  assert.notEqual(drawingKey(snapshot("A.md", ["A.md", "C.md"])), drawn);
 });

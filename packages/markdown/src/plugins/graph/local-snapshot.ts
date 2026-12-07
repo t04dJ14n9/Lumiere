@@ -52,6 +52,12 @@ export function emptyLocalSnapshot(reason: string): LocalSnapshot {
 /** The focus's neighbourhood as the pane draws it. `generation` is left at 0 for the caller. */
 export function localSnapshot(request: LocalRequest): LocalSnapshot {
   const { options } = request;
+  if (request.focusPath.length > MAX_ID) {
+    return {
+      ...emptyLocalSnapshot(t("This note's path is too long to draw.")),
+      scopeId: request.scopeId.slice(0, 2048),
+    };
+  }
   const found = neighbourhood(
     request.focusPath,
     options,
