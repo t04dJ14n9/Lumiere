@@ -102,6 +102,11 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
   selection-only stability and composition mapping units.
 - `code-lines.test.ts`: code and thematic break line classes and hidden text.
 - `invalidation.test.ts`: incremental index and decorations equal a full rebuild (randomised); invalidation reasons.
+- `../../../test/unit/livePreview/decoration-only-effects.test.ts`: block visits per
+  transaction (`showSource` calls, which widget counts miss): a decoration-only
+  effect visits none, an unregistered one, Find's query or a parse that advanced
+  visits all (or draws the new blocks), and a registered effect beside a caret
+  move or an edit leaves the rest alone.
 - `decoration-cost.test.ts`: renderer matches and widgets built per caret move and edit on a 4,000-block note.
 - `viewport-cost.test.ts`: tree steps to decorate one screen, the same in a note four times longer (counted, not timed).
 - `heading-drag.ts`: a drag that starts at the start of a heading's text,
@@ -123,7 +128,19 @@ text change may have altered: every top-level syntax node, before or after
 the change, that touches it or the region found so far, widened to whole
 lines until stable), `selection` (lines the caret left or
 entered, and the selection's lines when the editor gains or loses focus) or `metadata` (an effect, a reconfiguration or a renderer change:
-every line). The `text` region is computed in `changed-region.ts`, which
+every line). An effect counts as `metadata` unless it is the editor's focus or
+its plugin registered it as decoration-only (`decorationOnlyEffect`, in
+`src/webview/ui/decoration-only-effects.ts`, called from the state field that
+consumes it): `setHunks`, `setPeek`, `setBlame`, `setBlameIdentity`,
+`setFlashing` and `setMarkers`, which feed only their own decorations, so the
+git gutter's refresh after each typing pause redraws no block. An effect not
+registered, or any effect beside one, still redraws everything: the renderer
+contract below lets an effect ask for a redraw. So does a parse that reached
+further since the last transaction, with no edit (`parseAdvancedWithoutEdit`):
+the tree is read from the state, so a decoration-only effect can be the first
+transaction to see it, and `blockIndex` then finds every block again. Find's query effects and the
+pointer's press and release are not registered; they change what a block
+reveals. The `text` region is computed in `changed-region.ts`, which
 needs no DOM; `api.ts` offers it to other plugins' indexes as
 `changedBlocks` (sticky scroll's headings, the line-number gutter).
 
@@ -156,7 +173,7 @@ needs no DOM; `api.ts` offers it to other plugins' indexes as
   1 ms more; a caret move about 0.05 ms (was 2.8 ms).
 - Renderers' `match` and `range` may read only the node and the text around
   it; anything else they depend on must reach them as a facet change or an
-  effect. `invalidation.test.ts` checks, over thousands of random edits and
+  effect (not one registered as decoration-only). `invalidation.test.ts` checks, over thousands of random edits and
   caret moves, that the incremental index and decorations equal a full
   rebuild. A renderer's optional `nodes` list must name every syntax node
   its `match` can accept; omitting it retains the complete traversal.

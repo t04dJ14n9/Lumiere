@@ -1,6 +1,7 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import type { GitBlameOk } from "../../shared/git-blame";
 import { shouldInvalidateCaret } from "./epoch";
+import { decorationOnlyEffect } from "../../webview/ui/decoration-only-effects";
 
 export const setBlame = StateEffect.define<GitBlameOk | null>();
 export const docVersionField = StateField.define<number>({
@@ -30,4 +31,6 @@ export const blameField = StateField.define<GitBlameOk | null>({
     }
     return value;
   },
+  // The ghost is an overlay layer; it never changes what a block draws.
+  provide: () => decorationOnlyEffect(setBlame),
 });

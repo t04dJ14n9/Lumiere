@@ -9,6 +9,7 @@ import type { DocHunk } from "./api";
 import { hunkAt, hunkField, revertChange } from "./hunks";
 import { PeekWidget } from "./peek-widget";
 import type { PeekActions } from "./peek-widget";
+import { decorationOnlyEffect } from "../../webview/ui/decoration-only-effects";
 
 export type { PeekActions };
 
@@ -47,6 +48,7 @@ export const peekState = StateField.define<PeekPosition | null>({
     }
     return value === null ? null : mapPeek(value, tr.changes);
   },
+  provide: () => decorationOnlyEffect(setPeek),
 });
 
 function mapPeek(

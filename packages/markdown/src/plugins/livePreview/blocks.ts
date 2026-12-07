@@ -7,11 +7,12 @@ import type { revealed } from "./registry";
 import { blockRenderers } from "./registry";
 import { documentTree } from "./document-tree";
 import { editingDecorations, isSourceRevealed } from "./revealed-block";
-import { treeReached, type BlockRenderer, type RenderBlock } from "./api";
+import type { BlockRenderer, RenderBlock } from "./api";
 import { rendererMatcher, visitRendererNodes } from "./block-discovery";
 import { unquotedBlock } from "../../markdown/quoted-block";
 import {
   changedRegion,
+  parseAdvancedWithoutEdit,
   renderInvalidations,
   type Region,
 } from "./invalidation";
@@ -30,7 +31,8 @@ export const renderRevision = StateField.define<number>({
  * new objects with shifted positions and the same source. A renderer's
  * `match` and `range` may read only the node and the text around it; a
  * renderer that depends on anything else must change the renderer facet
- * (or dispatch an effect, which redraws every block) when that changes.
+ * (or dispatch an effect, which redraws every block unless its plugin
+ * registered it with `decorationOnlyEffect`) when that changes.
  */
 export const blockIndex = StateField.define<IndexedBlock[]>({
   create: (state) => index(state),
@@ -42,7 +44,7 @@ export const blockIndex = StateField.define<IndexedBlock[]>({
     }
     // A parse that reached further without an edit (published by Live
     // Preview or by CodeMirror's background parse) or a replaced tree.
-    if (!tr.docChanged && treeReached(tr) !== undefined) {
+    if (parseAdvancedWithoutEdit(tr)) {
       return reuseIndexedBlocks(value, index(tr.state));
     }
     return tr.docChanged ? reindex(value, tr) : value;

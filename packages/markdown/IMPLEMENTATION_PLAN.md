@@ -10368,3 +10368,78 @@ import graph only to print the chain.
 Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515 passed,
 PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test
 passed. `pnpm test:vscode`: Markdown 32 passed; PDF 31 passed and 2 skipped.
+## Decoration-only effects skip the Live Preview redraw (2026-12-07)
+
+`changesMetadata` (`livePreview/invalidation.ts`) treated every transaction
+effect except `setEditorFocus` as a request to redraw, so each one rebuilt the
+decorations of every indexed block. The default-on Git gutter dispatches
+`setHunks` 250 ms after typing stops, so that pass ran after every typing
+pause (1,000 blockquotes: 1,000 block visits, no widget built, which the
+widget counts in `decoration-cost.test.ts` do not see).
+
+A plugin now registers an effect that feeds only its own state and decorations
+with `decorationOnlyEffect(type)` (`src/webview/ui/decoration-only-effects.ts`,
+a facet beside `blockRenderers`, which plugins and Live Preview already share
+without importing each other). It is called from the `provide` of the state
+field that consumes the effect, so the exemption exists exactly where the
+effect has meaning. Registered: `setHunks`, `setPeek` (git gutter),
+`setBlame`, `setBlameIdentity` (git blame), `setFlashing` (links) and
+`setMarkers` (markers); no block renderer, reveal rule or Live Preview
+decoration reads their fields. Anything else keeps the full redraw, alone or
+beside a registered effect: the renderer contract (README, "Incremental
+invalidation") lets an effect ask for a redraw, so there is no closed list.
+Find's query effects (display math's source can show without a selection
+change) and the pointer's press and release (they change the reveal ranges)
+are not registered.
+
+`test/unit/livePreview/decoration-only-effects.test.ts` counts block visits
+through a renderer's `showSource` on a 300-block note: each registered effect
+visits no block and invalidates nothing; an unregistered effect, a registered
+one beside it, `setHunks` without `hunkField`, and Find's `setSearchQuery`
+visit every block; a registered effect beside a caret move or an edit
+redecorates only what that move or edit touches.
+
+Not changed: `outdatesOffscreenDrawing` still forgets the off-screen inline
+drawing for any effect, so a `setHunks` still costs the next caret move a
+redraw of persistent off-screen embeds (tall `|WxH` images); only those are
+affected. The pointer's press and release could route through the local
+invalidation, which the Codex review suggested; it is a separate change.
+
+Verification: `pnpm check` passed, including 4,578 Markdown unit tests. No
+browser, quality or VS Code suite was run for this change.
+
+## Decoration-only effects: parse progress and mixed-effect tests (2026-12-07)
+
+Two findings of a Codex review of the change above.
+
+Parse progress. `documentTree` reads CodeMirror's parse from the state, so a
+parse that advanced between transactions (the background parse, not yet
+published by an effect) reaches `blockIndex` through whatever transaction
+comes next. When that transaction carried only `setHunks`, the index found
+every block again but `changesMetadata` was false, so the decoration field
+kept its old set and the new blocks showed raw Markdown (a 7,000-blockquote
+note: 778 blocks indexed and decorated when it opens; after the parse advanced,
+7,000 indexed and the decorations unchanged). `changesMetadata` now also returns true when
+`parseAdvancedWithoutEdit` (the condition `blockIndex` uses, now shared). An
+edit is not counted: `blockIndex` finds only the edit's region again then. A
+caret move that is the first to see an advanced parse, which had the same
+gap before the change above, is covered too.
+
+Mixed-effect tests. The caret and edit tests checked the reported
+invalidations, which pass if the editor then skips the redraw. They now read
+the decorations: the block the caret left is drawn again and the one it
+entered shows its source, and the edited block's decoration covers its new
+extent and source with the blocks after it shifted. A regression test builds
+the 7,000-block note and advances the parse with `ensureSyntaxTree`. I
+checked each fails against the matching mutation (parse progress ignored by
+`changesMetadata`; the decoration field returning its mapped value for any
+transaction with an effect).
+
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515
+passed, PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault
+test passed. No `package.json` contribution changed, so `pnpm test:vscode`
+was not required.
+
+Codex reviewed the change (read-only) and found the two issues fixed above:
+parse progress carried only by a decoration-only transaction, and mixed-effect
+tests that passed without a redraw.
