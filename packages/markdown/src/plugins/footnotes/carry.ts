@@ -69,11 +69,12 @@ function untouchedFootnotes(
     const [fromA, toA, , , inserted] = change;
     // On a line with footnote syntax, any word can make or unmake one: a
     // space in `[^label]` ends the reference, and `^[` before it becomes an
-    // inline footnote. (A plain edit keeps line numbers.)
+    // inline footnote. A `%%` there can end a comment that hid some.
+    // (A plain edit keeps line numbers.)
     const line = before.lineAt(fromA);
     marks ||=
       /[[\]^]/.test(before.sliceString(fromA, toA) + inserted.toString()) ||
-      /\[\^|\^\[/.test(line.text + "\n" + after.line(line.number).text);
+      /\[\^|\^\[|%%/.test(line.text + "\n" + after.line(line.number).text);
   });
   if (marks) {
     return false;

@@ -256,3 +256,20 @@ test("a changed definition resolves distant references and renumbers inline note
     );
   }
 });
+
+test("closing a comment that hid a reference, then defining it, numbers the reference", () => {
+  const doc =
+    "Intro[^p].\n\n[^p]: Earlier source\n\n%% draft\nEnd of draft % %\n\nClaim[^new].\n\nConclusion.";
+  let state = opened(doc);
+  const space = doc.indexOf("% %") + 1;
+  for (const change of [
+    { from: space, to: space + 1 },
+    { from: doc.length - 1, insert: "\n\n[^new]: New source" },
+  ]) {
+    state = state.update({ changes: change }).state;
+    assert.deepEqual(
+      described(footnoteRegistry(state.doc, state.field(documentTree))),
+      described(extractFootnotes(state.doc, state.field(documentTree))),
+    );
+  }
+});
