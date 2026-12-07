@@ -18,12 +18,13 @@ const CORPUS = [
   "## Heading two\n\nPara with a block id ^block-1\n\n- [ ] task\n- [x] done",
   "Footnote[^1] and #tag-in-text.\n\n[^1]: Note with #footnote-tag.",
   "```js\n#not-a-tag [[NotALink]]\n```\n\n`#code` and %%#comment%% #after",
+  "---\n# Heading\n[[Target]] #unclosed",
 ];
 
 /** The digest for this SNAPSHOT_VERSION; change both together. */
 const PINNED = {
-  version: 4,
-  digest: "089dd8e1d7561434825d5265655e6949de3cb2823fbd9fc9d612f76c58e1533a",
+  version: 5,
+  digest: "b79da06f52b147bbc013f957bc79edbad628b8e9f87ecf8b2fdab8a0efd09498",
 };
 
 test("the parser's output is pinned to the snapshot version, so cached vaults are parsed again when it changes", () => {

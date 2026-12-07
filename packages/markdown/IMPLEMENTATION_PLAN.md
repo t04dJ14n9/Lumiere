@@ -10266,9 +10266,37 @@ opener returns false and parses as Markdown: a `---` on the first line is a
 rule, and the blocks after it parse as they do anywhere else. A block parser
 cannot step back after `nextLine()`, and `BlockContext` offers only one line of
 `peekLine()`, so the read-ahead takes the input from the parser's `wrap` hook
-(a `WeakMap` from the parse to its `Input`) and reads it in 4 KB windows,
-carrying a split line across them; a closed note reads only up to the window
-that holds its closing line.
+(a `WeakMap` from the parse to its `Input`) and reads it in 4 KB windows; a
+closed note reads only up to the window that holds its closing line.
+
+One closing-line grammar. The dialect took `\s*` after the fence and
+`headerParts` took spaces and tabs, so `---\n# Visible body\n--- ` with a
+no-break space after the closer was one `Frontmatter` node to the dialect and
+no header to `headerParts`, and Properties claimed the node and drew nothing.
+`CLOSING_FENCE` in `markdown/properties/header-parts.ts` is now the only
+definition, used by both: `---` or `...`, spaces and tabs, an optional `\r`,
+at a line start. Lines end at `\n` only, as Lezer's do, so a bare `\r` or a
+line separator no longer makes `headerParts` see a fence the parser does not
+(its old `m` flag took them for line starts). A test compares the two over a
+list of closing lines, with LF and CRLF.
+
+A long line costs nothing extra. The scan carries the line it is partway
+through from one window to the next; keeping that text whole made a 4 MiB
+single-line value quadratic (about 500 ms in review, against 1 ms on main).
+`unfinishedFence` now keeps a line only while it can still become a closing
+fence and folds the blanks after the fence away, so the carried text is at most
+four characters and each character is looked at once (a 4 MiB value, or 4 MiB
+of blanks after a closer, parses in about 3 ms here). The tests pin the
+four-character bound, that reads are contiguous windows of at most 4,096
+characters that add up to no more than the text, and the closers that straddle
+a window edge with every kind of tail.
+
+A byte order mark. Without the mark an unclosed opener is Lezer's own
+`HorizontalRule`; Lezer does not see a `---` after a mark, so the note began
+with one paragraph of literal dashes. The dialect now makes the rule itself
+for that case, from the mark to the end of the line (a `\r` included, as the
+plain rule does), so both read alike; the first-line snapshot declines a rule
+at offset 0 either way.
 
 Incremental parsing. Lezer reuses old top-level blocks outside the edit and
 does not know that a first-line `---` depends on a line far below it. After the
@@ -10280,6 +10308,13 @@ the old tree did not take it for frontmatter (its first block was not
 `Frontmatter`, or the fragment was shifted). A closed note keeps its
 `Frontmatter` block across edits below it. Deleting a closing line needs no
 rule: the old node spans the edit, so Lezer parses it again.
+
+The vault index. A note such as `---\n# Heading\n[[Target]]` used to index as
+one `Frontmatter` block, with no heading and no link. The indexer keeps a
+cached note's metadata until its text changes, so `SNAPSHOT_VERSION` is now 5
+and `snapshot-version.test.ts` has an unclosed note in its corpus: the old
+dialect gives that corpus another digest, so the next parser change of this
+kind cannot skip the bump.
 
 First paint. The placeholder's completeness guard (`completeFrontmatter`) is
 unchanged. The first paint is CodeMirror's parse of the whole text, stopped
@@ -10295,18 +10330,25 @@ Not changed: Toggle Fold Properties (`plugins/properties/folding.ts`) keeps its
 recorded Obsidian 1.15.0 scan (the exact-dash closer, `...` alone not folding);
 its tests are untouched.
 
-Tests: `test/unit/markdown/frontmatter-dialect.test.ts` (unclosed opener is a rule and a
-heading, `---` and `...` closers, BOM and CRLF, closers that are not whole
-lines, a closer around the 4 KB window edge and 3,000 lines down, adding the
-closer far below an unclosed opener and removing it, a closed note's block kept
-across a later edit) and `livePreview/frontmatter-placeholder.test.ts` (the
-first-paint tree, the cut-node guard, no Properties block for an unclosed
-opener, the block index after a closer is added or removed far below). The incremental-reuse test fails without the `language.ts` rule.
+Tests: `test/unit/markdown/frontmatter-dialect.test.ts` (unclosed opener is a
+rule and a heading, with and without a byte order mark; `---` and `...`
+closers; BOM and CRLF; closers that are not whole lines; the parser and
+`headerParts` agreeing on a list of closing lines; the windowed scan's bounds;
+a closer around the 4 KB window edge and 3,000 lines down; adding the closer
+far below an unclosed opener and removing it; a closed note's block kept across
+a later edit), `livePreview/frontmatter-placeholder.test.ts` (the first-paint
+tree, the cut-node guard, no Properties block for an unclosed opener, the block
+index after a closer is added or removed far below) and
+`test/unit/vault/snapshot-version.test.ts`. The incremental-reuse tests fail
+without the `language.ts` rule.
 
 Known difference: the 64 KB probe (`FRONTMATTER_PROBE_MAX`) bounds what the
-startup snapshot and the placeholder read. A frontmatter fence longer than that
-used to give the snapshot one `Frontmatter` node it then declined to draw; its
-text is now drawn as a rule and paragraphs until the editor mounts. No fence of
-ordinary length is affected.
+startup snapshot and the placeholder read. For a valid header longer than that
+(a 77 KB one, checked with `webviewSnapshot`) the snapshot is the empty string
+before and after this change: before, the whole note was one `Frontmatter` node
+and `frontmatter()` in `snapshot.ts` declined it, because `headerParts` finds
+no closer within the probe; now the note starts with a rule, and `rule()` in
+`snapshot-blocks.ts` declines a rule at offset 0. The editor draws the note
+once it mounts, as before. No fence of ordinary length is affected.
 
 Verification: `pnpm check`. No browser, quality or VS Code suite was run.

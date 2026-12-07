@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EditorState, type ChangeSpec } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
-import type { Tree } from "@lezer/common";
+import type { Input, Tree } from "@lezer/common";
 import {
   markdownLanguageSupport,
   markdownParser,
 } from "../../../src/markdown/dialect";
+import { unfinishedFence } from "../../../src/markdown/dialect/frontmatter";
+import { headerParts } from "../../../src/markdown/properties/header-parts";
 
 /** The top-level blocks of `source` as `Name:from-to`. */
 function blocks(source: string): string[] {
@@ -76,19 +78,111 @@ test("a fence after a byte order mark or with CRLF line ends is frontmatter", ()
   ]);
 });
 
+test("an unclosed opener is the same rule after a byte order mark as without one", () => {
+  assert.deepEqual(blocks("---\nFirst paragraph"), [
+    "HorizontalRule:0-3",
+    "Paragraph:4-19",
+  ]);
+  assert.deepEqual(blocks("\uFEFF---\nFirst paragraph"), [
+    "HorizontalRule:0-4",
+    "Paragraph:5-20",
+  ]);
+  assert.deepEqual(blocks("\uFEFF---\r\n# H\r\n"), [
+    "HorizontalRule:0-5",
+    "ATXHeading1:6-10",
+  ]);
+  assert.deepEqual(blocks("\uFEFF---"), ["HorizontalRule:0-4"]);
+});
+
 test("a closing fence is found wherever it falls among the text the search reads", () => {
   // Around the 4096-character window the search reads at a time, so the
-  // closing line starts, ends and straddles it in turn.
-  for (let length = 4080; length < 4110; length++) {
-    const source = `---\n${"x".repeat(length)}\n---`;
-    assert.deepEqual(
-      blocks(source),
-      [`Frontmatter:0-${source.length}`],
-      `${length}`,
-    );
+  // closing line starts, ends and straddles it in turn, with any blanks after.
+  for (const tail of ["", " ", "\t \t", "\r", " \r"]) {
+    for (let length = 4080; length < 4110; length++) {
+      const source = `---\n${"x".repeat(length)}\n---${tail}`;
+      assert.deepEqual(
+        blocks(source),
+        [`Frontmatter:0-${source.length}`],
+        `${length} ${JSON.stringify(tail)}`,
+      );
+    }
   }
   const long = `---\n${"title: a\n".repeat(3000)}...`;
   assert.deepEqual(blocks(long), [`Frontmatter:0-${long.length}`]);
+});
+
+test("a line the search is partway through is kept only while it can still be a closing fence, and in no more than four characters", () => {
+  assert.equal(unfinishedFence(""), "");
+  assert.equal(unfinishedFence("--"), "--");
+  assert.equal(unfinishedFence("..."), "...");
+  assert.equal(unfinishedFence(`---${" \t".repeat(5000)}`), "---");
+  assert.equal(unfinishedFence(`...${" ".repeat(5000)}\r`), "...\r");
+  for (const line of ["x", "----", "-.", "--- x", "---\r ", "...\r\r", "\r"]) {
+    assert.equal(unfinishedFence(line), undefined, JSON.stringify(line));
+  }
+});
+
+test("a long line is read once, in windows, however long it is", () => {
+  const source = `---\ntitle: ${"x".repeat(4 * 1024 * 1024)}\n---\n\n# H\n`;
+  const reads: number[] = [];
+  const input: Input = {
+    length: source.length,
+    lineChunks: false,
+    chunk: (from) => source.slice(from),
+    read(from, to) {
+      reads.push(to - from);
+      return source.slice(from, to);
+    },
+  };
+  const tree = markdownParser.parse(input);
+  assert.equal(tree.topNode.firstChild!.name, "Frontmatter");
+  assert.ok(Math.max(...reads) <= 4096, `${Math.max(...reads)}`);
+  const total = reads.reduce((sum, length) => sum + length, 0);
+  assert.ok(total <= source.length, `${total} characters read in all`);
+  // A line of blanks after the fence is no longer than a line of value.
+  const blank = `---\n${"x: y\n".repeat(10)}---${" ".repeat(4 * 1024 * 1024)}\n`;
+  assert.deepEqual(blocks(blank), [`Frontmatter:0-${blank.length - 1}`]);
+});
+
+test("a note is frontmatter to the parser exactly when its header is one to headerParts", () => {
+  const closings = [
+    "---",
+    "--- ",
+    "---\t",
+    "...",
+    "... \t",
+    "---\u00A0",
+    "...\u00A0",
+    "---\u2028",
+    "---\r",
+    "--- x",
+    "----",
+    "-- -",
+    " ---",
+    "\u00A0---",
+  ];
+  for (const eol of ["\n", "\r\n"]) {
+    for (const closing of closings) {
+      const source = ["---", "# Visible body", closing, "after"].join(eol);
+      const isFrontmatter = blocks(source)[0]!.startsWith("Frontmatter");
+      assert.equal(
+        isFrontmatter,
+        headerParts(source) !== undefined,
+        JSON.stringify(source),
+      );
+    }
+  }
+  // The cases that differed: no-break space and a bare `\r` or line separator.
+  assert.deepEqual(blocks("---\n# Visible body\n--- \u00A0"), [
+    "HorizontalRule:0-3",
+    "ATXHeading1:4-18",
+    "Paragraph:19-24",
+  ]);
+  assert.equal(headerParts("---\nfoo\r---\nbar\n"), undefined);
+  assert.equal(
+    blocks("---\nfoo\r---\nbar\n")[0]!.startsWith("Frontmatter"),
+    false,
+  );
 });
 
 /** `source` after each edit in turn, parsed by CodeMirror's incremental parse. */

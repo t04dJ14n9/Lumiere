@@ -1,5 +1,6 @@
 import type { Input, PartialParse } from "@lezer/common";
-import type { MarkdownConfig } from "@lezer/markdown";
+import type { BlockContext, Line, MarkdownConfig } from "@lezer/markdown";
+import { CLOSING_FENCE } from "../properties/header-parts";
 
 /**
  * The fence may follow a byte order mark, as headerParts reads it. A note
@@ -7,7 +8,6 @@ import type { MarkdownConfig } from "@lezer/markdown";
  * frontmatter is still frontmatter.
  */
 const OPENING_FENCE = /^\uFEFF?---\r?$/;
-const CLOSING_FENCE = /^(---|\.\.\.)\s*$/;
 
 export function isOpeningFence(line: string): boolean {
   return OPENING_FENCE.test(line);
@@ -23,19 +23,59 @@ const WINDOW = 4096;
  */
 const inputs = new WeakMap<PartialParse, Input>();
 
+const FENCE_PREFIX = /^(?:-{0,3}|\.{0,3}|(?:---|\.\.\.)[ \t]*\r?)$/;
+
+/**
+ * What a line that is still being read holds, as far as a closing fence is
+ * concerned: a line that can still become one is kept as the shortest text
+ * that stands for it (the blanks after its fence are dropped), and any other
+ * line is `undefined`. This keeps a search for the closing fence to a window
+ * of text however long a line is.
+ */
+export function unfinishedFence(line: string): string | undefined {
+  if (!FENCE_PREFIX.test(line)) {
+    return undefined;
+  }
+  if (line.length <= 3) {
+    return line;
+  }
+  return line.slice(0, 3) + (line.endsWith("\r") ? "\r" : "");
+}
+
 /** True when a closing fence line starts at or after `from`. */
 function hasClosingFence(input: Input, from: number): boolean {
-  let carry = "";
+  let line: string | undefined = "";
   for (let at = from; at < input.length; at += WINDOW) {
-    const lines = (
-      carry + input.read(at, Math.min(at + WINDOW, input.length))
-    ).split("\n");
-    carry = lines.pop()!;
-    if (lines.some((line) => CLOSING_FENCE.test(line))) {
-      return true;
+    const pieces = input
+      .read(at, Math.min(at + WINDOW, input.length))
+      .split("\n");
+    for (const [index, piece] of pieces.entries()) {
+      if (index > 0) {
+        if (line !== undefined && CLOSING_FENCE.test(line)) {
+          return true;
+        }
+        line = "";
+      }
+      line = line === undefined ? undefined : unfinishedFence(line + piece);
     }
   }
-  return CLOSING_FENCE.test(carry);
+  return line !== undefined && CLOSING_FENCE.test(line);
+}
+
+/**
+ * An opener with no closer is no frontmatter, and with a byte order mark
+ * before it, Lezer's rule parser does not see the `---`: this draws the rule
+ * it draws without the mark, over the mark too.
+ */
+function unclosedOpener(cx: BlockContext, line: Line): boolean {
+  if (!line.text.startsWith("\uFEFF")) {
+    return false;
+  }
+  const from = cx.lineStart;
+  const to = from + line.text.length;
+  cx.nextLine();
+  cx.addElement(cx.elt("HorizontalRule", from, to));
+  return true;
 }
 
 export const frontmatter: MarkdownConfig = {
@@ -57,7 +97,7 @@ export const frontmatter: MarkdownConfig = {
         // consuming lines, so the `---` and what follows parse as Markdown.
         const input = inputs.get(cx);
         if (!input || !hasClosingFence(input, line.text.length + 1)) {
-          return false;
+          return unclosedOpener(cx, line);
         }
         const from = cx.lineStart;
         while (cx.nextLine()) {

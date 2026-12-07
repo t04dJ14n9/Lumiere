@@ -12,10 +12,12 @@ export interface CachedFile {
 /**
  * Bump when NoteMetadata, the packing or what the parser extracts changes, so
  * old caches are ignored: a cached note is only parsed again when its text
- * changes. 4: tags follow Obsidian 1.14.4's grammar. The digest pinned in
- * snapshot-version.test.ts fails when the parser's output changes.
+ * changes. 4: tags follow Obsidian 1.14.4's grammar. 5: an opening `---` with
+ * no closing line is no frontmatter, so the note's headings and links count.
+ * The digest pinned in snapshot-version.test.ts fails when the parser's output
+ * changes.
  */
-export const SNAPSHOT_VERSION = 4;
+export const SNAPSHOT_VERSION = 5;
 /** Metadata is split by hash into this many files, each parsed on its own turn. */
 const SHARD_COUNT = 128;
 const SHARDS = Array.from({ length: SHARD_COUNT }, (_, shard) => String(shard));

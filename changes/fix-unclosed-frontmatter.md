@@ -4,3 +4,6 @@
   empty sheet. It is now an ordinary rule, and the note shows as written;
   typing the closing line turns the top into Properties at once, and
   deleting it turns it back.
+- Markdown: a `---` closer followed by a no-break space no longer blanks the
+  note, and notes that open with an unclosed `---` get their headings and
+  links in the vault index once Lumiere has indexed the vault again.

@@ -1,4 +1,15 @@
 /**
+ * A closing fence line: `---` or `...`, then spaces or tabs. It is the one
+ * definition of that line, shared with the editor's parser
+ * (`dialect/frontmatter.ts`), so a note is frontmatter to both or to neither.
+ * Lines end at `\n` only, as the parser's do, and a CRLF note's `\r` ends its
+ * line; `\s` would take a no-break space, which the Properties sheet never
+ * read as part of a fence. Tested on one line, or found in text at a line
+ * start, where it also takes the line break.
+ */
+export const CLOSING_FENCE = /(?<![^\n])(?:---|\.\.\.)[ \t]*\r?(?:\n|$)/;
+
+/**
  * Locate an Obsidian-style YAML frontmatter fence without loading the YAML
  * package. Callers that only need the body span (or a no-fence fast path)
  * stay off the YAML runtime.
@@ -11,7 +22,7 @@ export function headerParts(source: string) {
     return undefined;
   }
   const rest = source.slice(opening[0].length);
-  const closing = /^(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/m.exec(rest);
+  const closing = CLOSING_FENCE.exec(rest);
   if (!closing) {
     return undefined;
   }
