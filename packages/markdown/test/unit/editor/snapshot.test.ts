@@ -360,6 +360,13 @@ test("frontmatter that Properties does not draw gives no snapshot", () => {
   assert.notEqual(snapshot("# A\n", properties({ display: "hidden" })), "");
 });
 
+test("a header longer than the snapshot's 64 KiB probe gives no snapshot", () => {
+  const header = (rows: number) =>
+    `---\n${"key: value\n".repeat(rows)}---\n\n# Body\n\nText\n`;
+  assert.notEqual(snapshot(header(5000)), "", "55 KB: within the probe");
+  assert.equal(snapshot(header(7000)), "", "77 KB: left to the editor");
+});
+
 test("a CRLF note draws as its LF text does", () => {
   const source = "# Title\n\nParagraph one\ncontinued\n\n- item\n";
   assert.equal(snapshot(source.replaceAll("\n", "\r\n")), snapshot(source));

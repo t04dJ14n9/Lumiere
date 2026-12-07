@@ -5,20 +5,34 @@ import {
   type Text,
   type Transaction,
 } from "@codemirror/state";
+import { closingFenceOnLine } from "../../markdown/properties/header-parts";
+
+const bodyStarts = new WeakMap<Text, number | undefined>();
 
 /**
  * Where the note's body begins: the offset after the closing `---` line of a
  * closed frontmatter block, or undefined without one. It mirrors the Markdown
- * dialect's Frontmatter rule (an unclosed block is not a properties block).
+ * dialect's Frontmatter rule (an unclosed block is not a properties block),
+ * with the same closing line (`CLOSING_FENCE`): a line the dialect does not
+ * close the block with must not hold the caret out of visible Markdown.
  */
 export function frontmatterBodyStart(doc: Text): number | undefined {
-  if (doc.lines < 2 || !/^\uFEFF?---$/.test(doc.line(1).text)) {
+  if (!bodyStarts.has(doc)) {
+    bodyStarts.set(doc, findBodyStart(doc));
+  }
+  return bodyStarts.get(doc);
+}
+
+function findBodyStart(doc: Text): number | undefined {
+  if (doc.lines < 2 || !/^\uFEFF?---\r?$/.test(doc.line(1).text)) {
     return undefined;
   }
   for (let number = 2; number <= doc.lines; number++) {
     const line = doc.line(number);
-    if (/^(---|\.\.\.)\s*$/.test(line.text)) {
-      return Math.min(doc.length, line.to + 1);
+    const fence = closingFenceOnLine(line.text);
+    if (fence) {
+      const end = line.from + fence.index + fence[0].length;
+      return end < line.to ? end : Math.min(doc.length, line.to + 1);
     }
   }
   return undefined;
@@ -43,15 +57,16 @@ export function propertyCaretGuard(active: () => boolean): Extension {
     if (!active()) {
       return transaction;
     }
-    if (typed(transaction)) {
-      const before = frontmatterBodyStart(transaction.startState.doc);
-      let touches = false;
-      if (before !== undefined) {
-        transaction.changes.iterChangedRanges((from) => {
-          touches ||= from < before;
-        });
-      }
-      if (touches) {
+    const before = frontmatterBodyStart(transaction.startState.doc);
+    if (before !== undefined && transaction.docChanged) {
+      if (!transaction.changes.touchesRange(0, before)) {
+        // Immutable text retains the same closed header after body-only edits.
+        // An edit at its exact end can extend a fence at EOF or form a CRLF.
+        bodyStarts.set(transaction.newDoc, before);
+      } else if (
+        typed(transaction) &&
+        transaction.changes.touchesRange(0, before - 1)
+      ) {
         return [];
       }
     }

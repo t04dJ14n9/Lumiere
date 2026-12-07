@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { metadata } from "../../../src/markdown/metadata";
 import { isMarpDocument, setMarpEnabled } from "../../../src/markdown/marp";
-import { exportDeck, keepDeck } from "../../../src/plugins/marp/actions";
+import {
+  exportDeck,
+  keepDeck,
+  redirectToTextEditor,
+} from "../../../src/plugins/marp/actions";
 import type { MarpActions } from "../../../src/plugins/marp/actions";
 import { shouldOpenMarpAsText } from "../../../src/plugins/marp/redirect";
 import { isKept } from "../../../src/plugins/marp/keep";
@@ -27,6 +32,102 @@ test("toggling Marp keeps the other frontmatter", () => {
   assert.equal(isMarpDocument(enabled), true);
   assert.equal(isMarpDocument(setMarpEnabled(enabled, false)), false);
   assert.match(setMarpEnabled(enabled, false), /title: Deck/);
+});
+
+// The expected texts below are what the code before the closing-fence grammar
+// changed wrote (`origin/main`): a closing line followed by a no-break space
+// (`\u00A0`) is a fence to the editor's parser, and the toggle must still keep
+// it on its own line.
+test("toggling Marp flips the flag before a closing fence that has a no-break space after it", () => {
+  const source = "---\nmarp: false\n---\u00A0\n# Slide\n\n---\n\n# Two\n";
+  const enabled = setMarpEnabled(source, true);
+  assert.equal(
+    enabled,
+    "---\nmarp: true\n---\u00A0\n# Slide\n\n---\n\n# Two\n",
+  );
+  assert.equal(isMarpDocument(enabled), true);
+  assert.equal(setMarpEnabled(enabled, false), source);
+  const middle = "---\ntitle: a\nmarp: false\n---\u00A0\n# Slide\n\n---\n";
+  assert.equal(
+    setMarpEnabled(middle, true),
+    "---\ntitle: a\nmarp: true\n---\u00A0\n# Slide\n\n---\n",
+  );
+});
+
+test("toggling Marp on a header closed with ... and a no-break space adds a --- header", () => {
+  const source = "---\ntitle: a\n...\u00A0\n# Slide\n";
+  assert.equal(isMarpDocument(source), false);
+  const enabled = setMarpEnabled(source, true);
+  assert.equal(enabled, `---\nmarp: true\n---\n\n${source}`);
+  assert.equal(isMarpDocument(enabled), true);
+  assert.equal(
+    setMarpEnabled(enabled, false),
+    `---\nmarp: false\n---\n\n${source}`,
+  );
+});
+
+test("a slide separator after a dot fence with a no-break space redirects and toggles the deck", () => {
+  const text = "---\nmarp: true\n...\u00a0\n# Slide\n\n---\n\n# Two\n";
+  assert.equal(
+    redirectToTextEditor({ mode: "textEditor", text, uri: "file:///deck.md" }),
+    true,
+  );
+  assert.equal(
+    setMarpEnabled(text, !isMarpDocument(text)),
+    text.replace("true", "false"),
+  );
+});
+
+test("toggling a dot-closed header keeps its aliases and tags indexed", () => {
+  const yaml = "aliases: [Project]\ntags: [work]\n";
+  for (const closer of ["...", "... \t"]) {
+    const source = `---\n${yaml}${closer}\n# Slide\n`;
+    const enabled = setMarpEnabled(source, true);
+    assert.equal(enabled, `---\nmarp: true\n${yaml}${closer}\n# Slide\n`);
+    const note = metadata(enabled);
+    assert.deepEqual(note.aliases, ["Project"]);
+    assert.deepEqual(
+      note.tags.map(({ tag }) => tag),
+      ["work"],
+    );
+  }
+});
+
+test("enabling Marp in an empty header leaves the fence on its own line", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    const source = ["---", "---\u00A0", "# Slide", ""].join(eol);
+    const enabled = setMarpEnabled(source, true);
+    assert.equal(
+      enabled,
+      ["---", "marp: true", "---\u00A0", "# Slide", ""].join(eol),
+    );
+    assert.equal(isMarpDocument(enabled), true);
+  }
+});
+
+test("toggling Marp never takes the line break before the fence", () => {
+  // The flag as the last property: the code before wrote `marp: true---`.
+  assert.equal(
+    setMarpEnabled("---\nmarp: false\n---\n\n# Slide\n", true),
+    "---\nmarp: true\n---\n\n# Slide\n",
+  );
+  assert.equal(
+    setMarpEnabled("---\r\nmarp: false\r\n---\r\n# Slide\r\n", true),
+    "---\r\nmarp: true\r\n---\r\n# Slide\r\n",
+  );
+  assert.equal(
+    setMarpEnabled("---\nmarp: true\n--- \n# Slide\n", false),
+    "---\nmarp: false\n--- \n# Slide\n",
+  );
+  // Nor the blank lines and the line ending after it.
+  assert.equal(
+    setMarpEnabled("---\nmarp:   false\n\ntitle: a\n---\n", true),
+    "---\nmarp: true\n\ntitle: a\n---\n",
+  );
+  assert.equal(
+    setMarpEnabled("---\r\nmarp: false\r\ntitle: a\r\n---\r\n", true),
+    "---\r\nmarp: true\r\ntitle: a\r\n---\r\n",
+  );
 });
 
 test("textEditor mode redirects a deck unless it was kept", () => {
