@@ -298,7 +298,7 @@ test("a moved editor re-registers its own entries with the new executable and le
     { client: "codex", file: codexFile, command: old, shim: options.shim },
   ]);
   const calls: string[][] = [];
-  await setupClients(options, async (command, args) => {
+  const run = async (command: string, args: string[]) => {
     if (command === process.execPath) {
       return process.versions.node;
     }
@@ -306,8 +306,19 @@ test("a moved editor re-registers its own entries with the new executable and le
     if (args[1] === "remove") {
       await writeFile(claudeFile, "{}");
     }
+    if (args[1] === "add") {
+      await writeFile(
+        claudeFile,
+        JSON.stringify({
+          mcpServers: {
+            [name]: { command: process.execPath, args: [options.shim] },
+          },
+        }),
+      );
+    }
     return "";
-  });
+  };
+  await Promise.all([setupClients(options, run), setupClients(options, run)]);
   assert.deepEqual(calls, [
     ["claude", "mcp", "remove", "--scope", "user", name],
     [

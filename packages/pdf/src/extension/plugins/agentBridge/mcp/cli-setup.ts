@@ -5,6 +5,7 @@ import {
   readEntry,
   type Client,
 } from "./client-config";
+import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import type { Memento } from "vscode";
 import { t } from "@workshop/l10n";
@@ -142,6 +143,22 @@ async function followMovedEditor(
   );
   if (!moved.length) {
     return;
+  }
+  // Windows restored together start together; one claim per executable path.
+  const executable = createHash("sha256")
+    .update(process.execPath)
+    .digest("hex")
+    .slice(0, 12);
+  try {
+    await writeFile(`${options.shim}.setup-${executable}`, "", {
+      flag: "wx",
+      mode: 0o600,
+    });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      return;
+    }
+    throw error;
   }
   const runtime = await editorRuntime(run, options.warn);
   if (runtime !== process.execPath) {
