@@ -174,7 +174,16 @@ async function pickOutlineDestination(
   picker.title = t("Go to Outline Item");
   picker.matchOnDescription = true;
   picker.matchOnDetail = true;
+  // `panels.onDidChange` also fires for every page and selection report, and
+  // replacing the rows would reset what the reader is doing in the picker:
+  // only a different outline (or its loading) changes them.
+  let shown: { outline: OutlineItem[] | undefined } | undefined;
   const applyOutline = (): void => {
+    const isHere = !isDisposed() && panels.active === panel;
+    if (isHere && shown && shown.outline === panel.outline) {
+      return;
+    }
+    shown = { outline: panel.outline };
     refreshOutlinePicker(picker, panel, panels, isDisposed);
   };
   applyOutline();
@@ -219,8 +228,10 @@ async function goToOutlineItem(
 }
 
 /**
- * Expand every bookmark. reveal's numeric expansion depth is capped by VS
- * Code, so visit every node: arbitrarily deep trees expand completely.
+ * Expand every bookmark that has children. reveal's numeric expansion depth is
+ * capped by VS Code, so visit every such node: arbitrarily deep trees expand
+ * completely. A bookmark without children has nothing to expand, and each
+ * reveal is a round trip to the tree.
  */
 async function expandAll({
   panels,
@@ -234,7 +245,7 @@ async function expandAll({
     follower.isDisposed ||
     panels.active !== panel ||
     panel?.outline !== outline;
-  for (const item of provider.nodes) {
+  for (const item of provider.nodes.filter(isParent)) {
     if (stale()) {
       return;
     }
@@ -247,6 +258,10 @@ async function expandAll({
       throw error;
     }
   }
+}
+
+function isParent(item: OutlineItem): boolean {
+  return item.children.length > 0;
 }
 
 class OutlineProvider

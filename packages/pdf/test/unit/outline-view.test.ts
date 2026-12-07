@@ -530,19 +530,21 @@ test("page and panel changes during an asynchronous reveal finish with the newes
   assert.deepEqual(h.selected(), [first, latest]);
 });
 
-test("Expand All reveals every node beyond the API depth limit without selecting or focusing", async (t) => {
+test("Expand All reveals every bookmark with children beyond the API depth limit, without selecting or focusing", async (t) => {
   const h = harness();
   t.after(h.dispose);
   const leaf = heading("Leaf", 5);
   const root = heading("Root", 1, [
     heading("Two", 2, [heading("Three", 3, [heading("Four", 4, [leaf])])]),
+    heading("Side leaf", 2),
   ]);
-  h.activate(h.panel([root]));
+  h.activate(h.panel([root, heading("Lone leaf", 6)]));
   h.start();
   await h.command("expandOutline");
+  // A bookmark with no children has nothing to open: it is not asked for.
   assert.deepEqual(
     h.reveals.map((reveal) => reveal.item.title),
-    ["Root", "Two", "Three", "Four", "Leaf"],
+    ["Root", "Two", "Three", "Four"],
   );
   for (const reveal of h.reveals) {
     assert.deepEqual(reveal.options, {
@@ -686,6 +688,44 @@ test("Go to Outline Item while outline is loading does not look like empty", asy
   h.releasePick();
   await pending;
   assert.deepEqual(h.navigations, [{ panel, page: 1, top: 0 }]);
+});
+
+test("Go to Outline Item leaves the picker's rows alone while the outline stays the same", async (t) => {
+  const h = harness();
+  t.after(h.dispose);
+  const panel = h.panel([heading("Chapter", 1)]);
+  h.activate(panel);
+  h.start();
+  h.holdPick();
+  const pending = h.command("goToOutlineItem");
+  await tick();
+  const picker = h.livePicker!;
+  let rows = picker.items;
+  let assignments = 0;
+  Object.defineProperty(picker, "items", {
+    get: () => rows,
+    set: (next: typeof rows) => {
+      assignments++;
+      rows = next;
+    },
+  });
+  // Page, zoom and selection reports of the viewer come while it is open.
+  panel.view = { page: 2, readingPage: 2, top: 10 };
+  h.changed();
+  h.changed();
+  h.changed();
+  await tick();
+  assert.equal(assignments, 0, "the same outline keeps the same rows");
+  panel.outline = [heading("Other chapter", 3)];
+  h.changed();
+  await tick();
+  assert.equal(assignments, 1);
+  assert.deepEqual(
+    rows.map((row) => row.label),
+    ["Other chapter"],
+  );
+  h.releasePick();
+  await pending;
 });
 
 test("Go to Outline Item ignores a choice after the outline reloads", async (t) => {
