@@ -432,7 +432,9 @@ async function threePanes() {
 
 test(
   "a note both panes changed at once ends the same in both and the file, and the next change holds",
-  { todo: "Not fixed here: main ends the same way." },
+  {
+    todo: "Not fixed here: the panes agree, but the next change in pane 1 to the other value is lost in the file. Main loses it too, and its panes disagree sooner.",
+  },
   async () => {
     const { file, one, two } = await twoPanes();
     one.create(M);
@@ -594,7 +596,10 @@ for (const origin of ["came with the file", "pane 1 made itself"]) {
   test(
     `a note pane 2 changed, which pane 1 could not show, is not deleted from the file by pane 1's next save: it ${origin}`,
     {
-      todo: "Not fixed here: showStoreFile is main's, and a note from the file is lost on main too.",
+      todo:
+        origin === "came with the file"
+          ? "Not fixed here: showStoreFile is main's, and a note from the file is lost on main too."
+          : "Worse than main, which keeps this note: its base does not hold a mark the pane made itself. Inherited from the first commit of this branch, not fixed here.",
     },
     async () => {
       const { file, files } = annotationFile();
@@ -633,7 +638,9 @@ test("a mark pane 2 deleted, which pane 1's engine refused to delete, is not wri
 
 test(
   "a mark deleted in one pane and changed in another, then deleted in a third, ends deleted everywhere",
-  { todo: "Not fixed here: main ends the same way." },
+  {
+    todo: "Not fixed here: one pane still shows the mark. Main has two such panes.",
+  },
   async () => {
     const { file, one, two, three } = await threePanes();
     one.create(M);
