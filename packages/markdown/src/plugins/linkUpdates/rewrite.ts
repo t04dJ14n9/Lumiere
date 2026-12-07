@@ -8,7 +8,7 @@ import {
 import type { FileTextEdits } from "../../shared/host";
 import { formatLinkSource, linkSource } from "./link-source";
 import { withRenamedLabel } from "./rename-label";
-import { linkRewriteEdits, pointAt } from "./yaml-safe-edits";
+import { linkRewriteEdits, pointLocator } from "./yaml-safe-edits";
 import {
   extensionOf,
   folderOf,
@@ -120,11 +120,12 @@ export function rewriteLinks(
     to: change.link.position.end.offset,
     rewrite: rewriterOf(change, newSource, context),
   }));
+  const pointAt = pointLocator(text);
   return linkRewriteEdits(text, rewrites)
     .filter((edit) => edit.insert !== text.slice(edit.from, edit.to))
     .map((edit) => ({
-      start: pointAt(text, edit.from),
-      end: pointAt(text, edit.to),
+      start: pointAt(edit.from),
+      end: pointAt(edit.to),
       text: edit.insert,
     }));
 }

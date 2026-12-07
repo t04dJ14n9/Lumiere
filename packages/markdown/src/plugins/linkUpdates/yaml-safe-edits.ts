@@ -155,12 +155,30 @@ function applyEdits(text: string, edits: readonly OffsetEdit[]): string {
     );
 }
 
-/** The zero-based line and column of an offset in `text`. */
-export function pointAt(
+/**
+ * Finds the zero-based line and column of offsets in `text`. The line starts
+ * are listed once, so each lookup is a binary search: a note with thousands
+ * of rewritten links (a map of content) would otherwise copy the text before
+ * every one of them.
+ */
+export function pointLocator(
   text: string,
-  offset: number,
-): { line: number; col: number } {
-  const before = text.slice(0, offset);
-  const line = before.split("\n").length - 1;
-  return { line, col: offset - (before.lastIndexOf("\n") + 1) };
+): (offset: number) => { line: number; col: number } {
+  const lineStarts = [0];
+  for (let at = text.indexOf("\n"); at >= 0; at = text.indexOf("\n", at + 1)) {
+    lineStarts.push(at + 1);
+  }
+  return (offset) => {
+    let low = 0;
+    let high = lineStarts.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >>> 1;
+      if (lineStarts[middle]! <= offset) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return { line: low, col: offset - lineStarts[low]! };
+  };
 }

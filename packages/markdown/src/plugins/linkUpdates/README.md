@@ -97,7 +97,8 @@ reach the first heading with that text, as Obsidian's do.
 - `rewrite.ts`: the links a rename changes in one note, and their edits.
 - `canvas.ts`: a `.canvas` file's file nodes and text-node links after a
   rename.
-- `yaml-safe-edits.ts`: link edits escaped for the property value around them.
+- `yaml-safe-edits.ts`: link edits escaped for the property value around them,
+  and the line table that places them.
 - `link-source.ts`: a link's source split around its path, and written back.
 - `rename-label.ts`: the alias or link text that follows a rename.
 - `manifest.ts`: the plugin's switch and `mode` setting.
