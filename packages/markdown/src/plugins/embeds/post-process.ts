@@ -409,6 +409,7 @@ class EmbedPass implements PassEmbeds {
       target,
       pass.ancestry,
     );
+    this.lives.onRelease(node, selection.release);
     const section = document.createElement("section");
     section.className = "note-embed";
     const content = document.createElement("div");

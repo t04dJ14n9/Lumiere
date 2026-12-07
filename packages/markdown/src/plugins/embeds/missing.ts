@@ -20,8 +20,8 @@ export function missingEmbedText(
     note?: string | undefined;
     section?: boolean | undefined;
     fetchFailed?: boolean | undefined;
-    /** The note is there, but showing it would loop or nest too deep. */
-    refused?: "circular" | "too deep" | undefined;
+    /** The note is there, but showing it would loop, nest too deep or pass the render's budget. */
+    refused?: "circular" | "too deep" | "too many" | undefined;
   } = {},
 ): string {
   const path = target.split("|")[0]!.trim();
@@ -30,6 +30,12 @@ export function missingEmbedText(
   }
   if (missing.refused === "too deep") {
     return t("“{0}” is nested too deeply to show.", path);
+  }
+  if (missing.refused === "too many") {
+    return t(
+      "“{0}” is not shown: this note already shows too many embeds.",
+      path,
+    );
   }
   const hash = path.indexOf("#");
   if (missing.section && hash >= 0) {
