@@ -86,3 +86,27 @@ test("no extension source finds files next to itself, since the bundle moves it"
   );
   assert.deepEqual(relative, []);
 });
+
+test("the lockfile holds one version of each CodeMirror and Lezer package", () => {
+  // Their parsers, states and trees check each other with instanceof and
+  // shared tables, and a second copy is bundled, shipped and loaded again.
+  const lockfile = readFileSync("pnpm-lock.yaml", "utf8");
+  // The `packages:` section lists each resolved version once; `snapshots:`
+  // repeats them with their dependencies.
+  const resolved = lockfile.slice(
+    lockfile.indexOf("\npackages:\n"),
+    lockfile.indexOf("\nsnapshots:\n"),
+  );
+  const versions = new Map<string, string[]>();
+  for (const match of resolved.matchAll(
+    /^ {2}'?(@(?:codemirror|lezer)\/[^@'\s]+)@([^':\s]+)'?:/gmu,
+  )) {
+    const name = match[1]!;
+    versions.set(name, [...(versions.get(name) ?? []), match[2]!]);
+  }
+  assert.ok(versions.size > 10, "the lockfile's packages were found");
+  const duplicated = [...versions]
+    .filter(([, found]) => found.length > 1)
+    .map(([name, found]) => `${name}: ${found.join(", ")}`);
+  assert.deepEqual(duplicated, []);
+});
