@@ -10271,8 +10271,8 @@ The host now confirms a kept save: `annotationStoreSave` carries the viewer's
 number for it (`save`, numbered per page like `lastPdfWrite`), and
 `annotationStoreSaved { load, sha256, save }` names it. It is sent in
 `saveNow` right after the host's base moves, so also for a save that added
-nothing and before the sender is told a peer's file, and never for a failed
-save. The viewer (`StoreSession.storeSaved`) keeps each snapshot it sent under
+nothing and before the sender is told a peer's file (a failed or refused save
+is answered too: see the record below). The viewer (`StoreSession.storeSaved`) keeps each snapshot it sent under
 its number and, on the confirmation, makes exactly that snapshot its base, not
 the merged file, which can hold marks of other panes it never showed. The
 confirmation runs in the session's queue after the files already shown, and a
@@ -10280,8 +10280,8 @@ file shown while a save was unconfirmed rewrites that snapshot as the file with
 the save's own changes (`mergeAnnotationFile(file, previousBase, snapshot)`,
 the rule the display just applied), so a late confirmation can neither roll
 the base back nor lose the viewer's own marks. A confirmation for another load
-or hash is ignored; a failed save stays unconfirmed, the base stays, and the
-retry's save replaces it. At most 16 unconfirmed snapshots are kept.
+or hash is ignored; a failed save leaves the base as it was, and the retry's
+save replaces it.
 
 `annotation-two-panes.test.ts` runs two real `StoreSession`s on two real
 `AnnotationStore`s over one in-memory file: the mark deleted in the other
@@ -10292,3 +10292,49 @@ cover the confirmation and the required `save`.
 
 Verification: `pnpm check` passed. No browser, quality or VS Code suite was
 run for this change.
+
+## PDF: every save of the annotation file is answered (2026-12-07)
+
+A review of the record above found two things its commit introduced. The viewer
+kept at most 16 unconfirmed snapshots and evicted the oldest when a newer one
+was sent, so with a slow disk (or many quick edits behind one slow write) the
+snapshot of a save that was still in flight was gone before its confirmation
+came: the confirmation was ignored, the base never moved to it, and the pane
+took its own saved note for an unsaved edit when the other pane's file came. And
+a save the host failed was never answered, so its snapshot stayed until the
+session ended: a single pane whose file could not be written kept one full copy
+of its annotations per edit. A third place did the same: a save the host refused
+(its load was replaced) or had nowhere to keep (`tellUnsupported`) was dropped
+silently.
+
+The cap is gone. The host now answers every `annotationStoreSave` exactly once:
+`annotationStoreSaved` has a `kept` flag, true after the base moved
+(`saveNow`), false for a write or read that failed, a save its load did not
+accept, and a host without an annotation store. `StoreSession.storeSaved` drops
+exactly the snapshot of the number the answer names, never an earlier one (they
+may be waiting for the disk, and on different hashes the host runs them in
+different queues), and moves the base only for a kept save made on the hash the
+viewer still shows. A save is held until its answer and no longer; the message
+cost is the one answer per save the confirmation already was.
+
+The test fixture for an invalid `sha256` lacked the `save` that is now required,
+so it was rejected for that, and passed with the hash check removed. Each bad
+message in that test now differs from a valid one in the field it names alone.
+
+`annotation-two-panes.test.ts` gains gates for a slow disk, held answers and
+files, a refused or failing engine, a dropped notice, a third pane and a PDF
+with no store, and a scenario for each case in the three reviews of the earlier
+attempt (PR 1049): the slow write behind 3 and 16 more saves, a file the pane
+never showed, a mark deleted during an import, a failed or partial show, a
+version 1 file, failing writes, a refused or storeless host, and closing a pane
+mid-save. Each was run on `origin/main` and on this branch; the pane-1-made-note
+case in which a failed import loses a note another pane changed (the viewer
+deletes the old note first and its base then says it is there) is worse than on
+`main`, which kept it by not having the viewer's own marks in its base; a note
+that came with the file is lost on `main` too. Those races that `main` has
+unchanged (a note both panes changed at once, a mark deleted while another
+pane's file is imported, three panes) are marked `todo` in the test with the
+reason, and are not fixed here.
+
+Verification: `pnpm check` passed. No browser, quality or VS Code suite was run
+for this change.

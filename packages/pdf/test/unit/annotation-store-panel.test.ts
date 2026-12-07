@@ -183,12 +183,24 @@ test("a kept save is confirmed by its number, also when it adds nothing to the f
   await save(3);
   await save(4);
   assert.deepEqual(confirmations(posted), [
-    { type: "annotationStoreSaved", load: 1, sha256: PDF_SHA, save: 3 },
-    { type: "annotationStoreSaved", load: 1, sha256: PDF_SHA, save: 4 },
+    {
+      type: "annotationStoreSaved",
+      load: 1,
+      sha256: PDF_SHA,
+      save: 3,
+      kept: true,
+    },
+    {
+      type: "annotationStoreSaved",
+      load: 1,
+      sha256: PDF_SHA,
+      save: 4,
+      kept: true,
+    },
   ]);
 });
 
-test("a save that was dropped or failed is not confirmed", async () => {
+test("a save that was dropped or failed is answered as not kept", async () => {
   const { store } = memoryStore();
   const failing = {
     ...store,
@@ -218,7 +230,30 @@ test("a save that was dropped or failed is not confirmed", async () => {
     save: 3,
     text: "A",
   });
-  assert.deepEqual(confirmations(posted), []);
+  // Each is answered, so the viewer drops what it kept of it.
+  assert.deepEqual(confirmations(posted), [
+    {
+      type: "annotationStoreSaved",
+      load: 1,
+      sha256: PDF_SHA,
+      save: 1,
+      kept: false,
+    },
+    {
+      type: "annotationStoreSaved",
+      load: 9,
+      sha256: PDF_SHA,
+      save: 2,
+      kept: false,
+    },
+    {
+      type: "annotationStoreSaved",
+      load: 1,
+      sha256: "b".repeat(64),
+      save: 3,
+      kept: false,
+    },
+  ]);
 });
 
 test("a reload that cannot read the PDF leaves the editor on the bytes it shows", async () => {
@@ -583,11 +618,23 @@ test("annotation messages from the viewer are checked field by field", () => {
     },
   );
   for (const bad of [
-    { type: "annotationStoreSave", load: 0, text: "A" },
-    { type: "annotationStoreSave", load: 1, text: 5 },
-    { type: "annotationStoreSave", load: 1 },
-    { type: "annotationStoreSave", load: 1, text: "A" },
-    { type: "annotationStoreSave", load: 1, sha256: "../a", text: "A" },
+    {
+      type: "annotationStoreSave",
+      load: 0,
+      sha256: PDF_SHA,
+      save: 1,
+      text: "A",
+    },
+    { type: "annotationStoreSave", load: 1, sha256: PDF_SHA, save: 1, text: 5 },
+    { type: "annotationStoreSave", load: 1, sha256: PDF_SHA, save: 1 },
+    { type: "annotationStoreSave", load: 1, save: 1, text: "A" },
+    {
+      type: "annotationStoreSave",
+      load: 1,
+      sha256: "../a",
+      save: 1,
+      text: "A",
+    },
     // Each save is numbered: the host's confirmation names the number.
     { type: "annotationStoreSave", load: 1, sha256: PDF_SHA, text: "A" },
     {

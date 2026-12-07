@@ -64,11 +64,19 @@ export type AnnotationHostMessage =
     }
   | { type: "annotationRetry"; load: number }
   /**
-   * The host kept the viewer's `annotationStoreSave` number `save` in the file
-   * for `sha256`; not sent for a save that failed. The viewer's base for the
-   * file is then exactly what that save sent.
+   * The host's answer to the viewer's `annotationStoreSave` number `save`,
+   * sent exactly once for each: `kept` says it is in the file for `sha256`
+   * (the viewer's base for the file is then exactly what that save sent), or
+   * not (it failed or was refused: the base stays as it was). Either way the
+   * viewer drops what it kept of that save.
    */
-  | { type: "annotationStoreSaved"; load: number; sha256: string; save: number }
+  | {
+      type: "annotationStoreSaved";
+      load: number;
+      sha256: string;
+      save: number;
+      kept: boolean;
+    }
   /**
    * Another editor of the same PDF saved Lumiere's annotations: the file kept
    * for `sha256` now holds `text` (null: no file). The viewer shows the same

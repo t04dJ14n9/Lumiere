@@ -35,11 +35,15 @@ export interface StoreChange {
   text: string | undefined;
 }
 
-/** The file kept for `sha256` holds what save number `save` of load `load` sent. */
+/**
+ * The answer to save number `save` of load `load`: the file kept for `sha256`
+ * holds what it sent (`kept`), or the save was not kept.
+ */
 export interface StoreSaved {
   load: number;
   sha256: string;
   save: number;
+  kept: boolean;
 }
 
 function sharedFiles(files: PdfAnnotationFiles): SharedFiles {
@@ -107,7 +111,7 @@ export class AnnotationStore {
       failed: (message: string) => void;
       /** Another editor changed the file kept for these bytes; it now holds `text`. */
       changed: (change: StoreChange) => void;
-      /** This editor's save was kept: its viewer takes what it sent as its base. */
+      /** Answers each of this editor's saves, once: its viewer takes what a kept one sent as its base. */
       saved: (saved: StoreSaved) => void;
     },
   ) {
@@ -161,12 +165,15 @@ export class AnnotationStore {
   save(
     message: Extract<ViewerMessage, { type: "annotationStoreSave" }>,
   ): Promise<void> {
-    if (!this.deps.accepts(message.load, message.sha256)) {
+    const { load, sha256, save } = message;
+    if (!this.deps.accepts(load, sha256)) {
+      this.deps.saved({ load, sha256, save, kept: false });
       return Promise.resolve();
     }
     const store = this.files.annotations;
     if (!store || !this.shared) {
       this.tellUnsupported();
+      this.deps.saved({ load, sha256, save, kept: false });
       return Promise.resolve();
     }
     return enqueue(this.shared, this.keyOf(message.sha256), () =>
@@ -211,13 +218,15 @@ export class AnnotationStore {
       const text = error instanceof Error ? error.message : String(error);
       this.deps.error(t("Could not save PDF annotations: {0}", text));
       this.deps.failed(text);
+      // Its viewer keeps what it sent until told, and no later answer drops it.
+      this.deps.saved({ load, sha256, save, kept: false });
       return;
     }
     this.base.set(sha256, mine);
     // Before the returns below: a save that adds nothing was kept all the
     // same. And before `tell`, which may send this editor the file as well:
     // its viewer must take its own save first.
-    this.deps.saved({ load, sha256, save });
+    this.deps.saved({ load, sha256, save, kept: true });
     const known = this.shared?.known;
     // Another window wrote the file since this host last saw it, and its
     // watcher has not said so yet: this viewer has not seen that either.

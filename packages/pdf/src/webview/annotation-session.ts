@@ -46,16 +46,16 @@ export function applyStoreChange(
   }
 }
 
-/** Told which of this viewer's saves of its annotation file the host kept. */
+/** Told how the host answered each of this viewer's saves of its annotation file. */
 const storeSaves = new Set<(saved: StoreSaved) => void>();
 
-/** The host kept a save of the annotations of the bytes this viewer shows. */
+/** The host answered a save of the annotations of the bytes this viewer shows. */
 export function applyStoreSaved(
   message: Extract<HostMessage, { type: "annotationStoreSaved" }>,
 ): void {
-  const { load, sha256, save } = message;
+  const { load, sha256, save, kept } = message;
   for (const listener of storeSaves) {
-    listener({ load, sha256, save });
+    listener({ load, sha256, save, kept });
   }
 }
 

@@ -109,6 +109,12 @@ function open(
     exports: () => exports,
     saves: () =>
       posted.filter((message) => message.type === "annotationStoreSave"),
+    /** The text this viewer has as its base for the annotation file. */
+    base: () => hostText,
+    /** Saves sent and kept for the host's answer. */
+    unanswered: () =>
+      (session as unknown as { unconfirmedSaves: ReadonlyMap<number, unknown> })
+        .unconfirmedSaves.size,
   };
 }
 
@@ -485,4 +491,48 @@ test("a change with no file is still acknowledged, as there is nothing to compar
     posted.filter((message) => message.type === "annotationStoreShown"),
     [{ type: "annotationStoreShown", load: 3, sha256: SHA, revision: 2 }],
   );
+});
+
+test("the host's answer drops the save it names and no other, and only a kept one moves the base", async () => {
+  const { session, present, saves, base, unanswered } = open();
+  session.restore(true);
+  const send = async (number: number) => {
+    present.set(number, "highlight");
+    session.committed("create", [refOn(number)], {});
+    await until(() => saves().length === number - 299);
+  };
+  await send(300);
+  await send(301);
+  await send(302);
+  const [first, second, third] = saves().map(
+    (message) => (message as { save: number }).save,
+  );
+  assert.equal(unanswered(), 3);
+
+  // The second is answered first, as a slow disk can: the first is still waiting.
+  session.storeSaved({ load: 3, sha256: SHA, save: second!, kept: false });
+  await until(() => unanswered() === 2);
+  assert.equal(base(), undefined);
+  session.storeSaved({ load: 3, sha256: SHA, save: third!, kept: true });
+  await until(() => unanswered() === 1);
+  assert.deepEqual((await kept(base() ?? null)).sort(), [300, 301, 302]);
+  session.storeSaved({ load: 3, sha256: SHA, save: first!, kept: true });
+  await until(() => unanswered() === 0);
+});
+
+test("the answer to a save made before the PDF was written is dropped without moving the base", async () => {
+  let sha256 = SHA;
+  const { session, present, saves, base, unanswered } = open({
+    sha256: () => sha256,
+  });
+  session.restore(true);
+  present.set(300, "highlight");
+  session.committed("create", [refOn(300)], {});
+  await until(() => saves().length === 1);
+  const { save } = saves()[0] as { save: number };
+  // The PDF was written meanwhile: its file is another one.
+  sha256 = "b".repeat(64);
+  session.storeSaved({ load: 3, sha256: SHA, save, kept: true });
+  await until(() => unanswered() === 0);
+  assert.equal(base(), undefined);
 });

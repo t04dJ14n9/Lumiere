@@ -24,9 +24,6 @@ let lastPdfWrite = 0;
 /** Numbers the saves of the annotation file of every session on this page, for the same reason. */
 let lastStoreSave = 0;
 
-/** The most saves of the annotation file a session keeps for the host's confirmation: a failed one never gets it. */
-const MAX_UNCONFIRMED_SAVES = 16;
-
 /**
  * The write that brings back Lumiere's annotations. Its events carry this id as
  * `origin.transaction.id`, which tells the file's annotations from new ones.
@@ -50,11 +47,12 @@ interface LoadState {
 
 type Change = "create" | "update" | "delete";
 
-/** The host kept this viewer's save number `save` of the file for `sha256` (`annotationStoreSaved`). */
+/** The host's answer to this viewer's save number `save` of the file for `sha256`: kept or not (`annotationStoreSaved`). */
 export interface StoreSaved {
   load: number;
   sha256: string;
   save: number;
+  kept: boolean;
 }
 
 /**
@@ -78,8 +76,10 @@ export class StoreSession {
     { sent: ReadonlySet<string>; changedSince: Set<string> }
   >();
   /**
-   * Saves of the annotation file that the host has not confirmed, by number:
-   * what was sent. The base moves to it when the host confirms (`storeSaved`).
+   * Saves of the annotation file that the host has not answered, by number:
+   * what was sent. The base moves to it when the host says it kept it, and it
+   * is dropped by the answer either way (`storeSaved`), never before: the
+   * host answers a save only when it has run, which a slow disk can delay.
    */
   private readonly unconfirmedSaves = new Map<
     number,
@@ -220,7 +220,6 @@ export class StoreSession {
             sha256: state.sha256,
             text: text ?? undefined,
           });
-          this.forgetOldUnconfirmedSaves(save);
           this.host.post({
             type: "annotationStoreSave",
             load: state.load,
@@ -239,40 +238,28 @@ export class StoreSession {
     );
   }
 
-  private forgetOldUnconfirmedSaves(latest: number): void {
-    for (const save of this.unconfirmedSaves.keys()) {
-      if (save <= latest - MAX_UNCONFIRMED_SAVES) {
-        this.unconfirmedSaves.delete(save);
-      }
-    }
-  }
-
   /**
-   * The host kept a save of the file: what this viewer sent is now this
-   * viewer's base, which its next save is merged against and another editor's
-   * file is compared with. Exactly what it sent, not the file the host wrote:
-   * that has other editors' annotations this viewer may not show. In turn
-   * with `showStoreFile`, which has already brought what was sent up to date
-   * with any file it showed meanwhile (`bringSavesUpToDate`). A save the host
-   * failed is never confirmed and leaves the base as it was, for the retry.
+   * The host answered a save of the file, each exactly once. If it kept it,
+   * what this viewer sent is now this viewer's base, which its next save is
+   * merged against and another editor's file is compared with: exactly what
+   * it sent, not the file the host wrote, which has other editors'
+   * annotations this viewer may not show. In turn with `showStoreFile`, which
+   * has already brought what was sent up to date with any file it showed
+   * meanwhile (`bringSavesUpToDate`). If it did not (it failed), the base
+   * stays as it was, for the retry. Only this save's snapshot is dropped:
+   * the others may still be waiting for a slow disk.
    */
   storeSaved(saved: StoreSaved): void {
     this.run(async (state) => {
       const sent = this.unconfirmedSaves.get(saved.save);
-      if (
-        state.load !== saved.load ||
-        state.sha256 !== saved.sha256 ||
-        sent?.sha256 !== saved.sha256
-      ) {
+      if (state.load !== saved.load || sent?.sha256 !== saved.sha256) {
         return;
       }
-      // A confirmation is in order: an earlier save that never came was lost.
-      for (const save of this.unconfirmedSaves.keys()) {
-        if (save <= saved.save) {
-          this.unconfirmedSaves.delete(save);
-        }
+      this.unconfirmedSaves.delete(saved.save);
+      // Not when the PDF was written meanwhile: the base is of its new file.
+      if (saved.kept && state.sha256 === saved.sha256) {
+        this.host.keepStoreText(sent.text);
       }
-      this.host.keepStoreText(sent.text);
     });
   }
 
