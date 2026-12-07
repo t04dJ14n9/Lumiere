@@ -20,6 +20,7 @@ export type Restored =
       kind: "restored";
       legacy: boolean;
       annotations: readonly Annotation[];
+      refMap: Awaited<ReturnType<AnnotationCapability["import"]>>["refMap"];
       /** Annotations, or parts of them, the file held that could not be restored. */
       lost: number;
     };
@@ -51,6 +52,7 @@ export async function restoreStoredAnnotations(
     kind: "restored",
     legacy: stored.pages === "by-position",
     annotations: result.annotations,
+    refMap: result.refMap,
     lost: stored.skipped + dropped.length,
   };
 }

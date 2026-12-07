@@ -1,4 +1,7 @@
-import { replaceLocalAnnotations } from "../../../host/conditional-annotation-write";
+import {
+  replaceAnnotations,
+  replaceLocalAnnotations,
+} from "../../../host/conditional-annotation-write";
 import { createHash, randomBytes } from "node:crypto";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -115,59 +118,36 @@ function sidecarFiles(
   };
 }
 
-/** Virtual file providers expose rename but no exclusive local-file lock. */
-async function replaceRemoteAnnotations(
+/** Use the provider's no-overwrite rename to publish the lock. */
+function replaceRemoteAnnotations(
   file: vscode.Uri,
   change: { disk: string | undefined; written: string | undefined },
 ): Promise<boolean> {
   const folder = vscode.Uri.joinPath(file, "..");
-  await vscode.workspace.fs.createDirectory(folder);
-  const unique = randomBytes(8).toString("hex");
-  const temp = vscode.Uri.joinPath(
-    folder,
-    `.${path.posix.basename(file.path)}.${unique}.tmp`,
+  const uri = (relative: string) => vscode.Uri.joinPath(folder, relative);
+  const fs = vscode.workspace.fs;
+  return replaceAnnotations(
+    {
+      mkdir: (p) => fs.createDirectory(uri(p)),
+      read: (p) => fs.readFile(uri(p)),
+      write: (p, bytes) => fs.writeFile(uri(p), bytes),
+      move: (from, to, overwrite) =>
+        fs.rename(uri(from), uri(to), { overwrite }),
+      remove: (p, recursive) => fs.delete(uri(p), { recursive }),
+      names: async (p) =>
+        (await fs.readDirectory(uri(p))).map(([name]) => name),
+      stat: async (p) => {
+        const stat = await fs.stat(uri(p));
+        return {
+          directory: stat.type === vscode.FileType.Directory,
+          mtime: stat.mtime,
+        };
+      },
+      missing: isNotFound,
+    },
+    path.posix.basename(file.path),
+    change,
   );
-  const lock = file.with({ path: file.path + ".lock" });
-  const claim = temp.with({ path: temp.path + ".claim" });
-  await vscode.workspace.fs.writeFile(claim, new Uint8Array());
-  try {
-    // Publish the claim only if the provider has no other writer's lock.
-    await vscode.workspace.fs.rename(claim, lock, { overwrite: false });
-  } catch (error) {
-    await vscode.workspace.fs.delete(claim);
-    if (
-      error instanceof vscode.FileSystemError &&
-      error.code === "FileExists"
-    ) {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      return false;
-    }
-    throw error;
-  }
-  try {
-    if (change.written !== undefined) {
-      await vscode.workspace.fs.writeFile(
-        temp,
-        new TextEncoder().encode(change.written),
-      );
-    }
-    if ((await readText(file)) !== change.disk) {
-      return false;
-    }
-    if (change.written === undefined) {
-      await vscode.workspace.fs.delete(file);
-    } else {
-      await vscode.workspace.fs.rename(temp, file, { overwrite: true });
-    }
-    return true;
-  } finally {
-    await vscode.workspace.fs.delete(lock);
-    await vscode.workspace.fs.delete(temp).then(undefined, (error: unknown) => {
-      if (!isNotFound(error)) {
-        throw error;
-      }
-    });
-  }
 }
 
 function noFolderMessage(kind: "annotations" | "bookmarks"): string {

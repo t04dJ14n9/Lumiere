@@ -94,7 +94,11 @@ async function marksIn(text: string | undefined): Promise<string[]> {
 }
 
 /** A pane that has opened the PDF and has no marks yet. */
-async function openPane(files: PdfFiles, engine: number) {
+async function openPane(
+  files: PdfFiles,
+  engine: number,
+  failOpeningExport = false,
+) {
   const present = new Map<number, Mark>();
   // Each pane's engine numbers its own marks: two panes give the same number.
   let nextNumber = engine * 100;
@@ -106,14 +110,20 @@ async function openPane(files: PdfFiles, engine: number) {
   };
   // What a test makes this pane's engine do, one thing at a time.
   const engineHooks: {
+    beforeExport?: () => Promise<void>;
     failExports: number;
     failDelete: boolean;
     failImport: boolean;
     importGate?: Promise<void> | undefined;
-  } = { failExports: 0, failDelete: false, failImport: false };
+  } = {
+    failExports: Number(failOpeningExport),
+    failDelete: false,
+    failImport: false,
+  };
   const annotation = {
     export: async () => {
       activity += 1;
+      await engineHooks.beforeExport?.();
       if (engineHooks.failExports > 0) {
         engineHooks.failExports -= 1;
         throw new Error("export failed");
@@ -136,7 +146,10 @@ async function openPane(files: PdfFiles, engine: number) {
       await engineHooks.importGate;
       const names = new Set([...present.values()].map((mark) => mark.nm));
       const chosen = incoming.items
-        .map((item) => item.data as unknown as Mark)
+        .map((item) => ({
+          ...(item.data as unknown as Mark),
+          ref: item.data.ref,
+        }))
         .filter((mark) => !names.has(mark.nm));
       if (engineHooks.failImport) {
         throw new Error("import failed");
@@ -144,7 +157,11 @@ async function openPane(files: PdfFiles, engine: number) {
       const annotations = chosen.map((mark) => ({
         ref: add({ nm: mark.nm, contents: mark.contents }),
       }));
-      return { annotations, refMap: [], dropped: [] };
+      const refMap = annotations.map(({ ref }, i) => ({
+        from: chosen[i]!.ref,
+        to: ref,
+      }));
+      return { annotations, refMap, dropped: [] };
     },
   } as unknown as AnnotationCapability;
 
@@ -255,8 +272,14 @@ async function openPane(files: PdfFiles, engine: number) {
     },
     remove: (nm: string) => {
       const ref = refOn(numberOf(nm)) as AnnotationRef;
-      present.delete(numberOf(nm));
+      const number = numberOf(nm);
+      const mark = present.get(number)!;
+      present.delete(number);
       session.committed("delete", [ref], {});
+      return () => {
+        present.set(number, mark);
+        session.resynced();
+      };
     },
   };
 }
@@ -740,4 +763,78 @@ test("another window commits after the first read; the writer retries its operat
   assert.deepEqual(await marksIn(file.text), ["uuid-m=old note", "uuid-n=N"]);
   await assertAgree(file, one);
   assert.equal(one.received(), 1);
+});
+
+for (const heldExport of [1, 2]) {
+  test(`undo during deletion confirmation export ${heldExport} restores the mark on disk`, async () => {
+    const { one, file } = await twoPanes();
+    one.create(M);
+    await settle();
+    one.holdConfirmations();
+    const undo = one.remove(M.nm);
+    await settle();
+    assert.deepEqual(await marksIn(file.text), []);
+    const entered = gate();
+    const resume = gate();
+    let exports = 0;
+    one.engineHooks.beforeExport = async () => {
+      if (++exports === heldExport) {
+        entered.open();
+        await resume.closed;
+      }
+    };
+    one.releaseConfirmations();
+    await entered.closed;
+    undo();
+    resume.open();
+    await settle();
+    assert.deepEqual(await marksIn(file.text), [`${M.nm}=${M.contents}`]);
+  });
+}
+
+test("an export failure on open leaves later edits and Retry able to save", async () => {
+  const { files, file } = annotationFile();
+  file.text = serializeAnnotations(bundle([{ ref: refOn(7), ...M }]));
+  const pane = await openPane(files, 1, true);
+  assert.equal(pane.shown().length, 1);
+  pane.engineHooks.failExports = 1;
+  pane.create(N);
+  await settle();
+  assert.equal(pane.saves(), 0);
+  pane.session.saveStore();
+  await settle();
+  assert.deepEqual(await marksIn(file.text), [
+    `${M.nm}=${M.contents}`,
+    `${N.nm}=${N.contents}`,
+  ]);
+  pane.remove(M.nm);
+  await settle();
+  assert.deepEqual(await marksIn(file.text), [`${N.nm}=${N.contents}`]);
+});
+
+test("deleting an imported mark immediately after a failed opening export persists", async () => {
+  const { files, file } = annotationFile();
+  file.text = serializeAnnotations(bundle([{ ref: refOn(7), ...M }]));
+  const pane = await openPane(files, 1, true);
+  pane.remove(M.nm);
+  await settle();
+  assert.deepEqual(await marksIn(file.text), []);
+});
+
+test("undo before the deletion export finishes keeps the restored mark on disk", async () => {
+  const { one, file } = await twoPanes();
+  one.create(M);
+  await settle();
+  const entered = gate();
+  const resume = gate();
+  one.engineHooks.beforeExport = () => {
+    entered.open();
+    return resume.closed;
+  };
+  const undo = one.remove(M.nm);
+  await entered.closed;
+  undo();
+  resume.open();
+  await settle();
+  assert.deepEqual(await marksIn(file.text), [`${M.nm}=${M.contents}`]);
 });

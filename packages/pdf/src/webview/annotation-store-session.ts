@@ -131,9 +131,16 @@ export class StoreSession {
       this.ownership.imported(
         restored.annotations.map((found) => annotationKey(found.ref)),
       );
-      this.edits.observe(
-        await exportStoreText(this.annotation, this.ownership),
-      );
+      try {
+        this.edits.observe(
+          await exportStoreText(this.annotation, this.ownership),
+        );
+      } catch (error) {
+        this.edits.rememberImport(text, restored.refMap);
+        if (this.load !== undefined) {
+          this.failed(this.load, error);
+        }
+      }
       if (restored.lost > 0) {
         this.error(
           t(
@@ -226,7 +233,7 @@ export class StoreSession {
           const text = await exportStoreText(this.annotation, {
             isOwn: (key) => own.has(key),
           });
-          this.edits.observe(text, history ? batch : undefined);
+          this.edits.observe(text, history || this.resync ? batch : undefined);
           const edits = this.edits.prepare(text, batch, this.migratingLegacy);
           sending = edits.save;
           this.host.post({
@@ -282,7 +289,7 @@ export class StoreSession {
           this.ownership,
           {
             deleting: this.deleting,
-            protects: (id, key) => this.edits.protects(id, key),
+            protects: (id, key) => this.resync || this.edits.protects(id, key),
             next,
           },
           RESTORE_OP_ID,
@@ -295,9 +302,11 @@ export class StoreSession {
           );
           return;
         }
-        this.edits.observe(
-          await exportStoreText(this.annotation, this.ownership),
-        );
+        const shown = await exportStoreText(this.annotation, this.ownership);
+        // Undo reports no refs. Its queued save needs the pre-Undo baseline.
+        if (!this.resync) {
+          this.edits.observe(shown);
+        }
         if (lost > 0) {
           this.error(
             t(

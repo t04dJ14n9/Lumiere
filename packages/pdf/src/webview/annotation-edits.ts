@@ -37,12 +37,33 @@ export class AnnotationEdits {
       .length;
   }
 
+  // The import result still identifies restored marks if the first export fails.
+  rememberImport(
+    text: string,
+    refs: readonly { from: AnnotationRef; to: AnnotationRef }[],
+  ): void {
+    const imported = new Map(
+      refs.map(({ from, to }) => [annotationKey(from), annotationKey(to)]),
+    );
+    for (const [id, entry] of annotationEntries(text) ?? []) {
+      const key = imported.get(annotationKey(entry.ref as AnnotationRef));
+      if (key) {
+        this.ids.set(key, id);
+        this.present.set(key, entry.content);
+      }
+    }
+  }
+
   observe(text: string | null, resync?: Map<string, Edit>): void {
     const shown = new Map<string, string>();
     for (const [id, entry] of annotationEntries(text ?? undefined) ?? []) {
       const key = annotationKey(entry.ref as AnnotationRef);
       shown.set(key, entry.content);
-      if (resync && this.present.get(key) !== entry.content) {
+      if (
+        resync &&
+        (this.present.get(key) !== entry.content ||
+          resync.get(key)?.type === "delete")
+      ) {
         this.historyEdit(key, "update", resync);
       }
       this.ids.set(key, id);

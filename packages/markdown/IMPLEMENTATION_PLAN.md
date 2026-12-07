@@ -10306,13 +10306,11 @@ replacement, race two writers on an actual local file, and check that a stale
 delete preserves the winning file. The protocol tests cover malformed fields,
 and the harness emits the engine deletion callback during reconciliation.
 
-A crash while holding a lock can leave the sidecar’s `.lock` file behind.
-Lock contention is bounded and reported as a save failure. Virtual providers
-depend on the provider enforcing no-overwrite rename. Extension-host code
-changed. There are no contribution changes. Browser, quality and real VS Code
-suites are reserved for the parent.
+Virtual providers depend on the provider enforcing no-overwrite rename.
+Extension-host code changed. There are no contribution changes. Browser,
+quality and real VS Code suites are reserved for the parent.
 
-Verification: 154 affected PDF unit tests passed with
+Before the scoped review, 154 affected PDF unit tests passed with
 `node --import tsx --test --test-isolation=none`, including all 26 harness
 rows with no TODOs. `pnpm check` passed formatting, lint and typechecking,
 then exited at the test launcher because the sandbox denied its IPC socket
@@ -10320,3 +10318,28 @@ then exited at the test launcher because the sandbox denied its IPC socket
 The contributions and localization check scripts passed with
 `node --import tsx`. The final changed TypeScript files also passed lint and
 the PDF package typecheck. The full repository unit suite remains unverified.
+
+The scoped review found four regressions against main. All four were fixed.
+The original audit items listed above still ship.
+
+- Local and virtual writers record the host, PID, timestamp and a unique owner
+  directory in the lock. A later save recovers a dead local owner's lock, an
+  expired one-minute lease, or an aged empty lock from the earlier writer.
+  Publishing and deleting the sidecar both use a rename through the owner's
+  directory, so a writer resuming after takeover cannot change the winner's file.
+- The locked read decodes UTF-8 with the same BOM handling as the initial read.
+- A successful import followed by a failed opening export keeps the imported
+  ref-to-ID mapping. Retry and the next edit can export again, including when
+  the first edit deletes a restored mark.
+- Undo during deletion or confirmation keeps its previous comparison baseline
+  until its save records the restored mark. Tests hold each export in turn
+  and check the resulting sidecar.
+- Removed the virtual provider's delete of a temp path already consumed by
+  rename. The backlinks fixture allows the writer dependency in its own module
+  map, preserving the loader's strict dependency checks.
+
+After the fixes, all 273 affected PDF unit tests passed with
+`node --import tsx --test --test-isolation=none`. The run included local
+filesystem tests, a virtual-provider fixture, the two-pane harness and the
+backlinks plugin tests. The PDF package typecheck and changed-file ESLint
+checks passed.

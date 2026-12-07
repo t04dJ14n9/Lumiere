@@ -1,2 +1,3 @@
-- PDF: Keep annotation edits and deletions in sync across panes and windows
-  showing the same PDF, including when saves overlap or need a retry.
+- PDF: Merge overlapping annotation edits across panes and windows, including
+  highlights restored with Undo. Panes watching a local annotation file show
+  the merged changes. Saving recovers after an interrupted writer.

@@ -128,6 +128,9 @@ function launch(options: {
       "node:os": os,
       "node:path": path,
       "@workshop/l10n": l10n,
+      "../../../host/conditional-annotation-write": {
+        replaceLocalAnnotations: async () => true,
+      },
       "../../../host/atomic-write": { writeAtomicFile: async () => undefined },
       "../../../shared/annotation-store": annotationStore,
       "../../../shared/bookmarks": bookmarks,
