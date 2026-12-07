@@ -11078,3 +11078,80 @@ browsed) and AI (the agent features) beside Visualization and Other, and the
 keywords gain `editor` and `wysiwyg`.
 
 Verification: `pnpm check`.
+
+## Engineering health audit, items H2 H5 H6 H7 H9 H10 H11 (2026-12-07)
+
+Each item was a lead from a read-only audit, checked on the code first.
+H1 (branch protection), H3, H4 and H8 were not on this branch's list.
+
+- **H2, Dependabot production bumps fail the package job: confirmed, fixed.**
+  PR #1045's `package` job failed with "THIRD_PARTY_NOTICES.md is out of date;
+  run node scripts/third-party-notices.mjs", a command that needs a production
+  build and the bumped packages installed first. The check now lists the
+  packages that came or went and names `pnpm notices`, which installs, builds
+  for production and writes the file; on GitHub Actions it also raises an
+  error annotation. The file cannot regenerate itself in CI: that would need a
+  workflow that pushes to a Dependabot branch (write access), which this
+  branch does not add. A production bump still fails `package` until
+  `pnpm notices` is committed, by design, but the failure now says so.
+  Tests: `third-party-notices.test.ts`.
+- **H5, the Restricted Mode suite never runs: confirmed, fixed.** The base PDF
+  config ignores `restricted/`, and `test:vscode:restricted`, which the PDF
+  README documents, did not exist. The script exists, `test:vscode` runs the
+  suite after the PDF specs, and CI and the release workflow get a third
+  real-VS Code suite (`pdf-restricted`) on a runner of its own. The README and
+  AGENTS.md say so (the README also said CI does not run the real-VS Code
+  specs; it does). Test: every real-VS Code config appears in `test:vscode`,
+  `ci.yml` and `release.yml`. **Not run here:** this suite has not executed in
+  this state, so it may have rotted; `playwright test --list` finds its 2
+  tests. Its first run is `pnpm test:vscode` and this branch's CI.
+- **H6, no forbidOnly: confirmed, fixed.** All six Playwright configs set
+  `forbidOnly: !!process.env.CI`; the restricted config inherits it. No spec
+  has a `.only` today. Test: every tracked config.
+- **H7, the plugin boundary skips Lumiere PDF: confirmed, fixed in part.**
+  The rule found plugin ids only under `src/plugins/<id>/`. It now covers
+  `packages/pdf/src/extension/plugins/<id>/`: another plugin's types stay
+  allowed (the `Services` declaration uses them), its code does not. ESLint
+  found 13 files, 15 import statements, in six plugins (agentBridge and its
+  mcp tools, pdf, pdfBacklinks, pdfBookmarks, pdfHistory, pdfToolbar), not only
+  agentBridge/mcp. All import one of four helper modules, which are allowed by
+  name in `eslint.config.mjs`: `pdf/files`, `pdf/panel-target`,
+  `pdfRegions/regions-enabled`, `ideContext/adapter`. That list is an
+  allowance, not a fix; the way out is to move each helper to a home outside
+  the plugins or provide it as a service. AGENTS.md's "never import another
+  plugin's internals" now has this PDF exception, which the owner should
+  confirm. Lumiere's plugins are checked as before. Tests: `lint-rules.test.ts`
+  runs the real rule on samples and pins the list.
+- **H9, stale docs: confirmed, fixed.** `IMPLEMENTATION_PLAN.md` lines 35-39
+  said `check:full` runs three suites before every push and that GitHub
+  Actions does not run the real-VS Code specs; they now say what AGENTS.md and
+  CI do. `PARITY.md:48` said Lumiere renders with Mermaid 12.2.0; it ships
+  12.4.0. `CAPABILITIES.md:125` is not a Mermaid line: it described how the
+  app and DSH open a followed link, hosts that live on a frozen branch; that
+  sentence is removed. Tests pin all three. Same-kind lines left alone:
+  lines 75-86 here (three suites, `xvfb-run`), HANDOVER.md:288 and
+  `.github/pull_request_template.md:25` ("CI does not run the real-VS Code
+  specs").
+- **H10, racy specs: partly confirmed, fixed without a test.** The recorded
+  failures were a product bug (the keyboard not returning to the viewer,
+  fixed by #1012) and a clipboard readback (fixed by 25d932c4); neither has
+  recurred in CI since 2026-12-04. `toolbar.spec.ts:149` already waits after
+  every action. `view-controls.spec.ts` ran a dozen view commands back to back
+  with only Go to Page waiting for the keyboard, the mechanism #1012
+  measured; each now waits with `viewerHasKeyboard`, with no retry. Native
+  only, so no unit test; unverified until the PDF `vscode` suite runs. One
+  weak assertion left: `toolbar.spec.ts` checks that Select Region Tool is
+  absent (`toHaveCount(0)`) right after typing the query, so it can pass
+  before the list has filtered. Fixing it needs the palette's DOM, which only
+  a native run can show.
+- **H11, duplicate @lezer/lr: confirmed, fixed.** 1.4.11 (seven grammars) and
+  1.4.13 (three) were both locked and both bundled, about 27 KB minified. Only
+  the `@lezer/lr` lockfile entries changed (`pnpm dedupe` would also move
+  cross-spawn and semver); `pnpm install --frozen-lockfile` and
+  `--lockfile-only` leave it as is. THIRD_PARTY_NOTICES.md was regenerated.
+  Test: no CodeMirror or Lezer package is locked twice. The webview bundle
+  changed, so `pnpm test:browser` is the check that matters.
+
+Verification: `pnpm check` exit 0. `pnpm package` passed and
+left the committed files unchanged. `pnpm test:browser`, `test:quality` and
+`test:vscode` were not run here.
