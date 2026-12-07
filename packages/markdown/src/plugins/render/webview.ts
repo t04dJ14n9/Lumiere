@@ -24,9 +24,27 @@ export const renderWebview: Plugin<{ trusted: boolean }> = {
 function registerPassCleanup(ctx: Context, passes: Set<RenderPass>): void {
   ctx.effect(() => async () => {
     for (const pass of passes) {
-      await pass.dispose();
+      await pass
+        .dispose()
+        .catch((error) => ctx.logger.warn("Render pass cleanup failed", error));
     }
   });
+}
+
+/**
+ * A pass whose pre- or post-processing failed is never handed to the caller,
+ * so nobody else can dispose it: release what its processors registered
+ * before the failure reaches the caller.
+ */
+async function releaseFailedPass(
+  ctx: Context,
+  pass: RenderPass,
+  error: unknown,
+): Promise<never> {
+  await pass
+    .dispose()
+    .catch((cleanup) => ctx.logger.warn("Render pass cleanup failed", cleanup));
+  throw error;
 }
 
 type MaybeSyncPromise = Promise<void> & { readonly sync?: true };
@@ -60,7 +78,13 @@ function renderService({
       if (context.documentUri) {
         container.dataset.noteSource = context.documentUri;
       }
-      return executeRenderPass({ ctx, trusted, sanitizer, pass, context });
+      return executeRenderPass({
+        ctx,
+        trusted,
+        sanitizer,
+        pass,
+        context,
+      }).catch((error) => releaseFailedPass(ctx, pass, error));
     },
   };
 }

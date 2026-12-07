@@ -43,8 +43,20 @@ export function createRenderPass(options: {
       // Invalidate before awaiting: late async processors must clean up at once.
       isLive = false;
       passes.delete(pass);
+      // One failing disposer must not leave the rest (observers, timers) held.
+      const failures: unknown[] = [];
       for (const dispose of disposers.reverse()) {
-        await dispose();
+        try {
+          await dispose();
+        } catch (error) {
+          failures.push(error);
+        }
+      }
+      if (failures.length === 1) {
+        throw failures[0];
+      }
+      if (failures.length > 1) {
+        throw new AggregateError(failures, "Render pass disposers failed");
       }
     },
   };
