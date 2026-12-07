@@ -2,10 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, Text } from "@codemirror/state";
 import { markdownParser } from "../../markdown/dialect";
-import {
-  FRONTMATTER_PROBE_MAX,
-  headerParts,
-} from "../../markdown/properties/header-parts";
+import { headerParts } from "../../markdown/properties/header-parts";
 import { frontmatterBodyStart, propertyCaretGuard } from "./caret-guard";
 
 const start = (source: string) =>
@@ -32,13 +29,58 @@ test("an unclosed or misplaced block is not properties", () => {
 test("a line is a closing fence only as the Markdown dialect reads it", () => {
   assert.equal(start("---\na: 1\n--- \t\nBody"), 15);
   assert.equal(start("---\na: 1\n... \nBody"), 14);
-  for (const closing of ["---\u00A0", "...\u00A0", "--- x", "----", " ---"]) {
+  // Any blank closes it, a no-break space too, as the dialect always read it.
+  assert.equal(start("---\na: 1\n---\u00A0\nBody"), 14);
+  assert.equal(start("---\na: 1\n...\u2028\nBody"), 14);
+  for (const closing of ["--- x", "----", " ---", "-- -", "---\u00A0x"]) {
     assert.equal(start(`---\n# Visible\n${closing}\nBody`), undefined, closing);
   }
 });
 
+test("the guard, the parser and headerParts read the same closing line", () => {
+  const closings = [
+    "---",
+    "--- ",
+    "---\t",
+    "...",
+    "... \t",
+    "---\u00A0",
+    "...\u00A0",
+    "---\u2028",
+    "--- x",
+    "----",
+    "-- -",
+    " ---",
+    "\u00A0---",
+  ];
+  for (const closing of closings) {
+    const source = ["---", "# Visible body", closing, "after"].join("\n");
+    const isParsed =
+      markdownParser.parse(source).topNode.firstChild?.name === "Frontmatter";
+    const isGuarded = start(source) !== undefined;
+    assert.deepEqual(
+      [isParsed, headerParts(source) !== undefined],
+      [isGuarded, isGuarded],
+      JSON.stringify(closing),
+    );
+  }
+});
+
+test("a closing line with a no-break space ends the header at the first fence", () => {
+  // A later rule does not extend it: the header is what the first fence closes.
+  const source = "---\ntitle: a\n---\u00A0\n# Heading\n\nText\n\n---\nmore\n";
+  const end = source.indexOf("# Heading");
+  assert.equal(start(source), end);
+  assert.equal(headerParts(source)?.end, end);
+  assert.equal(
+    markdownParser.parse(source).topNode.firstChild?.to,
+    end - 1,
+    "the Frontmatter node ends at the first fence",
+  );
+});
+
 test("Markdown below an opener the dialect leaves as a rule can hold the caret and take typing", () => {
-  const doc = "---\n# Visible\n---\u00A0\nbody";
+  const doc = "---\n# Visible\n--- x\nbody";
   assert.equal(
     markdownParser.parse(doc).topNode.getChild("Frontmatter"),
     null,
@@ -54,50 +96,5 @@ test("Markdown below an opener the dialect leaves as a rule can hold the caret a
     changes: { from: 6, insert: "x" },
     userEvent: "input.type",
   }).state;
-  assert.equal(state.doc.toString(), "---\n# xVisible\n---\u00A0\nbody");
-});
-
-test("a header is a header, to the guard, the parser and headerParts alike, at the end of the 64 KiB they read", () => {
-  const MAX = FRONTMATTER_PROBE_MAX;
-  const isFrontmatter = (source: string) => {
-    const parsed =
-      markdownParser.parse(source).topNode.firstChild?.name === "Frontmatter";
-    const parts = headerParts(source) !== undefined;
-    const guarded = start(source) !== undefined;
-    assert.deepEqual([parsed, parts], [guarded, guarded], source.slice(-12));
-    return guarded;
-  };
-  for (const closing of ["---", "--- ", "...", "---\t"]) {
-    // The closing line has to end, by its line break or the note's end, in the first 64 KiB.
-    for (const end of [MAX - 2, MAX - 1, MAX, MAX + 1]) {
-      const head = `---\n${"x".repeat(end - 5 - closing.length)}\n${closing}`;
-      assert.equal(head.length, end);
-      assert.equal(isFrontmatter(`${head}\nafter`), end < MAX, `break ${end}`);
-      assert.equal(isFrontmatter(head), end <= MAX, `note end ${end}`);
-    }
-  }
-});
-
-test("the guard reads no more of an unclosed note than the first 64 KiB", () => {
-  const linesRead = (count: number) => {
-    const doc = Text.of([
-      "---",
-      ...Array<string>(count).fill("a line of text"),
-    ]);
-    let calls = 0;
-    const counted = new Proxy(doc, {
-      get(target, key) {
-        if (key === "line") {
-          return (number: number) => (calls++, target.line(number));
-        }
-        const value: unknown = Reflect.get(target, key, target);
-        return typeof value === "function" ? value.bind(target) : value;
-      },
-    });
-    assert.equal(frontmatterBodyStart(counted), undefined);
-    return calls;
-  };
-  const short = linesRead(10_000);
-  assert.equal(linesRead(100_000), short);
-  assert.ok(short <= FRONTMATTER_PROBE_MAX / 2, `${short}`);
+  assert.equal(state.doc.toString(), "---\n# xVisible\n--- x\nbody");
 });

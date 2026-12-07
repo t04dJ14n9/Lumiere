@@ -1,34 +1,14 @@
 /**
- * A closing fence line: `---` or `...`, then spaces or tabs. It is the one
- * definition of that line, shared with the editor's parser
- * (`dialect/frontmatter.ts`), so a note is frontmatter to both or to neither.
- * Lines end at `\n` only, as the parser's do, and a CRLF note's `\r` ends its
- * line; `\s` would take a no-break space, which the Properties sheet never
- * read as part of a fence. Tested on one line, or found in text at a line
- * start, where it also takes the line break.
+ * A closing fence line: `---` or `...`, then any blanks (what `\s` takes,
+ * except the line break, so a no-break space or a `\r` counts). It is the one
+ * definition of that line, shared by the editor's parser
+ * (`dialect/frontmatter.ts`), `headerParts` and the Properties caret guard, so
+ * a note is frontmatter to all of them or to none: when they differed, the
+ * parser closed a header the sheet did not see and Properties drew nothing.
+ * Lines end at `\n` only, as the parser's do. Tested on one line, or found in
+ * text at a line start, where it also takes the line break.
  */
-export const CLOSING_FENCE = /(?<![^\n])(?:---|\.\.\.)[ \t]*\r?(?:\n|$)/;
-
-/**
- * How much of a note is read to find its header's closing fence: a header
- * whose closing line is not read whole within the first 64 KiB is not a header,
- * and the note is Markdown from its first line. This bounds every search for
- * the fence (the editor's parser runs it on each edit), and, as the one
- * limit, keeps the places that decide whether a note has a header in step.
- */
-export const FRONTMATTER_PROBE_MAX = 64 * 1024;
-
-/**
- * Whether a closing line is read whole within the probe: its line break (at
- * `end`, or the end of the note when it has none) is among the first
- * `FRONTMATTER_PROBE_MAX` characters of a note `length` long.
- */
-export function readsClosingLine(end: number, length: number): boolean {
-  return (
-    end < FRONTMATTER_PROBE_MAX ||
-    (end === length && length <= FRONTMATTER_PROBE_MAX)
-  );
-}
+export const CLOSING_FENCE = /(?<![^\n])(?:---|\.\.\.)[^\S\n]*(?:\n|$)/;
 
 /**
  * Locate an Obsidian-style YAML frontmatter fence without loading the YAML
@@ -42,18 +22,14 @@ export function headerParts(source: string) {
   if (!opening) {
     return undefined;
   }
-  const offset = opening[0].length;
-  const rest = source.slice(offset, FRONTMATTER_PROBE_MAX);
+  const rest = source.slice(opening[0].length);
   const closing = CLOSING_FENCE.exec(rest);
   if (!closing) {
     return undefined;
   }
-  const end = offset + closing.index + closing[0].length;
-  const lineBreak = closing[0].endsWith("\n") ? 1 : 0;
-  if (!readsClosingLine(end - lineBreak, source.length)) {
-    return undefined;
-  }
+  const offset = opening[0].length;
   const body = rest.slice(0, closing.index);
+  const end = offset + closing.index + closing[0].length;
   return {
     body,
     // Where the header's text starts: after the byte order mark, if any.

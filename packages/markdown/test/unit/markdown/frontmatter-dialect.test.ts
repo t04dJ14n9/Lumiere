@@ -8,10 +8,7 @@ import {
   markdownParser,
 } from "../../../src/markdown/dialect";
 import { unfinishedFence } from "../../../src/markdown/dialect/frontmatter";
-import {
-  FRONTMATTER_PROBE_MAX,
-  headerParts,
-} from "../../../src/markdown/properties/header-parts";
+import { headerParts } from "../../../src/markdown/properties/header-parts";
 import { note } from "../../support/perf-note";
 
 /** The top-level blocks of `source` as `Name:from-to`. */
@@ -115,13 +112,21 @@ test("a closing fence is found wherever it falls among the text the search reads
   assert.deepEqual(blocks(long), [`Frontmatter:0-${long.length}`]);
 });
 
-test("a line the search is partway through is kept only while it can still be a closing fence, and in no more than four characters", () => {
+test("a line the search is partway through is kept only while it can still be a closing fence, and in no more than three characters", () => {
   assert.equal(unfinishedFence(""), "");
   assert.equal(unfinishedFence("--"), "--");
   assert.equal(unfinishedFence("..."), "...");
   assert.equal(unfinishedFence(`---${" \t".repeat(5000)}`), "---");
-  assert.equal(unfinishedFence(`...${" ".repeat(5000)}\r`), "...\r");
-  for (const line of ["x", "----", "-.", "--- x", "---\r ", "...\r\r", "\r"]) {
+  assert.equal(unfinishedFence(`...${" \u00A0".repeat(5000)}\r`), "...");
+  for (const line of [
+    "x",
+    "----",
+    "-.",
+    "--- x",
+    "---\r x",
+    "...\u00A0.",
+    "\r",
+  ]) {
     assert.equal(unfinishedFence(line), undefined, JSON.stringify(line));
   }
 });
@@ -147,26 +152,24 @@ function readsOf(source: string) {
 }
 
 test("a long line is read once, in windows, however long it is", () => {
-  // Within the first 64 KiB, a line is read once, whole.
-  const value = `---\ntitle: ${"x".repeat(60 * 1024)}\n---\n\n# H\n`;
-  const within = readsOf(value);
-  assert.equal(within.first, "Frontmatter");
-  assert.ok(within.longest <= 4096, `${within.longest}`);
-  assert.ok(within.total <= value.length, `${within.total} read in all`);
+  const MiB = 1024 * 1024;
+  // A closed header, an unclosed one, and a closing line of blanks: each line
+  // is looked at once, and the reads are windows that add up to no more than
+  // the text.
+  for (const [source, first] of [
+    [`---\ntitle: ${"x".repeat(MiB)}\n---\n\n# H\n`, "Frontmatter"],
+    [`---\ntitle: ${"x".repeat(MiB)}\n\n# H\n`, "HorizontalRule"],
+    [`---\nx: y\n---${" ".repeat(MiB)}\n`, "Frontmatter"],
+    [`---\nx: y\n--${" ".repeat(MiB)}\n`, "HorizontalRule"],
+  ] as const) {
+    const result = readsOf(source);
+    assert.equal(result.first, first);
+    assert.ok(result.longest <= 4096, `${result.longest}`);
+    assert.ok(result.total <= source.length, `${result.total} read in all`);
+  }
   // A line of blanks after the fence is no longer than a line of value.
-  const blank = `---\n${"x: y\n".repeat(10)}---${" ".repeat(60 * 1024)}\n`;
+  const blank = `---\n${"x: y\n".repeat(10)}---${" ".repeat(MiB)}\n`;
   assert.deepEqual(blocks(blank), [`Frontmatter:0-${blank.length - 1}`]);
-});
-
-test("a header is looked for in the first 64 KiB of the note, and no further", () => {
-  // A header whose closing line is not read whole within them is Markdown.
-  const far = `---\ntitle: ${"x".repeat(256 * 1024)}\n---\n\n# H\n`;
-  const long = readsOf(far);
-  assert.equal(long.first, "HorizontalRule");
-  assert.ok(long.longest <= 4096, `${long.longest}`);
-  assert.ok(long.total <= FRONTMATTER_PROBE_MAX, `${long.total} read in all`);
-  const blank = `---\nx: y\n---${" ".repeat(256 * 1024)}\n`;
-  assert.deepEqual(blocks(blank).slice(0, 1), ["HorizontalRule:0-3"]);
 });
 
 test("a note is frontmatter to the parser exactly when its header is one to headerParts", () => {
@@ -197,12 +200,15 @@ test("a note is frontmatter to the parser exactly when its header is one to head
       );
     }
   }
-  // The cases that differed: no-break space and a bare `\r` or line separator.
-  assert.deepEqual(blocks("---\n# Visible body\n--- \u00A0"), [
-    "HorizontalRule:0-3",
-    "ATXHeading1:4-18",
-    "Paragraph:19-24",
+  // A no-break space closes the header, as the parser always read it, and
+  // a later rule does not move its end.
+  const nbsp = "---\ntitle: a\n---\u00A0\n# Heading\n\n---\nmore\n";
+  assert.deepEqual(blocks(nbsp).slice(0, 2), [
+    "Frontmatter:0-17",
+    "ATXHeading1:18-27",
   ]);
+  assert.equal(headerParts(nbsp)?.end, 18);
+  // A bare `\r` is no line break to the parser.
   assert.equal(headerParts("---\nfoo\r---\nbar\n"), undefined);
   assert.equal(
     blocks("---\nfoo\r---\nbar\n")[0]!.startsWith("Frontmatter"),
@@ -306,17 +312,14 @@ function readsForEdit(source: string) {
   return { first: tree.topNode.firstChild!.name, chars: input.chars };
 }
 
-test("an ordinary edit below an unclosed opener reads 64 KiB at most, however long the note is", () => {
-  // The search for a closing fence reads the first 64 KiB, not the rest.
-  const reads = [4000, 8000].map((count) => {
+test("an ordinary edit below an unclosed opener reads the rest of the note once", () => {
+  for (const count of [4000, 8000]) {
     const source = `---\n${note(count)}`;
-    assert.ok(source.length > 2 * FRONTMATTER_PROBE_MAX);
     const { first, chars } = readsForEdit(source);
     assert.equal(first, "HorizontalRule");
-    return chars;
-  });
-  assert.ok(Math.max(...reads) <= FRONTMATTER_PROBE_MAX + 4096, `${reads}`);
-  assert.ok(Math.abs(reads[0]! - reads[1]!) <= 4096, `${reads}`);
+    // The search for a closing fence reads to the end of the note, once.
+    assert.ok(chars <= source.length + 4096, `${chars} of ${source.length}`);
+  }
 });
 
 test("an ordinary edit below a closed header reads the header, and not the rest", () => {

@@ -26,6 +26,9 @@ const COLLAPSED = SHEET_PADDING + HEADING;
 export const FRONTMATTER_PLACEHOLDER_CLASS =
   "hybrid-properties mw-frontmatter-placeholder";
 
+/** Bound fence probes so match never slices a multi-MB note. */
+export const FRONTMATTER_PROBE_MAX = 64 * 1024;
+
 export interface FrontmatterPlaceholder {
   markup: string;
   /** Whether every row is drawn in the box the sheet will use. */
@@ -44,7 +47,7 @@ export function frontmatterPlaceholder(
   source: string,
   isCollapsed = false,
 ): FrontmatterPlaceholder {
-  const header = headerParts(source);
+  const header = headerParts(source.slice(0, FRONTMATTER_PROBE_MAX));
   const sheet = skeletonSheet(header?.body ?? "");
   return {
     markup: skeletonMarkup(sheet, { isCollapsed }),
@@ -85,7 +88,7 @@ export function frontmatterPlaceholderHeight(
   source: string,
   isCollapsed = false,
 ): number {
-  const header = headerParts(source);
+  const header = headerParts(source.slice(0, FRONTMATTER_PROBE_MAX));
   if (!header) {
     return 0;
   }

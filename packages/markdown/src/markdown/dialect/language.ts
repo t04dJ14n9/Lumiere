@@ -43,8 +43,8 @@ const editorParser = markdownParser.configure([
  * again after every edit, whatever the edit was: that block is the header, or
  * the rule an opener without a closing fence is, and an edit anywhere can have
  * added or removed the closing fence. It costs a search for the closing fence
- * (`FRONTMATTER_PROBE_MAX` characters at most, and until it is found) and the
- * header's lines; the blocks after the header are reused as usual.
+ * (to the end of the note when there is none) and the header's lines; the
+ * blocks after the header are reused as usual.
  */
 class EditorMarkdownParser extends Parser {
   createParse(

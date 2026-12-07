@@ -4,9 +4,8 @@
   empty sheet. It is now an ordinary rule, and the note shows as written;
   typing the closing line turns the top into Properties at once, and
   deleting it turns it back.
-- Markdown: a `---` closer followed by a no-break space no longer blanks the
-  note, and notes that open with an unclosed `---` get their headings and
-  links in the vault index once Lumiere has indexed the vault again.
-- Markdown: a properties header longer than 64 KiB is now shown as ordinary
-  Markdown, and typing in a long note that opens with an unclosed `---` stays
-  fast.
+- Markdown: a `---` closer followed by a no-break space now closes the
+  properties header everywhere, as the editor always read it, so such a note
+  neither goes blank nor locks the caret; notes that open with an unclosed
+  `---`, or close their header that way, get their headings, links and
+  properties in the vault index once Lumiere has indexed the vault again.

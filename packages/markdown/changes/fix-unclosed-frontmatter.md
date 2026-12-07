@@ -8,17 +8,12 @@
   a closing line added further down makes frontmatter at once. The Toggle Fold
   Properties command is unchanged.
 - Fixed: a closing `---` or `...` line followed by a no-break space (or any
-  character other than spaces and tabs) no longer closes the header for the
-  editor's parser while the Properties sheet ignores it, which left the note
-  blank, and the Properties caret guard no longer holds the caret out of the
-  text of such a note. All of them now read the same closing line. An unclosed
-  `---` after a byte order mark is a rule, as it is without one. The vault
-  index parses notes that open with an unclosed `---` again once after the
-  upgrade, so their headings and links count.
-- Changed: a header counts only when its closing `---` or `...` line ends
-  within the first 64 KiB of the note; a longer header is shown as Markdown.
-  The editor's parser, Properties, the vault index, HTML export and the caret
-  guard all keep that one limit, so none of them can disagree about a note,
-  and typing in a long note that opens with an unclosed `---` reads no more
-  than those 64 KiB. The writers that find a note's header (Properties edits,
-  template insert, merge) see no header for one past that limit.
+  other blank) closed the header for the editor's parser but not for the
+  Properties sheet, which left the note blank and the caret locked. The parser,
+  the sheet, the vault index and the caret guard now read the same closing
+  line: the fence and any blanks, so a no-break space closes the header, as the
+  parser always read it, and its Properties show. An unclosed `---` after a
+  byte order mark is a rule, as it is without one. The vault index parses
+  notes that open with an unclosed `---`, or a header closed by a no-break
+  space, again once after the upgrade, so their headings, links and
+  properties count.

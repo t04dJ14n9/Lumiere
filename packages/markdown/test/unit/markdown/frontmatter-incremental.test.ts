@@ -174,7 +174,7 @@ const LINES = [
   "```",
   "paragraph paragraph paragraph paragraph paragraph paragraph",
 ];
-const CLOSERS = ["---", "...", "--- ", "---\t"];
+const CLOSERS = ["---", "...", "--- ", "---\t", "---\u00A0"];
 const PIECES = [
   "-",
   ".",
@@ -185,6 +185,7 @@ const PIECES = [
   "\n---\n",
   "...",
   "\n\n- a\n- b\n",
+  "\u00A0",
 ];
 
 /** A note of about 4,000 to 9,000 characters, opening with a closed header or an unclosed opener. */

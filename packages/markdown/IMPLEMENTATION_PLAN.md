@@ -10270,24 +10270,32 @@ cannot step back after `nextLine()`, and `BlockContext` offers only one line of
 closed note reads only up to the window that holds its closing line.
 
 One closing-line grammar. The dialect took `\s*` after the fence and
-`headerParts` took spaces and tabs, so `---\n# Visible body\n--- ` with a
-no-break space after the closer was one `Frontmatter` node to the dialect and
-no header to `headerParts`, and Properties claimed the node and drew nothing.
-`CLOSING_FENCE` in `markdown/properties/header-parts.ts` is now the only
-definition, used by both: `---` or `...`, spaces and tabs, an optional `\r`,
-at a line start. Lines end at `\n` only, as Lezer's do, so a bare `\r` or a
-line separator no longer makes `headerParts` see a fence the parser does not
-(its old `m` flag took them for line starts). A test compares the two over a
-list of closing lines, with LF and CRLF.
+`headerParts` took spaces and tabs (and its `m` flag took a bare `\r` or a line
+separator for a line start), so `---\n# Visible body\n---` with a no-break space
+after the closer was one `Frontmatter` node to the dialect and no header to
+`headerParts`: Properties claimed the node and drew nothing. Making both
+stricter fixed that (the first version of this change did), but it changed
+main's parse: with a later rule below, the header ran on to the rule and the
+heading under the first fence stopped being indexed. `CLOSING_FENCE` in
+`markdown/properties/header-parts.ts` is now the one definition, used by the
+dialect, `headerParts` and the caret guard, and it takes what main's dialect
+took: `---` or `...`, then any blanks (`\s`, so a no-break space or a `\r`
+counts, but not the line break), at a line start. A no-break space closes the
+header for all three, as it always did for the parser, and Properties shows it.
+Lines end at `\n` only, as Lezer's do, so a closing line after a bare `\r` or a
+line separator is no closer to any of them. Tests compare the three over a list
+of closing lines, with LF and CRLF, and pin the header that ends at the first
+fence with a rule below it.
 
-A long line costs nothing extra. The scan carries the line it is partway
-through from one window to the next; keeping that text whole made a 4 MiB
-single-line value quadratic (about 500 ms in review, against 1 ms on main).
+A long line costs nothing extra. The scan carries the line it is partway through
+from one window to the next; keeping that text whole made a 4 MiB single-line
+value quadratic (about 500 ms in review, against 1 ms on main).
 `unfinishedFence` now keeps a line only while it can still become a closing
 fence and folds the blanks after the fence away, so the carried text is at most
-four characters and each character is looked at once. The tests pin the
-four-character bound, that reads are contiguous windows of at most 4,096
-characters that add up to no more than the text, and the closers that straddle a
+three characters and each character is looked at once. The tests pin the
+three-character bound, that reads are contiguous windows of at most 4,096
+characters that add up to no more than the text (for a 1 MiB value, an unclosed
+note, and a closing line of 1 MiB of blanks), and the closers that straddle a
 window edge with every kind of tail.
 
 A byte order mark. Without the mark an unclosed opener is Lezer's own
@@ -10321,41 +10329,26 @@ it makes that cut after every edit. The old first block, the header or the rule,
 is never reused, so it is parsed again each time, whatever the edit was, and the
 blocks after the first line keep being reused as usual (only the first block
 depends on text it cannot see). An edit under an opener costs one search for the
-closing fence, which reads at most 64 KiB (below) and stops at the closing line
-of a note that has one, and the header's own lines. A note that does not start
-with `---` pays nothing. A closed header is parsed again on each edit below it,
-where it used to keep its `Frontmatter` node: a header is a few hundred bytes,
-and the search ends at its closing line.
+closing fence, which stops at the closing line of a note that has one (a closed
+note: the header's length), and reads to the end of the note when there is none,
+and then the header's own lines. A note that does not start with `---` pays
+nothing.
 
-The 64 KiB limit. The search for a closing fence is capped, so a keystroke under
-an unclosed opener cannot read to the end of a long note (the first version did,
-21 to 45 ms per edit in a 5 MB note). A header whose closing line is not read
-whole within the first 64 KiB of the note (`FRONTMATTER_PROBE_MAX`) is not a
-header: the note is Markdown from its first line, and a header longer than 64
-KiB is shown as Markdown. That is a stated limit, and every place that decides
-whether a note has a header keeps it, from one definition in
-`markdown/properties/header-parts.ts`: `readsClosingLine(end, length)` is true
-when the closing line's line break (or the note's end, for a last line with no
-break) is among the first 64 KiB. `headerParts` applies it, so the vault index,
-the Properties edits, HTML export, Marp, the snapshot and the placeholder do;
-the dialect's search applies it; and the caret guard's `frontmatterBodyStart`
-applies it (it also serves Fold All, the Properties classes and the sheet's
-scroll). `headerParts` callers no longer slice the note to the probe first: a
-sliced note ends inside the probe and would take a line it cut for a whole one.
-`completeFrontmatter` passes one character past the probe, so `headerParts`
-knows the note goes on. A test builds closing lines that end 2 and 1 characters
-before the 64 KiB mark, at it and past it, with a line break and with the end of
-the note, and checks that the parser, `headerParts` and the guard agree on each.
-The limit counts the characters each reads: the editor's text has no `\r`, and
-the text of a CRLF file does, so a header whose fence is within a few kilobytes
-of 64 KiB in a CRLF file can be one to one reader and not to another. The
-writers go through `headerParts` too (Properties edits, template insert, merge):
-for a header past 64 KiB they see no header, as the editor does, and no test
-covers that path. The vault index sees the change for a header past 64 KiB (it
-indexed one as properties, and now indexes its headings, links and tags), so
-`snapshot-version.test.ts` has such a note in its corpus. `SNAPSHOT_VERSION` is
-still 5: main has 4, and this change set bumps it once; a build made from an
-earlier commit of it would need 6.
+Cost, measured against `origin/main` with the same edit (a character typed in
+the middle of the note, then CodeMirror's tree finished; medians of 15 edits
+here, on a noisy machine, so read the ratio and not the digits). An unclosed
+opener, where main's `Frontmatter` node spans to the end of the note and one
+line loop reparses it: 1 MB note, main 2.4 to 4.1 ms and this branch 8.3 to 13.2
+ms; 5 MB note, main 12.5 to 23.4 ms and this branch 63 to 79 ms, three to five
+times slower. With the search stubbed out the branch takes 4.3 and 28.7 ms,
+main's figures, so the cost is the closing-fence search (windows, a split into
+lines and a test per line), which main's loop does not need: main has one leaf
+node where this parse also has the note's blocks (reused). A closed header is
+the usual note and costs little more: with a 50 KB header and a short body 0.28
+ms on main, 0.39 ms here; with a 92-character header 0.09 and 0.10 ms; a 1 MB
+body under a small or a 50 KB header takes no longer than on main. The unclosed
+case is the one that is slower, and it is a note whose first line is a stray
+`---`; it is flagged in review as open.
 
 `parseMarkdown(doc, fragments)` took old fragments and cached its tree by
 document; no caller passed any, and the invalidation above lives only in the
@@ -10363,47 +10356,43 @@ editor's parser wrapper, so a tree built from them could be stale and stay
 cached. It no longer takes them.
 
 The Properties caret guard (`plugins/properties/caret-guard.ts`) found the
-header's end with `\s*` after the dashes, so after the change above a note
-`---\n# Visible\n--- \u00A0\nbody` was a rule and a heading to the parser but a
-header to the guard, which moved the caret to the body and dropped typing at the
-heading. It uses `CLOSING_FENCE` now, and the 64 KiB limit
+header's end with `\s*` after the dashes while `headerParts` took spaces and
+tabs; once the two shared a grammar it uses `CLOSING_FENCE` as well
 (`frontmatterBodyStart` also gates Fold All in `folding.ts`, which is right the
-same way). The limit bounds a cost the review found there, which is older than
-this change: the guard read the old and the new document for each typing
-transaction, to the last line for an unclosed note (20,004 `Text.line()` calls
-for one keystroke in a 10,002-line note). It stops at the first line that starts
-past 64 KiB now, and a test counts the calls in a 10,000-line and a 100,000-line
-unclosed note and finds the same number. The guard still reads both documents on
-each typing transaction, as before; for a closed note that is a few lines.
-Toggle Fold Properties' own scan (`frontmatterFold`, an exact `---`) is the
-recorded Obsidian behaviour and is not this bug, for it never accepted a
-no-break space. The header patterns of the word count, mentions and search
-(`---` or `...` then an optional `\r`) accept no blanks after the fence at all;
-they differ from `headerParts` there, not in the no-break space, and are left as
-they are. Two more places read a header themselves and are left alone, because
-neither can hide or lock text: `isClosed` in `editor/literal-lines.ts` tests the
-last line of a node the parser made (every closed `Frontmatter` node ends on a
-line its `\s*` pattern accepts), and `frontmatterRange` in `gitGutter/peek.ts`
-only widens the git-gutter peek to the header's lines, as a union with the
-tree's blocks (exact `---` or `...` within 2,000 lines, as before).
+same way). Toggle Fold Properties' own scan (`frontmatterFold`, an exact `---`)
+is the recorded Obsidian behaviour and is not this bug. The header patterns of
+the word count, mentions and search (`---` or `...` then an optional `\r`)
+accept no blanks after the fence at all; they differ from `headerParts` there
+and are left as they are. Two more places read a header themselves and are left
+alone, because neither can hide or lock text: `isClosed` in
+`editor/literal-lines.ts` tests the last line of a node the parser made (every
+closed `Frontmatter` node ends on a line its `\s*` pattern accepts), and
+`frontmatterRange` in `gitGutter/peek.ts` only widens the git-gutter peek to the
+header's lines, as a union with the tree's blocks (exact `---` or `...` within
+2,000 lines, as before). A cost older than this change, found in review and out
+of scope: with the guard active, a typing transaction reads the old and the new
+document to the last line in an unclosed note (20,004 `Text.line()` calls for
+one keystroke in a 10,002-line note); main does the same, and a closed note
+stops at its closing line.
 
 The vault index. A note such as `---\n# Heading\n[[Target]]` used to index as
-one `Frontmatter` block, with no heading and no link. The indexer keeps a cached
-note's metadata until its text changes, so `SNAPSHOT_VERSION` is now 5 and
-`snapshot-version.test.ts` has an unclosed note in its corpus (and the header
-past 64 KiB above): the old dialect gives that corpus another digest, so the
-next parser change of this kind cannot skip the bump.
+one `Frontmatter` block, with no heading and no link, and a header closed by a
+no-break space had no properties to `headerParts`. The indexer keeps a cached
+note's metadata until its text changes, so `SNAPSHOT_VERSION` is now 5 (main has
+4), and `snapshot-version.test.ts` has an unclosed note and a header closed by a
+no-break space in its corpus: the old parser gives that corpus another digest,
+so the next parser change of this kind cannot skip the bump.
 
 First paint. The placeholder's completeness guard (`completeFrontmatter`) keeps
 its logic; it gives `headerParts` one character past the probe, as above. The
 first paint is CodeMirror's parse of the whole text, stopped after the first
 10,000 characters at a block boundary; the read-ahead sees past that stop, so a
-closing line beyond the band (and within 64 KiB) still makes the whole
-`Frontmatter` node, and keeps its Properties at first paint. The old placeholder
-test fed `markdownParser` the first 10,000 characters of the text and expected a
-`Frontmatter` node from it; that text has no closing line and now parses as a
-rule and paragraphs, so the test asserts the real first-paint tree instead and
-keeps a synthetic cut node for the guard.
+closing line beyond the band still makes the whole `Frontmatter` node, and keeps
+its Properties at first paint. The old placeholder test fed `markdownParser` the
+first 10,000 characters of the text and expected a `Frontmatter` node from it;
+that text has no closing line and now parses as a rule and paragraphs, so the
+test asserts the real first-paint tree instead and keeps a synthetic cut node
+for the guard.
 
 Not changed: Toggle Fold Properties (`plugins/properties/folding.ts`) keeps its
 recorded Obsidian 1.15.0 scan (the exact-dash closer, `...` alone not folding);
@@ -10412,32 +10401,39 @@ its tests are untouched.
 Tests: `test/unit/markdown/frontmatter-dialect.test.ts` (unclosed opener is a
 rule and a heading, with and without a byte order mark; `---` and `...` closers;
 BOM and CRLF; closers that are not whole lines; the parser and `headerParts`
-agreeing on a list of closing lines; the windowed scan's bounds; a header looked
-for in 64 KiB and no further; a closer around the 4 KB window edge and 3,000
-lines down; adding the closer far below an unclosed opener and removing it; the
-characters read for an edit below an unclosed opener, in a long and a longer
-note, and below a closed header),
-`test/unit/markdown/frontmatter-incremental.test.ts` (new: CodeMirror's finished
-tree against a fresh parse, for the three cases review found, each its own test,
-that the blocks below the header are the old tree's own objects after an edit
-(closed header and unclosed opener), and a seeded fuzz of 50 notes with 40 edits
-each: undo, deletion at the end of the note, multi-line paste, edits across the
-first parse's 3,000 characters, with the parse often left partial; 2,000 edits
-in about 0.3 s; all but the reuse test fail on the fragment rule of the commit
-before this one, and the reuse test fails if the first-line rule drops every
-fragment), `plugins/properties/caret-guard.test.ts` (the guard, the parser and
-`headerParts` at the 64 KiB mark; the lines the guard reads),
+agreeing on a list of closing lines, and a header that ends at a no-break-space
+fence with a rule below it; the windowed scan's bounds for a closed header, an
+unclosed note and a closing line of blanks; a closer around the 4 KB window edge
+and 3,000 lines down; adding the closer far below an unclosed opener and
+removing it; the characters read for an edit below an unclosed opener (the note,
+once) and below a closed header (the header)),
+`test/unit/markdown/frontmatter-incremental.test.ts` (CodeMirror's finished tree
+against a fresh parse, for the three cases review found, each its own test, that
+the blocks below the header are the old tree's own objects after an edit (closed
+header and unclosed opener), and a seeded fuzz of 50 notes with 40 edits each:
+undo, deletion at the end of the note, multi-line paste, edits across the first
+parse's 3,000 characters, no-break-space fences, with the parse often left
+partial; 2,000 edits in about 0.3 s; all but the reuse test fail on the earlier fragment
+and seam rule, and the reuse test fails if the first-line rule drops
+every fragment), `plugins/properties/caret-guard.test.ts` (the guard, the parser
+and `headerParts` on a list of closing lines; the no-break-space header),
 `livePreview/frontmatter-placeholder.test.ts` (the first-paint tree, the
 cut-node guard, no Properties block for an unclosed opener, the block index
 after a closer is added or removed far below),
-`test/unit/editor/snapshot.test.ts` (a header past 64 KiB gives no snapshot) and
-`test/unit/vault/snapshot-version.test.ts`.
+`test/unit/editor/snapshot.test.ts` (a header longer than the probe gives no
+snapshot) and `test/unit/vault/snapshot-version.test.ts`.
 
-The snapshot for a header past 64 KiB (a 77 KB one, checked with
-`webviewSnapshot`) is the empty string, as it was before this change: the note
-starts with a rule, and `rule()` in `snapshot-blocks.ts` declines a rule at
-offset 0. The editor draws it once it mounts, as Markdown now. No header of
-ordinary length is affected. Toggle Fold Properties' own scan is not capped (it
-stays as recorded), nor are the word count's and the mentions' header patterns.
+Known difference: the 64 KB probe (`FRONTMATTER_PROBE_MAX`) bounds what the
+startup snapshot and the placeholder read, as on main, and nothing else does:
+the parser, `headerParts` and the guard read a header of any length. For a valid
+header longer than the probe (a 77 KB one, checked with `webviewSnapshot`) the
+snapshot is the empty string before and after this change, because `headerParts`
+finds no closer within the probe. For an unclosed opener it is the empty string
+too: `rule()` in `snapshot-blocks.ts` declines a rule at offset 0. The editor
+draws the note once it mounts, as before. An earlier version of this change
+capped every reader of a header at 64 KiB; review showed that left Insert
+Template, the Marp toggle, Properties edits, alias and merge, HTML export and
+the property images without the header of a note longer than that, and that a
+CRLF file's text and the editor's differ in length, so the cap was removed.
 
 Verification: `pnpm check`. No browser, quality or VS Code suite was run.

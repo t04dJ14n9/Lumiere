@@ -1,10 +1,6 @@
 import type { Input, PartialParse } from "@lezer/common";
 import type { BlockContext, Line, MarkdownConfig } from "@lezer/markdown";
-import {
-  CLOSING_FENCE,
-  FRONTMATTER_PROBE_MAX,
-  readsClosingLine,
-} from "../properties/header-parts";
+import { CLOSING_FENCE } from "../properties/header-parts";
 
 /**
  * The fence may follow a byte order mark, as headerParts reads it. A note
@@ -27,7 +23,7 @@ const WINDOW = 4096;
  */
 const inputs = new WeakMap<PartialParse, Input>();
 
-const FENCE_PREFIX = /^(?:-{0,3}|\.{0,3}|(?:---|\.\.\.)[ \t]*\r?)$/;
+const FENCE_PREFIX = /^(?:-{0,3}|\.{0,3}|(?:---|\.\.\.)\s*)$/;
 
 /**
  * What a line that is still being read holds, as far as a closing fence is
@@ -37,25 +33,16 @@ const FENCE_PREFIX = /^(?:-{0,3}|\.{0,3}|(?:---|\.\.\.)[ \t]*\r?)$/;
  * of text however long a line is.
  */
 export function unfinishedFence(line: string): string | undefined {
-  if (!FENCE_PREFIX.test(line)) {
-    return undefined;
-  }
-  if (line.length <= 3) {
-    return line;
-  }
-  return line.slice(0, 3) + (line.endsWith("\r") ? "\r" : "");
+  return FENCE_PREFIX.test(line) ? line.slice(0, 3) : undefined;
 }
 
-/**
- * True when the note has a closing fence line after `from`, which starts a
- * line, read within the probe (`readsClosingLine`): a header is looked for in
- * the first `FRONTMATTER_PROBE_MAX` characters, never further.
- */
+/** True when a closing fence line starts at or after `from`, which starts a line. */
 function hasClosingFence(input: Input, from: number): boolean {
-  const end = Math.min(input.length, FRONTMATTER_PROBE_MAX);
   let line: string | undefined = "";
-  for (let at = from; at < end; at += WINDOW) {
-    const pieces = input.read(at, Math.min(at + WINDOW, end)).split("\n");
+  for (let at = from; at < input.length; at += WINDOW) {
+    const pieces = input
+      .read(at, Math.min(at + WINDOW, input.length))
+      .split("\n");
     for (const [index, piece] of pieces.entries()) {
       if (index > 0) {
         if (line !== undefined && CLOSING_FENCE.test(line)) {
@@ -66,11 +53,7 @@ function hasClosingFence(input: Input, from: number): boolean {
       line = line === undefined ? undefined : unfinishedFence(line + piece);
     }
   }
-  return (
-    line !== undefined &&
-    CLOSING_FENCE.test(line) &&
-    readsClosingLine(end, input.length)
-  );
+  return line !== undefined && CLOSING_FENCE.test(line);
 }
 
 /**
