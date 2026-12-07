@@ -89,9 +89,9 @@ vault over.
   the Explorer, where you can drag a heading to move its section; a **Tags**
   view; **Search Vault…** with Obsidian's search syntax, and `query` blocks
   that show live results in a note; **Open Vault Graph**, global or local.
-- **Backlinks and Outgoing Links** views in the Explorer, with unlinked
-  mentions. Both are off by default; turn on
-  `lumiere.markdown.plugins.backlinks.enabled` and
+- **Backlinks and Forward Links** views in the Explorer, with unlinked
+  mentions (Forward Links is Obsidian's Outgoing links). Both are off by
+  default; turn on `lumiere.markdown.plugins.backlinks.enabled` and
   `lumiere.markdown.plugins.outgoingLinks.enabled`.
 
 ### Embeds
@@ -249,7 +249,7 @@ an object opens the Settings editor on that setting).
   `lumiere.markdown.links.useWikilinks` and `.newLinkFormat`,
   `lumiere.markdown.files.attachmentFolder` and `.newNoteFolder`, and
   `lumiere.pdf.view.*` for the reader's default zoom, layout and scrolling.
-- Off by default: Backlinks, Outgoing Links, Vim, inline git changes, git
+- Off by default: Backlinks, Forward Links, Vim, inline git changes, git
   blame and, in the PDF reader, the Select Region tool
   (`lumiere.pdf.regions.enabled`).
 

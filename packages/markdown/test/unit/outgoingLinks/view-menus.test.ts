@@ -9,7 +9,7 @@ import {
   VIEW_ID,
 } from "../../../src/plugins/outgoingLinks/tree";
 
-test("Outgoing links view title exposes Obsidian sort order cycle", async () => {
+test("Forward links view title exposes Obsidian sort order cycle", async () => {
   const generated = await contributions();
   const actions = generated.menus["view/title"] ?? [];
   const byCommand = Object.fromEntries(

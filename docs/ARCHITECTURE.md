@@ -369,7 +369,7 @@ its indexer on first use, and `vaults.locate(uri)` gives a note's vault and path
   are indexed from their unsaved text.
 - **The index** (`plugins/vault/api.ts`, `VaultIndex`) answers files, metadata,
   resolved and unresolved links, backlinks and change events. Link suggestions,
-  backlinks, outgoing links, the outline, the graph, link updates, search and the
+  backlinks, forward links, the outline, the graph, link updates, search and the
   quick switcher read it instead of scanning the disk. Opening a note does not
   wait for indexing.
 - **Link resolution** (`plugins/vault/resolve.ts`) follows Obsidian's

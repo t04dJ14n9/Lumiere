@@ -18,7 +18,7 @@ export const config = Schema.object({
   ])
     .default("alphabetical")
     .description(
-      "Order of Links, Not created yet, and Unlinked mentions in the Outgoing links view (Obsidian sortOrder). Created-time sorts are omitted: the vault index has mtime only.",
+      "Order of Links, Not created yet, and Unlinked mentions in the Forward links view (Obsidian sortOrder). Created-time sorts are omitted: the vault index has mtime only.",
     ),
   extraContext: Schema.boolean()
     .default(false)
@@ -29,9 +29,9 @@ export const config = Schema.object({
 
 export default defineManifest({
   id: "outgoingLinks",
-  title: "Outgoing links",
+  title: "Forward links",
   description:
-    "Outgoing links view: the notes and files the active note links to, and links not created yet.",
+    "Forward links view: the notes and files the active note links to, and links not created yet.",
   kind: "feature",
   defaultEnabled: false,
   surfaces: ["host"],
@@ -111,7 +111,7 @@ export default defineManifest({
     views: [
       {
         id: "outgoingLinks",
-        name: "Outgoing Links",
+        name: "Forward Links",
         scope: "workbench",
         visibility: "collapsed",
       },

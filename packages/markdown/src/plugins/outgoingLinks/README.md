@@ -1,8 +1,9 @@
-# Outgoing links
+# Forward links
 
 Shows the files the active note links to, its links whose note does not
 exist yet, and (when expanded) other notes mentioned by name without a link.
-This is Obsidian's **Outgoing links** core plugin.
+This is Obsidian's **Outgoing links** core plugin, named **Forward Links**
+here to pair with Backlinks.
 
 ## How it works
 

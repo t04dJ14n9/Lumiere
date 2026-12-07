@@ -50,7 +50,7 @@ function wireRefresh(
     ).catch(() => undefined);
     await source.setNote(ctx.activeEditor.note());
     tree.setMessage(
-      source.hasNote ? undefined : t("Open a note to see its outgoing links."),
+      source.hasNote ? undefined : t("Open a note to see its forward links."),
     );
     tree.refresh();
   };

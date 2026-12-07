@@ -10254,3 +10254,28 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Forward Links, formerly Outgoing Links (2026-12-07)
+
+The owner asked to rename the Outgoing Links view to **Forward Links**, which
+pairs with Backlinks. Only user-visible names changed: the view's title, the
+plugin's manifest title and description, the `sortOrder` setting description,
+the empty-state message ("Open a note to see its forward links."), the zh-cn
+translations (正向链接, beside the existing 反向链接 for Backlinks; they said
+出链 before), and the current docs (README, CAPABILITIES, MANUAL_TEST_PLAN,
+PARITY, the plugin READMEs, ARCHITECTURE and the site).
+PARITY and the plugin README keep a note that Obsidian calls it Outgoing links.
+
+Deliberately kept: the plugin id `outgoingLinks`, its folder, the
+`lumiere.markdown.plugins.outgoingLinks.enabled`,
+`lumiere.markdown.outgoingLinks.sortOrder` and `.extraContext` settings, every
+command, view and context-key ID (renaming them would break users' settings
+and keybindings), the code identifiers and comments, DESIGN.md (its plugin
+table's column is Obsidian's name for each feature), and the historical
+records (changelogs, earlier phases here, `docs/checks`, `docs/plans`,
+HANDOVER). The site's sidebar screenshots still show the old name until they
+are retaken.
+
+`views.test.ts` pins the new empty-state message; three test titles that named
+the view were renamed. `pnpm check` passed. No browser, quality or VS Code
+suite was run for this change.
