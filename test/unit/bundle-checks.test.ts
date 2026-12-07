@@ -90,6 +90,16 @@ function inputs(graph: Record<string, string[]>) {
   );
 }
 
+// What the output holds: every file of the graph, unless named in `shakenOut`.
+function bundled(graph: Record<string, unknown>, shakenOut: string[] = []) {
+  return Object.fromEntries(
+    Object.keys(graph).map((file) => [
+      file,
+      { bytesInOutput: shakenOut.includes(file) ? 0 : 10 },
+    ]),
+  );
+}
+
 test("the host bundle's way to an editor-only CodeMirror package is reported as a chain", () => {
   const graph = inputs({
     "src/extension.ts": ["a.ts", "b.ts"],
@@ -101,17 +111,25 @@ test("the host bundle's way to an editor-only CodeMirror package is reported as 
     [pnpm("@codemirror/state")]: [],
     [pnpm("@codemirror/language")]: [],
   });
-  assert.deepEqual(hostExcludedImportChain(graph, "src/extension.ts"), [
-    "src/extension.ts",
-    "b.ts",
-    "barrel.ts",
-    "language.ts",
-    pnpm("@codemirror/language"),
-  ]);
-  for (const name of ["@codemirror/view", "@codemirror/lang-markdown"]) {
-    const chain = hostExcludedImportChain(
-      inputs({ "src/extension.ts": [pnpm(name)], [pnpm(name)]: [] }),
+  assert.deepEqual(
+    hostExcludedImportChain(graph, "src/extension.ts", bundled(graph)),
+    [
       "src/extension.ts",
+      "b.ts",
+      "barrel.ts",
+      "language.ts",
+      pnpm("@codemirror/language"),
+    ],
+  );
+  for (const name of ["@codemirror/view", "@codemirror/lang-markdown"]) {
+    const small = inputs({
+      "src/extension.ts": [pnpm(name)],
+      [pnpm(name)]: [],
+    });
+    const chain = hostExcludedImportChain(
+      small,
+      "src/extension.ts",
+      bundled(small),
     );
     assert.equal(chain?.at(-1), pnpm(name));
   }
@@ -129,5 +147,28 @@ test("the host's own CodeMirror packages, and cycles, pass", () => {
     [pnpm("@codemirror/collab")]: [],
     [pnpm("@codemirror/language-data")]: [],
   });
-  assert.equal(hostExcludedImportChain(graph, "src/extension.ts"), null);
+  assert.equal(
+    hostExcludedImportChain(graph, "src/extension.ts", bundled(graph)),
+    null,
+  );
+});
+
+test("an editor-only package that is imported but tree-shaken out of the output passes", () => {
+  // `export { EditorView } from "@codemirror/view"` that nothing uses: the
+  // graph reaches the package, the output holds no code from it.
+  const graph = inputs({
+    "src/extension.ts": ["table-cell.ts"],
+    "table-cell.ts": [pnpm("@codemirror/view")],
+    [pnpm("@codemirror/view")]: [],
+  });
+  const shaken = bundled(graph, ["table-cell.ts", pnpm("@codemirror/view")]);
+  assert.equal(
+    hostExcludedImportChain(graph, "src/extension.ts", shaken),
+    null,
+  );
+  // The same package with code in the output is an offence.
+  assert.deepEqual(
+    hostExcludedImportChain(graph, "src/extension.ts", bundled(graph)),
+    ["src/extension.ts", "table-cell.ts", pnpm("@codemirror/view")],
+  );
 });

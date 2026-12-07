@@ -10283,8 +10283,8 @@ A read-only Codex review measured the same two numbers by redirecting only that
 import. Activation time was not measured; the saving is bundle size, and the
 removed modules ran at activation.
 
-`scripts/build.mjs` now fails when the host's esbuild metafile reaches any of
-the three packages (`hostExcludedImportChain` in `scripts/bundle-checks.mjs`,
+`scripts/build.mjs` now fails when the host output holds code from any of the
+three packages (`hostExcludedImportChain` in `scripts/bundle-checks.mjs`,
 unit-tested in `test/unit/bundle-checks.test.ts`), next to the check that
 `links/host.ts` is bundled from this checkout. The message names the package,
 prints the import chain from `src/extension.ts`, and says to import from a
@@ -10293,7 +10293,12 @@ module that does not reach CodeMirror or to keep the code in the webview.
 excluded. With the old import put back, both `node scripts/build.mjs
 --production` and the development build fail with the chain above (through
 `table-cell.ts` and `dialect/index.ts` to `@codemirror/language`); with the fix
-both pass.
+both pass. The offence is judged by the output's `inputs` with
+`bytesInOutput > 0`, and the whole import graph only explains how the file was
+reached: a Codex probe, an unused `export { EditorView } from
+"@codemirror/view"` in `table-cell.ts`, leaves the host at 886,556 bytes with no
+`@codemirror/view` code in it, and passes in the production and the development
+build (the first version of the guard failed it). A unit test pins that case.
 
 `scripts/bundle-baseline.json`: the "extension host" row is 886,556 (was
 978,413). The package job fails the host above 10% over its baseline, and the

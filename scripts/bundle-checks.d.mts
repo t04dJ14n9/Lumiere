@@ -8,6 +8,7 @@ export const hostExcludedPackages: readonly string[];
 export function hostExcludedImportChain(
   inputs: Record<string, { imports: { path: string }[] }>,
   entry: string,
+  bundled: Record<string, { bytesInOutput: number }>,
 ): string[] | null;
 export interface BundleRowGrowth {
   name: string;

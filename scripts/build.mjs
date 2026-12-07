@@ -115,10 +115,15 @@ if (!linksHost || linksHost.replaceAll("\\", "/") !== expectedLinksHost) {
 // The host must not bundle editor-only CodeMirror code: it loads at activation
 // in every window. (markdown/table-cell.ts once imported the `./dialect`
 // barrel, which re-exports `language.ts`, and added 166,264 bytes to the host.)
-const hostEntry = Object.values(host.metafile.outputs).find(
+// Judged by what the output holds, so an import esbuild tree-shakes away passes.
+const hostOutput = Object.values(host.metafile.outputs).find(
   (output) => output.entryPoint,
-)?.entryPoint;
-const excludedChain = hostExcludedImportChain(host.metafile.inputs, hostEntry);
+);
+const excludedChain = hostExcludedImportChain(
+  host.metafile.inputs,
+  hostOutput.entryPoint,
+  hostOutput.inputs,
+);
 if (excludedChain) {
   throw new Error(
     `extension bundle must not include ${hostExcludedPackages.join(", ")}, ` +

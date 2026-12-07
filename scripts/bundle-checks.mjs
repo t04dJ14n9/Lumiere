@@ -25,24 +25,35 @@ export const hostExcludedPackages = [
 ];
 
 /**
- * The import chain from `entry` to the nearest bundled file of a package in
- * `hostExcludedPackages`, or null when the host bundle has none. `inputs` is
- * the esbuild metafile's `inputs`, whose import paths are keys of the same map.
+ * The import chain from `entry` to a file of a package in
+ * `hostExcludedPackages` that the host bundle contains, or null when it has
+ * none. A file is in the bundle when the output holds code from it
+ * (`bundled`, the output's `inputs` in the esbuild metafile): a package that
+ * is imported but tree-shaken away costs nothing and passes. `inputs`, the
+ * metafile's `inputs`, is the whole import graph (whose import paths are keys
+ * of the same map), used only to show how the file was reached.
  * @param {Record<string, { imports: { path: string }[] }>} inputs
  * @param {string} entry
+ * @param {Record<string, { bytesInOutput: number }>} bundled
  * @returns {string[] | null}
  */
-export function hostExcludedImportChain(inputs, entry) {
+export function hostExcludedImportChain(inputs, entry, bundled) {
   const isExcluded = (file) => {
     const normalized = file.replaceAll("\\", "/");
     return hostExcludedPackages.some((name) =>
       normalized.includes(`node_modules/${name}/`),
     );
   };
+  const offenders = Object.keys(bundled).filter(
+    (file) => bundled[file].bytesInOutput > 0 && isExcluded(file),
+  );
+  if (offenders.length === 0) {
+    return null;
+  }
   const cameFrom = new Map([[entry, null]]);
   const queue = [entry];
   for (const file of queue) {
-    if (isExcluded(file)) {
+    if (offenders.includes(file)) {
       const chain = [];
       for (let step = file; step !== null; step = cameFrom.get(step)) {
         chain.unshift(step);
@@ -56,7 +67,8 @@ export function hostExcludedImportChain(inputs, entry) {
       }
     }
   }
-  return null;
+  // The bundle holds it but the graph does not lead to it (not expected).
+  return [offenders[0]];
 }
 
 /**
