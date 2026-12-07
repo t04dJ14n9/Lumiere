@@ -1,3 +1,4 @@
+export { attachCodexFile } from "./codex-attachment";
 export { DEFAULT_CAPS } from "./caps";
 export {
   assertPacketInvariants,

@@ -1,6 +1,7 @@
+import type { Cancellation } from "../shared/rpc/lifecycle";
 import * as vscode from "vscode";
 import { relative, isAbsolute, sep, dirname } from "node:path";
-import { MAX_DIFF_CHARS } from "../shared/diff";
+import { MAX_DIFF_CHARS, exceedsDiffLimits } from "../shared/diff";
 import type {
   GitBlameSnapshot,
   GitBlameLineResult,
@@ -10,12 +11,11 @@ import {
   runBlameLine,
   createSpawnBlameRunner,
   discoverGitRoot,
+  type GitBlameRunner,
 } from "./git-blame";
-import type { GitBlameRunner } from "./git-blame";
 import { gitSource } from "./git-source";
 import { RepositoryWatch } from "./git-watch";
 import { bindDiscoveredRoot, canonicalPath } from "./git-discovered-watch";
-import { exceedsDiffLimits } from "../shared/diff";
 import { baselineFailure } from "../shared/git";
 import type { GitAccess, GitBaselineResult, GitRef } from "../shared/git";
 import { t } from "@workshop/l10n";
@@ -85,6 +85,7 @@ export function createGitAccess(): GitAccess {
 }
 
 export class NativeGitAccess implements GitAccess {
+  private readonly commitBodies = new Map<string, string>();
   private watchUsers = 0;
   private readonly rootsByUri = new Map<string, string>();
   private currentApi: GitApi | undefined;
@@ -257,10 +258,11 @@ export class NativeGitAccess implements GitAccess {
     uri: string,
     line: number,
     snapshot: GitBlameSnapshot,
+    token?: Cancellation,
   ): Promise<GitBlameLineResult> {
     const release = this.retainWatch();
     try {
-      return await this.blameSnapshot(uri, line, snapshot);
+      return await this.blameSnapshot(uri, line, snapshot, token);
     } finally {
       release();
     }
@@ -270,24 +272,23 @@ export class NativeGitAccess implements GitAccess {
     uri: string,
     line: number,
     snapshot: GitBlameSnapshot,
+    token?: Cancellation,
   ): Promise<GitBlameLineResult> {
     const target = vscode.Uri.parse(uri);
     const repoGeneration = this.repoGeneration(uri);
     if (target.scheme !== "file" || snapshot.contents.length > MAX_DIFF_CHARS) {
       return { status: "unavailable", repoGeneration };
     }
-    const rootPath = await this.resolveRootPath(uri, target);
-    if (!rootPath) {
-      return {
-        status: "unavailable",
-        repoGeneration: this.repoGeneration(uri),
-      };
+    const rootPath = await this.resolveRootPath(uri, target, token);
+    if (token?.cancelled) {
+      return { status: "stale", repoGeneration: this.repoGeneration(uri) };
     }
-    const relativePath = relative(
-      canonicalPath(rootPath),
-      canonicalPath(target.fsPath),
-    );
+    const relativePath =
+      rootPath &&
+      relative(canonicalPath(rootPath), canonicalPath(target.fsPath));
     if (
+      !rootPath ||
+      !relativePath ||
       isAbsolute(relativePath) ||
       relativePath === ".." ||
       relativePath.startsWith(`..${sep}`)
@@ -306,6 +307,8 @@ export class NativeGitAccess implements GitAccess {
       // RPC snapshots may include edits that have not reached the TextDocument yet.
       // Without proof of disk identity, always send the complete editor snapshot.
       knownClean: false,
+      commitBodies: this.commitBodies,
+      token,
       generationAtStart: this.repoGeneration(uri),
       getGeneration: () => this.watch.repoGeneration(root),
       runGit: this.runGit,
@@ -349,6 +352,7 @@ export class NativeGitAccess implements GitAccess {
   private async resolveRootPath(
     uri: string,
     target: vscode.Uri,
+    token?: Cancellation,
   ): Promise<string | undefined> {
     const repository = await this.repositoryFor(uri);
     if (repository) {
@@ -357,6 +361,7 @@ export class NativeGitAccess implements GitAccess {
     const discovered = await discoverGitRoot(
       dirname(target.fsPath),
       this.runGit,
+      token,
     );
     if (!discovered) {
       return undefined;

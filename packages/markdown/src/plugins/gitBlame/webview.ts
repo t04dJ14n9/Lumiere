@@ -38,7 +38,8 @@ function registerBlameController(ctx: Context): void {
       };
     },
     contents: () => view.state.doc.toString(),
-    request: (params) => rpc.call(protocol, "blameLine", params),
+    request: (params, token) =>
+      rpc.call(protocol, "blameLine", params, { token }),
     paint: (blame) => {
       // Doc/caret invalidation has already cleared the field in its transaction.
       if (view.state.field(blameField, false) === blame) {

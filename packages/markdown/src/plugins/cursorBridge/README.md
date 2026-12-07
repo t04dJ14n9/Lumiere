@@ -55,6 +55,7 @@ model. Dirty notes are allowed without autosave.
 - `protocol.ts`: the webview asks whether it runs in Cursor, and for a hand-off.
 - `webview.ts`: capture-phase Cmd/Ctrl+L and Cmd/Ctrl+K in Cursor, before Vim and the webview forwarder.
 - `panel-host.ts`: answers the webview, per panel, by running the commands.
+- `chat.ts`: Chat handoff and the notices shown when Edit falls back to Chat.
 - `cursor.ts`: Cursor-host detection and Chat/Edit command routing.
 - `selection.ts`: active panel selection or caret capture, with CRLF mapping.
 - `handoff.ts`: Lease + version-safe native editor mirror.

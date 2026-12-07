@@ -8,7 +8,8 @@ import type {
 import { registerReportedCommands } from "../../shared/reported-command";
 import { contributionId } from "../../shared/setting-schema";
 import { panelTitle } from "./comparison";
-import { applySideLabels, sideLabel } from "./labels";
+import { applySideLabels } from "./labels";
+import { readSide, watchDiffChanges } from "./refresh";
 import { openFullDiff } from "./open-snapshot";
 import { openDiffLink } from "./links";
 import { prepareResources } from "./resources";
@@ -216,19 +217,6 @@ async function openActive(ctx: Context, life: Life): Promise<void> {
   }
 }
 
-/** One side's text; a side that cannot be read is an error, not empty. */
-async function readSide(ctx: Context, uri: string): Promise<DiffSide> {
-  let text = ctx.hostDocuments.text(uri);
-  if (text === undefined) {
-    const document = await ctx.hostDocuments.open(uri);
-    if (!document) {
-      throw new Error(`${sideLabel(uri)} is not available`);
-    }
-    text = document.getText();
-  }
-  return { uri, label: sideLabel(uri), text: text.replace(/\r\n?/g, "\n") };
-}
-
 /** Both sides, read again until no change arrived while reading. */
 interface Prepared {
   left: DiffSide;
@@ -373,43 +361,12 @@ function present(
     prepared.stop();
     life.panels.delete(panel);
   });
-  watchPrepared({ ctx, life, comparison, prepared, panel, isOpen: () => open });
-}
-
-/** A versioned refresh: an older read that lands late is discarded. */
-function watchPrepared(args: {
-  ctx: Context;
-  life: Life;
-  comparison: Comparison;
-  prepared: Prepared;
-  panel: DiffPanel;
-  isOpen: () => boolean;
-}): void {
-  const { ctx, life, comparison, prepared, panel, isOpen } = args;
-  let version = 0;
-  prepared.listen(() => {
-    const mine = ++version;
-    Promise.all([
-      readSide(ctx, comparison.original),
-      readSide(ctx, comparison.modified),
-    ]).then(
-      ([leftRaw, rightRaw]) => {
-        if (isOpen() && life.live && mine === version) {
-          const labeled = applySideLabels(
-            comparison.original,
-            comparison.modified,
-            leftRaw,
-            rightRaw,
-          );
-          panel.update(labeled.left, labeled.right);
-        }
-      },
-      (error: unknown) => {
-        if (isOpen() && life.live && mine === version) {
-          ctx.logger.warn("Could not refresh the diff", error);
-        }
-      },
-    );
+  watchDiffChanges({
+    ctx,
+    comparison,
+    listen: prepared.listen,
+    panel,
+    active: () => open && life.live,
   });
 }
 

@@ -1,3 +1,4 @@
+import { CancelToken, type Cancellation } from "../../shared/rpc/lifecycle";
 import { MAX_DIFF_CHARS } from "../../shared/diff";
 import type { GitBlameLineResult, GitBlameOk } from "../../shared/git-blame";
 import type { BlameEpoch } from "./epoch";
@@ -13,11 +14,14 @@ interface BlameSource {
 interface ControllerOptions {
   read(): BlameSource;
   contents(): string;
-  request(params: {
-    line: number;
-    contents: string;
-    version: number;
-  }): Promise<GitBlameLineResult>;
+  request(
+    params: {
+      line: number;
+      contents: string;
+      version: number;
+    },
+    token: Cancellation,
+  ): Promise<GitBlameLineResult>;
   paint(value: GitBlameOk | null): void;
   after(callback: () => void, ms: number): () => void;
 }
@@ -26,6 +30,7 @@ interface ControllerOptions {
 export class BlameController {
   private source: BlameSource;
   private generation = 0;
+  private pending: CancelToken | undefined;
   private serial = 0;
   private live = true;
   private cancelTimer: (() => void) | undefined;
@@ -108,6 +113,9 @@ export class BlameController {
       this.options.paint(null);
       return;
     }
+    this.pending?.cancel();
+    const token = new CancelToken();
+    this.pending = token;
     const serial = ++this.serial;
     const source = this.source;
     const epoch = this.epoch;
@@ -117,11 +125,14 @@ export class BlameController {
         this.options.paint(null);
         return;
       }
-      const result = await this.options.request({
-        line: source.caretLine,
-        contents,
-        version: source.docVersion,
-      });
+      const result = await this.options.request(
+        {
+          line: source.caretLine,
+          contents,
+          version: source.docVersion,
+        },
+        token,
+      );
       if (!this.isCurrent({ serial, source, epoch })) {
         return;
       }
@@ -138,6 +149,10 @@ export class BlameController {
       // Obsolete rejection must not erase a newer successful request's ghost.
       if (this.isCurrent({ serial, source, epoch })) {
         this.options.paint(null);
+      }
+    } finally {
+      if (this.pending === token) {
+        this.pending = undefined;
       }
     }
   }
@@ -163,6 +178,7 @@ export class BlameController {
 
   private invalidate(): void {
     this.serial++;
+    this.pending?.cancel();
     this.cancelRefresh();
     this.options.paint(null);
   }

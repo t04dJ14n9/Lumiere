@@ -1,3 +1,5 @@
+import type { Writable } from "node:stream";
+import type { Cancellation } from "../shared/rpc/lifecycle";
 import { spawn, type SpawnOptionsWithoutStdio } from "node:child_process";
 import { open, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
@@ -7,12 +9,14 @@ import type { GitBlameLineResult, GitBlameSnapshot } from "../shared/git-blame";
 
 /** Soft cap so a pathological commit message cannot inflate the panel bind. */
 const MAX_BODY_CHARS = 8_000;
+const MAX_CACHED_BODIES = 128;
 
 /** The host runner owns stdin, timeout and bounded output; plugins never spawn. */
 export type GitBlameRunner = (options: {
   args: readonly string[];
   cwd: string;
   stdin?: string;
+  token?: Cancellation | undefined;
   timeoutMs: number;
   maxBuffer?: number;
 }) => Promise<{ stdout: string; stderr: string }>;
@@ -28,8 +32,11 @@ export function createSpawnBlameRunner(
   launch: typeof spawn = spawn,
   { program = "git", env }: SpawnGitOptions = {},
 ): GitBlameRunner {
-  return ({ args, cwd, stdin, timeoutMs, maxBuffer = 2_000_000 }) =>
+  return ({ args, cwd, stdin, token, timeoutMs, maxBuffer = 2_000_000 }) =>
     new Promise((resolve, reject) => {
+      if (token?.cancelled) {
+        return reject(new Error("Blame cancelled"));
+      }
       const child = launch(program, [...args], spawnOptions(cwd, env));
       let stdout = "";
       let stderr = "";
@@ -41,6 +48,7 @@ export function createSpawnBlameRunner(
         }
         settled = true;
         clearTimeout(timer);
+        void unsubscribe?.();
         if (error) {
           child.kill("SIGKILL");
           reject(error);
@@ -51,6 +59,9 @@ export function createSpawnBlameRunner(
       const timer = setTimeout(
         () => finish(new Error(`git timed out after ${timeoutMs}ms`)),
         timeoutMs,
+      );
+      const unsubscribe = token?.onCancel(() =>
+        finish(new Error("Blame cancelled")),
       );
       const collect = (chunk: string, isError: boolean): void => {
         bytes += Buffer.byteLength(chunk);
@@ -74,15 +85,22 @@ export function createSpawnBlameRunner(
           code === 0 ? undefined : new Error(stderr || `git exited ${code}`),
         ),
       );
-      // An early git exit can close the pipe while the snapshot is being written.
-      child.stdin.on("error", finish);
-      if (stdin !== undefined) {
-        child.stdin.write(stdin);
-      }
-      child.stdin.end();
+      writeSnapshot(child.stdin, stdin, finish);
     });
 }
 
+/** An early git exit can close the pipe while the snapshot is being written. */
+function writeSnapshot(
+  pipe: Writable,
+  stdin: string | undefined,
+  onError: (error: Error) => void,
+) {
+  pipe.on("error", onError);
+  if (stdin !== undefined) {
+    pipe.write(stdin);
+  }
+  pipe.end();
+}
 function spawnOptions(
   cwd: string,
   env: Readonly<Record<string, string>> | undefined,
@@ -96,9 +114,11 @@ function spawnOptions(
 export async function discoverGitRoot(
   cwd: string,
   runGit: GitBlameRunner,
+  token?: Cancellation,
 ): Promise<string | undefined> {
   try {
     const { stdout } = await runGit({
+      token,
       args: ["rev-parse", "--show-toplevel"],
       cwd,
       timeoutMs: 5000,
@@ -112,6 +132,8 @@ export async function discoverGitRoot(
 }
 
 interface BlameOptions {
+  token?: Cancellation | undefined;
+  commitBodies?: Map<string, string>;
   cwd: string;
   relativePath: string;
   line: number;
@@ -151,6 +173,7 @@ export async function runBlameLine(
   try {
     const { stdout } = await options.runGit({
       args,
+      token: options.token,
       cwd: options.cwd,
       timeoutMs: options.timeoutMs ?? 5000,
       ...(knownClean ? {} : { stdin: await blameContents(options) }),
@@ -228,16 +251,26 @@ async function commitBody(
   options: BlameOptions,
   commit: string,
 ): Promise<string> {
+  const cache = options.commitBodies;
+  const cached = cache?.get(commit);
+  if (cached !== undefined) {
+    return cached;
+  }
   try {
     const { stdout } = await options.runGit({
+      token: options.token,
       args: ["log", "-1", "--format=%b", commit],
       cwd: options.cwd,
       timeoutMs: Math.min(options.timeoutMs ?? 5000, 3000),
       // Byte floor for UTF-8: up to 4 bytes/char, then slice by characters.
       maxBuffer: MAX_BODY_CHARS * 4 + 64,
     });
-    const body = stdout.replace(/\s+$/u, "");
-    return body.length > MAX_BODY_CHARS ? body.slice(0, MAX_BODY_CHARS) : body;
+    const body = stdout.trimEnd().slice(0, MAX_BODY_CHARS);
+    if (cache && cache.size >= MAX_CACHED_BODIES) {
+      cache.delete(cache.keys().next().value!);
+    }
+    cache?.set(commit, body);
+    return body;
   } catch {
     return "";
   }

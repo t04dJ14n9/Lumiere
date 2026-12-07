@@ -78,7 +78,8 @@ test("picker Claude → Claude only", async () => {
   assert.equal(executed.includes(AGENT_COMMANDS.codexAddFile), false);
 });
 
-test("picker Codex → Codex only", async () => {
+test("picker Codex attaches once and leaves subsequent drafts alone", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const fs = new MemoryTempFs();
   const executed: string[] = [];
   await sendIdeContext(mwPacket(), {
@@ -96,11 +97,22 @@ test("picker Codex → Codex only", async () => {
     now: () => 1_000_000,
     leaseMs: 60_000,
     sessionId: "t1",
-    codexRetryDelaysMs: [0],
   });
   assert.ok(executed.includes(AGENT_COMMANDS.codexOpen));
   assert.ok(executed.includes(AGENT_COMMANDS.codexAddFile));
   assert.equal(executed.includes(AGENT_COMMANDS.claudeCodeOpen), false);
+  const attachments = () =>
+    executed.filter((id) => id === AGENT_COMMANDS.codexAddFile).length;
+  assert.equal(attachments(), 1);
+  for (const delay of [1000, 2000, 4000]) {
+    t.mock.timers.tick(delay);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(attachments(), 1);
+  }
+  assert.equal(
+    executed.filter((id) => id === AGENT_COMMANDS.codexOpen).length,
+    1,
+  );
 });
 
 test("picker Copy only → no agent invocation", async () => {
@@ -283,6 +295,7 @@ test("Codex attaches Windows temp paths as file URI strings", async () => {
     },
     tempFs: new MemoryTempFs(),
     tempFileUri: pathToFileUriString,
+    codexRetryDelaysMs: [0],
     publishTemp: async () => ({
       finalPath:
         "C:\\Users\\test\\AppData\\Local\\Temp\\agent-ide-context\\ide-context-x.json",
@@ -292,4 +305,50 @@ test("Codex attaches Windows temp paths as file URI strings", async () => {
     attached,
     "file:///C:/Users/test/AppData/Local/Temp/agent-ide-context/ide-context-x.json",
   );
+});
+
+test("Codex attachment failure promptly tells the user the context was copied", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const notices: string[] = [];
+  let copied = "";
+  const sending = sendIdeContext(mwPacket(), {
+    setting: "codex",
+    commands: both,
+    clipboardWrite: async (text) => {
+      copied = text;
+    },
+    executeCommand: async (id) => {
+      if (id === AGENT_COMMANDS.codexAddFile) {
+        throw new Error("unavailable");
+      }
+    },
+    showQuickPick: async () => undefined,
+    tempFs: new MemoryTempFs(),
+    tempFileUri: pathToFileUriString,
+    inform: (notice) => notices.push(notice),
+  });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.match(copied, /IDE context/);
+  t.mock.timers.tick(10);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(notices, ["IDE context copied; Codex attach failed"]);
+  assert.equal((await sending).opened, "clipboard");
+});
+
+test("stopping while the target picker is open cancels delivery", async () => {
+  let live = true;
+  const executed: string[] = [];
+  const result = await sendIdeContext(mwPacket(), {
+    setting: "auto",
+    commands: both,
+    clipboardWrite: async () => {},
+    executeCommand: async (id) => void executed.push(id),
+    isLive: () => live,
+    showQuickPick: async () => {
+      live = false;
+      return "claudeCode";
+    },
+  });
+  assert.deepEqual(executed, []);
+  assert.equal(result.opened, "cancelled");
 });

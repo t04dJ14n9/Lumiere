@@ -11639,3 +11639,55 @@ These files exercise subprocess pipes or local listeners restricted by the
 sandbox. The contributions and localization checks passed directly with Node.
 Extension-host code changed. Manifest contributions did not. Browser,
 quality and real VS Code verification are reserved for the parent.
+## Agent handoffs and Git refresh audit (2026-12-07)
+
+1. Confirmed and fixed the Markdown bridge command dropping its return value.
+   The command test reads the selection through the registered handler. Both
+   API references document a call without arguments and the PDF fallback.
+2. Skipped repeated Codex attachments for Send IDE Context in Markdown and PDF.
+   The add-file command targets the current composer and gives no thread ID or
+   attachment acknowledgement. A delayed repeat can attach context to the next
+   draft. Both senders stop on success and keep main's single 10 ms retry on
+   rejection. Markdown reports the clipboard fallback if that retry fails.
+3. Fixed service reads after plugin shutdown in the Markdown IDE context,
+   bridge and Cursor commands. A send disposed during agent discovery leaves
+   the clipboard alone and never opens Claude. Cursor Edit keeps the existing
+   Chat fallback notice when the native mirror fails.
+4. Copy and Send IDE Context retry a stale selection once. A second stale
+   capture surfaces the error and leaves the clipboard alone.
+5. Rendered Git diffs coalesce edits over 250 ms, update during continuous
+   typing, and render the final edit. Reads are serialized per panel.
+6. Confirmed and fixed superseded Git blame processes and repeated commit-body
+   reads. The panel cancels the RPC on invalidation. The Git runner stops the
+   child, and a bounded 128-entry cache stores successful body reads by commit.
+   Tests cover caret invalidation, cancelling a child, and three Git calls for
+   two lines from one commit (previously four). Dirty snapshots still use stdin.
+
+The initial audit passed formatting, lint, type checking, contributions and
+localization checks. Its sandbox blocked the tsx IPC socket and ten real-Git
+fixture setups.
+
+The follow-up reproduced all six review findings with unit tests. After the
+fixes, 237 affected tests passed with `node --import tsx --test --test-isolation=none`,
+including the 31-edit sustained typing test, both products' single successful
+attachment, and the 10 ms fallback notice. Type checking and lint on the
+changed TypeScript files passed. Live Cursor, Codex and VS Code sessions were
+not exercised in this review.
+
+The final confirming review retained the selection retry and the 250 ms diff
+refresh window. Four regression tests failed before the fixes. All 73 tests in
+the Markdown `ideContext` and `gitDiffEditor` unit directories then passed with
+`node --import tsx --test --test-isolation=none`.
+
+- **Fixed (item 4).** If a stale capture retries and finds only a caret, both
+  Copy and Send propagate the original `StaleSelection` before writing the
+  clipboard or opening an agent.
+- **Fixed (item 5).** An edit or undo during a pending Git read invalidates
+  that refresh. When the read completes, the panel rereads both sides
+  immediately and paints only the current comparison.
+- **Fixed (item 3, exotic).** If the plugin stops while the target picker is
+  open, Send cancels delivery when the picker returns. The clipboard write
+  precedes the picker.
+- **Known (item 6, exotic, unverified at runtime).** Changing a `git replace`
+  ref for a cached commit may leave blame showing the previous body. The cache
+  uses the commit ID, which stays the same when its replacement changes.

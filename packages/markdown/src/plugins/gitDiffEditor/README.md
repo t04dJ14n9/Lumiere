@@ -19,7 +19,8 @@ source text. External links use the native webview opener, including configured 
 ## Files
 
 - `manifest.ts`: settings and command contributions.
-- `host.ts`: native takeover, comparison reads and panel refresh lifetime.
+- `host.ts`: native takeover, comparison preparation and panel lifetime.
+- `refresh.ts`: reads comparison sides and coalesces panel updates during editing.
 - `comparison.ts`: URI sides, source state and base → target titles.
 - `open-snapshot.ts`: Open Full Diff from a peek snapshot.
 - `links.ts`: host navigation for links in either side.

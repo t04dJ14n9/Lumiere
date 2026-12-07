@@ -1,3 +1,4 @@
+import type { Cancellation } from "../../shared/rpc/lifecycle";
 import type { Context, Plugin, Infer } from "@workshop/core";
 import type { PanelShell } from "../../shared/host";
 import type { GitAccess } from "../../shared/git";
@@ -12,16 +13,22 @@ export async function readBlameLine(
   git: GitAccess,
   uri: string,
   request: BlameRequest,
+  token?: Cancellation,
 ): Promise<GitBlameLineResult> {
   const generation = () => git.repoGeneration(uri);
   if (request.contents.length > MAX_DIFF_CHARS) {
     return { status: "unavailable", repoGeneration: generation() };
   }
   try {
-    const result = await git.blameLine(uri, request.line, {
-      contents: request.contents,
-      version: request.version,
-    });
+    const result = await git.blameLine(
+      uri,
+      request.line,
+      {
+        contents: request.contents,
+        version: request.version,
+      },
+      token,
+    );
     return result.status === "ok"
       ? { ...result, blame: fitBlameText(result.blame) }
       : result;
@@ -64,8 +71,8 @@ export const gitBlameHost: Plugin<{ panel: PanelShell }> = {
 
 function registerBlameRequests(ctx: Context, panel: PanelShell): void {
   ctx.effect(() =>
-    ctx.rpc.handle(protocol, "blameLine", (request) =>
-      readBlameLine(ctx.git, panel.document.uri, request),
+    ctx.rpc.handle(protocol, "blameLine", (request, token) =>
+      readBlameLine(ctx.git, panel.document.uri, request, token),
     ),
   );
 }

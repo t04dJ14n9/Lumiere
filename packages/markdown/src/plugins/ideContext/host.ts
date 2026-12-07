@@ -1,5 +1,6 @@
 import type { Context, Plugin } from "@workshop/core";
-import type {} from "../editor/api";
+import type { Selections } from "../editor/api";
+import { RpcError } from "../../shared/rpc/lifecycle";
 import { contributionId } from "../../shared/setting-schema";
 import { buildMwIdeContextPacket } from "./adapter";
 import { copyIdeContext, sendIdeContext } from "./delivery";
@@ -60,7 +61,7 @@ async function gatherInput(ctx: Context) {
     ctx.dialogs.inform(t("IDE context is not available in this editor"));
     return undefined;
   }
-  const selection = await ctx.selections.capture(panel.id);
+  const selection = await captureSelection(ctx.selections, panel.id);
   return {
     uri: panel.document.uri,
     editorKind: "livePreview" as const,
@@ -70,46 +71,67 @@ async function gatherInput(ctx: Context) {
   };
 }
 
+async function captureSelection(selections: Selections, id: string) {
+  try {
+    return await selections.capture(id);
+  } catch (error) {
+    if (!(error instanceof RpcError && error.code === "StaleSelection")) {
+      throw error;
+    }
+    const retry = await selections.capture(id);
+    if (!retry) {
+      throw error;
+    }
+    return retry;
+  }
+}
+
 async function runCopy(ctx: Context): Promise<void> {
+  const { clipboard, dialogs } = ctx;
   const input = await gatherInput(ctx);
-  if (!input) {
+  if (!ctx.isLive || !input) {
     return;
   }
   const packet = buildMwIdeContextPacket(input);
   await copyIdeContext(
     packet,
-    (text) => ctx.clipboard.write(text),
-    (m) => ctx.dialogs.inform(m),
+    (text) => clipboard.write(text),
+    (m) => dialogs.inform(m),
   );
 }
 
 async function runSend(ctx: Context): Promise<void> {
+  const { agentHost, clipboard, dialogs, hostCommands } = ctx;
   const input = await gatherInput(ctx);
-  if (!input) {
+  if (!ctx.isLive || !input) {
     return;
   }
   const packet = buildMwIdeContextPacket(input);
-  const environment = await ctx.agentHost.environment();
+  const environment = await agentHost.environment();
+  if (!ctx.isLive) {
+    return;
+  }
   const setting = (environment?.target ?? "auto") as IdeContextTargetSetting;
   const commands = environment?.commands ?? new Set<string>();
   await sendIdeContext(packet, {
+    isLive: () => ctx.isLive,
     setting,
     commands,
-    clipboardWrite: (text) => ctx.clipboard.write(text),
-    executeCommand: (id, ...args) => ctx.hostCommands.execute(id, ...args),
+    clipboardWrite: (text) => clipboard.write(text),
+    executeCommand: (id, ...args) => hostCommands.execute(id, ...args),
     showQuickPick: async (items) => {
       const labels = items.map((i) => i.label);
-      const choice = await ctx.dialogs.ask(t("Send IDE Context to…"), labels);
+      const choice = await dialogs.ask(t("Send IDE Context to…"), labels);
       if (!choice) {
         return undefined;
       }
       return items.find((i) => i.label === choice)?.id;
     },
-    inform: (m) => ctx.dialogs.inform(m),
+    inform: (m) => dialogs.inform(m),
     publishTemp: publishIdeContextTemp,
     renewLease: renewLeaseAtomic,
     // Only where an agent reads files (VS Code); elsewhere Codex gets the clipboard.
-    ...temporaryFiles(ctx.agentHost.ideContextTemp),
+    ...temporaryFiles(agentHost.ideContextTemp),
     owner: "markdownWorkshop",
   });
 }

@@ -2,6 +2,7 @@ import { t } from "@workshop/l10n";
 import { pathToFileUriString } from "./file-uri";
 import { AGENT_COMMANDS } from "../../../shared/agent-target";
 import {
+  attachCodexFile,
   publishIdeContextTemp,
   renewLeaseAtomic,
   leasePathFor,
@@ -33,6 +34,7 @@ export interface SendIdeContextDeps {
   leaseMs?: number;
   owner?: LeaseSidecar["owner"];
   sessionId?: string;
+  isLive?: () => boolean;
   codexRetryDelaysMs?: readonly number[];
 }
 
@@ -58,6 +60,9 @@ export async function sendIdeContext(
   deps: SendIdeContextDeps,
 ): Promise<SendIdeContextResult> {
   const markdown = renderMarkdown(packet);
+  if (deps.isLive?.() === false) {
+    return { markdown, opened: "cancelled" };
+  }
   await deps.clipboardWrite(markdown);
   const target = await chooseTarget(deps);
   if (target === "cancelled") {
@@ -149,16 +154,13 @@ async function attachWithRetries(
   deps: SendIdeContextDeps,
 ): Promise<boolean> {
   const renew = deps.renewLease ?? renewLeaseAtomic;
-  const delays = deps.codexRetryDelaysMs ?? [0, 10];
-  for (const [attempt, delay] of delays.entries()) {
-    if (attempt > 0 && delay > 0) {
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
-    try {
-      // Delay + open first on retry; renew immediately before add-file so the
-      // lease cannot expire during prep work after renewal.
+  return attachCodexFile({
+    ...(deps.codexRetryDelaysMs && { delays: deps.codexRetryDelaysMs }),
+    isLive: deps.isLive,
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    async attach(retry) {
       await deps.executeCommand(AGENT_COMMANDS.codexOpen);
-      if (attempt > 0) {
+      if (retry) {
         await renew(fs, leasePathFor(finalPath), {
           leaseUntil: new Date(lease.now() + lease.leaseMs).toISOString(),
           owner: lease.owner,
@@ -169,10 +171,6 @@ async function attachWithRetries(
         AGENT_COMMANDS.codexAddFile,
         pathToFileUriString(finalPath),
       );
-      return true;
-    } catch {
-      /* retry */
-    }
-  }
-  return false;
+    },
+  });
 }

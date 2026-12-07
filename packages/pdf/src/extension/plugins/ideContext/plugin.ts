@@ -75,7 +75,10 @@ export const ideContextPlugin: Plugin = {
         async () => {
           const active = await packet();
           if (active) {
-            await sendIdeContext(active, await sendDeps());
+            await sendIdeContext(active, {
+              ...(await sendDeps()),
+              isLive: () => ctx.isLive,
+            });
           }
         },
       ),

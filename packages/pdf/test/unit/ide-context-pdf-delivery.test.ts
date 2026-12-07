@@ -62,7 +62,8 @@ test("PDF picker Claude → Claude only", async () => {
   assert.equal(executed.includes(AGENT_COMMANDS.codexAddFile), false);
 });
 
-test("PDF picker Codex → Codex only", async () => {
+test("PDF picker Codex attaches once and leaves subsequent drafts alone", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const executed: string[] = [];
   await sendIdeContext(pdfPacket(), {
     setting: "auto",
@@ -76,10 +77,21 @@ test("PDF picker Codex → Codex only", async () => {
     tempDir: "/tmp/agent-ide-context",
     now: () => 1_000_000,
     sessionId: "pdf1",
-    codexRetryDelaysMs: [0],
   });
   assert.ok(executed.includes(AGENT_COMMANDS.codexAddFile));
   assert.equal(executed.includes(AGENT_COMMANDS.claudeCodeOpen), false);
+  const attachments = () =>
+    executed.filter((id) => id === AGENT_COMMANDS.codexAddFile).length;
+  assert.equal(attachments(), 1);
+  for (const delay of [1000, 2000, 4000]) {
+    t.mock.timers.tick(delay);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(attachments(), 1);
+  }
+  assert.equal(
+    executed.filter((id) => id === AGENT_COMMANDS.codexOpen).length,
+    1,
+  );
 });
 
 test("PDF picker Copy only → no agent invocation", async () => {
@@ -256,6 +268,7 @@ test("Codex attaches Windows temp paths as file URI strings", async () => {
       }
     },
     tempFs: new MemoryTempFs(),
+    codexRetryDelaysMs: [0],
     publishTemp: async () => ({
       finalPath:
         "C:\\Users\\test\\AppData\\Local\\Temp\\agent-ide-context\\ide-context-x.json",
@@ -265,4 +278,22 @@ test("Codex attaches Windows temp paths as file URI strings", async () => {
     attached,
     "file:///C:/Users/test/AppData/Local/Temp/agent-ide-context/ide-context-x.json",
   );
+});
+
+test("PDF send stops before clipboard and Claude when discovery outlives the plugin", async () => {
+  const events: string[] = [];
+  const result = await sendIdeContext(pdfPacket(), {
+    setting: "claudeCode",
+    commands: both,
+    isLive: () => false,
+    clipboardWrite: async () => {
+      events.push("clipboard");
+    },
+    executeCommand: async (id) => {
+      events.push(id);
+    },
+    showQuickPick: async () => undefined,
+  });
+  assert.deepEqual(events, []);
+  assert.equal(result.opened, "cancelled");
 });

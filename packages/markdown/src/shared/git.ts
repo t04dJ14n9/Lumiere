@@ -1,3 +1,4 @@
+import type { Cancellation } from "./rpc/lifecycle";
 import type {
   GitBlameLineResult,
   GitBlameSnapshot,
@@ -57,6 +58,7 @@ export interface GitAccess {
     uri: string,
     line: number,
     snapshot: GitBlameSnapshot,
+    token?: Cancellation,
   ): Promise<GitBlameLineResult>;
   identity(uri: string): Promise<GitIdentity | undefined>;
   /** Advances once per underlying repo event, before onDidChange fan-out. */

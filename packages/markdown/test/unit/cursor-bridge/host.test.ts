@@ -1021,3 +1021,23 @@ test("stopping the plugin disposes the dismiss status bar", async () => {
   assert.ok(f.statusEvents.includes("dispose"));
   assert.ok(f.statusEvents.includes("hide"));
 });
+
+test("Edit stops before handoff when discovery completes after disposal", async () => {
+  const f = await fixture();
+  f.state.beforeDiscovery = () => f.root.dispose();
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  assert.deepEqual(f.events, ["commands"]);
+});
+
+test("Edit shows only the Chat fallback notice when the mirror fails", async (t) => {
+  const f = await fixture({ editResults: [undefined] });
+  t.after(() => f.root.dispose());
+  f.surface.show = async () => {
+    throw new Error("mirror failed");
+  };
+  await f.handlers.get(contributionId("cursorBridge.edit"))!();
+  assert.deepEqual(f.errors, []);
+  assert.equal(f.informs.length, 1);
+  assert.match(f.informs[0]!, /Opened Chat/);
+  assert.ok(f.events.includes(CURSOR_COMMANDS.chat));
+});
