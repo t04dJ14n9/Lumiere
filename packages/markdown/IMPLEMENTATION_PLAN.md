@@ -10254,3 +10254,95 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Deferred vault warm-up for the active tab (2026-12-07)
+
+`obsidianCompat` starts at activation (it is not a deferred window feature)
+and called `prepareActive()` at once and on every tab change. The note comes
+from `activeEditor.note()`, which also reports a plain text tab, so a
+`README.md` restored as the active tab in VS Code's own text editor (the owner
+supports Markdown in the text editor through `workbench.editorAssociations`)
+made `VaultConfigs.prepare()` call `vaults.forDocument()`. With no vault marker
+the workspace folder is the root, so VS Code startup started the parser worker
+and a `VaultIndexer` over the workspace although no Lumiere editor was ever
+opened. The indexing is background work that reuses cached metadata, so this was
+a startup cost, not a blocking reparse on each tab change.
+
+What changed: the warm-up of the active tab is deferred. At apply the plugin
+does nothing for the active tab. It starts one timer in its own context
+(`WARM_UP_DELAY_MS`, 3 s). When it fires, the plugin prepares the then-active
+note and follows `onNoteChanged` from then on. Stopping the plugin clears the
+timer and the subscription. `editor/opened`, `vault/resolved` and the vaults
+already open still prepare at once, and so do the notes of the Lumiere panels
+`editors.all()` lists at apply (see below).
+
+What did not change: a window whose active tab is a Markdown text file still
+indexes its vault, a few seconds after start instead of during it, and with no
+Lumiere editor open. This change does not stop indexing in such windows. It
+also moves a cost into the first 3 s: a text tab switched to Lumiere, or a `[[`
+typed in it, inside that window finds a cold vault where main, which started
+the vault at activation, found a warming one. Tab changes inside the 3 s are
+not followed; only the note active when the timer fires is prepared.
+
+An open Lumiere panel when the plugin starts. A setting switches the plugin on
+through the workbench switch, after the panels it serves opened (their
+`editor/opened` is past). A panel reads its settings by document URI, and
+`cachedOverrides(uri)` finds nothing until `documentRoots` has that URI, so
+preparing only the vault roots left such a panel on defaults, for example with
+`propertiesInDocument: hidden` ignored. The plugin now also prepares
+`panel.document.uri` for each panel in `editors.all()` (`editors` is an optional
+injection, as `linkUpdates` and `marp` use it). Plain text tabs are not in that
+list. Preparation ends in `configuration.invalidate()`, which makes the panel
+read its settings again.
+
+Tests, `test/unit/obsidianCompat/host.test.ts`, with the fixture's new
+`activeNote`, `openRoots` and `panels` options, a `lookups` record of vault
+lookups and a `changeActiveNote` helper, and mock timers: no vault lookup, read,
+watcher or warning for an active README with no open vault until the delay has
+passed, tab changes before it ignored, then exactly one lookup for the active
+note; after the delay the tab changes are followed (a missing note is not) until
+the plugin stops; nothing happens if the plugin stops before the timer fires;
+vaults already open, `editor/opened` and `vault/resolved` still prepare at once;
+and switching the plugin off and on again around an open panel and a changed
+`app.json` applies the settings to the panel without preparing the active tab.
+The first two fail on a start-up `prepareActive()`, and the third without
+`clearTimeout`.
+
+Known issues, all older than this change. A first attempt on this branch made
+completion, the Quick Switcher and link following wait for the vault's
+`Vault.settled()` (one second, five for a link). It was dropped: `settled()`
+includes the parse queue, so a warm vault with one changed note paid the whole
+limit (1,001 ms and 5,002 ms measured), and past the limit the duplicates came
+back. The hazards below belong to opening a vault cold, which any panel opened
+in a fresh window does. Before dropping the attempt, a scratch run of the three
+scenarios against main's source (`24663e4e`) with a Lumiere panel opened
+directly and no Markdown tab active reproduced each of them, so none is
+introduced here:
+
+- Following `[[Target]]` while the vault is still listing creates a duplicate.
+  `Home.md` is open in Lumiere and `Folder/Target.md` is not listed yet, so the
+  index finds nothing and `links/host.ts` calls `navigation.resolve` with
+  `create: true`. Its file-system fallback (`host/navigation.ts`,
+  `resolveNavigation`) looks only at the vault root and the note's folder, and
+  creates `Target.md` at the root.
+- The Quick Switcher's Create row goes stale. The picker lists "Create Target"
+  while the vault lists, the listing then delivers `Folder/Target.md`, and Enter
+  on the displayed row still creates: the accepted row is not checked against
+  the index again. The same holds when the picker opened after a wait.
+- The first `[[` completion is partial. The panel's `suggest/host.ts` returns
+  nothing for a name the listing has not delivered, and VS Code's native
+  completion does the same for a text tab whose vault is cold.
+- The Outgoing Links view's Create command resolves by file system alone, so an
+  unresolved link clicked before the listing ends can create a duplicate too.
+- First-panel cases: Search Vault can show a false zero before the index is
+  ready (that view is being removed in another PR), and switching a text note to
+  Lumiere can flash its hidden properties for one first paint, because holding
+  the paint for the `app.json` read would slow every note's opening and speed
+  comes first.
+
+A fix for these belongs in its own change, at the decision point (navigation
+creating a note, the Quick Switcher accepting a row), with a promise for the
+listing alone: `Vault.settled()` is the wrong one.
+
+Verification: `pnpm check` passed. No browser, quality or VS Code suite was
+run for this change.

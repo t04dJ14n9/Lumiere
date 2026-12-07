@@ -16,6 +16,17 @@ Explicit VS Code values at **any** applicable user/local/remote/workspace/folder
 or language layer win over Obsidian candidates, which win over package defaults.
 Inspection uses the originating resource and Markdown language scope. No VS Code
 settings are written. Watcher changes and plugin teardown notify those consumers.
+A vault's configuration is read at once when a Lumiere editor opens a note in
+it, when the vault resolves, and at start for vaults already open and for the
+notes of Lumiere panels already open (the plugin can start after them, when a
+setting turns it on). The active tab waits: its note may be a Markdown file in
+VS Code's own text editor, restored at startup with no Lumiere editor open, and
+resolving its vault starts the parser worker and indexes the workspace. A few
+seconds after start (`WARM_UP_DELAY_MS`) the plugin prepares the then-active note
+and follows the active tab from then on, so the vault is warm by the time a text
+tab is switched to Lumiere. This moves the work out of startup; a window with a
+note in the text editor still indexes its vault, and no Lumiere editor is needed
+for it.
 
 ## Files
 
@@ -34,7 +45,7 @@ settings are written. Watcher changes and plugin teardown notify those consumers
 
 ## Services, events and settings
 
-Injects the host services `activeEditor`, `settings` and `workspace`, plus `vaults`; provides `obsidianCompat`. All registry methods
+Injects the host services `activeEditor`, `settings` and `workspace`, plus `vaults` and, when present, `editors`; provides `obsidianCompat`. All registry methods
 take `{vaultRoot}` or `{documentUri}`. Getters return promises so scope discovery
 cannot silently fall back to the active editor. `getPropertyTypes` returns an
 immutable map including unknown type strings. `setPropertyType(scope, name,
@@ -42,8 +53,8 @@ wireType | null)` rejects on the current host because it cannot replace a file
 conditionally; the registry is read-only.
 `getObsidianOverrides` returns mapped candidates, before explicit-setting filtering.
 `onDidChangeVaultConfig` returns a disposer. Consumers own subscriptions with
-their context. Listens to `editor/opened`, `vault/resolved`, active-note and
-configuration changes; emits `obsidianCompat/changed` with `{vaultRoot}`.
+their context. Listens to `editor/opened`, `vault/resolved`, configuration
+changes and, after the warm-up delay, active-note changes; emits `obsidianCompat/changed` with `{vaultRoot}`.
 
 Settings: `lumiere.markdown.plugins.obsidianCompat.enabled` (true) and
 `lumiere.markdown.obsidianCompat.configFolder` (`.obsidian`). Core plugins keep

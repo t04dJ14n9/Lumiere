@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import {
   compatFixture,
   deferred,
@@ -8,6 +8,11 @@ import {
   ROOT_A,
   ROOT_B,
 } from "./fixture";
+import {
+  obsidianCompatHost,
+  WARM_UP_DELAY_MS,
+} from "../../../src/plugins/obsidianCompat/host";
+import type { PanelPort } from "../../../src/shared/host";
 import { fakeDocument } from "../../support/vscode-fake";
 
 test("B4: scoped snapshots, rejected edits and override caches keep two vaults independent", async (t) => {
@@ -452,4 +457,102 @@ test("templates.json seeds its settings; explicit layers win", async (t) => {
   assert.equal(get("templates.folder"), "");
   assert.equal(get("editor.defaultMode"), "source");
   assert.equal(f.writes.length, 0, "Lumiere never writes Obsidian files");
+});
+
+/** The fixture with timers under test control, so the warm-up delay can be stepped. */
+async function warmFixture(
+  t: { after(hook: () => Promise<void>): void },
+  options: Parameters<typeof compatFixture>[0],
+) {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const f = await compatFixture(options);
+  t.after(async () => {
+    await f.root.dispose();
+    mock.timers.reset();
+  });
+  return f;
+}
+
+test("an active Markdown text tab opens no vault at startup, only after the warm-up delay", async (t) => {
+  // A README restored in VS Code's own text editor must not make Lumiere
+  // index the workspace while the window is starting, with no Lumiere editor open.
+  const readme = "file:///workspace/README.md";
+  const f = await warmFixture(t, { activeNote: readme, openRoots: [] });
+  await f.flush();
+  // Tab changes before the delay are not followed either.
+  f.changeActiveNote(`${readme}.other.md`);
+  f.changeActiveNote(readme);
+  mock.timers.tick(WARM_UP_DELAY_MS - 1);
+  await f.flush();
+  assert.deepEqual(f.lookups, []);
+  assert.deepEqual(f.reads, []);
+  assert.equal(f.watchers.size, 0);
+  assert.deepEqual(f.warnings, []);
+  mock.timers.tick(1);
+  await f.flush();
+  assert.deepEqual(f.lookups, [readme], "the active note is prepared once");
+});
+
+test("after the delay the active tab is followed until the plugin stops", async (t) => {
+  const f = await warmFixture(t, { activeNote: NOTE_A });
+  await f.flush();
+  f.lookups.length = 0;
+  mock.timers.tick(WARM_UP_DELAY_MS);
+  await f.flush();
+  assert.deepEqual(f.lookups, [NOTE_A]);
+  f.changeActiveNote(NOTE_B);
+  f.changeActiveNote(undefined);
+  await f.flush();
+  assert.deepEqual(f.lookups, [NOTE_A, NOTE_B], "no tab, no lookup");
+  await f.fiber.dispose();
+  await f.root.settled();
+  f.changeActiveNote(NOTE_A);
+  await f.flush();
+  assert.deepEqual(f.lookups, [NOTE_A, NOTE_B]);
+});
+
+test("stopping the plugin before the delay cancels the warm-up", async (t) => {
+  const readme = "file:///workspace/README.md";
+  const f = await warmFixture(t, { activeNote: readme, openRoots: [] });
+  await f.fiber.dispose();
+  await f.root.settled();
+  mock.timers.tick(WARM_UP_DELAY_MS * 2);
+  f.changeActiveNote(`${readme}.other.md`);
+  await f.flush();
+  assert.deepEqual(f.lookups, []);
+  assert.deepEqual(f.warnings, []);
+});
+
+test("vault configuration is prepared at once for vaults already open, opened editors and resolved vaults", async (t) => {
+  const f = await warmFixture(t, { activeNote: NOTE_A });
+  await f.flush();
+  assert.deepEqual(f.lookups, [`${ROOT_A}/`, `${ROOT_B}/`]);
+  assert.equal(f.watchers.size, 6, "both open vaults are watched at start");
+  f.lookups.length = 0;
+  const panel = {
+    document: fakeDocument({ uri: NOTE_B }),
+  } as unknown as PanelPort;
+  f.root.emit("editor/opened", panel);
+  f.root.emit("vault/resolved", ROOT_A);
+  await f.flush();
+  assert.deepEqual(f.lookups, [NOTE_B, `${ROOT_A}/`]);
+});
+
+test("enabling the feature prepares the notes of Lumiere panels already open", async (t) => {
+  const f = await warmFixture(t, { panels: [NOTE_A], activeNote: NOTE_B });
+  // Switch it off, change the vault, then switch it on again while the panel
+  // stays open: its editor/opened is past, so only the start can prepare it.
+  await f.fiber.dispose();
+  await f.root.settled();
+  f.data.set(`${ROOT_A}/.obsidian/app.json`, '{"livePreview":false}');
+  f.lookups.length = 0;
+  f.root.plugin(obsidianCompatHost);
+  await f.flush();
+  assert.equal(
+    f.configuration.get("editor.defaultMode", "livePreview", NOTE_A),
+    "source",
+    "the open panel's note reads the vault's app.json without a prepare of its own",
+  );
+  assert.ok(f.lookups.includes(NOTE_A));
+  assert.ok(!f.lookups.includes(NOTE_B), "the active tab waits for the delay");
 });

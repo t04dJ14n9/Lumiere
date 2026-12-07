@@ -1,5 +1,6 @@
-import type { Context, Plugin } from "@workshop/core";
+import type { Context, Disposer, Plugin } from "@workshop/core";
 import type { Configuration } from "../../shared/configuration";
+import type {} from "../editor/api";
 import { OVERRIDE_KEYS } from "./app-settings";
 import { CORE_PLUGIN_OVERRIDE_KEYS } from "./core-plugin-settings";
 import { ContainedConfigFiles } from "./config-files";
@@ -8,7 +9,10 @@ import { VaultConfigs } from "./vault-configs";
 
 export const obsidianCompatHost: Plugin = {
   name: "obsidianCompat",
-  inject: { required: ["settings", "workspace", "activeEditor", "vaults"] },
+  inject: {
+    required: ["settings", "workspace", "activeEditor", "vaults"],
+    optional: ["editors"],
+  },
   provides: ["obsidianCompat"],
   apply(ctx) {
     const configs = createConfigs(ctx);
@@ -100,17 +104,48 @@ function registerVaultPreparation(ctx: Context, configs: VaultConfigs): void {
   const prepare = (uri: string) => trackRefresh(ctx, configs.prepare(uri));
   ctx.on("editor/opened", (panel) => prepare(panel.document.uri));
   ctx.on("vault/resolved", (root) => prepare(`${root}/`));
+  for (const vault of ctx.vaults.all()) {
+    prepare(`${vault.index.root}/`);
+  }
+  // A setting can start this plugin after panels opened, whose `editor/opened`
+  // is past; a panel reads its settings by document, so prepare each of them.
+  for (const panel of ctx.editors?.all() ?? []) {
+    prepare(panel.document.uri);
+  }
+  registerWarmUp(ctx, prepare);
+}
+
+/**
+ * How long after start the active note's vault is prepared. The active tab can
+ * be a Markdown file in VS Code's own text editor, restored at startup with no
+ * Lumiere editor open, and resolving its vault starts the parser worker and
+ * indexes the workspace. That work waits until the window has settled.
+ */
+export const WARM_UP_DELAY_MS = 3_000;
+
+/**
+ * Once the delay has passed, prepare the active note and follow the active tab
+ * from then on, so a vault is warm by the time a text tab is switched to
+ * Lumiere or `[[` is typed in it. Stopping the plugin cancels the wait.
+ */
+function registerWarmUp(ctx: Context, prepare: (uri: string) => void): void {
   const prepareActive = () => {
     const uri = ctx.activeEditor.note();
     if (uri) {
       prepare(uri);
     }
   };
-  ctx.effect(() => ctx.activeEditor.onNoteChanged(prepareActive));
-  for (const vault of ctx.vaults.all()) {
-    prepare(`${vault.index.root}/`);
-  }
-  prepareActive();
+  ctx.effect(() => {
+    let stopFollowing: Disposer | undefined;
+    const timer = setTimeout(() => {
+      prepareActive();
+      stopFollowing = ctx.activeEditor.onNoteChanged(prepareActive);
+    }, WARM_UP_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      void stopFollowing?.();
+    };
+  });
 }
 function trackRefresh(ctx: Context, work: Promise<void>): void {
   ctx.track(
