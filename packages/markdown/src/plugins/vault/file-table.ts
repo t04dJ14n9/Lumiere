@@ -110,9 +110,6 @@ export class FileTable {
     }
     this.byPath.delete(path);
     this.noteCount -= isMarkdownPath(path) ? 1 : 0;
-    if (this.byLowerPath.get(path.toLowerCase()) === file) {
-      this.byLowerPath.delete(path.toLowerCase());
-    }
     const key = fileLookupKey(file);
     const rest = this.withKey(key).filter((other) => other !== file);
     if (rest.length > 0) {
@@ -120,8 +117,32 @@ export class FileTable {
     } else {
       this.byKey.delete(key);
     }
+    this.releaseLowerPath(file, rest);
     delete this.sorted;
     return file;
+  }
+
+  /**
+   * Two files whose paths differ only in case (a case-sensitive disk) share
+   * one case-insensitive slot, held by the last one set. When that one goes,
+   * the other, which has the same basename key and so is in `sameKey`, takes
+   * the slot over: dropping it would leave that file unfindable without its
+   * exact case.
+   */
+  private releaseLowerPath(
+    file: VaultFile,
+    sameKey: readonly VaultFile[],
+  ): void {
+    const lower = file.path.toLowerCase();
+    if (this.byLowerPath.get(lower) !== file) {
+      return;
+    }
+    const variant = sameKey.find((other) => other.path.toLowerCase() === lower);
+    if (variant) {
+      this.byLowerPath.set(lower, variant);
+    } else {
+      this.byLowerPath.delete(lower);
+    }
   }
 }
 
