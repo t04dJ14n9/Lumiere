@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
+import { fenceOfDrawing } from "./drawing-fence";
 import { inspectedDiagramIn, type InspectedDiagram } from "./inspected-diagram";
 import {
-  fenceCode,
   projectDiagramSelection,
   selectedDiagramSource,
   type DiagramSourceRange,
@@ -14,8 +14,9 @@ import {
  * (`projectDiagramSelection`).
  *
  * The lightbox is modal, so it alone is what the reader sees: a selection or
- * a remembered label in the note behind it is not what a command run now
- * means.
+ * a remembered label in the note behind it, or the editor's own selection, is
+ * not what a command run now means. So this is never undefined while it is
+ * open.
  */
 export function projectDiagramOrInspectorSelection(
   view: EditorView,
@@ -28,22 +29,19 @@ export function projectDiagramOrInspectorSelection(
 
 /**
  * The label selected in the lightbox, mapped as in the note, or the whole
- * fence when nothing in the clone is selected. Undefined when the drawing is
- * not a fence of this note (an embedded note's), as in the note itself.
+ * fence when nothing in the clone is selected. A drawing that is not a fence
+ * of this note (an embedded note's) refers to nothing: an empty range at the
+ * caret, which a capture reports as no selection, rather than undefined,
+ * which would capture the hidden editor's selection.
  */
 function inspectedDiagramSource(
   view: EditorView,
   { clone, original }: InspectedDiagram,
-): DiagramSourceRange | undefined {
-  let position: number;
-  try {
-    position = view.posAtDOM(original);
-  } catch {
-    return undefined;
-  }
-  const code = fenceCode(view.state, position);
+): DiagramSourceRange {
+  const code = fenceOfDrawing(view, original);
   if (!code) {
-    return undefined;
+    const { head } = view.state.selection.main;
+    return { from: head, to: head };
   }
   const selection = view.contentDOM.ownerDocument.getSelection();
   if (

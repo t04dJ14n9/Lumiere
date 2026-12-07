@@ -10286,21 +10286,19 @@ selected in the clone maps through the same `selectedDiagramSource` that
 with nothing selected the whole fence is referred to. With no dialog open the
 projection is the note's own.
 
-The dialog carries its own `data-vscode-context`, a section of its own
-(`diagramInspector`, `inspectorMenuContext`) and `hasSelection` true, because
-nothing selected still means the whole diagram. Only the two copy items'
+A menu opened in the dialog is given its own `data-vscode-context`, a section
+of its own (`diagramInspector`, `inspectorMenuContext`) and `hasSelection`
+true, because nothing selected still means the whole diagram. Only the two copy items'
 `when` clauses name the section; reusing `markdownContent` would also have
 offered Format, Highlight and Insert (which edit the note behind the modal)
 and Look Up (a stale word from the last note menu). No new text, button,
 command or setting, so there is nothing to translate.
 
-Known limits, as in the note: a diagram that is not a fence of this note (an
-embedded note's) maps to nothing, so the commands fall back to the editor's
-own selection. The inspector keeps no memory of a label across the command
+Known limits: the inspector keeps no memory of a label across the command
 palette's focus change: the DOM selection is read live, and a collapse would
 refer to the whole diagram. The projection is shared, so the IDE context
 packet and the public `selections.capture` also see the inspector's diagram
-while it is open.
+while it is open. A diagram in a callout or an embedded note is handled below.
 
 `inspector-selection.test.ts` pins one label, two nodes, nothing selected, a
 selection behind the modal, parity with the note's mapping, the note's own
@@ -10312,3 +10310,40 @@ modal's top layer for its `webview/context` menu, that the palette leaves the
 dialog's DOM selection standing, macOS's secondary click selecting the word
 under the pointer inside the dialog, and real `foreignObject` labels in the
 clone.
+
+## The diagram inspector in callouts and embedded notes (2026-12-07)
+
+Review of the record above found two diagrams it did not reach, and a test that
+was too loose.
+
+A callout is one CodeMirror widget for the whole quote, so `posAtDOM` of a
+diagram in it is the start of the quote and `fenceCode` finds no fence (the
+note's own selection mapping has the same gap there: it falls back to the
+editor's selection, and still does). `drawing-fence.ts` maps the inspected
+drawing: by the position of its widget as before, else, in a callout, to the
+one fence of the quote with the same language and the same text, whitespace and
+the quote's `>` aside, as the renderer's `data-source` on the drawing. Two
+alike fences cannot be told apart, so neither is taken.
+
+An embedded note's diagram has no source range in this note, and used to leave
+the projection undefined, so `captureSelection` captured the hidden editor's
+selection. While the inspector is open the projection is now never undefined: a
+drawing that is no fence of this note gives an empty range at the caret, which
+a capture reports as no selection (nothing is copied), and the dialog is not
+given the menu context, so its menu offers neither link. The menu context moved
+from the dialog's construction to `inspected-menu.ts`, stamped when a menu
+opens, because whether a drawing maps is known only then. The embedded-note
+test is the `.note-embed` ancestor of the drawing (the embeds plugin's
+container), which also keeps a callout's embedded note from matching the
+callout's own fence of the same text.
+
+The contributions test used to look for the lightbox's section literally in
+each clause, so an item that lost its section restriction slipped through. It
+now evaluates every `webview/context` clause (and each submenu's) against the
+lightbox's context with `test/support/when-clause.ts`, a small evaluator of the
+operators Lumiere's menus use that throws on any other, with every other
+Lumiere key on, and asserts exactly the two copy links are offered with a
+selection and none without, on and off macOS. Changing Look Up's clause or the
+section clause of a copy link makes it fail.
+
+Verification: `pnpm check`. Not run: the browser, quality and VS Code suites.

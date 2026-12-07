@@ -10,6 +10,7 @@ import {
 import { diagramSelection } from "./diagram-selection";
 import { config } from "./manifest";
 import { InlineDiagrams } from "./inline-diagrams";
+import { inspectorMenuStamp } from "./inspected-menu";
 import { projectDiagramOrInspectorSelection } from "./inspected-selection";
 import { diagramSourceSelection } from "./selection";
 import { watchMermaidTheme } from "./theme";
@@ -62,6 +63,7 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
     ctx.effect(() => watchMermaidTheme(() => ctx.emit("render/changed")));
     ctx.effect(() => ctx.editor.extend(diagramSelection()));
     ctx.effect(() => ctx.editor.extend(diagramSourceSelection()));
+    ctx.effect(() => ctx.editor.extend(inspectorMenuStamp()));
     registerDiagramBlocks(ctx, renderer);
     registerDiagramFences(ctx, renderer);
     // Copy link to this and agent captures on text selected in a

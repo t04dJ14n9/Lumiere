@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { contributions } from "../../scripts/contributions";
 import { features } from "../../src/plugins/catalog";
 import { inspectorMenuContext } from "../../src/shared/menu-context";
+import { evaluateWhen } from "../support/when-clause";
 import {
   FOLLOW_CURSOR_CONTEXT,
   GO_TO_HEADING_COMMAND,
@@ -342,25 +343,86 @@ test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on th
   );
 });
 
-test("the diagram lightbox's menu is the note's two copy links and nothing that edits the note", async () => {
+/**
+ * The commands the note's menu can offer in a context: the entries of
+ * `webview/context`, with a submenu's items counted when the submenu's own
+ * clause holds. Keys the extension sets (plugin switches, settings, the
+ * selection flags) are all on, so only the menu's own context can keep an
+ * item out: a restriction removed from an item shows up as an item offered.
+ */
+async function offeredCommands(
+  context: { webviewSection: string; hasSelection: boolean },
+  isMac: boolean,
+): Promise<string[]> {
   const { menus, submenus } = await contributions();
-  const section = JSON.parse(inspectorMenuContext()).webviewSection;
-  const items = [
-    ...menus["webview/context"],
-    ...submenus.flatMap(({ id }) => menus[id] ?? []),
-  ];
-  // Only the clauses that name the lightbox's section can be shown in it.
-  assert.deepEqual(
-    items
-      .filter((item) => item.when.includes(`webviewSection == '${section}'`))
-      .map((item) => item.command),
-    ["lumiere.markdown.copyLinkForAgent", "lumiere.markdown.copyLinkForNotes"],
+  const stamped = JSON.parse(inspectorMenuContext());
+  const values: Record<string, string | boolean> = {
+    webviewId: "lumiere.markdown.editor",
+    "config.lumiere.markdown.preset": "obsidian",
+    isMac,
+    ...stamped,
+    webviewSection: context.webviewSection,
+    "lumiere.markdown.hasSelection": context.hasSelection,
+  };
+  const read = (key: string) =>
+    values[key] ??
+    (key.startsWith("lumiere.") || key.startsWith("config.lumiere.")
+      ? true
+      : undefined);
+  const holds = (when: string) => evaluateWhen(when, read);
+  const submenuItems = Object.fromEntries(
+    submenus.map(({ id }) => [
+      id,
+      (menus as Record<string, readonly { command: string; when: string }[]>)[
+        id
+      ] ?? [],
+    ]),
   );
-  // The lightbox's menu has the selection the commands then refer to.
+  return menus["webview/context"].flatMap((entry) => {
+    if (!holds(entry.when)) {
+      return [];
+    }
+    if ("command" in entry && entry.command) {
+      return [entry.command];
+    }
+    const inside = submenuItems[(entry as { submenu: string }).submenu] ?? [];
+    return inside
+      .filter((item) => holds(item.when))
+      .map((item) => item.command);
+  });
+}
+
+test("the diagram lightbox's menu offers exactly Copy Link for Agents and for Notes", async () => {
+  const copyLinks = [
+    "lumiere.markdown.copyLinkForAgent",
+    "lumiere.markdown.copyLinkForNotes",
+  ];
+  for (const isMac of [true, false]) {
+    const inspector = { webviewSection: "diagramInspector" };
+    // Its context always has a selection: with none selected they refer to
+    // the whole diagram.
+    assert.deepEqual(
+      await offeredCommands({ ...inspector, hasSelection: true }, isMac),
+      copyLinks,
+    );
+    assert.deepEqual(
+      await offeredCommands({ ...inspector, hasSelection: false }, isMac),
+      [],
+    );
+  }
   assert.equal(
     JSON.parse(inspectorMenuContext())["lumiere.markdown.hasSelection"],
     true,
   );
+  // The evaluator is not vacuous: the note's own menu offers its editing
+  // items too, and the two links among them.
+  const inNote = await offeredCommands(
+    { webviewSection: "markdownContent", hasSelection: true },
+    true,
+  );
+  assert.ok(copyLinks.every((command) => inNote.includes(command)));
+  assert.ok(inNote.includes("lumiere.markdown.toggleBold"));
+  assert.ok(inNote.includes("lumiere.markdown.lookUp"));
 });
 
 test("a note's keybindings need the note to have focus, not only to be active", async () => {

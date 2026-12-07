@@ -687,7 +687,11 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    whole diagram's source is referred to. Select one label and run it from the
    palette: that label is.
    Close the inspector: the note's right-click menu and a label selected in
-   the note behave as before. Repeat with a diagram in a callout.
+   the note behave as before. Repeat with a diagram in a callout that also
+   holds a second diagram: each refers to its own fence. In a diagram of an
+   embedded note (`![[Other]]`), with a passage selected in the note behind:
+   the right-click menu offers neither link, and Copy Link for Agents from
+   the palette copies nothing.
 
 ### codeBlocks
 

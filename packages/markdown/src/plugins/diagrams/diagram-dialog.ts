@@ -1,6 +1,5 @@
 import { cloneDiagramSvg } from "./clone-svg";
 import { openInspectedDiagram } from "./inspected-diagram";
-import { inspectorMenuContext } from "../../shared/menu-context";
 import { wheelZoomFactor } from "../../shared/wheel-zoom";
 import { announceInspectView } from "../../webview/ui/inspect-view";
 import { t } from "@workshop/l10n";
@@ -141,8 +140,10 @@ class DiagramInspector {
     });
     document.body.append(parts.dialog);
     // Copy Link for Agents and for Notes refer to the diagram this shows
-    // (inspected-selection.ts): the dialog is outside the editor's DOM.
+    // (inspected-selection.ts, inspected-menu.ts): the dialog is outside the
+    // editor's DOM.
     this.forgetInspected = openInspectedDiagram({
+      dialog: parts.dialog,
       clone: parts.clone,
       original: this.svg,
     });
@@ -353,10 +354,6 @@ function createDialogParts(
   const dialog = document.createElement("dialog");
   dialog.className = "image-inspector diagram-inspector";
   dialog.setAttribute("aria-label", t("Mermaid diagram"));
-  // The dialog is outside the editor, whose element carries the menu context
-  // (editor/menu-context.ts): without its own, a right-click here offers none
-  // of the note's items.
-  dialog.setAttribute("data-vscode-context", inspectorMenuContext());
   const toolbar = document.createElement("nav");
   toolbar.setAttribute("aria-label", t("Diagram controls"));
   const area = document.createElement("section");

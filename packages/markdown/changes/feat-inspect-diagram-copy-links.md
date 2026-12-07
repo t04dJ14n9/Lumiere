@@ -5,3 +5,5 @@
   nodes), and with nothing selected they link the whole diagram. Before, the
   view's menu offered neither, and the palette commands copied whatever the
   note behind it had selected, or nothing.
+  It works for a diagram in a callout too; a diagram of an embedded note
+  offers neither command, since it is not a fence of the note.

@@ -1,10 +1,12 @@
 /**
- * An open diagram lightbox: `clone` is the drawing its reader sees and selects
- * text in, and `original` the drawing in the note it was cloned from. The
+ * An open diagram lightbox: `dialog` holds `clone`, the drawing its reader sees
+ * and selects text in, and `original` is the drawing in the note it was cloned
+ * from. The
  * lightbox is a modal dialog appended to the page body, outside the editor,
  * so nothing in the editor's DOM leads from the clone to the fence it draws.
  */
 export interface InspectedDiagram {
+  readonly dialog: HTMLDialogElement;
   readonly clone: SVGSVGElement;
   readonly original: Element;
 }
