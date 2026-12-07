@@ -67,7 +67,6 @@ export const protocol = defineProtocol("editor", {
         version: offset,
         clientID: Schema.string(),
         trusted: Schema.boolean().default(false),
-        /** The workspace folder that holds the note; "" outside every folder. */
         workspace: Schema.string().default(""),
         source: Schema.string(),
         features: featureSettings,

@@ -96,9 +96,7 @@ test("the rendered diff's page runs its script by nonce only, never by the webvi
     }),
   );
   assert.match(directives.get("script-src") ?? "", /^'nonce-[^']+'$/);
-  // The module script carries that nonce, so its imports load under it.
   const nonce = /'nonce-([^']+)'/.exec(directives.get("script-src") ?? "")?.[1];
   assert.ok(html.includes(`<script type="module" nonce="${nonce}"`));
-  // Styles and images still come from the webview's source.
   assert.match(directives.get("style-src") ?? "", /example\.vscode-cdn\.net/);
 });

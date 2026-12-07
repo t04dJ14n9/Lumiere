@@ -1,4 +1,3 @@
-/** One slot per resolved note or base across a render tree. */
 export const MAX_EMBEDS = 256;
 const trees = new WeakMap<readonly string[], EmbedBudget>();
 
@@ -33,7 +32,6 @@ export class EmbedBudget {
   }
 }
 
-/** The nested render has a new ancestry array, but shares its parent's slots. */
 export function nestedAncestry(
   parent: readonly string[],
   key: string,

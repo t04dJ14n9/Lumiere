@@ -14,10 +14,6 @@ import {
 } from "../../../src/plugins/embeds/post-process";
 import { MAX_EMBEDS } from "../../../src/plugins/embeds/budget";
 
-/**
- * Notes n0 ... n12: each embeds the next one `fan` times, a tree of `fan`^13
- * embeds if nothing stopped it. A note's text is its embeds, one per line.
- */
 function vault(fan: number): Resources {
   const note = (level: number): Resource => ({
     kind: "note",
@@ -30,7 +26,6 @@ function vault(fan: number): Resources {
   };
 }
 
-/** Draws a note as its embed placeholders, then embeds them as the plugin does. */
 function renderer(resources: Resources) {
   const passes = new Set<RenderPass>();
   const embeds = new Map<RenderPass, PassEmbeds>();
@@ -55,7 +50,6 @@ function renderer(resources: Resources) {
   return { render, embeds };
 }
 
-/** Wait until no embed has anything left to load. */
 async function settle(root: Element): Promise<void> {
   let previous = -1;
   for (let quiet = 0; quiet < 3;) {
@@ -122,13 +116,11 @@ test("a note that embeds two notes, each embedding two more, shows no more than 
   );
   assert.equal(sections, MAX_EMBEDS);
   assert.ok(refused.length > 0);
-  // The refused ones say why, and name the note.
   assert.match(
     refused[0]!.textContent ?? "",
     /^“n\d+” is not shown: this note already shows too many embeds\.$/,
   );
   await pass.dispose();
-  // Reusing the root ancestry after disposal can admit a fresh tree.
   const next = await render.into(root, "![[n0]]", { ancestry: pass.ancestry });
   await settle(root);
   assert.equal(root.querySelectorAll(".note-embed").length, MAX_EMBEDS);

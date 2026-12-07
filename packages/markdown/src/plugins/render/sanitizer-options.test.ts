@@ -5,7 +5,6 @@ import { withDom } from "../../../test/support/jsdom-globals";
 import { insertRenderedHtml } from "./security";
 import { sanitizerOptions } from "./sanitizer-options";
 
-// Inert marker values. Inspect the resulting DOM without running any note code.
 const corpus = [
   [
     "<script>marker</script><object></object><embed><form></form>",

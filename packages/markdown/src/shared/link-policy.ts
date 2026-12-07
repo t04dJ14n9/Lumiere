@@ -29,16 +29,7 @@ export function externalScheme(href: string): string | undefined {
   return /^([a-z][a-z\d+.-]*):/i.exec(href)?.[1]?.toLowerCase();
 }
 
-/**
- * Whether an editor's own URL asks it to open a file, a folder or a remote
- * workspace: `vscode://file/etc/passwd`, `cursor://vscode-remote/ssh-remote+x`.
- * The editor's URL handler takes those two first segments as "open this path"
- * for any path on disk. File targets require a separate containment check.
- * `productScheme` is the running editor's own scheme. Other apps' links (`figma://file/...`) are not editor links.
- */
 function opensEditorPath(href: string, productScheme: string): boolean {
-  // The handler sees the string as written; a tab or a space in it must not
-  // hide the segment from this check.
   const compact = Array.from(href)
     .filter((char) => char.charCodeAt(0) > 32)
     .join("");
@@ -67,7 +58,6 @@ function opensEditorPath(href: string, productScheme: string): boolean {
   return ["file", "vscode-remote"].includes(host.toLowerCase());
 }
 
-/** Check the file the editor will open, excluding the optional line and column. */
 async function workspaceFileLink(
   href: string,
   workspace: HostWorkspace,
@@ -107,7 +97,7 @@ async function workspaceFileLink(
       }
     }
   } catch {
-    // Malformed escapes or a path the host could not resolve.
+    // Containment requires a confirmed match.
   }
   return false;
 }
@@ -134,9 +124,6 @@ export async function openExternal(
   ) {
     throw new Error("Unsafe link scheme");
   }
-  // The editor's own links (`vscode://extension.id/...`) reach other
-  // extensions' URI handlers: they open without asking only where the
-  // reader trusts the workspace the note came from.
   const isWebOrMail = ["http", "https", "mailto"].includes(scheme);
   const isOwnApp = scheme === navigation.scheme && link.workspace.isTrusted();
   if (

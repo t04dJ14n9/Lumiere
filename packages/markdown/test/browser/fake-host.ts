@@ -272,7 +272,6 @@ export class BrowserHost {
         features: this.features,
         editor: editorConfig.parse(this.editorSettings),
         trusted: this.trusted,
-        // The fake names no workspace folder.
         workspace: "",
         clientID: id,
         source: this.document.uri,

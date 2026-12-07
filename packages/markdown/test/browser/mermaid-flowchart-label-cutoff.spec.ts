@@ -173,7 +173,6 @@ test("untrusted SVG flowchart labels keep unspaced hostnames on one line", async
 test("trusted HTML flowchart labels show the full hostname without clipping", async ({
   page,
 }) => {
-  // The fixture note is open outside a workspace folder.
   await page.addInitScript(() => {
     localStorage.setItem(
       "lumiere.mermaid-vault-trust:note:file:///fixture/Note.md",

@@ -390,7 +390,6 @@ test("a wikilink with a colon or a bare percent opens or creates that note", asy
   client.dispose();
 });
 
-/** The links plugin on a loopback RPC, with the workspace trusted or not. */
 async function linksOn(
   trusted: boolean,
   folders = ["file:///vault", "file:///other", "file:///c%3A/Work/Repo"],
@@ -493,7 +492,6 @@ test("an editor application link opens without asking only in a trusted workspac
   );
   assert.equal(restricted.confirms.length, 1);
   assert.equal(restricted.external.length, 1);
-  // Web and mail links are unchanged by trust.
   await restricted.open("https://example.com");
   await restricted.open("mailto:a@example.com");
   assert.equal(restricted.confirms.length, 1);

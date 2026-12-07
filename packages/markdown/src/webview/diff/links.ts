@@ -1,6 +1,5 @@
 import { isInternalDiffLink } from "../../shared/diff-panel-protocol";
 
-/** Resolve note links against the working file for the clicked side. */
 export function bindDiffLinks(
   app: HTMLElement,
   open: (side: "left" | "right", href: string, wiki: boolean) => void,

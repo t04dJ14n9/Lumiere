@@ -88,10 +88,6 @@ export function relativeFilePath(
   return relative;
 }
 
-/**
- * The workspace folder that holds `uri`, the nearest when folders nest; "" when
- * none does (a note opened on its own).
- */
 export function workspaceFolderOf(
   folders: readonly string[],
   uri: string,

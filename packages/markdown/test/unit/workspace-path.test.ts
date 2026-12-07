@@ -68,7 +68,6 @@ test("the workspace folder of a note is the nearest one that holds it", () => {
     workspaceFolderOf(folders, "file:///vault/sub/a.md"),
     "file:///vault/sub",
   );
-  // A sibling that only shares a name prefix does not hold the note.
   assert.equal(workspaceFolderOf(folders, "file:///vault-two/a.md"), "");
   assert.equal(workspaceFolderOf([], "file:///vault/a.md"), "");
 });

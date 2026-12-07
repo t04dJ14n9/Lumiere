@@ -1,5 +1,3 @@
-// The ready answer names the workspace folder that holds the note, which keys
-// what the reader allows in the page (Mermaid's HTML labels) per workspace.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createPanel } from "../../../src/plugins/editor/panel";

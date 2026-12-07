@@ -7,11 +7,8 @@ export interface MermaidTrust {
 }
 
 export interface MermaidTrustOptions {
-  /** The workspace is trusted (VS Code's Restricted Mode is off). */
   workspaceTrusted: boolean;
-  /** The workspace folder the note is in; "" outside every folder. */
   workspace: string;
-  /** The note URI scopes Allow when there is no workspace folder. */
   documentUri?: string;
   storage?: Pick<Storage, "getItem" | "setItem"> | undefined;
 }

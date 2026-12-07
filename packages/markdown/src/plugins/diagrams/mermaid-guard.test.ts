@@ -239,7 +239,6 @@ test("mermaid trust persists Allow like Obsidian mermaid-vault-trust, per worksp
   assert.equal(trust.isTrusted(), true);
   assert.equal(bag.get(`${MERMAID_TRUST_KEY}:file:///a`), "1");
   assert.equal(createMermaidTrust(options).isTrusted(), true);
-  // The same webview storage serves every workspace: another one is not allowed.
   assert.equal(
     createMermaidTrust({ ...options, workspace: "file:///b" }).isTrusted(),
     false,
