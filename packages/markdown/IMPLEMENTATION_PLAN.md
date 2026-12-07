@@ -32,11 +32,14 @@ This replaces every earlier requirement below to port browser or native
 suites, fuzzers or flaky-test investigations. Phase 3's first record is
 re-judged under this policy.
 
-The CI-drop change requires `pnpm check:full` before **every push**, regardless
-of which files changed. It runs `check`, `test:browser`, then `test:vscode`
-sequentially and stops on the first failure. `check` already includes unit
-tests. Real-VS Code tests stay local; GitHub Actions does not run them.
-Packaging and the other CI jobs are separate checks, not part of `check:full`.
+The merge gate is AGENTS.md's. Before every push run `pnpm check`,
+`pnpm test:browser` and `pnpm test:quality`; before merging, and before
+pushing a change to editor integration, also `pnpm test:vscode`.
+`pnpm check:full` runs all four in that order and stops on the first failure.
+`check` already includes unit tests. CI's `check`, `browser`, `quality` and
+`vscode` jobs run the same suites, the real-VS Code specs in a pinned VS Code
+release on a private display, and gate every merge. Packaging, the secret scan
+and the advisory audit are separate CI jobs, not part of `check:full`.
 
 On a busy shared host, `MARKDOWN_WORKBENCH_TEST_CONCURRENCY=1` limits unit-test
 workers without changing assertions or performance deadlines. To run the existing

@@ -172,3 +172,47 @@ test("every real-VS Code Playwright config runs in test:vscode, CI and the relea
     ),
   );
 });
+
+test("the Markdown parity notes name the Mermaid version Lumiere ships", () => {
+  const shipped = (
+    JSON.parse(readFileSync("packages/markdown/package.json", "utf8")) as {
+      dependencies: Record<string, string>;
+    }
+  ).dependencies.mermaid;
+  const parity = readFileSync("packages/markdown/docs/PARITY.md", "utf8");
+  const named = [
+    ...parity.matchAll(/Lumiere still renders with Mermaid (\d+\.\d+\.\d+)/gu),
+  ].map((match) => match[1]);
+  assert.ok(
+    named.length > 0,
+    "PARITY.md says which Mermaid Lumiere renders with",
+  );
+  assert.deepEqual(new Set(named), new Set([shipped]));
+});
+
+test("the Markdown capability table describes only the VS Code extension", () => {
+  // The hosts outside VS Code (the app, DSH) live on a frozen branch
+  // (AGENTS.md); main has no such behaviour to describe.
+  const capabilities = readFileSync(
+    "packages/markdown/CAPABILITIES.md",
+    "utf8",
+  );
+  assert.doesNotMatch(capabilities, /\bDSH\b/u);
+});
+
+test("the plans do not say CI skips the real-VS Code specs, which it runs", () => {
+  assert.match(
+    readFileSync(".github/workflows/ci.yml", "utf8"),
+    /name: vscode \(\$\{\{ matrix\.suite \}\}\)/u,
+  );
+  for (const file of [
+    "packages/markdown/IMPLEMENTATION_PLAN.md",
+    "packages/pdf/README.md",
+  ]) {
+    assert.doesNotMatch(
+      readFileSync(file, "utf8"),
+      /GitHub Actions does not run/u,
+      file,
+    );
+  }
+});
