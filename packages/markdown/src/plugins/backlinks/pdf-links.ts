@@ -1,5 +1,6 @@
 import { t } from "@workshop/l10n";
 import {
+  isEmbed,
   linkpathOf,
   linkSyntax,
   vaultLinks,
@@ -15,18 +16,21 @@ const QUOTE_LENGTH = 60;
 /**
  * Whether a link written in `source` opens the PDF at `pdfPath`. A Markdown
  * link opens the file a click does: `linkLocation`'s folders in order, and no
- * other; the index would take any file of that name. A wikilink resolves as
- * the vault resolves it.
+ * other; the index would take any file of that name. A Markdown embed shows
+ * the file the vault resolves it to, as the embed loader (`NoteResources`)
+ * looks first, and a wikilink resolves as the vault resolves it.
  */
 export function linksToPdf(
   index: VaultIndex,
   pdfPath: string,
-): (source: string) => (linkpath: string, syntax: LinkSyntax) => boolean {
-  return (source) => (linkpath, syntax) => {
+): (
+  source: string,
+) => (linkpath: string, syntax: LinkSyntax, embed: boolean) => boolean {
+  return (source) => (linkpath, syntax, embed) => {
     const file =
-      syntax === "markdown"
+      syntax === "markdown" && !embed
         ? fileAtLinkLocation(index, linkpath, source)
-        : index.resolveLink(linkpath, source, "wikilink");
+        : index.resolveLink(linkpath, source, syntax);
     return file?.path === pdfPath;
   };
 }
@@ -55,7 +59,7 @@ export function pdfBacklinks(index: VaultIndex, pdfPath: string): Backlink[] {
     const metadata = index.metadata(path);
     const count = metadata
       ? vaultLinks(metadata).filter((link) =>
-          isLink(linkpathOf(link)!, linkSyntax(link)),
+          isLink(linkpathOf(link)!, linkSyntax(link), isEmbed(link)),
         ).length
       : 0;
     if (count > 0) {

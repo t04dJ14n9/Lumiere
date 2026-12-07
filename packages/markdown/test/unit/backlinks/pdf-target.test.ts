@@ -4,8 +4,9 @@ import {
   BacklinksTree,
   OPEN_COMMAND,
 } from "../../../src/plugins/backlinks/tree";
+import { NoteResources } from "../../../src/plugins/resources/note-resources";
 import type { Vaults } from "../../../src/plugins/vault/api";
-import { memoryVaults, render, uriOf } from "../views/fakes";
+import { memoryVaults, render, ROOT, uriOf } from "../views/fakes";
 
 const open = (tree: BacklinksTree, path: string) =>
   tree.setTarget(uriOf(path), "pdf");
@@ -442,6 +443,102 @@ test("switching from a note to a PDF and back changes what the view lists", asyn
     ["Linked mentions (1)", ["L (1)"]],
     ["Unlinked mentions", ["U (1)"]],
   ]);
+});
+
+test("a Markdown embed counts where the embed loader finds the PDF, a link where a click does", async () => {
+  const { vaults } = memoryVaults({
+    "papers/paper.pdf": "",
+    "notes/N.md": "![paper](paper.pdf#page=3)",
+    "notes/L.md": "[paper](paper.pdf#page=3)",
+    "notes/Both.md": "![shown](paper.pdf#page=5) [paper](paper.pdf)",
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "papers/paper.pdf");
+  assert.deepEqual(await render(tree), [
+    [
+      "Linked mentions (2)",
+      [
+        [
+          "Both (notes  1)",
+          ["![shown](paper.pdf#page=5) [paper](paper.pdf) (p. 5)"],
+        ],
+        ["N (notes  1)", ["![paper](paper.pdf#page=3) (p. 3)"]],
+      ],
+    ],
+  ]);
+});
+
+/** The file `note`'s embed of `target` loads, through the embed loader. */
+async function loadedBy(
+  live: ReturnType<typeof memoryVaults>,
+  note: string,
+  target: string,
+): Promise<string | undefined> {
+  const resources = new NoteResources({
+    source: uriOf(note),
+    vault: live.index,
+    host: {
+      workspace: {
+        // A file, or a folder that holds one, exists.
+        stat: async (uri: string) => {
+          const exists = live.index
+            .files()
+            .some((file) => file.uri === uri || file.uri.startsWith(`${uri}/`));
+          if (!exists && uri !== ROOT) {
+            throw new Error("not found");
+          }
+          return { mtime: 1, symbolicLink: false };
+        },
+      },
+      hostDocuments: { open: async () => ({ getText: () => "" }) },
+    } as never,
+    resourceUrl: (uri) => uri,
+  });
+  try {
+    return (await resources.load(target, uriOf(note), "markdown")).source;
+  } catch {
+    return undefined;
+  }
+}
+
+test("a Markdown embed is listed under the PDF the embed loader shows, in every layout", async () => {
+  const pdfs = ["a.pdf", "notes/a.pdf", "papers/a.pdf", "papers/only.pdf"];
+  const embeds: [string, string][] = [
+    ["notes/n.md", "a.pdf"],
+    ["m.md", "a.pdf"],
+    ["deep/er/n.md", "a.pdf"],
+    ["notes/n.md", "./a.pdf"],
+    ["notes/n.md", "../a.pdf"],
+    ["notes/n.md", "/a.pdf"],
+    ["notes/n.md", "papers/a.pdf"],
+    ["m.md", "papers/a.pdf#page=2"],
+    ["notes/n.md", "only.pdf#page=4"],
+    ["deep/n.md", "missing.pdf"],
+  ];
+  const notes = Object.fromEntries(
+    embeds.map(([note, target], at) => [
+      note.replace(".md", `-${at}.md`),
+      `![x](${target})`,
+    ]),
+  );
+  const live = memoryVaults({
+    ...Object.fromEntries(pdfs.map((pdf) => [pdf, ""])),
+    ...notes,
+  });
+  const tree = new BacklinksTree(live.vaults);
+  for (const [at, [note, target]] of embeds.entries()) {
+    const path = note.replace(".md", `-${at}.md`);
+    const loaded = await loadedBy(live, path, target);
+    for (const pdf of pdfs) {
+      await open(tree, pdf);
+      const isListed = (await listed(tree)).includes(`${path}:1`);
+      assert.equal(
+        isListed,
+        loaded === uriOf(pdf),
+        `${path} embeds ${target}, shown from ${loaded}, listed under ${pdf}: ${isListed}`,
+      );
+    }
+  }
 });
 
 test("an expansion that ends after a switch to a PDF returns nothing", async () => {
