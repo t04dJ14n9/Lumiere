@@ -64,7 +64,15 @@ interface Provider {
 
 function loadAdapter() {
   const registered: { id: string; provider: Provider; options: unknown }[] = [];
+  const contexts = new Map<string, unknown>();
   const vscode = {
+    commands: {
+      executeCommand: async (command: string, key: string, value: unknown) => {
+        if (command === "setContext") {
+          contexts.set(key, value);
+        }
+      },
+    },
     Uri: {
       joinPath: (base: { path: string }, ...parts: string[]) => ({
         path: [base.path, ...parts].join("/"),
@@ -95,6 +103,7 @@ function loadAdapter() {
     return {
       webviewView: createWebviewViews({ path: "/extension" } as never),
       registered,
+      contexts,
       /** VS Code shows the view registered as `id`. */
       resolve(id: string, shown = vscodeView()) {
         registered
@@ -238,4 +247,12 @@ test("a view shown while no provider is attached resolves when one attaches", ()
   adapter.webviewView(VIEW, second.handlers);
   shown.send("ready");
   assert.deepEqual(second.events, ["1: page", "1: message ready"]);
+});
+
+test("a provided view's ready key is set while a plugin provides it", () => {
+  const adapter = loadAdapter();
+  const stop = adapter.webviewView(VIEW, recorder().handlers);
+  assert.equal(adapter.contexts.get(`${VIEW}.ready`), true);
+  void stop();
+  assert.equal(adapter.contexts.get(`${VIEW}.ready`), undefined);
 });
