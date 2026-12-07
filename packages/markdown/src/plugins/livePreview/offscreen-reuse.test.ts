@@ -31,6 +31,7 @@ let decorated = 0;
 const embeds = inlineRenderers.of({
   nodes: ["WikiEmbed"],
   persistent: true,
+  reuseAfterEdit: true,
   decorate(node, cx) {
     if (node.from >= 200) {
       decorated++;

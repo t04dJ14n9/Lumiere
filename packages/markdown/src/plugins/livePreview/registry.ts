@@ -157,21 +157,7 @@ export function cachedPersistentNodes(
   if (existing) {
     return existing;
   }
-  const found: PersistentInlineEntry[] = [];
-  tree.iterate({
-    enter: (node) => {
-      if (!persistent.has(node.name)) {
-        return;
-      }
-      found.push({
-        name: node.name,
-        from: node.from,
-        to: node.to,
-        node: node.node,
-      });
-      return false;
-    },
-  });
+  const found = embedsIn(tree, persistent);
   byKey.set(key, found);
   return found;
 }
@@ -201,7 +187,11 @@ export function decoratePersistentOffViewport(
       continue;
     }
     const key = `${entry.name}:${entry.from}:${entry.to}`;
-    const kept = reuse && keptDrawing(reuse, entry);
+    const renderer = allRenderers.find((r) => r.nodes.includes(entry.name));
+    const kept =
+      reuse &&
+      (!reuse.before || renderer?.reuseAfterEdit) &&
+      keptDrawing(reuse, entry);
     if (kept) {
       builder.ranges.push(...kept);
       drawing.drawn.set(key, kept);
@@ -210,9 +200,7 @@ export function decoratePersistentOffViewport(
     const node = entry.node ?? nodeOf(tree, entry);
     const start = builder.ranges.length;
     if (node) {
-      allRenderers
-        .find((r) => r.nodes.includes(entry.name))
-        ?.decorate(node, builder);
+      renderer?.decorate(node, builder);
     }
     drawing.drawn.set(key, builder.ranges.slice(start));
   }
@@ -356,7 +344,7 @@ function rereadChangedBlocks(
 function embedsIn(
   tree: Tree,
   persistent: ReadonlySet<string>,
-  range: { from: number; to: number },
+  range?: { from: number; to: number },
 ): PersistentInlineEntry[] {
   const found: PersistentInlineEntry[] = [];
   tree.iterate({

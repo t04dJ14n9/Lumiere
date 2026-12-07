@@ -79,6 +79,9 @@ export class HybridInline {
       update.view.composing ||
       (isPointerSelecting(update.state) && !update.viewportChanged)
     ) {
+      if (edit) {
+        this.offscreen = {};
+      }
       this.wasComposing = update.view.composing;
       this.decorations = this.decorations.map(update.changes);
       return;

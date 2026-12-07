@@ -234,6 +234,7 @@ function registerInlineEmbeds(
       // Viewport-only decorations drop the widget off-screen; estimatedHeight
       // then never lands in the line map (mid-paragraph `|WxH` → ~one line).
       persistent: true,
+      reuseAfterEdit: true,
       decorate(node, cx) {
         const source = cx.state.sliceDoc(node.from, node.to);
         const image = (isAfterSource = false) =>

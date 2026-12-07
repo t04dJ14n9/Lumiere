@@ -1,6 +1,6 @@
 import type { EditorState, Transaction } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
-import { documentTree, treeReached } from "./api";
+import { documentTree, replaceDocumentTree, treeReached } from "./api";
 
 // What a text change may have altered, in syntax-tree terms only: no DOM,
 // so other plugins' indexes reach it through api.ts in any project.
@@ -38,11 +38,13 @@ export function changedRegion(tr: Transaction): Region | null {
  * For indexes of the note's blocks outside Live Preview's own: the span of
  * the new document outside which a text change left the top-level blocks as
  * they were, shifted (`changedRegion`'s invariant). `undefined` when the text
- * did not change or a state has no Live Preview tree to tell.
+ * did not change, either tree is unavailable, or a replacement tree was
+ * supplied independently of the edit (it may even cover a shorter prefix).
  */
 export function changedBlocks(tr: Transaction): Region | undefined {
   if (
     !tr.docChanged ||
+    tr.effects.some((effect) => effect.is(replaceDocumentTree)) ||
     !tr.startState.field(documentTree, false) ||
     !tr.state.field(documentTree, false)
   ) {

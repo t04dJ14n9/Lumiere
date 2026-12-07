@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
+import { EditorState, Text } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { Tree } from "@lezer/common";
 import { documentTree } from "./document-tree";
@@ -80,4 +80,14 @@ test("an Enter, a list mark or an edit beside an embed reads again only the bloc
       ).map(({ name, from, to }) => `${name}@${from}-${to}`),
     );
   }
+});
+
+test("replacing the parse with a prefix during an edit drops embeds past that prefix", () => {
+  const state = opened();
+  const prefix = parseMarkdown(Text.of(["Paragraph 0.x"]));
+  const next = state.update({
+    changes: { from: "Paragraph 0.".length, insert: "x" },
+    effects: replaceDocumentTree.of(prefix),
+  }).state;
+  assert.deepEqual(described(next), []);
 });
