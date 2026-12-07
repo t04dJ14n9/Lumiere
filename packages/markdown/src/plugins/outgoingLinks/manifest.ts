@@ -1,6 +1,7 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
 import { contributionId } from "../../shared/setting-schema";
+import { viewTitleWhen } from "../../shared/view-context";
 
 const VIEW_ID = contributionId("outgoingLinks");
 const EXTRA_CONTEXT_CONTEXT = `${VIEW_ID}.extraContext`;
@@ -74,37 +75,37 @@ export default defineManifest({
       {
         command: "outgoingLinks.sortByAlphabetical",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_ALPHABETICAL_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_ALPHABETICAL_CONTEXT),
         group: "outgoingSort@1",
       },
       {
         command: "outgoingLinks.sortByAlphabeticalReverse",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_ALPHABETICAL_REVERSE_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_ALPHABETICAL_REVERSE_CONTEXT),
         group: "outgoingSort@1",
       },
       {
         command: "outgoingLinks.sortByModifiedTime",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_MODIFIED_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_MODIFIED_CONTEXT),
         group: "outgoingSort@1",
       },
       {
         command: "outgoingLinks.sortByModifiedTimeReverse",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${SORT_MODIFIED_REVERSE_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, SORT_MODIFIED_REVERSE_CONTEXT),
         group: "outgoingSort@1",
       },
       {
         command: "outgoingLinks.enableExtraContext",
         location: "view/title",
-        when: `view == ${VIEW_ID} && !${EXTRA_CONTEXT_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, `!${EXTRA_CONTEXT_CONTEXT}`),
         group: "outgoing@1",
       },
       {
         command: "outgoingLinks.disableExtraContext",
         location: "view/title",
-        when: `view == ${VIEW_ID} && ${EXTRA_CONTEXT_CONTEXT}`,
+        when: viewTitleWhen(VIEW_ID, EXTRA_CONTEXT_CONTEXT),
         group: "outgoing@1",
       },
     ],
@@ -115,6 +116,7 @@ export default defineManifest({
         scope: "workbench",
         container: "lumiere",
         visibility: "visible",
+        welcome: "Open a note in Lumiere to see its forward links.",
       },
     ],
   },

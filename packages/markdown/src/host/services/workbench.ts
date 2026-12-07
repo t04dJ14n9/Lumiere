@@ -9,6 +9,7 @@ import type {
   WorkbenchViews,
 } from "../../shared/host";
 import { isMarkdownPath } from "../../shared/vault-path";
+import { viewReadyContext } from "../../shared/view-context";
 import { createLumierePanel } from "../panel-adapter";
 import { toDisposer } from "./documents";
 import { closeToggleSiblingTabs } from "../toggle-sibling-tabs";
@@ -142,6 +143,7 @@ const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
       getTreeItem: (node) => treeItem(withExpansion(node, expansion)),
     },
   });
+  const ready = markViewReady(viewId);
   return {
     refresh: () => {
       expansion.clear();
@@ -191,12 +193,18 @@ const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
       toDisposer(
         view.onDidChangeVisibility((event) => listener(event.visible)),
       ),
-    dispose: () => {
-      view.dispose();
-      changed.dispose();
-    },
+    dispose: () => vscode.Disposable.from(view, changed, ready).dispose(),
   };
 };
+
+/** Sets the view's ready key (`viewReadyContext`) until the returned handle is disposed. */
+function markViewReady(viewId: string): vscode.Disposable {
+  const key = viewReadyContext(viewId);
+  void vscode.commands.executeCommand("setContext", key, true);
+  return new vscode.Disposable(() => {
+    void vscode.commands.executeCommand("setContext", key, undefined);
+  });
+}
 
 /**
  * Row dragging within one tree, for a source that takes drops. The rows

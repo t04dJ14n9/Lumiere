@@ -389,6 +389,10 @@
   "view.lumiere.markdown.tags.name": "Tags",
   "view.lumiere.pdf.bookmarks.name": "PDF Bookmarks",
   "view.lumiere.pdf.outline.name": "PDF Outline",
+  "viewsWelcome.lumiere.markdown.backlinks.0.contents": "Open a note or PDF in Lumiere to see its backlinks.",
+  "viewsWelcome.lumiere.markdown.outgoingLinks.0.contents": "Open a note in Lumiere to see its forward links.",
+  "viewsWelcome.lumiere.markdown.outline.0.contents": "Open a note in Lumiere to see its headings.",
+  "viewsWelcome.lumiere.markdown.tags.0.contents": "Open a note in Lumiere to see the tags in its vault.",
   "viewsWelcome.lumiere.pdf.bookmarks.0.contents": "No bookmarks yet.\n[Add Bookmark](command:lumiere.pdf.addBookmark)",
   "viewsWelcome.lumiere.pdf.outline.0.contents": "Reading the outline…",
   "viewsWelcome.lumiere.pdf.outline.1.contents": "This PDF has no outline."

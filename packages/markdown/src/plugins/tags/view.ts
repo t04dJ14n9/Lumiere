@@ -149,7 +149,11 @@ export const tagsViewHost: Plugin = {
     const { refresh, schedule } = wireTagRefresh(ctx, source, tree);
     wireTagViewMenus(ctx, schedule);
     wireTagFind(ctx);
-    void refresh();
+    // A collapsed view builds nothing: the tree is built when it is first
+    // shown, so a vault's tags are not read for a view nobody opened.
+    if (tree.visible) {
+      void refresh();
+    }
   },
 };
 

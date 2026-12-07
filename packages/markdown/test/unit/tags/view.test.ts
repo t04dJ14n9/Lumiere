@@ -25,9 +25,20 @@ async function start(
   notes: Record<string, string>,
   settings: Record<string, unknown> = {},
   excluded: string[] = [],
+  options: { viewsVisible?: boolean } = {},
 ) {
-  const fake = fakeViews(settings);
+  const fake = fakeViews(settings, options);
   const { vaults, index, opened } = memoryVaults(notes);
+  const lookups = { count: 0 };
+  const { forWorkspace, locate } = vaults;
+  vaults.forWorkspace = () => {
+    lookups.count++;
+    return forWorkspace();
+  };
+  vaults.locate = (uri) => {
+    lookups.count++;
+    return locate(uri);
+  };
   for (const path of excluded) {
     index.upsertFile({ ...index.file(path)!, excluded: true });
   }
@@ -41,6 +52,7 @@ async function start(
     root,
     fake,
     opened,
+    lookups,
     view: fake.trees.get(VIEW_ID)!,
   };
 }
@@ -78,6 +90,23 @@ test("the Tags view lists the vault's tags and a click picks a note to open", as
   assert.deepEqual(opened, [{ uri: uriOf("A.md") }]);
   await root.dispose();
   assert.equal(view.disposed, true);
+});
+
+test("a collapsed Tags view reads no vault until it is shown", async () => {
+  const { root, lookups, view } = await start(
+    { "A.md": "#project and #Ideas" },
+    {},
+    [],
+    { viewsVisible: false },
+  );
+  assert.equal(lookups.count, 0, "nothing looked up for a view nobody opened");
+  assert.deepEqual(await render(view.source), []);
+
+  view.show(true);
+  await wait();
+  assert.equal(lookups.count > 0, true);
+  assert.deepEqual(await render(view.source), ["Ideas (1)", "project (1)"]);
+  await root.dispose();
 });
 
 test("Find Tag narrows the vault's tags as the reader types, then picks a note to open", async () => {

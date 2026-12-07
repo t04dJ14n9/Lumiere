@@ -1797,6 +1797,42 @@
         }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "lumiere.markdown.backlinks",
+        "contents": "%viewsWelcome.lumiere.markdown.backlinks.0.contents%",
+        "when": "!lumiere.markdown.backlinks.ready"
+      },
+      {
+        "view": "lumiere.markdown.outgoingLinks",
+        "contents": "%viewsWelcome.lumiere.markdown.outgoingLinks.0.contents%",
+        "when": "!lumiere.markdown.outgoingLinks.ready"
+      },
+      {
+        "view": "lumiere.markdown.outline",
+        "contents": "%viewsWelcome.lumiere.markdown.outline.0.contents%",
+        "when": "!lumiere.markdown.outline.ready"
+      },
+      {
+        "view": "lumiere.markdown.tags",
+        "contents": "%viewsWelcome.lumiere.markdown.tags.0.contents%",
+        "when": "!lumiere.markdown.tags.ready"
+      },
+      {
+        "view": "lumiere.pdf.outline",
+        "contents": "%viewsWelcome.lumiere.pdf.outline.0.contents%",
+        "when": "lumiere.pdf.outlineLoading"
+      },
+      {
+        "view": "lumiere.pdf.outline",
+        "contents": "%viewsWelcome.lumiere.pdf.outline.1.contents%",
+        "when": "!lumiere.pdf.outlineLoading"
+      },
+      {
+        "view": "lumiere.pdf.bookmarks",
+        "contents": "%viewsWelcome.lumiere.pdf.bookmarks.0.contents%"
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {
@@ -2925,102 +2961,102 @@
       "view/title": [
         {
           "command": "lumiere.markdown.backlinks.sortByAlphabetical",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.sortAlphabetical",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.ready && lumiere.markdown.backlinks.sortAlphabetical",
           "group": "backlinksSort@1"
         },
         {
           "command": "lumiere.markdown.backlinks.sortByAlphabeticalReverse",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.sortAlphabeticalReverse",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.ready && lumiere.markdown.backlinks.sortAlphabeticalReverse",
           "group": "backlinksSort@1"
         },
         {
           "command": "lumiere.markdown.backlinks.sortByModifiedTime",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.sortByModifiedTime",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.ready && lumiere.markdown.backlinks.sortByModifiedTime",
           "group": "backlinksSort@1"
         },
         {
           "command": "lumiere.markdown.backlinks.sortByModifiedTimeReverse",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.sortByModifiedTimeReverse",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.ready && lumiere.markdown.backlinks.sortByModifiedTimeReverse",
           "group": "backlinksSort@1"
         },
         {
           "command": "lumiere.markdown.backlinks.enableExtraContext",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && !lumiere.markdown.backlinks.extraContext",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.ready && !lumiere.markdown.backlinks.extraContext",
           "group": "backlinks@1"
         },
         {
           "command": "lumiere.markdown.backlinks.disableExtraContext",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.extraContext",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && view == lumiere.markdown.backlinks && lumiere.markdown.backlinks.ready && lumiere.markdown.backlinks.extraContext",
           "group": "backlinks@1"
         },
         {
           "command": "lumiere.markdown.outgoingLinks.sortByAlphabetical",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.sortAlphabetical",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.ready && lumiere.markdown.outgoingLinks.sortAlphabetical",
           "group": "outgoingSort@1"
         },
         {
           "command": "lumiere.markdown.outgoingLinks.sortByAlphabeticalReverse",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.sortAlphabeticalReverse",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.ready && lumiere.markdown.outgoingLinks.sortAlphabeticalReverse",
           "group": "outgoingSort@1"
         },
         {
           "command": "lumiere.markdown.outgoingLinks.sortByModifiedTime",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.sortByModifiedTime",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.ready && lumiere.markdown.outgoingLinks.sortByModifiedTime",
           "group": "outgoingSort@1"
         },
         {
           "command": "lumiere.markdown.outgoingLinks.sortByModifiedTimeReverse",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.sortByModifiedTimeReverse",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.ready && lumiere.markdown.outgoingLinks.sortByModifiedTimeReverse",
           "group": "outgoingSort@1"
         },
         {
           "command": "lumiere.markdown.outgoingLinks.enableExtraContext",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && !lumiere.markdown.outgoingLinks.extraContext",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.ready && !lumiere.markdown.outgoingLinks.extraContext",
           "group": "outgoing@1"
         },
         {
           "command": "lumiere.markdown.outgoingLinks.disableExtraContext",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.extraContext",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && view == lumiere.markdown.outgoingLinks && lumiere.markdown.outgoingLinks.ready && lumiere.markdown.outgoingLinks.extraContext",
           "group": "outgoing@1"
         },
         {
           "command": "lumiere.markdown.outline.expandAll",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready",
           "group": "navigation@1"
         },
         {
           "command": "lumiere.markdown.outline.enableFollowCursor",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && !lumiere.markdown.outline.followCursor",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && !lumiere.markdown.outline.followCursor",
           "group": "outline@1"
         },
         {
           "command": "lumiere.markdown.outline.disableFollowCursor",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.followCursor",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && lumiere.markdown.outline.followCursor",
           "group": "outline@1"
         },
         {
           "command": "lumiere.markdown.tags.find",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready",
           "group": "navigation@1"
         },
         {
           "command": "lumiere.markdown.tags.sortByFrequency",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.sortFrequency",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready && lumiere.markdown.tags.sortFrequency",
           "group": "tagsSort@1"
         },
         {
           "command": "lumiere.markdown.tags.sortByName",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && !lumiere.markdown.tags.sortFrequency",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready && !lumiere.markdown.tags.sortFrequency",
           "group": "tagsSort@1"
         },
         {
           "command": "lumiere.markdown.tags.enableNested",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && !lumiere.markdown.tags.nested",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready && !lumiere.markdown.tags.nested",
           "group": "tagsNest@1"
         },
         {
           "command": "lumiere.markdown.tags.disableNested",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.nested",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready && lumiere.markdown.tags.nested",
           "group": "tagsNest@1"
         },
         {
@@ -4214,22 +4250,6 @@
             "markdownDescription": "%config.lumiere.pdf.pageColors.markdownDescription%"
           }
         }
-      }
-    ],
-    "viewsWelcome": [
-      {
-        "view": "lumiere.pdf.outline",
-        "contents": "%viewsWelcome.lumiere.pdf.outline.0.contents%",
-        "when": "lumiere.pdf.outlineLoading"
-      },
-      {
-        "view": "lumiere.pdf.outline",
-        "contents": "%viewsWelcome.lumiere.pdf.outline.1.contents%",
-        "when": "!lumiere.pdf.outlineLoading"
-      },
-      {
-        "view": "lumiere.pdf.bookmarks",
-        "contents": "%viewsWelcome.lumiere.pdf.bookmarks.0.contents%"
       }
     ],
     "mcpServerDefinitionProviders": [
