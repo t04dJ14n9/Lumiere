@@ -1,15 +1,26 @@
 /**
- * A fence starts at the beginning of an LF-delimited line. After the marker
- * and any blanks, LF, CRLF, a lone CR or end of input terminates the header.
- * The parser, headerParts and Properties caret guard share this grammar.
+ * YAML closers can start at any JavaScript line boundary, as the vault index
+ * has historically read them. Include the terminator in the body offset.
  */
-export const CLOSING_FENCE = /(?<![^\n])(?:---|\.\.\.)[^\S\r\n]*(?:\r\n?|\n|$)/;
+export const CLOSING_FENCE =
+  /^(?:---|\.\.\.)[^\S\r\n\u2028\u2029]*(?:[\r\u2028\u2029]\n?|\n|$)/m;
 
-/** A single editor line can only close the header at its first character. */
+/** Lezer and CodeMirror split at LF. Other separators can occur inside a line. */
 export function closingFenceOnLine(line: string) {
-  return line.startsWith("---") || line.startsWith("...")
-    ? CLOSING_FENCE.exec(line)
-    : null;
+  const prefix = line.slice(0, 4);
+  if (/^(?:---|\.\.\.)(?:\s|$)/.test(prefix)) {
+    return CLOSING_FENCE.exec(line);
+  }
+  // An embedded separator needs room for all three marker characters.
+  const interior = line.slice(0, -3);
+  if (
+    interior.includes("\r") ||
+    interior.includes("\u2028") ||
+    interior.includes("\u2029")
+  ) {
+    return CLOSING_FENCE.exec(line);
+  }
+  return null;
 }
 
 /**

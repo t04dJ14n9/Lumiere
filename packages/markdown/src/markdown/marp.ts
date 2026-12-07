@@ -8,8 +8,9 @@ import { headerParts } from "./properties/frontmatter";
 const MARP_LINE = /^(marp\s*: +)(.*)\s*$/m;
 
 export function isMarpDocument(source: string): boolean {
-  const header = headerParts(stripBom(source));
-  if (!header || !closingLine(header).startsWith("---")) {
+  const text = stripBom(source);
+  const header = headerParts(text);
+  if (!header || marpFence(text, header) !== "---") {
     return false;
   }
   return MARP_LINE.exec(header.body)?.[2] === "true";
@@ -20,12 +21,7 @@ export function setMarpEnabled(source: string, enabled: boolean): string {
   const bom = source.charCodeAt(0) === 0xfeff ? "\uFEFF" : "";
   const text = bom ? source.slice(1) : source;
   const header = headerParts(text);
-  // Keep editing ordinary YAML document ends in place, as earlier versions
-  // did. A dot fence with a non-ASCII blank historically got a new deck header.
-  if (
-    !header ||
-    !/^(?:---|\.\.\.[ \t]*(?:\r\n?|\n)?$)/.test(closingLine(header))
-  ) {
+  if (!header || !marpFence(text, header)) {
     if (!enabled) {
       return source;
     }
@@ -63,8 +59,15 @@ function stripBom(source: string): string {
   return source.charCodeAt(0) === 0xfeff ? source.slice(1) : source;
 }
 
-function closingLine(
+/** Marp historically skipped a non-ASCII-padded dot fence when looking for
+ * its deck delimiter. Only edit flags inside the actual YAML header. */
+function marpFence(
+  text: string,
   header: NonNullable<ReturnType<typeof headerParts>>,
-): string {
-  return header.raw.slice(header.offset + header.body.length);
+): string | undefined {
+  const closingAt = header.offset + header.body.length;
+  if (text.startsWith("---", closingAt)) {
+    return "---";
+  }
+  return /^(---|\.\.\.)[ \t]*$/m.exec(text.slice(closingAt))?.[1];
 }

@@ -26,3 +26,10 @@
 - Fixed: a lone carriage return after the fence ends Properties, keeping YAML
   metadata indexed and the following Markdown editable. Typing below a large
   property value skips searching that value for a fence.
+- Fixed: the Marp text-editor redirect recognizes a deck with a no-break
+  space after its `...` fence and a later slide separator. Toggle Marp
+  changes the flag in the existing header.
+- Fixed: the vault indexes YAML aliases and tags across a lone CR, U+2028 or
+  U+2029 on either side of the closer. Properties ends at the same fence.
+  Body edits reuse that boundary even when a large property's key starts
+  with `---` or `...`.

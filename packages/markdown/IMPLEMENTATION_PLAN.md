@@ -10530,3 +10530,32 @@ main. Root `pnpm check` passed formatting, lint and types, then exited 1 when
 913 of 921 unit test files passed, including all frontmatter and Marp tests.
 The eight failures were in subprocess and bridge tests. Contributions and
 localization both passed through the loader.
+
+Final review follow-up. Marp detection and Toggle Marp use the first
+historically recognized delimiter after a non-ASCII-padded dot fence. A
+later dash slide separator therefore redirects the deck and toggles its
+existing flag to false. Flag lookup and edits stay within the first YAML
+header.
+
+The dialect's windowed lookahead, its block parser, `headerParts` and the
+Properties caret guard recognize a lone CR, U+2028 and U+2029 immediately
+before or after a closer. Even when the closer and the following heading
+share one Lezer line, the heading starts at its source offset and the vault
+retains the aliases and tags. Tests cover all combinations with LF, a later
+rule, and closers straddling the 4 KiB lookahead boundary. There is no
+remaining delimiter difference for the reported closing-fence cases. The
+opening fence still requires LF or CRLF, as on main.
+
+The line matcher checks the fourth character before applying the fence
+regex and also checks for embedded separators on the initial scan. The caret
+guard caches the body offset by immutable document and carries it forward
+when every edit lies strictly after it. Edits touching the boundary rescan,
+including insertion at EOF that turns a closer into ordinary text. A unit
+test exercises an 8 MiB `---description` value. The median of 120 successive
+body typing transactions with that value was 0.005 ms in this checkout.
+
+Verification for the final review. Formatting, lint and type checking passed.
+The sandbox denied the `tsx` test runner's IPC socket (`listen EPERM`) during
+`pnpm check`. Running 19 affected Markdown test files directly with
+`node --import tsx` passed all 182 tests. Contributions and localization
+checks also passed through the loader.

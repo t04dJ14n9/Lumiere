@@ -108,6 +108,16 @@ test("a closing fence is found wherever it falls among the text the search reads
       );
     }
   }
+  for (const separator of ["\r", "\u2028", "\u2029"]) {
+    for (let length = 4088; length <= 4098; length++) {
+      const source = `---\n${"x".repeat(length)}${separator}---${separator}# H`;
+      const body = source.indexOf("# H");
+      assert.deepEqual(blocks(source), [
+        `Frontmatter:0-${body - 1}`,
+        `ATXHeading1:${body}-${source.length}`,
+      ]);
+    }
+  }
   const long = `---\n${"title: a\n".repeat(3000)}...`;
   assert.deepEqual(blocks(long), [`Frontmatter:0-${long.length}`]);
 });
@@ -158,6 +168,8 @@ test("the windowed search finds the closing fence headerParts finds, in random n
     "---\u00A0",
     "...\t",
     "...\r# Body",
+    "# comment\r---",
+    "# comment\u2028...\u2029# Body",
     "--",
     "..",
     "-",
@@ -267,12 +279,6 @@ test("a note is frontmatter to the parser exactly when its header is one to head
     "ATXHeading1:18-27",
   ]);
   assert.equal(headerParts(nbsp)?.end, 18);
-  // A bare `\r` is no line break to the parser.
-  assert.equal(headerParts("---\nfoo\r---\nbar\n"), undefined);
-  assert.equal(
-    blocks("---\nfoo\r---\nbar\n")[0]!.startsWith("Frontmatter"),
-    false,
-  );
 });
 
 /** `source` after each edit in turn, parsed by CodeMirror's incremental parse. */

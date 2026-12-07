@@ -121,17 +121,63 @@ test("a lone CR after the fence starts the editable Markdown body", () => {
 });
 
 test("typing below Properties skips fence matching on a large property value", (t) => {
-  const property = "description: " + "x".repeat(4 * 1024 * 1024);
-  const doc = ["---", property, "---", "# Body"].join("\n");
+  const property = "---description: " + "x".repeat(8 * 1024 * 1024);
+  const ordinary = "description: " + "y".repeat(4 * 1024 * 1024);
+  const doc = ["---", ordinary, property, "---", "# Body"].join("\n");
+  const match = t.mock.method(CLOSING_FENCE, "exec");
   const state = EditorState.create({
     doc,
+    selection: { anchor: doc.length },
     extensions: [propertyCaretGuard(() => true)],
   });
-  const match = t.mock.method(CLOSING_FENCE, "exec");
   const edit = state.update({
     changes: { from: doc.length, insert: "!" },
     userEvent: "input.type",
   });
   assert.equal(edit.newDoc.length, doc.length + 1);
-  assert.ok(match.mock.calls.every((call) => call.arguments[0] !== property));
+  assert.deepEqual(
+    match.mock.calls.map((call) => call.arguments[0]?.length),
+    [3],
+  );
+  const calls = match.mock.callCount();
+  const next = edit.state.update({
+    changes: { from: edit.newDoc.length, insert: "?" },
+    userEvent: "input.type",
+  });
+  assert.equal(next.newDoc.length, doc.length + 2);
+  assert.equal(match.mock.callCount(), calls);
+});
+
+test("vault metadata, the parser and the guard agree across embedded line breaks", () => {
+  for (const before of ["\r", "\u2028", "\u2029", "\n"]) {
+    for (const after of ["\r", "\u2028", "\u2029", "\n"]) {
+      const source = `---\naliases: [Project]\ntags: [work]\n# comment${before}---${after}# Body\n\n---\n`;
+      const body = source.indexOf("# Body");
+      assert.equal(headerParts(source)?.end, body);
+      assert.equal(start(source), body);
+      const tree = markdownParser.parse(source).topNode;
+      assert.equal(tree.getChild("Frontmatter")?.to, body - 1);
+      assert.equal(tree.getChild("ATXHeading1")?.from, body);
+      const note = metadata(source);
+      assert.deepEqual(note.aliases, ["Project"]);
+      assert.deepEqual(
+        note.tags.map(({ tag }) => tag),
+        ["work"],
+      );
+    }
+  }
+});
+
+test("editing the end of a cached fence at EOF checks the new boundary", () => {
+  const doc = "---\na: 1\n---";
+  const state = EditorState.create({
+    doc,
+    extensions: [propertyCaretGuard(() => true)],
+  });
+  assert.equal(frontmatterBodyStart(state.doc), doc.length);
+  const changed = state.update({
+    changes: { from: doc.length, insert: "x" },
+    userEvent: "input.type",
+  }).state;
+  assert.equal(frontmatterBodyStart(changed.doc), undefined);
 });

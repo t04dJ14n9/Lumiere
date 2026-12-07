@@ -13,3 +13,8 @@
   an empty header, and preserves aliases and tags in ordinary `...` headers.
 - Markdown: a lone carriage return after the closing fence ends Properties and
   leaves the following Markdown editable.
+- Markdown: a Marp deck with a no-break space after its `...` fence and a
+  later slide separator opens in the text editor and toggles off in place.
+  The vault keeps aliases and tags when a lone carriage return or Unicode
+  line or paragraph separator borders the closing fence. Typing below
+  Properties stays responsive with large values in keys such as `---description`.

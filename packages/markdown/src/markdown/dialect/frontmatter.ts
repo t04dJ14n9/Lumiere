@@ -60,7 +60,7 @@ function hasClosingFence(input: Input, from: number): boolean {
     const chunk = input.read(at, end);
     let text: string;
     if (carry === undefined) {
-      const newline = chunk.indexOf("\n");
+      const newline = chunk.search(/[\r\n\u2028\u2029]/);
       if (newline < 0) {
         continue;
       }
@@ -69,10 +69,19 @@ function hasClosingFence(input: Input, from: number): boolean {
       text = carry + chunk;
     }
     const fence = CLOSING_FENCE.exec(text);
-    if (fence && (end === input.length || /[\r\n]$/.test(fence[0]))) {
+    if (
+      fence &&
+      (end === input.length || /[\r\n\u2028\u2029]$/.test(fence[0]))
+    ) {
       return true;
     }
-    carry = lastLine(text.slice(text.lastIndexOf("\n") + 1));
+    const tail = text.slice(text.lastIndexOf("\n") + 1);
+    const lastBreak = Math.max(
+      tail.lastIndexOf("\r"),
+      tail.lastIndexOf("\u2028"),
+      tail.lastIndexOf("\u2029"),
+    );
+    carry = lastLine(tail.slice(lastBreak + 1));
   }
   return false;
 }
@@ -118,9 +127,9 @@ export const frontmatter: MarkdownConfig = {
         while (cx.nextLine()) {
           const fence = closingFenceOnLine(line.text);
           if (fence) {
-            const length = fence[0].length;
+            const length = fence.index + fence[0].length;
             if (length < line.text.length) {
-              // Lezer split at LF. Resume block parsing after the lone CR
+              // Lezer split at LF. Resume block parsing after the separator
               // on this same physical line so its body stays visible.
               cx.addElement(
                 cx.elt("Frontmatter", from, cx.lineStart + length - 1),

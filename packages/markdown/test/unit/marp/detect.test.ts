@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { metadata } from "../../../src/markdown/metadata";
 import { isMarpDocument, setMarpEnabled } from "../../../src/markdown/marp";
-import { exportDeck, keepDeck } from "../../../src/plugins/marp/actions";
+import {
+  exportDeck,
+  keepDeck,
+  redirectToTextEditor,
+} from "../../../src/plugins/marp/actions";
 import type { MarpActions } from "../../../src/plugins/marp/actions";
 import { shouldOpenMarpAsText } from "../../../src/plugins/marp/redirect";
 import { isKept } from "../../../src/plugins/marp/keep";
@@ -59,6 +63,18 @@ test("toggling Marp on a header closed with ... and a no-break space adds a --- 
   assert.equal(
     setMarpEnabled(enabled, false),
     `---\nmarp: false\n---\n\n${source}`,
+  );
+});
+
+test("a slide separator after a dot fence with a no-break space redirects and toggles the deck", () => {
+  const text = "---\nmarp: true\n...\u00a0\n# Slide\n\n---\n\n# Two\n";
+  assert.equal(
+    redirectToTextEditor({ mode: "textEditor", text, uri: "file:///deck.md" }),
+    true,
+  );
+  assert.equal(
+    setMarpEnabled(text, !isMarpDocument(text)),
+    text.replace("true", "false"),
   );
 });
 
