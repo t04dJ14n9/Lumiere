@@ -10357,5 +10357,11 @@ A fix for these belongs in its own change, at the decision point (navigation
 creating a note, the Quick Switcher accepting a row), with a promise for the
 listing alone: `Vault.settled()` is the wrong one.
 
-Verification: `pnpm check` passed. No browser, quality or VS Code suite was
-run for this change.
+Codex reviewed the branch four times (read-only). The final pass, asked only
+for flows worse than main, found three; two are fixed above (the note active
+at start is warmed up too, and a note is prepared once) and one is the stated
+cost of switching within the first seconds.
+
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515 passed,
+PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test
+passed. `pnpm test:vscode`: Markdown 32 passed; PDF 31 passed and 2 skipped.
