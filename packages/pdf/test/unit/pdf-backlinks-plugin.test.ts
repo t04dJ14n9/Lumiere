@@ -68,6 +68,12 @@ function launch(options: {
   const folderOf = (uri: Uri) =>
     folders.find((folder) => uri.path.startsWith(`${folder.uri.path}/`));
   const saved: ((document: unknown) => void)[] = [];
+  /** The file watcher's listeners, by event. */
+  const watched: Record<
+    "create" | "change" | "delete",
+    ((uri: Uri) => void)[]
+  > = { create: [], change: [], delete: [] };
+  const foldersChanged: ((event: { added: unknown[] }) => void)[] = [];
   const texts = new Map(options.notes.map((note) => [note.path, note.text]));
   const gates = [...(options.statGates ?? [])];
   const searches: { folder: string; glob: string; exclude: unknown }[] = [];
@@ -86,10 +92,25 @@ function launch(options: {
         saved.push(listener);
         return { dispose: () => undefined };
       },
+      onDidChangeWorkspaceFolders: (
+        listener: (event: { added: unknown[] }) => void,
+      ) => {
+        foldersChanged.push(listener);
+        return { dispose: () => undefined };
+      },
       createFileSystemWatcher: () => ({
-        onDidCreate: () => ({ dispose: () => undefined }),
-        onDidChange: () => ({ dispose: () => undefined }),
-        onDidDelete: () => ({ dispose: () => undefined }),
+        onDidCreate: (listener: (uri: Uri) => void) => {
+          watched.create.push(listener);
+          return { dispose: () => undefined };
+        },
+        onDidChange: (listener: (uri: Uri) => void) => {
+          watched.change.push(listener);
+          return { dispose: () => undefined };
+        },
+        onDidDelete: (listener: (uri: Uri) => void) => {
+          watched.delete.push(listener);
+          return { dispose: () => undefined };
+        },
         dispose: () => undefined,
       }),
       getConfiguration: (section: string, uri: Uri) => ({
@@ -204,6 +225,25 @@ function launch(options: {
       texts.set(note.path, note.text);
       for (const listener of saved) {
         listener({ uri: new Uri(note.path), getText: () => note.text });
+      }
+    },
+    /** The file watcher reports a note: another program wrote it. */
+    changeOnDisk: (note: FakeNote) => {
+      texts.set(note.path, note.text);
+      for (const listener of watched.change) {
+        listener(new Uri(note.path));
+      }
+    },
+    /** The user adds a workspace folder, whose notes are the given ones. */
+    addFolder: (folder: string, notes: FakeNote[]) => {
+      for (const note of notes) {
+        texts.set(note.path, note.text);
+        options.notes.push(note);
+      }
+      const added = { uri: new Uri(folder), name: folder.slice(1) };
+      folders.push(added);
+      for (const listener of foldersChanged) {
+        listener({ added: [added] });
       }
     },
     stop: () => owned.forEach((item) => item.dispose()),
@@ -392,4 +432,58 @@ test("a .markdown note is indexed from the scan and when saved", async () => {
     summary(app.panels[0]!).map(([, page]) => page),
     [1, 4],
   );
+});
+
+test("a note the scan leaves out (a dependency's, or one files.exclude hides) is not read or indexed when the file watcher or a save reports it", async () => {
+  const app = launch({
+    folders: ["/A"],
+    notes: [],
+    files: ["/A/papers/a.pdf"],
+    viewers: ["/A/papers/a.pdf"],
+    filesExclude: { "/A": { "**/drafts": true, "**/*.tmp.md": true } },
+  });
+  await settle();
+  const link = (page: number) => `[x](papers/a.pdf#page=${page})`;
+  app.changeOnDisk({ path: "/A/node_modules/pkg/README.md", text: link(1) });
+  app.changeOnDisk({ path: "/A/drafts/n.md", text: link(2) });
+  app.changeOnDisk({ path: "/A/drafts/deeper/n.md", text: link(3) });
+  app.changeOnDisk({ path: "/A/notes/scratch.tmp.md", text: link(4) });
+  app.save({ path: "/A/node_modules/pkg/CHANGELOG.md", text: link(5) });
+  app.save({ path: "/A/drafts/saved.md", text: link(6) });
+  await settle();
+  assert.deepEqual(app.reads, []);
+  assert.deepEqual(summary(app.panels[0]!), []);
+  // Notes beside them are indexed as before.
+  app.changeOnDisk({ path: "/A/notes/n.md", text: link(7) });
+  app.changeOnDisk({ path: "/A/draftsman.md", text: link(8) });
+  await settle();
+  assert.deepEqual(app.reads, ["/A/notes/n.md", "/A/draftsman.md"]);
+  assert.deepEqual(
+    summary(app.panels[0]!).map(([, page]) => page),
+    [7, 8],
+  );
+});
+
+test("the notes of a workspace folder added later are scanned, and only that folder is searched", async () => {
+  const app = launch({
+    folders: ["/A"],
+    notes: [],
+    files: ["/B/papers/a.pdf"],
+    viewers: ["/A/papers/a.pdf"],
+  });
+  await settle();
+  assert.deepEqual(
+    app.searches.map((search) => search.folder),
+    ["/A"],
+  );
+  app.addFolder("/B", [
+    { path: "/B/notes/n.md", text: "[x](papers/a.pdf#page=4)" },
+  ]);
+  const panel = app.open("/B/papers/a.pdf");
+  await settle();
+  assert.deepEqual(
+    app.searches.map((search) => search.folder),
+    ["/A", "/B"],
+  );
+  assert.deepEqual(summary(panel), [["file:///B/notes/n.md", 4]]);
 });

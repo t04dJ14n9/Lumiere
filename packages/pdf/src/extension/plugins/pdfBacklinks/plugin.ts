@@ -4,6 +4,8 @@ import type { Context, Plugin } from "@workshop/core";
 import { isTrustedBacklinkNoteUri } from "../../../shared/backlink-note-uri";
 import {
   MARKDOWN_GLOB,
+  hiddenByExclude,
+  inDependencyFolder,
   isMarkdownPath,
   scanExclude,
 } from "../../../shared/markdown-scan";
@@ -59,7 +61,25 @@ export const pdfBacklinksPlugin: Plugin = {
         () => cancelled,
         pushSoon,
       );
-      void idleScan(index, indexed, () => cancelled, pushSoon);
+      const scan = (folders: readonly vscode.WorkspaceFolder[]): void => {
+        void idleScan(
+          {
+            index,
+            indexed,
+            isCancelled: () => cancelled,
+            onProgress: pushSoon,
+          },
+          folders,
+        );
+      };
+      scan(vscode.workspace.workspaceFolders ?? []);
+      // Notes of a folder added later are not found by the file watcher.
+      ctx.own(
+        vscode.workspace.onDidChangeWorkspaceFolders((event) =>
+          scan(event.added),
+        ),
+        "workspace folders listener",
+      );
     });
   },
 };
@@ -214,7 +234,7 @@ function wireMarkdownListeners(
   ctx.own({ dispose: () => indexed.clear() }, "indexed notes");
   ctx.own(
     vscode.workspace.onDidSaveTextDocument((document) => {
-      if (isCancelled() || !isMarkdownUri(document.uri)) {
+      if (isCancelled() || !isScannedNote(document.uri)) {
         return;
       }
       if (indexNote(index, indexed, document.uri, document.getText())) {
@@ -227,7 +247,7 @@ function wireMarkdownListeners(
   const watcher = vscode.workspace.createFileSystemWatcher(MARKDOWN_GLOB);
   ctx.own(watcher, "markdown watcher");
   const ingestUri = async (uri: vscode.Uri): Promise<void> => {
-    if (isCancelled() || !isMarkdownUri(uri)) {
+    if (isCancelled() || !isScannedNote(uri)) {
       return;
     }
     try {
@@ -250,7 +270,7 @@ function wireMarkdownListeners(
   );
   ctx.own(
     watcher.onDidDelete((uri) => {
-      if (isCancelled() || !isMarkdownUri(uri)) {
+      if (isCancelled() || !isScannedNote(uri)) {
         return;
       }
       const key = uri.toString();
@@ -270,12 +290,41 @@ function isMarkdownUri(uri: vscode.Uri): boolean {
 }
 
 /**
- * The notes of every workspace folder, one search per folder because
+ * Whether the scan would index this note: the file watcher and the save
+ * listener report every Markdown file of the window, `node_modules` and what
+ * `files.exclude` hides included. A note outside every workspace folder has
+ * no setting to follow.
+ */
+function isScannedNote(uri: vscode.Uri): boolean {
+  if (!isMarkdownUri(uri)) {
+    return false;
+  }
+  const folder = vscode.workspace.getWorkspaceFolder(uri);
+  if (!folder) {
+    return true;
+  }
+  const relative = vscode.workspace
+    .asRelativePath(uri, false)
+    .replaceAll("\\", "/");
+  // The cheap test first: a dependency's notes can change by thousands.
+  return (
+    !inDependencyFolder(relative) &&
+    !hiddenByExclude(
+      relative,
+      vscode.workspace.getConfiguration("files", folder.uri).get("exclude"),
+    )
+  );
+}
+
+/**
+ * The notes of workspace folders, one search per folder because
  * `files.exclude` is set per folder (see `scanExclude`).
  */
-async function findNotes(): Promise<vscode.Uri[]> {
+async function findNotes(
+  folders: readonly vscode.WorkspaceFolder[],
+): Promise<vscode.Uri[]> {
   const found = await Promise.all(
-    (vscode.workspace.workspaceFolders ?? []).map((folder) =>
+    folders.map((folder) =>
       vscode.workspace.findFiles(
         new vscode.RelativePattern(folder, MARKDOWN_GLOB),
         scanExclude(
@@ -287,16 +336,22 @@ async function findNotes(): Promise<vscode.Uri[]> {
   return found.flat();
 }
 
-/** Scan vault Markdown in chunks so activation stays responsive. */
+/** Where a scan puts what it finds, and when it has to stop. */
+interface ScanTarget {
+  index: PdfBacklinkIndex;
+  indexed: Indexed;
+  isCancelled: () => boolean;
+  onProgress: () => void;
+}
+
+/** Scan the Markdown of `folders` in chunks so activation stays responsive. */
 async function idleScan(
-  index: PdfBacklinkIndex,
-  indexed: Indexed,
-  isCancelled: () => boolean,
-  onProgress: () => void,
+  { index, indexed, isCancelled, onProgress }: ScanTarget,
+  folders: readonly vscode.WorkspaceFolder[],
 ): Promise<void> {
   let files: vscode.Uri[];
   try {
-    files = await findNotes();
+    files = await findNotes(folders);
   } catch {
     return;
   }
