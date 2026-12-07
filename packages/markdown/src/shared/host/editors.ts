@@ -13,10 +13,11 @@ export interface PanelShell {
   readonly cspSource: string;
   /**
    * The page's scripts run by its nonce only, never because they come from
-   * `cspSource`. For a host whose page shares its origin with what else it
-   * serves (a vault's files, an API), where `'self'` would let
-   * any same-origin URL be a script. VS Code gives each webview an origin of
-   * its own and leaves this out.
+   * `cspSource`. Without it, any script file the page may read runs in it: in
+   * VS Code every `.js` file in the workspace (the webview's
+   * `localResourceRoots`), in a host whose page shares its origin with what
+   * else it serves (a vault's files, an API), any same-origin URL. VS Code
+   * sets it.
    */
   readonly scriptsByNonceOnly?: boolean;
   /** Whether the workspace is trusted now; the page is built from it when it loads. */

@@ -111,14 +111,19 @@ export function currentDiffTab(
   return undefined;
 }
 
-function panelHtml(webview: vscode.Webview, dist: vscode.Uri): string {
+/**
+ * The panel's page. Its script runs by its nonce alone: a `cspSource` entry
+ * would let any `.js` file in the workspace (a webview may read all of it)
+ * run here. The module's imports inherit the nonce.
+ */
+export function panelHtml(webview: vscode.Webview, dist: vscode.Uri): string {
   const asset = (relative: string) =>
     escape(
       webview.asWebviewUri(vscode.Uri.joinPath(dist, relative)).toString(),
     );
   const nonce = randomBytes(24).toString("base64");
   const source = webview.cspSource;
-  const policy = `default-src 'none'; script-src 'nonce-${nonce}' ${source}; style-src ${source} 'unsafe-inline'; img-src ${source} data:; font-src ${source} data:;`;
+  const policy = `default-src 'none'; script-src 'nonce-${nonce}'; style-src ${source} 'unsafe-inline'; img-src ${source} data:; font-src ${source} data:;`;
   return [
     `<!doctype html><html lang="${escape(l10nLanguage())}"><head><meta charset="UTF-8">${l10nMeta()}`,
     `<meta http-equiv="Content-Security-Policy" content="${escape(policy)}">`,
