@@ -37,8 +37,11 @@ If the task is a user / third-party custom plugin, read
   (`inject`) and what it publishes (`provides`); the core refuses anything
   else, and the dependency graph is built from those declarations. Reach
   other capabilities through injected services and typed events, never by
-  importing another plugin's internals. Register side effects through the
-  plugin's context so they are undone when it stops.
+  importing another plugin's internals (the `architecture/boundaries` lint
+  rule enforces it; a PDF plugin may still import another's types, and code
+  only from the few shared modules listed in `eslint.config.mjs`). Register
+  side effects through the plugin's context so they are undone when it
+  stops.
 - Markdown plugins reach VS Code only through the host services in
   `packages/markdown/src/shared/host` (`hostDocuments`, `hostCommands`,
   `dialogs`, `settings`, `workspace`, …); their VS Code adapters live in

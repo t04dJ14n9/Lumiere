@@ -3,16 +3,38 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import path from "node:path";
 // Same baseline as PDF Workbench, with architecture boundaries for this project.
+const pdfPlugins = /\/packages\/pdf\/src\/extension\/plugins\/([^/]+)\/(.+)$/;
+/** Whether an import or re-export brings in types only, which compile away. */
+function isTypeOnly(node) {
+  return (
+    node.importKind === "type" ||
+    node.exportKind === "type" ||
+    (node.specifiers?.length > 0 &&
+      node.specifiers.every(
+        (specifier) =>
+          specifier.importKind === "type" || specifier.exportKind === "type",
+      ))
+  );
+}
 const boundaries = {
   meta: {
     type: "problem",
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        properties: {
+          pdfSharedModules: { type: "array", items: { type: "string" } },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       boundary: "Import violates the pure layer or plugin boundary: {{source}}",
     },
   },
   create(context) {
     const file = context.filename.replaceAll("\\", "/");
+    const pdfSharedModules = new Set(context.options[0]?.pdfSharedModules);
     function check(node) {
       if (!node.source) {
         return;
@@ -44,6 +66,18 @@ const boundaries = {
           /\/src\/webview\//.test(target) &&
           !target.includes("/src/webview/ui/");
       }
+      // A PDF plugin (packages/pdf/src/extension/plugins/<id>/) reaches
+      // another through its injected service, so another plugin's types may
+      // be imported, but its code only from a shared module.
+      const pdfOwner = file.match(pdfPlugins)?.[1];
+      const pdfOther = target.match(pdfPlugins);
+      invalid ||= Boolean(
+        pdfOwner &&
+        pdfOther &&
+        pdfOther[1] !== pdfOwner &&
+        !isTypeOnly(node) &&
+        !pdfSharedModules.has(`${pdfOther[1]}/${pdfOther[2]}`),
+      );
       if (invalid) {
         context.report({ node, messageId: "boundary", data: { source } });
       }
@@ -125,7 +159,25 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_" },
       ],
-      "architecture/boundaries": "error",
+      "architecture/boundaries": [
+        "error",
+        {
+          // Code a PDF plugin may import from another PDF plugin (types
+          // always may be). Each is a helper, not a capability, that lives in
+          // the plugin that grew it; the list only shrinks, and is pinned in
+          // test/unit/lint-rules.test.ts.
+          pdfSharedModules: [
+            // The IDE context packet of a PDF, which the agent bridge serves.
+            "ideContext/adapter",
+            // PDF files through VS Code's file system, and their display path.
+            "pdf/files",
+            // Which editor a command is for (`PanelTarget`, `commandTarget`).
+            "pdf/panel-target",
+            // Whether the regions setting is on.
+            "pdfRegions/regions-enabled",
+          ],
+        },
+      ],
       eqeqeq: ["error", "always"],
     },
   },

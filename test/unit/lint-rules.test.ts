@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { Linter, type Rule } from "eslint";
+import tseslint from "typescript-eslint";
 
 // AGENTS.md "Code norms": the readability limits apply to all source, and
 // nothing may loosen them to make code pass. The linter cannot police its own
@@ -130,4 +133,129 @@ test("inline lint exceptions are the reviewed ones, each with a reason", () => {
     );
   }
   assert.deepEqual(found.sort(), [...allowed].sort());
+});
+
+// AGENTS.md: "Reach other capabilities through injected services and typed
+// events, never by importing another plugin's internals." The
+// `architecture/boundaries` rule holds Lumiere's plugins to it (their
+// `api`, `manifest` and `protocol` files are the public ones) and, for
+// Lumiere PDF's, allows another plugin's types and the shared modules below.
+
+/** The shared modules the PDF plugins may import code from, and no others. */
+const pdfSharedModules = [
+  "ideContext/adapter",
+  "pdf/files",
+  "pdf/panel-target",
+  "pdfRegions/regions-enabled",
+];
+
+interface ConfigBlock {
+  plugins?: { architecture?: { rules: { boundaries: Rule.RuleModule } } };
+  rules?: Record<string, unknown>;
+}
+
+async function boundaryReports(file: string, code: string): Promise<number> {
+  const path = "../../eslint.config.mjs";
+  const { default: config } = (await import(path)) as {
+    default: ConfigBlock[];
+  };
+  const block = config.find((candidate) => candidate.plugins?.architecture)!;
+  const linter = new Linter({ configType: "flat" });
+  const messages = linter.verify(
+    code,
+    [
+      {
+        files: ["**/*.ts"],
+        languageOptions: { parser: tseslint.parser },
+        plugins: block.plugins as never,
+        rules: {
+          "architecture/boundaries": block.rules!["architecture/boundaries"],
+        } as never,
+      },
+    ],
+    { filename: resolve(file) },
+  );
+  assert.deepEqual(
+    messages.filter((message) => message.fatal),
+    [],
+    "the sample parses",
+  );
+  return messages.filter((message) => message.ruleId).length;
+}
+
+const plugins = "packages/pdf/src/extension/plugins";
+
+test("a PDF plugin may not import another plugin's code", async () => {
+  const file = `${plugins}/pdfToolbar/x.ts`;
+  assert.equal(
+    await boundaryReports(file, 'import { chat } from "../agentBridge/chat";'),
+    1,
+  );
+  // Deeper in the other plugin, and as a re-export.
+  assert.equal(
+    await boundaryReports(
+      file,
+      'import { server } from "../agentBridge/mcp/server";',
+    ),
+    1,
+  );
+  assert.equal(
+    await boundaryReports(file, 'export { chat } from "../agentBridge/chat";'),
+    1,
+  );
+  assert.equal(
+    await boundaryReports(
+      `${plugins}/agentBridge/mcp/tools/x.ts`,
+      'import { bars } from "../../../pdfToolbar/status-bar";',
+    ),
+    1,
+  );
+});
+
+test("a PDF plugin may use another plugin's types, its own files and the shared modules", async () => {
+  const file = `${plugins}/pdfToolbar/x.ts`;
+  const imports = [
+    'import type { Chat } from "../agentBridge/chat";',
+    'import { type Chat } from "../agentBridge/chat";',
+    'export type { Chat } from "../agentBridge/chat";',
+    'import { bars } from "./status-bar";',
+    'import { defineManifest } from "../manifest";',
+    ...pdfSharedModules.map(
+      (module) => `import { shared } from "../${module}";`,
+    ),
+  ];
+  for (const code of imports) {
+    assert.equal(await boundaryReports(file, code), 0, code);
+  }
+});
+
+test("Lumiere's plugin boundary is as strict as before", async () => {
+  const file = "packages/markdown/src/plugins/links/x.ts";
+  assert.equal(
+    await boundaryReports(file, 'import { x } from "../render/internal";'),
+    1,
+  );
+  assert.equal(
+    await boundaryReports(file, 'import type { X } from "../render/internal";'),
+    1,
+  );
+  assert.equal(
+    await boundaryReports(file, 'import { x } from "../render/api";'),
+    0,
+  );
+});
+
+test("the shared modules PDF plugins may import are the reviewed ones, and still exist", async () => {
+  const path = "../../eslint.config.mjs";
+  const { default: config } = (await import(path)) as {
+    default: ConfigBlock[];
+  };
+  const block = config.find((candidate) => candidate.plugins?.architecture)!;
+  assert.deepEqual(block.rules!["architecture/boundaries"], [
+    "error",
+    { pdfSharedModules },
+  ]);
+  for (const module of pdfSharedModules) {
+    assert.ok(existsSync(`${plugins}/${module}.ts`), module);
+  }
 });
