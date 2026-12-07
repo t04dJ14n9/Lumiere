@@ -22,8 +22,29 @@ export interface Backlink {
   path: string;
   count: number;
 }
+/**
+ * Counters that rise when what a reader derives from the index may differ,
+ * and only then, so a reader that cached a result keeps it while the
+ * counters it used stand still. `vault/resolved` fires after every typing
+ * pause in an open note; most pauses change none of them.
+ */
+export interface IndexVersions {
+  /** `files()` lists something else: a file was added, removed or replaced (a new time or size counts). */
+  readonly files: number;
+  /** A file was added or removed, or its `excluded` flag flipped; a new time or size does not count. */
+  readonly paths: number;
+  /** The resolved or unresolved links of some note changed, or link resolution settings did. */
+  readonly links: number;
+  /** The aliases of some note changed. */
+  readonly aliases: number;
+  /** The tags of some note changed. */
+  readonly tags: number;
+  /** A note gained or lost its parsed metadata, or its frontmatter changed. */
+  readonly properties: number;
+}
 export interface VaultIndex {
   readonly root: string;
+  readonly versions: IndexVersions;
   files(): readonly VaultFile[];
   file(path: string): VaultFile | undefined;
   metadata(path: string): NoteMetadata | undefined;

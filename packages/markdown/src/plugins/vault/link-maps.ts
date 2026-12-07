@@ -44,8 +44,14 @@ export class LinkMaps {
   private readonly unresolved = new Map<string, Map<string, number>>();
   /** Lower-case link name → notes whose links use that name. */
   private readonly mentions = new Map<string, Set<string>>();
+  /** Target path → the notes that link to it and how often: `resolved` inverted. */
+  private readonly incoming = new Map<string, Map<string, number>>();
 
-  constructor(private readonly resolve: Resolver) {}
+  /** @param onChanged Called when a note's resolved or unresolved links come out different. */
+  constructor(
+    private readonly resolve: Resolver,
+    private readonly onChanged: () => void = () => {},
+  ) {}
 
   sources(): IterableIterator<string> {
     return this.linkpaths.keys();
@@ -66,8 +72,14 @@ export class LinkMaps {
   deleteSource(sourcePath: string): void {
     this.forgetMentions(sourcePath);
     this.linkpaths.delete(sourcePath);
+    const before = this.resolved.get(sourcePath);
+    const unresolvedBefore = this.unresolved.get(sourcePath);
     this.resolved.delete(sourcePath);
     this.unresolved.delete(sourcePath);
+    this.reindex(sourcePath, before, undefined);
+    if (before?.size || unresolvedBefore?.size) {
+      this.onChanged();
+    }
   }
 
   /** Notes whose links mention any of these lookup keys. */
@@ -95,11 +107,10 @@ export class LinkMaps {
     return this.unresolved.get(sourcePath) ?? new Map();
   }
 
-  /** Computed on demand by inverting `resolvedLinks`, as Obsidian does. */
+  /** `resolvedLinks` inverted, as Obsidian does; kept as links resolve, so a call costs the target's own backlinks, not the vault. */
   backlinks(targetPath: string): Backlink[] {
     const backlinks: Backlink[] = [];
-    for (const [path, targets] of this.resolved) {
-      const count = targets.get(targetPath);
+    for (const [path, count] of this.incoming.get(targetPath) ?? []) {
       if (count && path !== targetPath) {
         backlinks.push({ path, count });
       }
@@ -116,8 +127,37 @@ export class LinkMaps {
       const key = target ? target.path : withoutNoteExtension(link.path);
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
+    const resolvedBefore = this.resolved.get(sourcePath);
+    const unresolvedBefore = this.unresolved.get(sourcePath);
     this.resolved.set(sourcePath, resolved);
     this.unresolved.set(sourcePath, unresolved);
+    this.reindex(sourcePath, resolvedBefore, resolved);
+    if (
+      !sameCounts(resolvedBefore, resolved) ||
+      !sameCounts(unresolvedBefore, unresolved)
+    ) {
+      this.onChanged();
+    }
+  }
+
+  /** Move a note's entries in `incoming` from its old resolved links to its new ones. */
+  private reindex(
+    sourcePath: string,
+    before: ReadonlyMap<string, number> | undefined,
+    after: ReadonlyMap<string, number> | undefined,
+  ): void {
+    for (const target of before?.keys() ?? []) {
+      const sources = this.incoming.get(target);
+      sources?.delete(sourcePath);
+      if (sources?.size === 0) {
+        this.incoming.delete(target);
+      }
+    }
+    for (const [target, count] of after ?? []) {
+      const sources = this.incoming.get(target) ?? new Map<string, number>();
+      sources.set(sourcePath, count);
+      this.incoming.set(target, sources);
+    }
   }
 
   private forgetMentions(sourcePath: string): void {
@@ -130,4 +170,25 @@ export class LinkMaps {
       }
     }
   }
+}
+
+/** Same entries in the same order; a missing map is an empty one, as the readers see it. */
+function sameCounts(
+  a: ReadonlyMap<string, number> | undefined,
+  b: ReadonlyMap<string, number> | undefined,
+): boolean {
+  if ((a?.size ?? 0) !== (b?.size ?? 0)) {
+    return false;
+  }
+  if (!a || !b) {
+    return true;
+  }
+  const other = b.entries();
+  for (const [key, count] of a) {
+    const next = other.next().value!;
+    if (next[0] !== key || next[1] !== count) {
+      return false;
+    }
+  }
+  return true;
 }

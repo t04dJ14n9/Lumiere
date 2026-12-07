@@ -32,7 +32,15 @@ note's URI is inside its workspace folder whatever the case of the folder part.
 
 Link resolution follows Obsidian's `getLinkpathDest` (DESIGN §12.3). When a
 file appears, disappears or is renamed, only notes whose links mention its
-name are resolved again.
+name are resolved again. `backlinks` reads an inverted copy of the resolved
+links that the same updates keep, so a call costs the target's own backlinks.
+
+The index resolves after every typing pause in an open note, and most pauses
+change no file, link, alias, tag or property. `VaultIndex.versions` holds
+counters that rise only when what a reader derives from the index may differ
+(`IndexVersions`); a feature that built something from the index keeps it
+while the counters it used stand still (`versionStamp` in
+`src/shared/version-stamp.ts`).
 
 ## Files
 
@@ -46,7 +54,7 @@ name are resolved again.
 - `held-events.ts`: the file events that arrive while the first listing runs, applied after it.
 - `listing-watch.ts`: the file watch the indexer starts before its first listing, with the held events; a stop drops them and no watch starts after one.
 - `parse-queue.ts`: sequential parsing with overlays and hash reuse.
-- `memory-index.ts`: the in-memory index behind `VaultIndex`.
+- `memory-index.ts`: the in-memory index behind `VaultIndex`, and its version counters.
 - `file-table.ts`, `resolve.ts`, `link-text.ts`, `link-maps.ts`: files and
   `uniqueFileLookup`, link resolution, new-link text, resolved and unresolved
   links.
