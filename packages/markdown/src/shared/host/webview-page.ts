@@ -7,9 +7,9 @@ export type BareWebviewView = Omit<LumiereWebviewView, "onPageReady">;
 /**
  * One consumer's handle on `bare`, with `onPageReady`. A page counts as new
  * once the handle exists, once HTML is set, and once the view turns visible
- * from hidden; its first message is then the handshake. `detach` drops every
- * listener added through the handle, so a later consumer of the same view
- * starts clean.
+ * from hidden; its first message is then the handshake. `detach`, and the
+ * view's disposal, drop every listener added through the handle, so a later
+ * consumer of the same view starts clean.
  */
 export function attachWebviewView(bare: BareWebviewView): {
   view: LumiereWebviewView;
@@ -36,7 +36,10 @@ export function attachWebviewView(bare: BareWebviewView): {
       }
       messages.fire(message);
     }),
-    bare.onDispose(() => disposal.fire()),
+    bare.onDispose(() => {
+      disposal.fire();
+      detach();
+    }),
   ];
   const view: LumiereWebviewView = {
     get visible() {
@@ -56,17 +59,15 @@ export function attachWebviewView(bare: BareWebviewView): {
       onMessage: messages.add,
     },
   };
-  return {
-    view,
-    detach() {
-      for (const stop of stops.splice(0)) {
-        void stop();
-      }
-      for (const set of [ready, messages, visibility, disposal]) {
-        set.clear();
-      }
-    },
-  };
+  function detach(): void {
+    for (const stop of stops.splice(0)) {
+      void stop();
+    }
+    for (const set of [ready, messages, visibility, disposal]) {
+      set.clear();
+    }
+  }
+  return { view, detach };
 }
 
 function listeners<Args extends unknown[]>() {

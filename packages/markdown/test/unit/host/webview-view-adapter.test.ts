@@ -216,9 +216,12 @@ test("a provider registered again is handed the view already showing", () => {
   const stop = adapter.webviewView(VIEW, before.handlers);
   const shown = adapter.resolve(VIEW);
   shown.send("ready");
+  const html = shown.view.webview.html;
   void stop();
+  assert.equal(shown.view.webview.html, "");
   const after = recorder();
   adapter.webviewView(VIEW, after.handlers);
+  assert.equal(shown.view.webview.html, html);
   shown.send("ready");
   assert.equal(adapter.registered.length, 1);
   assert.deepEqual(before.events, ["1: page", "1: message ready"]);

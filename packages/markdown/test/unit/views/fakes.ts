@@ -101,7 +101,11 @@ export function fakeViews(
   >();
   const webviewViews = new Map<
     string,
-    { handlers: WebviewViewHandlers; registered: boolean }
+    {
+      handlers: WebviewViewHandlers;
+      registered: boolean;
+      detach: (() => void) | undefined;
+    }
   >();
   const commands = new Map<string, (...args: unknown[]) => unknown>();
   const activeListeners = new Set<() => void>();
@@ -177,10 +181,15 @@ export function fakeViews(
       },
     }),
     webviewView(id, handlers) {
-      const record = { handlers, registered: true };
+      const record = {
+        handlers,
+        registered: true,
+        detach: undefined as (() => void) | undefined,
+      };
       webviewViews.set(id, record);
       return () => {
         record.registered = false;
+        record.detach?.();
       };
     },
   };
@@ -268,7 +277,9 @@ export function fakeViews(
         throw new Error(`No provider for webview view ${id}`);
       }
       const page = fakeWebviewView();
-      record.handlers.resolve(attachWebviewView(page.bare).view);
+      const attached = attachWebviewView(page.bare);
+      record.detach = attached.detach;
+      record.handlers.resolve(attached.view);
       return page;
     },
   };
