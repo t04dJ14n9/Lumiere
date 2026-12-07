@@ -11356,6 +11356,18 @@ Known differences, recorded and not changed here:
   root is not listed for a PDF, though the index (and so the Vault Graph and
   Forward Links) resolves it by name, because a click opens nothing for it.
   The index's resolution of Markdown links to notes is unchanged.
+- A Markdown link to a PDF in another letter case than the file's name is not
+  listed (`fileAtLinkLocation` asks for the exact path), though the index
+  resolves it and a click opens it on a case-insensitive file system.
+
+Cost. Nothing runs at startup beyond what a note tab already did: the view
+refreshes once when it starts, and with a PDF in front `vaults.locate` opens
+the PDF's vault, which indexes it on first use, as it does for a note tab (the
+view is off by default). A refresh with a PDF in front does one pass over
+`index.files()` and resolves the parsed links of the notes that may link to
+it again: 2 to 5 ms for 10,201 files with 500 linking notes (a script kept
+outside the repository, on a shared machine, in memory). No note is read
+until its row expands.
 
 Tests: `test/unit/backlinks/pdf-target.test.ts` (rows with page and passage,
 shortened quote, no Unlinked group, outside the vault, open command and extra

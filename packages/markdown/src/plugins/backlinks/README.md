@@ -56,8 +56,9 @@ for a PDF.
   lines; off by default; view title toggle +
   `lumiere.markdown.backlinks.extraContext`).
 - A Markdown link to a PDF that a click cannot open (a bare name that is
-  neither beside the note nor at the vault root) is not listed, though the
-  index, the Vault Graph and a wikilink resolve it. Another attachment type
-  has no Backlinks.
+  neither beside the note nor at the vault root, or one written in another
+  letter case than the file's name) is not listed, though the index, the
+  Vault Graph and a wikilink resolve it. Another attachment type has no
+  Backlinks.
 - Unlinked mentions read every candidate note when expanded, which takes a
   moment in large vaults. Excluded files are skipped, as in Obsidian.

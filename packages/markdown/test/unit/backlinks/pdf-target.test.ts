@@ -224,6 +224,27 @@ test("a wikilink counts as the vault resolves it, in any form", async () => {
   ]);
 });
 
+test("a Markdown link in another letter case is not listed, as the file is looked up by its exact path", async () => {
+  const { vaults } = memoryVaults({
+    "papers/a.pdf": "",
+    "papers/exact.md": "[x](./a.pdf)",
+    "papers/other-case.md": "[x](./A.pdf) and [[A.pdf]]",
+  });
+  const tree = new BacklinksTree(vaults);
+  await open(tree, "papers/a.pdf");
+  assert.deepEqual(await listed(tree), [
+    "papers/exact.md:1",
+    "papers/other-case.md:1",
+  ]);
+  assert.deepEqual(await render(tree, 1), [
+    ["Linked mentions (2)", ["exact (papers  1)", "other-case (papers  1)"]],
+  ]);
+  const [linked] = await tree.roots();
+  const [, row] = await tree.children(linked!);
+  const lines = await tree.children(row!);
+  assert.equal(lines.length, 1, "only the wikilink's row");
+});
+
 test("with a PDF of the same name at the root and in a folder, a click picks the one beside the note", async () => {
   const live = memoryVaults({
     "a.pdf": "",
