@@ -40,17 +40,22 @@ export function reexports(chunks, outputs) {
 /** `import {a as b}` of a folded chunk becomes `import {c_X_a as b}` of editor.js. */
 export function redirectImports(source, folded, entryFile) {
   return source.replace(CHUNK_IMPORT, (statement, names, named, bare) => {
-    if (bare) {
-      return folded.has(bare) ? `import"./${entryFile}";` : statement;
-    }
-    if (!folded.has(named)) {
+    const chunk = named ?? bare;
+    if (!folded.has(chunk)) {
       return statement;
     }
-    const redirected = names.split(",").map((part) => {
-      const [name, local = name] = part.trim().split(/\s+as\s+/);
-      return `${exportName(named, name)} as ${local}`;
-    });
-    return `import{${redirected}}from"./${entryFile}";`;
+    const redirected = statement.replace(`"./${chunk}"`, `"./${entryFile}"`);
+    if (bare) {
+      return redirected;
+    }
+    // Keep the generated line breaks so a development chunk's source map
+    // still points to the same code after its import declarations.
+    const bindings = names.replace(
+      /([\w$]+)(?:\s+as\s+([\w$]+))?/g,
+      (_binding, name, local = name) =>
+        `${exportName(chunk, name)} as ${local}`,
+    );
+    return redirected.replace(`{${names}}`, () => `{${bindings}}`);
   });
 }
 

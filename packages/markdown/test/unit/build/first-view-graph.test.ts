@@ -46,7 +46,7 @@ async function scripts() {
  * into chunks the way it does for the editor. `seen` records each module's
  * evaluation, so one that existed twice would show.
  */
-async function build() {
+async function build(minify = true) {
   const root = await mkdtemp(path.join(tmpdir(), "first-view-graph-"));
   const feature = (id: string, uses: string[], effects: string[] = []) =>
     [
@@ -66,7 +66,7 @@ async function build() {
     // Shared by the first view's a and the later d.
     "src/shared/ad.ts": 'export const id = "ad";\n',
     // Shared by the later d and e only.
-    "src/shared/de.ts": 'export const id = "de";\n',
+    "src/shared/de.ts": 'export const id = ["d", "e"].join("");\n',
     // A chunk with no export, shared by a first-view feature and a later one.
     "src/shared/ae-effect.ts":
       'import { tally } from "./tally";\ntally("ae-effect");\nexport {};\n',
@@ -98,6 +98,8 @@ async function build() {
     entryPoints: { editor: "src/webview/main.ts" },
     outdir: directory,
     bundle: true,
+    minify,
+    sourcemap: !minify,
     splitting: true,
     format: "esm",
     target: "chrome120",
@@ -110,7 +112,7 @@ async function build() {
     metafile,
     workingDirectory: root,
     directory,
-    build: { minify: true, target: "chrome120" },
+    build: { minify, sourcemap: !minify, target: "chrome120" },
   };
   const chunks = featureChunks({
     metafile,
@@ -128,44 +130,58 @@ const firstView = (chunks: Chunks) => [
 const chunkFiles = async (directory: string) =>
   (await readdir(directory)).filter((file) => /^chunk-.*\.js$/.test(file));
 
-test("the first view's shared chunks are one file, and the features still share their modules", async () => {
-  const { merge, chunks, directory } = await build();
-  const { mergeFirstView } = await scripts();
-  const shared = firstView(chunks).filter((file) =>
-    file.startsWith("webview/chunk-"),
-  );
-  assert.ok(shared.length >= 3, `${shared.length} shared chunks to fold`);
-  const before = await chunkFiles(directory);
+for (const minify of [true, false]) {
+  test(`the ${minify ? "production" : "development"} first view folds shared chunks and preserves module identity`, async () => {
+    const { merge, chunks, directory } = await build(minify);
+    const { mergeFirstView } = await scripts();
+    const shared = firstView(chunks).filter((file) =>
+      file.startsWith("webview/chunk-"),
+    );
+    assert.ok(shared.length >= 3, `${shared.length} shared chunks to fold`);
+    const before = await chunkFiles(directory);
 
-  const folded = await mergeFirstView({ ...merge, files: firstView(chunks) });
+    const folded = await mergeFirstView({ ...merge, files: firstView(chunks) });
 
-  assert.deepEqual([...folded].sort(), [...shared].sort());
-  const left = await chunkFiles(directory);
-  // The chunk only the later features share is not the first view's.
-  assert.equal(left.length, 1);
-  assert.equal(before.length - shared.length, 1);
-  const text = await readFile(path.join(directory, "first-view.js"), "utf8");
-  assert.deepEqual(
-    [...new Set([...text.matchAll(/from"\.\/([^"]+)"/g)].map((m) => m[1]))],
-    ["editor.js"],
-    "first-view.js imports nothing but the entry",
-  );
+    assert.deepEqual([...folded].sort(), [...shared].sort());
+    const left = await chunkFiles(directory);
+    // The chunk only the later features share is not the first view's.
+    assert.equal(left.length, 1);
+    assert.equal(before.length - shared.length, 1);
+    const text = await readFile(path.join(directory, "first-view.js"), "utf8");
+    assert.deepEqual(
+      [
+        ...new Set(
+          [...text.matchAll(/from\s*"\.\/([^"]+)"/g)].map((m) => m[1]),
+        ),
+      ],
+      ["editor.js"],
+      "first-view.js imports nothing but the entry",
+    );
 
-  await import(pathToFileURL(path.join(directory, "editor.js")).href);
-  const trace = await (globalThis as unknown as { done: Promise<string[]> })
-    .done;
-  assert.deepEqual(trace, [
-    "ababc+ac+ad@a",
-    "ababc@b",
-    "ac+abc@c",
-    "ad+de@d",
-    "de@e",
-  ]);
-  // Each module ran once, the one with no export too, a module before its user.
-  const seen = (globalThis as unknown as { seen: string[] }).seen;
-  assert.deepEqual([...seen].sort(), ["ab", "abc", "ae-effect", "main"]);
-  assert.ok(seen.indexOf("abc") < seen.indexOf("ab"));
-});
+    if (!minify) {
+      const map = JSON.parse(
+        await readFile(path.join(directory, "first-view.js.map"), "utf8"),
+      );
+      assert.ok(
+        map.sources.some((file: string) => file.endsWith("src/shared/abc.ts")),
+      );
+    }
+    await import(pathToFileURL(path.join(directory, "editor.js")).href);
+    const trace = await (globalThis as unknown as { done: Promise<string[]> })
+      .done;
+    assert.deepEqual(trace, [
+      "ababc+ac+ad@a",
+      "ababc@b",
+      "ac+abc@c",
+      "ad+de@d",
+      "de@e",
+    ]);
+    // Each module ran once, the one with no export too, a module before its user.
+    const seen = (globalThis as unknown as { seen: string[] }).seen;
+    assert.deepEqual([...seen].sort(), ["ab", "abc", "ae-effect", "main"]);
+    assert.ok(seen.indexOf("abc") < seen.indexOf("ab"));
+  });
+}
 
 test("the lists name first-view.js in place of the files it replaced", async () => {
   const { foldedFeatureChunks } = await scripts();
@@ -228,4 +244,32 @@ test("a build with fewer than two shared chunks to fold is left alone", async ()
     [],
   );
   assert.deepEqual(await chunkFiles(directory), before);
+});
+
+test("the plain-note build rejects shipped YAML and markdown-it, and autocomplete in the entry", async () => {
+  const url = new URL(
+    "../../../scripts/first-view-inputs.mjs",
+    import.meta.url,
+  );
+  const { checkFirstViewInputs } = await import(url.href);
+  const bytes = (name: string, bytesInOutput: number) => ({
+    inputs: { [`../../node_modules/${name}/dist/index.js`]: { bytesInOutput } },
+  });
+  const check = (name: string, entry: boolean, size = 10) =>
+    checkFirstViewInputs(
+      { outputs: { "chunk.js": bytes(name, size) } },
+      new Set(entry ? ["chunk.js"] : []),
+      ["chunk.js"],
+    );
+  for (const name of ["yaml", "markdown-it"]) {
+    assert.throws(() => check(name, false), /first view includes/);
+    assert.throws(() => check(name, true), /first view includes/);
+    check(name, false, 0);
+  }
+  assert.throws(
+    () => check("@codemirror/autocomplete", true),
+    /first view includes/,
+  );
+  check("@codemirror/autocomplete", false);
+  check("@lezer/yaml", true);
 });

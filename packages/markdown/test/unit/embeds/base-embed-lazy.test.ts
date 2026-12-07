@@ -7,7 +7,7 @@ import type {
 } from "../../../src/plugins/render/api";
 import type { Resource, Resources } from "../../../src/plugins/resources/api";
 import { staticInputs } from "../../support/static-inputs";
-import { withDomAsync } from "../../support/jsdom-globals";
+import { type DomWindow, withDomAsync } from "../../support/jsdom-globals";
 
 const base: Resource = {
   kind: "base",
@@ -23,7 +23,7 @@ async function runtimeLoaded(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function show(window: Window, resource: Resource) {
+function show(window: DomWindow, resource: Resource) {
   const container = window.document.querySelector<HTMLElement>("main")!;
   const embeds = enhanceEmbeds({
     pass: { container, measure() {} } as unknown as RenderPass,

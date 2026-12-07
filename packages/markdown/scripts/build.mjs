@@ -1,3 +1,7 @@
+import { markdownLanguage } from "./markdown-language.mjs";
+import { require as requireTs } from "tsx/cjs/api";
+import { checkFirstViewInputs } from "./first-view-inputs.mjs";
+import { staticGraph, outputOfEntry } from "./static-graph.mjs";
 import { prismPlugin } from "./prism.mjs";
 import { featureChunks } from "./feature-chunks.mjs";
 import { mergeEntryGraph } from "./merge-entry-graph.mjs";
@@ -17,6 +21,7 @@ import path from "node:path";
 import * as esbuild from "esbuild";
 import { embedPdfStubs } from "../../../scripts/embedpdf-stubs.mjs";
 const require = createRequire(import.meta.url);
+const { firstViewFiles } = requireTs("./first-view-files.ts", import.meta.url);
 const watch = process.argv.includes("--watch");
 const shared = {
   bundle: true,
@@ -50,7 +55,11 @@ const webview = {
   plugins: [prismPlugin, embedPdfStubs({ workerSource: true })],
 };
 const builds = [
-  { ...webview, entryPoints: { editor: "src/webview/main.ts" } },
+  {
+    ...webview,
+    plugins: [...webview.plugins, markdownLanguage],
+    entryPoints: { editor: "src/webview/main.ts" },
+  },
   { ...webview, entryPoints: { diff: "src/webview/diff/main.ts" } },
   {
     ...webview,
@@ -93,7 +102,14 @@ async function finishEditorBuild(result, options) {
     workingDirectory,
     distDirectory: "dist",
   });
-  await writeFile(chunksFile, JSON.stringify(chunks));
+  const firstView = firstViewFiles(chunks);
+  const entry = outputOfEntry(result.metafile, "src/webview/main.ts");
+  checkFirstViewInputs(
+    result.metafile,
+    staticGraph(result.metafile, entry),
+    firstView.map((file) => path.posix.join("dist", file)),
+  );
+
   const merge = {
     metafile: result.metafile,
     workingDirectory,
@@ -105,14 +121,6 @@ async function finishEditorBuild(result, options) {
     },
   };
   await mergeEntryGraph(merge);
-  // The first view's files are named by the features' lists and the catalog.
-  const firstView = JSON.parse(
-    execFileSync(
-      process.execPath,
-      ["--import", "tsx", "scripts/first-view-files.ts", chunksFile],
-      { encoding: "utf8" },
-    ),
-  );
   const folded = await mergeFirstView({ ...merge, files: firstView });
   await writeFile(
     chunksFile,
