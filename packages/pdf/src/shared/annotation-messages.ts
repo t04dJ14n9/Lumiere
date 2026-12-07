@@ -27,17 +27,11 @@ export type AnnotationViewerMessage =
       type: "annotationStoreSave";
       load: number;
       sha256: string;
+      save: number;
+      migrate?: true;
+      upsert: string[];
+      remove: string[];
       text: string | null;
-    }
-  /**
-   * The viewer shows what `annotationStoreChanged` `revision` said the file
-   * holds: its saves from here on were made with those annotations in view.
-   */
-  | {
-      type: "annotationStoreShown";
-      load: number;
-      sha256: string;
-      revision: number;
     }
   /** The PDF with its annotations, for a new file (Export Annotated Copy). */
   | { type: "annotationExport"; load: number; data: ArrayBuffer }
@@ -64,14 +58,21 @@ export type AnnotationHostMessage =
   /**
    * Another editor of the same PDF saved Lumiere's annotations: the file kept
    * for `sha256` now holds `text` (null: no file). The viewer shows the same
-   * and answers `annotationStoreShown` with the `revision`.
+   * and retires the numbered edits when this is its own save.
    */
   | {
       type: "annotationStoreChanged";
       load: number;
       sha256: string;
       revision: number;
+      save?: number;
       text: string | null;
+    }
+  | {
+      type: "annotationStoreFailed";
+      load: number;
+      sha256: string;
+      save: number;
     }
   /** Send the PDF with its annotations: to overwrite the open file, or for a copy. */
   | { type: "annotationWrite"; load: number; to: "pdf" | "copy" };
@@ -80,7 +81,7 @@ type Fields = Record<string, unknown>;
 
 export const MAX_ANNOTATION_SAVE_BYTES = 512_000_000;
 /** Stamps carry their images, so a store can be large; still far below a PDF. */
-const MAX_ANNOTATION_STORE_LENGTH = 64_000_000;
+export const MAX_ANNOTATION_STORE_LENGTH = 64_000_000;
 
 /** One parser per annotation message from the viewer; each checks every field. */
 export const ANNOTATION_VIEWER_PARSERS: Readonly<
@@ -110,6 +111,10 @@ export const ANNOTATION_VIEWER_PARSERS: Readonly<
   annotationStoreSave: (message) =>
     isLoad(message.load) &&
     isSha256(message.sha256) &&
+    isLoad(message.save) &&
+    (message.migrate === undefined || message.migrate === true) &&
+    validIds(message.upsert) &&
+    validIds(message.remove) &&
     (message.text === null ||
       (typeof message.text === "string" &&
         message.text.length <= MAX_ANNOTATION_STORE_LENGTH))
@@ -118,15 +123,10 @@ export const ANNOTATION_VIEWER_PARSERS: Readonly<
           load: message.load,
           sha256: message.sha256,
           text: message.text,
-        }
-      : undefined,
-  annotationStoreShown: (message) =>
-    isLoad(message.load) && isSha256(message.sha256) && isLoad(message.revision)
-      ? {
-          type: "annotationStoreShown",
-          load: message.load,
-          sha256: message.sha256,
-          revision: message.revision,
+          save: message.save,
+          ...(message.migrate === true ? { migrate: true } : {}),
+          upsert: message.upsert,
+          remove: message.remove,
         }
       : undefined,
   annotationExport: (message) => {
@@ -142,6 +142,39 @@ export const ANNOTATION_VIEWER_PARSERS: Readonly<
       ? { type: "annotationEmbeddedEdit", load: message.load }
       : undefined,
 };
+
+export function validIds(ids: unknown): ids is string[] {
+  return (
+    Array.isArray(ids) &&
+    ids.length <= 100000 &&
+    ids.every(
+      (id) =>
+        typeof id === "string" &&
+        id.length > 0 &&
+        id.length <= MAX_ANNOTATION_STORE_LENGTH,
+    )
+  );
+}
+
+/** Validate updates before handing file contents or acknowledgements to a session. */
+export function validStoreReply(
+  message: Extract<
+    AnnotationHostMessage,
+    { type: "annotationStoreChanged" | "annotationStoreFailed" }
+  >,
+): boolean {
+  if (!isLoad(message.load) || !isSha256(message.sha256)) {
+    return false;
+  }
+  if (message.type === "annotationStoreFailed") {
+    return isLoad(message.save);
+  }
+  return (
+    isLoad(message.revision) &&
+    (message.save === undefined || isLoad(message.save)) &&
+    (message.text === null || typeof message.text === "string")
+  );
+}
 
 function parseAnnotationSave(
   message: Fields,

@@ -1,3 +1,4 @@
+import { AnnotationEdits } from "./annotation-edits";
 import { annotationKey } from "@embedpdf/engine-core/public";
 import type {
   AnnotationCapability,
@@ -41,6 +42,14 @@ interface LoadState {
   annotations?: string;
 }
 
+interface StoreUpdate {
+  sha256: string;
+  revision: number;
+  load?: number;
+  save?: number;
+  text: string | undefined;
+}
+
 type Change = "create" | "update" | "delete";
 
 /**
@@ -52,6 +61,12 @@ type Change = "create" | "update" | "delete";
 export class StoreSession {
   readonly ownership = new AnnotationOwnership();
   private chain: Promise<void> = Promise.resolve();
+  private readonly edits = new AnnotationEdits();
+  // EmbedPDF tags imports, but its delete API has no transaction ID.
+  private readonly deleting = new Set<string>();
+  private lastRevision = 0;
+  private resync = false;
+  private migratingLegacy = false;
   private started = false;
   private saveQueued = false;
   /**
@@ -112,8 +127,12 @@ export class StoreSession {
         );
         return;
       }
+      this.migratingLegacy = restored.legacy;
       this.ownership.imported(
         restored.annotations.map((found) => annotationKey(found.ref)),
+      );
+      this.edits.observe(
+        await exportStoreText(this.annotation, this.ownership),
       );
       if (restored.lost > 0) {
         this.error(
@@ -145,11 +164,22 @@ export class StoreSession {
     origin: { transaction?: { id: string } | undefined },
   ): void {
     const keys = refs.map(annotationKey);
+    if (type === "delete" && keys.some((key) => this.deleting.has(key))) {
+      return;
+    }
     if (origin.transaction?.id === RESTORE_OP_ID) {
       this.ownership.imported(keys);
       return;
     }
-    const owners = new Set(keys.map((key) => this.ownership.change(type, key)));
+    const owners = new Set(
+      keys.map((key) => {
+        const owner = this.ownership.change(type, key);
+        if (owner === "store") {
+          this.edits.record(key, type);
+        }
+        return owner;
+      }),
+    );
     this.changedWhilePdfWrites(keys);
     if (owners.has("store")) {
       this.saveStore();
@@ -169,6 +199,7 @@ export class StoreSession {
       }
     }
     if (this.started) {
+      this.resync = true;
       this.saveStore();
     }
   }
@@ -185,55 +216,78 @@ export class StoreSession {
         if (this.fileLeftAlone) {
           return;
         }
+        const history = this.resync;
+        this.resync = false;
+        let sending: number | undefined;
         try {
-          // Whose they are as of the hash this save is filed under: a save
-          // into the PDF confirmed during the export makes some the PDF's
-          // for the new hash only, and the old hash's file must keep them.
+          // An export still belongs to its original hash across Save into This PDF.
           const own = new Set(this.ownership.keys());
+          const batch = this.edits.snapshot();
           const text = await exportStoreText(this.annotation, {
             isOwn: (key) => own.has(key),
           });
+          this.edits.observe(text, history ? batch : undefined);
+          const edits = this.edits.prepare(text, batch, this.migratingLegacy);
+          sending = edits.save;
           this.host.post({
             type: "annotationStoreSave",
             load: state.load,
             sha256: state.sha256,
-            text,
+            ...edits,
           });
         } catch (error) {
+          this.resync ||= history;
+          if (sending !== undefined) {
+            this.edits.settle(sending, false);
+          }
           this.failed(state.load, error);
         }
       },
       // A change from here on needs a save of its own: this one reads now.
       () => {
         this.saveQueued = false;
+        if (
+          this.load !== undefined &&
+          this.host.loadState()?.load !== this.load
+        ) {
+          this.error(
+            t("The PDF load changed before the annotations could be saved."),
+          );
+        }
       },
     );
   }
 
-  /**
-   * Another editor of this PDF saved: the file kept for `sha256` holds
-   * `text` now. Shown in turn with this viewer's saves, then the host is
-   * told, so it knows this viewer's later saves were made with it in view.
-   */
-  showStoreFile(change: {
-    sha256: string;
-    revision: number;
-    text: string | undefined;
-  }): void {
+  /** The save number acknowledges local edits even if a newer revision arrived first. */
+  showStoreFile(change: StoreUpdate): void {
     this.run(async (state) => {
-      if (this.fileLeftAlone || state.sha256 !== change.sha256) {
+      if (
+        this.fileLeftAlone ||
+        state.sha256 !== change.sha256 ||
+        (change.load !== undefined && state.load !== change.load)
+      ) {
         return;
       }
+      if (change.save !== undefined) {
+        this.edits.settle(change.save, true);
+      }
+      const next =
+        change.revision < this.lastRevision ? state.annotations : change.text;
+      this.migratingLegacy = false;
+      this.lastRevision = Math.max(this.lastRevision, change.revision);
+      this.host.keepStoreText(next);
       try {
         const lost = await showStoreFile(
           this.annotation,
           this.ownership,
-          { previous: state.annotations, next: change.text },
+          {
+            deleting: this.deleting,
+            protects: (id, key) => this.edits.protects(id, key),
+            next,
+          },
           RESTORE_OP_ID,
         );
         if (lost === undefined) {
-          // Unacknowledged, and no later save: one would replace the file with
-          // this viewer's annotations alone.
           this.leaveFileAlone(
             t(
               "The annotation file kept for this PDF was saved by another editor in a form this viewer cannot show. It is left as it is, and annotations made now are not saved to it.",
@@ -241,6 +295,9 @@ export class StoreSession {
           );
           return;
         }
+        this.edits.observe(
+          await exportStoreText(this.annotation, this.ownership),
+        );
         if (lost > 0) {
           this.error(
             t(
@@ -258,14 +315,15 @@ export class StoreSession {
         );
         return;
       }
-      this.host.keepStoreText(change.text);
-      this.host.post({
-        type: "annotationStoreShown",
-        load: state.load,
-        sha256: change.sha256,
-        revision: change.revision,
-      });
     });
+  }
+
+  get awaitingEdits(): number {
+    return this.edits.awaiting;
+  }
+
+  storeFailed(save: number): void {
+    this.edits.settle(save, false);
   }
 
   /**
@@ -287,6 +345,9 @@ export class StoreSession {
       this.host.post({ type: "annotationEmbeddedEdit", load });
     }
     if (stillOwn) {
+      for (const key of this.ownership.keys()) {
+        this.edits.record(key, "create");
+      }
       this.saveStore();
     }
   }

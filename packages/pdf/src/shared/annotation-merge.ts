@@ -1,14 +1,4 @@
 /**
- * Merging annotation files (`annotation-store`) that two viewers of the same
- * PDF saved, by annotation. Each viewer sends every one of Lumiere's
- * annotations it shows; the host merges that with the file on disk against
- * what that viewer last had from the host (`base`), as a three-way merge:
- *
- * - one the viewer added or changed since `base` is the viewer's;
- * - one it had in `base` and no longer has, it deleted;
- * - one it still has as `base` had it is left as the file has it, so a
- *   change or a delete made in another pane stands.
- *
  * An annotation is told apart by its `/NM` on its page (Lumiere's get a
  * fresh UUID when made), not by its `ref`: refs are object numbers each
  * viewer's engine hands out, so two panes give different annotations the
@@ -59,11 +49,13 @@ function parseStoreBundle(text: string): StoreBundle | undefined {
   }
   const { pages, items, resources, ...fields } = file.bundle;
   if (
+    fields.format !== "embedpdf/annotations" ||
+    fields.version !== 1 ||
     !Array.isArray(pages) ||
     !Array.isArray(items) ||
     !isRecord(resources) ||
     !pages.every(isRecord) ||
-    !items.every((item) => isRecord(item) && isRecord(item.data))
+    !items.every(validItem)
   ) {
     return undefined;
   }
@@ -79,44 +71,97 @@ function parseStoreBundle(text: string): StoreBundle | undefined {
   };
 }
 
+function validItem(item: unknown): boolean {
+  return (
+    isRecord(item) &&
+    isRecord(item.resources) &&
+    isRecord(item.data) &&
+    typeof item.data.subtype === "string" &&
+    isRecord(item.data.ref) &&
+    isRecord(item.data.ref.page)
+  );
+}
+
 /** No file is an empty one; undefined when the text is not a version 2 file. */
 function bundleOf(text: string | undefined): StoreBundle | undefined {
   return text === undefined ? EMPTY : parseStoreBundle(text);
 }
 
-/**
- * The file after a viewer's save: `disk` as it is now, `base` what the
- * viewer last had from the host, `mine` what it sends (undefined: none).
- * Returns the text to write, undefined for no file, or `mine` unchanged
- * when the file or the save is not a version 2 file and so cannot be
- * merged (an old file being replaced), which is what a save did before.
- */
-export function mergeAnnotationFile(
+/** A transfer carries only edited annotations and the ancestors needed to resolve their refs. */
+export function annotationTransfer(
+  text: string | null,
+  ids: readonly string[],
+  includeAncestors = true,
+): string | null {
+  if (!text || !ids.length) {
+    return null;
+  }
+  const source = parseStoreBundle(text);
+  if (!source) {
+    throw new Error("Invalid annotation bundle");
+  }
+  const entries = entriesOf(source);
+  const selected = new Set(ids);
+  if (includeAncestors) {
+    addAncestors(selected, entries, source);
+  }
+  return (
+    writeBundle(
+      [...entries.values()].filter((entry) => selected.has(entry.id)),
+      [source],
+    ) ?? null
+  );
+}
+
+function addAncestors(
+  selected: Set<string>,
+  entries: ReadonlyMap<string, Entry>,
+  source: StoreBundle,
+): void {
+  for (const id of selected) {
+    const entry = entries.get(id);
+    if (entry) {
+      const data = dataOf(entry.item);
+      for (const ref of [
+        data.parent,
+        isRecord(data.reply) ? data.reply.to : undefined,
+      ]) {
+        const parent = ref && source.ids.get(refKey(ref));
+        if (typeof parent === "string") {
+          selected.add(parent);
+        }
+      }
+    }
+  }
+}
+
+/** Apply only the identities the viewer edited. The transfer supplies refs and resources. */
+export function applyAnnotationOps(
   disk: string | undefined,
-  base: string | undefined,
-  mine: string | undefined,
+  edits: {
+    text: string | null;
+    upsert: readonly string[];
+    remove: readonly string[];
+  },
 ): string | undefined {
-  const diskBundle = bundleOf(disk);
-  const mineBundle = bundleOf(mine);
-  if (!diskBundle || !mineBundle) {
-    return mine;
+  const current = bundleOf(disk);
+  const source = bundleOf(edits.text ?? undefined);
+  if (!current || !source) {
+    throw new Error("Invalid annotation bundle");
   }
-  // A base that cannot be read only loses the viewer's deletes, never an annotation.
-  const before = entriesOf(bundleOf(base) ?? EMPTY);
-  const own = entriesOf(mineBundle);
-  const merged = new Map(entriesOf(diskBundle));
-  for (const id of before.keys()) {
-    if (!own.has(id)) {
-      merged.delete(id);
+  const result = entriesOf(current);
+  const incoming = entriesOf(source);
+  for (const id of edits.remove) {
+    result.delete(id);
+  }
+  for (const id of edits.upsert) {
+    const entry = incoming.get(id);
+    if (!entry) {
+      throw new Error("Missing annotation in edit");
     }
+    result.set(id, entry);
   }
-  // One the viewer has as it had it keeps the file's version, or its absence.
-  for (const [id, entry] of own) {
-    if (before.get(id)?.content !== entry.content) {
-      merged.set(id, entry);
-    }
-  }
-  return writeBundle([...merged.values()], [diskBundle, mineBundle]);
+  return writeBundle([...result.values()], [current, source]);
 }
 
 /**

@@ -82,14 +82,21 @@ export class PanelAnnotations implements Subscription {
         deps.loads.acceptsStoreSave(load) && this.save.knows(load, sha256),
       error: (message) => host.error(message),
       failed: (message) => this.fail("file", message),
+      refused: ({ load, sha256, save }) =>
+        deps.post({ type: "annotationStoreFailed", load, sha256, save }),
       changed: (change) => this.storeChanged(change),
     });
   }
 
   /** Another editor of the PDF saved its annotations: show this viewer what the file holds, if it shows those bytes. */
-  private storeChanged({ sha256, revision, text }: StoreChange): void {
-    const load = this.deps.loads.current;
-    if (!this.deps.loads.isCurrent(load) || !this.save.knows(load, sha256)) {
+  private storeChanged({
+    sha256,
+    revision,
+    text,
+    load = this.deps.loads.current,
+    ...answer
+  }: StoreChange): void {
+    if (!this.save.knows(load, sha256)) {
       return;
     }
     this.deps.post({
@@ -97,6 +104,7 @@ export class PanelAnnotations implements Subscription {
       load,
       sha256,
       revision,
+      ...answer,
       text: text ?? null,
     });
   }
@@ -248,9 +256,6 @@ export class PanelAnnotations implements Subscription {
         return;
       case "annotationStoreSave":
         await this.store.save(message);
-        return;
-      case "annotationStoreShown":
-        await this.store.shown(message);
         return;
       case "annotationWriteFailed":
         // Only a request the reader made can fail: Retry writes the PDF again

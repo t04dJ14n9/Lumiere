@@ -10254,3 +10254,69 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## PDF annotation edits across panes and windows (2026-12-07)
+
+- Fixed audit item 1 (A and B) and the duplicate merge ownership in items 9–10.
+  The viewer sends numbered upserts and deletions by annotation ID. A transfer
+  includes edited marks and the ancestors needed to resolve their refs. A
+  version 1 file needs a full converted transfer on its first save.
+- Fixed item 3. The host applies operations to the current file, compares the
+  original text under a per-file lock and retries conflicts. The successful
+  reply to the sender carries the same set as the peer notice. A failed edit
+  stays available to Retry. The bookmark store is outside this change.
+- The 26 scenarios below exercise real store sessions and host stores. Main
+  was measured before the edits on `24663e4e`, whose PDF tree matches
+  `origin/main` (`63e0ae2d`). Main has no save acknowledgement protocol.
+  The branch exercises the corresponding numbered response, and checks the
+  actual count of edits awaiting acknowledgement. Row 14 needs no viewer
+  acknowledgement on the branch.
+
+| Row | Scenario | Main | Branch |
+| --- | --- | --- | --- |
+| 1 | A. Peer deletes the first pane’s mark | Fail | Pass |
+| 2 | B. Peer edits the first pane’s note | Fail | Pass |
+| 3 | Concurrent creates, own save first | Pass | Pass |
+| 4 | Concurrent creates, peer save first | Fail | Pass |
+| 5 | Peer set delivered before held acknowledgement | Fail | Pass |
+| 6 | Write fails, then Retry succeeds | No acknowledgement | Pass |
+| 7 | Acknowledgement for the wrong load or hash | No acknowledgement | Pass |
+| 8 | Both panes change the same note, then edit again | Fail | Pass |
+| 9 | Delete while a peer adds another mark | Fail | Pass |
+| 10 | Slow write with three later saves | Fail | Pass |
+| 11 | Slow write with sixteen later saves | Fail | Pass |
+| 12 | Missed peer update after engine export failure | Fail | Pass |
+| 13 | Dropped peer notice followed by another save | Fail | Pass |
+| 14 | Seventeen peer updates without show acknowledgements | Fail | Pass |
+| 15 | Local deletion while peer import is pending | Fail | Pass |
+| 16 | Failed import of an edited mark loaded from disk | Fail | Pass |
+| 17 | Failed import of an edited mark made by this pane | Pass | Pass |
+| 18 | Engine refuses to delete a peer-deleted mark | Pass | Pass |
+| 19 | Three panes delete, edit and delete one mark | Fail | Pass |
+| 20 | Failed save followed by deletion during import | Pass | Pass |
+| 21 | Peer adds and deletes while engine refuses deletion | Pass | Pass |
+| 22 | Version 1 file migrates, then a mark is deleted | Pass | Pass |
+| 23 | Sixty-five failed saves receive individual answers | No acknowledgement | Pass |
+| 24 | Refused and storeless saves receive answers | No acknowledgement | Pass |
+| 25 | One answer per successful save | No acknowledgement | Pass |
+| 26 | Writer closes before its queued save runs | Pass | Pass |
+
+Additional unit tests force a second window’s commit between read and
+replacement, race two writers on an actual local file, and check that a stale
+delete preserves the winning file. The protocol tests cover malformed fields,
+and the harness emits the engine deletion callback during reconciliation.
+
+A crash while holding a lock can leave the sidecar’s `.lock` file behind.
+Lock contention is bounded and reported as a save failure. Virtual providers
+depend on the provider enforcing no-overwrite rename. Extension-host code
+changed. There are no contribution changes. Browser, quality and real VS Code
+suites are reserved for the parent.
+
+Verification: 154 affected PDF unit tests passed with
+`node --import tsx --test --test-isolation=none`, including all 26 harness
+rows with no TODOs. `pnpm check` passed formatting, lint and typechecking,
+then exited at the test launcher because the sandbox denied its IPC socket
+(`listen EPERM`). The request to run it outside the sandbox was rejected.
+The contributions and localization check scripts passed with
+`node --import tsx`. The final changed TypeScript files also passed lint and
+the PDF package typecheck. The full repository unit suite remains unverified.

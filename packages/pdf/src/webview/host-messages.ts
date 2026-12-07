@@ -114,6 +114,7 @@ function handleMarksMessage(
     case "annotationRetry":
       handlers.retryAnnotationSave?.();
       return;
+    case "annotationStoreFailed":
     case "annotationStoreChanged":
       applyStoreChange(message);
       return;

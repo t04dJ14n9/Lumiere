@@ -3,32 +3,31 @@ import type {
   AnnotationCapability,
   AnnotationRef,
 } from "@embedpdf/react/annotation";
-import { annotationEntries } from "../shared/annotation-merge";
+import {
+  annotationEntries,
+  annotationTransfer,
+} from "../shared/annotation-merge";
 import type { AnnotationOwnership } from "../shared/annotation-ownership";
 import {
   exportStoreText,
   restoreStoredAnnotations,
 } from "./annotation-persist";
 
-/**
- * Show what another editor of the same PDF left in the annotation file:
- * `previous` is the file as this viewer last had it from the host, `next`
- * as it is now. Lumiere's annotations shown here that this viewer has not
- * changed since `previous` take the file's version: one gone from it was
- * deleted there, one that differs was changed there (deleted here and put
- * back as the file has it). One changed here as well keeps this viewer's
- * change, which its next save merges. New ones are imported as at open,
- * under `opId`, out of the undo history. Resolves how many the file held
- * that could not be shown, or undefined when `next` is not a version 2 file
- * (no file is one, read as empty): then nothing was compared or shown.
- */
+interface IncomingFile {
+  deleting?: Set<string>;
+  protects: (id: string, key?: string) => boolean;
+  next: string | undefined;
+}
+
+type Entries = NonNullable<ReturnType<typeof annotationEntries>>;
+
+/** Reconcile with the host. Local edits stay visible until their numbered save settles. */
 export async function showStoreFile(
   annotation: AnnotationCapability,
   ownership: AnnotationOwnership,
-  file: { previous: string | undefined; next: string | undefined },
+  file: IncomingFile,
   opId: string,
 ): Promise<number | undefined> {
-  const before = annotationEntries(file.previous) ?? new Map();
   const after = annotationEntries(file.next);
   const shown = annotationEntries(
     (await exportStoreText(annotation, ownership)) ?? undefined,
@@ -39,26 +38,77 @@ export async function showStoreFile(
   if (!shown) {
     return 0;
   }
-  for (const [id, entry] of shown) {
-    const untouched = before.get(id)?.content === entry.content;
-    const theirs = after.get(id)?.content;
-    if (untouched && theirs !== entry.content) {
-      // Deleting it with its popup and replies; one of those may be gone already.
-      await annotation
-        .delete(entry.ref as AnnotationRef)
-        .catch(() => undefined);
-    }
-  }
-  if (file.next === undefined) {
-    return 0;
+  const refused = await removeOutdated(annotation, file, shown, after);
+  if (
+    file.next === undefined ||
+    [...after].every(
+      ([id, entry]) =>
+        shown.get(id)?.content === entry.content || file.protects(id),
+    )
+  ) {
+    return refused;
   }
   // Those still shown are dropped as name conflicts: only what is missing comes in.
-  const restored = await restoreStoredAnnotations(annotation, file.next, opId);
+  const allowed = [...after.keys()].filter((id) => !file.protects(id));
+  const next =
+    allowed.length === after.size
+      ? file.next
+      : annotationTransfer(file.next, allowed, false);
+  if (!next) {
+    return refused;
+  }
+  const restored = await restoreStoredAnnotations(annotation, next, opId);
   if (restored.kind !== "restored") {
     return 0;
   }
   ownership.imported(
     restored.annotations.map((found) => annotationKey(found.ref)),
   );
-  return restored.lost;
+  return refused + restored.lost;
+}
+
+async function removeOutdated(
+  annotation: AnnotationCapability,
+  file: IncomingFile,
+  shown: Entries,
+  after: Entries,
+): Promise<number> {
+  let refused = 0;
+  for (const [id, entry] of shown) {
+    const untouched = !file.protects(
+      id,
+      annotationKey(entry.ref as AnnotationRef),
+    );
+    const theirs = after.get(id)?.content;
+    if (untouched && theirs !== entry.content) {
+      // Deleting it with its popup and replies; one of those may be gone already.
+      if (
+        !(await deleteShown(
+          annotation,
+          entry.ref as AnnotationRef,
+          file.deleting,
+        ))
+      ) {
+        refused++;
+      }
+    }
+  }
+  return refused;
+}
+
+async function deleteShown(
+  annotation: AnnotationCapability,
+  ref: AnnotationRef,
+  deleting: Set<string> | undefined,
+): Promise<boolean> {
+  const key = annotationKey(ref);
+  deleting?.add(key);
+  try {
+    await annotation.delete(ref);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    deleting?.delete(key);
+  }
 }

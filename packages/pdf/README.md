@@ -123,11 +123,10 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   (`{"version": 2, "bundle": …}`, EmbedPDF 3's annotation transfer); files
   from earlier versions are converted when read and saved in the new format on
   the next change, after which earlier versions cannot read them.
-  - **The same PDF in two panes or windows.** Each save is merged into the
-    file by annotation (its `/NM` name), against what that pane last had
-    from the file: a mark made, changed or deleted in one pane is kept, and
-    the other pane's save does not undo it. Other panes in the same window
-    then show the change. A pane in another VS Code window watches the
+  - **The same PDF in two panes or windows.** Each pane sends the host the marks it
+    added, changed or deleted. The host applies those edits to the latest
+    annotation file and sends the result to all panes showing the PDF.
+    Edits awaiting a save remain visible. A pane in another VS Code window watches the
     annotation file and shows the change when it lands on disk, merged with
     the marks it has not saved yet (a local annotation file only: a remote
     or virtual one shows it when the PDF is reopened). A mark changed in

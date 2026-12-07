@@ -96,6 +96,7 @@ function open(
         [...present].map(([objectNumber, subtype]) => ({
           ref: refOn(objectNumber),
           subtype,
+          nm: `mark-${objectNumber}`,
         })),
       );
     },
@@ -131,7 +132,9 @@ test("the file's annotations come back as Lumiere's and are saved with new ones,
   assert.equal(save.load, 3);
   // Filed under the bytes the annotations were made on, which the host checks.
   assert.equal(save.sha256, SHA);
-  assert.deepEqual((await kept(save.text)).sort(), [101, 102, 300]);
+  assert.deepEqual(await kept(save.text), [300]);
+  assert.ok(session.ownership.isOwn(annotationKey(refOn(101))));
+  assert.ok(session.ownership.isOwn(annotationKey(refOn(102))));
 });
 
 test("a change to the PDF's own annotation is reported, and nothing is saved for it", async () => {
@@ -149,7 +152,7 @@ test("a change to the PDF's own annotation is reported, and nothing is saved for
 
 test("a save still queued when the next bytes' load arrives is not filed under it", async () => {
   let load = 3;
-  const { session, present, saves } = open({ load: () => load });
+  const { session, present, saves, posted } = open({ load: () => load });
   session.restore(true);
   present.set(1, "highlight");
   session.committed("create", [refOn(1)], {});
@@ -158,6 +161,12 @@ test("a save still queued when the next bytes' load arrives is not filed under i
   load = 4;
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal(saves().length, 0);
+  assert.ok(
+    posted.some(
+      (message) =>
+        message.type === "error" && message.message.includes("could be saved"),
+    ),
+  );
 });
 
 test("changes that come while a save waits share it", async () => {
@@ -449,7 +458,7 @@ test("a save for the old hash keeps what it owned there, though Save into This P
   const old = saves()[0] as { sha256: string; text: string };
   assert.equal(old.sha256, SHA);
   // The original PDF (and every copy of it) still has 101 in its file.
-  assert.deepEqual((await kept(old.text)).sort(), [101, 300]);
+  assert.deepEqual((await kept(old.text)).sort(), [300]);
 });
 
 test("another editor's file in a form this viewer cannot show is not acknowledged, and nothing is saved over it", async () => {
@@ -461,10 +470,6 @@ test("another editor's file in a form this viewer cannot show is not acknowledge
     text: '{"version":1,"annotations":[]}',
   });
   await new Promise((resolve) => setTimeout(resolve, 30));
-  assert.equal(
-    posted.filter((message) => message.type === "annotationStoreShown").length,
-    0,
-  );
   present.set(300, "highlight");
   session.committed("create", [refOn(300)], {});
   await new Promise((resolve) => setTimeout(resolve, 30));
@@ -476,13 +481,10 @@ test("another editor's file in a form this viewer cannot show is not acknowledge
   );
 });
 
-test("a change with no file is still acknowledged, as there is nothing to compare", async () => {
+test("showing an empty file requires no save or reply", async () => {
   const { session, posted } = open();
   session.restore(true);
   session.showStoreFile({ sha256: SHA, revision: 2, text: undefined });
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  assert.deepEqual(
-    posted.filter((message) => message.type === "annotationStoreShown"),
-    [{ type: "annotationStoreShown", load: 3, sha256: SHA, revision: 2 }],
-  );
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(posted, []);
 });

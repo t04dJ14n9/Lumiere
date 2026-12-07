@@ -1,3 +1,4 @@
+import { replaceLocalAnnotations } from "../../../host/conditional-annotation-write";
 import { createHash, randomBytes } from "node:crypto";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -95,6 +96,15 @@ function sidecarFiles(
       await vscode.workspace.fs.writeFile(temp, new TextEncoder().encode(text));
       await vscode.workspace.fs.rename(temp, file, { overwrite: true });
     },
+    replace: async (uri, sha256, change) => {
+      const file = fileOf(uri, sha256);
+      if (!file) {
+        throw new Error(noFolderMessage(kind));
+      }
+      return file.scheme === "file"
+        ? replaceLocalAnnotations(file.fsPath, change)
+        : replaceRemoteAnnotations(file, change);
+    },
     key: (uri, sha256) => fileOf(uri, sha256)?.toString() ?? sha256,
     // Another VS Code window has its own extension host: only the disk
     // tells this one that it saved the file.
@@ -103,6 +113,61 @@ function sidecarFiles(
       return file ? watchFile(file, onChange) : () => undefined;
     },
   };
+}
+
+/** Virtual file providers expose rename but no exclusive local-file lock. */
+async function replaceRemoteAnnotations(
+  file: vscode.Uri,
+  change: { disk: string | undefined; written: string | undefined },
+): Promise<boolean> {
+  const folder = vscode.Uri.joinPath(file, "..");
+  await vscode.workspace.fs.createDirectory(folder);
+  const unique = randomBytes(8).toString("hex");
+  const temp = vscode.Uri.joinPath(
+    folder,
+    `.${path.posix.basename(file.path)}.${unique}.tmp`,
+  );
+  const lock = file.with({ path: file.path + ".lock" });
+  const claim = temp.with({ path: temp.path + ".claim" });
+  await vscode.workspace.fs.writeFile(claim, new Uint8Array());
+  try {
+    // Publish the claim only if the provider has no other writer's lock.
+    await vscode.workspace.fs.rename(claim, lock, { overwrite: false });
+  } catch (error) {
+    await vscode.workspace.fs.delete(claim);
+    if (
+      error instanceof vscode.FileSystemError &&
+      error.code === "FileExists"
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return false;
+    }
+    throw error;
+  }
+  try {
+    if (change.written !== undefined) {
+      await vscode.workspace.fs.writeFile(
+        temp,
+        new TextEncoder().encode(change.written),
+      );
+    }
+    if ((await readText(file)) !== change.disk) {
+      return false;
+    }
+    if (change.written === undefined) {
+      await vscode.workspace.fs.delete(file);
+    } else {
+      await vscode.workspace.fs.rename(temp, file, { overwrite: true });
+    }
+    return true;
+  } finally {
+    await vscode.workspace.fs.delete(lock);
+    await vscode.workspace.fs.delete(temp).then(undefined, (error: unknown) => {
+      if (!isNotFound(error)) {
+        throw error;
+      }
+    });
+  }
 }
 
 function noFolderMessage(kind: "annotations" | "bookmarks"): string {

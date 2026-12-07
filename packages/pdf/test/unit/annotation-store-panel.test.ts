@@ -1,3 +1,4 @@
+import { markText, editFields } from "./support/annotation-edit";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -15,7 +16,7 @@ import {
   parseAnnotations,
   serializeAnnotations,
 } from "../../src/shared/annotation-store";
-import { mergeAnnotationFile } from "../../src/shared/annotation-merge";
+import { applyAnnotationOps } from "../../src/shared/annotation-merge";
 import { bundle, refOn } from "./support/bundle";
 import { openedViewReport } from "./support/open-viewer";
 
@@ -129,14 +130,14 @@ test("Lumiere's annotations are saved by the hash of the bytes shown, and the PD
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: "A",
+    ...editFields(markText("A")),
   });
-  assert.equal(kept.get(PDF_SHA), "A");
+  assert.equal(kept.get(PDF_SHA), markText("A"));
   await receive({
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: null,
+    ...editFields(null, markText("A")),
   });
   assert.equal(kept.has(PDF_SHA), false);
   // Each save reads the file first, to merge with what another editor saved.
@@ -157,7 +158,7 @@ test("a save about an earlier load is dropped", async () => {
     type: "annotationStoreSave",
     load: 1,
     sha256: PDF_SHA,
-    text: "old",
+    ...editFields(markText("old")),
   });
   assert.equal(kept.size, 0);
 });
@@ -182,9 +183,9 @@ test("a reload that cannot read the PDF leaves the editor on the bytes it shows"
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: "A",
+    ...editFields(markText("A")),
   });
-  assert.equal(kept.get(PDF_SHA), "A");
+  assert.equal(kept.get(PDF_SHA), markText("A"));
 });
 
 /** Hold every read of the PDF until `release`. */
@@ -218,12 +219,12 @@ test("a store save sent while a reload reads the PDF is kept under the bytes it 
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: "A",
+    ...editFields(markText("A")),
   });
   reads.release();
   await reloading;
   assert.equal(load().load, 2);
-  assert.equal(kept.get(PDF_SHA), "A");
+  assert.equal(kept.get(PDF_SHA), markText("A"));
   assert.equal(kept.size, 1);
 });
 
@@ -238,12 +239,12 @@ test("a reload of the same bytes gets the annotations saved while it read them",
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: "A",
+    ...editFields(markText("A")),
   });
   reads.release();
   await reloading;
-  assert.equal(kept.get(PDF_SHA), "A");
-  assert.equal(load().annotations, "A");
+  assert.equal(kept.get(PDF_SHA), markText("A"));
+  assert.equal(load().annotations, markText("A"));
 });
 
 test("a watcher event that leaves the PDF's bytes as they were does not reload it", async () => {
@@ -281,23 +282,23 @@ test("a store save is filed under the hash the viewer names, when that is its by
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: "before",
+    ...editFields(markText("before")),
   });
-  assert.equal(kept.get(PDF_SHA), "before");
+  assert.equal(kept.get(PDF_SHA), markText("before"));
   assert.equal(kept.has(SAVED_SHA), false);
   await receive({
     type: "annotationStoreSave",
     load: load().load,
     sha256: SAVED_SHA,
-    text: "after",
+    ...editFields(markText("after")),
   });
-  assert.equal(kept.get(SAVED_SHA), "after");
+  assert.equal(kept.get(SAVED_SHA), markText("after"));
   // A hash the viewer was never given is no file of its own.
   await receive({
     type: "annotationStoreSave",
     load: load().load,
     sha256: "b".repeat(64),
-    text: "other",
+    ...editFields(markText("other")),
   });
   assert.equal(kept.size, 2);
 });
@@ -326,12 +327,12 @@ async function twoPanes(memory = memoryStore()) {
   const two = open(memory.store);
   await one.receive({ type: "ready", mac: false });
   await two.receive({ type: "ready", mac: false });
-  const save = (pane: typeof one, text: string | null) =>
+  const save = (pane: typeof one, text: string | null, deleted?: string) =>
     pane.receive({
       type: "annotationStoreSave",
       load: pane.load().load,
       sha256: PDF_SHA,
-      text,
+      ...editFields(text, deleted),
     });
   return { ...memory, one, two, save };
 }
@@ -347,7 +348,7 @@ test("pane 2 makes and deletes a mark: the file keeps pane 1's", async () => {
   const { kept, one, two, save } = await twoPanes();
   await save(one, markA);
   await save(two, markB);
-  await save(two, null);
+  await save(two, null, markB);
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-a"]);
 });
 
@@ -367,8 +368,9 @@ test("the other pane is sent what the file holds after a save", async () => {
     },
   ]);
   assert.equal(
-    one.posted.some((message) => message.type === "annotationStoreChanged"),
-    false,
+    one.posted.filter((message) => message.type === "annotationStoreChanged")
+      .length,
+    1,
   );
 });
 
@@ -378,26 +380,14 @@ test("once pane 2 shows pane 1's mark, deleting it there deletes it from the fil
   // Sent before pane 2 showed A: it does not delete A.
   await save(two, markB);
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-a", "uuid-b"]);
-  await two.receive({
-    type: "annotationStoreShown",
-    load: two.load().load,
-    sha256: PDF_SHA,
-    revision: 1,
-  });
-  // Pane 2 deletes A and keeps B.
-  await save(two, markB);
+  // Pane 2 explicitly deletes A.
+  await save(two, null, markA);
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-b"]);
 });
 
-test("a revision the host never sent changes nothing", async () => {
+test("a second pane can add a mark before showing the first pane’s revision", async () => {
   const { kept, one, two, save } = await twoPanes();
   await save(one, markA);
-  await two.receive({
-    type: "annotationStoreShown",
-    load: two.load().load,
-    sha256: PDF_SHA,
-    revision: 9,
-  });
   await save(two, markB);
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-a", "uuid-b"]);
 });
@@ -407,7 +397,7 @@ test("a pane that still shows a mark another pane deleted does not bring it back
   memory.kept.set(PDF_SHA, markA);
   const { kept, one, two, save } = await twoPanes(memory);
   // Both opened with A; pane 1 deletes it.
-  await save(one, null);
+  await save(one, null, markA);
   assert.equal(kept.has(PDF_SHA), false);
   // Pane 2 adds B while it still shows A as it was.
   const both = serializeAnnotations(
@@ -416,7 +406,13 @@ test("a pane that still shows a mark another pane deleted does not bring it back
       { ref: refOn(41), nm: "uuid-b", contents: "B" },
     ]),
   )!;
-  await save(two, both);
+  await two.receive({
+    type: "annotationStoreSave",
+    load: two.load().load,
+    sha256: PDF_SHA,
+    ...editFields(markB),
+    text: both,
+  });
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-b"]);
 });
 
@@ -427,13 +423,13 @@ test("a host with nowhere to keep annotations says so once", async () => {
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: "A",
+    ...editFields(markText("A")),
   });
   await receive({
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: "B",
+    ...editFields(markText("B")),
   });
   assert.equal(errors.length, 1);
   assert.match(errors[0]!, /not kept/u);
@@ -453,7 +449,7 @@ test("a store that cannot be written reports the failure", async () => {
     type: "annotationStoreSave",
     load: load().load,
     sha256: PDF_SHA,
-    text: "A",
+    ...editFields(markText("A")),
   });
   assert.deepEqual(failures, ["disk full"]);
   assert.match(errors.at(-1)!, /disk full/u);
@@ -502,15 +498,31 @@ test("annotation messages from the viewer are checked field by field", () => {
       type: "annotationStoreSave",
       load: 1,
       sha256: PDF_SHA,
-      text: null,
+      ...editFields(null),
     }),
     {
       type: "annotationStoreSave",
       load: 1,
       sha256: PDF_SHA,
-      text: null,
+      ...editFields(null),
     },
   );
+  const valid = {
+    type: "annotationStoreSave",
+    load: 1,
+    sha256: PDF_SHA,
+    ...editFields(markA),
+  };
+  for (const fields of [
+    { save: 0 },
+    { sha256: "../a" },
+    { load: -1 },
+    { remove: [null] },
+    { upsert: 4 },
+    { text: 5 },
+  ]) {
+    assert.equal(parseViewerMessage({ ...valid, ...fields }), undefined);
+  }
   for (const bad of [
     { type: "annotationStoreSave", load: 0, text: "A" },
     { type: "annotationStoreSave", load: 1, text: 5 },
@@ -590,7 +602,7 @@ test("a pane in another window is sent the file when another window saves it", a
     type: "annotationStoreSave",
     load: one.load().load,
     sha256: PDF_SHA,
-    text: markA,
+    ...editFields(markA),
   });
   await settle();
   const changed = two.posted.filter((m) => m.type === "annotationStoreChanged");
@@ -603,17 +615,17 @@ test("a pane in another window is sent the file when another window saves it", a
       text: kept.get(PDF_SHA),
     },
   ]);
-  // Its own write, seen by its own watcher, is no news to pane 1.
+  // The watcher does not echo the acknowledgement pane 1 already received.
   assert.equal(
-    one.posted.some((m) => m.type === "annotationStoreChanged"),
-    false,
+    one.posted.filter((m) => m.type === "annotationStoreChanged").length,
+    1,
   );
   // Pane 2's unsaved mark is merged with pane 1's, not written over it.
   await two.receive({
     type: "annotationStoreSave",
     load: two.load().load,
     sha256: PDF_SHA,
-    text: markB,
+    ...editFields(markB),
   });
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-a", "uuid-b"]);
 });
@@ -627,7 +639,7 @@ test("a save over another window's write its watcher has not reported shows that
     type: "annotationStoreSave",
     load: one.load().load,
     sha256: PDF_SHA,
-    text: markA,
+    ...editFields(markA),
   });
   const changed = one.posted.filter((m) => m.type === "annotationStoreChanged");
   assert.equal(changed.length, 1);
@@ -670,7 +682,7 @@ test("two PDFs with the same bytes in two folders keep apart annotation files", 
     type: "annotationStoreSave",
     load: one.load().load,
     sha256: PDF_SHA,
-    text: markA,
+    ...editFields(markA),
   });
   assert.equal(
     two.posted.some((m) => m.type === "annotationStoreChanged"),
@@ -698,26 +710,20 @@ test("a save that adds nothing does not write over another window's write that l
     type: "annotationStoreSave",
     load: one.load().load,
     sha256: PDF_SHA,
-    text: markA,
+    ...editFields(markA),
   });
   await settle();
   const shown = two.posted.find((m) => m.type === "annotationStoreChanged");
   assert.ok(shown?.type === "annotationStoreChanged");
-  await two.receive({
-    type: "annotationStoreShown",
-    load: two.load().load,
-    sha256: PDF_SHA,
-    revision: shown.revision,
-  });
   // Window 1 makes a second mark; its write lands while window 2 saves
   // again what it was sent, with nothing of its own.
-  const both = mergeAnnotationFile(kept.get(PDF_SHA), undefined, markB)!;
+  const both = applyAnnotationOps(kept.get(PDF_SHA), editFields(markB))!;
   landsAfterRead = () => kept.set(PDF_SHA, both);
   await two.receive({
     type: "annotationStoreSave",
     load: two.load().load,
     sha256: PDF_SHA,
-    text: shown.text,
+    ...editFields(null),
   });
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-a", "uuid-b"]);
 });

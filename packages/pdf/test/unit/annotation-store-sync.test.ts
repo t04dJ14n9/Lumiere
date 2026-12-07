@@ -75,7 +75,7 @@ test("a mark another pane made is shown, and kept as Lumiere's", async () => {
   await showStoreFile(
     annotation,
     ownership,
-    { previous: undefined, next: file([A]) },
+    { protects: () => false, next: file([A]) },
     "op",
   );
   assert.deepEqual(shown(), ["uuid-a=A"]);
@@ -88,7 +88,7 @@ test("a mark another pane deleted goes; one made here and not yet saved stays", 
   await showStoreFile(
     annotation,
     ownership,
-    { previous: file([A]), next: undefined },
+    { protects: (id) => id.endsWith("uuid-b"), next: undefined },
     "op",
   );
   assert.deepEqual(shown(), ["uuid-b=B"]);
@@ -100,7 +100,7 @@ test("a mark another pane changed shows the change, unless it was changed here t
   await showStoreFile(
     one.annotation,
     one.ownership,
-    { previous: file([A]), next: file([changedThere]) },
+    { protects: () => false, next: file([changedThere]) },
     "op",
   );
   assert.deepEqual(one.shown(), ["uuid-a=A2"]);
@@ -109,7 +109,7 @@ test("a mark another pane changed shows the change, unless it was changed here t
   await showStoreFile(
     two.annotation,
     two.ownership,
-    { previous: file([A]), next: file([changedThere]) },
+    { protects: () => true, next: file([changedThere]) },
     "op",
   );
   assert.deepEqual(two.shown(), ["uuid-a=A3"]);
@@ -127,7 +127,7 @@ test("a file in a form this viewer cannot compare is shown and deleted nothing, 
   const result = await showStoreFile(
     one.annotation,
     one.ownership,
-    { previous: file([A]), next: '{"version":1,"annotations":[]}' },
+    { protects: () => false, next: '{"version":1,"annotations":[]}' },
     "op",
   );
   assert.equal(result, undefined);
