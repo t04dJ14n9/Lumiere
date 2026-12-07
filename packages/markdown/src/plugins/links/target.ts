@@ -2,32 +2,7 @@ import { decodeLinkPath, withoutNoteExtension } from "../../shared/vault-path";
 import { MAX_KNOWN_NOTES } from "./protocol";
 import type { VaultIndex } from "../vault/api";
 
-/**
- * Split a link into its path and `#fragment` before the host resolves it.
- * Markdown destinations are percent-decoded once and rejected when the path
- * is ambiguous (`bad%`, an encoded slash). Wikilink paths are not
- * percent-encoded: a colon or a bare `%` is part of the name.
- */
-export function linkParts(
-  href: string,
-  wiki = false,
-): { path: string; fragment: string } {
-  const clean = href.split("|")[0]!;
-  const hash = clean.indexOf("#");
-  const raw = hash < 0 ? clean : clean.slice(0, hash);
-  const path = wiki ? raw : decodeURIComponent(raw);
-  const fragment = hash < 0 ? "" : clean.slice(hash + 1);
-  if (
-    [...path].some((char) => char.charCodeAt(0) < 32 || char === "\\") ||
-    (!wiki && /%2f|%5c/i.test(path))
-  ) {
-    throw new Error("Invalid link path");
-  }
-  return { path, fragment };
-}
-export function externalScheme(href: string): string | undefined {
-  return /^([a-z][a-z\d+.-]*):/i.exec(href)?.[1]?.toLowerCase();
-}
+export { linkParts, externalScheme } from "../../shared/link-policy";
 
 /**
  * A link target's key in the host's unresolved / known-notes sets: the path

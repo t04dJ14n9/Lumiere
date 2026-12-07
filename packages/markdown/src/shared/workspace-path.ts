@@ -88,6 +88,17 @@ export function relativeFilePath(
   return relative;
 }
 
+export function workspaceFolderOf(
+  folders: readonly string[],
+  uri: string,
+): string {
+  // Both values come from the host's URI serializer, including the remote authority.
+  const holding = folders.filter((folder) =>
+    uri.startsWith(folder.replace(/\/$/, "") + "/"),
+  );
+  return holding.sort((left, right) => right.length - left.length)[0] ?? "";
+}
+
 /** Portable relative link from one project file to another. */
 export function relativePosix(fromFile: string, toFile: string): string {
   const from = fromFile.split("/").slice(0, -1);

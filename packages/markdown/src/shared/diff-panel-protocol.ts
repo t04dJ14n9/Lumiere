@@ -1,4 +1,5 @@
 import { Schema } from "@workshop/core";
+import { isExternalLink } from "./vault-path";
 
 const side = Schema.object({
   uri: Schema.string(),
@@ -38,3 +39,19 @@ export const diffAction = Schema.object({
   type: Schema.union(["action"]),
   action: Schema.union(["openFile", "openNative"]),
 });
+
+export const diffLink = Schema.object({
+  type: Schema.union(["link"]),
+  side: Schema.union(["left", "right"]),
+  href: Schema.string().max(8192),
+  wiki: Schema.boolean(),
+});
+
+/** External destinations belong to VS Code's webview opener. */
+export function isInternalDiffLink(href: string, wiki: boolean): boolean {
+  const target = href.trim();
+  return (
+    !target.startsWith("#") &&
+    (wiki || (!isExternalLink(target) && !target.startsWith("//")))
+  );
+}

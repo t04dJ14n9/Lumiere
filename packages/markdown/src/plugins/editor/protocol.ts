@@ -67,6 +67,7 @@ export const protocol = defineProtocol("editor", {
         version: offset,
         clientID: Schema.string(),
         trusted: Schema.boolean().default(false),
+        workspace: Schema.string().default(""),
         source: Schema.string(),
         features: featureSettings,
         editor: editorConfig.default(editorConfig.parse({})),

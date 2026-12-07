@@ -2,7 +2,6 @@ import type { Cancellation } from "../../shared/rpc/lifecycle";
 import { registerNavigation } from "./navigation-host";
 import type { Context, Infer, Plugin } from "@workshop/core";
 import type {
-  Navigation,
   NavigationIntent,
   OpenPlace,
   PanelShell,
@@ -22,7 +21,7 @@ import {
   mayCreateNote,
   openedVaultTarget,
 } from "./target";
-import { t } from "@workshop/l10n";
+import { openExternal } from "../../shared/link-policy";
 export const linksHost: Plugin<{ panel: PanelShell }> = {
   name: "links",
   inject: {
@@ -33,6 +32,7 @@ export const linksHost: Plugin<{ panel: PanelShell }> = {
       "navigation",
       "vault",
       "resources",
+      "workspace",
     ],
   },
   apply(ctx, { panel }) {
@@ -155,7 +155,12 @@ async function openLink(
     // A wikilink is a vault path or alias: a colon is not a URI scheme.
     const scheme = request.wiki ? undefined : externalScheme(request.href);
     if (scheme) {
-      return await openExternal(navigation, scheme, request.href, intent);
+      const link = {
+        scheme,
+        href: request.href,
+        workspace: ctx.workspace,
+      };
+      return await openExternal(navigation, link, intent);
     }
     return await openInternal(
       ctx,
@@ -230,27 +235,6 @@ function placeOf(request: { side: boolean; tab?: boolean }): OpenPlace {
     return "side";
   }
   return request.tab ? "tab" : "here";
-}
-
-async function openExternal(
-  navigation: Navigation,
-  scheme: string,
-  href: string,
-  intent?: NavigationIntent,
-): Promise<boolean> {
-  if (["javascript", "data", "command", "file"].includes(scheme)) {
-    throw new Error("Unsafe link scheme");
-  }
-  if (
-    !["http", "https", "mailto", navigation.scheme].includes(scheme) &&
-    !(await navigation.confirm(t("Open {0} application link?", scheme)))
-  ) {
-    return false;
-  }
-  if (intent?.token.cancelled) {
-    return false;
-  }
-  return navigation.external(href);
 }
 
 function liveIntent(ctx: Context, intent?: NavigationIntent): boolean {

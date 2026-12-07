@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { VaultIndex } from "../vault/api";
 import type { LinkSyntax } from "../../shared/vault-path";
+import { noteFragment } from "../../markdown/metadata/fragments";
 import { NoteResources, resourceKind } from "./note-resources";
 
 test("resource kinds preserve note and PDF precedence and unknown-file fallback", () => {
@@ -105,6 +106,7 @@ test("authorizeTarget contains PDFs without requiring a known source note", asyn
 });
 
 interface DiskOptions {
+  size?: number;
   /** Vault paths the index lists; by default it knows no file. */
   indexed?: string[];
   /** URIs whose real path is outside the vault (a symbolic link). */
@@ -115,7 +117,7 @@ interface DiskOptions {
 function resourcesOnDisk(
   root: string,
   files: Record<string, string | undefined>,
-  { indexed = [], escaping }: DiskOptions = {},
+  { indexed = [], escaping, size = 0 }: DiskOptions = {},
 ) {
   const stats: string[] = [];
   // The index resolves a link with no path to the note it is in, when it
@@ -142,7 +144,7 @@ function resourcesOnDisk(
           if (!(uri in files) && !isFolder) {
             throw new Error("FileNotFound");
           }
-          return { mtime: 7, symbolicLink: false };
+          return { mtime: 7, size, symbolicLink: false };
         },
         ...(escaping
           ? {
@@ -444,4 +446,32 @@ test("a wikilink with a colon loads as a vault note; a Markdown scheme destinati
     resources.load("//host/page", undefined, "wikilink"),
     /Resource must be a vault link/,
   );
+});
+
+test("heading and block previews can select from a large note", async () => {
+  const root = "file:///vault";
+  const text =
+    "# Summary\nOne line ^summary\n# Appendix\n" + "x".repeat(4_000_000);
+  const { resources } = resourcesOnDisk(
+    root,
+    { [root + "/atlas.md"]: text },
+    { size: text.length },
+  );
+  for (const fragment of ["Summary", "^summary"]) {
+    const resource = await resources.load("/atlas.md#" + fragment);
+    const excerpt = noteFragment(resource.text!, fragment);
+    assert.ok(excerpt);
+    assert.ok(excerpt.text.includes("One line"));
+    assert.ok(excerpt.text.length < 40);
+  }
+});
+
+test("a small unsaved note embeds even when its disk size exceeds 4 MB", async () => {
+  const root = "file:///vault";
+  const { resources } = resourcesOnDisk(
+    root,
+    { [root + "/atlas.md"]: "current buffer" },
+    { size: 4_000_001 },
+  );
+  assert.equal((await resources.load("/atlas.md")).text, "current buffer");
 });

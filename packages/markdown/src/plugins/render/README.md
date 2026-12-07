@@ -29,6 +29,7 @@ plugin disposal disposes all remaining passes.
 - `security.ts`: trusted iframe and untrusted remote-source restrictions,
   applied in an inert template before the rendered HTML enters the page (an
   iframe's `sandbox` only binds loads that start after it is set).
+- `remote-style.ts`: removes inline declarations that load remote URLs in Restricted Mode.
 - `security.test.ts`: iframes are sandboxed, and untrusted ones removed,
   before insertion.
 - `html-images.ts`: raw HTML images and media that name a file are left for

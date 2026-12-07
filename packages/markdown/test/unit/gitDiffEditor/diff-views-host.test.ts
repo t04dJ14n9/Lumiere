@@ -15,7 +15,14 @@ function loadDiffViews(): typeof DiffViews {
     _load(id: string, ...args: unknown[]): unknown;
   };
   const originalLoad = loader._load;
-  const vscode = { TabInputTextDiff, window: { tabGroups: { all: [] } } };
+  const vscode = {
+    TabInputTextDiff,
+    window: { tabGroups: { all: [] } },
+    Uri: {
+      joinPath: (base: string, ...parts: string[]) =>
+        [base, ...parts].join("/"),
+    },
+  };
   loader._load = (id, ...args) =>
     id === "vscode" ? vscode : originalLoad.call(Module, id, ...args);
   const require = createRequire(import.meta.url);
@@ -70,4 +77,26 @@ test("the native diff to close is looked up again, as Cursor replaces tab object
     ),
     undefined,
   );
+});
+
+test("the rendered diff's page runs its script by nonce only, never by the webview's source", () => {
+  const { panelHtml } = loadDiffViews();
+  const html = panelHtml(
+    {
+      cspSource: "https://example.vscode-cdn.net",
+      asWebviewUri: (uri: unknown) => ({ toString: () => `webview:${uri}` }),
+    } as never,
+    "dist/markdown" as never,
+  );
+  const csp = /Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1];
+  const directives = new Map(
+    csp?.split(";").flatMap((part) => {
+      const [name, ...values] = part.trim().split(/\s+/);
+      return name ? [[name, values.join(" ")] as const] : [];
+    }),
+  );
+  assert.match(directives.get("script-src") ?? "", /^'nonce-[^']+'$/);
+  const nonce = /'nonce-([^']+)'/.exec(directives.get("script-src") ?? "")?.[1];
+  assert.ok(html.includes(`<script type="module" nonce="${nonce}"`));
+  assert.match(directives.get("style-src") ?? "", /example\.vscode-cdn\.net/);
 });

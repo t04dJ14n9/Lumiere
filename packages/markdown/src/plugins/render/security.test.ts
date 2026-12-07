@@ -1,3 +1,4 @@
+import { withDom } from "../../../test/support/jsdom-globals";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { insertRenderedHtml } from "./security";
@@ -86,4 +87,64 @@ test("an untrusted note's iframes and remote sources never reach the page", () =
   insertRenderedHtml(f.container, "<iframe></iframe><img>", false);
   assert.deepEqual(f.inserted, [[]]);
   assert.equal(image.getAttribute("src"), null);
+});
+
+test("Restricted Mode filters remote media before insertion and keeps local resources", () => {
+  withDom("<main></main>", (win) => {
+    const box = win.document.querySelector("main")!;
+    const html = `<img src=" local.png" srcset="local.png 1x, //example.test/img 2x">
+      <video poster=" https://example.test/poster"></video>
+      <svg><image href="https://example.test/a" xlink:href="//example.test/a"></image></svg>
+      <span style="background-image:url(https://example.test/b)"></span>
+      <i style="color: red"></i><a href="https://example.test/">link</a>`;
+    insertRenderedHtml(box, html, false);
+    assert.equal(box.querySelector("[poster], image[href], span[style]"), null);
+    assert.equal(box.querySelector("image")!.hasAttribute("xlink:href"), false);
+    assert.ok(box.querySelector("i[style]"));
+    assert.equal(
+      box.querySelector("img")!.getAttribute("srcset"),
+      "local.png 1x",
+    );
+    assert.ok(box.querySelector("img[src]"));
+    assert.ok(box.querySelector("a[href]"));
+    insertRenderedHtml(box, html, true);
+    assert.ok(box.querySelector("video[poster]"));
+    assert.ok(box.querySelector("img[srcset]"));
+  });
+});
+
+test("Restricted Mode removes the remote background and preserves the status box style", () => {
+  withDom("<main></main>", (win) => {
+    const box = win.document.querySelector("main")!;
+    insertRenderedHtml(
+      box,
+      `<span style="color:red; background-image:url(fallback.png); background-image:url('//example.test/a;b'); border:1px solid; --icon:url(local.png); --caption:'url(https://text.test)'; --remote:u\\72l(https://img.test)"></span>`,
+      false,
+    );
+    const style = box.querySelector("span")!.style;
+    assert.equal(style.color, "red");
+    assert.match(style.backgroundImage, /fallback.png/);
+    assert.equal(style.borderWidth, "1px");
+    assert.equal(style.getPropertyValue("--icon"), "url(local.png)");
+    assert.ok(
+      style.getPropertyValue("--caption").includes("https://text.test"),
+    );
+    assert.equal(style.getPropertyValue("--remote"), "");
+  });
+});
+
+test("a responsive image without src retains its local candidates in Restricted Mode", () => {
+  withDom("<main></main>", () => {
+    const box = document.querySelector("main")!;
+    insertRenderedHtml(
+      box,
+      '<picture><source srcset="//example.test/only.png 1x"><img srcset="local.png 1x, https://example.test/img 2x, local,large.png 3x, data:image/png;base64,AAAA 4x"></picture>',
+      false,
+    );
+    assert.equal(box.querySelector("source")!.getAttribute("srcset"), null);
+    assert.equal(
+      box.querySelector("img")!.getAttribute("srcset"),
+      "local.png 1x, local,large.png 3x, data:image/png;base64,AAAA 4x",
+    );
+  });
 });

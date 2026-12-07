@@ -174,9 +174,12 @@ test("trusted HTML flowchart labels show the full hostname without clipping", as
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("lumiere.mermaid-vault-trust", "1");
+    localStorage.setItem(
+      "lumiere.mermaid-vault-trust:note:file:///fixture/Note.md",
+      "1",
+    );
   });
-  await open(page, SOURCE, "obsidian");
+  await open(page, SOURCE, "obsidian", { trusted: true });
   await waitForDiagrams(page);
   const nodes = await nodeLayouts(page);
   expect(nodes.some((node) => node.hasForeignObject)).toBe(true);

@@ -14,7 +14,7 @@ edits, repository changes and working-file events until disposal. Blocks align
 in one grid and render as fragments with reference definitions supplied through
 parser context. Each side resolves images through the existing contained
 resource pipeline; Git sides read revision bytes. Unavailable images show their
-source text.
+source text. External links use the native webview opener, including configured HTTPS openers. Links to existing files resolve from the clicked side’s working file.
 
 ## Files
 
@@ -22,6 +22,8 @@ source text.
 - `host.ts`: native takeover, comparison reads and panel refresh lifetime.
 - `comparison.ts`: URI sides, source state and base → target titles.
 - `open-snapshot.ts`: Open Full Diff from a peek snapshot.
+- `links.ts`: host navigation for links in either side.
+- `src/webview/diff/links.ts`: routes internal note links to the host.
 - `resources.ts`: independent image resolvers for the two sides.
 - `src/host/diff-views.ts`: native tabs and webview panel adapter.
 - `src/host/diff-image-url.ts`: local image URLs, revision bytes and resource roots.
@@ -36,7 +38,7 @@ source text.
 
 ## Services, events and settings
 
-Injects the host services `hostDocuments`, `hostCommands`, `dialogs`, `activeEditor`, `settings`, `workspace`, `git` and `diffViews`, plus optionally `diffResources`; provides no services or kernel
+Injects the host services `hostDocuments`, `hostCommands`, `dialogs`, `activeEditor`, `settings`, `workspace`, `navigation`, `git` and `diffViews`, plus optionally `diffResources`; provides no services or kernel
 events. Listens for `git-diff:open-full`. Subscribes to native diff tabs, document
 changes, Git repository changes and working-file events. `gitDiffEditor.diffEditor`
 selects `native` (default)

@@ -23,7 +23,7 @@ test("the first load is measured once, and only the image interacted with acquir
         posAtDOM: () => 0,
       }));
       const embeds = enhanceEmbeds({
-        pass: { container, measure } as unknown as RenderPass,
+        pass: { ancestry: [], container, measure } as unknown as RenderPass,
         resources: {} as Resources,
         render: {} as RenderService,
         passes,
@@ -66,7 +66,11 @@ function block(t: TestContext, passes: EmbedPasses, attach: Element | null) {
   container.innerHTML = `<span data-resource="${LINK}"></span><span data-resource="${LINK}"></span>`;
   attach?.append(container);
   const embeds = enhanceEmbeds({
-    pass: { container, measure: t.mock.fn() } as unknown as RenderPass,
+    pass: {
+      ancestry: [],
+      container,
+      measure: t.mock.fn(),
+    } as unknown as RenderPass,
     resources: {} as Resources,
     render: {} as RenderService,
     passes,
@@ -146,6 +150,7 @@ test("an image drawn from a vault file carries the file its link resolved to", (
     } as unknown as Resources;
     const embeds = enhanceEmbeds({
       pass: {
+        ancestry: [],
         container,
         measure: t.mock.fn(),
         documentUri: "file:///vault/A/note.md",

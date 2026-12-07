@@ -1,3 +1,4 @@
+import { webviewHTML } from "../../../src/plugins/editor/webview-html";
 import test, { beforeEach, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import Module, { createRequire } from "node:module";
@@ -4681,5 +4682,33 @@ test("after Save makes a missing path exist, a later open reclaims to Lumiere", 
         entry[2] === viewType,
     ),
     "after Save, a later open of the now-existing path must openWith Lumiere",
+  );
+});
+
+test("an editor panel runs its scripts by nonce only, never by the webview's source", (t) => {
+  let openedShell: PanelShell | undefined;
+  const stop = host.editorPanels.registerEditor(
+    MARKDOWN_EDITOR,
+    {
+      extensionUri: Uri.parse("file:///ext") as unknown as NativeUri,
+      documents: {
+        wrap: (doc: { uri: Uri }) =>
+          ({ uri: doc.uri.toString() }) as unknown as PanelShell["document"],
+      } as never,
+    },
+    (shell) => {
+      openedShell = shell;
+    },
+  );
+  t.after(stop);
+  const provider = registeredProviders[0]?.provider as {
+    resolveCustomTextEditor(doc: unknown, panel: unknown): void;
+  };
+  const document = { uri: Uri.parse(note), isDirty: false, version: 1 };
+  provider.resolveCustomTextEditor(document, createFakeWebviewPanel());
+  assert.ok(openedShell);
+  assert.match(
+    webviewHTML(openedShell),
+    /script-src 'nonce-[^']+' 'wasm-unsafe-eval';/,
   );
 });

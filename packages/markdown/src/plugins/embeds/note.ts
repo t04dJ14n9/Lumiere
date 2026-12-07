@@ -1,3 +1,4 @@
+import { nestedAncestry } from "./budget";
 import { noteFragment } from "../../markdown/metadata/fragments";
 import { t } from "@workshop/l10n";
 
@@ -10,16 +11,20 @@ export class MissingSection extends Error {
 /** Embeds deeper than this are not shown. */
 const MAX_EMBED_DEPTH = 12;
 
-/** The note embeds itself, or embeds nest deeper than MAX_EMBED_DEPTH. */
+/** Why a note embed is not shown: a loop, a nest too deep, or a render with too many. */
+export type RefusedReason = "circular" | "too deep" | "too many";
+
 export class RefusedEmbed extends Error {
-  constructor(readonly reason: "circular" | "too deep") {
-    super(
-      reason === "circular"
-        ? t("Circular embed")
-        : t("Embeds nested too deeply"),
-    );
+  constructor(readonly reason: RefusedReason) {
+    super(REFUSED_MESSAGES[reason]());
   }
 }
+
+const REFUSED_MESSAGES: Record<RefusedReason, () => string> = {
+  circular: () => t("Circular embed"),
+  "too deep": () => t("Embeds nested too deeply"),
+  "too many": () => t("Too many embeds"),
+};
 
 export function embeddedNote(
   text: string,
@@ -43,7 +48,7 @@ export function embeddedNote(
   }
   return {
     ...selection,
-    ancestry: [...ancestry, key],
+    ancestry: nestedAncestry(ancestry, key),
     sourceLine: text.slice(0, selection.from).split("\n").length - 1,
   };
 }

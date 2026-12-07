@@ -164,3 +164,21 @@ test("a failed fetch or open is not kept", async () => {
   assert.equal(document.pageCount, 3);
   pass.abort();
 });
+
+test("an inline PDF with a reported size over 200 MiB reaches the renderer", async (t) => {
+  const bytes = new Uint8Array([1, 2, 3]);
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(bytes, {
+        headers: { "content-length": String(201 * 1024 * 1024) },
+      }),
+  );
+  const { open, opened } = engine();
+  const pass = new AbortController();
+  t.after(() => pass.abort());
+  const pdf = await sharedPdfDocument("/scan.pdf", pass.signal, { open });
+  assert.equal((await pdf.render(1, 760)).page, 1);
+  assert.deepEqual(opened, [bytes]);
+});

@@ -34,7 +34,7 @@ test("the webview CSP matches DESIGN §19 in a trusted workspace", () => {
   assert.equal(csp.get("default-src"), "'none'");
   assert.match(
     csp.get("script-src") ?? "",
-    /^'nonce-[^']+' 'wasm-unsafe-eval' vscode-resource:$/,
+    /^'nonce-[^']+' 'wasm-unsafe-eval'$/,
   );
   assert.equal(csp.get("img-src"), "vscode-resource: data: blob: https:");
   assert.equal(csp.get("media-src"), "vscode-resource: blob: https:");
@@ -43,10 +43,9 @@ test("the webview CSP matches DESIGN §19 in a trusted workspace", () => {
   assert.equal(csp.get("connect-src"), "vscode-resource: blob:");
 });
 
-test("a host that asks for it gets scripts by nonce only; other files still come from its source", () => {
+test("scripts require a nonce even when the resource source is broad", () => {
   const csp = policy(true, {
     cspSource: "'self' ws://127.0.0.1:4000",
-    scriptsByNonceOnly: true,
   });
   assert.match(
     csp.get("script-src") ?? "",

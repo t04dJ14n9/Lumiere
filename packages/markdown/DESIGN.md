@@ -1627,11 +1627,10 @@ and `markdown.previewScripts`. Lumiere v2 adds:
 
 ## 19. Security
 
-- CSP: `default-src 'none'`; scripts by nonce and `webview.cspSource` (by
-  nonce only where the host asks, `PanelShell.scriptsByNonceOnly`, which
-  VS Code does not: it was for the hosts outside VS Code, now on the
-  `hosts-snapshot-2026-11-21` branch, whose page shared its origin with a
-  vault's files); styles
+- CSP: `default-src 'none'`; scripts by nonce only
+  (a `webview.cspSource` entry would run any `.js` file in the workspace, which
+  `localResourceRoots` lets the webview read; the module's imports inherit the
+  nonce, and the editor page starts no workers); styles
   from `cspSource` plus inline style attributes (needed by CodeMirror);
   images from `cspSource`, `https:`, `data:`, `blob:`; media from `cspSource`,
   `https:` and `blob:`; `frame-src https:`; fonts from `cspSource` and

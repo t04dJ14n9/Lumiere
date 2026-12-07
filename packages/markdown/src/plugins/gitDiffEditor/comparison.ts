@@ -1,3 +1,4 @@
+import { fileName } from "./labels";
 import {
   comparisonTitle,
   snapshotSideFromUri,
@@ -65,4 +66,20 @@ export function titledComparison(
   targetLabel: string,
 ): string {
   return comparisonTitle(file, baseLabel, targetLabel);
+}
+
+export function panelTitle(
+  comparison: { original: string; modified: string },
+  sides: { left: { label: string }; right: { label: string } },
+): string {
+  // Structured sides travel with the panel; human labels stay on the title.
+  const described = describedComparison(
+    comparison.original,
+    comparison.modified,
+  );
+  return titledComparison(
+    fileName(comparison.modified),
+    sides.left.label || described.base.kind,
+    sides.right.label || described.target.kind,
+  );
 }

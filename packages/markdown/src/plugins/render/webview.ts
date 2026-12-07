@@ -7,7 +7,7 @@ import { createRenderPass } from "./pass";
 import { insertRenderedHtml } from "./security";
 import { decodeDataValue } from "../../markdown/html/helpers";
 
-export const renderWebview: Plugin<{ trusted: boolean }> = {
+export const renderWebview: Plugin<{ trusted: boolean; workspace?: string }> = {
   name: "render",
   inject: { required: ["markdown", "editor"] },
   provides: ["render"],
@@ -16,7 +16,12 @@ export const renderWebview: Plugin<{ trusted: boolean }> = {
     registerPassCleanup(ctx, passes);
     ctx.provide(
       "render",
-      renderService({ ctx, trusted: config.trusted, passes }),
+      renderService({
+        ctx,
+        trusted: config.trusted,
+        workspace: config.workspace ?? "",
+        passes,
+      }),
     );
   },
 };
@@ -52,10 +57,12 @@ type MaybeSyncPromise = Promise<void> & { readonly sync?: true };
 function renderService({
   ctx,
   trusted,
+  workspace,
   passes,
 }: {
   ctx: Context;
   trusted: boolean;
+  workspace: string;
   passes: Set<RenderPass>;
 }): RenderService {
   // DOMPurify is ~70 KB and no rendered block needs it before first paint:
@@ -72,6 +79,7 @@ function renderService({
   });
   return {
     trusted,
+    workspace,
     into(container, source, context = {}) {
       const pass = createRenderPass({ container, source, context, passes });
       container.classList.add("markdown-rendered");

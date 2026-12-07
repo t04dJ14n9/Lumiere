@@ -31,6 +31,7 @@ export interface RenderPass {
 }
 export interface RenderService {
   readonly trusted?: boolean;
+  readonly workspace?: string;
   into(
     container: Element,
     source: string,

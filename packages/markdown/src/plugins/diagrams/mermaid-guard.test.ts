@@ -219,7 +219,7 @@ test("showMermaidGuard offers Allow until the vault is trusted", () => {
   assert.equal(allowed, true);
 });
 
-test("mermaid trust persists Allow like Obsidian mermaid-vault-trust", () => {
+function memoryStorage() {
   const bag = new Map<string, string>();
   const storage = {
     getItem: (key: string) => bag.get(key) ?? null,
@@ -227,12 +227,56 @@ test("mermaid trust persists Allow like Obsidian mermaid-vault-trust", () => {
       bag.set(key, value);
     },
   };
-  const trust = createMermaidTrust(storage);
+  return { bag, storage };
+}
+
+test("mermaid trust persists Allow like Obsidian mermaid-vault-trust, per workspace", () => {
+  const { bag, storage } = memoryStorage();
+  const options = { workspaceTrusted: true, workspace: "file:///a", storage };
+  const trust = createMermaidTrust(options);
+  assert.equal(trust.isTrusted(), false);
+  trust.allow();
+  assert.equal(trust.isTrusted(), true);
+  assert.equal(bag.get(`${MERMAID_TRUST_KEY}:file:///a`), "1");
+  assert.equal(createMermaidTrust(options).isTrusted(), true);
+  assert.equal(
+    createMermaidTrust({ ...options, workspace: "file:///b" }).isTrusted(),
+    false,
+  );
+  assert.equal(
+    createMermaidTrust({ ...options, workspace: "" }).isTrusted(),
+    false,
+  );
+});
+
+test("legacy Allow applies across trusted folders and standalone notes", () => {
+  const { bag, storage } = memoryStorage();
+  bag.set(MERMAID_TRUST_KEY, "1");
+  for (const workspace of ["file:///a", "file:///b", ""]) {
+    assert.equal(
+      createMermaidTrust({
+        workspaceTrusted: true,
+        workspace,
+        documentUri: "file:///note.md",
+        storage,
+      }).isTrusted(),
+      true,
+    );
+  }
+});
+
+test("Restricted Mode can grant and reload the global Mermaid Allow", () => {
+  const { bag, storage } = memoryStorage();
+  const options = { workspaceTrusted: false, workspace: "file:///a", storage };
+  const trust = createMermaidTrust(options);
   assert.equal(trust.isTrusted(), false);
   trust.allow();
   assert.equal(trust.isTrusted(), true);
   assert.equal(bag.get(MERMAID_TRUST_KEY), "1");
-  assert.equal(createMermaidTrust(storage).isTrusted(), true);
+  assert.equal(
+    createMermaidTrust({ ...options, workspace: "file:///b" }).isTrusted(),
+    true,
+  );
 });
 
 test("mermaidInternalLinkTarget resolves label text, data-id, and flowchart id fallback", () => {
@@ -483,4 +527,25 @@ test("svgDimensions reads viewBox dimensions and falls back to bounding box", as
     width: 800,
     height: 600,
   });
+});
+
+test("Allow persists for a trusted standalone note on reopen", () => {
+  const { storage } = memoryStorage();
+  const options = {
+    workspaceTrusted: true,
+    workspace: "",
+    documentUri: "file:///single.md",
+    storage,
+  };
+  const first = createMermaidTrust(options);
+  first.allow();
+  assert.equal(first.isTrusted(), true);
+  assert.equal(createMermaidTrust(options).isTrusted(), true);
+  assert.equal(
+    createMermaidTrust({
+      ...options,
+      documentUri: "file:///different.md",
+    }).isTrusted(),
+    false,
+  );
 });

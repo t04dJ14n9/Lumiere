@@ -233,5 +233,7 @@
   "{0}: {1}": "{0}：{1}",
   "“{0}” could not be found.": "找不到“{0}”。",
   "“{0}” embeds itself, so it is not shown again.": "“{0}”嵌入了自身，因此不会再次显示。",
-  "“{0}” is nested too deeply to show.": "“{0}”嵌套过深，无法显示。"
+  "“{0}” is nested too deeply to show.": "“{0}”嵌套过深，无法显示。",
+  "“{0}” is not shown: this note already shows too many embeds.": "“{0}”未显示：此笔记已显示过多嵌入。",
+  "Too many embeds": "嵌入过多"
 }

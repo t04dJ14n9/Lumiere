@@ -272,6 +272,7 @@ export class BrowserHost {
         features: this.features,
         editor: editorConfig.parse(this.editorSettings),
         trusted: this.trusted,
+        workspace: "",
         clientID: id,
         source: this.document.uri,
         preset,

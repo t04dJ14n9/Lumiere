@@ -128,6 +128,7 @@ read past.
 - `webm-stream.ts`: EBML metadata, streaming boundaries and block time ordering.
 - `media-recovery.ts`: recovery fetch, header identification and streaming lifetime.
 - `media-source.ts`: MediaSource opening, append cleanup and Opus-preroll start.
+- `budget.ts`: shares admission slots between a render and its nested embeds.
 - `note.test.ts`: fragment, source-offset and circular-embed units.
 - `image.test.ts`: saved-scale validation and legacy state units.
 - `webm.test.ts`: real codec fixtures, stream ordering and invalid/truncated data.
@@ -158,6 +159,7 @@ workspace trust from Render (`render.trusted`, anything else is untrusted), and 
 
 ## Limits and differences from Obsidian
 
+One render tree shares a limit of 256 note and base embeds, including those inside nested notes. Images and other attachments use no slots.
 Cycles and ancestry depth of twelve are refused, and the embed says which (“A” embeds
 itself, so it is not shown again.); what Obsidian says is not measured. Local files remain host-contained;
 remote media requires a trusted workspace. A PDF embed draws one page (`#page=`,

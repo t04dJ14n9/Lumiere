@@ -1,4 +1,4 @@
-/** Obsidian vault key `mermaid-vault-trust` — Allow persists across reloads. */
+/** Legacy global Allow and the prefix for scoped choices in trusted workspaces. */
 export const MERMAID_TRUST_KEY = "lumiere.mermaid-vault-trust";
 
 export interface MermaidTrust {
@@ -6,10 +6,30 @@ export interface MermaidTrust {
   allow(): void;
 }
 
-/** Webview localStorage mirror of Obsidian's loadLocalStorage/saveLocalStorage. */
+export interface MermaidTrustOptions {
+  workspaceTrusted: boolean;
+  workspace: string;
+  documentUri?: string;
+  storage?: Pick<Storage, "getItem" | "setItem"> | undefined;
+}
+
+/**
+ * Webview localStorage mirror of Obsidian's loadLocalStorage/saveLocalStorage.
+ * Restricted Mode retains the original global storage key.
+ */
 export function createMermaidTrust(
-  storage: Pick<Storage, "getItem" | "setItem"> | undefined = defaultStorage(),
+  {
+    workspaceTrusted,
+    workspace,
+    documentUri,
+    storage = defaultStorage(),
+  }: MermaidTrustOptions = { workspaceTrusted: false, workspace: "" },
 ): MermaidTrust {
+  const scope = workspace || (documentUri && `note:${documentUri}`);
+  const key =
+    workspaceTrusted && scope
+      ? `${MERMAID_TRUST_KEY}:${scope}`
+      : MERMAID_TRUST_KEY;
   let memory = false;
   return {
     isTrusted() {
@@ -17,7 +37,10 @@ export function createMermaidTrust(
         return true;
       }
       try {
-        return storage?.getItem(MERMAID_TRUST_KEY) === "1";
+        return (
+          storage?.getItem(MERMAID_TRUST_KEY) === "1" ||
+          storage?.getItem(key) === "1"
+        );
       } catch {
         return false;
       }
@@ -25,7 +48,9 @@ export function createMermaidTrust(
     allow() {
       memory = true;
       try {
-        storage?.setItem(MERMAID_TRUST_KEY, "1");
+        if (!workspaceTrusted || scope) {
+          storage?.setItem(key, "1");
+        }
       } catch {
         /* private mode / missing storage */
       }

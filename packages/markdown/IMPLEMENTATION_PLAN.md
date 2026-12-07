@@ -11233,3 +11233,25 @@ watcher change after the note's folder was excluded. Both regression tests
 now verify that removing the link clears the open viewer and adding a link
 to another page updates it. All 20 affected and related PDF unit-test files
 passed with `node --import tsx --test`.
+## Security and embeds audit (2026-12-07)
+
+1. Fixed for Restricted Mode. The host refuses editor file targets outside the workspace folders and remote workspace targets. It confirms other editor links, including contained files. Trusted notes forward editor URLs as on main, preserving path case, sibling checkouts, SSH workspaces and standalone-note links.
+2. Fixed. Editor and rendered-diff script policies authorize scripts by nonce. The editor retains the WebAssembly permission for inline PDF rendering.
+3. Fixed for new trusted choices. Mermaid stores Allow by folder URI or standalone document URI. An existing global Allow applies across all folders and notes. Restricted Mode offers Allow and reads and writes the global choice as on main.
+4. Fixed. Each render tree shares 256 slots across resolved note and base embeds. Flat image galleries use no slots. Reloads reuse the placeholder’s slot and disposal releases it. Depth and cycle checks still apply.
+5. Fixed. Before inserting rendered HTML in Restricted Mode, the renderer filters remote media sources, individual source-set candidates, posters, SVG image references and individual inline style declarations that load remote URLs.
+6. Skipped. The 4 MB note/base ceiling rejected short excerpts from large notes and small unsaved buffers. File size does not measure recursive fan-out, which item 4 bounds directly. Embeds and hover previews use the current document text as on main. The 200 MiB PDF ceiling also rejected single pages from legitimate scans. Inline PDFs use main’s shared fetch and document lifetime.
+7. Fixed the test gap. A jsdom corpus checks the DOM produced by DOMPurify and insertion under both trust settings, including permitted application links.
+8. Fixed for internal links. Primary and middle clicks on internal note links resolve from the compared side. External links follow the native webview opener as on main, including contributed HTTPS openers.
+
+The preceding review reproduced six findings on the then-committed branch. After the fixes, all 93 affected Markdown unit test files passed with `node --import tsx --test`. The Markdown type checks, changed-file lint and formatting checks, and localization check passed. The PDF test uses a response advertising 201 MiB and a test renderer. Browser, quality and VS Code suites were not run for this follow-up.
+
+Final confirming review against `origin/main`:
+
+- Fixed the trusted Windows casing regression and the trusted sibling, SSH and standalone link regressions by applying editor target checks only in Restricted Mode. A contained editor file link in Restricted Mode can open after confirmation.
+- Fixed HTTPS navigation in rendered diffs by letting the native click reach the webview opener. The internal-link message handler ignores external destinations.
+- Fixed Mermaid Allow across trusted folders and standalone notes on upgrade, and restored Allow in Restricted Mode.
+- Fixed mixed responsive images in Restricted Mode. Local candidates keep their descriptors, including when there is no fallback `src`.
+- Known exotic cases: the 257th note or base embed in a render tree shows “Too many embeds”. Internal diff links longer than 8,192 characters exceed the panel message limit. External diff URLs now go directly to the native opener. Trusted editor paths containing `docs/../src` are forwarded as written by the trusted-link fix above.
+
+Unit regressions for all five non-exotic findings failed on the pre-fix code and passed after the changes. Across 62 Markdown unit files, `node --import tsx --test` passed 406 tests. The sandbox blocked child-process output for the 13 additional cases in `protect-perf.test.ts` (EPERM). Each of those probes passed its output and timing assertions when launched directly. Affected Markdown type checks, changed-file lint and formatting, and localization passed. Browser, quality and VS Code suites were not run in this round.

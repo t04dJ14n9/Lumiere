@@ -7,6 +7,7 @@ import {
   joinContained,
   relativeFilePath,
   walksSymbolicLink,
+  workspaceFolderOf,
 } from "../../src/shared/workspace-path";
 
 test("a decoded file URI stays inside its workspace folder", () => {
@@ -55,4 +56,26 @@ test("encodeLinkPath encodes parentheses so portableMarkdownLink parses whole", 
   const link = portableMarkdownLink("index.md", "section 1).md");
   assert.equal(link, "[section 1)](section%201%29.md)");
   assert.equal(metadata(link).links[0]?.link, "section%201%29.md");
+});
+
+test("the workspace folder of a note is the nearest one that holds it", () => {
+  const folders = ["file:///vault", "file:///vault/sub", "file:///other"];
+  assert.equal(
+    workspaceFolderOf(folders, "file:///vault/a.md"),
+    "file:///vault",
+  );
+  assert.equal(
+    workspaceFolderOf(folders, "file:///vault/sub/a.md"),
+    "file:///vault/sub",
+  );
+  assert.equal(workspaceFolderOf(folders, "file:///vault-two/a.md"), "");
+  assert.equal(workspaceFolderOf([], "file:///vault/a.md"), "");
+});
+
+test("remote workspace folders are scoped by path and authority", () => {
+  const folders = [
+    "vscode-remote://ssh-remote+one/projects",
+    "vscode-remote://ssh-remote+two/projects",
+  ];
+  assert.equal(workspaceFolderOf(folders, folders[1] + "/note.md"), folders[1]);
 });

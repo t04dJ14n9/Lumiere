@@ -6,6 +6,7 @@ import {
   diffUpdate,
   diffReady,
   diffAction,
+  diffLink,
   parseDiffMessage,
 } from "../shared/diff-panel-protocol";
 import { randomBytes } from "node:crypto";
@@ -111,14 +112,14 @@ export function currentDiffTab(
   return undefined;
 }
 
-function panelHtml(webview: vscode.Webview, dist: vscode.Uri): string {
+export function panelHtml(webview: vscode.Webview, dist: vscode.Uri): string {
   const asset = (relative: string) =>
     escape(
       webview.asWebviewUri(vscode.Uri.joinPath(dist, relative)).toString(),
     );
   const nonce = randomBytes(24).toString("base64");
   const source = webview.cspSource;
-  const policy = `default-src 'none'; script-src 'nonce-${nonce}' ${source}; style-src ${source} 'unsafe-inline'; img-src ${source} data:; font-src ${source} data:;`;
+  const policy = `default-src 'none'; script-src 'nonce-${nonce}'; style-src ${source} 'unsafe-inline'; img-src ${source} data:; font-src ${source} data:;`;
   return [
     `<!doctype html><html lang="${escape(l10nLanguage())}"><head><meta charset="UTF-8">${l10nMeta()}`,
     `<meta http-equiv="Content-Security-Policy" content="${escape(policy)}">`,
@@ -173,6 +174,11 @@ class RenderedDiffPanel implements DiffPanel {
           this.ready = true;
           this.post();
         } else {
+          const link = parseDiffMessage(diffLink, message);
+          if (link) {
+            options.onLink(link.side, link.href, link.wiki);
+            return;
+          }
           const action = parseDiffMessage(diffAction, message);
           if (action) {
             options.onAction(action.action);

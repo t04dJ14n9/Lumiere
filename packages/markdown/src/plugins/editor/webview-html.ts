@@ -37,8 +37,7 @@ export function webviewHTML(panel: PanelShell, snapshot = ""): string {
   const source = panel.cspSource;
   // A module's imports, static or `import()`, inherit its nonce, so the
   // editor's chunks load without a source here.
-  const scripts = panel.scriptsByNonceOnly ? "" : ` ${source}`;
-  const policy = `default-src 'none'; script-src 'nonce-${nonce}' 'wasm-unsafe-eval'${scripts}; style-src ${source} 'unsafe-inline'; img-src ${source} data: blob:${panel.trusted ? " https:" : ""}; media-src ${source} blob:${panel.trusted ? " https:" : ""}; frame-src ${panel.trusted ? "https:" : "'none'"}; font-src ${source} data:; connect-src ${source} blob:;`;
+  const policy = `default-src 'none'; script-src 'nonce-${nonce}' 'wasm-unsafe-eval'; style-src ${source} 'unsafe-inline'; img-src ${source} data: blob:${panel.trusted ? " https:" : ""}; media-src ${source} blob:${panel.trusted ? " https:" : ""}; frame-src ${panel.trusted ? "https:" : "'none'"}; font-src ${source} data:; connect-src ${source} blob:;`;
   const entry = panel.asset("webview/editor.js");
   const script = snapshot
     ? `<script nonce="${nonce}">${importEditor(entry)}</script>`

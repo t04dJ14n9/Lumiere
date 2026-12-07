@@ -7,9 +7,10 @@ import type {
 } from "../../shared/git";
 import { registerReportedCommands } from "../../shared/reported-command";
 import { contributionId } from "../../shared/setting-schema";
-import { describedComparison, titledComparison } from "./comparison";
-import { applySideLabels, fileName, sideLabel } from "./labels";
+import { panelTitle } from "./comparison";
+import { applySideLabels, sideLabel } from "./labels";
 import { openFullDiff } from "./open-snapshot";
+import { openDiffLink } from "./links";
 import { prepareResources } from "./resources";
 import type {} from "../resources/api";
 import type {} from "../gitGutter/api";
@@ -53,6 +54,7 @@ export const gitDiffEditorHost: Plugin = {
       "workspace",
       "git",
       "diffViews",
+      "navigation",
     ],
     optional: ["diffResources"],
   },
@@ -159,7 +161,7 @@ async function takeOver(ctx: Context, life: Life, diff: OpenedDiff) {
     diffViews.openNative(
       diff.original,
       diff.modified,
-      title(diff, prepared),
+      panelTitle(diff, prepared),
       diff.column,
     );
   if (!closed) {
@@ -323,19 +325,6 @@ async function prepare(
   }
 }
 
-const title = (comparison: Comparison, sides: Prepared) => {
-  // Structured sides travel with the panel; human labels stay on the title.
-  const described = describedComparison(
-    comparison.original,
-    comparison.modified,
-  );
-  return titledComparison(
-    fileName(comparison.modified),
-    sides.left.label || described.base.kind,
-    sides.right.label || described.target.kind,
-  );
-};
-
 /** Show the panel and keep both sides current until it or the plugin ends. */
 function present(
   ctx: Context,
@@ -345,7 +334,7 @@ function present(
 ): void {
   // Captured while live: panel actions can arrive while the plugin stops.
   const { diffViews, hostCommands } = ctx;
-  const name = title(comparison, prepared);
+  const name = panelTitle(comparison, prepared);
   const panel = diffViews.show({
     left: prepared.left,
     right: prepared.right,
@@ -353,6 +342,13 @@ function present(
     column: comparison.column,
     preview: comparison.preview,
     ...(prepared.resources && { resources: prepared.resources }),
+    onLink(side, href, wiki) {
+      if (life.live) {
+        void openDiffLink(ctx, prepared[side].uri, { href, wiki }).catch(
+          (error: unknown) => report(ctx, "Could not open", error),
+        );
+      }
+    },
     onAction(action) {
       const done =
         action === "openFile"
