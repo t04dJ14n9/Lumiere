@@ -8,8 +8,13 @@ import type {
   HostServices,
   TreeNode,
   TreeSource,
+  WebviewViewHandlers,
   WorkbenchViews,
 } from "../../../src/shared/host";
+import {
+  attachWebviewView,
+  type BareWebviewView,
+} from "../../../src/shared/host/webview-page";
 import { fakeHost } from "../../support/vscode-fake";
 
 export const ROOT = "memory:///vault";
@@ -79,6 +84,10 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
     string,
     { text: string | undefined; disposed: boolean }
   >();
+  const webviewViews = new Map<
+    string,
+    { handlers: WebviewViewHandlers; registered: boolean }
+  >();
   const commands = new Map<string, (...args: unknown[]) => unknown>();
   const activeListeners = new Set<() => void>();
   let active: string | undefined;
@@ -128,6 +137,13 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
         onMessage: () => () => {},
       },
     }),
+    webviewView(id, handlers) {
+      const record = { handlers, registered: true };
+      webviewViews.set(id, record);
+      return () => {
+        record.registered = false;
+      };
+    },
   };
   const dialogs: Partial<Dialogs> = {
     pick: async () => undefined,
@@ -183,6 +199,7 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
     activeEditor: host.activeEditor,
     trees,
     statuses,
+    webviewViews,
     commands,
     settings,
     prompts,
@@ -195,6 +212,77 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
     setActive(uri: string | undefined) {
       active = uri;
       activeListeners.forEach((listener) => listener());
+    },
+    /** Show the webview view registered as `id`, as VS Code resolves it. */
+    resolveWebviewView(id: string) {
+      const record = webviewViews.get(id);
+      if (!record?.registered) {
+        throw new Error(`No provider for webview view ${id}`);
+      }
+      const page = fakeWebviewView();
+      record.handlers.resolve(attachWebviewView(page.bare).view);
+      return page;
+    },
+  };
+}
+
+/**
+ * A shown webview view and its page: what the host set and posted, and
+ * controls for what VS Code and the page do. A page destroyed while hidden
+ * comes back on `show()` and speaks first with `send`.
+ */
+export function fakeWebviewView() {
+  const page = {
+    html: undefined as string | undefined,
+    posted: [] as unknown[],
+    visible: true,
+    disposed: false,
+  };
+  const visibility = new Set<(visible: boolean) => void>();
+  const messages = new Set<(message: unknown) => void>();
+  const disposal = new Set<() => void>();
+  const add =
+    <T>(set: Set<T>) =>
+    (listener: T) => {
+      set.add(listener);
+      return () => {
+        set.delete(listener);
+      };
+    };
+  const setVisible = (visible: boolean) => {
+    page.visible = visible;
+    visibility.forEach((listener) => listener(visible));
+  };
+  const bare: BareWebviewView = {
+    get visible() {
+      return page.visible;
+    },
+    onDidChangeVisibility: add(visibility),
+    onDispose: add(disposal),
+    webview: {
+      cspSource: "csp://webview",
+      asset: (relative) => relative,
+      setHTML: (html) => {
+        page.html = html;
+      },
+      post: (message) => {
+        page.posted.push(message);
+      },
+      onMessage: add(messages),
+    },
+  };
+  return {
+    bare,
+    page,
+    hide: () => setVisible(false),
+    show: () => setVisible(true),
+    /** The page posts `message` to the host. */
+    send(message: unknown) {
+      messages.forEach((listener) => listener(message));
+    },
+    dispose() {
+      page.disposed = true;
+      disposal.forEach((listener) => listener());
     },
   };
 }
