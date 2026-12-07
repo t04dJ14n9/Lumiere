@@ -11103,9 +11103,16 @@ H1 (branch protection), H3, H4 and H8 were not on this branch's list.
   AGENTS.md say so (the README also said CI does not run the real-VS Code
   specs; it does). `test:vscode:restricted` also generates the PDF fixtures a
   fresh checkout lacks, as CI does. Test: every real-VS Code config appears in
-  `test:vscode`, `ci.yml` and `release.yml`. **Not run here:** this suite has not executed in
-  this state, so it may have rotted; `playwright test --list` finds its 2
-  tests. Its first run is `pnpm test:vscode` and this branch's CI.
+  `test:vscode`, `ci.yml` and `release.yml`. The suite had never run in this
+  state, and its first run failed both tests. The cause was one spec:
+  `restricted/native-links.spec.ts` re-ran the Cmd-click spec in the untrusted
+  profile, where VS Code asks the reader to trust the folder before it runs a
+  `command:` link, and Lumiere's links to a PDF in a note are such links. The
+  Cmd-click did not open the PDF, and the trust prompt it left open blocked the
+  next test's setup (every click hit its modal block). That is VS Code's
+  behaviour, not a bug to work around, so the restricted folder now holds only
+  `restricted-mode.spec.ts`. Run alone (`pnpm test:vscode:restricted`, under
+  the shared lock): 1 passed, exit 0.
 - **H6, no forbidOnly: confirmed, fixed.** All six Playwright configs set
   `forbidOnly: !!process.env.CI`; the restricted config inherits it. No spec
   has a `.only` today. Test: every tracked config.
