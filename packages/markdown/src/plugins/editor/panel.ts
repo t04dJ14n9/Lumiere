@@ -125,10 +125,13 @@ function pageHTML(
   host: Pick<HostServices, "settings" | "storage">,
   logger: Logger,
 ): string {
+  // The snapshot and hints share a single materialization of the session text.
+  let text: string | undefined;
+  const readText = () => (text ??= session.text);
   return webviewHTML(
     shell,
-    pageSnapshot(shell, session, host, logger),
-    () => headerParts(session.text) !== undefined,
+    pageSnapshot(shell, readText, host, logger),
+    () => headerParts(readText()) !== undefined,
   );
 }
 
@@ -139,7 +142,7 @@ function pageHTML(
  */
 function pageSnapshot(
   shell: PanelShell,
-  session: Pick<EditorPanel["session"], "text">,
+  readText: () => string,
   host: Pick<HostServices, "settings" | "storage">,
   logger: Logger,
 ): string {
@@ -153,7 +156,7 @@ function pageSnapshot(
     }
     const note = host.settings.forNote(shell.document);
     return webviewSnapshot(
-      session.text,
+      readText(),
       note,
       platformOf(hostPlatform()),
       isPropertiesCollapsed(host.storage, uri),

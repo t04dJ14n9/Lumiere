@@ -135,6 +135,7 @@ test("a note's page hints the Properties sheet's files only when the note has fr
       (match) => match[1],
     );
   const plain = await pageFor({ hints });
+  assert.equal(plain.reads(), 1);
   assert.deepEqual(hinted(plain.html), ["webview/editor.js"]);
   const noted = await pageFor({
     hints,
