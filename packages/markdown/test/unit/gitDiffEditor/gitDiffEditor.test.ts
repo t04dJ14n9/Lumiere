@@ -265,6 +265,37 @@ function harness(mode: "native" | "rendered") {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+test("host: continuous typing refreshes the rendered diff and includes the final edit", async (t) => {
+  const h = harness("rendered");
+  const root = createRoot();
+  t.after(() => root.dispose());
+  provideHostServices(root, h.host);
+  root.plugin(gitDiffEditorHost);
+  await root.settled();
+  h.commands.get(contributionId("gitDiffEditor.open"))!();
+  await tick();
+  const panel = h.shown[0]!;
+  const uri = "file:///n.md";
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let lastRender = 0;
+  for (let edit = 1; edit <= 31; edit++) {
+    const previous = panel.updates;
+    h.texts[uri] = String(edit);
+    h.changes.forEach((notify) => notify({ uri }));
+    t.mock.timers.tick(100);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    if (panel.updates > previous) {
+      assert.ok(edit * 100 - lastRender >= 250);
+      lastRender = edit * 100;
+      assert.equal(panel.right.text, String(edit));
+    }
+    assert.ok(edit * 100 - lastRender < 300, "diff stalled during typing");
+  }
+  t.mock.timers.tick(250);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(panel.right.text, "31");
+});
+
 test("host: the command opens HEAD against the note and follows edits; off disposes panels", async (t) => {
   const h = harness("native");
   const root = createRoot();

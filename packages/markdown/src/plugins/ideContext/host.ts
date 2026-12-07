@@ -72,17 +72,14 @@ async function gatherInput(ctx: Context) {
 }
 
 async function captureSelection(selections: Selections, id: string) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      return await selections.capture(id);
-    } catch (error) {
-      if (!(error instanceof RpcError && error.code === "StaleSelection")) {
-        throw error;
-      }
+  try {
+    return await selections.capture(id);
+  } catch (error) {
+    if (!(error instanceof RpcError && error.code === "StaleSelection")) {
+      throw error;
     }
   }
-  // Continued typing: the rest of the context is still current.
-  return undefined;
+  return selections.capture(id);
 }
 
 async function runCopy(ctx: Context): Promise<void> {
@@ -107,6 +104,9 @@ async function runSend(ctx: Context): Promise<void> {
   }
   const packet = buildMwIdeContextPacket(input);
   const environment = await agentHost.environment();
+  if (!ctx.isLive) {
+    return;
+  }
   const setting = (environment?.target ?? "auto") as IdeContextTargetSetting;
   const commands = environment?.commands ?? new Set<string>();
   await sendIdeContext(packet, {

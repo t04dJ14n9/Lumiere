@@ -60,6 +60,9 @@ export async function sendIdeContext(
   deps: SendIdeContextDeps,
 ): Promise<SendIdeContextResult> {
   const markdown = renderMarkdown(packet);
+  if (deps.isLive?.() === false) {
+    return { markdown, opened: "cancelled" };
+  }
   await deps.clipboardWrite(markdown);
   const target = await chooseTarget(deps);
   if (target === "cancelled") {
@@ -155,10 +158,8 @@ async function attachWithRetries(
     ...(deps.codexRetryDelaysMs && { delays: deps.codexRetryDelaysMs }),
     isLive: deps.isLive,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    async attach(retry, open) {
-      if (open) {
-        await deps.executeCommand(AGENT_COMMANDS.codexOpen);
-      }
+    async attach(retry) {
+      await deps.executeCommand(AGENT_COMMANDS.codexOpen);
       if (retry) {
         await renew(fs, leasePathFor(finalPath), {
           leaseUntil: new Date(lease.now() + lease.leaseMs).toISOString(),

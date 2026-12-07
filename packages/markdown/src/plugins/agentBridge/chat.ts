@@ -1,4 +1,3 @@
-import { CODEX_RETRY_DELAYS_MS } from "@workshop/agents/ide-context";
 import type { AgentEnvironment, CopyLinkTarget } from "../../shared/host";
 
 /** Where Copy Link for Agent put the passage. */
@@ -30,6 +29,8 @@ export interface AgentChatOptions {
   /** Aborted when the caller stops: the pending Codex repeats are dropped. */
   signal?: AbortSignal;
 }
+
+const CODEX_RETRY_DELAYS_MS = [1000, 2000, 4000];
 
 async function tryCommand(execute: Execute, id: string, ...args: unknown[]) {
   try {

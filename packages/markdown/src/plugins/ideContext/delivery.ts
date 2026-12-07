@@ -107,10 +107,8 @@ async function attachCodexWithRetries(
     ...(deps.codexRetryDelaysMs && { delays: deps.codexRetryDelaysMs }),
     isLive: deps.isLive,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    async attach(retry, open) {
-      if (open) {
-        await deps.executeCommand(IDE_CONTEXT_AGENT_COMMANDS.codexOpen);
-      }
+    async attach(retry) {
+      await deps.executeCommand(IDE_CONTEXT_AGENT_COMMANDS.codexOpen);
       if (retry) {
         await args.renew(fs, leasePathFor(args.finalPath), {
           leaseUntil: new Date(args.now() + args.leaseMs).toISOString(),

@@ -1,4 +1,3 @@
-import { CODEX_RETRY_DELAYS_MS } from "@workshop/agents/ide-context";
 import { createHash } from "node:crypto";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import * as os from "node:os";
@@ -16,6 +15,7 @@ import {
  * Codex drops a file added before its view has loaded and adds the same file
  * only once, so attachments are repeated after these delays.
  */
+const CODEX_RETRY_DELAYS_MS = [1000, 2000, 4000];
 
 /**
  * Open the agent chat with the selection (already on the clipboard): typed

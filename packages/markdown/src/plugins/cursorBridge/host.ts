@@ -244,10 +244,8 @@ async function runEdit(
       }
       return;
     }
-  } catch (error) {
-    dialogs.error(
-      error instanceof Error ? error.message : mirrorProblem("unavailable"),
-    );
+  } catch {
+    // A failed native handoff uses the same Chat fallback as a silent Edit.
   }
   // C. Silent Edit no-op (falsy return) or handoff exception: never leave orphans.
   await cleanup.abandon();

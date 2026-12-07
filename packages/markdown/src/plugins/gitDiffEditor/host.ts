@@ -8,7 +8,8 @@ import type {
 import { registerReportedCommands } from "../../shared/reported-command";
 import { contributionId } from "../../shared/setting-schema";
 import { describedComparison, titledComparison } from "./comparison";
-import { applySideLabels, fileName, sideLabel } from "./labels";
+import { applySideLabels, fileName } from "./labels";
+import { readSide, watchDiffChanges } from "./refresh";
 import { openFullDiff } from "./open-snapshot";
 import { prepareResources } from "./resources";
 import type {} from "../resources/api";
@@ -214,19 +215,6 @@ async function openActive(ctx: Context, life: Life): Promise<void> {
   }
 }
 
-/** One side's text; a side that cannot be read is an error, not empty. */
-async function readSide(ctx: Context, uri: string): Promise<DiffSide> {
-  let text = ctx.hostDocuments.text(uri);
-  if (text === undefined) {
-    const document = await ctx.hostDocuments.open(uri);
-    if (!document) {
-      throw new Error(`${sideLabel(uri)} is not available`);
-    }
-    text = document.getText();
-  }
-  return { uri, label: sideLabel(uri), text: text.replace(/\r\n?/g, "\n") };
-}
-
 /** Both sides, read again until no change arrived while reading. */
 interface Prepared {
   left: DiffSide;
@@ -377,45 +365,13 @@ function present(
     prepared.stop();
     life.panels.delete(panel);
   });
-  watchPrepared({ ctx, life, comparison, prepared, panel, isOpen: () => open });
-}
-
-/** A versioned refresh: an older read that lands late is discarded. */
-function watchPrepared(args: {
-  ctx: Context;
-  life: Life;
-  comparison: Comparison;
-  prepared: Prepared;
-  panel: DiffPanel;
-  isOpen: () => boolean;
-}): void {
-  const { ctx, life, comparison, prepared, panel, isOpen } = args;
-  const { original, modified } = comparison;
-  let version = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  panel.onDispose(() => clearTimeout(timer));
-  prepared.listen(() => {
-    const mine = ++version;
-    clearTimeout(timer);
-    timer = setTimeout(() => void refresh(mine), 250);
+  watchDiffChanges({
+    ctx,
+    comparison,
+    listen: prepared.listen,
+    panel,
+    active: () => open && life.live,
   });
-  const current = (mine: number) => isOpen() && life.live && mine === version;
-  async function refresh(mine: number) {
-    try {
-      const [left, right] = await Promise.all([
-        readSide(ctx, original),
-        readSide(ctx, modified),
-      ]);
-      if (current(mine)) {
-        const labeled = applySideLabels(original, modified, left, right);
-        panel.update(labeled.left, labeled.right);
-      }
-    } catch (error) {
-      if (current(mine)) {
-        ctx.logger.warn("Could not refresh the diff", error);
-      }
-    }
-  }
 }
 
 /** Independent subscriptions survive native TextDocument disposal. */

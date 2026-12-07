@@ -1029,13 +1029,15 @@ test("Edit stops before handoff when discovery completes after disposal", async 
   assert.deepEqual(f.events, ["commands"]);
 });
 
-test("Edit reports a failed mirror while preserving its Chat fallback", async (t) => {
+test("Edit shows only the Chat fallback notice when the mirror fails", async (t) => {
   const f = await fixture({ editResults: [undefined] });
   t.after(() => f.root.dispose());
   f.surface.show = async () => {
     throw new Error("mirror failed");
   };
   await f.handlers.get(contributionId("cursorBridge.edit"))!();
-  assert.ok(f.errors.some((message) => message.includes("mirror failed")));
+  assert.deepEqual(f.errors, []);
+  assert.equal(f.informs.length, 1);
+  assert.match(f.informs[0]!, /Opened Chat/);
   assert.ok(f.events.includes(CURSOR_COMMANDS.chat));
 });

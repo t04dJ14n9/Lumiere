@@ -1,4 +1,4 @@
-export { attachCodexFile, CODEX_RETRY_DELAYS_MS } from "./codex-attachment";
+export { attachCodexFile } from "./codex-attachment";
 export { DEFAULT_CAPS } from "./caps";
 export {
   assertPacketInvariants,

@@ -62,7 +62,7 @@ test("PDF picker Claude → Claude only", async () => {
   assert.equal(executed.includes(AGENT_COMMANDS.codexAddFile), false);
 });
 
-test("PDF picker Codex repeats a silently dropped attachment while the view loads", async (t) => {
+test("PDF picker Codex attaches once and leaves subsequent drafts alone", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const executed: string[] = [];
   await sendIdeContext(pdfPacket(), {
@@ -83,13 +83,10 @@ test("PDF picker Codex repeats a silently dropped attachment while the view load
   const attachments = () =>
     executed.filter((id) => id === AGENT_COMMANDS.codexAddFile).length;
   assert.equal(attachments(), 1);
-  for (const [index, delay] of [1000, 2000, 4000].entries()) {
-    t.mock.timers.tick(delay - 1);
+  for (const delay of [1000, 2000, 4000]) {
+    t.mock.timers.tick(delay);
     await new Promise<void>((resolve) => setImmediate(resolve));
-    assert.equal(attachments(), index + 1);
-    t.mock.timers.tick(1);
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    assert.equal(attachments(), index + 2);
+    assert.equal(attachments(), 1);
   }
   assert.equal(
     executed.filter((id) => id === AGENT_COMMANDS.codexOpen).length,
@@ -281,4 +278,22 @@ test("Codex attaches Windows temp paths as file URI strings", async () => {
     attached,
     "file:///C:/Users/test/AppData/Local/Temp/agent-ide-context/ide-context-x.json",
   );
+});
+
+test("PDF send stops before clipboard and Claude when discovery outlives the plugin", async () => {
+  const events: string[] = [];
+  const result = await sendIdeContext(pdfPacket(), {
+    setting: "claudeCode",
+    commands: both,
+    isLive: () => false,
+    clipboardWrite: async () => {
+      events.push("clipboard");
+    },
+    executeCommand: async (id) => {
+      events.push(id);
+    },
+    showQuickPick: async () => undefined,
+  });
+  assert.deepEqual(events, []);
+  assert.equal(result.opened, "cancelled");
 });
