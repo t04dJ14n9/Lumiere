@@ -87,13 +87,14 @@ for (const [scenario, pid, host, age, recover] of [
       randomUUID(),
     ].join("-");
     await mkdir(join(lock, owner), { recursive: true });
+    await writeFile(join(lock, ".DS_Store"), "");
     const change = { disk: undefined, written: "mine" };
     assert.equal(await replaceLocalAnnotations(path, change), false);
     assert.equal(await replaceLocalAnnotations(path, change), recover);
     if (recover) {
       assert.equal(await readFile(path, "utf8"), "mine");
     } else {
-      assert.deepEqual(await readdir(lock), [owner]);
+      assert.ok((await readdir(lock)).includes(owner));
     }
   });
 }

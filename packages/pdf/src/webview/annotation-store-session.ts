@@ -131,12 +131,12 @@ export class StoreSession {
       this.ownership.imported(
         restored.annotations.map((found) => annotationKey(found.ref)),
       );
+      this.edits.rememberImport(text, restored.refMap);
       try {
         this.edits.observe(
           await exportStoreText(this.annotation, this.ownership),
         );
       } catch (error) {
-        this.edits.rememberImport(text, restored.refMap);
         if (this.load !== undefined) {
           this.failed(this.load, error);
         }
@@ -219,8 +219,7 @@ export class StoreSession {
     this.saveQueued = true;
     this.run(
       async (state) => {
-        // Known only once the file has been read, which a save waits for.
-        if (this.fileLeftAlone) {
+        if (this.fileLeftAlone || this.edits.queueBehindPending(state.sha256)) {
           return;
         }
         const history = this.resync;
@@ -234,7 +233,11 @@ export class StoreSession {
             isOwn: (key) => own.has(key),
           });
           this.edits.observe(text, history || this.resync ? batch : undefined);
-          const edits = this.edits.prepare(text, batch, this.migratingLegacy);
+          const edits = this.edits.prepare(text, batch, {
+            migrating: this.migratingLegacy,
+            sha256: state.sha256,
+            revision: this.lastRevision,
+          });
           sending = edits.save;
           this.host.post({
             type: "annotationStoreSave",
@@ -245,7 +248,7 @@ export class StoreSession {
         } catch (error) {
           this.resync ||= history;
           if (sending !== undefined) {
-            this.edits.settle(sending, false);
+            this.storeFailed(sending);
           }
           this.failed(state.load, error);
         }
@@ -275,56 +278,68 @@ export class StoreSession {
       ) {
         return;
       }
-      if (change.save !== undefined) {
-        this.edits.settle(change.save, true);
-      }
       const next =
         change.revision < this.lastRevision ? state.annotations : change.text;
+      const confirmed = this.edits.confirmsSnapshot(
+        change.save,
+        this.lastRevision,
+        next,
+      );
+      if (change.save !== undefined) {
+        this.settleSave(change.save, true);
+      }
       this.migratingLegacy = false;
       this.lastRevision = Math.max(this.lastRevision, change.revision);
       this.host.keepStoreText(next);
-      try {
-        const lost = await showStoreFile(
-          this.annotation,
-          this.ownership,
-          {
-            deleting: this.deleting,
-            protects: (id, key) => this.resync || this.edits.protects(id, key),
-            next,
-          },
-          RESTORE_OP_ID,
-        );
-        if (lost === undefined) {
-          this.leaveFileAlone(
-            t(
-              "The annotation file kept for this PDF was saved by another editor in a form this viewer cannot show. It is left as it is, and annotations made now are not saved to it.",
-            ),
-          );
-          return;
-        }
-        const shown = await exportStoreText(this.annotation, this.ownership);
-        // Undo reports no refs. Its queued save needs the pre-Undo baseline.
-        if (!this.resync) {
-          this.edits.observe(shown);
-        }
-        if (lost > 0) {
-          this.error(
-            t(
-              "{0} annotation(s) saved in another editor of this PDF could not be shown here.",
-              lost,
-            ),
-          );
-        }
-      } catch (error) {
-        this.error(
+      // The save export already observed every mark. A confirmation of that
+      // same set needs no engine work, even if new local edits are queued.
+      if (!confirmed) {
+        await this.showMergedAnnotations(next);
+      }
+    });
+  }
+
+  private async showMergedAnnotations(next: string | undefined): Promise<void> {
+    try {
+      const lost = await showStoreFile(
+        this.annotation,
+        this.ownership,
+        {
+          deleting: this.deleting,
+          protects: (id, key) => this.resync || this.edits.protects(id, key),
+          next,
+        },
+        RESTORE_OP_ID,
+      );
+      if (lost === undefined) {
+        this.leaveFileAlone(
           t(
-            "Annotations saved in another editor of this PDF could not be shown here ({0}).",
-            describe(error),
+            "The annotation file kept for this PDF was saved by another editor in a form this viewer cannot show. It is left as it is, and annotations made now are not saved to it.",
           ),
         );
         return;
       }
-    });
+      const shown = await exportStoreText(this.annotation, this.ownership);
+      // Undo reports no refs. Its queued save needs the pre-Undo baseline.
+      if (!this.resync) {
+        this.edits.observe(shown);
+      }
+      if (lost > 0) {
+        this.error(
+          t(
+            "{0} annotation(s) saved in another editor of this PDF could not be shown here.",
+            lost,
+          ),
+        );
+      }
+    } catch (error) {
+      this.error(
+        t(
+          "Annotations saved in another editor of this PDF could not be shown here ({0}).",
+          describe(error),
+        ),
+      );
+    }
   }
 
   get awaitingEdits(): number {
@@ -332,7 +347,13 @@ export class StoreSession {
   }
 
   storeFailed(save: number): void {
-    this.edits.settle(save, false);
+    this.settleSave(save, false);
+  }
+
+  private settleSave(save: number, kept: boolean): void {
+    if (this.edits.settle(save, kept)) {
+      this.saveStore();
+    }
   }
 
   /**

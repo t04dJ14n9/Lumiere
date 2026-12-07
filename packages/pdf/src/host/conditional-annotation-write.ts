@@ -95,7 +95,7 @@ async function recoverLock(
   }
   const owners = await ifPresent(dir, () => dir.names(lock));
   for (const owner of owners ?? []) {
-    if (!ownerPattern.test(owner) || !staleOwner(owner)) {
+    if (ownerPattern.test(owner) && !staleOwner(owner)) {
       return;
     }
     await ifPresent(dir, () => dir.remove(lock + "/" + owner, true));

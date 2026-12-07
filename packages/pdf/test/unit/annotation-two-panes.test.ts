@@ -97,7 +97,7 @@ async function marksIn(text: string | undefined): Promise<string[]> {
 async function openPane(
   files: PdfFiles,
   engine: number,
-  failOpeningExport = false,
+  openingExport: { fail?: boolean; wait?: Promise<void> } = {},
 ) {
   const present = new Map<number, Mark>();
   // Each pane's engine numbers its own marks: two panes give the same number.
@@ -116,7 +116,8 @@ async function openPane(
     failImport: boolean;
     importGate?: Promise<void> | undefined;
   } = {
-    failExports: Number(failOpeningExport),
+    failExports: Number(!!openingExport.fail),
+    beforeExport: async () => openingExport.wait,
     failDelete: false,
     failImport: false,
   };
@@ -770,10 +771,17 @@ for (const heldExport of [1, 2]) {
     const { one, file } = await twoPanes();
     one.create(M);
     await settle();
+    // A peer mark on disk makes this confirmation reconcile with the engine.
+    file.text = serializeAnnotations(
+      bundle([
+        { ref: refOn(1), ...M },
+        { ref: refOn(2), ...N },
+      ]),
+    );
     one.holdConfirmations();
     const undo = one.remove(M.nm);
     await settle();
-    assert.deepEqual(await marksIn(file.text), []);
+    assert.deepEqual(await marksIn(file.text), ["uuid-n=N"]);
     const entered = gate();
     const resume = gate();
     let exports = 0;
@@ -788,14 +796,14 @@ for (const heldExport of [1, 2]) {
     undo();
     resume.open();
     await settle();
-    assert.deepEqual(await marksIn(file.text), [`${M.nm}=${M.contents}`]);
+    assert.deepEqual(await marksIn(file.text), ["uuid-m=old note", "uuid-n=N"]);
   });
 }
 
 test("an export failure on open leaves later edits and Retry able to save", async () => {
   const { files, file } = annotationFile();
   file.text = serializeAnnotations(bundle([{ ref: refOn(7), ...M }]));
-  const pane = await openPane(files, 1, true);
+  const pane = await openPane(files, 1, { fail: true });
   assert.equal(pane.shown().length, 1);
   pane.engineHooks.failExports = 1;
   pane.create(N);
@@ -815,7 +823,7 @@ test("an export failure on open leaves later edits and Retry able to save", asyn
 test("deleting an imported mark immediately after a failed opening export persists", async () => {
   const { files, file } = annotationFile();
   file.text = serializeAnnotations(bundle([{ ref: refOn(7), ...M }]));
-  const pane = await openPane(files, 1, true);
+  const pane = await openPane(files, 1, { fail: true });
   pane.remove(M.nm);
   await settle();
   assert.deepEqual(await marksIn(file.text), []);
@@ -837,4 +845,62 @@ test("undo before the deletion export finishes keeps the restored mark on disk",
   resume.open();
   await settle();
   assert.deepEqual(await marksIn(file.text), [`${M.nm}=${M.contents}`]);
+});
+
+test("a queued highlight saves both edits after the first write fails", async () => {
+  const { file, files } = annotationFile();
+  const pane = await openPane(files, 1);
+  const first = gate();
+  const write = files.annotations!.write;
+  let attempts = 0;
+  files.annotations!.write = async (...args) => {
+    if (++attempts === 1) {
+      await first.closed;
+      throw new Error("disk full");
+    }
+    await write(...args);
+  };
+  pane.create(M);
+  await settle();
+  assert.equal(attempts, 1);
+  pane.create(N);
+  await settle();
+  first.open();
+  await settle();
+  assert.equal(attempts, 2);
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=old note", "uuid-n=N"]);
+});
+
+test("deleting a restored mark before the opening export captures it persists", async () => {
+  const { file, files } = annotationFile();
+  file.text = serializeAnnotations(bundle([{ ref: refOn(7), ...M }]));
+  const opening = gate();
+  const pane = await openPane(files, 1, { wait: opening.closed });
+  pane.remove(M.nm);
+  opening.open();
+  await settle();
+  assert.equal(file.text, undefined);
+  assert.deepEqual(pane.shown(), []);
+});
+
+test("editing a note beside an image stamp exports the pane once", async () => {
+  const { file, files } = annotationFile();
+  const pane = await openPane(files, 1);
+  const stamp = {
+    nm: "stamp",
+    contents: "",
+    subtype: "stamp",
+    drawing: new Uint8Array(2048),
+  };
+  pane.create(stamp);
+  pane.create(M);
+  await settle();
+  let exports = 0;
+  pane.engineHooks.beforeExport = async () => {
+    exports++;
+  };
+  pane.edit(M.nm, "updated");
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["stamp=", "uuid-m=updated"]);
+  assert.equal(exports, 1);
 });

@@ -197,10 +197,23 @@ test("Undo of a delete brings the annotation back as a resync, and it is saved a
   present.set(10, "highlight");
   session.committed("create", [refOn(10)], {});
   await until(() => saves().length === 1);
+  const created = saves()[0]!;
+  session.showStoreFile({
+    sha256: SHA,
+    revision: 1,
+    save: created.save,
+    text: created.text ?? undefined,
+  });
   present.delete(10);
   session.committed("delete", [refOn(10)], {});
   await until(() => saves().length === 2);
   assert.equal((saves()[1] as { text: string | null }).text, null);
+  session.showStoreFile({
+    sha256: SHA,
+    revision: 2,
+    save: saves()[1]!.save,
+    text: undefined,
+  });
   // Undo: the same ref is back, with no create.
   present.set(10, "highlight");
   session.resynced();

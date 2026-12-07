@@ -10343,3 +10343,28 @@ After the fixes, all 273 affected PDF unit tests passed with
 filesystem tests, a virtual-provider fixture, the two-pane harness and the
 backlinks plugin tests. The PDF package typecheck and changed-file ESLint
 checks passed.
+
+The final confirming review reproduced all three regressions in the two-pane
+unit harness before the fixes. All original audit items still ship.
+
+- **Failed first save — fixed.** While a save for the same PDF hash awaits its
+  answer, the pane queues subsequent changes. After a failure, the next batch
+  includes the failed edits. The test holds the first write, draws a second
+  highlight, fails the write and checks that the second write stores both.
+  Changes waiting for that answer are still in the pane until sent to the host.
+- **Deletion during the opening export — fixed.** The pane records the file ID
+  from the import result before starting the export. The test deletes the
+  restored mark while the export is held and checks the sidecar is gone.
+- **Repeated exports — fixed.** The pane compares the host's confirmation
+  with the entries from its save export. A matching confirmation with no
+  intervening host revision takes no further export. The stamp-and-note test
+  counted three engine exports before the fix and one after. The Undo tests
+  still hold each reconciliation export when the host returns a peer mark.
+- **Stray `.DS_Store` in an abandoned lock (exotic) — fixed.** A one-line
+  change lets recursive cleanup remove stray entries alongside stale owners.
+  The final empty-directory removal preserves any newly acquired lock. Local
+  filesystem tests cover both stale and live owners with the stray file.
+
+All 290 affected PDF unit tests passed with
+`node --import tsx --test --test-isolation=none`. The PDF package typecheck
+and changed-file ESLint and Prettier checks passed.
