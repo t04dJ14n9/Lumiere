@@ -16,6 +16,7 @@ export function tagTree(
   notes: readonly { id: string; tags: readonly string[] }[],
   nested: boolean,
   frequency: boolean,
+  reverse = false,
 ): TagNode[] {
   const nodes = new Map<string, TagNode>();
   for (const [key, entry] of tagUses(notes)) {
@@ -40,14 +41,28 @@ export function tagTree(
     }
   }
   const sort = (items: TagNode[]): void => {
-    items.sort(
-      (a, b) =>
-        (frequency ? b.count - a.count : 0) || a.label.localeCompare(b.label),
-    );
+    items.sort((a, b) => compareTags(a, b, frequency, reverse));
     items.forEach((node) => sort(node.children));
   };
   sort(roots);
   return roots;
+}
+
+/**
+ * Most used first, or least used first when reversed, ties by name A to Z;
+ * by name alone, A to Z, or Z to A when reversed.
+ */
+function compareTags(
+  a: TagNode,
+  b: TagNode,
+  frequency: boolean,
+  reverse: boolean,
+): number {
+  const byName = a.label.localeCompare(b.label);
+  if (!frequency) {
+    return reverse ? -byName : byName;
+  }
+  return (reverse ? a.count - b.count : b.count - a.count) || byName;
 }
 
 interface TagUses {

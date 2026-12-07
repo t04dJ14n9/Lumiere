@@ -600,6 +600,39 @@ test("expandMode all keeps parents expanded on build and only reveals on follow"
   assert.equal(fixture.reveals.at(-1)?.node.label, "B1a");
 });
 
+test("with Follow Cursor off, as it is until the reader turns it on, every heading is open and nothing follows the caret", async (t) => {
+  const fixture = await outlineFixture({ "A.md": NESTED }, { follow: false });
+  t.after(() => fixture.root.dispose());
+  const { panel, cursor } = fixture.panel("one");
+  fixture.open(panel);
+  await tick();
+  assert.equal(fixture.followsCursor, false);
+  const roots = await fixture.view.source.roots();
+  assert.equal(roots[0]?.expanded, true, "chapters start open");
+  const [nested] = await fixture.view.source.children(roots[0]!);
+  assert.equal(nested?.expanded, true, "so do their sections");
+  fixture.reveals.length = 0;
+  cursor.head = fixture.texts.get("A.md")!.indexOf("body-b");
+  fixture.root.emit("editor/selectionChanged", panel, true);
+  await tick();
+  assert.deepEqual(fixture.reveals, []);
+  assert.deepEqual(fixture.expands, []);
+  assert.deepEqual(fixture.collapses, []);
+});
+
+test("turning Follow Cursor on makes the outline follow the caret", async (t) => {
+  const fixture = await outlineFixture({ "A.md": NESTED }, { follow: false });
+  t.after(() => fixture.root.dispose());
+  const { panel } = fixture.panel("one");
+  fixture.open(panel);
+  await tick();
+  await fixture.fake.commands.get(ENABLE_FOLLOW_COMMAND)!();
+  fixture.root.emit("editor/selectionChanged", panel, false);
+  await tick();
+  assert.equal(fixture.followsCursor, true);
+  assert.equal(fixture.reveals.at(-1)?.node.label, "A");
+});
+
 test("Expand All is folded back to the active path on the next follow", async (t) => {
   const fixture = await outlineFixture({ "A.md": NESTED });
   t.after(() => fixture.root.dispose());

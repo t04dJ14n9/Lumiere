@@ -856,8 +856,18 @@
         "category": "Lumiere"
       },
       {
+        "command": "lumiere.markdown.tags.sortByFrequencyReverse",
+        "title": "%command.lumiere.markdown.tags.sortByFrequencyReverse.title%",
+        "category": "Lumiere"
+      },
+      {
         "command": "lumiere.markdown.tags.sortByName",
         "title": "%command.lumiere.markdown.tags.sortByName.title%",
+        "category": "Lumiere"
+      },
+      {
+        "command": "lumiere.markdown.tags.sortByNameReverse",
+        "title": "%command.lumiere.markdown.tags.sortByNameReverse.title%",
         "category": "Lumiere"
       },
       {
@@ -2412,7 +2422,15 @@
           "when": "false"
         },
         {
+          "command": "lumiere.markdown.tags.sortByFrequencyReverse",
+          "when": "false"
+        },
+        {
           "command": "lumiere.markdown.tags.sortByName",
+          "when": "false"
+        },
+        {
+          "command": "lumiere.markdown.tags.sortByNameReverse",
           "when": "false"
         },
         {
@@ -3045,8 +3063,18 @@
           "group": "tagsSort@1"
         },
         {
+          "command": "lumiere.markdown.tags.sortByFrequencyReverse",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready && lumiere.markdown.tags.sortFrequencyReverse",
+          "group": "tagsSort@1"
+        },
+        {
           "command": "lumiere.markdown.tags.sortByName",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready && !lumiere.markdown.tags.sortFrequency",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready && lumiere.markdown.tags.sortName",
+          "group": "tagsSort@1"
+        },
+        {
+          "command": "lumiere.markdown.tags.sortByNameReverse",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled && view == lumiere.markdown.tags && lumiere.markdown.tags.ready && lumiere.markdown.tags.sortNameReverse",
           "group": "tagsSort@1"
         },
         {
@@ -3895,7 +3923,7 @@
           },
           "lumiere.markdown.outline.followCursor": {
             "type": "boolean",
-            "default": true,
+            "default": false,
             "description": "%config.lumiere.markdown.outline.followCursor.description%",
             "scope": "resource"
           },
@@ -3941,8 +3969,10 @@
           },
           "lumiere.markdown.tags.viewSort": {
             "enum": [
+              "frequency",
+              "frequencyReverse",
               "name",
-              "frequency"
+              "nameReverse"
             ],
             "default": "frequency",
             "description": "%config.lumiere.markdown.tags.viewSort.description%",
@@ -3950,7 +3980,7 @@
           },
           "lumiere.markdown.tags.viewNested": {
             "type": "boolean",
-            "default": true,
+            "default": false,
             "description": "%config.lumiere.markdown.tags.viewNested.description%",
             "scope": "resource"
           },

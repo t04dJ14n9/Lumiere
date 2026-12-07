@@ -41,7 +41,7 @@ export class OutlineSource implements TreeSource {
    * it does not spoil a drag in progress.
    */
   private revision = 0;
-  /** When true, parents emit `expanded: true` (expandMode `all`). Default false = accordion. */
+  /** When true, parents emit `expanded: true`: expandMode `all`, or Follow Cursor off. Default false = accordion. */
   parentsStartExpanded = false;
 
   constructor(private readonly drops?: SectionDrops) {}

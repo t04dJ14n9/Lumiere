@@ -49,7 +49,7 @@ test("Markdown Outline title actions expose one checked or unchecked Follow Curs
   );
   assert.deepEqual(properties["lumiere.markdown.outline.followCursor"], {
     type: "boolean",
-    default: true,
+    default: false,
     scope: "resource",
     description:
       "Select and reveal the current heading in Markdown Outline as the cursor moves or the note scrolls, without taking focus.",
@@ -331,6 +331,23 @@ test("Backlinks and Forward Links are on by default, as Obsidian's core plugins 
       true,
     );
   }
+});
+
+test("Tags nest nothing and sort most used first until the reader chooses, as Obsidian's pane does", async () => {
+  const { configuration } = await contributions();
+  const properties = configuration.properties as Record<
+    string,
+    { default?: unknown; enum?: unknown[] }
+  >;
+  assert.equal(properties["lumiere.markdown.tags.viewNested"]?.default, false);
+  const sort = properties["lumiere.markdown.tags.viewSort"];
+  assert.equal(sort?.default, "frequency");
+  assert.deepEqual(sort?.enum, [
+    "frequency",
+    "frequencyReverse",
+    "name",
+    "nameReverse",
+  ]);
 });
 
 test("the container's Backlinks, Forward Links and Outline start expanded, Tags collapsed, and Backlinks gets the most room", async () => {

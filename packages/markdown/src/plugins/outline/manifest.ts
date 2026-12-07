@@ -5,7 +5,7 @@ import { viewTitleWhen } from "../../shared/view-context";
 
 export const config = Schema.object({
   followCursor: Schema.boolean()
-    .default(true)
+    .default(false)
     .description(
       "Select and reveal the current heading in Markdown Outline as the cursor moves or the note scrolls, without taking focus.",
     ),

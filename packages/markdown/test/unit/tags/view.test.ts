@@ -6,7 +6,11 @@ import tagsManifest from "../../../src/plugins/tags/manifest";
 import { metadata } from "../../../src/markdown/metadata";
 import {
   FIND_COMMAND,
+  NESTED_CONTEXT,
   SEARCH_COMMAND,
+  SORT_COMMANDS,
+  SORT_CONTEXTS,
+  SORT_ORDERS,
   TagsTree,
   VIEW_ID,
 } from "../../../src/plugins/tags/tree";
@@ -26,8 +30,10 @@ async function start(
   settings: Record<string, unknown> = {},
   excluded: string[] = [],
   options: { viewsVisible?: boolean } = {},
+  prepare: (fake: ReturnType<typeof fakeViews>) => void = () => {},
 ) {
   const fake = fakeViews(settings, options);
+  prepare(fake);
   const { vaults, index, opened } = memoryVaults(notes);
   const lookups = { count: 0 };
   const { forWorkspace, locate } = vaults;
@@ -58,10 +64,13 @@ async function start(
 }
 
 test("the Tags view lists the vault's tags and a click picks a note to open", async () => {
-  const { root, fake, opened, view } = await start({
-    "A.md": "#project/alpha and #Ideas",
-    "B.md": "---\ntags: [project]\n---\nbody",
-  });
+  const { root, fake, opened, view } = await start(
+    {
+      "A.md": "#project/alpha and #Ideas",
+      "B.md": "---\ntags: [project]\n---\nbody",
+    },
+    { "tags.viewNested": true },
+  );
   // Most used first, as Obsidian's Tags pane sorts by default.
   assert.deepEqual(await render(view.source), [
     ["project (2)", ["alpha (1)"]],
@@ -168,18 +177,14 @@ test("every use counts, case variants merge, and excluded files are left out", a
     "C.md": "#other",
     "Hidden.md": "#project #secret",
   };
-  const nested = await start(notes, {}, ["Hidden.md"]);
+  const nested = await start(notes, { "tags.viewNested": true }, ["Hidden.md"]);
   assert.deepEqual(await render(nested.view.source), [
     ["project (4)", ["one (2)", "two (1)"]],
     "other (1)",
   ]);
   await nested.root.dispose();
 
-  const flat = await start(
-    notes,
-    { "tags.viewNested": false, "tags.viewSort": "frequency" },
-    ["Hidden.md"],
-  );
+  const flat = await start(notes, {}, ["Hidden.md"]);
   assert.deepEqual(await render(flat.view.source), [
     "project (4)",
     "Project/one (2)",
@@ -187,6 +192,69 @@ test("every use counts, case variants merge, and excluded files are left out", a
     "project/two (1)",
   ]);
   await flat.root.dispose();
+});
+
+test("tags are a flat list, most used first, until the reader turns nesting on", async () => {
+  const { root, view } = await start({
+    "A.md": "#project/alpha and #Ideas",
+    "B.md": "---\ntags: [project]\n---\nbody",
+  });
+  assert.deepEqual(await render(view.source), [
+    "project (2)",
+    "Ideas (1)",
+    "project/alpha (1)",
+  ]);
+  await root.dispose();
+});
+
+test("the sort commands show the order that is on and cycle to the next, which re-sorts the view", async () => {
+  const contexts = new Map<string, unknown>();
+  const { root, fake, view } = await start(
+    { "A.md": "#alpha #alpha #alpha #beta #beta #Delta #Delta #gamma" },
+    {},
+    [],
+    {},
+    (prepared) => {
+      prepared.host.hostCommands.execute = async (command, key, value) => {
+        if (command === "setContext") {
+          contexts.set(String(key), value);
+        }
+        return undefined;
+      };
+      prepared.host.settings.access.update = async (key, value) => {
+        prepared.settings[key] = value;
+        return "user";
+      };
+    },
+  );
+  const order = async () => (await render(view.source)).map(String);
+  const onNow = () =>
+    SORT_ORDERS.filter((candidate) => contexts.get(SORT_CONTEXTS[candidate]));
+  assert.deepEqual(await order(), [
+    "alpha (3)",
+    "beta (2)",
+    "Delta (2)",
+    "gamma (1)",
+  ]);
+  assert.deepEqual(onNow(), ["frequency"]);
+  assert.equal(contexts.get(NESTED_CONTEXT), false);
+
+  const expected = [
+    ["frequencyReverse", ["gamma (1)", "beta (2)", "Delta (2)", "alpha (3)"]],
+    ["name", ["alpha (3)", "beta (2)", "Delta (2)", "gamma (1)"]],
+    ["nameReverse", ["gamma (1)", "Delta (2)", "beta (2)", "alpha (3)"]],
+    ["frequency", ["alpha (3)", "beta (2)", "Delta (2)", "gamma (1)"]],
+  ] as const;
+  let current: (typeof SORT_ORDERS)[number] = "frequency";
+  for (const [next, labels] of expected) {
+    await fake.commands.get(SORT_COMMANDS[current])!();
+    await wait(350);
+    assert.equal(fake.settings["tags.viewSort"], next);
+    assert.deepEqual(onNow(), [next]);
+    assert.deepEqual(await order(), labels);
+    current = next;
+  }
+  await root.dispose();
 });
 
 test("an empty vault says so", async () => {
