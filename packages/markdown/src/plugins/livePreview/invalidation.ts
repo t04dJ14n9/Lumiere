@@ -4,6 +4,7 @@ import {
   revealRanges,
 } from "../../webview/ui/pointer-selection";
 import { decorationOnlyEffects } from "../../webview/ui/decoration-only-effects";
+import { treeReached } from "./api";
 import { blockRenderers } from "./registry";
 import { changedRegion } from "./changed-region";
 import { editorFocusToggled, setEditorFocus } from "./editor-focus";
@@ -24,11 +25,23 @@ export interface RenderInvalidation {
 }
 
 /**
+ * Whether a parse reached further than the tree the last transaction held,
+ * without an edit (CodeMirror's background parse, Live Preview's, a replaced
+ * tree). The block index is found again whole for it, so blocks that were
+ * not indexed before need decorations whatever else the transaction carries.
+ */
+export function parseAdvancedWithoutEdit(tr: Transaction): boolean {
+  return !tr.docChanged && treeReached(tr) !== undefined;
+}
+
+/**
  * Whether a transaction changes anything besides the text, the selection
  * and the editor's focus (which, like the selection, matters only where the
  * selection is). An effect counts unless its plugin registered it as
  * decoration-only (`decorationOnlyEffects`): an unknown one may ask for a
- * redraw, so it redraws every block.
+ * redraw, so it redraws every block. A parse that advanced counts too: a
+ * decoration-only effect can be the first transaction to see it, since the
+ * tree is read from the state, not from an effect.
  */
 export function changesMetadata(tr: Transaction): boolean {
   const isDecorationOnly = tr.state.facet(decorationOnlyEffects);
@@ -37,7 +50,8 @@ export function changesMetadata(tr: Transaction): boolean {
       (effect) => !effect.is(setEditorFocus) && !isDecorationOnly(effect),
     ) ||
     tr.reconfigured ||
-    tr.startState.facet(blockRenderers) !== tr.state.facet(blockRenderers)
+    tr.startState.facet(blockRenderers) !== tr.state.facet(blockRenderers) ||
+    parseAdvancedWithoutEdit(tr)
   );
 }
 

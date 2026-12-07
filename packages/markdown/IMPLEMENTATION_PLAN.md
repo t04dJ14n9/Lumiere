@@ -10294,3 +10294,33 @@ invalidation, which the Codex review suggested; it is a separate change.
 
 Verification: `pnpm check` passed, including 4,578 Markdown unit tests. No
 browser, quality or VS Code suite was run for this change.
+
+## Decoration-only effects: parse progress and mixed-effect tests (2026-12-07)
+
+Two findings of a Codex review of the change above.
+
+Parse progress. `documentTree` reads CodeMirror's parse from the state, so a
+parse that advanced between transactions (the background parse, not yet
+published by an effect) reaches `blockIndex` through whatever transaction
+comes next. When that transaction carried only `setHunks`, the index found
+every block again but `changesMetadata` was false, so the decoration field
+kept its old set and the new blocks showed raw Markdown (a 7,000-blockquote
+note: 778 blocks indexed and decorated when it opens; after the parse advanced,
+7,000 indexed and the decorations unchanged). `changesMetadata` now also returns true when
+`parseAdvancedWithoutEdit` (the condition `blockIndex` uses, now shared). An
+edit is not counted: `blockIndex` finds only the edit's region again then. A
+caret move that is the first to see an advanced parse, which had the same
+gap before the change above, is covered too.
+
+Mixed-effect tests. The caret and edit tests checked the reported
+invalidations, which pass if the editor then skips the redraw. They now read
+the decorations: the block the caret left is drawn again and the one it
+entered shows its source, and the edited block's decoration covers its new
+extent and source with the blocks after it shifted. A regression test builds
+the 7,000-block note and advances the parse with `ensureSyntaxTree`. I
+checked each fails against the matching mutation (parse progress ignored by
+`changesMetadata`; the decoration field returning its mapped value for any
+transaction with an effect).
+
+Verification: `pnpm check` passed. No browser, quality or VS Code suite was
+run for these fixes.

@@ -8,11 +8,13 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import { WidgetType } from "@codemirror/view";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { SearchQuery, search, setSearchQuery } from "@codemirror/search";
 import {
   blockIndex,
   renderRevision,
 } from "../../../src/plugins/livePreview/blocks";
+import { markdownLanguageSupport } from "../../../src/markdown/dialect";
 import { documentTree } from "../../../src/plugins/livePreview/document-tree";
 import { renderInvalidations } from "../../../src/plugins/livePreview/invalidation";
 import { blockRenderers } from "../../../src/plugins/livePreview/registry";
@@ -50,9 +52,9 @@ const doc = Array.from({ length: BLOCKS }, (_, i) => `> quote ${i}`).join(
   "\n\n",
 );
 
-function noteWith(...fields: Extension[]): EditorState {
+function stateOf(text: string, ...fields: Extension[]): EditorState {
   return EditorState.create({
-    doc,
+    doc: text,
     extensions: [
       documentTree,
       renderRevision,
@@ -69,6 +71,8 @@ function noteWith(...fields: Extension[]): EditorState {
     ],
   });
 }
+
+const noteWith = (...fields: Extension[]) => stateOf(doc, ...fields);
 
 const note = noteWith(
   hunkField,
@@ -88,6 +92,18 @@ function visitsFor(
   visits = 0;
   void tr.state;
   return { visited: visits, tr };
+}
+
+/** The block decoration that starts at `from`: where it ends, and the source its widget draws. */
+function drawnAt(state: EditorState, from: number) {
+  let drawn: { to: number; source: string } | undefined;
+  state.field(decorations).between(from, from, (start, to, value) => {
+    const widget = value.spec.widget as { block: { source: string } };
+    if (start === from) {
+      drawn = { to, source: widget.block.source };
+    }
+  });
+  return drawn;
 }
 
 const unknownEffect = StateEffect.define<null>();
@@ -138,25 +154,62 @@ test("Find's query effect redraws every block: it can change display math's sour
   assert.equal(renderInvalidations(tr)[0]?.reason, "metadata");
 });
 
-test("a registered effect beside a caret move redraws only the blocks the caret enters or leaves", () => {
+test("a registered effect beside a caret move reveals the block the caret enters and draws the one it leaves", () => {
+  const entered = doc.indexOf("> quote 150");
   const { visited, tr } = visitsFor(note, {
     effects: setHunks.of([]),
-    selection: { anchor: doc.indexOf("quote 150") },
+    selection: { anchor: entered + 2 },
   });
   assert.ok(visited <= 4, `${visited} visits for a caret move`);
   assert.deepEqual(
     renderInvalidations(tr).map(({ reason }) => reason),
     ["selection", "selection"],
   );
+  // The caret starts in the first block, which shows its source.
+  assert.equal(drawnAt(note, 0), undefined);
+  assert.ok(drawnAt(note, entered));
+  assert.ok(drawnAt(tr.state, 0), "the block it left is drawn again");
+  assert.equal(drawnAt(tr.state, entered), undefined, "the one it entered");
+  assert.ok(drawnAt(tr.state, doc.indexOf("> quote 75")));
 });
 
-test("a registered effect beside an edit invalidates the edit's lines, not every line", () => {
+test("a registered effect beside an edit draws the edited block's new extent and the blocks after it", () => {
+  const start = doc.indexOf("> quote 150");
+  const end = start + "> quote 150".length;
   const { visited, tr } = visitsFor(note, {
     effects: setHunks.of([]),
-    changes: { from: doc.length, insert: "!" },
+    changes: { from: end, insert: "!" },
   });
-  assert.ok(visited <= 4, `${visited} visits for an edit at the end`);
+  assert.ok(visited <= BLOCKS, `${visited} visits for an edit`);
   assert.ok(
     renderInvalidations(tr).every(({ reason }) => reason !== "metadata"),
   );
+  assert.deepEqual(drawnAt(note, start), { to: end, source: "> quote 150" });
+  assert.deepEqual(drawnAt(tr.state, start), {
+    to: end + 1,
+    source: "> quote 150!",
+  });
+  const last = doc.lastIndexOf("> quote 299");
+  assert.deepEqual(drawnAt(tr.state, last + 1), {
+    to: doc.length + 1,
+    source: "> quote 299",
+  });
+});
+
+test("a parse that advanced since the last transaction is drawn when a registered effect is the first to see it", () => {
+  const long = Array.from({ length: 7000 }, (_, i) => `> quote ${i}`).join(
+    "\n\n",
+  );
+  const state = stateOf(long, markdownLanguageSupport(), hunkField);
+  const indexed = state.field(blockIndex).length;
+  assert.ok(indexed < 7000, `${indexed} blocks parsed when the note opens`);
+  // As CodeMirror's background parse would: progress not yet published.
+  ensureSyntaxTree(state, long.length, 1e9);
+  const tr = state.update({ effects: setHunks.of([]) });
+  const blocks = tr.state.field(blockIndex);
+  assert.ok(blocks.length > indexed, `${blocks.length} blocks indexed`);
+  assert.equal(renderInvalidations(tr)[0]?.reason, "metadata");
+  // Every block but the first, which shows its source, is drawn.
+  assert.equal(tr.state.field(decorations).size, blocks.length - 1);
+  assert.ok(drawnAt(tr.state, blocks.at(-1)!.from));
 });

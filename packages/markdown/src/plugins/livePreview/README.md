@@ -104,7 +104,9 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `invalidation.test.ts`: incremental index and decorations equal a full rebuild (randomised); invalidation reasons.
 - `../../../test/unit/livePreview/decoration-only-effects.test.ts`: block visits per
   transaction (`showSource` calls, which widget counts miss): a decoration-only
-  effect visits none, an unregistered one or Find's query visits all.
+  effect visits none, an unregistered one, Find's query or a parse that advanced
+  visits all (or draws the new blocks), and a registered effect beside a caret
+  move or an edit leaves the rest alone.
 - `decoration-cost.test.ts`: renderer matches and widgets built per caret move and edit on a 4,000-block note.
 - `viewport-cost.test.ts`: tree steps to decorate one screen, the same in a note four times longer (counted, not timed).
 - `heading-drag.ts`: a drag that starts at the start of a heading's text,
@@ -133,7 +135,10 @@ consumes it): `setHunks`, `setPeek`, `setBlame`, `setBlameIdentity`,
 `setFlashing` and `setMarkers`, which feed only their own decorations, so the
 git gutter's refresh after each typing pause redraws no block. An effect not
 registered, or any effect beside one, still redraws everything: the renderer
-contract below lets an effect ask for a redraw. Find's query effects and the
+contract below lets an effect ask for a redraw. So does a parse that reached
+further since the last transaction, with no edit (`parseAdvancedWithoutEdit`):
+the tree is read from the state, so a decoration-only effect can be the first
+transaction to see it, and `blockIndex` then finds every block again. Find's query effects and the
 pointer's press and release are not registered; they change what a block
 reveals. The `text` region is computed in `changed-region.ts`, which
 needs no DOM; `api.ts` offers it to other plugins' indexes as
