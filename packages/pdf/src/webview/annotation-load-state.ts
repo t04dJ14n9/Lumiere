@@ -21,7 +21,10 @@ export function annotationLoadState():
   return current;
 }
 
-/** The annotation file as another editor's save left it, which this viewer now shows. */
+/**
+ * The annotation file as this viewer now has it from the host: as another
+ * editor's save left it (which this viewer shows), or as this viewer saved it.
+ */
 export function rememberStoreText(annotations: string | undefined): void {
   if (current) {
     rememberAnnotationLoad(current.load, current.sha256, annotations);

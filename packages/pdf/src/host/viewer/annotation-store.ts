@@ -35,6 +35,13 @@ export interface StoreChange {
   text: string | undefined;
 }
 
+/** The file kept for `sha256` holds what save number `save` of load `load` sent. */
+export interface StoreSaved {
+  load: number;
+  sha256: string;
+  save: number;
+}
+
 function sharedFiles(files: PdfAnnotationFiles): SharedFiles {
   let found = shared.get(files);
   if (!found) {
@@ -100,6 +107,8 @@ export class AnnotationStore {
       failed: (message: string) => void;
       /** Another editor changed the file kept for these bytes; it now holds `text`. */
       changed: (change: StoreChange) => void;
+      /** This editor's save was kept: its viewer takes what it sent as its base. */
+      saved: (saved: StoreSaved) => void;
     },
   ) {
     this.shared = files.annotations && sharedFiles(files.annotations);
@@ -161,7 +170,7 @@ export class AnnotationStore {
       return Promise.resolve();
     }
     return enqueue(this.shared, this.keyOf(message.sha256), () =>
-      this.saveNow(store, message.sha256, message.text ?? undefined),
+      this.saveNow(store, message),
     );
   }
 
@@ -181,9 +190,10 @@ export class AnnotationStore {
 
   private async saveNow(
     store: PdfAnnotationFiles,
-    sha256: string,
-    mine: string | undefined,
+    message: Extract<ViewerMessage, { type: "annotationStoreSave" }>,
   ): Promise<void> {
+    const { sha256, load, save } = message;
+    const mine = message.text ?? undefined;
     const key = this.keyOf(sha256);
     let disk: string | undefined;
     let written: string | undefined;
@@ -204,6 +214,10 @@ export class AnnotationStore {
       return;
     }
     this.base.set(sha256, mine);
+    // Before the returns below: a save that adds nothing was kept all the
+    // same. And before `tell`, which may send this editor the file as well:
+    // its viewer must take its own save first.
+    this.deps.saved({ load, sha256, save });
     const known = this.shared?.known;
     // Another window wrote the file since this host last saw it, and its
     // watcher has not said so yet: this viewer has not seen that either.

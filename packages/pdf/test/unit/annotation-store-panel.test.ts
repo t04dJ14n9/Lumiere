@@ -127,6 +127,7 @@ test("Lumiere's annotations are saved by the hash of the bytes shown, and the PD
   await receive({ type: "ready", mac: false });
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: "A",
@@ -134,6 +135,7 @@ test("Lumiere's annotations are saved by the hash of the bytes shown, and the PD
   assert.equal(kept.get(PDF_SHA), "A");
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: null,
@@ -155,11 +157,68 @@ test("a save about an earlier load is dropped", async () => {
   assert.equal(load().load, 2);
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: 1,
     sha256: PDF_SHA,
     text: "old",
   });
   assert.equal(kept.size, 0);
+});
+
+const confirmations = (posted: HostMessage[]) =>
+  posted.filter((message) => message.type === "annotationStoreSaved");
+
+test("a kept save is confirmed by its number, also when it adds nothing to the file", async () => {
+  const { store } = memoryStore();
+  const { receive, load, posted } = open(store);
+  await receive({ type: "ready", mac: false });
+  const save = (number: number) =>
+    receive({
+      type: "annotationStoreSave",
+      load: load().load,
+      sha256: PDF_SHA,
+      save: number,
+      text: "A",
+    });
+  await save(3);
+  await save(4);
+  assert.deepEqual(confirmations(posted), [
+    { type: "annotationStoreSaved", load: 1, sha256: PDF_SHA, save: 3 },
+    { type: "annotationStoreSaved", load: 1, sha256: PDF_SHA, save: 4 },
+  ]);
+});
+
+test("a save that was dropped or failed is not confirmed", async () => {
+  const { store } = memoryStore();
+  const failing = {
+    ...store,
+    write: async () => Promise.reject(new Error("x")),
+  };
+  const { receive, load, posted } = open(failing);
+  await receive({ type: "ready", mac: false });
+  await receive({
+    type: "annotationStoreSave",
+    load: load().load,
+    sha256: PDF_SHA,
+    save: 1,
+    text: "A",
+  });
+  // Another load's save, and a hash the viewer was never given.
+  await receive({
+    type: "annotationStoreSave",
+    load: 9,
+    sha256: PDF_SHA,
+    save: 2,
+    text: "A",
+  });
+  await receive({
+    type: "annotationStoreSave",
+    load: load().load,
+    sha256: "b".repeat(64),
+    save: 3,
+    text: "A",
+  });
+  assert.deepEqual(confirmations(posted), []);
 });
 
 test("a reload that cannot read the PDF leaves the editor on the bytes it shows", async () => {
@@ -180,6 +239,7 @@ test("a reload that cannot read the PDF leaves the editor on the bytes it shows"
   // The viewer still shows load 1; its annotations are still kept.
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: "A",
@@ -216,6 +276,7 @@ test("a store save sent while a reload reads the PDF is kept under the bytes it 
   const reloading = panel.reloadFromDisk();
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: "A",
@@ -236,6 +297,7 @@ test("a reload of the same bytes gets the annotations saved while it read them",
   const reloading = panel.reloadFromDisk();
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: "A",
@@ -279,6 +341,7 @@ test("a store save is filed under the hash the viewer names, when that is its by
   // Sent before the viewer heard that the PDF is now SAVED_SHA.
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: "before",
@@ -287,6 +350,7 @@ test("a store save is filed under the hash the viewer names, when that is its by
   assert.equal(kept.has(SAVED_SHA), false);
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: SAVED_SHA,
     text: "after",
@@ -295,6 +359,7 @@ test("a store save is filed under the hash the viewer names, when that is its by
   // A hash the viewer was never given is no file of its own.
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: "b".repeat(64),
     text: "other",
@@ -329,6 +394,7 @@ async function twoPanes(memory = memoryStore()) {
   const save = (pane: typeof one, text: string | null) =>
     pane.receive({
       type: "annotationStoreSave",
+      save: 1,
       load: pane.load().load,
       sha256: PDF_SHA,
       text,
@@ -425,12 +491,14 @@ test("a host with nowhere to keep annotations says so once", async () => {
   await receive({ type: "ready", mac: false });
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: "A",
   });
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: "B",
@@ -451,6 +519,7 @@ test("a store that cannot be written reports the failure", async () => {
   await receive({ type: "ready", mac: false });
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load().load,
     sha256: PDF_SHA,
     text: "A",
@@ -502,12 +571,14 @@ test("annotation messages from the viewer are checked field by field", () => {
       type: "annotationStoreSave",
       load: 1,
       sha256: PDF_SHA,
+      save: 4,
       text: null,
     }),
     {
       type: "annotationStoreSave",
       load: 1,
       sha256: PDF_SHA,
+      save: 4,
       text: null,
     },
   );
@@ -517,6 +588,22 @@ test("annotation messages from the viewer are checked field by field", () => {
     { type: "annotationStoreSave", load: 1 },
     { type: "annotationStoreSave", load: 1, text: "A" },
     { type: "annotationStoreSave", load: 1, sha256: "../a", text: "A" },
+    // Each save is numbered: the host's confirmation names the number.
+    { type: "annotationStoreSave", load: 1, sha256: PDF_SHA, text: "A" },
+    {
+      type: "annotationStoreSave",
+      load: 1,
+      sha256: PDF_SHA,
+      save: 0,
+      text: "A",
+    },
+    {
+      type: "annotationStoreSave",
+      load: 1,
+      sha256: PDF_SHA,
+      save: "1",
+      text: "A",
+    },
     { type: "annotationExport", load: 1, data: "bytes" },
     { type: "annotationEmbeddedEdit", load: -1 },
   ]) {
@@ -588,6 +675,7 @@ test("a pane in another window is sent the file when another window saves it", a
   await two.receive({ type: "ready", mac: false });
   await one.receive({
     type: "annotationStoreSave",
+    save: 1,
     load: one.load().load,
     sha256: PDF_SHA,
     text: markA,
@@ -611,6 +699,7 @@ test("a pane in another window is sent the file when another window saves it", a
   // Pane 2's unsaved mark is merged with pane 1's, not written over it.
   await two.receive({
     type: "annotationStoreSave",
+    save: 1,
     load: two.load().load,
     sha256: PDF_SHA,
     text: markB,
@@ -625,6 +714,7 @@ test("a save over another window's write its watcher has not reported shows that
   kept.set(PDF_SHA, markB); // another window's write, not yet reported
   await one.receive({
     type: "annotationStoreSave",
+    save: 1,
     load: one.load().load,
     sha256: PDF_SHA,
     text: markA,
@@ -668,6 +758,7 @@ test("two PDFs with the same bytes in two folders keep apart annotation files", 
   await two.receive({ type: "ready", mac: false });
   await one.receive({
     type: "annotationStoreSave",
+    save: 1,
     load: one.load().load,
     sha256: PDF_SHA,
     text: markA,
@@ -696,6 +787,7 @@ test("a save that adds nothing does not write over another window's write that l
   await two.receive({ type: "ready", mac: false });
   await one.receive({
     type: "annotationStoreSave",
+    save: 1,
     load: one.load().load,
     sha256: PDF_SHA,
     text: markA,
@@ -715,6 +807,7 @@ test("a save that adds nothing does not write over another window's write that l
   landsAfterRead = () => kept.set(PDF_SHA, both);
   await two.receive({
     type: "annotationStoreSave",
+    save: 1,
     load: two.load().load,
     sha256: PDF_SHA,
     text: shown.text,

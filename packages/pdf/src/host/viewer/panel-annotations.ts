@@ -83,6 +83,8 @@ export class PanelAnnotations implements Subscription {
       error: (message) => host.error(message),
       failed: (message) => this.fail("file", message),
       changed: (change) => this.storeChanged(change),
+      saved: (saved) =>
+        this.deps.post({ type: "annotationStoreSaved", ...saved }),
     });
   }
 

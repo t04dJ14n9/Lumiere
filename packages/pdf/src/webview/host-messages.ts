@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import {
   applyAnnotationHostMessage,
   applyStoreChange,
+  applyStoreSaved,
 } from "./annotation-session";
 import type { HostMessage } from "../shared/messages";
 import type { ToolbarSettings } from "../shared/toolbar-settings";
@@ -116,6 +117,9 @@ function handleMarksMessage(
       return;
     case "annotationStoreChanged":
       applyStoreChange(message);
+      return;
+    case "annotationStoreSaved":
+      applyStoreSaved(message);
       return;
     case "annotationWrite":
       if (message.load === annotationLoadState()?.load) {

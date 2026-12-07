@@ -491,6 +491,7 @@ test("Retry repeats the annotation file save when that failed after the PDF writ
   await saveAsked(save(load.load, INITIAL_SHA, bytesOf(1)));
   await receive({
     type: "annotationStoreSave",
+    save: 1,
     load: load.load,
     sha256: INITIAL_SHA,
     text: "A",
@@ -1804,6 +1805,7 @@ test("a mark saved to the annotation file on Keep mine's resync load is written 
   // this viewer shows: the mark is kept, not dropped in silence.
   await run.receive({
     type: "annotationStoreSave",
+    save: 1,
     load: resynced.load,
     sha256: annotatedSha,
     text: "A",

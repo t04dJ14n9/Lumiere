@@ -10254,3 +10254,41 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## PDF: two panes of one PDF keep the same merge base (2026-12-07)
+
+With the same PDF in two panes, each save is merged into the annotation file
+against what that pane last had from the host (`base`). The host moved its base
+to the text of every save it kept (`AnnotationStore.saveNow`); the viewer moved
+its own (`LoadState.annotations`) only when a peer's file reached it
+(`showStoreFile`). So after pane 1 created and saved a mark, pane 1's base was
+still empty: when pane 2 deleted the mark, pane 1 took it for its own unsaved
+work and kept showing it; when pane 2 changed its note, pane 1 kept the old
+note and the host then counted pane 1's next save as a change back to it,
+writing the old note to disk.
+
+The host now confirms a kept save: `annotationStoreSave` carries the viewer's
+number for it (`save`, numbered per page like `lastPdfWrite`), and
+`annotationStoreSaved { load, sha256, save }` names it. It is sent in
+`saveNow` right after the host's base moves, so also for a save that added
+nothing and before the sender is told a peer's file, and never for a failed
+save. The viewer (`StoreSession.storeSaved`) keeps each snapshot it sent under
+its number and, on the confirmation, makes exactly that snapshot its base, not
+the merged file, which can hold marks of other panes it never showed. The
+confirmation runs in the session's queue after the files already shown, and a
+file shown while a save was unconfirmed rewrites that snapshot as the file with
+the save's own changes (`mergeAnnotationFile(file, previousBase, snapshot)`,
+the rule the display just applied), so a late confirmation can neither roll
+the base back nor lose the viewer's own marks. A confirmation for another load
+or hash is ignored; a failed save stays unconfirmed, the base stays, and the
+retry's save replaces it. At most 16 unconfirmed snapshots are kept.
+
+`annotation-two-panes.test.ts` runs two real `StoreSession`s on two real
+`AnnotationStore`s over one in-memory file: the mark deleted in the other
+pane, the note changed in the other pane (display and file after the pane's
+next save), the confirmation before, just after and long after a peer's file,
+a failed save, and a confirmation for another load or hash. The panel tests
+cover the confirmation and the required `save`.
+
+Verification: `pnpm check` passed. No browser, quality or VS Code suite was
+run for this change.
