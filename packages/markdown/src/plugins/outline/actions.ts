@@ -36,8 +36,8 @@ export function followsCursor(
     resource,
   ).value;
   return configured === undefined
-    ? (settings.get(FOLLOW_CURSOR_SETTING, true) ?? true)
-    : configured !== false;
+    ? (settings.get(FOLLOW_CURSOR_SETTING, false) ?? false)
+    : configured === true;
 }
 
 export type OutlineExpandMode = "accordion" | "all";

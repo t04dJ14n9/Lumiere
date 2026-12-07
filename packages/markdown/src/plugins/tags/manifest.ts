@@ -5,16 +5,24 @@ import { viewTitleWhen } from "../../shared/view-context";
 
 const VIEW_ID = contributionId("tags");
 const SORT_FREQUENCY_CONTEXT = `${VIEW_ID}.sortFrequency`;
+const SORT_FREQUENCY_REVERSE_CONTEXT = `${VIEW_ID}.sortFrequencyReverse`;
+const SORT_NAME_CONTEXT = `${VIEW_ID}.sortName`;
+const SORT_NAME_REVERSE_CONTEXT = `${VIEW_ID}.sortNameReverse`;
 const NESTED_CONTEXT = `${VIEW_ID}.nested`;
 
 export const config = Schema.object({
-  viewSort: Schema.union(["name", "frequency"])
+  viewSort: Schema.union([
+    "frequency",
+    "frequencyReverse",
+    "name",
+    "nameReverse",
+  ])
     .default("frequency")
     .description(
-      "Order of the Tags view: `frequency` (most used first, as in Obsidian) or `name` (A to Z).",
+      "Order of the Tags view: `frequency` (most used first, as in Obsidian), `frequencyReverse` (least used first), `name` (A to Z) or `nameReverse` (Z to A).",
     ),
   viewNested: Schema.boolean()
-    .default(true)
+    .default(false)
     .description(
       "Show nested tags (`#a/b`) under their parent in the Tags view, rather than as a flat list.",
     ),
@@ -42,14 +50,22 @@ export default defineManifest({
       },
       {
         id: "tags.sortByFrequency",
-        // Shown while Frequency is active; click switches to Name.
-        title: "✓ Sort by Frequency",
+        title: "✓ Frequency (most used first)",
+        palette: false,
+      },
+      {
+        id: "tags.sortByFrequencyReverse",
+        title: "✓ Frequency (least used first)",
         palette: false,
       },
       {
         id: "tags.sortByName",
-        // Shown while Name is active; click switches to Frequency.
-        title: "✓ Sort by Name",
+        title: "✓ Name (A to Z)",
+        palette: false,
+      },
+      {
+        id: "tags.sortByNameReverse",
+        title: "✓ Name (Z to A)",
         palette: false,
       },
       {
@@ -77,9 +93,21 @@ export default defineManifest({
         group: "tagsSort@1",
       },
       {
+        command: "tags.sortByFrequencyReverse",
+        location: "view/title",
+        when: viewTitleWhen(VIEW_ID, SORT_FREQUENCY_REVERSE_CONTEXT),
+        group: "tagsSort@1",
+      },
+      {
         command: "tags.sortByName",
         location: "view/title",
-        when: viewTitleWhen(VIEW_ID, `!${SORT_FREQUENCY_CONTEXT}`),
+        when: viewTitleWhen(VIEW_ID, SORT_NAME_CONTEXT),
+        group: "tagsSort@1",
+      },
+      {
+        command: "tags.sortByNameReverse",
+        location: "view/title",
+        when: viewTitleWhen(VIEW_ID, SORT_NAME_REVERSE_CONTEXT),
         group: "tagsSort@1",
       },
       {

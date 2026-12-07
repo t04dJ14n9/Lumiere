@@ -9,7 +9,8 @@ Pick while the Lumiere editor is active.
 ## How it works
 
 The view parses the active panel's authoritative document text into nested
-headings and refreshes after edits. Follow Cursor defaults to on; its checked
+headings and refreshes after edits. Follow Cursor defaults to off, as in
+Obsidian, and every heading starts open until it is turned on; its checked
 overflow action persists `outline.followCursor` through VS Code settings.
 When enabled, cursor movement, scrolling, panel changes and view visibility
 reveal and select the current section without taking focus. A scroll follows
@@ -148,7 +149,7 @@ plugin, through the `lumiere.markdown.outline.ready` context key.
   running, so editor-scoped shortcuts (Go to Heading, Ctrl+Alt+O) reflect its
   lifetime. The Toggle Markdown Outline palette entry uses workbench/config gating.
 - Settings: `lumiere.markdown.plugins.outline.enabled`,
-  `lumiere.markdown.outline.followCursor` (default `true`, resource-scoped),
+  `lumiere.markdown.outline.followCursor` (default `false`, resource-scoped),
   and `lumiere.markdown.outline.expandMode` (default `accordion`,
   resource-scoped; `all` expands every parent).
 - Commands: `lumiere.markdown.outline.expandAll`,

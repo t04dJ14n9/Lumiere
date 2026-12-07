@@ -39,7 +39,12 @@ export async function outlineFixture(
      * Whether the tree can unselect a row, as VS Code's cannot.
      */
     clearsSelection = false,
-  }: { native?: boolean; clearsSelection?: boolean } = {},
+    /**
+     * Follow Cursor before the reader sets it. The manifest default is off;
+     * most tests are about following, so they start with it on.
+     */
+    follow = true,
+  }: { native?: boolean; clearsSelection?: boolean; follow?: boolean } = {},
 ) {
   const fake = fakeViews();
   const { vaults, texts, opened } = memoryVaults(notes);
@@ -185,7 +190,7 @@ export async function outlineFixture(
             value:
               (resource && resources.get(resource)) ??
               fake.settings[key] ??
-              true,
+              follow,
             target: "user" as const,
           };
         },
