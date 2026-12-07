@@ -33,12 +33,14 @@ function wireTagRefresh(
   const refresh = async () => {
     const vault = await currentVault(ctx.activeEditor, ctx.vaults);
     const sort = String(ctx.settings.get(SORT_SETTING, "frequency"));
-    source.update(vault?.index, {
+    const isRebuilt = source.update(vault?.index, {
       sort: sort === "name" ? "name" : "frequency",
       nested: Boolean(ctx.settings.get(NESTED_SETTING, true)),
     });
     tree.setMessage(message(vault, source.isEmpty));
-    tree.refresh();
+    if (isRebuilt) {
+      tree.refresh();
+    }
   };
   const schedule = () => {
     clearTimeout(timer);

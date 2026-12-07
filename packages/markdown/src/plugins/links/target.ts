@@ -1,6 +1,7 @@
 import { decodeLinkPath, withoutNoteExtension } from "../../shared/vault-path";
 import { MAX_KNOWN_NOTES } from "./protocol";
 import type { VaultIndex } from "../vault/api";
+import { versionStamp } from "../../shared/version-stamp";
 
 export { linkParts, externalScheme } from "../../shared/link-policy";
 
@@ -50,6 +51,23 @@ export function openedVaultTarget(
  * the optimistic dimming off until the vault's own unresolved set arrives.
  */
 export function knownNoteKeys(vault: VaultIndex): string[] {
+  // Every panel asks after every typing pause, and the names and aliases of
+  // the vault seldom change: one answer per index serves them all.
+  const stamp = versionStamp(vault, "paths", "aliases");
+  const known = stamp === undefined ? undefined : knownKeys.get(vault);
+  if (known && known.stamp === stamp) {
+    return known.keys;
+  }
+  const keys = collectKnownKeys(vault);
+  if (stamp !== undefined) {
+    knownKeys.set(vault, { stamp, keys });
+  }
+  return keys;
+}
+
+const knownKeys = new WeakMap<VaultIndex, { stamp: string; keys: string[] }>();
+
+function collectKnownKeys(vault: VaultIndex): string[] {
   const keys = new Set<string>();
   for (const file of vault.files()) {
     if (!/^(?:md|markdown)$/i.test(file.extension)) {

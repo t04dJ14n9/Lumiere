@@ -379,3 +379,20 @@ test("a cached file keeps its stats until the late ones come, and an event meanw
   assert.equal(indexer.index.file("a.png")?.mtime, cached);
   await indexer.dispose();
 });
+
+test("a note's revision rises the moment its unsaved text changes or its editor closes, not when it is parsed", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "[[B]]", "B.md": "" });
+  const indexer = new VaultIndexer(indexerOptions(fs));
+  await indexer.settled();
+  const { index } = indexer;
+  const first = index.revision("A.md");
+  indexer.setOverlay("A.md", () => "[[B]] typed");
+  const typed = index.revision("A.md");
+  assert.ok(typed > first, "typing is seen before the pause that parses it");
+  assert.equal(index.revision("B.md"), index.revision("B.md"));
+  await wait();
+  await indexer.settled();
+  indexer.clearOverlay("A.md");
+  assert.ok(index.revision("A.md") > typed, "closing the editor changes it");
+  await indexer.dispose();
+});

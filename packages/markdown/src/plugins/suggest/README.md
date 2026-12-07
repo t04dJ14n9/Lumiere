@@ -104,6 +104,8 @@ nothing typed, notes come most recently changed first.
 - `manifest.ts`: default enablement and surfaces.
 - `protocol.ts`: bounded query and result schemas (the caret, for `[[^^`).
 - `sources.ts`: indexed candidate groups and per-file cache invalidation.
+- `block-store.ts`: every block `[[^^` read, one copy shared by the panels on a
+  vault that read notes (the text editor's provider does not use it).
 - `candidates.ts`: metadata candidate construction, PDF bookmarks included.
 - `insertion.ts`: deferred wiki/Markdown insertion and destination encoding,
   including the destination-only text inside `[text](`.
@@ -142,7 +144,10 @@ differently. First candidate construction can exceed a frame on large vaults;
 warm queries reuse cached candidates. Existing indexed metadata can lag typing by the indexer's
 refresh interval. The popup uses CodeMirror's UI. The first `[[^^` in a
 large vault reads every note, so its list can fill in over a few keystrokes;
-excluded notes are not read. Obsidian 1.15.0 has no Copy link to block
+excluded notes are not read. The blocks read are kept once per vault, for every
+panel that reads notes, about 5 KB a note; notes that leave the vault leave the
+store. The text editor's provider reads none and offers only the blocks that
+have an id. Obsidian 1.15.0 has no Copy link to block
 command (it makes block ids only from link suggestions, Bookmark block and a
 canvas card's Narrow to block), so neither does Lumiere.
 

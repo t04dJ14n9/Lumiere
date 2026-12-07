@@ -4,7 +4,7 @@ import { graphHost } from "../../../src/plugins/graph/host";
 import { protocol } from "../../../src/plugins/graph/protocol";
 import type { GraphSnapshot } from "../../../src/plugins/graph/snapshot";
 import { provideHostServices } from "../../../src/shared/host";
-import type { LumierePanel } from "../../../src/shared/host";
+import type { HostServices, LumierePanel } from "../../../src/shared/host";
 import { contributionId } from "../../../src/shared/setting-schema";
 import { Endpoint } from "../../../src/shared/rpc/endpoint";
 import type { Clock, Transport } from "../../../src/shared/rpc/endpoint";
@@ -106,6 +106,8 @@ export const VIEW = {
 export async function graphFixture(
   notes: Record<string, string>,
   layout: InspectLayout = { open: () => () => {}, meterOver: rpcMeter },
+  /** Changes the fake host before the plugin starts, as a test of its listeners needs. */
+  configureHost: (host: HostServices) => void = () => {},
 ) {
   const memory = memoryVaults(notes);
   const panels: FakeGraphPanel[] = [];
@@ -128,6 +130,7 @@ export async function graphFixture(
     },
     activeEditor: { note: () => uriOf(Object.keys(notes)[0]!) },
   });
+  configureHost(host);
   const root = createRoot({
     logger: { debug() {}, warn() {}, error() {} },
   });

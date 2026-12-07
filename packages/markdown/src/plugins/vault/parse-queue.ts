@@ -49,6 +49,7 @@ export class ParseQueue {
   }
 
   clearOverlay(path: string): void {
+    this.options.index.touch(path);
     if (this.overlays.delete(path)) {
       this.enqueue(path);
     }
@@ -115,7 +116,7 @@ export class ParseQueue {
         });
         this.options.onSnapshotChanged();
       }
-      index.setMetadata(path, metadata);
+      index.setMetadata(path, metadata, isUnsaved ? text : undefined);
     } catch (error) {
       if (file.mtime !== 0 || file.size !== 0 || this.overlays.has(path)) {
         this.options.onError(path, error);

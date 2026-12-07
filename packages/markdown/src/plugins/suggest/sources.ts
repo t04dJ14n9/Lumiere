@@ -13,6 +13,7 @@ import { noteBlocks } from "../../markdown/metadata/note-blocks";
 import type { PdfSection } from "../../shared/pdf-outlines";
 import { rankedCandidates } from "./rank";
 import { destinationFile } from "./destination";
+import { blockStoreOf, type BlockStore } from "./block-store";
 import { t } from "@workshop/l10n";
 const isPdf = (file: VaultFile) => file.extension.toLowerCase() === "pdf";
 /** How many notes `[[^^` reads at once. */
@@ -26,6 +27,10 @@ export class SuggestionIndex {
     string,
     { read: readonly PdfSection[]; candidates: readonly Candidate[] }
   >();
+  /** Every block of the notes read for `[[^^`, shared by every panel on the vault. */
+  private readonly blocks: BlockStore;
+  /** The store's version `groups` was last cleared at. */
+  private blocksVersion = 0;
   /**
    * @param readText A note's current text, to offer every one of its blocks;
    *   without it only blocks with an id are offered.
@@ -38,7 +43,9 @@ export class SuggestionIndex {
     private readonly readSections?: (
       file: VaultFile,
     ) => Promise<readonly PdfSection[]>,
-  ) {}
+  ) {
+    this.blocks = blockStoreOf(vault);
+  }
 
   /**
    * Read what `request` asks for beyond the vault's metadata, so `query` can
@@ -74,11 +81,16 @@ export class SuggestionIndex {
     if (!this.readText) {
       return;
     }
-    const unread = this.vault
+    const notes = this.vault
       .files()
-      .filter(
-        (file) => !file.excluded && !this.files.has(`allBlocks:${file.path}`),
-      );
+      .filter((file) => !file.excluded && this.vault.metadata(file.path));
+    if (this.blocks.size > notes.length) {
+      // Notes left while no panel was looking.
+      this.blocks.retain(new Set(notes.map((file) => file.path)));
+    }
+    const unread = notes.filter(
+      (file) => !this.blocks.get(file, this.vault.metadata(file.path)),
+    );
     for (let start = 0; start < unread.length; start += READ_BATCH) {
       if (isCancelled()) {
         return;
@@ -92,13 +104,13 @@ export class SuggestionIndex {
   }
   private async prepareBlocks(file: VaultFile): Promise<void> {
     const note = this.vault.metadata(file.path);
-    const key = `allBlocks:${file.path}`;
-    if (!this.readText || !note || this.files.has(key)) {
+    if (!this.readText || !note || this.blocks.get(file, note)) {
       return;
     }
     const text = await this.readText(file);
-    this.files.set(
-      key,
+    this.blocks.set(
+      file,
+      note,
       noteBlockCandidates(file, text, noteBlocks(text, note)),
     );
     this.groups.clear();
@@ -132,9 +144,10 @@ export class SuggestionIndex {
     }
   }
   private forget(path: string): void {
-    for (const kind of ["link", "heading", "block", "allBlocks"]) {
+    for (const kind of ["link", "heading", "block"]) {
       this.files.delete(`${kind}:${path}`);
     }
+    this.blocks.delete(path);
     this.pdfSections.delete(path);
   }
   query(source: string, request: Query, useWikilinks = true): Suggestion[] {
@@ -204,6 +217,11 @@ export class SuggestionIndex {
       .filter((item) => item.insert.length <= 8192);
   }
   private candidates(source: string, request: Query): readonly Candidate[] {
+    if (this.blocksVersion !== this.blocks.version) {
+      // Another panel read, or dropped, some notes' blocks.
+      this.groups.clear();
+      this.blocksVersion = this.blocks.version;
+    }
     const path = this.targetPath(source, request);
     const key = JSON.stringify([request.kind, path]);
     let entries = this.groups.get(key);
@@ -270,8 +288,10 @@ export class SuggestionIndex {
     file: VaultFile,
     kind: "link" | "heading" | "block",
   ): readonly Candidate[] {
-    if (kind === "block") {
-      const all = this.files.get(`allBlocks:${file.path}`);
+    // Only a panel that reads notes uses the shared blocks: the text editor's
+    // provider cannot write the id a block with none would be given.
+    if (kind === "block" && this.readText) {
+      const all = this.blocks.get(file, this.vault.metadata(file.path));
       if (all) {
         return all;
       }

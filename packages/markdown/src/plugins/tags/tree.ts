@@ -3,6 +3,7 @@ import type { TreeNode, TreeSource } from "../../shared/host";
 import { isMarkdownPath } from "../../shared/vault-path";
 import { contributionId } from "../../shared/setting-schema";
 import type { VaultIndex } from "../vault/api";
+import { versionStamp } from "../../shared/version-stamp";
 
 export const VIEW_ID = contributionId("tags");
 export const SEARCH_COMMAND = contributionId("tags.search");
@@ -50,9 +51,32 @@ export class TagsTree implements TreeSource {
   private root?: string;
   private tree: TagNode[] = [];
   private readonly byId = new Map<string, TagNode>();
+  /** What the tree was built from: the same again builds the same tree. */
+  private built:
+    { index: VaultIndex; stamp: string; options: TagsViewOptions } | undefined;
 
-  /** Rebuild from the index, or show nothing when no vault applies. */
-  update(index: VaultIndex | undefined, options: TagsViewOptions): void {
+  /**
+   * Rebuild from the index, or show nothing when no vault applies. Returns
+   * whether the tree was rebuilt: the index resolves after every typing
+   * pause, and most pauses change no tag and no file.
+   */
+  update(index: VaultIndex | undefined, options: TagsViewOptions): boolean {
+    const stamp = index && versionStamp(index, "paths", "tags");
+    const built = this.built;
+    if (
+      index &&
+      stamp !== undefined &&
+      built?.index === index &&
+      built.stamp === stamp &&
+      built.options.sort === options.sort &&
+      built.options.nested === options.nested
+    ) {
+      return false;
+    }
+    this.built =
+      index && stamp !== undefined
+        ? { index, stamp, options: { ...options } }
+        : undefined;
     if (index) {
       this.root = index.root;
     } else {
@@ -66,6 +90,7 @@ export class TagsTree implements TreeSource {
         )
       : [];
     this.byId.clear();
+    return true;
   }
 
   get isEmpty(): boolean {

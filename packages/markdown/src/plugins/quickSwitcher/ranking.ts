@@ -2,6 +2,7 @@ import { fuzzyMatch } from "../../shared/fuzzy";
 import type { PickItem } from "../../shared/host";
 import { folderOf, nameOf, stemOf } from "../../shared/vault-path";
 import type { VaultFile, VaultIndex } from "../vault/api";
+import { versionStamp } from "../../shared/version-stamp";
 import { t } from "@workshop/l10n";
 
 export type SwitcherTarget =
@@ -57,10 +58,7 @@ export function switcherItems(
   query: string,
   { limit = 50, recent = [], showUnsupportedFiles }: SwitcherOptions = {},
 ): PickItem<SwitcherTarget>[] {
-  const candidates = [
-    ...noteCandidates(index, showUnsupportedFiles === true),
-    ...unresolvedCandidates(index),
-  ];
+  const candidates = candidatesOf(index, showUnsupportedFiles === true);
   const trimmed = query.trim();
   if (!trimmed) {
     const order = recentRank(recent);
@@ -100,6 +98,43 @@ export function switcherItems(
     ? ranked
     : [...ranked, createItem(trimmed)];
 }
+
+/**
+ * Asked on every keystroke of the picker, and the vault seldom changes while
+ * it is open: the candidates are kept while the files, aliases and links
+ * they were made from stand still.
+ */
+function candidatesOf(
+  index: VaultIndex,
+  showUnsupportedFiles: boolean,
+): readonly Candidate[] {
+  const stamp = versionStamp(index, "files", "aliases", "links");
+  const kept = stamp === undefined ? undefined : keptCandidates.get(index);
+  if (
+    kept &&
+    kept.stamp === stamp &&
+    kept.showUnsupportedFiles === showUnsupportedFiles
+  ) {
+    return kept.candidates;
+  }
+  const candidates = [
+    ...noteCandidates(index, showUnsupportedFiles),
+    ...unresolvedCandidates(index),
+  ];
+  if (stamp !== undefined) {
+    keptCandidates.set(index, { stamp, showUnsupportedFiles, candidates });
+  }
+  return candidates;
+}
+
+const keptCandidates = new WeakMap<
+  VaultIndex,
+  {
+    stamp: string;
+    showUnsupportedFiles: boolean;
+    candidates: readonly Candidate[];
+  }
+>();
 
 function noteCandidates(
   index: VaultIndex,
