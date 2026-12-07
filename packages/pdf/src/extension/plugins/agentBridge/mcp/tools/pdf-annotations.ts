@@ -1,4 +1,5 @@
 /** `list_pdf_annotations`: Lumiere's marks on a PDF of the workspace, read from their file. */
+import { toolInputs } from "../../../../../shared/bridge-tool-inputs";
 import {
   annotationKey,
   pageRefsEqual,
@@ -21,12 +22,7 @@ import { formatPdfDeepLink } from "../../../../../shared/text-fragment";
 import { MAX_TEXT_PDF_BYTES } from "../../../../pdf-text/reader";
 import { displayPath, vscodePdfFiles } from "../../../pdf/files";
 import type { BridgeDeps } from "../deps";
-import {
-  flat,
-  LINK_QUOTE_CHARS,
-  pathArgument,
-  refusal,
-} from "./pdf-text-source";
+import { flat, LINK_QUOTE_CHARS, refusal } from "./pdf-text-source";
 import { guarded, jsonResult, ToolError } from "./results";
 import { pdfSubject } from "./workspace-pdf";
 
@@ -62,7 +58,7 @@ export function registerListPdfAnnotations(
         "`truncated` when there are more. A PDF with no marks gives an empty list. When the PDF's text cannot be " +
         "read (a password, copying forbidden, too large) the marks are listed without `text`, and `textNote` says why. " +
         "Omit `path` for the PDF the user viewed last.",
-      inputSchema: { path: pathArgument },
+      inputSchema: toolInputs.list_pdf_annotations,
       annotations: { readOnlyHint: true },
     },
     ({ path }) => guarded(() => listAnnotations(path, deps)),

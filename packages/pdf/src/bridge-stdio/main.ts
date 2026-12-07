@@ -14,6 +14,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { Upstream } from "./upstream";
+import { NoMatchingWindow, offlineResponse } from "./offline";
 import {
   chooseBridge,
   readBridgeRecords,
@@ -47,7 +48,7 @@ async function connect(): Promise<StreamableHTTPClientTransport> {
     pid: process.env.AGENT_PDF_BRIDGE_PID,
   });
   if ("error" in choice) {
-    throw new Error(choice.error);
+    throw new NoMatchingWindow(choice.error);
   }
   const { bridge } = choice;
   const transport = new StreamableHTTPClientTransport(new URL(bridge.url), {
@@ -96,6 +97,10 @@ stdio.onmessage = (message: JSONRPCMessage) => {
       await upstream.send(message);
     } catch (error) {
       if ("id" in message && "method" in message) {
+        if (error instanceof NoMatchingWindow) {
+          await stdio.send(offlineResponse(message, error.message));
+          return;
+        }
         await stdio.send({
           jsonrpc: "2.0",
           id: message.id,

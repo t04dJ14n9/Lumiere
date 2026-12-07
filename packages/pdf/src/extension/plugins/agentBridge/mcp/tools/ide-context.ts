@@ -1,4 +1,5 @@
 /** `get_ide_context` and the `lumiere://ide-context` resource: where the user is in Lumiere. */
+import { toolInputs } from "../../../../../shared/bridge-tool-inputs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { BridgeDeps } from "../deps";
 import { collectIdeContext } from "../ide-context";
@@ -23,7 +24,7 @@ export function registerIdeContext(server: McpServer, deps: BridgeDeps): void {
       description:
         `${WHAT_IT_HOLDS} Call this when the user says "this note", "this page", "here" or "what I'm reading" ` +
         "and no text-editor selection answers it.",
-      inputSchema: {},
+      inputSchema: toolInputs.get_ide_context,
       annotations: { readOnlyHint: true },
     },
     async () => jsonResult(await collectIdeContext(deps)),

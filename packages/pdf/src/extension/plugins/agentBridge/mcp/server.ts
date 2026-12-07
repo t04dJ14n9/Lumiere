@@ -67,6 +67,7 @@ export interface ServerOptions {
   /** Where to announce the bridge for the stdio shim; tests use a temp folder. */
   discoveryDir?: string;
   shutdownGraceMs?: number;
+  lastFocusedAt?: () => number;
 }
 
 /** One step of undo; may be async, and is awaited. */
@@ -152,6 +153,7 @@ async function listen(
   await announce(info, {
     discoveryDir: options.discoveryDir ?? DISCOVERY_DIR,
     port,
+    ...(options.lastFocusedAt && { lastFocusedAt: options.lastFocusedAt }),
     undo,
     log,
   });

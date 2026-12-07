@@ -1,6 +1,6 @@
 /** `find_notes_citing_pdf`: the notes of the workspace that link to a PDF, and where. */
+import { toolInputs } from "../../../../../shared/bridge-tool-inputs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import type { PdfBacklinkHit } from "../../../../../shared/pdf-backlink-index";
 import {
   displayPath,
@@ -29,16 +29,7 @@ export function registerNotesCitingPdf(
         "Use it to see what the user already wrote about a paper. Lumiere indexes the notes in the background " +
         "once a PDF is open in the window, so a list can be incomplete right after startup. Omit `path` for " +
         "the PDF the user viewed last.",
-      inputSchema: {
-        path: z
-          .string()
-          .min(1)
-          .max(4096)
-          .optional()
-          .describe(
-            "A PDF inside the workspace (relative to a workspace folder, or absolute). Default: the last PDF viewed.",
-          ),
-      },
+      inputSchema: toolInputs.find_notes_citing_pdf,
       annotations: { readOnlyHint: true },
     },
     ({ path }) =>

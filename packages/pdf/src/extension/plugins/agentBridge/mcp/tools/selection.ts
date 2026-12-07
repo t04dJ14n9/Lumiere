@@ -1,8 +1,8 @@
 /** The tools that hand over what the user has selected right now. */
+import { toolInputs } from "../../../../../shared/bridge-tool-inputs";
 import { readFile } from "node:fs/promises";
 import * as vscode from "vscode";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import { notePayload, noteReference } from "@workshop/agents/handoff";
 import type { AgentHandoff } from "../../handoff";
 import type { LastPdf } from "../../last-pdf";
@@ -31,14 +31,7 @@ function registerPdfSelection(
         "the quoted text, a link to the page and box (path#page=N&viewrect=left,top,width,height, RFC 8118), " +
         "the file's SHA-256 and, for a region, a PNG snapshot. Call this when the user refers to " +
         '"this", "the selection", "the highlighted passage", "this figure", or similar in a PDF.',
-      inputSchema: {
-        includeImage: z
-          .boolean()
-          .optional()
-          .describe(
-            "Include a region's PNG snapshot as an image (default true).",
-          ),
-      },
+      inputSchema: toolInputs.get_current_pdf_selection,
       annotations: { readOnlyHint: true },
     },
     async ({ includeImage }) => ({
@@ -97,7 +90,7 @@ function registerNoteSelection(
       description:
         "The text the user has selected in the Markdown note open in Lumiere, with an " +
         "@path#start-end line reference. Call this when the user refers to the selection in their note.",
-      inputSchema: {},
+      inputSchema: toolInputs.get_current_note_selection,
       annotations: { readOnlyHint: true },
     },
     async () => ({

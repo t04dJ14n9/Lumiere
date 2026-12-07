@@ -1,6 +1,10 @@
 /** `find_in_pdf`: where a text occurs in a PDF of the workspace. */
+import {
+  DEFAULT_MATCHES,
+  MAX_MATCHES,
+  toolInputs,
+} from "../../../../../shared/bridge-tool-inputs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import {
   foldText,
   rawRangeOf,
@@ -15,13 +19,11 @@ import {
   hasNoText,
   LINK_QUOTE_CHARS,
   NO_TEXT_NOTE,
-  pathArgument,
   readPdfPages,
   REFUSED_PDFS,
 } from "./pdf-text-source";
 
-export const DEFAULT_MATCHES = 20;
-export const MAX_MATCHES = 50;
+export { DEFAULT_MATCHES, MAX_MATCHES };
 /** The text of a match and what is around it, in a snippet. */
 const SNIPPET_CHARS = 160;
 
@@ -49,21 +51,7 @@ export function registerFindInPdf(server: McpServer, deps: BridgeDeps): void {
         "have the same link, because a link finds the first occurrence on its page. Plain text only, no patterns. " +
         `${REFUSED_PDFS} ` +
         "Omit `path` for the PDF the user viewed last.",
-      inputSchema: {
-        path: pathArgument,
-        query: z
-          .string()
-          .min(1)
-          .max(500)
-          .describe("The text to find, as it reads on the page."),
-        maxResults: z
-          .number()
-          .int()
-          .min(1)
-          .max(MAX_MATCHES)
-          .optional()
-          .describe(`Matches to return (default ${DEFAULT_MATCHES}).`),
-      },
+      inputSchema: toolInputs.find_in_pdf,
       annotations: { readOnlyHint: true },
     },
     ({ path, query, maxResults }) =>

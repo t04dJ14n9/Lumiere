@@ -1,6 +1,7 @@
 /** `locate_pdf_quote`: which page of a PDF of the workspace a quoted passage is on. */
+import { toolInputs } from "../../../../../shared/bridge-tool-inputs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
+import type { z } from "zod";
 import { foldText } from "../../../../../shared/page-text-fold";
 import {
   findTextFragment,
@@ -14,7 +15,6 @@ import {
   hasNoText,
   LINK_QUOTE_CHARS,
   NO_TEXT_NOTE,
-  pathArgument,
   readPdfPages,
   REFUSED_PDFS,
 } from "./pdf-text-source";
@@ -44,31 +44,6 @@ const DESCRIPTION =
   `${REFUSED_PDFS} ` +
   "Omit `path` for the PDF the user viewed last.";
 
-const INPUT = {
-  path: pathArgument,
-  quote: z
-    .string()
-    .min(1)
-    .max(2000)
-    .describe("The passage, as quoted: it may span lines."),
-  prefix: z
-    .string()
-    .max(500)
-    .optional()
-    .describe("Text that must come right before the passage."),
-  suffix: z
-    .string()
-    .max(500)
-    .optional()
-    .describe("Text that must come right after the passage."),
-  page: z
-    .number()
-    .int()
-    .min(1)
-    .optional()
-    .describe("Look on this page only (1-based)."),
-};
-
 export function registerLocatePdfQuote(
   server: McpServer,
   deps: BridgeDeps,
@@ -78,7 +53,7 @@ export function registerLocatePdfQuote(
     {
       title: "Locate a quote in a PDF",
       description: DESCRIPTION,
-      inputSchema: INPUT,
+      inputSchema: toolInputs.locate_pdf_quote,
       annotations: { readOnlyHint: true },
     },
     (args) => guarded(() => locatePdfQuote(args, deps)),
@@ -86,7 +61,13 @@ export function registerLocatePdfQuote(
 }
 
 async function locatePdfQuote(
-  { path, quote, prefix, suffix, page }: z.infer<z.ZodObject<typeof INPUT>>,
+  {
+    path,
+    quote,
+    prefix,
+    suffix,
+    page,
+  }: z.infer<z.ZodObject<typeof toolInputs.locate_pdf_quote>>,
   deps: BridgeDeps,
 ) {
   if (foldText(quote).text === "") {

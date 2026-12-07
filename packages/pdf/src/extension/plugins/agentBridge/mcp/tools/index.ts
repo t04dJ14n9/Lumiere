@@ -15,6 +15,10 @@
  *   pdf-text-source.ts  what those four share: `path`, and the PDF's text
  *   workspace-pdf.ts  which PDF a path argument may name (the workspace's only)
  */
+import {
+  bridgeServerInfo,
+  bridgeInstructions,
+} from "../../../../../shared/bridge-tool-inputs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { BridgeDeps } from "../deps";
 import { registerIdeContext } from "./ide-context";
@@ -29,12 +33,9 @@ import { registerSelectionTools } from "./selection";
 
 /** A fresh server for one request (the bridge is stateless). */
 export function createBridgeServer(deps: BridgeDeps): McpServer {
-  const server = new McpServer(
-    { name: "agent-pdf-viewer", version: "0.1.0" },
-    {
-      instructions: `The user reads and edits notes and PDFs in Lumiere. Your editor integration cannot see Lumiere selections. When the user refers to "this", "the selection", "here", "the page I'm on", or the open note or PDF, call get_ide_context, get_current_note_selection, or get_current_pdf_selection.`,
-    },
-  );
+  const server = new McpServer(bridgeServerInfo, {
+    instructions: bridgeInstructions,
+  });
   registerSelectionTools(server, deps);
   registerOpenLocation(server);
   registerPdfInfo(server, deps);

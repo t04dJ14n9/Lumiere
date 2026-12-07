@@ -1,7 +1,7 @@
 /** `open_pdf_location`: show the user a place in a PDF of their workspace. */
+import { toolInputs } from "../../../../../shared/bridge-tool-inputs";
 import * as vscode from "vscode";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import { OPEN_LOCATION_COMMAND_ID } from "../../../../../shared/command-ids";
 import { parseLocationFragment } from "../../../../../shared/pdf-location";
 import { displayPath } from "../../../pdf/files";
@@ -18,13 +18,7 @@ export function registerOpenLocation(server: McpServer): void {
         '"papers/paper.pdf#page=3&viewrect=72,83,134,21" (a path relative to a workspace folder, or an absolute path inside ' +
         "the workspace), or a Markdown link to one. A PDF that is already open is shown where it is; otherwise it opens " +
         "beside the editor the user is in. The keyboard focus, the active editor group and the editor in front do not change.",
-      inputSchema: {
-        link: z
-          .string()
-          .min(1)
-          .max(4096)
-          .describe("PDF path with optional #page=…&viewrect=… fragment."),
-      },
+      inputSchema: toolInputs.open_pdf_location,
     },
     ({ link }) => guarded(() => openLocation(link)),
   );

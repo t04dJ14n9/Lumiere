@@ -34,6 +34,7 @@ export async function announce(
   where: {
     discoveryDir: string;
     port: number;
+    lastFocusedAt?: () => number;
     undo: (() => unknown)[];
     log: BridgeLog;
   },
@@ -58,22 +59,33 @@ export async function announce(
     process.off("exit", removeOnExit);
     return rm(discoveryFile, { force: true });
   });
-  await writeDiscoveryFile(discoveryFile, info);
-  let rewriting = Promise.resolve();
-  const subscription = vscode.workspace.onDidChangeWorkspaceFolders(() => {
+  info.lastFocusedAt =
+    where.lastFocusedAt?.() ?? (vscode.window.state.focused ? Date.now() : 0);
+  const initial = writeDiscoveryFile(discoveryFile, info);
+  let rewriting = initial;
+  const rewrite = () => {
     const current = { ...info, workspaceFolders: workspaceFolderPaths() };
     rewriting = rewriting
       .then(() => writeDiscoveryFile(discoveryFile, current))
       .catch((error) =>
         log.warn(`Could not update the discovery file: ${describe(error)}`),
       );
+  };
+  const folders = vscode.workspace.onDidChangeWorkspaceFolders(rewrite);
+  const focus = vscode.window.onDidChangeWindowState((state) => {
+    if (state.focused) {
+      info.lastFocusedAt = Date.now();
+      rewrite();
+    }
   });
   // Undone before the file is removed, and after the last rewrite has
   // landed: a late rewrite would put back the file of a stopped bridge.
   undo.push(async () => {
-    subscription.dispose();
+    folders.dispose();
+    focus.dispose();
     await rewriting;
   });
+  await initial;
 }
 
 /**

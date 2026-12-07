@@ -2,7 +2,6 @@
  * What the PDF text tools share: the `path` argument, and the text of the PDF
  * it names read by the host's own PDFium, so the PDF need not be open.
  */
-import { z } from "zod";
 import {
   MAX_TEXT_PDF_BYTES,
   REFUSAL_MESSAGES,
@@ -12,15 +11,6 @@ import { displayPath } from "../../../pdf/files";
 import type { BridgeDeps } from "../deps";
 import { ToolError } from "./results";
 import { pdfSubject } from "./workspace-pdf";
-
-export const pathArgument = z
-  .string()
-  .min(1)
-  .max(4096)
-  .optional()
-  .describe(
-    "A PDF inside the workspace (relative to a workspace folder, or absolute). Default: the last PDF viewed.",
-  );
 
 export interface PdfPages {
   /** The path to name the PDF by in answers and links (`displayPath`). */

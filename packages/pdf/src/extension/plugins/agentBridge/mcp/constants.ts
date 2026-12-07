@@ -17,4 +17,5 @@ export interface BridgeInfo {
   appName: string;
   workspaceFolders: string[];
   startedAt: string;
+  lastFocusedAt?: number;
 }

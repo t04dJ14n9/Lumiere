@@ -1,6 +1,6 @@
 /** `get_pdf_info`: what Lumiere knows about a PDF of the workspace, without opening it. */
+import { toolInputs } from "../../../../../shared/bridge-tool-inputs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import type { OutlineItem } from "../../../../../shared/messages";
 import { displayPath } from "../../../pdf/files";
 import { isProtectedPdf } from "../../../../protected-folders";
@@ -24,16 +24,7 @@ export function registerPdfInfo(server: McpServer, deps: BridgeDeps): void {
         "(lumiere.pdf.annotations.protectedFolders: Lumiere never writes it). Page count, position, bookmarks and " +
         "hash come from the open viewer, so a PDF that is not open reports only that. Omit `path` for the PDF " +
         "the user viewed last.",
-      inputSchema: {
-        path: z
-          .string()
-          .min(1)
-          .max(4096)
-          .optional()
-          .describe(
-            "A PDF inside the workspace (relative to a workspace folder, or absolute). Default: the last PDF viewed.",
-          ),
-      },
+      inputSchema: toolInputs.get_pdf_info,
       annotations: { readOnlyHint: true },
     },
     ({ path }) =>

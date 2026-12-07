@@ -37,7 +37,10 @@ afterEach(async () => {
 /** A loopback port something listens on, as a running bridge's does. */
 async function listeningPort(): Promise<number> {
   const server = net.createServer();
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
   undo.push(() => new Promise((resolve) => server.close(resolve)));
   return (server.address() as net.AddressInfo).port;
 }
@@ -121,4 +124,18 @@ test("a bridge that stops removes its own file and not another bridge's", async 
     await step();
   }
   assert.deepEqual(await records(), [second]);
+});
+
+test("focus gains update the discovery file and a blur preserves the recorded time", async (t) => {
+  const port = 8001;
+  const info = bridgeInfo(port, "2".repeat(48));
+  const now = t.mock.method(Date, "now", () => 100);
+  await announce(info, { discoveryDir: dir, port, undo, log });
+  now.mock.mockImplementation(() => 200);
+  vscode.windowFocus.fire({ focused: true });
+  now.mock.mockImplementation(() => 300);
+  vscode.windowFocus.fire({ focused: false });
+  // Disposal of the subscriptions flushes pending atomic rewrites.
+  await undo.pop()!();
+  assert.equal((await records())[0]?.lastFocusedAt, 200);
 });

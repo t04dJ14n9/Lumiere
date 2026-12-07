@@ -1,12 +1,11 @@
 /** `get_pdf_page_text`: the text of some pages of a PDF of the workspace. */
+import { toolInputs } from "../../../../../shared/bridge-tool-inputs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import type { BridgeDeps } from "../deps";
 import { guarded, jsonResult, ToolError } from "./results";
 import {
   hasNoText,
   NO_TEXT_NOTE,
-  pathArgument,
   readPdfPages,
   REFUSED_PDFS,
 } from "./pdf-text-source";
@@ -44,16 +43,7 @@ export function registerPdfPageText(server: McpServer, deps: BridgeDeps): void {
         "returned cut, marked `cut`). Pages are 1-based. A scanned PDF has no text layer and returns empty pages. " +
         `${REFUSED_PDFS} ` +
         "Omit `path` for the PDF the user viewed last.",
-      inputSchema: {
-        path: pathArgument,
-        firstPage: z.number().int().min(1).describe("The first page, 1-based."),
-        lastPage: z
-          .number()
-          .int()
-          .min(1)
-          .optional()
-          .describe("The last page (default: firstPage)."),
-      },
+      inputSchema: toolInputs.get_pdf_page_text,
       annotations: { readOnlyHint: true },
     },
     ({ path, firstPage, lastPage }) =>

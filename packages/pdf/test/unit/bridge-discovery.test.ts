@@ -35,7 +35,7 @@ test("no window whose workspace contains the folder is an error, not the newest 
   assert.ok("error" in choice);
   assert.match(
     choice.error,
-    /No VS Code or Cursor window .* containing \/work\/project/u,
+    /No Lumiere window .*\/work\/project.*trusted workspace/u,
   );
 });
 
@@ -77,16 +77,19 @@ test("nested workspaces: the most specific one wins", () => {
   assert.deepEqual(choice, { bridge: record(2, ["/work/project"]) });
 });
 
-test("two windows matching equally is an error naming both, whichever started last", () => {
-  const choice = chooseBridge(
-    [
-      record(1, ["/work/project"]),
-      record(2, ["/work/project"], "2030-01-01T00:00:00.000Z"),
-    ],
-    { cwd: "/work/project", ...allAlive },
+test("focus recency breaks ties for the same folder even if the other window started later", () => {
+  const first = parseBridgeRecord({
+    ...record(1, ["/work/project"]),
+    lastFocusedAt: 500,
+  })!;
+  const second = parseBridgeRecord({
+    ...record(2, ["/work/project"], "2030-01-01T00:00:00.000Z"),
+    lastFocusedAt: 100,
+  })!;
+  assert.deepEqual(
+    chooseBridge([second, first], { cwd: "/work/project", ...allAlive }),
+    { bridge: first },
   );
-  assert.ok("error" in choice);
-  assert.match(choice.error, /2 windows .* pids 1, 2.*AGENT_PDF_BRIDGE_PID/u);
 });
 
 test("AGENT_PDF_BRIDGE_PID picks a window explicitly, and must name a live one", () => {

@@ -500,7 +500,7 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
       }
     });
 
-    await test.step("a shim started outside every workspace refuses to choose a window", async () => {
+    await test.step("a shim outside every workspace initializes and explains how to connect", async () => {
       const stray = new StdioShim(SHIM, {
         cwd: paths.root,
         env: { HOME: paths.home, AGENT_PDF_BRIDGE_DIR: BRIDGES },
@@ -511,7 +511,13 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
         capabilities: {},
         clientInfo: { name: "lumiere-e2e", version: "0" },
       });
-      expect(response.error?.message).toContain("has a workspace containing");
+      expect(response.result).toMatchObject({ protocolVersion: "2025-06-18" });
+      stray.notify("notifications/initialized");
+      const offline = await stray.callTool("get_ide_context", {});
+      expect(offline.isError).toBe(true);
+      expect(offline.text).toContain(
+        "Open the folder in VS Code with Lumiere in a trusted workspace",
+      );
     });
 
     await test.step("the bridge takes its token from the Authorization header only", async () => {

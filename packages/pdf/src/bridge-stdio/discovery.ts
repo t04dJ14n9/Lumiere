@@ -7,9 +7,7 @@
  * agent without guessing. That is the window whose workspace contains the
  * agent's folder (the most specific one when workspaces nest; paths are
  * compared with their links resolved), or the window named by
- * AGENT_PDF_BRIDGE_PID. No match, or two windows matching equally, is an
- * error, never "the newest window": another window's selection belongs to
- * another project. Records that are malformed, stale (their process is
+ * AGENT_PDF_BRIDGE_PID. Equally specific matches use window focus recency. Records that are malformed, stale (their process is
  * gone) or point anywhere but a loopback /mcp endpoint are ignored.
  */
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
@@ -21,6 +19,7 @@ export interface BridgeRecord {
   pid: number;
   workspaceFolders: string[];
   startedAt: string;
+  lastFocusedAt?: number;
 }
 
 export type BridgeChoice = { bridge: BridgeRecord } | { error: string };
@@ -72,6 +71,9 @@ export function parseBridgeRecord(value: unknown): BridgeRecord | undefined {
     pid,
     workspaceFolders: workspaceFolders as string[],
     startedAt,
+    ...(typeof record.lastFocusedAt === "number" && {
+      lastFocusedAt: record.lastFocusedAt,
+    }),
   };
 }
 
@@ -155,7 +157,7 @@ export function chooseBridge(
       return { bridge: named[0]! };
     }
     return {
-      error: `No running Lumiere PDF bridge has AGENT_PDF_BRIDGE_PID ${options.pid}.`,
+      error: `No running Lumiere PDF bridge has AGENT_PDF_BRIDGE_PID ${options.pid}. Open the folder in VS Code with Lumiere in a trusted workspace, then update or unset AGENT_PDF_BRIDGE_PID.`,
     };
   }
   const cwd = realFolder(options.cwd);
@@ -174,15 +176,16 @@ export function chooseBridge(
     .filter(({ score }) => score > 0);
   if (scored.length === 0) {
     return {
-      error: `No VS Code or Cursor window with Lumiere PDF has a workspace containing ${options.cwd}. Open that folder in a window with the agent bridge on, or set AGENT_PDF_BRIDGE_PID.`,
+      error: `No Lumiere window is open for this folder (${options.cwd}). Open the folder in VS Code with Lumiere in a trusted workspace and enable the agent bridge.`,
     };
   }
   const best = Math.max(...scored.map(({ score }) => score));
   const top = scored.filter(({ score }) => score === best);
-  if (top.length > 1) {
-    return {
-      error: `${top.length} windows have a workspace containing ${options.cwd} (bridge pids ${top.map(({ record }) => record.pid).join(", ")}). Close one, or set AGENT_PDF_BRIDGE_PID to choose.`,
-    };
-  }
+  top.sort(
+    (a, b) =>
+      (b.record.lastFocusedAt ?? 0) - (a.record.lastFocusedAt ?? 0) ||
+      b.record.startedAt.localeCompare(a.record.startedAt) ||
+      b.record.pid - a.record.pid,
+  );
   return { bridge: top[0]!.record };
 }
