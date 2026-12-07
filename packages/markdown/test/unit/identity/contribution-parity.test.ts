@@ -76,11 +76,9 @@ const pkg = {
     customEditors: manifest.contributes.customEditors.filter((entry) =>
       isMarkdownOwned(entry.viewType),
     ),
-    views: {
-      explorer: (manifest.contributes.views?.explorer ?? []).filter((view) =>
-        isMarkdownOwned(view.id),
-      ),
-    },
+    views: Object.values(manifest.contributes.views ?? {})
+      .flat()
+      .filter((view) => isMarkdownOwned(view.id)),
   },
 };
 const contributes = pkg.contributes;
@@ -153,10 +151,10 @@ test("tree hosts register open and search commands outside contributes", async (
   }
 });
 
-test("tree hosts register the explorer view ids from package.json", async () => {
+test("tree hosts register the view ids from package.json", async () => {
   const captured = await captureTreeHostCommands();
   assert.deepEqual(captured.problems, []);
-  const contributed = contributes.views.explorer.map((view) => view.id);
+  const contributed = contributes.views.map((view) => view.id);
   assert.deepEqual([...captured.treeIds].sort(), [...contributed].sort());
 });
 

@@ -1,5 +1,4 @@
 import { defineManifest } from "../../shared/manifest";
-import { MARKDOWN_EDITOR, whenActive } from "../../shared/editor-provider";
 import { Schema } from "@workshop/core";
 import { FOLLOW_CURSOR_CONTEXT, VIEW_ID } from "./commands";
 
@@ -95,7 +94,7 @@ export default defineManifest({
         id: "outline",
         name: "Markdown Outline",
         scope: "workbench",
-        when: whenActive(MARKDOWN_EDITOR),
+        container: "lumiere",
         visibility: "visible",
       },
     ],

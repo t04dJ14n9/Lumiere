@@ -1,6 +1,5 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
-import { MARKDOWN_EDITOR, whenActive } from "../../shared/editor-provider";
 import { contributionId } from "../../shared/setting-schema";
 
 const VIEW_ID = contributionId("outgoingLinks");
@@ -114,8 +113,8 @@ export default defineManifest({
         id: "outgoingLinks",
         name: "Forward Links",
         scope: "workbench",
-        when: whenActive(MARKDOWN_EDITOR),
-        visibility: "collapsed",
+        container: "lumiere",
+        visibility: "visible",
       },
     ],
   },

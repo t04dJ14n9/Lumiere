@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { contributions } from "../../scripts/contributions";
+import {
+  contributions,
+  LUMIERE_CONTAINER,
+  LUMIERE_CONTAINER_ICON,
+} from "../../scripts/contributions";
 import { features } from "../../src/plugins/catalog";
 import { inspectorMenuContext } from "../../src/shared/menu-context";
 import { evaluateWhen } from "../support/when-clause";
@@ -13,7 +17,7 @@ import {
 test("Markdown Outline title actions expose one checked or unchecked Follow Cursor item", async () => {
   const generated = await contributions();
   assert.equal(
-    generated.views?.explorer.find(
+    generated.views.lumiere.find(
       (view) => view.id === "lumiere.markdown.outline",
     )?.name,
     "Markdown Outline",
@@ -177,44 +181,128 @@ test("macOS Vim consumes Control keys while preserving Command editor shortcuts"
   );
 });
 
-test("Tags and Markdown Outline views require the Lumiere editor", async () => {
-  const { views } = await contributions();
-  assert.ok(views);
-  const outline = views.explorer.find(
-    (view) => view.id === "lumiere.markdown.outline",
+/** The vault views the Lumiere container holds, in the order it lists them. */
+const CONTAINER_VIEWS = [
+  "lumiere.markdown.backlinks",
+  "lumiere.markdown.outgoingLinks",
+  "lumiere.markdown.outline",
+  "lumiere.markdown.tags",
+];
+
+test("the Lumiere container holds the vault views and the Explorer keeps the rest", async () => {
+  const { views, viewsContainers } = await contributions();
+  assert.deepEqual(
+    views.lumiere.map((view) => view.id),
+    CONTAINER_VIEWS,
   );
-  const tags = views.explorer.find(
-    (view) => view.id === "lumiere.markdown.tags",
+  assert.deepEqual(
+    views.explorer.map((view) => view.id),
+    ["lumiere.markdown.cursorBridge.editPromptProbe"],
   );
-  assert.match(
-    outline?.when ?? "",
-    /activeCustomEditorId == 'lumiere\.markdown\.editor'/,
-  );
-  assert.match(
-    tags?.when ?? "",
-    /activeCustomEditorId == 'lumiere\.markdown\.editor'/,
+  assert.deepEqual(viewsContainers, {
+    activitybar: [
+      {
+        id: LUMIERE_CONTAINER,
+        title: "Lumiere",
+        icon: LUMIERE_CONTAINER_ICON,
+      },
+    ],
+  });
+  assert.doesNotMatch(
+    LUMIERE_CONTAINER,
+    /\./u,
+    "VS Code rejects dots in a container id",
   );
 });
 
-test("Explorer Markdown Outline expands by default; Tags and other Lumiere subpanels collapse", async () => {
+test("every container view's visibility depends only on settings, so the activity-bar icon never flickers", async () => {
   const { views } = await contributions();
-  assert.ok(views);
-  const byId = Object.fromEntries(
-    views.explorer.map((view) => [view.id, view] as const),
-  );
-  assert.equal(byId["lumiere.markdown.outline"]?.visibility, "visible");
-  for (const id of [
-    "lumiere.markdown.tags",
-    "lumiere.markdown.backlinks",
-    "lumiere.markdown.outgoingLinks",
-    "lumiere.markdown.cursorBridge.editPromptProbe",
-  ]) {
+  for (const view of views.lumiere) {
+    const keys =
+      view.when.replace(/'[^']*'/gu, "").match(/[A-Za-z][\w.]*/gu) ?? [];
+    assert.ok(keys.length > 0, `${view.id} must be gated on its plugin switch`);
+    for (const key of keys) {
+      assert.match(
+        key,
+        /^config\./u,
+        `${view.id}: "${key}" is not a setting, so the container could hide with the active editor`,
+      );
+    }
+    const visible = (preset: string, enabled: boolean) =>
+      evaluateWhen(view.when, (key) =>
+        key === "config.lumiere.markdown.preset"
+          ? preset
+          : key.startsWith("config.lumiere.markdown.plugins.")
+            ? enabled
+            : undefined,
+      );
     assert.equal(
-      byId[id]?.visibility,
-      "collapsed",
-      `${id} must contribute visibility collapsed`,
+      visible("obsidian", true),
+      true,
+      `${view.id} shows with its plugin on`,
+    );
+    assert.equal(
+      visible("obsidian", false),
+      false,
+      `${view.id} hides with its plugin off`,
+    );
+    assert.equal(
+      visible("minimal", true),
+      false,
+      `${view.id} hides in the minimal preset`,
     );
   }
+});
+
+test("the container's Backlinks, Forward Links and Outline start expanded, Tags collapsed, and Backlinks gets the most room", async () => {
+  const { views } = await contributions();
+  const byId = Object.fromEntries(
+    views.lumiere.map((view) => [view.id, view] as const),
+  );
+  for (const id of [
+    "lumiere.markdown.backlinks",
+    "lumiere.markdown.outgoingLinks",
+    "lumiere.markdown.outline",
+  ]) {
+    assert.equal(byId[id]?.visibility, "visible", `${id} starts expanded`);
+  }
+  assert.equal(byId["lumiere.markdown.tags"]?.visibility, "collapsed");
+  const weights = views.lumiere.map((view) => view.initialSize ?? 20);
+  assert.equal(
+    Math.max(...weights),
+    byId["lumiere.markdown.backlinks"]?.initialSize,
+    "VS Code weighs a view without initialSize as 20",
+  );
+  assert.equal(weights.filter((weight) => weight > 20).length, 1);
+});
+
+test("the cursor edit-prompt probe stays collapsed in the Explorer", async () => {
+  const { views } = await contributions();
+  assert.equal(views.explorer[0]?.visibility, "collapsed");
+});
+
+test("the container's icon is a 24x24 single-colour SVG the extension package ships", () => {
+  const icon = readFileSync(
+    new URL(`../../../../${LUMIERE_CONTAINER_ICON}`, import.meta.url),
+    "utf8",
+  );
+  assert.match(icon, /viewBox="0 0 24 24"/u);
+  assert.match(icon, /width="24"/u);
+  assert.match(icon, /height="24"/u);
+  assert.match(icon, /currentColor/u);
+  assert.doesNotMatch(
+    icon,
+    /#[0-9a-f]{3,6}|rgb|url\(|<image|<text/iu,
+    "one colour, no embedded art",
+  );
+  const ignore = readFileSync(
+    new URL("../../../../.vscodeignore", import.meta.url),
+    "utf8",
+  );
+  assert.ok(
+    ignore.split("\n").includes(`!${LUMIERE_CONTAINER_ICON}`),
+    "an allowlist entry in .vscodeignore, or the packaged extension has no icon",
+  );
 });
 
 test("Toggle Markdown Outline is workbench-scoped in the palette and editor-scoped on Ctrl+Alt+O", async () => {
