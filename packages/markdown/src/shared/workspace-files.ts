@@ -1,5 +1,12 @@
 /** Host file adapters. Implementations live in `src/host`. */
 
+/** What `version` reports: enough to tell that a file changed between two looks. */
+export interface FileVersion {
+  readonly mtime: number;
+  readonly size: number;
+  readonly symbolicLink: boolean;
+}
+
 /**
  * Workspace file access plugins need beyond reading bytes. Every path is a
  * URI the host re-checks; plugins do not touch the filesystem themselves.
@@ -26,6 +33,19 @@ export interface WorkspaceFiles {
   mkdir(uri: string): Promise<void>;
   copy(from: string, to: string): Promise<void>;
   move(from: string, to: string): Promise<void>;
+  /**
+   * The size and modification time of what is at `uri`, without following a
+   * symbolic link there; undefined when nothing is. Absent, with `replace`,
+   * where files cannot be replaced in one step.
+   */
+  version?(uri: string): Promise<FileVersion | undefined>;
+  /**
+   * Rename `from` over `to`, replacing what is there in one step (rename(2)
+   * on a local disk), so a reader sees the old file or the new one, never
+   * neither. `move` makes no such promise: VS Code does not document its
+   * overwriting rename as one step. Local files only.
+   */
+  replace?(from: string, to: string): Promise<void>;
   /**
    * Delete a file. With `trash`, move it to the system trash where the host's
    * `files.enableTrash` allows, so a mistake can be undone; a host without a

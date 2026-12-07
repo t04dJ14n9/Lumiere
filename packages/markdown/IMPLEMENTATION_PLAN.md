@@ -11075,3 +11075,52 @@ browsed) and AI (the agent features) beside Visualization and Other, and the
 keywords gain `editor` and `wysiwyg`.
 
 Verification: `pnpm check`.
+
+## Writing Obsidian's own config files (2026-12-07)
+
+Owner decision (2026-12-07): Lumiere follows Obsidian's storage formats and
+reads **and writes** Obsidian's own `.obsidian/*.json` files; settings only
+Lumiere has go in VS Code settings or `.lumiere/`. This replaces the rule that
+Lumiere never writes `.obsidian` (DESIGN §15.2 now states the safe-write
+design). It is the foundation for the Bookmarks pane (`bookmarks.json`) and
+the All Properties pane's Change Type (`types.json`); neither is built here.
+
+- `obsidianCompat` publishes `obsidianConfigFiles` (`config-writer.ts`):
+  `read` and `watch` on demand, and `update(vaultRoot, file, mutate,
+  {create})`. Each attempt looks at the file's mtime and size, reads and
+  parses it strictly (only a missing file is `undefined`; invalid JSON is
+  refused), applies `mutate` to that fresh parse, writes a temporary file in
+  the config folder, looks again and renames over the original. A change in
+  between retries once, then rejects with a localized message; the temporary
+  file is removed on every failure. Updates are queued per target file. The
+  config folder honours `obsidianCompat.configFolder` and is created only with
+  `create: true`. Containment reuses the host's `authorize`: the folder against
+  the vault, then the target and the temporary file against the folder; a
+  target that is itself a symbolic link is refused. It takes the vault root as
+  given and does not resolve a vault, so it starts no indexing; constructing
+  it does no I/O, and nothing reads or watches `bookmarks.json` until asked.
+- Host: `WorkspaceFiles` gains optional `version` (lstat: mtime, size,
+  symbolic link) and `replace` (Node's `rename`, one step on a local disk),
+  in `src/host/file-replace.ts`. VS Code's `workspace.fs.rename` with
+  overwrite is not documented as one step, so it is not used. Non-`file:`
+  URIs are refused. `test/support/memory-files.ts` is the in-memory fake.
+- `ConfigFile` (now `ObsidianConfigFile` in `api.ts`) adds `bookmarks.json`.
+- `setPropertyType` still rejects, with a reworded reason: its one caller,
+  the properties plugin, falls back to workspace storage on rejection, so
+  wiring the writer in now would start writing `types.json` before the pane
+  exists.
+- Unverified: the JSON format (two spaces, no final newline, as
+  `JSON.stringify(value, null, 2)`) is believed to match Obsidian but was not
+  compared with a file Obsidian wrote; whether a running Obsidian reloads
+  these files on an external change is unmeasured (each pane measures it).
+
+Unit tests (`test/unit/obsidianCompat/config-writer.test.ts`): unknown fields
+kept and two-space output; an external write between read and rename retried
+on the new contents; a second one fails with the message and keeps the
+external change; a file appearing meanwhile counts as a change; a failed
+rename removes the temporary file; a symbolic link folder or file is refused;
+the folder is created only on request; invalid JSON is not overwritten;
+concurrent updates are serialized and a failed one does not block the next;
+the configured folder is used; reads and watches are on demand; a host
+without `replace` refuses; the plugin publishes the service without reading
+or watching `bookmarks.json`.

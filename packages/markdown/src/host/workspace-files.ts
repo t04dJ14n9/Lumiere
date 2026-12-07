@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import type { WorkspaceFiles } from "../shared/workspace-files";
 import { contained } from "./navigation";
+import { fileVersion, replaceFile } from "./file-replace";
 import { t } from "@workshop/l10n";
 
 /** VS Code file operations behind `HostWorkspace.files`. Missing files are undefined, not throws. */
@@ -16,6 +17,8 @@ export function createWorkspaceFiles(): WorkspaceFiles {
     mkdir,
     copy,
     move,
+    version: fileVersion,
+    replace: replaceFile,
     remove,
     isSymbolicLink,
     pickFile,

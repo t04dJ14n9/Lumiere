@@ -22,9 +22,9 @@ vault's `.obsidian/types.json`, as Obsidian keeps it (`multitext` is List),
 with types chosen in Lumiere on top. Types are only read from
 `types.json`: a type changed in Lumiere is stored in Lumiere's workspace
 storage, and Obsidian does not see it. (`vault-types.ts` asks
-`obsidianCompat` to write the registry when the vault has one, but every
-host refuses that write, having no atomic conditional write, so the change
-always lands in Lumiere's storage.) No `.obsidian` folder is ever created. Changing a type changes no YAML; a mismatched value
+`obsidianCompat` to write the registry when the vault has one, but that
+write is refused until the All Properties pane moves Change Type onto
+`obsidianConfigFiles`, so the change always lands in Lumiere's storage.) No `.obsidian` folder is ever created. Changing a type changes no YAML; a mismatched value
 retains its warning until edited. Collapse is remembered per note and
 shared by that note's panels. New rows remain drafts until their names are
 accepted.

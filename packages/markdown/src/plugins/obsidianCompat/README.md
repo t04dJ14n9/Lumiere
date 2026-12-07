@@ -42,18 +42,21 @@ for it.
 - `core-plugin-settings.ts`: the `templates.json` mapping.
 - `precedence.ts`: pure detection of all explicit inspect layers.
 - `config-dir.ts`: independent, contained config-folder selection.
-- `config-files.ts`: strict contained reads, watchers and read-only write rejection.
+- `config-files.ts`: strict contained reads, watchers and the property-type write refusal.
+- `config-writer.ts`: the `obsidianConfigFiles` service: on-demand reads and
+  watchers, and safe read-modify-write of a config file.
 - `vault-config.ts`: one vault's file watchers and app/property snapshots.
 - `vault-configs.ts`: caches, scope resolution, profile changes and teardown.
 
 ## Services, events and settings
 
-Injects the host services `activeEditor`, `settings` and `workspace`, plus `vaults` and, when present, `editors`; provides `obsidianCompat`. All registry methods
+Injects the host services `activeEditor`, `settings` and `workspace`, plus `vaults` and, when present, `editors`; provides `obsidianCompat` and `obsidianConfigFiles`. All registry methods
 take `{vaultRoot}` or `{documentUri}`. Getters return promises so scope discovery
 cannot silently fall back to the active editor. `getPropertyTypes` returns an
 immutable map including unknown type strings. `setPropertyType(scope, name,
-wireType | null)` rejects on the current host because it cannot replace a file
-conditionally; the registry is read-only.
+wireType | null)` rejects for now: the properties plugin falls back to its own
+storage until the All Properties pane writes `types.json` through
+`obsidianConfigFiles`.
 `getObsidianOverrides` returns mapped candidates, before explicit-setting filtering.
 `onDidChangeVaultConfig` returns a disposer. Consumers own subscriptions with
 their context. Listens to `editor/opened`, `vault/resolved`, configuration
@@ -81,6 +84,16 @@ uses Lumiere's tokens (`YYYY MM DD HH mm ss`); empty strings contribute nothing.
 | --- | --- |
 | `templates.json` `folder`, `dateFormat`, `timeFormat` | `templates.folder`, `templates.dateFormat`, `templates.timeFormat` |
 
+`obsidianConfigFiles` takes a vault root and a file name (`types.json`,
+`app.json`, `templates.json`, `bookmarks.json`). `read` and `watch` touch the
+file only when called. `update(vaultRoot, file, mutate, {create})` re-reads the
+file, applies `mutate` (the parsed JSON, undefined when missing, in; the whole
+value to write out), writes a temporary file in the config folder and renames it
+over the original. If the file's modification time or size changed in between,
+it runs once more, then rejects with a localized message. Updates to one file
+are serialized; the config folder is created only with `create: true`. It
+reaches the root without resolving a vault, so it starts no indexing.
+
 ## Limits and differences from Obsidian
 
 The properties plugin reads `types.json` through this service
@@ -94,13 +107,14 @@ An unreadable/invalid file retains the last good snapshot (empty memory if none)
 and logs once per file/vault. Missing files mean inference only; service calls
 never create them or their configuration directory.
 
-The VS Code file API has no atomic compare-and-swap. A read followed by a write
-or temporary-file rename can silently overwrite an external change, so the host
-rejects every property-type edit before any filesystem mutation. A successful
-write requires an adapter that atomically replaces the expected source or
-rejects without writing; a last-minute content comparison alone is insufficient.
+The host has no compare-and-swap, so `update` narrows the race to the moment
+between its last check and the rename; a write by another program then, or a
+running Obsidian saving its in-memory copy later, still wins. The temporary
+file and rename need the host's `version` and `replace` (local files); without
+them `update` rejects before writing. The JSON is two-space with no final
+newline, believed to match Obsidian but not checked against a file it wrote.
 The registry still detects stale bases with `TypesRegistryConflict` and keeps
-its snapshot when an adapter rejects. Profile changes join the previous queue
+its snapshot when a write rejects. Profile changes join the previous queue
 before replacing watchers. Filename selection is scoped to the vault, not notes.
 Ignored-file prefixes and globs use Lumiere's existing exclusion semantics; Obsidian
 regular-expression filters are not translated. Changes to `editor.defaultMode`
