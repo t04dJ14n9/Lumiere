@@ -10563,8 +10563,9 @@ checks also passed through the loader.
 Final verification of the branch (commit after the last Codex fixes):
 `pnpm check` passed outside the sandbox (4,615 + 1,454 unit tests).
 `pnpm test:browser`: Markdown 515 passed, PDF 250 passed. `pnpm test:quality`:
-11 passed and the large-vault test passed. No `package.json` contribution
-changed, so `pnpm test:vscode` was not required.
+11 passed and the large-vault test passed. `pnpm test:vscode` (the change
+runs in the extension host: the vault snapshot and the Marp redirect):
+Markdown 32 passed, PDF 31 passed and 2 skipped.
 
 Known behaviour changes against main, accepted. A confirming Codex review asked
 only for flows a real user could meet that are worse than on main, and found:
