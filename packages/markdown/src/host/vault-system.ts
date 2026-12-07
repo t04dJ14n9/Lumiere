@@ -51,7 +51,9 @@ export function createVaultSystem(
       toDisposer(
         vscode.workspace.onDidChangeTextDocument((event) => {
           if (event.contentChanges.length > 0 && isNote(event.document)) {
-            listener(event.document.uri.toString(), event.document.getText());
+            listener(event.document.uri.toString(), () =>
+              event.document.getText(),
+            );
           }
         }),
       ),

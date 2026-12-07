@@ -213,7 +213,7 @@ export function memorySystem(fs: MemoryFileSystem, markers: string[] = []) {
   return {
     value,
     type: (uri: string, text: string) =>
-      changed.forEach((listener) => listener(uri, text)),
+      changed.forEach((listener) => listener(uri, () => text)),
     close: (uri: string) => closed.forEach((listener) => listener(uri)),
   };
 }

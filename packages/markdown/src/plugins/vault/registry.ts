@@ -24,8 +24,8 @@ export class VaultRegistry implements Vaults {
   /** Vaults by root from the moment indexing starts, for routing open documents. */
   private readonly opened = new Map<string, IndexedVault>();
   private parser?: ReturnType<VaultSystem["createParser"]>;
-  /** The latest text of each open note, kept without the indexing delay. */
-  private readonly openTexts = new Map<string, string>();
+  /** What reads the latest text of each open note, without the indexing delay. */
+  private readonly openTexts = new Map<string, () => string>();
   private readonly rootByFolder = new Map<string, Promise<string>>();
 
   constructor(
@@ -70,7 +70,7 @@ export class VaultRegistry implements Vaults {
   async text(uri: string): Promise<string> {
     const open = this.openTexts.get(uri);
     if (open !== undefined) {
-      return open;
+      return open();
     }
     return new TextDecoder().decode(await this.system.read(uri));
   }
@@ -123,7 +123,7 @@ export class VaultRegistry implements Vaults {
   }
 
   /** An open note's unsaved text replaces its file on disk in the index. */
-  setOverlay(uri: string, text: string): void {
+  setOverlay(uri: string, text: () => string): void {
     this.openTexts.set(uri, text);
     const owner = this.owner(uri);
     if (owner && isMarkdownPath(owner.path)) {

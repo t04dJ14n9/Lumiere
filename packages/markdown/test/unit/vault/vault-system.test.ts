@@ -296,6 +296,43 @@ test("vault-system reports the unsaved text of .markdown and .MD notes, not of o
   assert.deepEqual(left, notes);
 });
 
+test("vault-system reads an edited note's text only when the listener asks for it", () => {
+  let changed = (_event: unknown) => {};
+  const { createVaultSystem } = loadVaultSystem({
+    workspace: {
+      onDidChangeTextDocument: (listener: typeof changed) => {
+        changed = listener;
+        return { dispose() {} };
+      },
+    },
+  });
+  const system = createVaultSystem(
+    { storageUri: undefined } as never,
+    fakeConfiguration(),
+  );
+  let reads = 0;
+  let text = "one";
+  let read: (() => string) | undefined;
+  system.onDocumentChanged((_uri, current) => {
+    read = current;
+  });
+  changed({
+    document: {
+      uri: { path: "/v/A.md", toString: () => "file:///v/A.md" },
+      getText: () => {
+        reads++;
+        return text;
+      },
+    },
+    contentChanges: [{}],
+  });
+  // Typing sends this per keystroke; the index waits for a pause first.
+  assert.equal(reads, 0);
+  text = "two";
+  assert.equal(read?.(), "two");
+  assert.equal(reads, 1);
+});
+
 test("vault-system says file names ignore case where VS Code's workspace folders do", (t) => {
   const { createVaultSystem } = loadVaultSystem({});
   const system = createVaultSystem(

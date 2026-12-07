@@ -118,8 +118,13 @@ export interface VaultSystem extends VaultFileSystem {
   store(root: string): SnapshotStore | undefined;
   settings(root: string): VaultSettings;
   onSettingsChanged(listener: () => void): Disposer;
-  /** A text document's unsaved text changed, or the document closed. */
-  onDocumentChanged(listener: (uri: string, text: string) => void): Disposer;
+  /**
+   * A text document's unsaved text changed. `text` reads it as it is when
+   * called, so a listener that waits (the index does) takes it once.
+   */
+  onDocumentChanged(
+    listener: (uri: string, text: () => string) => void,
+  ): Disposer;
   onDocumentClosed(listener: (uri: string) => void): Disposer;
   createParser(): { parse: NoteParser; dispose(): void };
   hash(text: string): string;

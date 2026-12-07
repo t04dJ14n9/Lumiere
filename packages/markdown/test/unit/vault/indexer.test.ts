@@ -121,14 +121,37 @@ test("an open note is indexed from its unsaved text until it closes", async () =
   const fs = new MemoryFileSystem({ "A.md": "[[B]]", "B.md": "", "C.md": "" });
   const indexer = new VaultIndexer(indexerOptions(fs));
   await indexer.settled();
-  indexer.setOverlay("A.md", "[[C]]");
-  indexer.setOverlay("A.md", "[[C]] [[C]]");
+  indexer.setOverlay("A.md", () => "[[C]]");
+  indexer.setOverlay("A.md", () => "[[C]] [[C]]");
   await wait();
   await indexer.settled();
   assert.deepEqual(counts(indexer.index.resolvedLinks("A.md")), { "C.md": 2 });
   indexer.clearOverlay("A.md");
   await indexer.settled();
   assert.deepEqual(counts(indexer.index.resolvedLinks("A.md")), { "B.md": 1 });
+  await indexer.dispose();
+});
+
+test("an open note's text is read once when the typing pause ends, not at each keystroke", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "[[B]]", "B.md": "", "C.md": "" });
+  const indexer = new VaultIndexer(indexerOptions(fs));
+  await indexer.settled();
+  let reads = 0;
+  let typed = "[[B]]";
+  const text = () => {
+    reads++;
+    return typed;
+  };
+  for (const next of ["[[B]] a", "[[B]] ab", "[[C]]"]) {
+    typed = next;
+    indexer.setOverlay("A.md", text);
+  }
+  assert.equal(reads, 0);
+  await wait();
+  await indexer.settled();
+  // The latest text is what the index took.
+  assert.equal(reads, 1);
+  assert.deepEqual(counts(indexer.index.resolvedLinks("A.md")), { "C.md": 1 });
   await indexer.dispose();
 });
 
@@ -258,7 +281,7 @@ test("an overlay at the default delay re-indexes unresolved links after the paus
     indexerOptions(fs, { delays: { save: 1, overlay: OVERLAY_DELAY_MS } }),
   );
   await indexer.settled();
-  indexer.setOverlay("A.md", "[[MissingNote]]");
+  indexer.setOverlay("A.md", () => "[[MissingNote]]");
   // Before the debounce fires, disk text still drives the index.
   assert.deepEqual(counts(indexer.index.resolvedLinks("A.md")), { "B.md": 1 });
   assert.deepEqual(counts(indexer.index.unresolvedLinks("A.md")), {});

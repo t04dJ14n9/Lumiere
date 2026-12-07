@@ -1,4 +1,5 @@
-import { test } from "node:test";
+import { mock, test } from "node:test";
+import { Text } from "@codemirror/state";
 import assert from "node:assert/strict";
 import { SourceCoordinates } from "../../../src/shared/document/coordinates";
 
@@ -25,4 +26,32 @@ test("empty files, bounds and positions inside CRLF separators stay in range", (
   assert.equal(positions.toEditor(4), 3);
   assert.equal(positions.toEditor(5), 4);
   assert.equal(positions.toSource(100), 8);
+});
+
+test("a note without a carriage return maps every offset to itself, clamped, as the line index would", () => {
+  for (const source of ["", "one", "one\ntwo\n", "你好 🧠\n\nthird\nlast"]) {
+    const positions = new SourceCoordinates(source);
+    for (let offset = -3; offset <= source.length + 3; offset++) {
+      const inRange = Math.max(0, Math.min(offset, source.length));
+      assert.equal(positions.toSource(offset), inRange);
+      assert.equal(positions.toEditor(offset), inRange);
+    }
+    assert.equal(positions.editor.toString(), source);
+  }
+});
+
+test("mapping offsets of a note without a carriage return builds no line index", () => {
+  const build = mock.method(Text, "of");
+  try {
+    const positions = new SourceCoordinates("one\ntwo\nthree");
+    assert.equal(positions.toSource(5), 5);
+    assert.equal(positions.toEditor(5), 5);
+    assert.equal(build.mock.callCount(), 0);
+    // It is built when something asks for it, once.
+    assert.equal(positions.editor.lines, 3);
+    assert.equal(positions.editor, positions.editor);
+    assert.equal(build.mock.callCount(), 1);
+  } finally {
+    build.mock.restore();
+  }
 });
