@@ -14,6 +14,8 @@ export default defineConfig({
   // No retries: a timing check judges the median of several runs
   // (samples.ts), so one slow run cannot fail it.
   retries: 0,
+  // A committed test.only would skip the rest of its file and pass.
+  forbidOnly: !!process.env.CI,
   use: {
     headless: true,
     viewport: { width: 1280, height: 900 },

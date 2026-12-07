@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 test("generated VS Code test cache is ignored and never tracked", () => {
   assert.equal(
@@ -109,4 +111,23 @@ test("the lockfile holds one version of each CodeMirror and Lezer package", () =
     .filter(([, found]) => found.length > 1)
     .map(([name, found]) => `${name}: ${found.join(", ")}`);
   assert.deepEqual(duplicated, []);
+});
+
+test("every Playwright config fails the run on a committed test.only in CI", async () => {
+  // A stray `test.only` otherwise passes CI green while skipping the rest of
+  // its file. The restricted-mode config inherits it from the VS Code one.
+  const configs = execFileSync(
+    "git",
+    ["ls-files", "-z", "--", "**playwright.config.ts"],
+    { encoding: "utf8" },
+  )
+    .split("\0")
+    .filter(Boolean);
+  assert.ok(configs.length >= 7, "the Playwright configs were found");
+  for (const file of configs) {
+    const { default: config } = (await import(
+      pathToFileURL(resolve(file)).href
+    )) as { default: { forbidOnly?: boolean } };
+    assert.strictEqual(config.forbidOnly, Boolean(process.env.CI), file);
+  }
 });
