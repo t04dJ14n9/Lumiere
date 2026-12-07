@@ -1769,7 +1769,7 @@
         {
           "id": "lumiere.pdf.outline",
           "name": "%view.lumiere.pdf.outline.name%",
-          "when": "lumiere.pdf.pdfActive",
+          "when": "lumiere.pdf.pdfActive || lumiere.pdf.nativeOutlineRestorePending",
           "visibility": "visible"
         },
         {
@@ -1836,7 +1836,7 @@
       {
         "view": "lumiere.pdf.outline",
         "contents": "%viewsWelcome.lumiere.pdf.outline.1.contents%",
-        "when": "!lumiere.pdf.outlineLoading"
+        "when": "lumiere.pdf.pdfActive && !lumiere.pdf.outlineLoading"
       },
       {
         "view": "lumiere.pdf.bookmarks",
