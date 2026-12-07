@@ -221,6 +221,15 @@ export function workbenchPage(browser: Browser): Page {
   }
   return page;
 }
+/**
+ * The Markdown Outline section of the Lumiere activity-bar container (shown by
+ * "View: Show Lumiere"). Backlinks and Forward Links sit beside it in the same
+ * container, so a row is looked for in this section only.
+ */
+export function markdownOutlinePane(page: Page): Locator {
+  const header = page.getByRole("button", { name: "Markdown Outline Section" });
+  return page.locator(".pane").filter({ has: header });
+}
 /** SCM and Chat also use Monaco; measure the note editor containing the fixture. */
 export function nativeTextEditor(page: Page, lineText: string): Locator {
   return page.locator(".monaco-editor:visible").filter({

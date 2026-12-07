@@ -6,6 +6,7 @@ import { paths, readState } from "./state";
 import {
   closeBrowser,
   command,
+  markdownOutlinePane,
   openWorkbench,
   workbenchPage,
 } from "./workbench";
@@ -58,13 +59,13 @@ async function geometry(frame: Frame, title: string) {
   }, title);
 }
 
-/** Clicks a heading in the Markdown Outline view of the Explorer, as a user does. */
+/** Clicks a heading in the Markdown Outline view of the Lumiere container, as a user does. */
 async function clickOutline(page: Page, title: string) {
   const header = page.getByRole("button", { name: "Markdown Outline Section" });
   if ((await header.getAttribute("aria-expanded")) !== "true") {
     await header.click();
   }
-  const row = page
+  const row = markdownOutlinePane(page)
     .locator(".pane-body .monaco-list-row")
     .filter({ has: page.getByText(title, { exact: true }) });
   await expect(row.first()).toBeVisible();
@@ -93,7 +94,7 @@ test("clicking a heading in the Markdown Outline puts it at the top of the edito
   try {
     const page = workbenchPage(browser);
     await openWorkbench(page);
-    await command(page, "View: Show Explorer");
+    await command(page, "View: Show Lumiere");
     await clickOutline(page, "Middle");
     await expectAtTop(page, "Middle");
     await clickOutline(page, "Late");
