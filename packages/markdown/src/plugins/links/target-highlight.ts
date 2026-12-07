@@ -8,6 +8,7 @@ import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 import { foldedRanges, unfoldEffect } from "@codemirror/language";
 import { noteFragment } from "../../markdown/metadata/fragments";
 import { noteLineFragment } from "../../shared/native-links";
+import { decorationOnlyEffect } from "../../webview/ui/decoration-only-effects";
 
 /** Transient target-flash range matching Obsidian's 2 s `.is-flashing` highlight. */
 const FLASH_DURATION_MS = 2000;
@@ -43,7 +44,10 @@ const flashingField = StateField.define<DecorationSet>({
     }
     return next;
   },
-  provide: (field) => EditorView.decorations.from(field),
+  provide: (field) => [
+    EditorView.decorations.from(field),
+    decorationOnlyEffect(setFlashing),
+  ],
 });
 
 export function flashingHighlights(): Extension {

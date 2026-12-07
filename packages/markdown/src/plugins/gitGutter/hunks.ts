@@ -3,6 +3,7 @@ import type { EditorState, Text } from "@codemirror/state";
 import { lineHunks } from "../../shared/diff";
 import type { LineHunk } from "../../shared/diff";
 import type { DocHunk, HunkSet } from "./api";
+import { decorationOnlyEffect } from "../../webview/ui/decoration-only-effects";
 
 export const setHunks = StateEffect.define<readonly DocHunk[]>();
 
@@ -25,6 +26,8 @@ export const hunkField = StateField.define<HunkSet>({
     });
     return { hunks, generation: value.generation };
   },
+  // Hunks feed the gutter, the inline changes and the peek, never a block.
+  provide: () => decorationOnlyEffect(setHunks),
 });
 
 /**

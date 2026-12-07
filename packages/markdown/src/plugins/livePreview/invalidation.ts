@@ -3,6 +3,7 @@ import {
   revealFreezeToggled,
   revealRanges,
 } from "../../webview/ui/pointer-selection";
+import { decorationOnlyEffects } from "../../webview/ui/decoration-only-effects";
 import { blockRenderers } from "./registry";
 import { changedRegion } from "./changed-region";
 import { editorFocusToggled, setEditorFocus } from "./editor-focus";
@@ -25,11 +26,16 @@ export interface RenderInvalidation {
 /**
  * Whether a transaction changes anything besides the text, the selection
  * and the editor's focus (which, like the selection, matters only where the
- * selection is).
+ * selection is). An effect counts unless its plugin registered it as
+ * decoration-only (`decorationOnlyEffects`): an unknown one may ask for a
+ * redraw, so it redraws every block.
  */
 export function changesMetadata(tr: Transaction): boolean {
+  const isDecorationOnly = tr.state.facet(decorationOnlyEffects);
   return (
-    tr.effects.some((effect) => !effect.is(setEditorFocus)) ||
+    tr.effects.some(
+      (effect) => !effect.is(setEditorFocus) && !isDecorationOnly(effect),
+    ) ||
     tr.reconfigured ||
     tr.startState.facet(blockRenderers) !== tr.state.facet(blockRenderers)
   );

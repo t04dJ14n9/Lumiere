@@ -10254,3 +10254,43 @@ dirty, untitled, outside a folder, stale selection, agent bridge off), and the
 contribution tests pin the menu position (`0_agent@2`, with Selection Actions
 at `@3` and Look Up at `@4`) and the palette entry. No browser or VS Code
 suite was run for this change.
+
+## Decoration-only effects skip the Live Preview redraw (2026-12-07)
+
+`changesMetadata` (`livePreview/invalidation.ts`) treated every transaction
+effect except `setEditorFocus` as a request to redraw, so each one rebuilt the
+decorations of every indexed block. The default-on Git gutter dispatches
+`setHunks` 250 ms after typing stops, so that pass ran after every typing
+pause (1,000 blockquotes: 1,000 block visits, no widget built, which the
+widget counts in `decoration-cost.test.ts` do not see).
+
+A plugin now registers an effect that feeds only its own state and decorations
+with `decorationOnlyEffect(type)` (`src/webview/ui/decoration-only-effects.ts`,
+a facet beside `blockRenderers`, which plugins and Live Preview already share
+without importing each other). It is called from the `provide` of the state
+field that consumes the effect, so the exemption exists exactly where the
+effect has meaning. Registered: `setHunks`, `setPeek` (git gutter),
+`setBlame`, `setBlameIdentity` (git blame), `setFlashing` (links) and
+`setMarkers` (markers); no block renderer, reveal rule or Live Preview
+decoration reads their fields. Anything else keeps the full redraw, alone or
+beside a registered effect: the renderer contract (README, "Incremental
+invalidation") lets an effect ask for a redraw, so there is no closed list.
+Find's query effects (display math's source can show without a selection
+change) and the pointer's press and release (they change the reveal ranges)
+are not registered.
+
+`test/unit/livePreview/decoration-only-effects.test.ts` counts block visits
+through a renderer's `showSource` on a 300-block note: each registered effect
+visits no block and invalidates nothing; an unregistered effect, a registered
+one beside it, `setHunks` without `hunkField`, and Find's `setSearchQuery`
+visit every block; a registered effect beside a caret move or an edit
+redecorates only what that move or edit touches.
+
+Not changed: `outdatesOffscreenDrawing` still forgets the off-screen inline
+drawing for any effect, so a `setHunks` still costs the next caret move a
+redraw of persistent off-screen embeds (tall `|WxH` images); only those are
+affected. The pointer's press and release could route through the local
+invalidation, which the Codex review suggested; it is a separate change.
+
+Verification: `pnpm check` passed, including 4,578 Markdown unit tests. No
+browser, quality or VS Code suite was run for this change.

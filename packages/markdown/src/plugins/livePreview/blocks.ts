@@ -30,7 +30,8 @@ export const renderRevision = StateField.define<number>({
  * new objects with shifted positions and the same source. A renderer's
  * `match` and `range` may read only the node and the text around it; a
  * renderer that depends on anything else must change the renderer facet
- * (or dispatch an effect, which redraws every block) when that changes.
+ * (or dispatch an effect, which redraws every block unless its plugin
+ * registered it with `decorationOnlyEffect`) when that changes.
  */
 export const blockIndex = StateField.define<IndexedBlock[]>({
   create: (state) => index(state),

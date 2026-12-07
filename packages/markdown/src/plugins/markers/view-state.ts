@@ -3,6 +3,7 @@ import type { SourceMarker } from "./api";
 import type { Infer } from "@workshop/core";
 import type { snapshot } from "./protocol";
 import { mapMarker } from "./revisions";
+import { decorationOnlyEffect } from "../../webview/ui/decoration-only-effects";
 export interface OwnedMarker {
   owner: string;
   marker: SourceMarker;
@@ -23,6 +24,8 @@ export const markerState = StateField.define<readonly OwnedMarker[]>({
       return marker ? [{ ...entry, marker }] : [];
     });
   },
+  // Markers read Live Preview's block positions; no block reads them.
+  provide: () => decorationOnlyEffect(setMarkers),
 });
 export class WireMarkerHistory {
   private readonly changes = new Map<number, ChangeSet>();

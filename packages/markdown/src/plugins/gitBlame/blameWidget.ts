@@ -7,6 +7,7 @@ import { blameField } from "./state";
 import { formatBlameGhost, formatBlameTooltip } from "./format";
 import { canPaintBlameAt } from "./paintable";
 import { blameHover } from "./blameTooltip";
+import { decorationOnlyEffect } from "../../webview/ui/decoration-only-effects";
 
 export const setBlameIdentity = StateEffect.define<GitIdentity | undefined>();
 export const blameIdentityField = StateField.define<GitIdentity | undefined>({
@@ -19,6 +20,7 @@ export const blameIdentityField = StateField.define<GitIdentity | undefined>({
     }
     return value;
   },
+  provide: () => decorationOnlyEffect(setBlameIdentity),
 });
 
 /** The caret line's authorship, and the end of that line it follows. */
