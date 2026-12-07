@@ -11114,3 +11114,7 @@ A scoped Codex review found three more, each fixed with a test in
   the end of the text was clamped to the end by the editor-offset mapping and
   would have put its ID on the last block; such a block is no longer offered
   (on main its write failed the `before` check).
+
+Verification: `pnpm check` passed. `pnpm test:browser`: Markdown 515 passed,
+PDF 250 passed. `pnpm test:quality`: 11 passed and the large-vault test
+passed. `pnpm test:vscode`: Markdown 32 passed; PDF 31 passed, 2 skipped.
