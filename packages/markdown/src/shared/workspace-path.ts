@@ -88,6 +88,20 @@ export function relativeFilePath(
   return relative;
 }
 
+/**
+ * The workspace folder that holds `uri`, the nearest when folders nest; "" when
+ * none does (a note opened on its own).
+ */
+export function workspaceFolderOf(
+  folders: readonly string[],
+  uri: string,
+): string {
+  const holding = folders.filter(
+    (folder) => relativeFilePath(uri, folder) !== undefined,
+  );
+  return holding.sort((left, right) => right.length - left.length)[0] ?? "";
+}
+
 /** Portable relative link from one project file to another. */
 export function relativePosix(fromFile: string, toFile: string): string {
   const from = fromFile.split("/").slice(0, -1);

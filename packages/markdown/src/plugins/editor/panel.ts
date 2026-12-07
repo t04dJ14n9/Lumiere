@@ -13,6 +13,7 @@ import { config as editorConfig } from "./manifest";
 import { protocol } from "./protocol";
 import { platformOf } from "./font";
 import { isPropertiesCollapsed } from "../../shared/properties-collapse";
+import { workspaceFolderOf } from "../../shared/workspace-path";
 import { webviewSnapshot } from "./snapshot";
 import { opensAtTop } from "./snapshot-layout";
 import { webviewHTML } from "./webview-html";
@@ -165,7 +166,7 @@ function hostPlatform(): string {
 function readyAnswer(
   shell: PanelShell,
   session: EditorPanel["session"],
-  host: Pick<HostServices, "settings" | "storage">,
+  host: Pick<HostServices, "settings" | "storage" | "workspace">,
 ) {
   const config = host.settings.forNote(shell.document);
   return {
@@ -173,6 +174,7 @@ function readyAnswer(
     version: session.version,
     clientID: shell.id,
     trusted: shell.trusted,
+    workspace: workspaceFolderOf(host.workspace.folders(), shell.document.uri),
     source: shell.document.uri,
     ...config,
     debugLogging: config.debugLogging ?? false,
@@ -195,7 +197,10 @@ function registerSessionHandshake(
     shell: PanelShell;
     session: EditorPanel["session"];
     rpc: Endpoint;
-    host: Pick<HostServices, "settings" | "clipboard" | "storage">;
+    host: Pick<
+      HostServices,
+      "settings" | "clipboard" | "storage" | "workspace"
+    >;
   },
 ): void {
   const { shell, session, rpc, host } = options;

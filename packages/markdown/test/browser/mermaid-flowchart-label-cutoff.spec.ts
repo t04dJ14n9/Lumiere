@@ -173,10 +173,12 @@ test("untrusted SVG flowchart labels keep unspaced hostnames on one line", async
 test("trusted HTML flowchart labels show the full hostname without clipping", async ({
   page,
 }) => {
+  // Allow is kept per workspace folder ("" here: the fake host names none) and
+  // counts only in a trusted workspace.
   await page.addInitScript(() => {
-    localStorage.setItem("lumiere.mermaid-vault-trust", "1");
+    localStorage.setItem("lumiere.mermaid-vault-trust:", "1");
   });
-  await open(page, SOURCE, "obsidian");
+  await open(page, SOURCE, "obsidian", { trusted: true });
   await waitForDiagrams(page);
   const nodes = await nodeLayouts(page);
   expect(nodes.some((node) => node.hasForeignObject)).toBe(true);

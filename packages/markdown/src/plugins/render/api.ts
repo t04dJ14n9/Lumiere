@@ -31,6 +31,11 @@ export interface RenderPass {
 }
 export interface RenderService {
   readonly trusted?: boolean;
+  /**
+   * The workspace folder the note is in, "" outside every folder: what a choice
+   * the reader makes in the page (Mermaid's Allow) is kept under, per workspace.
+   */
+  readonly workspace?: string;
   into(
     container: Element,
     source: string,

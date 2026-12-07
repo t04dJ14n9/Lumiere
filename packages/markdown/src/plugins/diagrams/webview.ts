@@ -12,6 +12,7 @@ import { config } from "./manifest";
 import { InlineDiagrams } from "./inline-diagrams";
 import { diagramSourceSelection, projectDiagramSelection } from "./selection";
 import { watchMermaidTheme } from "./theme";
+import { createMermaidTrust } from "./trust";
 
 export function diagramLanguage(info: string): boolean {
   return info.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";
@@ -35,7 +36,10 @@ export const diagramsWebview: Plugin<Infer<typeof config>> = {
   apply(ctx, options) {
     const renderer = new InlineDiagrams(
       ctx.logger,
-      undefined,
+      createMermaidTrust({
+        workspaceTrusted: ctx.render.trusted === true,
+        workspace: ctx.render.workspace ?? "",
+      }),
       (target, place, pass) => {
         void ctx.rpc
           ?.call(links, "open", {

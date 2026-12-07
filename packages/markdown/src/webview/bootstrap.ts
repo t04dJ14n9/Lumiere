@@ -113,7 +113,10 @@ function mountPlugins(
   root.plugin(markersWebview);
   if (init.preset === "obsidian") {
     root.plugin(resourcesWebview);
-    root.plugin(renderWebview, { trusted: init.trusted });
+    root.plugin(renderWebview, {
+      trusted: init.trusted,
+      workspace: init.workspace,
+    });
     // The dialogs that tell it exist only where notes are drawn.
     root.plugin(inspectLayoutWebview);
     root.plugin(livePreviewWebview, {

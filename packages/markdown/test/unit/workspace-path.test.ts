@@ -7,6 +7,7 @@ import {
   joinContained,
   relativeFilePath,
   walksSymbolicLink,
+  workspaceFolderOf,
 } from "../../src/shared/workspace-path";
 
 test("a decoded file URI stays inside its workspace folder", () => {
@@ -55,4 +56,19 @@ test("encodeLinkPath encodes parentheses so portableMarkdownLink parses whole", 
   const link = portableMarkdownLink("index.md", "section 1).md");
   assert.equal(link, "[section 1)](section%201%29.md)");
   assert.equal(metadata(link).links[0]?.link, "section%201%29.md");
+});
+
+test("the workspace folder of a note is the nearest one that holds it", () => {
+  const folders = ["file:///vault", "file:///vault/sub", "file:///other"];
+  assert.equal(
+    workspaceFolderOf(folders, "file:///vault/a.md"),
+    "file:///vault",
+  );
+  assert.equal(
+    workspaceFolderOf(folders, "file:///vault/sub/a.md"),
+    "file:///vault/sub",
+  );
+  // A sibling that only shares a name prefix does not hold the note.
+  assert.equal(workspaceFolderOf(folders, "file:///vault-two/a.md"), "");
+  assert.equal(workspaceFolderOf([], "file:///vault/a.md"), "");
 });

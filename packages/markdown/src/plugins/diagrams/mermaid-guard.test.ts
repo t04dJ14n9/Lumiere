@@ -219,7 +219,7 @@ test("showMermaidGuard offers Allow until the vault is trusted", () => {
   assert.equal(allowed, true);
 });
 
-test("mermaid trust persists Allow like Obsidian mermaid-vault-trust", () => {
+function memoryStorage() {
   const bag = new Map<string, string>();
   const storage = {
     getItem: (key: string) => bag.get(key) ?? null,
@@ -227,12 +227,64 @@ test("mermaid trust persists Allow like Obsidian mermaid-vault-trust", () => {
       bag.set(key, value);
     },
   };
-  const trust = createMermaidTrust(storage);
+  return { bag, storage };
+}
+
+test("mermaid trust persists Allow like Obsidian mermaid-vault-trust, per workspace", () => {
+  const { bag, storage } = memoryStorage();
+  const options = { workspaceTrusted: true, workspace: "file:///a", storage };
+  const trust = createMermaidTrust(options);
   assert.equal(trust.isTrusted(), false);
   trust.allow();
   assert.equal(trust.isTrusted(), true);
-  assert.equal(bag.get(MERMAID_TRUST_KEY), "1");
-  assert.equal(createMermaidTrust(storage).isTrusted(), true);
+  assert.equal(bag.get(`${MERMAID_TRUST_KEY}:file:///a`), "1");
+  assert.equal(createMermaidTrust(options).isTrusted(), true);
+  // The same webview storage serves every workspace: another one is not allowed.
+  assert.equal(
+    createMermaidTrust({ ...options, workspace: "file:///b" }).isTrusted(),
+    false,
+  );
+  assert.equal(
+    createMermaidTrust({ ...options, workspace: "" }).isTrusted(),
+    false,
+  );
+});
+
+test("a choice stored before keys were per workspace does not turn HTML labels on", () => {
+  const { bag, storage } = memoryStorage();
+  bag.set(MERMAID_TRUST_KEY, "1");
+  const trust = createMermaidTrust({
+    workspaceTrusted: true,
+    workspace: "file:///a",
+    storage,
+  });
+  assert.equal(trust.isTrusted(), false);
+});
+
+test("an untrusted workspace never has HTML labels, whatever was stored, and cannot allow them", () => {
+  const { bag, storage } = memoryStorage();
+  bag.set(`${MERMAID_TRUST_KEY}:file:///a`, "1");
+  const trust = createMermaidTrust({
+    workspaceTrusted: false,
+    workspace: "file:///a",
+    storage,
+  });
+  assert.equal(trust.isTrusted(), false);
+  assert.equal(trust.canAllow?.(), false);
+  trust.allow();
+  assert.equal(trust.isTrusted(), false);
+  bag.clear();
+  trust.allow();
+  assert.equal(bag.size, 0);
+  // Once the workspace is trusted, the choice made there before still stands.
+  bag.set(`${MERMAID_TRUST_KEY}:file:///a`, "1");
+  const later = createMermaidTrust({
+    workspaceTrusted: true,
+    workspace: "file:///a",
+    storage,
+  });
+  assert.equal(later.isTrusted(), true);
+  assert.equal(later.canAllow?.(), true);
 });
 
 test("mermaidInternalLinkTarget resolves label text, data-id, and flowchart id fallback", () => {
