@@ -1,6 +1,11 @@
 import { prismPlugin } from "./prism.mjs";
 import { featureChunks } from "./feature-chunks.mjs";
 import { mergeEntryGraph } from "./merge-entry-graph.mjs";
+import {
+  foldedFeatureChunks,
+  FIRST_VIEW_FILE,
+  mergeFirstView,
+} from "./merge-first-view.mjs";
 // Builds Lumiere's assets into this package's dist/: the editor,
 // diff and graph webviews, the vault and search workers, and the public API
 // declarations. The extension host is bundled by the repository root
@@ -75,22 +80,21 @@ const builds = [
 ];
 /**
  * After the editor build: list each feature's chunks (the host puts the first
- * view's in the page as modulepreload hints), then fold the entry's static
- * graph into editor.js (scripts/merge-entry-graph.mjs).
+ * view's in the page as modulepreload hints), fold the entry's static graph
+ * into editor.js (scripts/merge-entry-graph.mjs), then the shared chunks the
+ * first view's features load into first-view.js (scripts/merge-first-view.mjs)
+ * and take the files it replaces from the lists.
  */
 async function finishEditorBuild(result, options) {
   const workingDirectory = process.cwd();
-  await writeFile(
-    "dist/webview/feature-chunks.json",
-    JSON.stringify(
-      featureChunks({
-        metafile: result.metafile,
-        workingDirectory,
-        distDirectory: "dist",
-      }),
-    ),
-  );
-  await mergeEntryGraph({
+  const chunksFile = "dist/webview/feature-chunks.json";
+  const chunks = featureChunks({
+    metafile: result.metafile,
+    workingDirectory,
+    distDirectory: "dist",
+  });
+  await writeFile(chunksFile, JSON.stringify(chunks));
+  const merge = {
     metafile: result.metafile,
     workingDirectory,
     directory: path.resolve("dist/webview"),
@@ -99,7 +103,23 @@ async function finishEditorBuild(result, options) {
       sourcemap: options.sourcemap,
       target: options.target,
     },
-  });
+  };
+  await mergeEntryGraph(merge);
+  // The first view's files are named by the features' lists and the catalog.
+  const firstView = JSON.parse(
+    execFileSync(
+      process.execPath,
+      ["--import", "tsx", "scripts/first-view-files.ts", chunksFile],
+      { encoding: "utf8" },
+    ),
+  );
+  const folded = await mergeFirstView({ ...merge, files: firstView });
+  await writeFile(
+    chunksFile,
+    JSON.stringify(
+      foldedFeatureChunks(chunks, folded, `webview/${FIRST_VIEW_FILE}`),
+    ),
+  );
 }
 const inputs = new Set();
 for (const options of builds) {

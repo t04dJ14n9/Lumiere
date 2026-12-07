@@ -41,21 +41,30 @@ export function readFirstViewPreload(
       "webview",
       "feature-chunks.json",
     );
-    const chunks = JSON.parse(readFileSync(file, "utf8")) as FeatureChunks;
-    const onByDefault = new Set(
-      features
-        .filter(
-          (manifest) =>
-            manifest.defaultEnabled && manifest.surfaces.includes("webview"),
-        )
-        .map((manifest) => manifest.id),
+    return firstViewPreloadOf(
+      JSON.parse(readFileSync(file, "utf8")) as FeatureChunks,
     );
-    const isOn = (id: string) => onByDefault.has(id);
-    return {
-      files: ["webview/editor.js", ...firstViewFiles(chunks, isOn)],
-      withFrontmatter: frontmatterOnlyFiles(chunks, isOn),
-    };
   } catch {
     return { files: [], withFrontmatter: [] };
   }
+}
+
+/**
+ * The hints for a build's chunk lists (webview/feature-chunks.json). The build
+ * asks too, to fold the files every note's first view loads into one.
+ */
+export function firstViewPreloadOf(chunks: FeatureChunks): FirstViewPreload {
+  const onByDefault = new Set(
+    features
+      .filter(
+        (manifest) =>
+          manifest.defaultEnabled && manifest.surfaces.includes("webview"),
+      )
+      .map((manifest) => manifest.id),
+  );
+  const isOn = (id: string) => onByDefault.has(id);
+  return {
+    files: ["webview/editor.js", ...firstViewFiles(chunks, isOn)],
+    withFrontmatter: frontmatterOnlyFiles(chunks, isOn),
+  };
 }

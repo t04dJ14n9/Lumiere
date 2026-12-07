@@ -17,16 +17,16 @@ import { outputOfEntry, staticGraph } from "./static-graph.mjs";
 
 const ENTRY_POINT = "src/webview/main.ts";
 // What esbuild writes for a chunk import, minified or not.
-const CHUNK_IMPORT =
+export const CHUNK_IMPORT =
   /import\s*\{([^}]*)\}\s*from\s*"\.\/(chunk-[\w-]+\.js)"\s*;?|import\s*"\.\/(chunk-[\w-]+\.js)"\s*;?/g;
 
 /** What editor.js exports a folded chunk's export `name` as. */
-function exportName(chunk, name) {
+export function exportName(chunk, name) {
   return `c_${chunk.replace(/^chunk-|\.js$/g, "")}_${name}`;
 }
 
 /** The `export {…} from` lines that make editor.js re-export each folded chunk. */
-function reexports(chunks, outputs) {
+export function reexports(chunks, outputs) {
   return chunks.flatMap((chunk) => {
     const names = outputs[chunk.key].exports;
     return names.length
@@ -38,7 +38,7 @@ function reexports(chunks, outputs) {
 }
 
 /** `import {a as b}` of a folded chunk becomes `import {c_X_a as b}` of editor.js. */
-function redirectImports(source, folded, entryFile) {
+export function redirectImports(source, folded, entryFile) {
   return source.replace(CHUNK_IMPORT, (statement, names, named, bare) => {
     if (bare) {
       return folded.has(bare) ? `import"./${entryFile}";` : statement;
@@ -51,6 +51,41 @@ function redirectImports(source, folded, entryFile) {
       return `${exportName(named, name)} as ${local}`;
     });
     return `import{${redirected}}from"./${entryFile}";`;
+  });
+}
+
+/**
+ * Bundles `contents` (the lines of a module that imports or re-exports what is
+ * folded) into `outputFile` in `directory`. A relative import `isFolded`
+ * refuses stays an import of its file, which the page loads on its own.
+ */
+export function bundleFolded({
+  build,
+  directory,
+  outputFile,
+  contents,
+  isFolded,
+}) {
+  return esbuild.build({
+    ...build,
+    stdin: { contents: contents.join("\n"), resolveDir: directory },
+    outfile: path.join(directory, outputFile),
+    bundle: true,
+    format: "esm",
+    write: false,
+    logLevel: "warning",
+    plugins: [
+      {
+        name: "keep-lazy-imports",
+        setup(context) {
+          context.onResolve({ filter: /^\.\// }, ({ path: specifier }) =>
+            isFolded(specifier)
+              ? undefined
+              : { path: specifier, external: true },
+          );
+        },
+      },
+    ],
   });
 }
 
@@ -77,31 +112,13 @@ export async function mergeEntryGraph({
   const folded = new Set(chunks.map((chunk) => chunk.file));
 
   // The entry's own imports keep their order, so modules still evaluate as before.
-  const merged = await esbuild.build({
-    ...build,
-    stdin: {
-      contents: [`import"./${entryFile}";`, ...reexports(chunks, outputs)].join(
-        "\n",
-      ),
-      resolveDir: directory,
-    },
-    outfile: path.join(directory, entryFile),
-    bundle: true,
-    format: "esm",
-    write: false,
-    logLevel: "warning",
-    plugins: [
-      {
-        name: "keep-lazy-imports",
-        setup(context) {
-          context.onResolve({ filter: /^\.\// }, ({ path: specifier }) =>
-            folded.has(specifier.slice(2)) || specifier === `./${entryFile}`
-              ? undefined
-              : { path: specifier, external: true },
-          );
-        },
-      },
-    ],
+  const merged = await bundleFolded({
+    build,
+    directory,
+    outputFile: entryFile,
+    contents: [`import"./${entryFile}";`, ...reexports(chunks, outputs)],
+    isFolded: (specifier) =>
+      folded.has(specifier.slice(2)) || specifier === `./${entryFile}`,
   });
 
   for (const key of Object.keys(outputs)) {
