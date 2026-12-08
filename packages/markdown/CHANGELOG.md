@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+- Changed: A Mermaid diagram that has not drawn yet shows as a blank panel
+  the size the diagram is expected to be, instead of its source text.
+
+- Fixed: Markdown Outline no longer rearranges its rows after a click in it.
+  The scrolls the editor makes to hold the clicked heading in place while
+  images above it load were followed as the reader's, and the accordion then
+  closed the sections above. A scroll is followed now only after the reader's
+  own wheel, pointer, touch or key input in the editor.
+- Fixed: Expand All in Markdown Outline leaves the current heading in view.
+  It reveals each row it opens, which left the outline at its end.
+
 - Fixed: a new block ID's place (`at` and `before` in `blockId`) is in the
   editor's offsets, where a CRLF line break counts once, as the editor and
   `hostDocuments.apply` take it. It was in the file's offsets, so in a CRLF

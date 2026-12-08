@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.53 (2026-12-08)
+
+- Markdown: A Mermaid diagram that has not drawn yet shows as a blank panel
+  the size the diagram is expected to be, instead of its source text.
+- Markdown: Markdown Outline no longer rearranges its rows after a click in
+  it. The editor holding the clicked heading in place while images above it
+  load counted as the reader scrolling, so the outline laid itself out again
+  and closed the sections above, moving another heading under the pointer.
+  Only a scroll after the reader's own wheel, pointer, touch or key input is
+  followed now.
+- Markdown: Expand All in Markdown Outline leaves the current heading in view
+  instead of the end of the outline.
+
 ## 0.1.52 (2026-12-08)
 
 - Markdown: picking a block without an ID after `[[Note#^` in a note saved
