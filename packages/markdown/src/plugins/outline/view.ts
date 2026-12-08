@@ -158,7 +158,7 @@ export class OutlineView {
           }
         });
       } else {
-        await this.options.tree.reveal(node, { select: true, focus: false });
+        await this.options.tree.reveal(node, { select: false, focus: false });
       }
     } catch (error) {
       if (this.canFollow(panel, request)) {
@@ -241,11 +241,31 @@ export class OutlineView {
         }
         await this.openForExpandAll(node);
       }
+      await this.revealAfterExpandAll();
     } finally {
       // The tree is fully open. Forget which branches the accordion opened
       // so the next follow closes every other branch, even inside the same
       // section.
       this.openBranches = undefined;
+    }
+  }
+
+  /**
+   * Each row Expand All opened was revealed, which left the tree scrolled to
+   * the last: bring the caret's heading back into view, or the first row
+   * when the caret is above every heading.
+   */
+  private async revealAfterExpandAll(): Promise<void> {
+    const panel = this.panel;
+    const caret = await panel?.rpc
+      .call(editorProtocol, "captureCursor", { project: false })
+      .catch(() => undefined);
+    const node =
+      (caret && caret.version === panel?.session.version
+        ? this.options.source.activeNode(caret.head)
+        : undefined) ?? this.options.source.roots()[0];
+    if (node && !this.isDisposed && this.options.tree.visible) {
+      await this.options.tree.reveal(node, { select: false, focus: false });
     }
   }
 

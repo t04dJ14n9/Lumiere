@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import type { EditorView } from "@codemirror/view";
 import {
-  CARET_SCROLL_MS,
   READING_REPORT_MS,
   ReadingReporter,
   readingOffset,
@@ -222,6 +221,7 @@ function reporterAt(t: TestContext) {
 
 test("a scroll the reader makes is reported once it pauses", (t) => {
   const { reporter, position, reports, tick } = reporterAt(t);
+  reporter.readerInput();
   position.offset = 40;
   reporter.scrolled();
   tick(READING_REPORT_MS - 1);
@@ -239,6 +239,7 @@ test("a scroll the caret caused does not override the caret follow", (t) => {
   // moved and the editor scrolled to keep it in view. The caret follow
   // selected the caret's section; the top line is not where the reader is.
   const { reporter, position, reports, tick } = reporterAt(t);
+  reporter.readerInput();
   position.offset = 10;
   reporter.scrolled();
   tick(READING_REPORT_MS);
@@ -283,9 +284,9 @@ test("the reader scrolling soon after the caret scroll is reported", (t) => {
   reporter.caretMoved();
   position.offset = 500;
   reporter.scrolled();
-  tick(CARET_SCROLL_MS);
+  tick(30);
   // The caret's scroll is over; the reader takes the wheel.
-  tick(1);
+  reporter.readerInput();
   position.offset = 900;
   reporter.scrolled();
   tick(READING_REPORT_MS);
@@ -297,8 +298,9 @@ test("a scroll that mixes the caret's and the reader's is reported", (t) => {
   reporter.caretMoved();
   position.offset = 500;
   reporter.scrolled();
-  tick(CARET_SCROLL_MS - 50);
-  // Still scrolling when the caret's window closes.
+  tick(30);
+  // The reader takes the wheel while the caret's scroll is still going.
+  reporter.readerInput();
   position.offset = 700;
   reporter.scrolled();
   tick(60);
@@ -310,6 +312,7 @@ test("a scroll that mixes the caret's and the reader's is reported", (t) => {
 
 test("a caret move supersedes a reader scroll still waiting to be reported", (t) => {
   const { reporter, position, reports, tick } = reporterAt(t);
+  reporter.readerInput();
   position.offset = 300;
   reporter.scrolled();
   tick(READING_REPORT_MS - 10);
@@ -321,6 +324,7 @@ test("a caret move supersedes a reader scroll still waiting to be reported", (t)
 
 test("a caret move makes the same position reportable again", (t) => {
   const { reporter, position, reports, tick } = reporterAt(t);
+  reporter.readerInput();
   position.offset = 40;
   reporter.scrolled();
   tick(READING_REPORT_MS);
@@ -328,7 +332,7 @@ test("a caret move makes the same position reportable again", (t) => {
   // The caret moved without scrolling, then the reader scrolls back to the
   // line it reported: the outline is on the caret's section now.
   reporter.caretMoved();
-  tick(CARET_SCROLL_MS + 1);
+  reporter.readerInput();
   reporter.scrolled();
   tick(READING_REPORT_MS);
   assert.deepEqual(reports, [40, 40]);
@@ -336,6 +340,7 @@ test("a caret move makes the same position reportable again", (t) => {
 
 test("an edit makes the same position reportable again", (t) => {
   const { reporter, position, reports, tick } = reporterAt(t);
+  reporter.readerInput();
   position.offset = 40;
   reporter.scrolled();
   tick(READING_REPORT_MS);
@@ -345,8 +350,24 @@ test("an edit makes the same position reportable again", (t) => {
   assert.deepEqual(reports, [40, 40]);
 });
 
+test("the editor holding a jump's heading in place is not the reader", (t) => {
+  // After an outline click the editor keeps the heading at the top while
+  // images above it load, for up to a second and a half. Reported, those
+  // scrolls laid the outline out again under the pointer.
+  const { reporter, position, reports, tick } = reporterAt(t);
+  reporter.caretMoved();
+  for (const offset of [500, 480, 520, 500]) {
+    tick(400);
+    position.offset = offset;
+    reporter.scrolled();
+  }
+  tick(READING_REPORT_MS);
+  assert.deepEqual(reports, []);
+});
+
 test("a stopped reporter sends nothing", (t) => {
   const { reporter, position, reports, tick } = reporterAt(t);
+  reporter.readerInput();
   position.offset = 40;
   reporter.scrolled();
   reporter.dispose();
