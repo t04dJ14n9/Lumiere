@@ -11,6 +11,7 @@ import {
   showPage,
   statusBarEntry,
   test,
+  viewerHasKeyboard,
 } from "./workbench";
 import type { Page } from "@playwright/test";
 
@@ -39,10 +40,17 @@ async function body(page: Page): Promise<void> {
   let viewer = await pdfViewer(page);
   // Commands sent while the engine starts have nothing to act on yet.
   await expect(viewer.locator(".page img").first()).toBeVisible();
-  await command(page, "PDF: Single Page");
-  await command(page, "PDF: Continuous Scrolling");
-  await command(page, "PDF: Vertical Scrolling");
-  await command(page, "PDF: Actual Size (100%)");
+  // A view command gives the keyboard back to the viewer a moment after its
+  // palette closed; the next palette, opened before then, loses the focus to
+  // it and closes (viewerHasKeyboard). Wait for it before the next one.
+  const view = async (title: string) => {
+    await command(page, title);
+    await viewerHasKeyboard(viewer);
+  };
+  await view("PDF: Single Page");
+  await view("PDF: Continuous Scrolling");
+  await view("PDF: Vertical Scrolling");
+  await view("PDF: Actual Size (100%)");
   await expect(statusBarEntry(page, /^100%$/u)).toBeVisible();
   await expect
     .poll(() =>
@@ -54,9 +62,9 @@ async function body(page: Page): Promise<void> {
     .toBe(300);
   await showPage(page, viewer, 1);
 
-  await command(page, "PDF: Two Pages (1–2, 3–4)");
-  await command(page, "PDF: Fit Page");
-  await command(page, "PDF: Page-by-page Scrolling");
+  await view("PDF: Two Pages (1–2, 3–4)");
+  await view("PDF: Fit Page");
+  await view("PDF: Page-by-page Scrolling");
   // A tall window can show several pages at 100%, changing the native current
   // page during fit/layout changes. Start the paging checks from a known page.
   await showPage(page, viewer, 1);
@@ -69,21 +77,21 @@ async function body(page: Page): Promise<void> {
         ),
       );
   await expect.poll(indexes).toEqual([0, 1]);
-  await command(page, "PDF: Next Page");
+  await view("PDF: Next Page");
   await expect.poll(indexes).toEqual([2, 3]);
   await expect(
     viewer.locator('.page[data-page-index="2"] > img').first(),
   ).toBeVisible();
   await showPage(page, viewer, 4);
   await expect.poll(indexes).toEqual([2, 3]);
-  await command(page, "PDF: Previous Page");
+  await view("PDF: Previous Page");
   await expect.poll(indexes).toEqual([0, 1]);
   await expect(
     viewer.locator('.page[data-page-index="0"] > img').first(),
   ).toBeVisible();
-  await command(page, "PDF: Two Pages with Cover (1, 2–3)");
+  await view("PDF: Two Pages with Cover (1, 2–3)");
   await expect.poll(indexes).toEqual([0]);
-  await command(page, "PDF: Next Page");
+  await view("PDF: Next Page");
   await expect.poll(indexes).toEqual([1, 2]);
   await expect(
     viewer.locator('.page[data-page-index="1"] > img').first(),
@@ -91,7 +99,7 @@ async function body(page: Page): Promise<void> {
   await expect(
     viewer.locator('.page[data-page-index="2"] > img').first(),
   ).toBeVisible();
-  await command(page, "PDF: Horizontal Scrolling");
+  await view("PDF: Horizontal Scrolling");
   await expect(viewer.locator(".viewer")).toHaveAttribute(
     "data-scroll-direction",
     "horizontal",
@@ -103,7 +111,8 @@ async function body(page: Page): Promise<void> {
     .filter({ hasText: /^Fit page/iu })
     .click();
   await expect(statusBarEntry(page, /^Fit Page/u)).toBeVisible();
-  await command(page, "PDF: Actual Size (100%)");
+  await viewerHasKeyboard(viewer);
+  await view("PDF: Actual Size (100%)");
   await expect(statusBarEntry(page, /^100%$/u)).toBeVisible();
   await closeAllEditors(page);
   await openFile(page, "docs/outline.pdf");
@@ -127,9 +136,9 @@ async function body(page: Page): Promise<void> {
   await expect(statusBarEntry(page, /^100%$/u)).toBeVisible();
 
   // Other real-editor specs start from the usual view of this shared fixture.
-  await command(page, "PDF: Continuous Scrolling");
-  await command(page, "PDF: Single Page");
-  await command(page, "PDF: Vertical Scrolling");
-  await command(page, "PDF: Fit Width");
+  await view("PDF: Continuous Scrolling");
+  await view("PDF: Single Page");
+  await view("PDF: Vertical Scrolling");
+  await view("PDF: Fit Width");
   await showPage(page, viewer, 1);
 }

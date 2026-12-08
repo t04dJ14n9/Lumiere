@@ -22,6 +22,18 @@ interface TrustReport {
   agentCalls: unknown[];
 }
 
+/** The probe's report, or undefined while it is missing or being written. */
+function readReport(file: string): TrustReport | undefined {
+  if (!existsSync(file)) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as TrustReport;
+  } catch {
+    return undefined;
+  }
+}
+
 test("Restricted Mode renders PDFs and ignores workspace agent settings", async ({
   workbench: page,
 }) => {
@@ -34,17 +46,18 @@ test("Restricted Mode renders PDFs and ignores workspace agent settings", async 
   await contextMenu(page, at(100, 94), "Copy Link for Agents");
 
   const reportFile = path.join(paths.workspace, "trust-state.json");
+  // The probe writes the report after the command returns, so a read can
+  // catch it missing or half written: that is "not yet", not a failure. The
+  // report that matched is the one checked, not a second read of the file.
+  const seen: { report: TrustReport | undefined } = { report: undefined };
   await expect
     .poll(async () => {
       await command(page, "PDF Test: Report Workspace Trust");
-      if (!existsSync(reportFile)) {
-        return "";
-      }
-      return (JSON.parse(readFileSync(reportFile, "utf8")) as TrustReport)
-        .clipboard;
+      seen.report = readReport(reportFile);
+      return seen.report?.clipboard ?? "";
     })
     .toMatch(/^@docs\/outline\.pdf#page=1\n\n> /u);
-  const report = JSON.parse(readFileSync(reportFile, "utf8")) as TrustReport;
+  const report = seen.report!;
   expect(report.trusted).toBe(false);
   expect(report.extensionActive).toBe(true);
   expect(report.bridgeEnabled).toBe(false);

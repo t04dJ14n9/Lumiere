@@ -37,8 +37,11 @@ If the task is a user / third-party custom plugin, read
   (`inject`) and what it publishes (`provides`); the core refuses anything
   else, and the dependency graph is built from those declarations. Reach
   other capabilities through injected services and typed events, never by
-  importing another plugin's internals. Register side effects through the
-  plugin's context so they are undone when it stops.
+  importing another plugin's internals (the `architecture/boundaries` lint
+  rule enforces it; a PDF plugin may still import another's types, and code
+  only where `eslint.config.mjs` lists its file for that module). Register
+  side effects through the plugin's context so they are undone when it
+  stops.
 - Markdown plugins reach VS Code only through the host services in
   `packages/markdown/src/shared/host` (`hostDocuments`, `hostCommands`,
   `dialogs`, `settings`, `workspace`, …); their VS Code adapters live in
@@ -154,9 +157,16 @@ a headless box needs no `xvfb-run`; `LUMIERE_VSCODE_DISPLAY=inherit` keeps
 your display instead, to watch the window. On a Mac with more than one
 screen, the test window opens maximized on the built-in screen, off the
 external ones. CI's `vscode` job runs the real-VS Code specs (`test/vscode`,
-`packages/pdf/test/vscode`) in the VS Code release pinned in
+`packages/pdf/test/vscode`, and its `restricted` folder, a launch with
+workspace trust on) in the VS Code release pinned in
 `test/vscode/vscode-version` (bump it to test a newer one). Cursor cannot run
 there, so a Cursor-only change still needs a local run in Cursor.
+
+A dependency bump changes the versions of the packages the build bundles, and
+`THIRD_PARTY_NOTICES.md` is generated from them, so CI's `package` job fails
+until it is regenerated. It names the packages that changed; fix it on the
+bump's branch with `pnpm notices` (it installs, builds for production and
+writes the file) and commit the result.
 
 ## Merge gate
 

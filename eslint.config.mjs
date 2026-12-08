@@ -3,16 +3,46 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import path from "node:path";
 // Same baseline as PDF Workbench, with architecture boundaries for this project.
+const pdfPlugins = /\/packages\/pdf\/src\/extension\/plugins\/([^/]+)\/(.+)$/;
+/** Whether an import or re-export brings in types only, which compile away. */
+function isTypeOnly(node) {
+  return (
+    node.importKind === "type" ||
+    node.exportKind === "type" ||
+    (node.specifiers?.length > 0 &&
+      node.specifiers.every(
+        (specifier) =>
+          specifier.importKind === "type" || specifier.exportKind === "type",
+      ))
+  );
+}
 const boundaries = {
   meta: {
     type: "problem",
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        properties: {
+          pdfCrossPluginImports: {
+            type: "object",
+            additionalProperties: { type: "array", items: { type: "string" } },
+          },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       boundary: "Import violates the pure layer or plugin boundary: {{source}}",
     },
   },
   create(context) {
     const file = context.filename.replaceAll("\\", "/");
+    const pdfFile = file.match(pdfPlugins);
+    const pdfAllowed = new Set(
+      context.options[0]?.pdfCrossPluginImports?.[
+        pdfFile && `${pdfFile[1]}/${pdfFile[2]}`
+      ],
+    );
     function check(node) {
       if (!node.source) {
         return;
@@ -44,6 +74,17 @@ const boundaries = {
           /\/src\/webview\//.test(target) &&
           !target.includes("/src/webview/ui/");
       }
+      // A PDF plugin (packages/pdf/src/extension/plugins/<id>/) reaches
+      // another through its injected service, so another plugin's types may
+      // be imported, but its code only where this file is listed for it.
+      const pdfOther = target.match(pdfPlugins);
+      invalid ||= Boolean(
+        pdfFile &&
+        pdfOther &&
+        pdfOther[1] !== pdfFile[1] &&
+        !isTypeOnly(node) &&
+        !pdfAllowed.has(`${pdfOther[1]}/${pdfOther[2]}`),
+      );
       if (invalid) {
         context.report({ node, messageId: "boundary", data: { source } });
       }
@@ -125,7 +166,37 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_" },
       ],
-      "architecture/boundaries": "error",
+      "architecture/boundaries": [
+        "error",
+        {
+          // The PDF plugin files that import another PDF plugin's code (its
+          // types always may be imported), each with the modules it takes.
+          // They are helpers, not capabilities, that live in the plugin that
+          // grew them: a new importer is a lint error, and the list only
+          // shrinks. Pinned in test/unit/lint-rules.test.ts.
+          pdfCrossPluginImports: {
+            "agentBridge/handoff.ts": [
+              "pdf/files",
+              "pdfRegions/regions-enabled",
+            ],
+            "agentBridge/mcp/ide-context-tabs.ts": ["pdf/files"],
+            "agentBridge/mcp/ide-context.ts": [
+              "ideContext/adapter",
+              "pdf/files",
+            ],
+            "agentBridge/mcp/tools/pdf-annotations.ts": ["pdf/files"],
+            "agentBridge/mcp/tools/pdf-info.ts": ["pdf/files"],
+            "agentBridge/mcp/tools/pdf-notes.ts": ["pdf/files"],
+            "agentBridge/mcp/tools/pdf-open.ts": ["pdf/files"],
+            "agentBridge/mcp/tools/pdf-text-source.ts": ["pdf/files"],
+            "pdf/note-link.ts": ["pdfRegions/regions-enabled"],
+            "pdfBacklinks/plugin.ts": ["pdf/files"],
+            "pdfBookmarks/plugin.ts": ["pdf/files"],
+            "pdfHistory/commands.ts": ["pdf/panel-target"],
+            "pdfToolbar/panel-controls.ts": ["pdf/panel-target"],
+          },
+        },
+      ],
       eqeqeq: ["error", "always"],
     },
   },

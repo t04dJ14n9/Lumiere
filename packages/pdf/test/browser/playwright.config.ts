@@ -38,6 +38,8 @@ export default defineConfig({
   ],
   // No retries: a spec that passes only on a second try has a race to fix.
   retries: 0,
+  // A committed test.only would skip the rest of its file and pass.
+  forbidOnly: !!process.env.CI,
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${port}`,

@@ -10,6 +10,8 @@ export default defineConfig({
   testMatch: "*.perf.ts",
   timeout: 600_000,
   workers: 1,
+  // A committed test.only would skip the rest of its file and pass.
+  forbidOnly: !!process.env.CI,
   use: {
     headless: true,
     launchOptions: {

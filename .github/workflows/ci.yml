@@ -144,6 +144,12 @@ jobs:
               suite: pdf,
               config: packages/pdf/test/vscode/playwright.config.ts,
             }
+          # Workspace trust on: the viewer renders and workspace settings
+          # cannot turn the agent bridge on (Restricted Mode).
+          - {
+              suite: pdf-restricted,
+              config: packages/pdf/test/vscode/restricted/playwright.config.ts,
+            }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup

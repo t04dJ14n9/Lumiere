@@ -1,8 +1,10 @@
 // Writes THIRD_PARTY_NOTICES.md from the packages esbuild actually bundled
 // (artifacts/bundle-inputs.json, written by scripts/build.mjs).
-// `--check` fails instead of writing when the file is out of date.
+// `--check` fails instead of writing when the file is out of date; `pnpm
+// notices` installs, builds for production and writes it.
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { staleNoticesMessage, workflowError } from "./notices-diff.mjs";
 
 const output = "THIRD_PARTY_NOTICES.md";
 const inputs = JSON.parse(readFileSync("artifacts/bundle-inputs.json", "utf8"));
@@ -108,9 +110,11 @@ const notices = [
 if (process.argv.includes("--check")) {
   const current = existsSync(output) ? readFileSync(output, "utf8") : "";
   if (current !== notices) {
-    console.error(
-      `${output} is out of date; run node scripts/third-party-notices.mjs`,
-    );
+    const message = staleNoticesMessage(current, notices);
+    console.error(message);
+    if (process.env.GITHUB_ACTIONS === "true") {
+      console.error(workflowError(`${output} is out of date`, message));
+    }
     process.exit(1);
   }
 } else {

@@ -122,9 +122,7 @@ The link keys follow what the caret is on, as Obsidian's commands do: a
 link, a reference link or a tag (which searches). A click places links the
 same way: Mod-click opens a new tab, Mod+Alt-click the side, a middle click a
 new tab; a plain click on a rendered link reveals its source (BH-020), where
-Obsidian follows it. Outside VS Code, in the app and DSH, a followed link
-opens a tab of its own there (or shows the one it is in) whichever key opened
-it: their tabs neither replace a note in place nor split.
+Obsidian follows it.
 
 Page Preview has no key since 2026-11-21 (owner decision): Alt+Enter, which
 previewed the link at the caret, is Follow Link's, as in Obsidian. A preview

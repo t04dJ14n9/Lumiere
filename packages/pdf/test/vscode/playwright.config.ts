@@ -9,6 +9,8 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   workers: 1,
   fullyParallel: false,
+  // A committed test.only would skip the rest of its file and pass.
+  forbidOnly: !!process.env.CI,
   reporter: [["list"]],
   globalSetup: "./global-setup.ts",
   globalTeardown: "./global-teardown.ts",
