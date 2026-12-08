@@ -71,6 +71,31 @@ pre[data-fence="mermaid"] .edgeLabel {
   word-break: normal;
 }
 
+/*
+ * A diagram waiting for its SVG is a blank panel: its source would show for
+ * a moment and nobody reads it. The panel fills the height its block holds
+ * for the diagram, so it is about the size the drawing will be.
+ */
+.hybrid-block:has(pre[data-fence="mermaid"][data-render-pending]),
+.hybrid-block > div:has(> pre[data-fence="mermaid"][data-render-pending]) {
+  display: flex;
+  flex-direction: column;
+}
+.hybrid-block > div:has(> pre[data-fence="mermaid"][data-render-pending]),
+pre[data-fence="mermaid"][data-render-pending] {
+  flex: 1 0 auto;
+}
+pre[data-fence="mermaid"][data-render-pending] > code {
+  visibility: hidden;
+}
+/* The empty shell that holds a diagram's place before then shows the same panel. */
+.hybrid-deferred.hybrid-diagram::after {
+  content: "";
+  position: absolute;
+  inset: calc(10px + 1.1em + 8px + 0.6 * var(--code-size)) 0 0;
+  border-radius: 6px;
+  background: var(--code);
+}
 /* Obsidian mermaid-wrapper.is-guarded (REA app.css ~11494); VS Code tokens. */
 .mermaid-wrapper {
   display: flex;
