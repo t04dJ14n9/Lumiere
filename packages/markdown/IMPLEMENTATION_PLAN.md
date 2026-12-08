@@ -11943,3 +11943,21 @@ H1 (branch protection), H3, H4 and H8 were not on this branch's list.
 Verification: `pnpm check` exit 0. `pnpm package` passed and
 left the committed files unchanged. `pnpm test:browser`, `test:quality` and
 `test:vscode` were not run here.
+
+Outline clicks and Expand All (owner report 2026-12-08). Clicking a heading in
+Markdown Outline moved its rows (with `expandMode` `all` it did not), and Expand
+All left the outline scrolled to its end. `ReadingReporter` counted every scroll
+more than 250 ms after the caret moved as the reader's, which included the
+scroll hold that keeps a jump's heading at the top for 1.5 s while the layout
+above it settles (`ViewState.holdAtTop`); a report then laid the accordion out
+for the clicked heading and closed the sections above it. A scroll is now the
+reader's only after wheel, touch, pointer or key input on the scroller since
+the caret last moved, the input the scroll hold itself ends on. Not reproduced
+in a scratch real-VS Code run (a 160-heading note with images above the
+targets); the reader-input rule is unit-tested. Expand All opens each row with
+the tree's reveal, which scrolls to it; VS Code does not apply a
+Collapsed-to-Expanded state from a refresh to rows it has not opened (tried in
+the same run: the last sections stayed shut), so the reveals stay and Expand
+All then reveals the caret's heading, without selecting it. In the scratch run
+main's build ended at the last section; this branch shows the selected heading
+and every section open.

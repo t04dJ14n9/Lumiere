@@ -392,17 +392,23 @@ test("Expand All visits every level and preserves selection and focus", async (t
     ["One", "Two", "Three", "Four", "Five"],
     "each parent is recorded open so a later collapse can close it",
   );
+  // The leaves, then the caret's heading back into view: each reveal
+  // scrolled the tree to the row it opened.
   assert.deepEqual(
     fixture.reveals.map((reveal) => reveal.node.label),
-    ["Six", "Other"],
+    ["Six", "Other", "One"],
   );
-  for (const reveal of fixture.reveals) {
+  for (const reveal of fixture.reveals.slice(0, -1)) {
     assert.deepEqual(reveal.options, {
       expand: true,
       select: false,
       focus: false,
     });
   }
+  assert.deepEqual(fixture.reveals.at(-1)!.options, {
+    select: false,
+    focus: false,
+  });
 });
 
 test("stopping the plugin removes commands, view and follow context", async () => {

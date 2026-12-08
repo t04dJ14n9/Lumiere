@@ -7,13 +7,12 @@ import { chromeInsetTop } from "../../webview/ui/chrome-inset";
 export const READING_REPORT_MS = 100;
 
 /**
- * A scroll this soon after the caret moved is the editor keeping the caret in
- * view (an arrow past the edge, Page Down, Ctrl+End, a find match) or a jump
- * placing its target, not the reader scrolling. The scroll event comes a
- * frame or two after the dispatch that caused it; this leaves room for a
- * busy page.
+ * Input that means the reader is scrolling, wherever it lands in the
+ * scroller: the text, a gutter, a margin or the scrollbar. Any other scroll
+ * is the editor's: keeping the caret in view, or holding a jump's heading in
+ * place while what loads above it changes height.
  */
-export const CARET_SCROLL_MS = 250;
+const READER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /**
  * Where the reader is for scroll follow: the start of the first line they
@@ -62,16 +61,17 @@ interface ReadingReporterOptions {
 
 /**
  * Decides when a scroll tells the outline where the reader is. The outline
- * also follows the caret, and the caret wins: a scroll the caret caused
- * (see `CARET_SCROLL_MS`) is not the reader moving on, and reporting it would
- * select the section at the top of the viewport right after the caret follow
- * selected the caret's own. A burst of scrolls is reported once it pauses,
- * and only if the reader scrolled during it.
+ * also follows the caret, and the caret wins: a scroll without reader input
+ * since the caret moved (see `READER_INPUT`) is not the reader moving on, and
+ * reporting it would select the section at the top of the viewport right
+ * after the caret follow selected the caret's own. A burst of scrolls is
+ * reported once it pauses, and only if the reader scrolled during it.
  */
 export class ReadingReporter {
   /** The last position seen, reported or not; undefined when it is stale. */
   private last: number | undefined;
-  private caretMovedAt = Number.NEGATIVE_INFINITY;
+  /** Whether the reader has used the editor since the caret last moved. */
+  private isReaderActive = false;
   private hasReaderScrolled = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -86,7 +86,12 @@ export class ReadingReporter {
   caretMoved(): void {
     this.last = undefined;
     this.hasReaderScrolled = false;
-    this.caretMovedAt = Date.now();
+    this.isReaderActive = false;
+  }
+
+  /** The reader used the wheel, a pointer, touch or a key in the editor. */
+  readerInput(): void {
+    this.isReaderActive = true;
   }
 
   /** Offsets from before an edit no longer mean the same place. */
@@ -95,7 +100,7 @@ export class ReadingReporter {
   }
 
   scrolled(): void {
-    if (Date.now() - this.caretMovedAt > CARET_SCROLL_MS) {
+    if (this.isReaderActive) {
       this.hasReaderScrolled = true;
     }
     clearTimeout(this.timer);
@@ -140,7 +145,15 @@ export function readingPositionReporter(
       report: (offset) => report(view, offset),
     });
     const onScroll = () => reporter.scrolled();
+    const onInput = () => reporter.readerInput();
     view.scrollDOM.addEventListener("scroll", onScroll, { passive: true });
+    // Capture: a key or pointer CodeMirror handles still counts.
+    for (const type of READER_INPUT) {
+      view.scrollDOM.addEventListener(type, onInput, {
+        capture: true,
+        passive: true,
+      });
+    }
     const stopJumps = observeJumps(() => reporter.caretMoved());
     return {
       update(update) {
@@ -155,6 +168,9 @@ export function readingPositionReporter(
         void stopJumps();
         reporter.dispose();
         view.scrollDOM.removeEventListener("scroll", onScroll);
+        for (const type of READER_INPUT) {
+          view.scrollDOM.removeEventListener(type, onInput, { capture: true });
+        }
       },
     };
   });
