@@ -118,8 +118,13 @@ for (const written of ["paused write", undefined]) {
       announce = resolve;
     });
     let first = true;
+    // On Windows the provider's path has slashes where the file's has backslashes.
+    const isFile = (path: string) =>
+      path
+        .replaceAll("\\", "/")
+        .endsWith(`/.lumiere/pdf-annotations/${hash}.json`);
     const { file, replace } = await providerWorkspace(t, async (from, to) => {
-      if (first && (from === file || to === file)) {
+      if (first && (isFile(from) || isFile(to))) {
         first = false;
         announce();
         await paused;
