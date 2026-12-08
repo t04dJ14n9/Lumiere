@@ -373,14 +373,36 @@ function registerWebviewFocus(ctx: Context, view: EditorView): void {
   ctx.effect(() =>
     reportWebviewFocus(
       window,
-      (hasFocus) =>
+      (hasFocus) => {
         ctx.rpc.notify(
           protocol,
           "focusChanged",
           { hasFocus },
           { coalesce: true },
-        ),
+        );
+        if (hasFocus) {
+          setTimeout(() => focusNoteIfNothingIs(view));
+        }
+      },
       (event) => prepareRenderedActions(view, event),
     ),
   );
+}
+
+/**
+ * The tab VS Code shows when the one in front of it closes (Ctrl+W) gets the
+ * webview's focus with nothing inside it focused, so keys, Vim's among them,
+ * went nowhere. The note takes that focus, as Obsidian's does. Checked after
+ * the focus event, so the element a click is focusing keeps it.
+ */
+function focusNoteIfNothingIs(view: EditorView): void {
+  const document = view.dom.ownerDocument;
+  const active = document.activeElement;
+  if (
+    document.hasFocus() &&
+    (!active || active === document.body) &&
+    !focusOpensKeyboard()
+  ) {
+    view.focus();
+  }
 }
