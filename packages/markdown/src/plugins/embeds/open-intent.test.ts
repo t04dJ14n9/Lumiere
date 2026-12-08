@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { embedIsWiki } from "./post-process";
+import { embedIsWiki } from "./embed-wiki";
 
 test("markdown images lack data-wiki; wiki embeds carry it", () => {
   assert.equal(embedIsWiki({ dataset: {} }), false);

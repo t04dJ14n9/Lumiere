@@ -122,6 +122,9 @@ async function openPane(
     failImport: false,
   };
   const annotation = {
+    getStatus: () => "ready",
+    list: () =>
+      [...present].map(([number, mark]) => ({ ref: refOn(number), ...mark })),
     export: async () => {
       activity += 1;
       await engineHooks.beforeExport?.();

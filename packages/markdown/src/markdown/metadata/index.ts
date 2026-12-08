@@ -9,7 +9,7 @@ import { extractBlocks } from "./block-extract";
 import { linkReferences, MetadataCollector } from "./collect";
 import { positionIn } from "./position";
 import { inSourceOffsets, withoutCarriageReturns } from "./source-offsets";
-import type { NoteMetadata, Position } from "./types";
+import type { NoteMetadata } from "./types";
 export type {
   NoteMetadata,
   Position,

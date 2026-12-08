@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { embedIsWiki } from "../../../src/plugins/embeds/post-process";
+import { embedIsWiki } from "../../../src/plugins/embeds/embed-wiki";
 import { openedVaultTarget } from "../../../src/plugins/links/target";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 import { linkLocation } from "../../../src/shared/link-location";

@@ -19,6 +19,7 @@ import { isPendingResource, vaultEmbedResource } from "./resource-cache";
 import { NearViewport, waitsUntilNear } from "./near-viewport";
 import { t } from "@workshop/l10n";
 import { withHtmlMedia } from "./html-media";
+import { embedIsWiki } from "./embed-wiki";
 
 interface EmbedOptions {
   pass: RenderPass;
@@ -27,11 +28,6 @@ interface EmbedOptions {
   /** The note's image zooms; without them images show no zoom. */
   passes?: EmbedPasses;
   open(target: string, wiki: boolean, asText?: boolean): void;
-}
-
-/** True when the resource element came from a wikilink embed (`![[...]]`). */
-export function embedIsWiki(node: { dataset: { wiki?: string } }): boolean {
-  return node.dataset.wiki === "true";
 }
 
 /** A render pass's embeds, as the plugin keeps them. */

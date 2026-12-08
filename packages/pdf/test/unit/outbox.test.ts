@@ -121,6 +121,9 @@ test("an oversized sidecar sends a save failure for its load", () => {
     type: "annotationStoreSave",
     load: 3,
     sha256: "a".repeat(64),
+    save: 1,
+    upsert: [],
+    remove: [],
     text: "x".repeat(64_000_001),
   });
   assert.equal(sent[0]?.type, "annotationSaveFailed");

@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { createRoot } from "@workshop/core";
 import { metadata } from "../../../src/markdown/metadata";
 import tagsManifest from "../../../src/plugins/tags/manifest";
-import { metadata } from "../../../src/markdown/metadata";
 import {
   FIND_COMMAND,
   SEARCH_COMMAND,
