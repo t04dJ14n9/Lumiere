@@ -1,5 +1,105 @@
 # Changelog
 
+## 0.1.52 (2026-12-08)
+
+- Markdown: picking a block without an ID after `[[Note#^` in a note saved
+  with Windows (CRLF) line breaks gives the block its ID at the end of the
+  block. Before, the ID landed one character further along for every line
+  above the block (inside the text), or, for a block of the note being edited,
+  no link was inserted and Lumiere said the block had changed.
+- Markdown: a note saved with Windows (CRLF) line breaks now has its footnotes
+  in the vault index, as the same note with LF line breaks does. Before, the
+  vault found no footnote definitions or references in it. Its tables now
+  count as tables, and a block ID's text no longer ends in the line's carriage
+  return. Cached notes are indexed again once.
+- Markdown: Opening a note loads fewer scripts. Notes without frontmatter
+  defer the Properties sheet, and the Bases viewer loads with the first base
+  embed. Typing in LF notes copies less text, and a hidden Tags view waits
+  until it is shown to look up the vault.
+- Markdown: Typing in large notes is faster, especially around footnotes,
+  embedded images and long foldable sections.
+- Markdown: in a large vault, typing in a note no longer makes the vault do
+  work again for views that show nothing new. With **Unlinked mentions**
+  expanded in Backlinks, each typing pause read and parsed every note of the
+  vault (about 3 to 4 seconds in a 10,000-note vault); now it reads only the
+  notes that changed. The Vault Graph, the Tags view, the known-notes list
+  that dims missing links as you type, and the Quick Switcher's list no
+  longer rebuild after a pause that changed no file, link, alias, tag or
+  property.
+- Markdown: renaming a folder or a note that many links point to plans its
+  link updates faster, in a large vault (a 1,000-note folder planned in about
+  10 ms instead of 230 ms) and for a note with thousands of links (about 1 ms
+  instead of 60 ms).
+- Markdown: `[[^^` block suggestions keep the blocks they read once per vault,
+  not once per open editor, so several editors on one vault no longer hold the
+  whole vault's blocks several times over.
+- Markdown: The editor loads one copy of the Lezer parser runtime instead of
+  two, about 27 KB less code in the editor bundle (minified, before
+  compression).
+- Markdown: **Add property** and **Add alias** on a note whose properties are
+  not valid YAML now show an error message ("Fix the properties source before
+  adding a field." or "... an alias.", in Chinese 请先修正属性源码，再添加字段 /
+  别名), also in Source mode and with the Properties sheet hidden. Before, they
+  did nothing and only wrote a line to the log.
+- Markdown: typing is lighter in long notes. An edit below the Properties no
+  longer parses their YAML again for the note's `cssclasses` (about 1.3 ms for a
+  35-line header, each keystroke). Renumbering a long ordered list after a
+  paste reads the list once, not once per pasted line (a 5,000-item list with 201
+  pasted lines: 391 ms before, 20 ms now). Clicking a task checkbox no longer
+  copies the whole note. Moving the selection or scrolling no longer rewrites
+  the sync status each time.
+- Markdown: the list, blockquote, code block, checklist and Insert Callout
+  commands, and Follow Link, no longer parse the whole note again on every run:
+  they use the parse the editor already holds, or parse once and share it
+  (a 20,000-line note takes about 230 ms to parse).
+- Markdown: a rendered block whose processing fails (a diagram or embed that
+  throws) now releases what it had started, and one failing cleanup no longer
+  stops the others from running.
+- Markdown extensions can read the bridge envelope. Copy and Send IDE Context
+  retry a stale selection once and preserve the clipboard if the selection
+  disappears. Send stops if the plugin shuts down during capture, agent
+  discovery or target selection.
+- PDF stops a pending Send IDE Context if the plugin stops during agent discovery.
+- Markdown rendered Git diffs group edits over 250 ms. An edit during a
+  refresh triggers an immediate reread and only the current diff is shown.
+  Git blame cancels obsolete requests and reuses commit messages.
+- PDF: Merge overlapping annotation edits across panes and windows, including
+  highlights restored with Undo. Panes watching a local annotation file show
+  the merged changes. A queued save keeps highlights from a failed write,
+  and deleting a highlight as the PDF opens removes it from the annotation
+  file. Saving recovers after an interrupted writer.
+- PDF: Closed editors release annotation listeners. Outline and text reads can
+  recover after a temporary failure, and backlinks follow workspace folder additions
+  and removals. File exclusions apply to newly indexed notes. Backlinks from
+  already indexed notes stay current on save, file change and deletion.
+- PDF: Large-file hashing yields to other extension work. Expand All and the
+  outline picker do less work, as do annotation lists and multi-line quotes.
+- PDF: Protected-folder checks recognize aliases of directories listed
+  relative to the workspace folder. Annotation saves during a reload of
+  different bytes go to the original PDF's sidecar, and oversized sidecar
+  saves report an error.
+- PDF: Region snapshots follow page rotation. Selecting unreadable text clears
+  the previous region from agent handoffs.
+- Markdown: In Restricted Mode, notes ask before opening editor application links and refuse editor file targets outside the workspace and remote workspace targets. Responsive images keep local candidates when remote media are filtered.
+- Markdown: Rendered diffs resolve internal note links from the clicked side. External links use the editor’s native webview opener.
+- Markdown: New Mermaid Allow choices in trusted workspaces persist per folder or standalone note. An existing global Allow still applies everywhere. Restricted Mode keeps the global choice.
+- Markdown: A render tree can expand up to 256 note and base embeds. Images and other attachments use no slots.
+- Markdown links such as `[[daily/2024.01.05]]` find a nested note with a dotted
+  name when the existing file and folder-note lookups find no match.
+- Markdown keeps wikilinks on rename when the new name fits. A name with `#`,
+  `|`, `]]` or a trailing `]` gets a Markdown destination that reaches the
+  renamed file. PDF page and height parameters survive the rewrite.
+- Markdown recognizes `.MD` and `.markdown` notes in Quick Switcher, link
+  suggestions, Unlinked mentions and the template picker. Quick Switcher and
+  suggestions show the long extension so sibling notes can be distinguished.
+  Quick Switcher matches pasted note paths and offers Create for a distinct path.
+- Markdown skips unreadable notes in vault-wide block searches and Backlinks'
+  Unlinked mentions. Backlinks follows the latest note during overlapping refreshes.
+- Markdown's graph uses the vault listing's partial state, including when the
+  walk ends with folders still unvisited.
+- Deleting a file with a case-variant sibling preserves case-insensitive links
+  to the surviving file.
+
 ## 0.1.51 (2026-12-07)
 
 - Marketplace: Lumiere is now listed under Programming Languages and AI as

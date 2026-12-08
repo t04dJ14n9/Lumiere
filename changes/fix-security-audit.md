@@ -1,4 +1,0 @@
-- Markdown: In Restricted Mode, notes ask before opening editor application links and refuse editor file targets outside the workspace and remote workspace targets. Responsive images keep local candidates when remote media are filtered.
-- Markdown: Rendered diffs resolve internal note links from the clicked side. External links use the editor’s native webview opener.
-- Markdown: New Mermaid Allow choices in trusted workspaces persist per folder or standalone note. An existing global Allow still applies everywhere. Restricted Mode keeps the global choice.
-- Markdown: A render tree can expand up to 256 note and base embeds. Images and other attachments use no slots.

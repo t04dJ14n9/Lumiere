@@ -2,6 +2,89 @@
 
 ## 0.1.0 (unreleased)
 
+- Fixed: a new block ID's place (`at` and `before` in `blockId`) is in the
+  editor's offsets, where a CRLF line break counts once, as the editor and
+  `hostDocuments.apply` take it. It was in the file's offsets, so in a CRLF
+  note the ID landed one character late per line above the block.
+
+- Fixed: the vault parses a note with CRLF line breaks as its LF text and maps
+  every offset back into the file's own text, so its footnote definitions and
+  references, tables, and block, heading, section and list-item ranges match
+  the LF copy's. `SNAPSHOT_VERSION` is 6, so cached notes are parsed again.
+
+- Markdown: Opening a note loads fewer scripts. Notes without frontmatter
+  defer the Properties sheet, and the Bases viewer loads with the first base
+  embed. Typing in LF notes copies less text, and a hidden Tags view waits
+  until it is shown to look up the vault.
+
+- Markdown: Typing in large notes is faster, especially around footnotes,
+  embedded images and long foldable sections.
+
+- Markdown: in a large vault, typing in a note no longer makes the vault do
+  work again for views that show nothing new. With **Unlinked mentions**
+  expanded in Backlinks, each typing pause read and parsed every note of the
+  vault (about 3 to 4 seconds in a 10,000-note vault); now it reads only the
+  notes that changed. The Vault Graph, the Tags view, the known-notes list
+  that dims missing links as you type, and the Quick Switcher's list no
+  longer rebuild after a pause that changed no file, link, alias, tag or
+  property.
+- Markdown: renaming a folder or a note that many links point to plans its
+  link updates faster, in a large vault (a 1,000-note folder planned in about
+  10 ms instead of 230 ms) and for a note with thousands of links (about 1 ms
+  instead of 60 ms).
+- Markdown: `[[^^` block suggestions keep the blocks they read once per vault,
+  not once per open editor, so several editors on one vault no longer hold the
+  whole vault's blocks several times over.
+
+- The editor loads one copy of the Lezer parser runtime instead of two, about
+  27 KB less code in the editor bundle (minified, before compression).
+
+- Add property and Add alias on a note whose properties are not valid YAML now
+  show an error message, also in Source mode and with the Properties sheet
+  hidden, instead of only writing to the log.
+- An edit below the Properties no longer parses their YAML again for the note's
+  `cssclasses`; renumbering a long ordered list after a paste reads the list
+  once; clicking a task checkbox no longer copies the whole note; the sync
+  status is rewritten only when it changes; the list, blockquote, code block,
+  checklist, Insert Callout and Follow Link commands reuse the note's parse
+  instead of parsing it again.
+- A rendered block whose processing fails now releases what it had started, and
+  one failing cleanup no longer stops the others from running.
+
+- Extensions can read the selected passage through the bridge envelope command.
+- Copy and Send IDE Context retry a stale selection once and preserve the
+  clipboard if the selection disappears. Send stops if the plugin shuts down
+  during capture, agent discovery or target selection.
+- Rendered Git diffs group edits over 250 ms. An edit during a refresh
+  triggers an immediate reread and only the current diff is shown. Git blame
+  cancels obsolete requests and reuses commit messages when moving between lines.
+
+- In Restricted Mode, notes ask before opening editor application links and refuse editor file targets outside the workspace and remote workspace targets. Responsive images keep local candidates when remote media are filtered.
+- Rendered diffs resolve internal note links from the clicked side. External links use the editor’s native webview opener.
+- New Mermaid Allow choices in trusted workspaces persist per folder or standalone note. An existing global Allow still applies everywhere. Restricted Mode keeps the global choice.
+- A render tree can expand up to 256 note and base embeds. Images and other attachments use no slots.
+
+- Wikilinks can resolve a dotted note name by a trailing part of its path.
+  Exact files, existing suffix matches and configured folder notes keep their
+  resolution order.
+- Renaming a file to a name containing `#`, `|`, `]]` or ending in `]`
+  converts affected wikilinks to Markdown when needed. The destination follows
+  the link-format setting, includes the file's extension and preserves embed
+  parameters. Interior `^` and `[[` stay in wikilinks.
+- Quick Switcher, link suggestions, Unlinked mentions in both links views and
+  the template picker recognize `.MD` and `.markdown` notes. Quick Switcher
+  matches pasted note paths, suppresses Create for existing dotted note names
+  and offers Create for a distinct path. Long extensions remain
+  visible and searchable in Quick Switcher and link suggestions.
+- Backlinks discards stale lookup and scan results after changing or closing
+  the active note. Unlinked mentions skips a note that fails to read.
+- Vault-wide block suggestions skip failed reads and can retry them on the
+  next query.
+- Graph completeness uses the vault's partial flag. Complete listings with
+  many attachments stay ready, and truncated walks show the partial notice.
+- Case-insensitive file lookup still finds a surviving case variant after its
+  sibling is deleted.
+
 - Copy Link for Agents and Copy Link for Notes now work in a Mermaid diagram's
   full-screen Inspect view, as on the diagram in the note, from its right-click
   menu and the command palette. Text selected in the view links that label's
