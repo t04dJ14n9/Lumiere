@@ -26,7 +26,7 @@ async function runtimeLoaded(): Promise<void> {
 function show(window: DomWindow, resource: Resource) {
   const container = window.document.querySelector<HTMLElement>("main")!;
   const embeds = enhanceEmbeds({
-    pass: { container, measure() {} } as unknown as RenderPass,
+    pass: { container, ancestry: [], measure() {} } as unknown as RenderPass,
     resources: { peek: () => resource } as unknown as Resources,
     render: {} as RenderService,
     open() {},

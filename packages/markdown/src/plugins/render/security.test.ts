@@ -101,15 +101,13 @@ test("Restricted Mode filters remote media before insertion and keeps local reso
     assert.equal(box.querySelector("[poster], image[href], span[style]"), null);
     assert.equal(box.querySelector("image")!.hasAttribute("xlink:href"), false);
     assert.ok(box.querySelector("i[style]"));
-    assert.equal(
-      box.querySelector("img")!.getAttribute("srcset"),
-      "local.png 1x",
-    );
-    assert.ok(box.querySelector("img[src]"));
+    // The local path is left for Embeds to resolve from the note.
+    assert.equal(box.querySelector("img[srcset], img[src]"), null);
+    assert.ok(box.querySelector('img[data-resource="local.png"]'));
     assert.ok(box.querySelector("a[href]"));
     insertRenderedHtml(box, html, true);
     assert.ok(box.querySelector("video[poster]"));
-    assert.ok(box.querySelector("img[srcset]"));
+    assert.ok(box.querySelector('img[data-resource="local.png"]'));
   });
 });
 
@@ -133,7 +131,7 @@ test("Restricted Mode removes the remote background and preserves the status box
   });
 });
 
-test("a responsive image without src retains its local candidates in Restricted Mode", () => {
+test("a responsive image without src keeps its local image in Restricted Mode", () => {
   withDom("<main></main>", () => {
     const box = document.querySelector("main")!;
     insertRenderedHtml(
@@ -141,10 +139,10 @@ test("a responsive image without src retains its local candidates in Restricted 
       '<picture><source srcset="//example.test/only.png 1x"><img srcset="local.png 1x, https://example.test/img 2x, local,large.png 3x, data:image/png;base64,AAAA 4x"></picture>',
       false,
     );
-    assert.equal(box.querySelector("source")!.getAttribute("srcset"), null);
+    assert.equal(box.querySelector("source, img[srcset]"), null);
     assert.equal(
-      box.querySelector("img")!.getAttribute("srcset"),
-      "local.png 1x, local,large.png 3x, data:image/png;base64,AAAA 4x",
+      box.querySelector("img")!.getAttribute("data-resource"),
+      "local.png",
     );
   });
 });

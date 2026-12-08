@@ -762,7 +762,7 @@ test("a save on the shown bytes reaches their sidecar while different bytes read
       type: "annotationStoreSave",
       load: shown.load,
       sha256: PDF_SHA,
-      text: markA,
+      ...editFields(markA),
     });
     assert.equal(kept.get(PDF_SHA), markA);
   } finally {
