@@ -1,10 +1,10 @@
 import { linkSuggestion } from "./suggestions";
-import { ViewPlugin } from "@codemirror/view";
+import { ViewPlugin, WidgetType } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import type { Context, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../commands/api";
-import type { InlineRenderer } from "../livePreview/api";
+import type { InlineContext, InlineRenderer } from "../livePreview/api";
 import {
   isUnresolved,
   knownNotes,
@@ -285,9 +285,40 @@ export const wikiLinkRenderer: InlineRenderer = {
     if (!revealed) {
       cx.hide(node.from, from);
       cx.hide(node.to - 2, node.to);
+      if (separator < 0) {
+        pathSeparators(cx, from, node.to - 2);
+      }
     }
   },
 };
+
+/** The ` > ` an unaliased link shows for each `#` of its path, as in Obsidian. */
+class PathSeparator extends WidgetType {
+  override eq(): boolean {
+    return true;
+  }
+  override toDOM(): HTMLElement {
+    const span = document.createElement("span");
+    span.textContent = " > ";
+    return span;
+  }
+}
+
+const PATH_SEPARATOR = new PathSeparator();
+
+/** `Note#Heading#^id` reads `Note > Heading > ^id`; repeated `#`s read one ` > `. */
+function pathSeparators(cx: InlineContext, from: number, to: number): void {
+  const text = cx.state.sliceDoc(from, to);
+  for (const found of text.matchAll(/#+/g)) {
+    const at = from + found.index;
+    const end = at + found[0].length;
+    if (found.index === 0 || end === to) {
+      cx.hide(at, end);
+    } else {
+      cx.replace(at, end, PATH_SEPARATOR);
+    }
+  }
+}
 
 function registerLinkClicks(ctx: Context, open: OpenLink): void {
   const view = ctx.editor.view;

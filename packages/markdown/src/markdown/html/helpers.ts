@@ -4,13 +4,23 @@ export interface WikiTarget {
   width?: number;
   height?: number;
 }
+/**
+ * What a wikilink without an alias shows, as Obsidian shows it: each `#` of
+ * a heading or block path reads ` > ` (`Note > Heading`, `Note > ^id`), and
+ * a link within the note drops its leading `#` (`[[#A#B]]` reads `A > B`).
+ */
+export function wikiLinkText(target: string): string {
+  const parts = target.split("#").filter(Boolean);
+  return parts.length ? parts.join(" > ") : target;
+}
+
 export function wikiTarget(raw: string): WikiTarget {
   const [target = "", ...labels] = raw.replace(/\\\|/g, "|").split("|");
   const label = labels.join("|");
   const size = /^(\d+)(?:x(\d+))?$/.exec(label);
   return {
     target: target.trim(),
-    label: label || target,
+    label: label || wikiLinkText(target),
     ...(size
       ? {
           width: Number(size[1]),

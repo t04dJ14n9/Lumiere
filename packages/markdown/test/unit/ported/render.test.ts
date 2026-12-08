@@ -64,6 +64,14 @@ test("aliases and image dimensions handle escaped table pipes", () => {
   assert.match(html, />caption<\/a>/);
   assert.match(html, /data-width="120"/);
 });
+test("a wikilink without an alias reads its heading or block path as Obsidian shows it", () => {
+  assert.equal(wikiTarget("Note#Heading").label, "Note > Heading");
+  assert.equal(wikiTarget("Note#H1#H2").label, "Note > H1 > H2");
+  assert.equal(wikiTarget("Note#^abc").label, "Note > ^abc");
+  assert.equal(wikiTarget("#Local").label, "Local");
+  assert.equal(wikiTarget("Note#Heading|Alias").label, "Alias");
+  assert.match(renderMarkdown("> [[Note#Heading]]"), />Note &gt; Heading<\/a>/);
+});
 test("heading fragments include descendants and stop before a sibling, ignoring fenced headings", () => {
   const source =
     "# Root\n\n## Selected\n\nFirst\n\n```\n## Fake\n```\n\n### Child\n\nNested\n\n## Other\n\nExcluded\n";

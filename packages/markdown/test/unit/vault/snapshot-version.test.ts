@@ -27,8 +27,8 @@ const CORPUS = [
 
 /** The digest for this SNAPSHOT_VERSION; change both together. */
 const PINNED = {
-  version: 6,
-  digest: "1b7524a792ac81375d5dabe4aff6632c6166b00ad990e0c7cb9570ba0e7325c2",
+  version: 7,
+  digest: "78449fd4a7813df72ed106bc29b99b0d4525dbeaee59c32c4730dbc7d66d0385",
 };
 
 test("the parser's output is pinned to the snapshot version, so cached vaults are parsed again when it changes", () => {
