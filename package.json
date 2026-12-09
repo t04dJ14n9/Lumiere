@@ -1753,7 +1753,7 @@
         {
           "id": "lumiere.markdown.backlinks",
           "name": "%view.lumiere.markdown.backlinks.name%",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.backlinks.enabled && activeCustomEditorId == 'lumiere.markdown.editor'",
           "visibility": "collapsed"
         },
         {
@@ -1765,7 +1765,7 @@
         {
           "id": "lumiere.markdown.outgoingLinks",
           "name": "%view.lumiere.markdown.outgoingLinks.name%",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outgoingLinks.enabled && activeCustomEditorId == 'lumiere.markdown.editor'",
           "visibility": "collapsed"
         },
         {

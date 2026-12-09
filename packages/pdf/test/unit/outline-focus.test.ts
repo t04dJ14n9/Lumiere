@@ -5,6 +5,7 @@ import {
   LEAVE_RESTORE_MS,
   MARKDOWN_LUMIERE_EDITOR,
   NATIVE_OUTLINE_ID,
+  PDF_LUMIERE_EDITOR,
 } from "../../src/extension/plugins/pdfOutline/focus";
 
 /** PDF Outline's view id (`pdfOutline/outline-follower.ts`, which needs VS Code). */
@@ -199,6 +200,52 @@ test("leave after peer Lumiere is active does not restore native Outline", async
     [],
     "handoff: peer owns the sidebar so leave must not call outline.focus",
   );
+  focus.dispose();
+  await settle();
+});
+
+// With Markdown Outline turned off, VS Code's own Outline shows a note's
+// headings, so a note leaves the native Outline alone, and the PDF that hid
+// it must bring it back even though a Lumiere editor is now active.
+test("leaving a PDF for a note restores the native Outline when Markdown Outline is off", async () => {
+  const executed: string[] = [];
+  let pending: (() => void) | undefined;
+  const active = { viewType: undefined as string | undefined };
+  const focus = createOutlineFocus({
+    execute: async (command) => {
+      executed.push(command);
+    },
+    activeCustomEditorViewType: () => active.viewType,
+    isMarkdownOutlineOn: () => false,
+    schedule: (run) => {
+      pending = run;
+      return {
+        dispose() {
+          pending = undefined;
+        },
+      };
+    },
+  });
+  focus.sync(true);
+  focus.outlineShown();
+  await settle();
+  executed.length = 0;
+  focus.sync(false);
+  active.viewType = MARKDOWN_LUMIERE_EDITOR;
+  pending!();
+  await settle();
+  assert.deepEqual(executed, [`${NATIVE_OUTLINE_ID}.focus`]);
+
+  // Another PDF still keeps the native Outline hidden.
+  focus.sync(true);
+  focus.outlineShown();
+  await settle();
+  executed.length = 0;
+  focus.sync(false);
+  active.viewType = PDF_LUMIERE_EDITOR;
+  pending!();
+  await settle();
+  assert.deepEqual(executed, []);
   focus.dispose();
   await settle();
 });

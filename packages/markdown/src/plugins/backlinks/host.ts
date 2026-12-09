@@ -1,6 +1,7 @@
 import type { Plugin } from "@workshop/core";
 import type {} from "../vault/api";
 import type { HostSettings } from "../../shared/host";
+import { MARKDOWN_EDITOR } from "../../shared/editor-provider";
 import {
   BacklinksTree,
   DISABLE_EXTRA_CONTEXT,
@@ -55,7 +56,11 @@ function wireRefresh(
     );
     tree.refresh();
     const count = source.linkedCount();
-    if (source.hasNote) {
+    // The view shows only beside a Lumiere note (its `when`), and the count
+    // opens the view, so it is hidden beside a text editor of the note too.
+    const isLumiereActive =
+      ctx.activeEditor.customEditorViewType() === MARKDOWN_EDITOR.viewType;
+    if (source.hasNote && isLumiereActive) {
       status.show(
         count === 1 ? t("{0} backlink", count) : t("{0} backlinks", count),
         t("Notes that link to this note"),

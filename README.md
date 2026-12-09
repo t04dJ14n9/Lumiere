@@ -89,7 +89,7 @@ vault over.
   the Explorer, where you can drag a heading to move its section; a **Tags**
   view; `query` blocks, with Obsidian's search syntax, that show live
   results in a note; **Open Vault Graph**, global or local.
-- **Backlinks and Forward Links** views in the Explorer, with unlinked
+- **Backlinks and Forward Links** views in the Explorer beside a note, with unlinked
   mentions (Forward Links is Obsidian's Outgoing links). Both are off by
   default; turn on `lumiere.markdown.plugins.backlinks.enabled` and
   `lumiere.markdown.plugins.outgoingLinks.enabled`.
