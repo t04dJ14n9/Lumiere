@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Changed: Backlinks and Forward Links, and the status bar's backlink count,
+  show only beside a Lumiere note, as Tags does, and hide beside the text
+  editor and other editors.
+
 - Changed: A wikilink to a heading or block without its own text reads as
   Obsidian shows it (`Note > Heading`, `Note > ^id`, `A > B` for `[[#A#B]]`),
   in Live Preview, rendered blocks and the links' `displayText`. The vault
