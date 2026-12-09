@@ -36,20 +36,19 @@ export type OutlineFocusOptions = {
    * restore when Markdown or Lumiere PDF already owns the sidebar swap.
    */
   activeCustomEditorViewType?: () => string | undefined;
+  /**
+   * Whether the Markdown product's Markdown Outline is turned on. Only then
+   * does a note replace the native Outline itself.
+   * Otherwise the native Outline is the note's outline, since VS Code reads a
+   * note's headings through `resolveCustomTextEditorNavigation`, so leaving a
+   * PDF for a note must bring it back. Defaults to on.
+   */
+  isMarkdownOutlineOn?: () => boolean;
   /** This product's custom editor id (defaults to Lumiere PDF). */
   ownEditorViewType?: string;
   leaveDelayMs?: number;
   schedule?: OutlineFocusSchedule;
 };
-
-/** True when a Lumiere custom editor (MW or PDF) is the active tab. */
-export function lumiereEditorOwnsOutline(
-  viewType: string | undefined,
-): boolean {
-  return (
-    viewType === MARKDOWN_LUMIERE_EDITOR || viewType === PDF_LUMIERE_EDITOR
-  );
-}
 
 type FocusState = {
   engaged: boolean;
@@ -62,6 +61,7 @@ type ResolvedFocus = {
   execute: OutlineFocusExecute;
   isOutlineShown: () => boolean;
   activeViewType: () => string | undefined;
+  isMarkdownOutlineOn: () => boolean;
   ownEditorViewType: string;
   leaveDelayMs: number;
   schedule: OutlineFocusSchedule;
@@ -131,6 +131,7 @@ function resolveOptions(options: OutlineFocusOptions): ResolvedFocus {
     execute: options.execute,
     isOutlineShown: () => options.isOutlineShown?.() ?? false,
     activeViewType: () => options.activeCustomEditorViewType?.(),
+    isMarkdownOutlineOn: () => options.isMarkdownOutlineOn?.() ?? true,
     ownEditorViewType: options.ownEditorViewType ?? PDF_LUMIERE_EDITOR,
     leaveDelayMs: options.leaveDelayMs ?? LEAVE_RESTORE_MS,
     schedule: options.schedule ?? defaultSchedule,
@@ -193,17 +194,28 @@ function scheduleLeave(
   }, options.leaveDelayMs);
 }
 
+/** True when the editor of this view type hides the native Outline itself. */
+function replacesNativeOutline(
+  options: ResolvedFocus,
+  viewType: string | undefined,
+): boolean {
+  if (viewType === PDF_LUMIERE_EDITOR) {
+    return true;
+  }
+  return viewType === MARKDOWN_LUMIERE_EDITOR && options.isMarkdownOutlineOn();
+}
+
 async function restoreNativeOutline(
   options: ResolvedFocus,
   reason: "leave" | "dispose",
 ): Promise<void> {
   const active = options.activeViewType();
-  if (reason === "leave" && lumiereEditorOwnsOutline(active)) {
+  if (reason === "leave" && replacesNativeOutline(options, active)) {
     return;
   }
   if (
     reason === "dispose" &&
-    lumiereEditorOwnsOutline(active) &&
+    replacesNativeOutline(options, active) &&
     active !== options.ownEditorViewType
   ) {
     return;

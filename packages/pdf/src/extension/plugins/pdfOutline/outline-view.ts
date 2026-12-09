@@ -31,6 +31,7 @@ export function registerOutlineView(
         ? input.viewType
         : undefined;
     },
+    isMarkdownOutlineOn,
   });
   const registration = vscode.Disposable.from(
     // First, so nothing that is still running reveals into a disposed view.
@@ -69,6 +70,20 @@ export function registerOutlineView(
     disposed = true;
     registration.dispose();
   });
+}
+
+/**
+ * The Markdown product's Markdown Outline setting, read here rather than
+ * through that product's services: the PDF product only needs to know whether
+ * a note will hide the native Outline itself. It mirrors that plugin's
+ * enablement (on by default, and off in the minimal preset).
+ */
+function isMarkdownOutlineOn(): boolean {
+  const markdown = vscode.workspace.getConfiguration("lumiere.markdown");
+  return (
+    markdown.get<string>("preset") !== "minimal" &&
+    markdown.get<boolean>("plugins.outline.enabled") === true
+  );
 }
 
 interface OutlineParts {

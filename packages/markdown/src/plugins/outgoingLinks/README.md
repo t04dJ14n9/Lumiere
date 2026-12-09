@@ -7,7 +7,8 @@ here to pair with Backlinks.
 
 ## How it works
 
-The view follows the active tab and reads the note's resolved and unresolved
+The view shows only while a Lumiere note is the active tab. It follows that
+note and reads the note's resolved and unresolved
 links from the vault index, refreshing when indexing settles. Unlinked
 mentions scan the active note's text for other notes' basenames and aliases
 outside any link (same matcher as Backlinks), only when that section expands.

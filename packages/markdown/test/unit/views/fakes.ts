@@ -82,6 +82,7 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
   const commands = new Map<string, (...args: unknown[]) => unknown>();
   const activeListeners = new Set<() => void>();
   let active: string | undefined;
+  let activeViewType: string | undefined;
   const prompts: string[] = [];
   let answer: string | undefined;
   let renameListener: Parameters<HostDocuments["onWillRename"]>[0] | undefined;
@@ -154,7 +155,7 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
     textEditor: () => undefined,
     onTextSelectionChanged: () => () => {},
     closeSiblingTabs: async () => {},
-    customEditorViewType: () => undefined,
+    customEditorViewType: () => activeViewType,
   };
   const host = fakeHost({
     views,
@@ -192,8 +193,10 @@ export function fakeViews(settings: Record<string, unknown> = {}) {
     rename(renames: { oldUri: string; newUri: string }[]) {
       return renameListener ? renameListener(renames) : Promise.resolve([]);
     },
-    setActive(uri: string | undefined) {
+    /** `viewType` is the active tab's custom editor; none is a text editor. */
+    setActive(uri: string | undefined, viewType?: string) {
       active = uri;
+      activeViewType = viewType;
       activeListeners.forEach((listener) => listener());
     },
   };

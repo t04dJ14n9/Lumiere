@@ -41,8 +41,9 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
 - **Go to Heading…** (Ctrl+Shift+O; Command+Shift+O on macOS) searches the
   active Lumiere note's headings. **Toggle Markdown Outline** (Ctrl+Alt+O;
   Control+Command+O on macOS) shows or hides its heading tree, including after
-  moving the view to another sidebar or the panel. VS Code's native Outline
-  and breadcrumbs remain available in the plain text editor.
+  moving the view to another sidebar or the panel. In VS Code 1.142 and later,
+  VS Code's breadcrumbs also show a Lumiere note's headings, and its native
+  Outline does too where Markdown Outline is turned off.
 - **Manage Plugins** opens the plugin switches
   (`lumiere.markdown.plugins.<id>.enabled`); **Show Plugin Status** lists
   every plugin and why one failed or is waiting.

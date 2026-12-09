@@ -1,5 +1,6 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
+import { MARKDOWN_EDITOR, whenActive } from "../../shared/editor-provider";
 import { contributionId } from "../../shared/setting-schema";
 
 const VIEW_ID = contributionId("backlinks");
@@ -113,6 +114,7 @@ export default defineManifest({
         id: "backlinks",
         name: "Backlinks",
         scope: "workbench",
+        when: whenActive(MARKDOWN_EDITOR),
         visibility: "collapsed",
       },
     ],

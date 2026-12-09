@@ -177,8 +177,11 @@ Markdown Outline so they do not linger beside non-Lumiere editors.
   the last row for the end of the note); Obsidian also offers the position
   after a row. Obsidian's drop at the very top of a note adds blank lines
   before the section; here it starts the note.
-- VS Code's native Outline and breadcrumbs require an editor integration that
-  the supported CustomTextEditorProvider API does not supply. Lumiere uses
-  Markdown Outline and Go to Heading. The plain text editor uses VS Code's built-in
-  Markdown symbols and Ctrl+Shift+O; this plugin registers no symbol provider,
-  so split editors cannot cache duplicate headings from Lumiere.
+- This plugin registers no symbol provider, so split editors cannot cache
+  duplicate headings from Lumiere. VS Code's native Outline, breadcrumbs and
+  Go to Symbol read a note through VS Code's built-in Markdown symbols, in the
+  plain text editor and, from VS Code 1.142, in the Lumiere editor too
+  (`resolveCustomTextEditorNavigation`, a proposed API,
+  `src/host/custom-editor-navigation.ts`). Older VS Code and Cursor have only
+  Markdown Outline and Go to Heading there. With this plugin off, Ctrl+Shift+O
+  is VS Code's Go to Symbol.

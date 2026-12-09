@@ -156,8 +156,9 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   Open, Search stays. Wherever the Explorer is shown, **PDF Outline** appears
   in it and VS Code's native **Outline** is hidden; leaving the PDF restores
   the native Outline after a short debounce, only if it was hidden, and not
-  when Lumiere already owns the active tab; restoring it leaves the keyboard
-  focus where it is. VS Code lists PDF Outline
+  when the active tab is another PDF, or a note with Markdown Outline turned
+  on (a note otherwise uses the native Outline);
+  restoring it leaves the keyboard focus where it is. VS Code lists PDF Outline
   collapsed the first time; it remembers once you expand it.
 - **Bookmarks.** Your own named places in a PDF, such as where you stopped
   in a book or a chapter to revisit: **PDF: Add Bookmark**, **PDF: Go to

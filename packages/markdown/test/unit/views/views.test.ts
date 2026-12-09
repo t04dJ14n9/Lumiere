@@ -17,6 +17,7 @@ import {
 } from "../../../src/plugins/outgoingLinks/tree";
 import outgoingLinks from "../../../src/plugins/outgoingLinks/manifest";
 import { workbenchFeatures } from "../../../src/host/workbench-features";
+import { MARKDOWN_EDITOR } from "../../../src/shared/editor-provider";
 import {
   fakeViews,
   memoryVaults,
@@ -231,9 +232,17 @@ test("view plugins follow the active note and their setting, and clean up when t
   );
   assert.equal(status.text, undefined);
 
-  fake.setActive(uriOf("Target.md"));
+  fake.setActive(uriOf("Target.md"), MARKDOWN_EDITOR.viewType);
   await wait(400);
   assert.equal(view.message, undefined);
+  assert.equal(status.text, "2 backlinks");
+
+  // The view shows only beside a Lumiere note, so its count does too.
+  fake.setActive(uriOf("Target.md"));
+  await wait(400);
+  assert.equal(status.text, undefined);
+  fake.setActive(uriOf("Target.md"), MARKDOWN_EDITOR.viewType);
+  await wait(400);
   assert.equal(status.text, "2 backlinks");
 
   await fake.commands.get(OPEN_COMMAND)!(uriOf("A.md"), 6);

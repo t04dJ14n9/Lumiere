@@ -817,14 +817,18 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 7. Open the same note in a plain text split and switch repeatedly between
    the two panels without editing. Lumiere's shortcut opens Go to Heading;
    the plain text shortcut and native Outline show built-in Markdown symbols
-   once. Lumiere uses Markdown Outline; it does not populate the native Outline
-   or breadcrumbs. An open heading picker must not jump if the document is
+   once. In the Lumiere panel Markdown Outline replaces the native Outline,
+   which VS Code fills from the same symbols. An open heading picker must not jump if the document is
    edited or a different panel becomes active before accepting it.
 8. Press **Ctrl+Alt+O** (**Control+Command+O** on macOS) twice: Markdown Outline
    hides, then reappears and receives focus. Use **Move View** to place Markdown
    Outline in the secondary sidebar, then in the panel, and repeat. Each
    toggle targets Markdown Outline at its current location and leaves the other
    views visible. Also check a container containing only Markdown Outline.
+9. In VS Code 1.142 or later, turn the plugin off: VS Code's **Outline** lists
+   the note's headings, breadcrumbs show the caret's section, and
+   **Ctrl+Shift+O** opens VS Code's Go to Symbol on them. Open a PDF, then go
+   back to the note: the native Outline comes back.
 
 ### backlinks and outgoingLinks
 
@@ -839,7 +843,11 @@ Both are off by default (owner decision). Turn on
 3. **Forward Links** (Obsidian's Outgoing links) for `Links.md` lists its targets and `Missing note`
    under not created yet.
 4. Edit a note to add a link without saving: both views update; closing
-   without saving reverts them. Turning the switches off hides the views.
+   without saving reverts them.
+5. Switch to the note's text editor, then to another file: both views and
+   the status bar's backlink count hide, and come back when a Lumiere note is
+   active again.
+6. Turning the switches off hides the views.
 
 ### settings commands
 
