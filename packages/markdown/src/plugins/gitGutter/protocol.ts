@@ -25,7 +25,6 @@ export const protocol = defineProtocol("gitGutter", {
       }),
       result: baselineResult,
     },
-    stage: { params: Schema.object({}), result: Schema.boolean() },
     openFullDiff: {
       params: Schema.object({
         baseKind: Schema.union([

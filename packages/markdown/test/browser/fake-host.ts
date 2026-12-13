@@ -65,8 +65,6 @@ export class BrowserHost {
   vimStatusBar = false;
   /** Vim status texts the editor reported. */
   readonly vimStatus: string[] = [];
-  /** How many times the editor asked to stage the note. */
-  gitStaged = 0;
   private readonly saves = new Set<(doc: HostDocument) => void>();
   readonly document: HostDocument;
 
@@ -359,10 +357,6 @@ export class BrowserHost {
             label: "HEAD (abc1234)",
           },
     );
-    host.handle(gitGutterProtocol, "stage", () => {
-      this.gitStaged++;
-      return true;
-    });
     host.handle(gitGutterProtocol, "mutationLock", () => true);
     host.handle(gitGutterProtocol, "openFullDiff", () => true);
     host.handle(editorProtocol, "clipboardRead", () => this.clipboard);

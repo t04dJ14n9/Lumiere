@@ -14,7 +14,6 @@ import type {
 } from "../../shared/git-diff";
 import { sourceStateEquals } from "../../shared/git-diff";
 import { changeGutter } from "./gutter";
-import { stageControlEnabled } from "./mutations";
 import { docHunkForDiffHunk, revertDisplayedHunk } from "./revert-run";
 import { DiffSession } from "./session";
 import {
@@ -320,9 +319,6 @@ class GitDiffModel implements GitDiff {
       },
       openFull: () => this.openFull(),
       lines: (hunk: DocHunk) => this.linesFor(hunk),
-      canStage: () =>
-        stageControlEnabled(this.session.snapshot, false) &&
-        this.session.mutationAllowed(this.peekOpen()),
       canRevert: () => this.session.mutationAllowed(this.peekOpen()),
       close: (view: EditorView) => view.dispatch({ effects: setPeek.of(null) }),
     };

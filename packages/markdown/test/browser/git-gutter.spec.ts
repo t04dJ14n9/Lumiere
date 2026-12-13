@@ -177,9 +177,10 @@ test("B2: added bars open a raw unified peek", async ({ page }) => {
   const peek = page.locator(".mw-git-peek");
   await expect(peek).toBeVisible();
   await expect(peek.locator(".mw-git-peek-line.is-add")).toContainText("new");
+  // No Stage button: there is no hunk-scoped stage backend to drive it.
   await expect(
     peek.getByRole("button", { name: "Stage this change" }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
 });
 
 test("B2b: Revert on a modified change that was just undone by hand leaves the text alone", async ({

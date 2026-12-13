@@ -4,11 +4,10 @@ import { exceedsDiffLimits } from "../../shared/diff";
 import type { DiffSide } from "../../shared/git-diff";
 import type { GitAccess, GitRef } from "../../shared/git";
 import { protocol } from "./protocol";
-import { t } from "@workshop/l10n";
 
 /**
  * Per-file mutation lock shared by every panel of that file. Not an SCM
- * transaction: one in-flight Stage/Revert per path, released when it finishes
+ * transaction: one in-flight Revert per path, released when it finishes
  * or when its panel closes. Each entry names its owner, so only that panel
  * frees it: another panel's release, or the owner's own refused second
  * request, must not leave a lock nobody frees until restart.
@@ -45,30 +44,6 @@ function sideFromKind(kind: string): DiffSide {
   return { kind: "revision", ref: kind, oid: kind };
 }
 
-/** Save, then stage; nothing is staged unless the buffer reached the disk. */
-async function saveAndStage(
-  panel: PanelShell,
-  git: GitAccess,
-  report: (message: string) => void,
-): Promise<boolean> {
-  const saved = await panel.document.save().catch(() => false);
-  if (!saved) {
-    report(t("The note could not be saved, so nothing was staged."));
-    return false;
-  }
-  try {
-    return await git.stage(panel.document.uri);
-  } catch (error) {
-    report(
-      t(
-        "Staging failed: {0}",
-        error instanceof Error ? error.message : String(error),
-      ),
-    );
-    return false;
-  }
-}
-
 /** Reads the note's git baseline through VS Code's git extension; never shells out. */
 export const gitGutterHost: Plugin<{ panel: PanelShell }> = {
   name: "gitGutter",
@@ -77,7 +52,6 @@ export const gitGutterHost: Plugin<{ panel: PanelShell }> = {
     const git = ctx.git;
     const uri = panel.document.uri;
     registerBaseline(ctx, git, uri);
-    registerStage(ctx, git, panel);
     registerMutationLock(ctx, uri);
     registerOpenFullDiff(ctx, uri);
     watchRepository(ctx, git);
@@ -130,18 +104,6 @@ function sentBaselines() {
       return last.identity;
     },
   };
-}
-
-function registerStage(
-  ctx: Parameters<NonNullable<typeof gitGutterHost.apply>>[0],
-  git: GitAccess,
-  panel: PanelShell,
-): void {
-  ctx.effect(() =>
-    ctx.rpc.handle(protocol, "stage", async () => {
-      return saveAndStage(panel, git, (message) => ctx.dialogs.error(message));
-    }),
-  );
 }
 
 function registerMutationLock(

@@ -13,7 +13,6 @@ export interface PeekActions {
   revert(view: EditorView, hunk: DocHunk): void;
   openFull(view: EditorView): void;
   lines(hunk: DocHunk): readonly LineRecord[];
-  canStage(hunk: DocHunk): boolean;
   canRevert(hunk: DocHunk): boolean;
   close(view: EditorView): void;
 }
@@ -107,12 +106,6 @@ export class PeekWidget extends WidgetType {
       text: t("Revert"),
       run: () => this.actions.revert(view, this.hunk),
       disabled: !this.actions.canRevert(this.hunk),
-    });
-    addButton(head, {
-      label: t("Stage this change"),
-      text: t("Stage"),
-      run: () => undefined,
-      disabled: !this.actions.canStage(this.hunk),
     });
     addButton(head, {
       label: t("Open Full Diff"),

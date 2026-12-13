@@ -40,7 +40,6 @@ beforeEach(() => {
   };
   vscode.workspace.asRelativePath = () => "papers/attention.pdf";
   vscode.commands.getCommands = async () => [
-    AGENT_COMMANDS.chatOpen,
     AGENT_COMMANDS.claudeCodeOpen,
     AGENT_COMMANDS.codexOpen,
     AGENT_COMMANDS.codexAddFile,
