@@ -4,6 +4,7 @@ import * as fs from "node:fs/promises";
 import * as nodeOs from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { writeAtomicFile } from "../../src/host/atomic-write";
 import { loadModule } from "./support/load-module";
 
@@ -20,14 +21,15 @@ class Uri {
 
   static parse(value: string): Uri {
     const url = new URL(value);
+    const scheme = url.protocol.replace(/:$/u, "");
     return new Uri(
-      url.protocol.replace(/:$/u, ""),
-      decodeURIComponent(url.pathname),
+      scheme,
+      scheme === "file" ? fileURLToPath(url) : decodeURIComponent(url.pathname),
     );
   }
 
   toString(): string {
-    return `file://${this.fsPath}`;
+    return pathToFileURL(this.fsPath).href;
   }
 }
 
