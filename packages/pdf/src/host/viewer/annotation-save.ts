@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { t } from "@workshop/l10n";
 import type { HostMessage, ViewerMessage } from "../../shared/messages";
 import type { PdfFiles } from "../../shared/host";
+import { hashInSlices } from "../pdf-hash";
 import type { PdfSource } from "./source";
 
 export type AnnotationDirty = "clean" | "saving" | "failed";
@@ -104,6 +104,9 @@ export class AnnotationSave {
     pendingRetry?: () => UnwrittenKeep | undefined,
   ): Promise<KeepResult> {
     return this.enqueue(async () => {
+      // Hashed before the disk check: the check is the last await before the write.
+      const bytes = new Uint8Array(conflict.data);
+      const sha256 = await hashInSlices(bytes);
       const targetHash = await this.source.diskHash().catch(() => undefined);
       const retry = pendingRetry?.();
       if (pendingRetry && !retry) {
@@ -118,7 +121,7 @@ export class AnnotationSave {
         this.deps.conflict(conflict);
         return "conflict";
       }
-      return (await this.keepMineNow(conflict))
+      return (await this.keepMineNow(conflict, bytes, sha256))
         ? "written"
         : { conflict, targetHash };
     });
@@ -190,7 +193,11 @@ export class AnnotationSave {
     }
   }
 
-  private async keepMineNow(conflict: PdfWriteConflict): Promise<boolean> {
+  private async keepMineNow(
+    conflict: PdfWriteConflict,
+    bytes: Uint8Array,
+    sha256: string,
+  ): Promise<boolean> {
     // The user confirmed the overwrite: write even if a watcher reload has
     // already begun, so the choice is never a silent no-op (#980).
     if (!this.files.writeAtomic) {
@@ -206,7 +213,8 @@ export class AnnotationSave {
     return this.write(
       this.files.writeAtomic,
       { ...conflict, bookmarksFrom },
-      new Uint8Array(conflict.data),
+      bytes,
+      sha256,
     );
   }
 
@@ -241,6 +249,9 @@ export class AnnotationSave {
       this.releaseSaveHold();
       return;
     }
+    // Hashed before the disk check: the check is the last await before the write.
+    const bytes = new Uint8Array(message.data);
+    const sha256 = await hashInSlices(bytes);
     const diskMatches = await this.diskIsKnown(message.load);
     // A reload during the check gave the viewer other bytes than these; a
     // conflict could no longer be settled with Keep mine.
@@ -258,7 +269,8 @@ export class AnnotationSave {
     await this.write(
       this.files.writeAtomic,
       { load: message.load, write: message.write },
-      new Uint8Array(message.data),
+      bytes,
+      sha256,
     );
     this.releaseSaveHold();
   }
@@ -281,16 +293,17 @@ export class AnnotationSave {
       bookmarksFrom,
     }: Pick<PdfWriteConflict, "load" | "write" | "bookmarksFrom">,
     bytes: Uint8Array,
+    sha256: string,
   ): Promise<boolean> {
     // The hash the PDF's bookmarks are keyed by, read before the write replaces
     // it. Not the source's: a watcher load that Keep mine overtakes has already
     // replaced that with the bytes it read and never sends.
     const from = bookmarksFrom ?? this.known.current;
-    this.source.expectWrite(createHash("sha256").update(bytes).digest("hex"));
+    this.source.expectWrite(sha256);
     this.dirty = "saving";
     let to: string | undefined;
     try {
-      const written = await writeAtomic(this.fileUri, bytes);
+      const written = await writeAtomic(this.fileUri, bytes, sha256);
       // The PDF is rewritten from here on, whatever is reported after it.
       to = written.sha256;
       this.wrote(load, written.sha256);

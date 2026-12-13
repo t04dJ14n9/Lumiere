@@ -7,6 +7,7 @@ import crypto from "node:crypto";
 import os from "node:os";
 import * as annotationStore from "../../src/shared/annotation-store";
 import * as bookmarks from "../../src/shared/bookmarks";
+import fsPromises from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import * as l10n from "@workshop/l10n";
@@ -154,6 +155,7 @@ function launch(options: {
     {
       vscode,
       "node:crypto": crypto,
+      "node:fs/promises": fsPromises,
       "node:os": os,
       "node:path": path,
       "@workshop/l10n": l10n,

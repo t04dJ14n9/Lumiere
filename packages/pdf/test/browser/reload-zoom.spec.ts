@@ -17,7 +17,8 @@ test("reloads keep the one engine, and closing the page stops it and its workers
       const data = await (await fetch("/fixtures/outline.pdf")).arrayBuffer();
       (window as unknown as { hostSend: (message: unknown) => void }).hostSend({
         type: "load",
-        sha256: "test-sha",
+        sha256: "0".repeat(64),
+        settings: {},
         data,
       });
     }, reload);
@@ -83,7 +84,8 @@ test("a reloaded file reopens at the same place and zoom", async ({ page }) => {
     const data = await (await fetch("/fixtures/outline.pdf")).arrayBuffer();
     (window as unknown as { hostSend: (message: unknown) => void }).hostSend({
       type: "load",
-      sha256: "test-sha",
+      sha256: "0".repeat(64),
+      settings: {},
       data,
     });
   });

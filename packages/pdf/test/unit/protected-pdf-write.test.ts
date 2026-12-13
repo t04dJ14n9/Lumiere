@@ -10,6 +10,7 @@ import {
 import * as os from "node:os";
 import * as path from "node:path";
 import { after, before, test } from "node:test";
+import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 // First: files.ts imports 'vscode', which this points at the fake.
 import "./support/install-fake-vscode";
@@ -27,6 +28,12 @@ before(async () => {
 });
 after(() => rm(vault, { recursive: true, force: true }));
 
+/** The save hashes its bytes once and passes the digest to the writer. */
+function writeAtomic(uri: string, bytes: Uint8Array) {
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  return vscodePdfFiles.writeAtomic!(uri, bytes, sha256);
+}
+
 async function pdfAt(relative: string): Promise<string> {
   const file = path.join(vault, relative);
   await mkdir(path.dirname(file), { recursive: true });
@@ -37,7 +44,7 @@ async function pdfAt(relative: string): Promise<string> {
 test("the host refuses to write a PDF in a protected folder, whoever asks", async () => {
   const uri = await pdfAt(".raw/paper.pdf");
   await assert.rejects(
-    vscodePdfFiles.writeAtomic!(uri, new TextEncoder().encode("%PDF-new")),
+    writeAtomic(uri, new TextEncoder().encode("%PDF-new")),
     /protected folder/u,
   );
   assert.equal(
@@ -51,17 +58,14 @@ test("the protected folders come from lumiere.pdf.annotations.protectedFolders",
   fake.configuration.set(key, ["sources"]);
   try {
     const inbox = await pdfAt("inbox/paper.pdf");
-    await vscodePdfFiles.writeAtomic!(
-      inbox,
-      new TextEncoder().encode("%PDF-a"),
-    );
+    await writeAtomic(inbox, new TextEncoder().encode("%PDF-a"));
     assert.equal(
       await readFile(path.join(vault, "inbox/paper.pdf"), "utf8"),
       "%PDF-a",
     );
     const source = await pdfAt("sources/paper.pdf");
     await assert.rejects(
-      vscodePdfFiles.writeAtomic!(source, new TextEncoder().encode("%PDF-b")),
+      writeAtomic(source, new TextEncoder().encode("%PDF-b")),
       /protected folder/u,
     );
   } finally {
@@ -84,17 +88,14 @@ test("a matching workspace name or ancestor leaves ordinary PDFs writable", asyn
         asRelativePath: (file: fake.Uri) => path.relative(root, file.fsPath),
       });
       const uri = await pdfAt(relative + "/reading.pdf");
-      await vscodePdfFiles.writeAtomic!(
-        uri,
-        new TextEncoder().encode("%PDF-new"),
-      );
+      await writeAtomic(uri, new TextEncoder().encode("%PDF-new"));
       assert.equal(
         await readFile(path.join(root, "reading.pdf"), "utf8"),
         "%PDF-new",
       );
       const protectedUri = await pdfAt(relative + "/src/source.pdf");
       await assert.rejects(
-        vscodePdfFiles.writeAtomic!(protectedUri, new Uint8Array()),
+        writeAtomic(protectedUri, new Uint8Array()),
         /protected folder/u,
       );
     }
@@ -112,7 +113,7 @@ test("a directory link into the protected folder cannot overwrite its PDF", asyn
     "junction",
   );
   await assert.rejects(
-    vscodePdfFiles.writeAtomic!(
+    writeAtomic(
       pathToFileURL(path.join(vault, "alias/linked.pdf")).href,
       new Uint8Array(),
     ),
@@ -132,7 +133,7 @@ test("case variants follow the volume's directory identity", async () => {
     () => false,
   );
   const uri = await pdfAt(name);
-  const writing = vscodePdfFiles.writeAtomic!(uri, new Uint8Array([1]));
+  const writing = writeAtomic(uri, new Uint8Array([1]));
   if (aliasesProtected) {
     await assert.rejects(writing, /protected folder/u);
   } else {

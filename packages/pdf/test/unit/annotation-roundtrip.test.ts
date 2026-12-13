@@ -1,6 +1,7 @@
 import { editFields } from "./support/annotation-edit";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -86,7 +87,11 @@ test("highlight annotation survives download → atomic write → reopen", async
 
     const dir = await mkdtemp(path.join(tmpdir(), "lumiere-ann-rt-"));
     const target = path.join(dir, "annotated.pdf");
-    await writeAtomicFile(target, saved);
+    await writeAtomicFile(
+      target,
+      saved,
+      createHash("sha256").update(saved).digest("hex"),
+    );
     const doc2 = await open(new Uint8Array(await readFile(target)));
     const { annotations } = await doc2.annotations.list();
     const highlight = annotations.find(

@@ -1,4 +1,5 @@
 import { hashInSlices } from "../pdf-hash";
+import { standaloneBuffer } from "../../shared/standalone-buffer";
 import { t } from "@workshop/l10n";
 import type { PdfFiles } from "../../shared/host";
 
@@ -164,13 +165,4 @@ function tooLarge(name: string, limit: number): string {
         name,
         limit,
       );
-}
-
-/** The bytes as an ArrayBuffer of their own, which the webview can take over. */
-function standaloneBuffer(bytes: Uint8Array): ArrayBuffer {
-  return bytes.byteOffset === 0 &&
-    bytes.byteLength === bytes.buffer.byteLength &&
-    bytes.buffer instanceof ArrayBuffer
-    ? bytes.buffer
-    : (bytes.slice().buffer as ArrayBuffer);
 }

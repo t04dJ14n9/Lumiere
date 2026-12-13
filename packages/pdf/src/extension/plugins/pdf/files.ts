@@ -4,6 +4,7 @@ import {
   replaceLocalAnnotations,
 } from "../../../host/conditional-annotation-write";
 import { randomBytes } from "node:crypto";
+import { realpath } from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
@@ -35,14 +36,16 @@ export const vscodePdfFiles: PdfFiles &
     const bytes = await vscode.workspace.fs.readFile(vscode.Uri.parse(uri));
     return hashInSlices(bytes);
   },
-  writeAtomic: async (uri, bytes) => {
+  writeAtomic: async (uri, bytes, sha256) => {
     const parsed = vscode.Uri.parse(uri);
     if (parsed.scheme !== "file") {
       throw new Error(t("In-place annotation save requires a local file URI"));
     }
     // Checked here as well as in the command: this is the last step before
-    // the disk, whatever asked for the write.
-    if (isProtectedPdf(parsed)) {
+    // the disk, whatever asked for the write. A link is checked by the file
+    // the write reaches too.
+    const target = await realPathOf(parsed.fsPath);
+    if (isProtectedPdf(parsed) || isProtectedPdf(vscode.Uri.file(target))) {
       throw new Error(
         t(
           "{0} is in a protected folder ({1}), so Lumiere does not write it",
@@ -51,7 +54,7 @@ export const vscodePdfFiles: PdfFiles &
         ),
       );
     }
-    return writeAtomicFile(parsed.fsPath, bytes);
+    return writeAtomicFile(parsed.fsPath, bytes, sha256);
   },
   annotations: sidecarFiles(annotationStoreName, "annotations"),
   bookmarks: sidecarFiles(bookmarkStoreName, "bookmarks"),
@@ -191,6 +194,11 @@ async function readText(file: vscode.Uri): Promise<string | undefined> {
     }
     throw error;
   }
+}
+
+/** The file a write reaches: a symbolic link's target, else the path itself. */
+async function realPathOf(file: string): Promise<string> {
+  return realpath(file).catch(() => file);
 }
 
 function isNotFound(error: unknown): boolean {

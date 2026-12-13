@@ -676,6 +676,7 @@ test("a viewer made anew for a changed file keeps the panel as the reader left i
     const bytes = await (await fetch("/fixtures/outline.pdf")).arrayBuffer();
     (window as unknown as { hostSend(m: unknown): void }).hostSend({
       type: "load",
+      sha256: "0".repeat(64),
       data: bytes,
       settings: {},
       // A load that left before the choice arrived says the old state.
