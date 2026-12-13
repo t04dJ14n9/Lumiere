@@ -1,7 +1,8 @@
 import { test, expect, chromium } from "@playwright/test";
 import type { Frame, Page } from "@playwright/test";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { activationMs } from "./activation-log";
 import { paths, readState } from "./state";
 import { closeBrowser, openWorkbench, workbenchPage } from "./workbench";
 import { note } from "../../packages/markdown/test/support/perf-note";
@@ -102,25 +103,10 @@ async function sample(page: Page, file: string): Promise<Sample> {
   };
 }
 
-/** The activation line the extension writes to its output channel. */
+/** The extension's activation time, from its output channel's log. */
 function activation(): string {
-  const logs = path.join(paths.userData, "logs");
-  const found: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir)) {
-      const full = path.join(dir, entry);
-      if (statSync(full).isDirectory()) {
-        walk(full);
-      } else if (/Workshop\.log$/.test(entry)) {
-        found.push(full);
-      }
-    }
-  };
-  walk(logs);
-  const line = found
-    .flatMap((file) => readFileSync(file, "utf8").split("\n"))
-    .find((text) => text.includes("Activated in"));
-  return line?.replace(/^.*Activated in /, "") ?? "n/a";
+  const ms = activationMs(path.join(paths.userData, "logs"));
+  return ms === undefined ? "n/a" : `${ms} ms`;
 }
 
 function bundles(): Record<string, number> {

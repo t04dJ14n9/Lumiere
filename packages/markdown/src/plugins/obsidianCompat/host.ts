@@ -143,9 +143,11 @@ function registerWarmUp(
 ): void {
   // A tab query, no I/O.
   const noteAtStart = ctx.activeEditor.note();
+  // VS Code reports every tab opened, closed or moved, not only a change of the
+  // active note, so a note already prepared is skipped, as the timer path skips it.
   const prepareActive = () => {
     const uri = ctx.activeEditor.note();
-    if (uri) {
+    if (uri && !notes.isPrepared(uri)) {
       notes.prepare(uri);
     }
   };

@@ -1,8 +1,14 @@
 import { defineManifest } from "../../shared/manifest";
 import { Schema } from "@workshop/core";
 export const config = Schema.object({
-  heading: Schema.boolean().default(true),
-  indent: Schema.boolean().default(true),
+  heading: Schema.boolean()
+    .default(true)
+    .description("Let a heading fold its section, from the heading line."),
+  indent: Schema.boolean()
+    .default(true)
+    .description(
+      "Fold other blocks, such as list items, by their indentation where no heading section applies.",
+    ),
 });
 export default defineManifest({
   id: "folding",

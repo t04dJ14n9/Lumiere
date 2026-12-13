@@ -107,6 +107,9 @@ The VS Code adapter is `src/host/vault-system.ts`; the worker is
   event, so a change reaches later events, and files already indexed only at
   the next listing (a reload).
 - A note outside every workspace folder is a vault of its own folder, with no
-  index, watching or saved snapshot.
+  index or saved snapshot. A `file:` folder is listed once and watched for
+  changes directly in it (not below): a change forgets the listing, and the
+  next note in the folder lists it again. Other schemes (untitled, git, virtual
+  file systems) are listed at each note, with no watch.
 - Nested vaults: a folder with a root marker inside a larger vault is its own
   vault for notes inside it; the larger vault still indexes its files.

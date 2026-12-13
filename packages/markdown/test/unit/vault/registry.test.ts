@@ -95,7 +95,7 @@ test("a note outside the workspace is a vault of its own folder", async () => {
     outside.pathOf("file:///Downloads/My%20Image.png"),
     "My Image.png",
   );
-  assert.equal(vaults.all().length, 0, "not indexed or watched");
+  assert.equal(vaults.all().length, 0, "not indexed");
   await root.dispose();
 });
 
@@ -198,5 +198,107 @@ test("a note outside the workspace opens in its own folder's vault", async () =>
     ["file:///Downloads", "file:///Downloads/Note.md", "", "side", undefined],
   ]);
   assert.deepEqual(warnings, []);
+  await root.dispose();
+});
+
+test("notes in one folder outside the workspace share its listing until the folder changes", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "" });
+  const { root, host, vaults } = await start(fs);
+  const first = await vaults.forDocument("file:///Downloads/One.md");
+  const second = await vaults.forDocument("file:///Downloads/Two.md");
+  assert.equal(second.index, first.index);
+  assert.equal(fs.listings, 1);
+  assert.equal(host.folderWatchers(), 1);
+  host.changeFolder("file:///Downloads");
+  await vaults.forDocument("file:///Downloads/Two.md");
+  assert.equal(fs.listings, 2, "a change in the folder lists it again");
+  await vaults.forDocument("file:///Other/Note.md");
+  assert.equal(fs.listings, 3, "another folder is listed on its own");
+  assert.equal(host.folderWatchers(), 2);
+  await root.dispose();
+  assert.equal(host.folderWatchers(), 0, "disposing stops every folder watch");
+});
+
+test("untitled notes have no folder on disk, so they share no listing and no watch", async () => {
+  const fs = new MemoryFileSystem();
+  const { root, host, vaults } = await start(fs);
+  const first = await vaults.forDocument("untitled:Untitled-1");
+  const second = await vaults.forDocument("untitled:Untitled-2");
+  assert.equal(host.folderWatchers(), 0);
+  assert.notEqual(second.index, first.index);
+  await root.dispose();
+});
+
+test("only a file: folder outside the workspace is kept and watched; other schemes are listed each time", async () => {
+  const fs = new MemoryFileSystem();
+  const { root, host, vaults } = await start(fs);
+  const first = await vaults.forDocument("git:/repo/notes/A.md");
+  const second = await vaults.forDocument("git:/repo/notes/B.md");
+  assert.equal(host.folderWatchers(), 0);
+  assert.notEqual(second.index, first.index);
+  assert.equal(fs.listings, 2);
+  await root.dispose();
+});
+
+test("a change while a folder's listing is pending forgets the listing, and the next note lists it again", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "" });
+  let releaseListing: () => void = () => {};
+  fs.gate = new Promise<void>((resolve) => {
+    releaseListing = resolve;
+  });
+  const { root, host, vaults } = await start(fs);
+  await vaults.forDocument("file:///Downloads/One.md");
+  host.changeFolder("file:///Downloads");
+  assert.equal(host.folderWatchers(), 0);
+  releaseListing();
+  await vaults.forDocument("file:///Downloads/One.md");
+  assert.equal(fs.listings, 2);
+  assert.equal(host.folderWatchers(), 1);
+  await root.dispose();
+});
+
+test("a folder whose listing fails is forgotten, so the next note in it lists it again", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "" });
+  const { root, host, vaults } = await start(fs);
+  const list = host.value.list;
+  let unreadable = true;
+  host.value.list = (folder, limit, shallow) =>
+    unreadable
+      ? Promise.reject(new Error("unreadable"))
+      : list(folder, limit, shallow);
+  const failed = await vaults.forDocument("file:///Downloads/One.md");
+  await failed.settled();
+  assert.equal(host.folderWatchers(), 0);
+  unreadable = false;
+  const retried = await vaults.forDocument("file:///Downloads/One.md");
+  await retried.settled();
+  assert.equal(host.folderWatchers(), 1);
+  assert.equal(fs.listings, 1);
+  await root.dispose();
+});
+
+test("a listing that fails after its folder changed leaves the folder's current listing in place", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "" });
+  const { root, host, vaults } = await start(fs);
+  const list = host.value.list;
+  let rejectFirst: (error: Error) => void = () => {};
+  let calls = 0;
+  host.value.list = (folder, limit, shallow) => {
+    calls++;
+    if (calls === 1) {
+      return new Promise((_, reject) => {
+        rejectFirst = reject;
+      });
+    }
+    return list(folder, limit, shallow);
+  };
+  const stale = await vaults.forDocument("file:///Downloads/One.md");
+  host.changeFolder("file:///Downloads");
+  await vaults.forDocument("file:///Downloads/One.md");
+  rejectFirst(new Error("unreadable"));
+  await stale.settled();
+  await vaults.forDocument("file:///Downloads/One.md");
+  assert.equal(calls, 2, "the current listing is reused, not listed again");
+  assert.equal(host.folderWatchers(), 1);
   await root.dispose();
 });

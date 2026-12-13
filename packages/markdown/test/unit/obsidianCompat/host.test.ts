@@ -544,6 +544,26 @@ test("stopping the plugin before the delay cancels the warm-up", async (t) => {
   assert.deepEqual(f.warnings, []);
 });
 
+test("the followed tab prepares a note once, however many tab events name it", async (t) => {
+  // VS Code reports every tab opened, closed or moved, so the active note comes
+  // back many times; each lookup of a loose note lists its folder again.
+  const f = await warmFixture(t, { activeNote: NOTE_A });
+  await f.flush();
+  mock.timers.tick(WARM_UP_DELAY_MS);
+  await f.flush();
+  f.lookups.length = 0;
+  for (let event = 0; event < 10; event++) {
+    f.changeActiveNote(NOTE_A);
+    await f.flush();
+  }
+  assert.deepEqual(f.lookups, []);
+  f.changeActiveNote(NOTE_B);
+  await f.flush();
+  f.changeActiveNote(NOTE_A);
+  await f.flush();
+  assert.deepEqual(f.lookups, [NOTE_B], "a note not yet prepared is");
+});
+
 test("vault configuration is prepared at once for vaults already open, opened editors and resolved vaults", async (t) => {
   const f = await warmFixture(t, { activeNote: NOTE_A });
   await f.flush();

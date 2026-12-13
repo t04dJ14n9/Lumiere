@@ -1,11 +1,21 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
 export const config = Schema.object({
-  newLinkFormat: Schema.union(["shortest", "relative", "absolute"]).default(
-    "shortest",
-  ),
-  useWikilinks: Schema.boolean().default(true),
-  folderNote: Schema.string().default(""),
+  newLinkFormat: Schema.union(["shortest", "relative", "absolute"])
+    .default("shortest")
+    .description(
+      "Form of the path in a new link: shortest (the shortest unambiguous path), relative (from the note's folder) or absolute (from the vault root), as Obsidian's New link format. When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json newLinkFormat key sets it.",
+    ),
+  useWikilinks: Schema.boolean()
+    .default(true)
+    .description(
+      "Write new links as wikilinks, [[Note]], rather than Markdown links, as Obsidian's Use [[Wikilinks]] does. When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json useMarkdownLinks key sets it, inverted.",
+    ),
+  folderNote: Schema.string()
+    .default("")
+    .description(
+      "Note inside a folder that a link to the folder opens, such as index.md. Empty: the link reveals the folder in the Explorer instead.",
+    ),
   focusNewTab: Schema.boolean()
     .default(true)
     .description(

@@ -272,9 +272,13 @@ async function changeSetting(page: Page, query: string, row: string) {
     /Change a Lumiere setting/,
   );
   await input.fill(query);
-  const first = page.locator(".quick-input-list .monaco-list-row").first();
-  await expect(first).toContainText(row);
-  await page.keyboard.press("Enter");
+  // Pick the row by name: another plugin's setting can rank above it.
+  const pick = page
+    .locator(".quick-input-list .monaco-list-row")
+    .filter({ hasText: row })
+    .first();
+  await expect(pick).toBeVisible();
+  await pick.click();
 }
 
 test("Change Setting… lists every setting by plugin and edits the picked one by its type, with the Settings UI's keys", async () => {
@@ -334,9 +338,9 @@ test("Change Setting… lists every setting by plugin and edits the picked one b
     resetFolder();
 
     // Enum: a pick list of the values, the current one marked.
-    await changeSetting(page, "default mode", "Default mode");
+    await changeSetting(page, "default mode", "Editor: Default mode");
     const choices = page.locator(".quick-input-list .monaco-list-row");
-    await expect(choices.filter({ hasText: "livePreview" })).toContainText(
+    await expect(choices.filter({ hasText: /^livePreview/ })).toContainText(
       "current",
     );
     await choices
