@@ -9,9 +9,23 @@ export const OVERRIDE_KEYS = [
   "properties.display",
   "editor.defaultMode",
   "linkUpdates.mode",
+  "editor.useTabs",
+  "editor.strictLineBreaks",
+  "editor.rightToLeft",
+  "folding.heading",
+  "folding.indent",
+  "autoPair.brackets",
+  "autoPair.markdown",
 ] as const;
 
-/** Only the eight phase-one policies; absent/invalid values contribute nothing. */
+/**
+ * The phase-one policies, then the editor booleans whose Obsidian setting
+ * the help documents as per-vault (`Settings.md`). Absent or invalid values
+ * contribute nothing. Not mapped: `tabSize` (the help names no tab-width
+ * setting), `spellcheck` and `showIndentGuide` (their Lumiere switches are
+ * read from the raw configuration by `when` clauses, which overrides do not
+ * reach), and the display keys the owner chose to leave out.
+ */
 export function mapAppSettings(value: unknown): ObsidianOverrides {
   if (!isRecord(value)) {
     throw new Error("Obsidian app.json must contain an object.");
@@ -31,6 +45,13 @@ export function mapAppSettings(value: unknown): ObsidianOverrides {
     ],
     ["editor.defaultMode", editingMode(value.livePreview)],
     ["linkUpdates.mode", linkUpdateMode(value.alwaysUpdateLinks)],
+    ["editor.useTabs", booleanValue(value.useTab)],
+    ["editor.strictLineBreaks", booleanValue(value.strictLineBreaks)],
+    ["editor.rightToLeft", booleanValue(value.rightToLeft)],
+    ["folding.heading", booleanValue(value.foldHeading)],
+    ["folding.indent", booleanValue(value.foldIndent)],
+    ["autoPair.brackets", booleanValue(value.autoPairBrackets)],
+    ["autoPair.markdown", booleanValue(value.autoPairMarkdown)],
   ];
   return Object.freeze(
     Object.fromEntries(entries.filter(([, item]) => item !== undefined)),
@@ -51,6 +72,9 @@ function member(
 }
 function invertBoolean(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? !value : undefined;
+}
+function booleanValue(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
 }
 function attachmentFolder(value: unknown): string | undefined {
   if (value === "/") {

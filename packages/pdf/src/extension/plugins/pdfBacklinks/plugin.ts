@@ -15,6 +15,7 @@ import type { PdfPanel } from "../pdf/panel";
 import type { PdfPanels } from "../pdf/panels";
 import type {} from "../services";
 import manifest from "./manifest";
+import { NoteReads } from "./note-reads";
 
 const SCAN_CHUNK = 40;
 
@@ -55,12 +56,15 @@ export const pdfBacklinksPlugin: Plugin = {
       if (cancelled) {
         return;
       }
+      const reads = new NoteReads(SCAN_CHUNK);
+      ctx.own({ dispose: () => reads.stop() }, "note reads");
       const target: ScanTarget = {
         index,
         indexed: new Map(),
         revisions: new NoteRevisions(),
         isCancelled: () => cancelled,
         onProgress: pushSoon,
+        reads,
       };
       wireMarkdownListeners(ctx, target);
       watchWorkspaceFolders(ctx, target);
@@ -236,6 +240,14 @@ async function readAndIndexNote(
   }
 }
 
+/**
+ * A read is for a note as it sits in one folder. The same note read for a
+ * folder it has since left is a different read, not a share of this one.
+ */
+function readKey(folder: string | undefined, uri: vscode.Uri): string {
+  return `${folder ?? ""}\n${uri.toString()}`;
+}
+
 function workspaceFolderKey(uri: vscode.Uri): string | undefined {
   return vscode.workspace.getWorkspaceFolder(uri)?.uri.toString();
 }
@@ -262,7 +274,12 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
     if (isCancelled() || !shouldIndexNote(uri, indexed)) {
       return;
     }
-    if (await readAndIndexNote(target, uri, workspaceFolderKey(uri))) {
+    const folder = workspaceFolderKey(uri);
+    if (
+      await target.reads.read(readKey(folder, uri), () =>
+        readAndIndexNote(target, uri, folder),
+      )
+    ) {
       push();
     }
   };
@@ -388,6 +405,8 @@ interface ScanTarget {
   revisions: NoteRevisions;
   isCancelled: () => boolean;
   onProgress: () => void;
+  /** Note reads of the scan and the watcher, at most SCAN_CHUNK at a time. */
+  reads: NoteReads;
 }
 
 /** Scan the Markdown of one folder in chunks so activation stays responsive. */
@@ -415,7 +434,11 @@ async function idleScan(
       .slice(i, i + SCAN_CHUNK)
       .filter((uri) => isMarkdownUri(uri) && workspaceFolderKey(uri) === key);
     const changed = await Promise.all(
-      chunk.map((uri) => readAndIndexNote(target, uri, key)),
+      chunk.map((uri) =>
+        target.reads.read(readKey(key, uri), () =>
+          readAndIndexNote(target, uri, key),
+        ),
+      ),
     );
     if (changed.some(Boolean)) {
       target.onProgress();

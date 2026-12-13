@@ -271,6 +271,50 @@ test("B2: effective editor settings inspect the originating document and obey ex
   assert.equal(f.writes.length, 0, "settings contributions never write files");
 });
 
+test("app.json editor booleans apply to their own vault; explicit VS Code values win; invalid types contribute nothing", async (t) => {
+  const f = await compatFixture();
+  t.after(() => f.root.dispose());
+  await f.change(
+    `${ROOT_A}/.obsidian/app.json`,
+    '{"useTab":false,"tabSize":2,"strictLineBreaks":true,"rightToLeft":"yes","foldHeading":false,"autoPairBrackets":false,"spellcheck":true}',
+  );
+  await f.change(`${ROOT_B}/.obsidian/app.json`, '{"useTab":true}');
+  await f.configuration.prepare(NOTE_A);
+  await f.configuration.prepare(NOTE_B);
+  const read = <T>(key: string, fallback: T, uri: string) =>
+    f.configuration.get(key, fallback, uri);
+  assert.equal(read("editor.useTabs", true, NOTE_A), false);
+  assert.equal(read("editor.strictLineBreaks", false, NOTE_A), true);
+  assert.equal(
+    read("editor.rightToLeft", false, NOTE_A),
+    false,
+    "a non-boolean contributes nothing",
+  );
+  assert.equal(read("folding.heading", true, NOTE_A), false);
+  assert.equal(read("autoPair.brackets", true, NOTE_A), false);
+  assert.equal(
+    read("autoPair.markdown", true, NOTE_A),
+    true,
+    "an absent key keeps the default",
+  );
+  assert.equal(read("editor.useTabs", true, NOTE_B), true);
+  assert.equal(
+    read("editor.strictLineBreaks", false, NOTE_B),
+    false,
+    "another vault's key does not reach this vault",
+  );
+  f.inspections.set(`${NOTE_A}|editor.strictLineBreaks`, {
+    workspaceValue: false,
+  });
+  await f.configuration.prepare(NOTE_A);
+  assert.equal(
+    read("editor.strictLineBreaks", true, NOTE_A),
+    false,
+    "an explicit VS Code value wins over app.json",
+  );
+  assert.equal(f.writes.length, 0, "Lumiere writes nothing to .obsidian");
+});
+
 test("watchers notify with vault identity; app deletion clears settings, failed reads retain last good", async (t) => {
   const f = await compatFixture();
   t.after(() => f.root.dispose());
@@ -473,9 +517,10 @@ async function warmFixture(
   return f;
 }
 
-test("an active Markdown text tab opens no vault at startup, only after the warm-up delay", async (t) => {
-  // A README restored in VS Code's own text editor must not make Lumiere
-  // index the workspace while the window is starting, with no Lumiere editor open.
+test("an active Markdown text tab with no root marker is never prepared, however often it is reported", async (t) => {
+  // A README in a folder without .obsidian is no vault of its own: warming it
+  // would index the whole workspace folder while the window is starting, with
+  // no Lumiere editor open.
   const readme = "file:///workspace/README.md";
   const f = await warmFixture(t, { activeNote: readme, openRoots: [] });
   await f.flush();
@@ -490,7 +535,33 @@ test("an active Markdown text tab opens no vault at startup, only after the warm
   assert.deepEqual(f.warnings, []);
   mock.timers.tick(1);
   await f.flush();
-  assert.deepEqual(f.lookups, [readme], "the active note is prepared once");
+  for (let event = 0; event < 10; event++) {
+    f.changeActiveNote(readme);
+  }
+  await f.flush();
+  assert.deepEqual(
+    f.lookups,
+    [],
+    "no vault is opened for a note without a marker",
+  );
+  assert.deepEqual(f.markerQueries, [readme], "its marker is checked once");
+});
+
+test("a Lumiere panel still prepares a note whose folder has no root marker", async (t) => {
+  // Only the warm-up is limited to marked vaults: a panel open in a folder
+  // without .obsidian still needs its vault, as before.
+  const readme = "file:///workspace/README.md";
+  const f = await warmFixture(t, {
+    activeNote: readme,
+    panels: [readme],
+    openRoots: ["file:///workspace"],
+  });
+  await f.flush();
+  assert.ok(
+    f.lookups.includes(readme),
+    "the open panel's note is prepared at once",
+  );
+  assert.deepEqual(f.markerQueries, [], "an open panel needs no marker check");
 });
 
 test("after the delay the active tab is followed until the plugin stops", async (t) => {
@@ -500,7 +571,10 @@ test("after the delay the active tab is followed until the plugin stops", async 
   mock.timers.tick(WARM_UP_DELAY_MS);
   await f.flush();
   assert.deepEqual(f.lookups, [NOTE_A]);
+  // Each tab is given time to settle: a note that stops being active before
+  // its marker check lands is dropped, not prepared.
   f.changeActiveNote(NOTE_B);
+  await f.flush();
   f.changeActiveNote(undefined);
   await f.flush();
   assert.deepEqual(f.lookups, [NOTE_A, NOTE_B], "no tab, no lookup");

@@ -387,6 +387,9 @@ function idleVaults(): Vaults {
     async locate() {
       return undefined;
     },
+    async hasRootMarker() {
+      return false;
+    },
     async text() {
       return "";
     },

@@ -61,6 +61,8 @@ function launch(options: {
   readGates?: Promise<void>[];
   /** The `files.exclude` setting of each workspace folder, by its path. */
   filesExclude?: Record<string, unknown>;
+  /** When set, every file read waits for it, so reads stay in flight. */
+  readGate?: Promise<void>;
 }) {
   const folders = (options.folders ?? ["/A", "/B"]).map((folder) => ({
     uri: new Uri(folder),
@@ -159,6 +161,13 @@ function launch(options: {
     new URL("../../src/extension/workspace-files.ts", import.meta.url),
     { vscode },
   );
+  const noteReads = loadModule(
+    new URL(
+      "../../src/extension/plugins/pdfBacklinks/note-reads.ts",
+      import.meta.url,
+    ),
+    {},
+  );
   const { pdfBacklinksPlugin } = loadModule(
     new URL(
       "../../src/extension/plugins/pdfBacklinks/plugin.ts",
@@ -172,6 +181,7 @@ function launch(options: {
       "../../../shared/pdf-backlink-index": backlinkIndex,
       "../../workspace-files": workspaceFiles,
       "./manifest": { default: { id: "pdfBacklinks" } },
+      "./note-reads": noteReads,
     },
   ) as { pdfBacklinksPlugin: { apply(ctx: unknown): void } };
   const panels: FakePanel[] = options.viewers.map((viewer) => {
@@ -187,10 +197,20 @@ function launch(options: {
   const owned: { dispose(): void }[] = [];
   const openListeners: ((panel: FakePanel) => void)[] = [];
   const reads: string[] = [];
+  const inFlight = { now: 0, peak: 0 };
   const readFile = vscode.workspace.fs.readFile;
   vscode.workspace.fs.readFile = async (uri: Uri) => {
     reads.push(uri.path);
-    return readFile(uri);
+    inFlight.now += 1;
+    inFlight.peak = Math.max(inFlight.peak, inFlight.now);
+    try {
+      if (options.readGate) {
+        await options.readGate;
+      }
+      return await readFile(uri);
+    } finally {
+      inFlight.now -= 1;
+    }
   };
   let providedIndex!: backlinkIndex.PdfBacklinkIndex;
   pdfBacklinksPlugin.apply({
@@ -215,6 +235,7 @@ function launch(options: {
     index: providedIndex,
     searches,
     reads,
+    inFlight,
     /** A PDF opens in a new viewer. */
     open: (viewer: string) => {
       const panel: FakePanel = {
@@ -489,6 +510,63 @@ test("a .markdown note is indexed from the scan and when saved", async () => {
     summary(app.panels[0]!).map(([, page]) => page),
     [1, 4],
   );
+});
+
+test("a burst of watcher events reads at most 40 notes at a time, and every note is still indexed", async () => {
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  const app = launch({
+    folders: ["/A"],
+    notes: [],
+    files: ["/A/papers/a.pdf"],
+    viewers: ["/A/papers/a.pdf"],
+    readGate: gate,
+  });
+  await settle();
+  const burst = 300;
+  for (let i = 0; i < burst; i++) {
+    app.changeOnDisk({
+      path: `/A/notes/burst-${i}.md`,
+      text: `[x](papers/a.pdf#page=${i + 1})`,
+    });
+  }
+  await settle();
+  assert.equal(
+    app.inFlight.peak,
+    40,
+    "the burst fills the read limit, no more",
+  );
+  open();
+  await settle();
+  assert.equal(app.reads.length, burst);
+  assert.equal(summary(app.panels[0]!).length, burst);
+});
+
+test("a read queued for a note's old folder does not hide a change made after that folder was removed", async () => {
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  const app = launch({
+    folders: ["/A", "/A/B"],
+    notes: [],
+    files: ["/A/papers/a.pdf"],
+    viewers: ["/A/papers/a.pdf"],
+    readGate: gate,
+  });
+  await settle();
+  // Fill the read limit, so the nested note's read waits behind it.
+  for (let i = 0; i < 40; i++) {
+    app.changeOnDisk({ path: `/A/blockers/${i}.md`, text: "" });
+  }
+  app.changeOnDisk({ path: "/A/B/n.md", text: "[x](papers/a.pdf#page=9)" });
+  app.removeFolder("/A/B");
+  app.changeOnDisk({ path: "/A/B/n.md", text: "[x](papers/a.pdf#page=9)" });
+  open();
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), [["file:///A/B/n.md", 9]]);
 });
 
 test("a note the scan leaves out (a dependency's, or one files.exclude hides) is not read or indexed when the file watcher or a save reports it", async () => {

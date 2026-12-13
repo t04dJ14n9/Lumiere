@@ -68,6 +68,19 @@ export class VaultRegistry implements Vaults {
     return folder ? this.forDocument(`${folder}/`) : undefined;
   }
 
+  async hasRootMarker(uri: string): Promise<boolean> {
+    const workspace = this.system.workspaceFolder(uri);
+    if (!workspace) {
+      return false;
+    }
+    const markers = this.system.settings(workspace).rootMarkers;
+    const folders = foldersUpTo(uri, workspace);
+    const found = await Promise.all(
+      folders.map((folder) => this.hasMarkerIn(folder, markers)),
+    );
+    return found.includes(true);
+  }
+
   async locate(
     uri: string,
   ): Promise<{ vault: Vault; path: string } | undefined> {
@@ -173,18 +186,23 @@ export class VaultRegistry implements Vaults {
     let pending = this.rootByFolder.get(cacheKey);
     if (!pending) {
       const markers = this.system.settings(workspace).rootMarkers;
-      const hasMarker = async (folder: string) => {
-        const checks = await Promise.all(
-          markers.map((marker) => this.system.exists(`${folder}/${marker}`)),
-        );
-        return checks.includes(true);
-      };
-      pending = findVaultRoot(folders, hasMarker).then(
-        (root) => root ?? workspace,
-      );
+      pending = findVaultRoot(folders, (folder) =>
+        this.hasMarkerIn(folder, markers),
+      ).then((root) => root ?? workspace);
       this.rootByFolder.set(cacheKey, pending);
     }
     return pending;
+  }
+
+  /** Whether a folder holds one of the root markers: an existence check only. */
+  private async hasMarkerIn(
+    folder: string,
+    markers: readonly string[],
+  ): Promise<boolean> {
+    const checks = await Promise.all(
+      markers.map((marker) => this.system.exists(`${folder}/${marker}`)),
+    );
+    return checks.includes(true);
   }
 
   private async openVault(root: string): Promise<IndexedVault> {

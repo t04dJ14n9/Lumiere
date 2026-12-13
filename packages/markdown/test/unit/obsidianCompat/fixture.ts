@@ -30,6 +30,8 @@ export interface CompatOptions {
   openRoots?: readonly string[];
   /** The notes of the Lumiere panels open when the plugin starts. */
   panels?: readonly string[];
+  /** The folders with a root marker (`.obsidian`): the notes under them have a vault of their own. Both fixture vaults by default. */
+  markedRoots?: readonly string[];
 }
 
 export async function compatFixture(options: CompatOptions = {}) {
@@ -53,6 +55,8 @@ export async function compatFixture(options: CompatOptions = {}) {
   const focus = { uri: options.activeNote };
   const focusListeners = new Set<() => void>();
   const lookups: string[] = [];
+  const markerQueries: string[] = [];
+  const markedRoots = options.markedRoots ?? [ROOT_A, ROOT_B];
   const configuration = new EffectiveConfiguration({
     get(key, resource) {
       const layers = inspections.get(`${resource}|${key}`);
@@ -99,6 +103,10 @@ export async function compatFixture(options: CompatOptions = {}) {
       return vault;
     },
     all: () => vaults,
+    async hasRootMarker(uri: string) {
+      markerQueries.push(uri);
+      return markedRoots.some((root) => uri.startsWith(`${root}/`));
+    },
     forWorkspace: async () => {
       lookups.push("workspace");
       return vaults[0];
@@ -253,6 +261,7 @@ export async function compatFixture(options: CompatOptions = {}) {
     },
     /** Every vault lookup the plugin made (`forDocument` and `forWorkspace`). */
     lookups,
+    markerQueries,
     vaults: vaultService,
     service: root.service("obsidianCompat") as ObsidianCompat,
     async change(uri: string, text: string | undefined) {
