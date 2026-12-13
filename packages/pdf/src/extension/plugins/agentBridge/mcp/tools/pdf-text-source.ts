@@ -8,7 +8,7 @@ import {
   REFUSAL_MESSAGES,
   type PdfRefusal,
 } from "../../../../pdf-text/reader";
-import { displayPath } from "../../../pdf/files";
+import { displayPath } from "../../../../workspace-files";
 import type { BridgeDeps } from "../deps";
 import { ToolError } from "./results";
 import { pdfSubject } from "./workspace-pdf";

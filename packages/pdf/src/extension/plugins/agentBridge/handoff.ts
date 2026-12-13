@@ -7,7 +7,7 @@ import {
 } from "../../../shared/bridge-envelope";
 import type { PdfSelection } from "../../../shared/selection";
 import type { PdfPanel } from "../pdf/panel";
-import { displayPath } from "../pdf/files";
+import { displayPath } from "../../workspace-files";
 import type { RegionSnapshots } from "../pdfRegions/region-snapshots";
 import { isRegionsEnabled } from "../pdfRegions/regions-enabled";
 import { hashSelection } from "./envelope";

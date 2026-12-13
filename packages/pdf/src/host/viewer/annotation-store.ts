@@ -6,6 +6,7 @@ import {
   annotationEntries,
   sameAnnotations,
 } from "../../shared/annotation-merge";
+import { queueOn, replaceIfUnchanged } from "./sidecar-persistence";
 
 /**
  * The editors whose annotation files one host's `PdfAnnotationFiles` keeps,
@@ -43,25 +44,6 @@ function sharedFiles(files: PdfAnnotationFiles): SharedFiles {
     shared.set(files, found);
   }
   return found;
-}
-
-function enqueue<T>(
-  files: SharedFiles,
-  key: string,
-  run: () => Promise<T>,
-): Promise<T> {
-  const next = (files.queues.get(key) ?? Promise.resolve()).then(run);
-  const settled = next.then(
-    () => undefined,
-    () => undefined,
-  );
-  files.queues.set(key, settled);
-  void settled.then(() => {
-    if (files.queues.get(key) === settled) {
-      files.queues.delete(key);
-    }
-  });
-  return next;
 }
 
 /**
@@ -107,7 +89,7 @@ export class AnnotationStore {
     const key = this.keyOf(sha256);
     try {
       // After the saves before it: the viewer gets the file they wrote.
-      const text = await enqueue(files, key, async () => {
+      const text = await queueOn(files.queues, key, async () => {
         const found = await store.read(this.fileUri, sha256);
         if (store.watch) {
           files.known.set(key, found);
@@ -158,7 +140,7 @@ export class AnnotationStore {
       this.deps.refused(message);
       return Promise.resolve();
     }
-    return enqueue(this.shared, this.keyOf(message.sha256), () =>
+    return queueOn(this.shared.queues, this.keyOf(message.sha256), () =>
       this.saveNow(store, message),
     );
   }
@@ -191,7 +173,10 @@ export class AnnotationStore {
         const written = changed ? next : disk;
         if (
           changed &&
-          !(await this.replace(store, message, { disk, written }))
+          !(await replaceIfUnchanged(store, this.fileUri, sha256, {
+            disk,
+            written,
+          }))
         ) {
           continue;
         }
@@ -252,21 +237,6 @@ export class AnnotationStore {
     }
   }
 
-  private async replace(
-    store: PdfAnnotationFiles,
-    message: Save,
-    change: { disk: string | undefined; written: string | undefined },
-  ): Promise<boolean> {
-    if (store.replace) {
-      return store.replace(this.fileUri, message.sha256, change);
-    }
-    if ((await store.read(this.fileUri, message.sha256)) !== change.disk) {
-      return false;
-    }
-    await store.write(this.fileUri, message.sha256, change.written);
-    return true;
-  }
-
   private tell(
     key: string,
     sha256: string,
@@ -323,7 +293,7 @@ export class AnnotationStore {
     if (!files) {
       return Promise.resolve();
     }
-    return enqueue(files, key, async () => {
+    return queueOn(files.queues, key, async () => {
       if (this.watched?.key !== key) {
         return;
       }

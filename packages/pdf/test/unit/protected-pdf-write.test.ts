@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 // First: files.ts imports 'vscode', which this points at the fake.
 import "./support/install-fake-vscode";
 import * as fake from "./support/fake-vscode";
-import { vscodePdfFiles } from "../../src/extension/plugins/pdf/files";
+import { vscodePdfFiles } from "../../src/extension/pdf-files";
 
 let vault: string;
 before(async () => {

@@ -31,26 +31,59 @@ function disk() {
   const files = new Map<string, string>();
   const watchers = new Set<() => void>();
   const writes: Array<string | undefined> = [];
-  const window = (): PdfBookmarkFiles => ({
-    read: async (_uri, sha) => files.get(keyOf(sha)),
-    write: async (_uri, sha, text) => {
-      writes.push(text);
-      if (text === undefined) {
-        files.delete(keyOf(sha));
-      } else {
-        files.set(keyOf(sha), text);
-      }
-      for (const watcher of [...watchers]) {
-        watcher();
-      }
-    },
-    key: (_uri, sha) => keyOf(sha),
-    watch: (_uri, _sha, onChange) => {
-      watchers.add(onChange);
-      return () => watchers.delete(onChange);
-    },
-  });
+  const put = (sha: string, text: string | undefined) => {
+    writes.push(text);
+    if (text === undefined) {
+      files.delete(keyOf(sha));
+    } else {
+      files.set(keyOf(sha), text);
+    }
+    for (const watcher of [...watchers]) {
+      watcher();
+    }
+  };
+  /**
+   * `hold`: this window's first read of the bookmark file answers with the
+   * bytes it had when it began, but only after `hold` resolves. The save then
+   * works from what another window has since written, as two windows that
+   * read before either writes do.
+   */
+  const window = (hold?: Promise<void>): PdfBookmarkFiles => {
+    let pending = hold;
+    return {
+      read: async (_uri, sha) => {
+        const text = files.get(keyOf(sha));
+        if (pending && sha === SHA) {
+          const wait = pending;
+          pending = undefined;
+          await wait;
+        }
+        return text;
+      },
+      write: async (_uri, sha, text) => put(sha, text),
+      replace: async (_uri, sha, change) => {
+        if (files.get(keyOf(sha)) !== change.disk) {
+          return false;
+        }
+        put(sha, change.written);
+        return true;
+      },
+      key: (_uri, sha) => keyOf(sha),
+      watch: (_uri, _sha, onChange) => {
+        watchers.add(onChange);
+        return () => watchers.delete(onChange);
+      },
+    };
+  };
   return { files, writes, window, watchers };
+}
+
+function gate(): { opens: Promise<void>; open: () => void } {
+  let open!: () => void;
+  const opens = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { opens, open };
 }
 
 const quiet = () => undefined;
@@ -212,11 +245,11 @@ test("a failed write is reported to the caller and does not stop the next save",
   let fail = true;
   const flaky: PdfBookmarkFiles = {
     ...files,
-    write: async (uri, sha, text) => {
+    replace: async (uri, sha, change) => {
       if (fail) {
         throw new Error("disk full");
       }
-      await files.write(uri, sha, text);
+      return files.replace!(uri, sha, change);
     },
   };
   const bookmarks = store(flaky);
@@ -289,17 +322,19 @@ test("an entry this version cannot read is kept verbatim, and the other entries 
   assert.deepEqual(await bookmarks.read(FILE), []);
 });
 
-test("a repeat of a bookmark's id is kept, and reads as that bookmark once the first is removed", async () => {
+test("a repeat of a bookmark's id is kept, and an edit to that id is refused rather than moving the repeat up", async () => {
   const d = disk();
-  d.files.set(
-    KEY,
-    `${JSON.stringify({ version: 1, bookmarks: [mark("a", 3), mark("a", 5, "Second")] }, null, 2)}\n`,
-  );
+  const text = `${JSON.stringify({ version: 1, bookmarks: [mark("a", 3), mark("a", 5, "Second")] }, null, 2)}\n`;
+  d.files.set(KEY, text);
   const bookmarks = store(d.window());
-  await bookmarks.remove(FILE, "a");
-  assert.equal(JSON.parse(d.files.get(KEY)!).bookmarks[0].title, "Second");
-  assert.deepEqual(ids(await bookmarks.read(FILE)), ["a"]);
-  assert.equal((await bookmarks.read(FILE))[0]!.title, "Second");
+  // Removing the first would make the hidden repeat read as that bookmark.
+  await assert.rejects(bookmarks.remove(FILE, "a"), /listed twice/u);
+  await assert.rejects(bookmarks.rename(FILE, "a", "Renamed"), /listed twice/u);
+  assert.equal(d.files.get(KEY), text);
+  assert.deepEqual(
+    (await bookmarks.read(FILE)).map((b) => b.title),
+    ["Mark a"],
+  );
 });
 
 test("a bookmark that would not read back is refused, and the file is left as it was", async () => {
@@ -315,4 +350,81 @@ test("a bookmark that would not read back is refused, and the file is left as it
   );
   assert.deepEqual(d.writes, []);
   assert.equal(d.files.get(KEY), text);
+});
+
+test("two windows that add at once both keep their bookmark", async () => {
+  const d = disk();
+  const late = gate();
+  const first = store(d.window(late.opens));
+  const second = store(d.window());
+  const firstAdd = first.add(FILE, mark("a", 1));
+  await second.add(FILE, mark("b", 2));
+  late.open();
+  await firstAdd;
+  assert.deepEqual(ids(await store(d.window()).read(FILE)), ["a", "b"]);
+});
+
+test("a rename in one window is kept when another window adds a bookmark meanwhile", async () => {
+  const d = disk();
+  await store(d.window()).add(FILE, mark("a", 1));
+  const late = gate();
+  const renaming = store(d.window(late.opens)).rename(FILE, "a", "First");
+  await store(d.window()).add(FILE, mark("b", 2));
+  late.open();
+  await renaming;
+  assert.deepEqual(
+    (await store(d.window()).read(FILE)).map(({ id, title }) => [id, title]),
+    [
+      ["a", "First"],
+      ["b", "Mark b"],
+    ],
+  );
+});
+
+test("a delete in one window is kept when another window adds a bookmark meanwhile", async () => {
+  const d = disk();
+  const first = store(d.window());
+  await first.add(FILE, mark("a", 1));
+  await first.add(FILE, mark("b", 2));
+  const late = gate();
+  const deleting = store(d.window(late.opens)).remove(FILE, "b");
+  await store(d.window()).add(FILE, mark("c", 3));
+  late.open();
+  await deleting;
+  assert.deepEqual(ids(await store(d.window()).read(FILE)), ["a", "c"]);
+});
+
+test("a carry is not written over a bookmark another window adds to the new file meanwhile", async () => {
+  const d = disk();
+  const OLD = "ef".repeat(32);
+  d.files.set(
+    keyOf(OLD),
+    `${JSON.stringify({ version: 1, bookmarks: [mark("a", 3)] }, null, 2)}\n`,
+  );
+  const late = gate();
+  const carrying = store(d.window(late.opens)).carry(
+    { uri: FILE.uri, sha256: OLD },
+    FILE,
+  );
+  await store(d.window()).add(FILE, mark("b", 1));
+  late.open();
+  await carrying;
+  assert.deepEqual(ids(await store(d.window()).read(FILE)), ["b"]);
+});
+
+test("a save that keeps losing to other windows gives up, and the file is left as it was", async () => {
+  const d = disk();
+  await store(d.window()).add(FILE, mark("a", 1));
+  const before = d.files.get(KEY);
+  const writes = d.writes.length;
+  const losing: PdfBookmarkFiles = {
+    ...d.window(),
+    replace: async () => false,
+  };
+  await assert.rejects(
+    store(losing).add(FILE, mark("b", 2)),
+    /changed during every save attempt/u,
+  );
+  assert.equal(d.files.get(KEY), before);
+  assert.equal(d.writes.length, writes);
 });

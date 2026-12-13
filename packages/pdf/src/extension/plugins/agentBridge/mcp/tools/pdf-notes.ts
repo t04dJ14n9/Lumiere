@@ -6,7 +6,7 @@ import {
   displayPath,
   isWorkspaceFile,
   workspaceLocation,
-} from "../../../pdf/files";
+} from "../../../../workspace-files";
 import type { BridgeDeps } from "../deps";
 import { clip, guarded, jsonResult } from "./results";
 import { pdfSubject } from "./workspace-pdf";

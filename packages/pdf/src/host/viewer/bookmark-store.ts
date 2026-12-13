@@ -10,6 +10,10 @@ import {
   type Bookmark,
 } from "../../shared/bookmarks";
 import { Emitter } from "../events";
+import { queueOn, replaceIfUnchanged } from "./sidecar-persistence";
+
+/** As the annotation store: a save that keeps losing to other windows gives up. */
+const MAX_SAVE_ATTEMPTS = 16;
 
 /** JSON writes a NaN page or position as null, which the parser then refuses. */
 function readsBack(bookmark: Bookmark): boolean {
@@ -42,15 +46,18 @@ export function bookmarkFileOf(
  * Every change is applied to the file as it is on disk, by bookmark id, in
  * the order the changes came: a bookmark added, renamed or removed in one pane
  * or window is never undone by another's save, and two panes of this host
- * never read, change and write one file at once. Two windows saving at the
- * same instant can still lose one of the changes (each reads before the other
- * writes), as with annotations. Another window's save reaches this host
+ * never read, change and write one file at once. A write replaces the file
+ * only if it still holds the text the change was made on (`replace`), so a
+ * save by another window is merged rather than overwritten: the change is
+ * made again on what is there now. Another window's save reaches this host
  * through the file watcher.
  *
  * A file this version cannot read (not a bookmark file, or from a newer
  * Lumiere) is never written over, and neither is one that holds an entry this
  * version refuses (malformed, or a repeat of an id): the change fails and says
- * which file. Reads still show the entries it does read.
+ * which file. Reads still show the entries it does read. An edit to an id that
+ * the file holds twice is refused, since the repeat would take the first's
+ * place.
  */
 export class BookmarkStore {
   private readonly queues = new Map<string, Promise<void>>();
@@ -88,15 +95,19 @@ export class BookmarkStore {
   }
 
   add(file: BookmarkFileRef, bookmark: Bookmark): Promise<void> {
-    return this.change(file, (list) => withBookmark(list, bookmark));
+    return this.change(file, bookmark.id, (list) =>
+      withBookmark(list, bookmark),
+    );
   }
 
   rename(file: BookmarkFileRef, id: string, title: string): Promise<void> {
-    return this.change(file, (list) => withRenamedBookmark(list, id, title));
+    return this.change(file, id, (list) =>
+      withRenamedBookmark(list, id, title),
+    );
   }
 
   remove(file: BookmarkFileRef, id: string): Promise<void> {
-    return this.change(file, (list) => withoutBookmark(list, id));
+    return this.change(file, id, (list) => withoutBookmark(list, id));
   }
 
   /**
@@ -122,51 +133,94 @@ export class BookmarkStore {
     this.changed.dispose();
   }
 
-  /** Apply `edit` to the file as it is now, and write it if that changed it. */
+  /**
+   * Apply `edit` to the file as it is now, and write it if that changed it.
+   * A write that finds the file changed since it was read starts over, so
+   * the edit is made again on what the other window saved.
+   */
   private change(
     file: BookmarkFileRef,
+    id: string,
     edit: (list: readonly Bookmark[]) => readonly Bookmark[],
   ): Promise<void> {
     return this.enqueue(file, async (files) => {
-      const { list, text, unread } = await this.load(files, file);
-      const edited = edit(list);
-      if (edited === list) {
-        return;
+      for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+        const { list, text, unread } = await this.load(files, file);
+        const edited = edit(list);
+        if (edited === list) {
+          return;
+        }
+        // A repeat of the id is kept as written, so after this edit it would
+        // read as the bookmark. Refused, since the user must choose which to keep.
+        if (unread.some((entry) => parseBookmark(entry)?.id === id)) {
+          throw new Error(
+            t(
+              "Bookmark {0} is listed twice in {1}, so it cannot be changed here.",
+              id,
+              this.key(file),
+            ),
+          );
+        }
+        // A bookmark that would not read back (JSON turns a NaN into null) would
+        // make every later change fail, so it is refused before anything is written.
+        if (!edited.every(readsBack)) {
+          throw new Error(
+            t("Cannot save a bookmark that would not read back from its file."),
+          );
+        }
+        const written = serializeBookmarkFile(edited, unread);
+        if (written === text) {
+          return;
+        }
+        if (
+          await replaceIfUnchanged(files, file.uri, file.sha256, {
+            disk: text,
+            written,
+          })
+        ) {
+          this.known.set(this.key(file), written);
+          this.changed.fire(this.key(file));
+          return;
+        }
       }
-      // A bookmark that would not read back (JSON turns a NaN into null) would
-      // make every later change fail, so it is refused before anything is written.
-      if (!edited.every(readsBack)) {
-        throw new Error(
-          t("Cannot save a bookmark that would not read back from its file."),
-        );
-      }
-      const written = serializeBookmarkFile(edited, unread);
-      if (written === text) {
-        return;
-      }
-      await files.write(file.uri, file.sha256, written);
-      this.known.set(this.key(file), written);
-      this.changed.fire(this.key(file));
+      throw new Error(
+        t("The bookmark file changed during every save attempt."),
+      );
     });
   }
 
   /**
    * Copies a PDF's bookmarks to the bytes Lumiere rewrote it to. The old file
    * stays, since another copy of the old PDF still reads it, and a file that
-   * already exists under the new bytes is never overwritten.
+   * already exists under the new bytes is never overwritten: the copy is
+   * written only if the file is still absent when it is written, so a
+   * bookmark another window adds there meanwhile is not lost.
    */
   carry(from: BookmarkFileRef, to: BookmarkFileRef): Promise<void> {
-    return this.enqueue(to, async (files) => {
-      const text = await files.read(from.uri, from.sha256);
-      if (
-        text === undefined ||
-        (await files.read(to.uri, to.sha256)) !== undefined
-      ) {
-        return;
+    // Queued on the source, so it follows that file's own edits.
+    return this.enqueue(from, async (files) => {
+      for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+        const text = await files.read(from.uri, from.sha256);
+        if (
+          text === undefined ||
+          (await files.read(to.uri, to.sha256)) !== undefined
+        ) {
+          return;
+        }
+        if (
+          await replaceIfUnchanged(files, to.uri, to.sha256, {
+            disk: undefined,
+            written: text,
+          })
+        ) {
+          this.known.set(this.key(to), text);
+          this.changed.fire(this.key(to));
+          return;
+        }
       }
-      await files.write(to.uri, to.sha256, text);
-      this.known.set(this.key(to), text);
-      this.changed.fire(this.key(to));
+      throw new Error(
+        t("The bookmark file changed during every save attempt."),
+      );
     });
   }
 
@@ -201,7 +255,7 @@ export class BookmarkStore {
     file: BookmarkFileRef,
   ): Promise<void> {
     const key = this.key(file);
-    return this.enqueueOn(key, async () => {
+    return queueOn(this.queues, key, async () => {
       const text = await files.read(file.uri, file.sha256);
       if (this.known.has(key) && this.known.get(key) === text) {
         return;
@@ -221,21 +275,6 @@ export class BookmarkStore {
         new Error(t("This host has nowhere to keep bookmarks.")),
       );
     }
-    return this.enqueueOn(this.key(file), () => run(files));
-  }
-
-  private enqueueOn<T>(key: string, run: () => Promise<T>): Promise<T> {
-    const next = (this.queues.get(key) ?? Promise.resolve()).then(run);
-    const settled = next.then(
-      () => undefined,
-      () => undefined,
-    );
-    this.queues.set(key, settled);
-    void settled.then(() => {
-      if (this.queues.get(key) === settled) {
-        this.queues.delete(key);
-      }
-    });
-    return next;
+    return queueOn(this.queues, this.key(file), () => run(files));
   }
 }

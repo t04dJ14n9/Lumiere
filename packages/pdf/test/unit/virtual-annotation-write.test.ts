@@ -10,7 +10,7 @@ import {
   workspace,
   FileType,
 } from "./support/fake-vscode";
-import { vscodePdfFiles } from "../../src/extension/plugins/pdf/files";
+import { vscodePdfFiles } from "../../src/extension/pdf-files";
 
 const hash = "a".repeat(64);
 

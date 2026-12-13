@@ -175,23 +175,9 @@ export default tseslint.config(
           // grew them: a new importer is a lint error, and the list only
           // shrinks. Pinned in test/unit/lint-rules.test.ts.
           pdfCrossPluginImports: {
-            "agentBridge/handoff.ts": [
-              "pdf/files",
-              "pdfRegions/regions-enabled",
-            ],
-            "agentBridge/mcp/ide-context-tabs.ts": ["pdf/files"],
-            "agentBridge/mcp/ide-context.ts": [
-              "ideContext/adapter",
-              "pdf/files",
-            ],
-            "agentBridge/mcp/tools/pdf-annotations.ts": ["pdf/files"],
-            "agentBridge/mcp/tools/pdf-info.ts": ["pdf/files"],
-            "agentBridge/mcp/tools/pdf-notes.ts": ["pdf/files"],
-            "agentBridge/mcp/tools/pdf-open.ts": ["pdf/files"],
-            "agentBridge/mcp/tools/pdf-text-source.ts": ["pdf/files"],
+            "agentBridge/handoff.ts": ["pdfRegions/regions-enabled"],
+            "agentBridge/mcp/ide-context.ts": ["ideContext/adapter"],
             "pdf/note-link.ts": ["pdfRegions/regions-enabled"],
-            "pdfBacklinks/plugin.ts": ["pdf/files"],
-            "pdfBookmarks/plugin.ts": ["pdf/files"],
             "pdfHistory/commands.ts": ["pdf/panel-target"],
             "pdfToolbar/panel-controls.ts": ["pdf/panel-target"],
           },

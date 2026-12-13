@@ -6,7 +6,7 @@ import {
   type ViewerPanelHost,
   type ViewerPanelOptions,
 } from "../../../host/viewer/panel";
-import { vscodePdfFiles } from "./files";
+import { vscodePdfFiles } from "../../pdf-files";
 
 export type { PluginMessage } from "../../../host/viewer/panel";
 

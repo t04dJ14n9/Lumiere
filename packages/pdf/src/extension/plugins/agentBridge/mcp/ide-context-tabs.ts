@@ -1,7 +1,7 @@
 /** The Lumiere tabs (notes and PDFs) open in this window, for the IDE context. */
 import * as vscode from "vscode";
 import { KNOWN_LUMIERE_VIEW_TYPES } from "@workshop/agents/ide-context";
-import { displayPath } from "../../pdf/files";
+import { displayPath } from "../../../workspace-files";
 
 export interface LumiereTab {
   kind: "note" | "pdf";

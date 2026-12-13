@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { OPEN_LOCATION_COMMAND_ID } from "../../../../../shared/command-ids";
 import { parseLocationFragment } from "../../../../../shared/pdf-location";
-import { displayPath } from "../../../pdf/files";
+import { displayPath } from "../../../../workspace-files";
 import { guarded, textResult, ToolError } from "./results";
 import { resolveWorkspacePdf } from "./workspace-pdf";
 

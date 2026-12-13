@@ -2,7 +2,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { OutlineItem } from "../../../../../shared/messages";
-import { displayPath } from "../../../pdf/files";
+import { displayPath } from "../../../../workspace-files";
 import { isProtectedPdf } from "../../../../protected-folders";
 import type { PdfPanel } from "../../../pdf/panel";
 import type { BridgeDeps } from "../deps";

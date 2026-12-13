@@ -5,6 +5,7 @@ import type { Plugin } from "@workshop/core";
 import { VIEW_COMMAND_IDS } from "../../../shared/command-ids";
 import { isProtectedPdf, PROTECTED_FOLDERS } from "../../protected-folders";
 import type { PdfPanel } from "../pdf/panel";
+import { copyRefusal, writeNewCopy } from "./export-copy";
 import manifest from "./manifest";
 import type {} from "../services";
 
@@ -183,7 +184,9 @@ async function exportCopy(
   if (!target) {
     return;
   }
-  if (target.toString() === source.toString()) {
+  const relative = vscode.workspace.asRelativePath(target, false);
+  const refusal = copyRefusal(source, target, isProtectedPdf);
+  if (refusal === "source") {
     void vscode.window.showErrorMessage(
       t(
         "Export Annotated Copy writes a new file; use Save Annotations into This PDF to change this one.",
@@ -191,12 +194,29 @@ async function exportCopy(
     );
     return;
   }
-  try {
-    await vscode.workspace.fs.writeFile(target, new Uint8Array(data));
-    void vscode.window.showInformationMessage(
-      t("Exported {0}.", vscode.workspace.asRelativePath(target, false)),
+  if (refusal === "protected") {
+    void vscode.window.showErrorMessage(
+      t(
+        "{0} is in a protected folder ({1}), so Lumiere does not write it",
+        relative,
+        PROTECTED_FOLDERS,
+      ),
     );
+    return;
+  }
+  try {
+    await writeNewCopy(target, new Uint8Array(data));
+    void vscode.window.showInformationMessage(t("Exported {0}.", relative));
   } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      void vscode.window.showErrorMessage(
+        t(
+          "{0} already exists, so Lumiere does not replace it. Choose another name.",
+          relative,
+        ),
+      );
+      return;
+    }
     void vscode.window.showErrorMessage(
       t("Could not export the annotated copy: {0}", String(error)),
     );

@@ -10,7 +10,7 @@ import {
   scanExclude,
 } from "../../../shared/markdown-scan";
 import { PdfBacklinkIndex } from "../../../shared/pdf-backlink-index";
-import { isWorkspaceFile, workspaceLocation } from "../pdf/files";
+import { isWorkspaceFile, workspaceLocation } from "../../workspace-files";
 import type { PdfPanel } from "../pdf/panel";
 import type { PdfPanels } from "../pdf/panels";
 import type {} from "../services";
@@ -58,6 +58,7 @@ export const pdfBacklinksPlugin: Plugin = {
       const target: ScanTarget = {
         index,
         indexed: new Map(),
+        revisions: new NoteRevisions(),
         isCancelled: () => cancelled,
         onProgress: pushSoon,
       };
@@ -213,9 +214,15 @@ async function readAndIndexNote(
   uri: vscode.Uri,
   folder: string | undefined,
 ): Promise<boolean> {
+  const key = uri.toString();
+  const revision = target.revisions.next(key);
   try {
     const bytes = await vscode.workspace.fs.readFile(uri);
-    if (target.isCancelled() || workspaceFolderKey(uri) !== folder) {
+    if (
+      target.isCancelled() ||
+      workspaceFolderKey(uri) !== folder ||
+      !target.revisions.isCurrent(key, revision)
+    ) {
       return false;
     }
     return indexNote(
@@ -241,6 +248,7 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
       if (isCancelled() || !shouldIndexNote(document.uri, indexed)) {
         return;
       }
+      target.revisions.next(document.uri.toString());
       if (indexNote(index, indexed, document.uri, document.getText())) {
         push();
       }
@@ -272,6 +280,7 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
         return;
       }
       const key = uri.toString();
+      target.revisions.retire(key);
       indexed.delete(key);
       if (index.hasLinks(key)) {
         index.removeNote(key);
@@ -324,6 +333,7 @@ function watchWorkspaceFolders(ctx: Context, target: ScanTarget): void {
       for (const [key, previous] of target.indexed) {
         const owner = workspaceFolderKey(vscode.Uri.parse(key));
         if ((owner ?? "") !== previous.folder) {
+          target.revisions.retire(key);
           target.indexed.delete(key);
           target.index.removeNote(key);
         }
@@ -344,9 +354,38 @@ function watchWorkspaceFolders(ctx: Context, target: ScanTarget): void {
   );
 }
 
+/**
+ * The newest revision of each note. A save, a change, a read that starts and
+ * a delete each take a new one from one counter. A read whose revision is no
+ * longer the note's newest is stale: the note was saved, changed or deleted
+ * after the read began, and the bytes it holds may be older than what is
+ * indexed. Revisions never repeat, so a deleted note that is created again is
+ * not matched by an older read either.
+ */
+class NoteRevisions {
+  private clock = 0;
+  private readonly newest = new Map<string, number>();
+
+  next(key: string): number {
+    const revision = ++this.clock;
+    this.newest.set(key, revision);
+    return revision;
+  }
+
+  isCurrent(key: string, revision: number): boolean {
+    return this.newest.get(key) === revision;
+  }
+
+  /** The note was deleted or changed owner: every read still in flight is stale. */
+  retire(key: string): void {
+    this.newest.delete(key);
+  }
+}
+
 interface ScanTarget {
   index: PdfBacklinkIndex;
   indexed: Indexed;
+  revisions: NoteRevisions;
   isCancelled: () => boolean;
   onProgress: () => void;
 }
