@@ -182,6 +182,7 @@ function recordingPanel() {
   const sent: { version: number; updates: unknown[] }[] = [];
   const rpc = {
     handle: () => () => {},
+    on: () => () => {},
     notify: (_protocol: unknown, _method: string, params: never) => {
       sent.push(params);
     },

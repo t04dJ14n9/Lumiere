@@ -223,3 +223,30 @@ test("answering a catch-up resumes broadcasts from the log's end", async () => {
   );
   await panel.pair.dispose();
 });
+
+test("acknowledged revisions compact, and a panel that missed a broadcast still catches up with its typing", async () => {
+  const panel = skewedPanel("base");
+  panel.attach();
+  for (let n = 0; n < 200; n++) {
+    panel.host.external(`base ${n}`);
+    await settle();
+  }
+  // The idle panel acknowledged every revision, so the early log is gone.
+  assert.throws(
+    () => panel.host.session.mapOffsets(0, [0]),
+    /Unknown document revision/,
+  );
+
+  panel.stopListening();
+  panel.host.external("base 200");
+  panel.host.external("base 201");
+  await settle();
+  panel.view.dispatch({ changes: { from: 0, insert: "!" } });
+  panel.listen();
+  panel.host.external("base 202");
+  await settle();
+  await panel.sync.flush();
+
+  assertConverged(panel, "!base 202");
+  await panel.pair.dispose();
+});

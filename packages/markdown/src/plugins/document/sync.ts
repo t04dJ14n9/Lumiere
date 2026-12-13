@@ -149,10 +149,25 @@ export class Synchronizer {
           })),
         ),
       );
-      return true;
     } catch (error) {
       this.fail(error);
       return false;
+    }
+    this.acknowledge();
+    return true;
+  }
+  /**
+   * Tell the host which revision this panel has applied, so it can drop the
+   * ones every panel has. Coalesced: only the latest value matters.
+   */
+  private acknowledge(): void {
+    if (!this.stopped) {
+      this.rpc.notify(
+        protocol,
+        "ack",
+        { version: getSyncedVersion(this.view.state) },
+        { coalesce: true },
+      );
     }
   }
   pump(): void {

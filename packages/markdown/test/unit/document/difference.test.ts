@@ -50,3 +50,53 @@ test("emoji at the start still replaces as one character span", () => {
     "🧡 note",
   );
 });
+
+test("a rewrite whose unique headings grow in width stays quick", () => {
+  const count = 1500;
+  const heading = (n: number) => `# ${"x".repeat(n)}${n}`;
+  const before = Array.from(
+    { length: count },
+    (_, n) => `${heading(n)}\n- [ ] item`,
+  ).join("\n");
+  const after = before.replaceAll("- [ ]", "- [x]");
+  const started = performance.now();
+  const changes = difference(before, after);
+  const elapsed = performance.now() - started;
+  assert.equal(changes.apply(Text.of(before.split("\n"))).toString(), after);
+  assert.ok(elapsed < 500, `difference took ${Math.round(elapsed)} ms`);
+});
+
+test("random rewrites of repeated and unique lines round-trip", () => {
+  let seed = 7;
+  const next = (limit: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed % limit;
+  };
+  const alphabet = ["", "a", "b", "- [ ] item", "| x | y |", "# h1", "tail"];
+  for (let round = 0; round < 300; round++) {
+    const lines = Array.from({ length: 1 + next(40) }, (_, n) =>
+      next(3) === 0 ? `unique ${round} ${n}` : alphabet[next(alphabet.length)]!,
+    );
+    const before = lines.join("\n");
+    const edited = [...lines];
+    for (let step = 0, steps = 1 + next(6); step < steps; step++) {
+      const at = next(edited.length + 1);
+      const roll = next(3);
+      if (roll === 0) {
+        edited.splice(at, 0, alphabet[next(alphabet.length)]!);
+      } else if (roll === 1) {
+        edited.splice(at, 1);
+      } else {
+        edited[at % Math.max(edited.length, 1)] = `edit ${round} ${step}`;
+      }
+    }
+    const after = edited.join("\n");
+    assert.equal(
+      difference(before, after)
+        .apply(Text.of(before.split("\n")))
+        .toString(),
+      after,
+      `round ${round}`,
+    );
+  }
+});

@@ -42,7 +42,7 @@ export const documentHost: Plugin = {
       ctx.hostDocuments.onChange((document, changes) => {
         const entry = sessions.get(document);
         if (entry) {
-          entry.session.changed();
+          entry.session.changed(changes);
           // An event with no edits only reports a flag, such as dirty.
           if (changes === undefined || changes.length > 0) {
             entry.autosave.edited();
