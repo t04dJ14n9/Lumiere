@@ -1,8 +1,6 @@
-# Unreleased changes
-
 - Markdown: Lumiere no longer starts with every workspace that holds a
-  Markdown file. It starts when a Markdown file opens, from Find in Files or
-  Quick Open as well, so a cold click still opens the match in Lumiere.
+  Markdown file. It starts when a Markdown file opens, including from Find in
+  Files or Quick Open.
 - Markdown: A Markdown tab warms up its vault only when the note's folder has
   a root marker (`.obsidian` by default). A note in a folder without one is
   indexed when a Lumiere panel opens it, not at startup, so the workspace

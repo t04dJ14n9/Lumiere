@@ -240,6 +240,14 @@ async function readAndIndexNote(
   }
 }
 
+/**
+ * A read is for a note as it sits in one folder. The same note read for a
+ * folder it has since left is a different read, not a share of this one.
+ */
+function readKey(folder: string | undefined, uri: vscode.Uri): string {
+  return `${folder ?? ""}\n${uri.toString()}`;
+}
+
 function workspaceFolderKey(uri: vscode.Uri): string | undefined {
   return vscode.workspace.getWorkspaceFolder(uri)?.uri.toString();
 }
@@ -268,7 +276,7 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
     }
     const folder = workspaceFolderKey(uri);
     if (
-      await target.reads.read(uri.toString(), () =>
+      await target.reads.read(readKey(folder, uri), () =>
         readAndIndexNote(target, uri, folder),
       )
     ) {
@@ -427,7 +435,7 @@ async function idleScan(
       .filter((uri) => isMarkdownUri(uri) && workspaceFolderKey(uri) === key);
     const changed = await Promise.all(
       chunk.map((uri) =>
-        target.reads.read(uri.toString(), () =>
+        target.reads.read(readKey(key, uri), () =>
           readAndIndexNote(target, uri, key),
         ),
       ),

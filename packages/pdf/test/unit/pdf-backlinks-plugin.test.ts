@@ -544,6 +544,31 @@ test("a burst of watcher events reads at most 40 notes at a time, and every note
   assert.equal(summary(app.panels[0]!).length, burst);
 });
 
+test("a read queued for a note's old folder does not hide a change made after that folder was removed", async () => {
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  const app = launch({
+    folders: ["/A", "/A/B"],
+    notes: [],
+    files: ["/A/papers/a.pdf"],
+    viewers: ["/A/papers/a.pdf"],
+    readGate: gate,
+  });
+  await settle();
+  // Fill the read limit, so the nested note's read waits behind it.
+  for (let i = 0; i < 40; i++) {
+    app.changeOnDisk({ path: `/A/blockers/${i}.md`, text: "" });
+  }
+  app.changeOnDisk({ path: "/A/B/n.md", text: "[x](papers/a.pdf#page=9)" });
+  app.removeFolder("/A/B");
+  app.changeOnDisk({ path: "/A/B/n.md", text: "[x](papers/a.pdf#page=9)" });
+  open();
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), [["file:///A/B/n.md", 9]]);
+});
+
 test("a note the scan leaves out (a dependency's, or one files.exclude hides) is not read or indexed when the file watcher or a save reports it", async () => {
   const app = launch({
     folders: ["/A"],

@@ -121,7 +121,7 @@ test("Find in Files opens a match from a cold window in Lumiere", async () => {
   }
 });
 
-test("Ctrl/Cmd+P opens README.md in Lumiere from a cold window", async () => {
+test("Ctrl/Cmd+P opens README.md in Lumiere", async () => {
   const browser = await chromium.connectOverCDP(readState().webSocket);
   try {
     const page = workbenchPage(browser);

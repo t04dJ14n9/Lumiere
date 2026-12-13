@@ -8,10 +8,11 @@ test("Lumiere does not start from the workspace's Markdown files alone, and Mark
     enabledApiProposals?: unknown;
   };
   // `workspaceContains:**/*.md` made VS Code search the whole workspace at
-  // startup. Removing it changes nothing a user sees: a cold Find in Files
-  // click and a cold Quick Open of a note both still open Lumiere (the
-  // cold-window tests in test/vscode/cold). The Markdown language activation
-  // stays, since the legacy text-route migration runs when a Markdown file opens.
+  // every startup, so it is removed. Verified in test/vscode/cold: a cold Find
+  // in Files click and a cold Quick Open each open the note in Lumiere.
+  // Not verified: the legacy text-first route that the event was added to
+  // migrate before Search opens. The Markdown language activation stays, so
+  // that migration still runs when a Markdown file opens.
   assert.ok(Array.isArray(manifest.activationEvents));
   assert.ok(
     !manifest.activationEvents.includes("workspaceContains:**/*.md"),
