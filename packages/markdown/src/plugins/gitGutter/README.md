@@ -31,10 +31,10 @@ for each added (green), modified (blue) or removed (red triangle) range, against
   An edit that only changes surrounding context keeps that same deleted and
   added text, so Revert stays available. A changed or grown payload, and a
   nearest display rematch when the change is gone, keep the original hunk id.
-  Revert stays off and does not edit the neighbor or the newer text. **Stage**
-  stays disabled:
-  there is no hunk-scoped stage API, and the button must not save or stage the
-  whole file. **Open Full Diff** opens this comparison's base → target.
+  Revert stays off and does not edit the neighbor or the newer text. There is
+  no Stage button: no hunk-scoped stage API exists, and the only stage the
+  host could run stages the whole file, which a hunk control must never do.
+  **Open Full Diff** opens this comparison's base → target.
   Escape or ✕ closes the peek.
 - **Bar titles.** Each gutter bar's `title` / `aria-label` is `added`,
   `modified`, or `deleted` so the color meaning is clear on hover.
@@ -53,13 +53,13 @@ handlers and the repository listener.
 ## Files
 
 - `manifest.ts`, `protocol.ts`, `api.ts`: switch, settings, commands, RPC, service.
-- `host.ts`: baseline and stage through `workbench.git`; repository change notifications.
+- `host.ts`: baseline through `workbench.git`; repository change notifications.
 - `baseline.ts`: the editor's copy of the baseline and the host's name for it.
 - `hunks.ts`: hunk state, mapping, revert edits.
 - `gutter.ts`: the bar gutter.
 - `peek.ts`: peek state and placement.
 - `peek-widget.ts`: the raw unified peek.
 - `session.ts`: the editor's DiffSnapshot.
-- `mutations.ts`: hunk-scoped Stage/Revert through the shared gate.
+- `mutations.ts`: hunk-scoped Revert through the shared gate.
 - `webview.ts`: the model, commands and wiring.
 - `gitGutter.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.

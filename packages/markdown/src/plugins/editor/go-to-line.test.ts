@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Selections } from "./api";
-import { currentLine, lineStartOffset, parseLineInput } from "./go-to-line";
+import { SourceCoordinates } from "../../shared/document/coordinates";
+import { contributionId } from "../../shared/setting-schema";
+import {
+  currentLine,
+  lineStartOffset,
+  parseLineInput,
+  registerGoToLine,
+} from "./go-to-line";
 
 test("parseLineInput clamps digits to the document and rejects junk", () => {
   assert.equal(parseLineInput("7", 12), 7);
@@ -15,20 +22,52 @@ test("parseLineInput clamps digits to the document and rejects junk", () => {
 });
 
 test("lineStartOffset points at the start of a 1-based line", () => {
+  const at = (source: string, line: number) =>
+    lineStartOffset(new SourceCoordinates(source), line);
   const source = "one\ntwo\nthree";
-  assert.equal(lineStartOffset(source, 1), 0);
-  assert.equal(lineStartOffset(source, 2), 4);
-  assert.equal(lineStartOffset(source, 3), 8);
-  assert.equal(lineStartOffset(source, 99), 8);
-  assert.equal(lineStartOffset(source, 0), 0);
-  assert.equal(lineStartOffset("", 1), 0);
+  assert.equal(at(source, 1), 0);
+  assert.equal(at(source, 2), 4);
+  assert.equal(at(source, 3), 8);
+  assert.equal(at(source, 99), 8);
+  assert.equal(at(source, 0), 0);
+  assert.equal(at("", 1), 0);
 });
 
 test("lineStartOffset respects CRLF source offsets", () => {
-  const source = "one\r\ntwo\r\nthree";
-  assert.equal(lineStartOffset(source, 1), 0);
-  assert.equal(lineStartOffset(source, 2), 5);
-  assert.equal(lineStartOffset(source, 3), 10);
+  const coordinates = new SourceCoordinates("one\r\ntwo\r\nthree");
+  assert.equal(lineStartOffset(coordinates, 1), 0);
+  assert.equal(lineStartOffset(coordinates, 2), 5);
+  assert.equal(lineStartOffset(coordinates, 3), 10);
+});
+
+test("Go to Line opens the note at the start of the typed line, in a CRLF note too", async () => {
+  const opened: { offset: number }[] = [];
+  const commands = new Map<string, (line?: unknown) => Promise<void>>();
+  const ctx = {
+    effect: (run: () => unknown) => run(),
+    hostCommands: {
+      register: (id: string, run: (line?: unknown) => Promise<void>) => {
+        commands.set(id, run);
+        return { dispose: () => undefined };
+      },
+    },
+    vaults: {
+      open: async (_uri: unknown, options: { offset: number }) => {
+        opened.push(options);
+      },
+    },
+  };
+  const panel = {
+    id: "panel",
+    document: {
+      uri: "file:///vault/note.md",
+      version: 1,
+      getText: () => "one\r\ntwo\r\nthree",
+    },
+  };
+  registerGoToLine(ctx as never, { active: () => panel } as never);
+  await commands.get(contributionId("goToLine"))?.(3);
+  assert.deepEqual(opened, [{ offset: 10 }]);
 });
 
 function selectionsReturning(

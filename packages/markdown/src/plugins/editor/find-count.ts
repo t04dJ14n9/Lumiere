@@ -78,14 +78,6 @@ export function selectedMatch(
   return { current, total: ranges.length, capped };
 }
 
-/** Counts `query`'s matches and finds which one the main selection is on. */
-export function countMatches(
-  state: EditorState,
-  query: SearchQuery,
-): MatchCount {
-  return selectedMatch(findMatches(state, query), state.selection.main);
-}
-
 /** Text shown beside the find field, as in Obsidian's find bar. */
 export function countLabel(query: SearchQuery, count: MatchCount): string {
   if (!query.search) {

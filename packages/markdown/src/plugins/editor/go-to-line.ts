@@ -29,9 +29,11 @@ export function parseLineInput(
   return Math.min(Math.max(1, Number.parseInt(trimmed, 10)), lineCount);
 }
 
-/** Source offset of the first character on `line` (1-based). */
-export function lineStartOffset(source: string, line: number): number {
-  const coordinates = new SourceCoordinates(source);
+/** Source offset of the first character on `line` (1-based), clamped to the note. */
+export function lineStartOffset(
+  coordinates: SourceCoordinates,
+  line: number,
+): number {
   const lines = coordinates.editor.lines;
   if (lines < 1) {
     return 0;
@@ -116,6 +118,6 @@ async function goToLine(
   ) {
     return;
   }
-  const offset = coordinates.toSource(coordinates.editor.line(target).from);
+  const offset = lineStartOffset(coordinates, target);
   await vaults.open(document.uri, { offset });
 }

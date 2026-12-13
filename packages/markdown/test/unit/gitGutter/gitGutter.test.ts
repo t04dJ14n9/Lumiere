@@ -131,12 +131,10 @@ test("peekMarkdown renders changed words tinted on each side", () => {
 
 function fakeGit(
   text: string | undefined,
-): GitAccess & { listeners: Set<() => void>; staged: string[] } {
+): GitAccess & { listeners: Set<() => void> } {
   const listeners = new Set<() => void>();
-  const staged: string[] = [];
   return {
     listeners,
-    staged,
     async baseline() {
       return text === undefined
         ? { status: "unavailable" }
@@ -148,8 +146,7 @@ function fakeGit(
         listeners.delete(listener);
       };
     },
-    async stage(uri) {
-      staged.push(uri);
+    async stage() {
       return true;
     },
     toGitUri: () => undefined,
@@ -166,13 +163,9 @@ function fakeGit(
   };
 }
 
-async function host(
-  git: GitAccess | undefined,
-  save: () => Promise<boolean> = async () => true,
-) {
+async function host(git: GitAccess | undefined) {
   const pair = rpcPair();
   const root = createRoot();
-  let saved = 0;
   const errors: string[] = [];
   provideHostServices(
     root,
@@ -183,20 +176,14 @@ async function host(
   );
   root.provide("rpc", pair.host);
   const panel = {
-    document: {
-      uri: "file:///n.md",
-      async save() {
-        saved++;
-        return save();
-      },
-    },
+    document: { uri: "file:///n.md" },
   };
   const fiber = root.plugin(gitGutterHost, { panel } as never);
   await root.settled();
-  return { pair, root, fiber, errors, saved: () => saved };
+  return { pair, root, fiber, errors };
 }
 
-test("host: serves the baseline, stages after saving, and stops listening when off", async () => {
+test("host: serves the baseline and stops listening when off, with no stage route", async () => {
   const git = fakeGit("old\n");
   const h = await host(git);
   const first = await h.pair.client.call(protocol, "baseline", { ref: "HEAD" });
@@ -207,9 +194,8 @@ test("host: serves the baseline, stages after saving, and stops listening when o
     identity: first.identity,
   });
   assert.ok(first.identity);
-  assert.equal(await h.pair.client.call(protocol, "stage", {}), true);
-  assert.deepEqual(git.staged, ["file:///n.md"]);
-  assert.equal(h.saved(), 1);
+  // Stage had no hunk-scoped backend and staged the whole file: it is gone.
+  assert.equal("stage" in protocol.requests, false);
   assert.equal(git.listeners.size, 1);
   await h.fiber.dispose();
   assert.equal(git.listeners.size, 0);
@@ -223,7 +209,6 @@ test("host: without git the note is unavailable, not an error", async () => {
     await h.pair.client.call(protocol, "baseline", { ref: "index" }),
     { status: "unavailable" },
   );
-  assert.equal(await h.pair.client.call(protocol, "stage", {}), false);
   await h.root.dispose();
   await h.pair.dispose();
 });
@@ -357,32 +342,6 @@ test("B3: a render pass resolving after the peek is gone is disposed exactly onc
   endLifetime(live);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(disposed, 2);
-});
-
-test("B4: a failed or rejected save stages nothing; a staging failure is reported", async () => {
-  for (const save of [
-    async () => false,
-    async () => {
-      throw new Error("disk full");
-    },
-  ]) {
-    const git = fakeGit("old\n");
-    const h = await host(git, save);
-    assert.equal(await h.pair.client.call(protocol, "stage", {}), false);
-    assert.deepEqual(git.staged, []);
-    assert.match(h.errors[0]!, /could not be saved/);
-    await h.root.dispose();
-    await h.pair.dispose();
-  }
-  const git = fakeGit("old\n");
-  git.stage = async () => {
-    throw new Error("index.lock exists");
-  };
-  const h = await host(git);
-  assert.equal(await h.pair.client.call(protocol, "stage", {}), false);
-  assert.match(h.errors[0]!, /Staging failed: index.lock exists/);
-  await h.root.dispose();
-  await h.pair.dispose();
 });
 
 test("B5: a baseline past the limits is refused before it reaches the editor", async () => {

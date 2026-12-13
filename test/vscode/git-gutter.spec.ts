@@ -80,11 +80,14 @@ test("git change bars: HEAD diff, rendered peek, revert, stage, commit, off", as
       .toContain("shown as a percentage. Report it monthly.");
     await expect.poll(() => kinds(frame)).toHaveLength(7);
 
-    // Hunk Stage stays disabled: there is no hunk-scoped stage backend.
+    // The peek opens with no Stage button: there is no hunk-scoped stage backend.
     await frame.locator(".mw-git-bar-modified").first().click();
     await expect(
+      frame.getByRole("button", { name: "Open Full Diff" }),
+    ).toBeVisible();
+    await expect(
       frame.getByRole("button", { name: "Stage this change" }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
     expect(stagedNames()).not.toContain("Gross margin.md");
 
     // A commit outside the editor clears the bars.

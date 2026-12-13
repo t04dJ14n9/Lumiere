@@ -4165,6 +4165,7 @@ Deviations from the approved plan: none of the locked decisions. Stage stays
 disabled because the host git adapter stages a whole file. Shared hashing is a
 pure SHA-256, not `node:crypto`, so `src/shared` stays free of Node APIs.
 Known issues: the five Chromium failures above; native suite not executed here.
+Progress in 0.1.55: the disabled Stage button and its dormant `stage` route were removed (chore/dead-code-0155). There is still no hunk-scoped stage API.
 
 ## Git diff review fixes — 2026-10-15
 
