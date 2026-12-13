@@ -39,5 +39,10 @@ export const protocol = defineProtocol("document", {
     // The revisions a panel missed, from the version it has synchronized.
     catchUp: { params: Schema.object({ version }), result: updates },
   },
-  notifications: { updates },
+  // A panel says which revision it has applied, so the host can drop the
+  // revisions every panel has. The panel coalesces them: only the last matters.
+  notifications: {
+    updates,
+    ack: Schema.object({ version }),
+  },
 });

@@ -25,6 +25,8 @@ function fakePanel(
   t.mock.timers.enable({ apis: ["Date"], now: 0 });
   return {
     handle: () => () => {},
+    on: () => () => {},
+    notify: () => {},
     call(
       _protocol: unknown,
       method: string,

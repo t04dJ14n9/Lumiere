@@ -135,6 +135,8 @@ test("a push that times out on a busy host is retried, not the end of sync", asy
     note,
     (client) =>
       ({
+        notify: (...args: Parameters<Endpoint["notify"]>) =>
+          client.notify(...args),
         call: (...args: Parameters<Endpoint["call"]>) => {
           if (args[1] === "push" && timeouts > 0) {
             timeouts--;
@@ -268,6 +270,8 @@ test("a host that is only slow is retried without a limit", async (t) => {
     note,
     (client) =>
       ({
+        notify: (...args: Parameters<Endpoint["notify"]>) =>
+          client.notify(...args),
         call: (...args: Parameters<Endpoint["call"]>) => {
           if (args[1] === "push" && timeouts > 0) {
             timeouts--;

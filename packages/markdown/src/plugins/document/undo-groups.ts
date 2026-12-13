@@ -1,3 +1,9 @@
+/**
+ * Grouping kept per note. Past it the oldest steps are forgotten, and undoing
+ * them is a native single step, as for an ungrouped step.
+ */
+export const UNDO_STEP_LIMIT = 500;
+
 interface Checkpoint<State> {
   before: State;
   after: State;
@@ -14,6 +20,7 @@ export class UndoGroups<State = string> {
   private redo: Checkpoint<State>[] = [];
   constructor(
     private readonly same: (left: State, right: State) => boolean = Object.is,
+    private readonly limit = Infinity,
   ) {}
   clear(): void {
     this.undo = [];
@@ -28,6 +35,9 @@ export class UndoGroups<State = string> {
       after,
       ...(group === undefined ? {} : { group }),
     });
+    if (this.undo.length > this.limit) {
+      this.undo.shift();
+    }
     this.redo = [];
   }
   async run(

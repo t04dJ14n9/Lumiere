@@ -10,7 +10,7 @@ import type {
   TextEdit,
 } from "../../shared/host";
 import { RpcError, type Endpoint } from "../../shared/rpc/endpoint";
-import { UndoGroups } from "./undo-groups";
+import { UNDO_STEP_LIMIT, UndoGroups } from "./undo-groups";
 import { protocol } from "./protocol";
 import type { DocumentSession } from "./api";
 /**
@@ -27,7 +27,11 @@ export function flushDeadline(): number {
 
 export class Session implements DocumentSession {
   readonly authority: Authority;
-  private readonly clients = new Map<string, { rpc: Endpoint; sent: number }>();
+  /** `sent`: the last revision broadcast to a panel; `acked`: the last one it applied. */
+  private readonly clients = new Map<
+    string,
+    { rpc: Endpoint; sent: number; acked: number }
+  >();
   private queue: Promise<unknown> = Promise.resolve();
   private actions: Promise<unknown> = Promise.resolve();
   private expected?: Prepared;
@@ -38,8 +42,9 @@ export class Session implements DocumentSession {
    * checkpoint keeps little more than what its step changed, and comparing
    * two of them skips what they share.
    */
-  private readonly groups = new UndoGroups<Text>((left, right) =>
-    left.eq(right),
+  private readonly groups = new UndoGroups<Text>(
+    (left, right) => left.eq(right),
+    UNDO_STEP_LIMIT,
   );
   private historyAction = false;
   private saveEcho?: string;
@@ -77,9 +82,13 @@ export class Session implements DocumentSession {
     if (this.clients.has(id)) {
       throw new Error("Duplicate panel");
     }
-    const client = { rpc, sent: this.version };
+    const client = { rpc, sent: this.version, acked: this.version };
     this.clients.set(id, client);
+    const stopAck = rpc.on(protocol, "ack", ({ version }) =>
+      this.acknowledge(client, version),
+    );
     const stop = rpc.handle(protocol, "push", (params) => {
+      this.acknowledge(client, params.version);
       const request = this.queue.then(async () => {
         const prepared = this.authority.prepare(
           params.version,
@@ -125,6 +134,8 @@ export class Session implements DocumentSession {
     const stopCatchUp = this.serveCatchUp(client);
     return async () => {
       this.clients.delete(id);
+      await stopAck();
+      this.compact();
       await stopCatchUp();
       await stop();
     };
@@ -147,12 +158,29 @@ export class Session implements DocumentSession {
    * only the revision log can tell which of its unsent edits the host already
    * has. The answer covers everything up to now, so broadcasts resume from there.
    */
-  private serveCatchUp(client: { rpc: Endpoint; sent: number }) {
+  private serveCatchUp(client: { rpc: Endpoint; sent: number; acked: number }) {
     return client.rpc.handle(protocol, "catchUp", ({ version }) => {
       const updates = this.authority.since(version);
       client.sent = this.version;
+      this.acknowledge(client, version);
       return { version, updates };
     });
+  }
+
+  /**
+   * A panel has applied revision `version` (its push or catch-up says so, and
+   * its ack notification after every update). Revisions that every panel has
+   * applied are no longer needed for catch-up, so the log can drop them.
+   */
+  private acknowledge(client: { acked: number }, version: number): void {
+    client.acked = Math.max(client.acked, Math.min(version, this.version));
+    this.compact();
+  }
+
+  /** Drop the revisions every attached panel has applied (none attached: all). */
+  private compact(): void {
+    const acked = [...this.clients.values()].map((client) => client.acked);
+    this.authority.compact(Math.min(this.version, ...acked));
   }
   /**
    * The host's text changed. `edits` are VS Code's ranges for the change when
