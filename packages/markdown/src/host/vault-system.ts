@@ -44,6 +44,7 @@ export function createVaultSystem(
     list: listVault,
     read: async (uri) => vscode.workspace.fs.readFile(vscode.Uri.parse(uri)),
     watch: watchVault,
+    watchFolder,
     store: (root) => snapshotStore(context.storageUri, root),
     settings: (root) => vaultSettings(configuration, root),
     onSettingsChanged: (listener) => configuration.onDidChange(listener),
@@ -323,6 +324,28 @@ function watchVault(
         void renamed({ base, oldUri, newUri, limit }, listener);
       }
     }),
+  ];
+  return () => {
+    for (const subscription of subscriptions) {
+      subscription.dispose();
+    }
+  };
+}
+
+/**
+ * Changes directly in a folder outside the workspace, for a loose note's
+ * listing. `*` is not recursive: a home or temporary folder is not walked.
+ */
+function watchFolder(folder: string, listener: () => void): () => void {
+  const base = vscode.Uri.parse(folder);
+  const watcher = vscode.workspace.createFileSystemWatcher(
+    new vscode.RelativePattern(base, "*"),
+  );
+  const subscriptions = [
+    watcher,
+    watcher.onDidCreate(() => listener()),
+    watcher.onDidChange(() => listener()),
+    watcher.onDidDelete(() => listener()),
   ];
   return () => {
     for (const subscription of subscriptions) {

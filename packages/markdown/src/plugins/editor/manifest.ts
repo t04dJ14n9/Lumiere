@@ -3,10 +3,22 @@ import { fontFields, fontNativeKeys, fontSize, lineHeight } from "./font";
 import { caretFields, caretNativeKeys } from "./caret-settings";
 import { autosaveNativeKeys, filesAutoSave } from "./autosave-settings";
 export const config = Schema.object({
-  defaultMode: Schema.union(["livePreview", "source"]).default("livePreview"),
-  readableLineLength: Schema.boolean().default(false),
+  defaultMode: Schema.union(["livePreview", "source"])
+    .default("livePreview")
+    .description(
+      "Mode a note opens in: Live Preview (rendered) or Source (raw Markdown). Toggle Source changes only the note in view. When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json livePreview key sets it.",
+    ),
+  readableLineLength: Schema.boolean()
+    .default(false)
+    .description(
+      "Center the note in a readable column 700 px wide, as Obsidian's Readable line length does.",
+    ),
   /** Reopen notes Cursor's Preview | Markdown switch sends to the text editor. */
-  reclaimTextEditor: Schema.union(["auto", "on", "off"]).default("auto"),
+  reclaimTextEditor: Schema.union(["auto", "on", "off"])
+    .default("auto")
+    .description(
+      "Reopen a note in Lumiere when Cursor's Preview | Markdown switch sends it to the text editor. auto does this in Cursor, and in VS Code only in a workspace that still routes Markdown through the text editor first; on always, off never.",
+    ),
   /**
    * Reclaim when a tool replaces a Lumiere tab in place with the text editor
    * (Claude chat open_file / showTextDocument). Off by default so mainline
@@ -18,14 +30,26 @@ export const config = Schema.object({
       "Reclaim when a tool replaces a Lumiere tab in place with the text editor (Claude chat open_file). Off by default.",
     ),
   /** Open TextDocuments early so Cursor can resolve our custom editor for agent-edited notes. */
-  warmTextDocument: Schema.union(["auto", "on", "off"]).default("auto"),
+  warmTextDocument: Schema.union(["auto", "on", "off"])
+    .default("auto")
+    .description(
+      "Open Markdown notes in VS Code's text model ahead of Lumiere, so Cursor can open Lumiere for notes an agent edits. auto does this in Cursor only, on also outside Cursor, off never.",
+    ),
   firstPaintSnapshot: Schema.boolean()
     .default(true)
     .description(
       "Draw the note's first screen in the editor's first HTML, so its text shows before the editor has loaded and is replaced by the live editor without moving. Skipped for Source mode, a centred page, an inline title and notes with unusual gutters. Applies to notes opened after the change.",
     ),
-  strictLineBreaks: Schema.boolean().default(false),
-  rightToLeft: Schema.boolean().default(false),
+  strictLineBreaks: Schema.boolean()
+    .default(false)
+    .description(
+      "Follow CommonMark: a single newline inside a paragraph does not start a new line in rendered blocks. Off, as in Obsidian, a single newline starts a new line.",
+    ),
+  rightToLeft: Schema.boolean()
+    .default(false)
+    .description(
+      "Lay out the note right to left, for right-to-left scripts such as Arabic and Hebrew.",
+    ),
   dragScrollSpeed: Schema.number()
     .min(1)
     .max(10)
@@ -38,7 +62,11 @@ export const config = Schema.object({
     .description(
       "Save a note 2 seconds after its last edit while it is open in Lumiere, as Obsidian does. Turn it off to save only with Save. When VS Code's files.autoSave is on it saves the note instead, and a note that has no file yet (untitled) is never saved this way.",
     ),
-  useTabs: Schema.boolean().default(true),
+  useTabs: Schema.boolean()
+    .default(true)
+    .description(
+      "Indent with tab characters. Off: indent with spaces, Tab size wide.",
+    ),
   tabSize: new Schema<number>(
     (value) => {
       if (
@@ -52,7 +80,11 @@ export const config = Schema.object({
       return value;
     },
     { type: "integer", minimum: 1, maximum: 16 },
-  ).default(4),
+  )
+    .default(4)
+    .description(
+      "Width of a tab in columns, from 1 to 16. With spaces, it is also the width of one indent.",
+    ),
   fontSize,
   lineHeight,
   // VS Code's font and caret settings for Markdown files (native, not ours).

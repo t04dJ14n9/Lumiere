@@ -1,10 +1,13 @@
 import * as vscode from "vscode";
 import {
   createDocumentWarmer,
+  gateBackgroundWarm,
   warmMarkdownDocumentFor,
   type DocumentWarmHost,
 } from "./document-warm-core";
 import { markdownChangeUris } from "./document-warm-policy";
+
+type DocumentWarmer = ReturnType<typeof createDocumentWarmer>;
 
 export type { DocumentWarmHost } from "./document-warm-core";
 export {
@@ -59,23 +62,47 @@ function vscodeWarmHost(): DocumentWarmHost {
   };
 }
 
+const WARM_SETTING = "lumiere.markdown";
+
 /**
  * Cursor: keep Markdown TextDocuments materialized so a custom editor open
- * does not hit Cursor's uninitialized-document assertion. No-op when the
- * setting is off, or in auto mode outside Cursor. Resource-scoped overrides
- * apply per target URI.
+ * does not hit Cursor's uninitialized-document assertion. Outside Cursor the
+ * watcher and git sweep run only while some scope sets the setting to `on`
+ * (see gateBackgroundWarm). Opens of a note always follow its own setting.
  */
 export function registerDocumentWarm(): vscode.Disposable {
   const host = vscodeWarmHost();
   const { warm, warmOpenedDocument, warmGitChanges } =
     createDocumentWarmer(host);
 
-  const watcher =
-    vscode.workspace.createFileSystemWatcher("**/*.{md,markdown}");
+  const stopBackground = gateBackgroundWarm({
+    appName: host.appName,
+    canWarmSomewhere: warmSomewhere,
+    start: () => startBackgroundWarm(warm, warmGitChanges),
+    onMayChange: (listener) => {
+      const configuration = vscode.workspace.onDidChangeConfiguration(
+        (event) => {
+          if (
+            event.affectsConfiguration(
+              `${WARM_SETTING}.editor.warmTextDocument`,
+            )
+          ) {
+            listener();
+          }
+        },
+      );
+      const folders = vscode.workspace.onDidChangeWorkspaceFolders(() =>
+        listener(),
+      );
+      return () => {
+        configuration.dispose();
+        folders.dispose();
+      };
+    },
+  });
+
   const subscriptions: vscode.Disposable[] = [
-    watcher,
-    watcher.onDidCreate((uri) => warm(uri.toString())),
-    watcher.onDidChange((uri) => warm(uri.toString())),
+    { dispose: stopBackground },
     vscode.workspace.onDidOpenTextDocument((document) => {
       // Associations can transfer a built-in editor without our openWith path.
       warmOpenedDocument(document.uri.toString());
@@ -92,12 +119,48 @@ export function registerDocumentWarm(): vscode.Disposable {
     warmOpenedDocument(document.uri.toString());
   }
 
+  return vscode.Disposable.from(...subscriptions);
+}
+
+/**
+ * On for no resource, or for some workspace folder: the only scopes that can
+ * warm in the background.
+ */
+function warmSomewhere(): boolean {
+  // null, not undefined: VS Code reads it as "any resource" and warns about
+  // an omitted scope for a resource-scoped setting.
+  const scopes: (vscode.Uri | null)[] = [
+    null,
+    ...(vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri),
+  ];
+  return scopes.some(
+    (scope) =>
+      vscode.workspace
+        .getConfiguration(WARM_SETTING, scope)
+        .get<"auto" | "on" | "off">("editor.warmTextDocument", "auto") === "on",
+  );
+}
+
+function startBackgroundWarm(
+  warm: (uri: string) => void,
+  warmGitChanges: DocumentWarmer["warmGitChanges"],
+): () => void {
+  const watcher =
+    vscode.workspace.createFileSystemWatcher("**/*.{md,markdown}");
+  const subscriptions: vscode.Disposable[] = [
+    watcher,
+    watcher.onDidCreate((uri) => warm(uri.toString())),
+    watcher.onDidChange((uri) => warm(uri.toString())),
+  ];
   const gitStop = watchGit(warmGitChanges);
   if (gitStop) {
     subscriptions.push({ dispose: gitStop });
   }
-
-  return vscode.Disposable.from(...subscriptions);
+  return () => {
+    for (const subscription of subscriptions) {
+      subscription.dispose();
+    }
+  };
 }
 
 /**

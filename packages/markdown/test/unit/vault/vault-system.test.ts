@@ -509,6 +509,67 @@ function notesIn(count: number): [string, number][] {
   return Array.from({ length: count }, (_, n) => [`n${n}.md`, 1]);
 }
 
+test("vault-system's watchFolder reports a change directly in its folder, not below it, until disposed", () => {
+  const parseUri = (raw: string) => {
+    const url = new URL(raw);
+    return {
+      scheme: url.protocol.slice(0, -1),
+      path: decodeURIComponent(url.pathname),
+      toString: () => url.href,
+    };
+  };
+  const patterns: { base: string; pattern: string }[] = [];
+  const emitters: (() => void)[] = [];
+  let disposed = 0;
+  const subscription = (listener: () => void) => {
+    emitters.push(listener);
+    return {
+      dispose() {
+        disposed++;
+      },
+    };
+  };
+  const { createVaultSystem } = loadVaultSystem({
+    RelativePattern: class {
+      constructor(base: { toString(): string }, pattern: string) {
+        patterns.push({ base: base.toString(), pattern });
+      }
+    },
+    Uri: { parse: parseUri },
+    workspace: {
+      workspaceFolders: [],
+      getConfiguration: () => ({ get: () => undefined }),
+      createFileSystemWatcher: () => ({
+        onDidCreate: subscription,
+        onDidChange: subscription,
+        onDidDelete: subscription,
+        dispose() {
+          disposed++;
+        },
+      }),
+    },
+  });
+  const system = createVaultSystem(
+    { storageUri: undefined } as never,
+    fakeConfiguration(),
+  );
+  let fired = 0;
+  const stop = system.watchFolder("file:///Downloads", () => {
+    fired++;
+  });
+  assert.deepEqual(patterns, [{ base: "file:///Downloads", pattern: "*" }]);
+  for (const emit of emitters) {
+    emit();
+  }
+  assert.equal(fired, 3, "a create, a change and a delete each report once");
+  stop();
+  assert.equal(
+    disposed,
+    4,
+    "the watcher and its three subscriptions are disposed",
+  );
+});
+
 test("vault-system's watch reports at most the limit of the files of a folder created in", async () => {
   const folders = watchedFolders({ "/repo/big": notesIn(8) });
   const events = folders.watch(5);

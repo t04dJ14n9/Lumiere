@@ -5,15 +5,9 @@
  * test profile (or PERF_OUT) and prints it; not part of the normal run
  * (PERF=1 enables it).
  */
-import {
-  copyFileSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { activationMs } from "../../../../test/vscode/activation-log";
 import { paths } from "./state";
 import {
   closeAllEditors,
@@ -37,22 +31,8 @@ interface Sample {
 test.skip(!process.env.PERF, "Set PERF=1 to measure load times");
 
 function activation(): string {
-  const found: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir)) {
-      const full = path.join(dir, entry);
-      if (statSync(full).isDirectory()) {
-        walk(full);
-      } else if (/Workshop\.log$/.test(entry)) {
-        found.push(full);
-      }
-    }
-  };
-  walk(path.join(paths.userData, "logs"));
-  const line = found
-    .flatMap((file) => readFileSync(file, "utf8").split("\n"))
-    .find((text) => text.includes("Activated in"));
-  return line?.replace(/^.*Activated in /, "") ?? "n/a";
+  const ms = activationMs(path.join(paths.userData, "logs"));
+  return ms === undefined ? "n/a" : `${ms} ms`;
 }
 
 test("load time: a small and a 600-page PDF", async ({ workbench: page }) => {

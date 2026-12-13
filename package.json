@@ -3558,11 +3558,13 @@
           "lumiere.markdown.autoPair.brackets": {
             "type": "boolean",
             "default": true,
+            "description": "%config.lumiere.markdown.autoPair.brackets.description%",
             "scope": "resource"
           },
           "lumiere.markdown.autoPair.markdown": {
             "type": "boolean",
             "default": true,
+            "description": "%config.lumiere.markdown.autoPair.markdown.description%",
             "scope": "resource"
           },
           "lumiere.markdown.backlinks.sortOrder": {
@@ -3596,11 +3598,13 @@
               "source"
             ],
             "default": "livePreview",
+            "description": "%config.lumiere.markdown.editor.defaultMode.description%",
             "scope": "resource"
           },
           "lumiere.markdown.editor.readableLineLength": {
             "type": "boolean",
             "default": false,
+            "description": "%config.lumiere.markdown.editor.readableLineLength.description%",
             "scope": "resource"
           },
           "lumiere.markdown.editor.reclaimTextEditor": {
@@ -3610,6 +3614,7 @@
               "off"
             ],
             "default": "auto",
+            "description": "%config.lumiere.markdown.editor.reclaimTextEditor.description%",
             "scope": "resource"
           },
           "lumiere.markdown.editor.reclaimInPlaceTextEditor": {
@@ -3625,6 +3630,7 @@
               "off"
             ],
             "default": "auto",
+            "description": "%config.lumiere.markdown.editor.warmTextDocument.description%",
             "scope": "resource"
           },
           "lumiere.markdown.editor.firstPaintSnapshot": {
@@ -3636,11 +3642,13 @@
           "lumiere.markdown.editor.strictLineBreaks": {
             "type": "boolean",
             "default": false,
+            "description": "%config.lumiere.markdown.editor.strictLineBreaks.description%",
             "scope": "resource"
           },
           "lumiere.markdown.editor.rightToLeft": {
             "type": "boolean",
             "default": false,
+            "description": "%config.lumiere.markdown.editor.rightToLeft.description%",
             "scope": "resource"
           },
           "lumiere.markdown.editor.dragScrollSpeed": {
@@ -3660,6 +3668,7 @@
           "lumiere.markdown.editor.useTabs": {
             "type": "boolean",
             "default": true,
+            "description": "%config.lumiere.markdown.editor.useTabs.description%",
             "scope": "resource"
           },
           "lumiere.markdown.editor.tabSize": {
@@ -3667,6 +3676,7 @@
             "minimum": 1,
             "maximum": 16,
             "default": 4,
+            "description": "%config.lumiere.markdown.editor.tabSize.description%",
             "scope": "resource"
           },
           "lumiere.markdown.editor.fontSize": {
@@ -3688,11 +3698,13 @@
           "lumiere.markdown.folding.heading": {
             "type": "boolean",
             "default": true,
+            "description": "%config.lumiere.markdown.folding.heading.description%",
             "scope": "resource"
           },
           "lumiere.markdown.folding.indent": {
             "type": "boolean",
             "default": true,
+            "description": "%config.lumiere.markdown.folding.indent.description%",
             "scope": "resource"
           },
           "lumiere.markdown.gitDiffEditor.diffEditor": {
@@ -3773,16 +3785,19 @@
               "absolute"
             ],
             "default": "shortest",
+            "description": "%config.lumiere.markdown.links.newLinkFormat.description%",
             "scope": "resource"
           },
           "lumiere.markdown.links.useWikilinks": {
             "type": "boolean",
             "default": true,
+            "description": "%config.lumiere.markdown.links.useWikilinks.description%",
             "scope": "resource"
           },
           "lumiere.markdown.links.folderNote": {
             "type": "string",
             "default": "",
+            "description": "%config.lumiere.markdown.links.folderNote.description%",
             "scope": "resource"
           },
           "lumiere.markdown.links.focusNewTab": {
@@ -3867,6 +3882,7 @@
               "source"
             ],
             "default": "visible",
+            "description": "%config.lumiere.markdown.properties.display.description%",
             "scope": "resource"
           },
           "lumiere.markdown.properties.listPreviewCount": {
@@ -3957,6 +3973,7 @@
               "codemirror"
             ],
             "default": "obsidian",
+            "description": "%config.lumiere.markdown.vim.caretStyle.description%",
             "scope": "resource"
           },
           "lumiere.markdown.copyLinkForAgent.target": {

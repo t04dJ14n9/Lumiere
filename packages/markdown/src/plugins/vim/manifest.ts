@@ -6,9 +6,11 @@ export const config = Schema.object({
    * Obsidian's fat caret (measured on 1.14.4, same in 1.15.0; default),
    * VSCodeVim shapes, or stock CM-vim fat cursor with inverse editor colours.
    */
-  caretStyle: Schema.union(["obsidian", "vscodevim", "codemirror"]).default(
-    "obsidian",
-  ),
+  caretStyle: Schema.union(["obsidian", "vscodevim", "codemirror"])
+    .default("obsidian")
+    .description(
+      "Shape of the caret in Vim mode: Obsidian's fat caret (the default), the VSCodeVim caret, or CodeMirror's fat caret with inverted colours.",
+    ),
 });
 
 export default defineManifest({

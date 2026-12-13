@@ -1,7 +1,11 @@
 import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
 export const config = Schema.object({
-  display: Schema.union(["visible", "hidden", "source"]).default("visible"),
+  display: Schema.union(["visible", "hidden", "source"])
+    .default("visible")
+    .description(
+      "How the note's properties show: visible as a sheet at the top, hidden without the sheet, or source as YAML text in the note. When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json propertiesInDocument key sets it.",
+    ),
   listPreviewCount: Schema.number()
     .min(0)
     .max(50)

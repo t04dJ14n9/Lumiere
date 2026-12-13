@@ -161,6 +161,12 @@ export interface VaultSystem extends VaultFileSystem {
   createParser(): { parse: NoteParser; dispose(): void };
   hash(text: string): string;
   warn(message: string): void;
+  /**
+   * File events directly in a folder outside the workspace, not below it (a
+   * loose note's folder). A file created, changed or deleted there calls the
+   * listener once, with no details. Disposing the watch ends the events.
+   */
+  watchFolder(folder: string, listener: () => void): Disposer;
 }
 /** One vault: its index and the operations that need the whole vault. */
 export interface Vault {

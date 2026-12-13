@@ -167,3 +167,40 @@ export function createDocumentWarmer(
 
   return { warm, warmOpenedDocument, warmGitChanges };
 }
+
+/**
+ * Background warming (the watcher and the git sweep) runs at once in Cursor.
+ * Elsewhere it runs only while the setting is `on` for no resource or for a
+ * workspace folder; `onMayChange` re-checks that. Returns the stop.
+ */
+export function gateBackgroundWarm(options: {
+  appName: string;
+  canWarmSomewhere: () => boolean;
+  start: () => () => void;
+  onMayChange: (listener: () => void) => () => void;
+}): () => void {
+  if (documentWarmEnabled({ mode: "auto", appName: options.appName })) {
+    return options.start();
+  }
+  let live = true;
+  let stopRunning: (() => void) | undefined;
+  const sync = () => {
+    if (options.canWarmSomewhere()) {
+      stopRunning ??= options.start();
+    } else {
+      stopRunning?.();
+      stopRunning = undefined;
+    }
+  };
+  const unsubscribe = options.onMayChange(sync);
+  sync();
+  return () => {
+    if (!live) {
+      return;
+    }
+    live = false;
+    unsubscribe();
+    stopRunning?.();
+    stopRunning = undefined;
+  };
+}

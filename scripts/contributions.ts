@@ -44,6 +44,24 @@ function mergeEntry(key: string, current: unknown, next: unknown): unknown {
   return locations;
 }
 
+const hasText = (text: unknown) =>
+  typeof text === "string" && text.trim() !== "";
+
+/** Setting ids whose schema has no description: Settings shows nothing for them. */
+export function undescribedSettings(contributes: Contributes): string[] {
+  const sections = contributes.configuration as {
+    properties?: Record<string, Contributes>;
+  }[];
+  return sections.flatMap((section) =>
+    Object.entries(section.properties ?? {})
+      .filter(
+        ([, schema]) =>
+          !hasText(schema.description) && !hasText(schema.markdownDescription),
+      )
+      .map(([id]) => id),
+  );
+}
+
 async function main(): Promise<void> {
   const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
   const { contributes, nls } = externalize(
@@ -52,6 +70,12 @@ async function main(): Promise<void> {
       JSON.parse(readFileSync(pdfFile, "utf8")) as Contributes,
     ),
   );
+  const undescribed = undescribedSettings(contributes);
+  if (undescribed.length > 0) {
+    throw new Error(
+      `Settings without a description (add .description() in their manifest): ${undescribed.join(", ")}`,
+    );
+  }
   const nlsText = JSON.stringify(nls, null, 2) + "\n";
   if (process.argv.includes("--check")) {
     const stale =

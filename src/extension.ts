@@ -15,6 +15,7 @@ import {
 } from "@workshop/markdown/host";
 import { createPdfOutlines, startPdf } from "@workshop/pdf/host";
 import { markdownNoteSelections } from "./note-selections";
+import { OUTPUT_CHANNEL_NAME } from "./output-channel";
 
 let root: RootContext | undefined;
 
@@ -25,7 +26,9 @@ export async function activate(
   // VS Code's display language: its bundle for Lumiere's own text, shared
   // with every module and handed to each webview page.
   configureL10n(l10n.bundle, env.language);
-  const channel = window.createOutputChannel("Lumiere", { log: true });
+  const channel = window.createOutputChannel(OUTPUT_CHANNEL_NAME, {
+    log: true,
+  });
   context.subscriptions.push(channel);
   const debugLogging = () =>
     workspace.getConfiguration("lumiere.markdown").get("debug.logging", false);

@@ -520,3 +520,19 @@ test("no contribution waits for a plugin context key that nothing sets", async (
     [],
   );
 });
+
+test("every setting Lumiere contributes has a description, which Settings shows under its name", async () => {
+  const generated = await contributions();
+  const properties = generated.configuration.properties as Record<
+    string,
+    Record<string, unknown>
+  >;
+  const described = (schema: Record<string, unknown>) =>
+    [schema.description, schema.markdownDescription].some(
+      (text) => typeof text === "string" && text.trim() !== "",
+    );
+  assert.deepEqual(
+    Object.keys(properties).filter((id) => !described(properties[id]!)),
+    [],
+  );
+});

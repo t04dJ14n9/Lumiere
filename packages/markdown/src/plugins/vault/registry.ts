@@ -1,3 +1,4 @@
+import type { Disposer } from "@workshop/core";
 import { SourceCoordinates } from "../../shared/document/coordinates";
 import type { Navigation, OpenPlace } from "../../shared/host";
 import { isMarkdownPath } from "../../shared/vault-path";
@@ -11,6 +12,16 @@ export interface RegistryEvents {
   changed(root: string, change: VaultChange): void;
   resolved(root: string): void;
   error(message: string, error: unknown): void;
+}
+
+/** A folder outside the workspace: its listing, kept until a file in it changes. */
+interface LooseFolder {
+  readonly index: MemoryVaultIndex;
+  /** Whether the listing has landed; before that, the open note is seeded. */
+  isListed: boolean;
+  /** Resolves when the listing has landed, or has failed and the folder is forgotten. */
+  readonly listed: Promise<void>;
+  readonly stop: Disposer;
 }
 
 /**
@@ -27,6 +38,7 @@ export class VaultRegistry implements Vaults {
   /** What reads the latest text of each open note, without the indexing delay. */
   private readonly openTexts = new Map<string, () => string>();
   private readonly rootByFolder = new Map<string, Promise<string>>();
+  private readonly looseFolders = new Map<string, LooseFolder>();
 
   constructor(
     private readonly system: VaultSystem,
@@ -139,6 +151,7 @@ export class VaultRegistry implements Vaults {
 
   applySettings(): void {
     this.rootByFolder.clear();
+    this.forgetLooseFolders();
     for (const vault of this.opened.values()) {
       vault.indexer.applySettings();
     }
@@ -149,6 +162,7 @@ export class VaultRegistry implements Vaults {
     this.rootByFolder.clear();
     this.ready.clear();
     this.opened.clear();
+    this.forgetLooseFolders();
     await Promise.all(vaults.map((vault) => vault.indexer.dispose()));
     this.parser?.dispose();
   }
@@ -208,20 +222,20 @@ export class VaultRegistry implements Vaults {
   }
 
   /**
-   * A note outside every workspace folder is a vault of its own folder: no
-   * index or watching, only the files beside it, so relative links work.
+   * A note outside every workspace folder is a vault of its own folder: only
+   * the files beside it, so relative links work, with no indexing. The folder
+   * is listed once and kept until a file in it changes (`looseFolder`).
    */
   private async looseVault(uri: string): Promise<Vault> {
     const root = looseRoot(uri);
     const ignoreCase = this.ignoresCase(root);
-    const index = new MemoryVaultIndex({
-      root,
-      folderNote: "",
-      linkFormat: "shortest",
-    });
+    const folder = this.looseFolder(root);
     const openedPath = pathInside(root, uri, ignoreCase);
-    if (openedPath !== undefined) {
-      index.addFiles([
+    // Until the listing lands, the open note is in the index so its links
+    // resolve. Afterwards the listing is the truth: a seed would overwrite the
+    // listed stats with zeros.
+    if (openedPath !== undefined && !folder.isListed) {
+      folder.index.addFiles([
         {
           uri,
           path: openedPath,
@@ -231,19 +245,79 @@ export class VaultRegistry implements Vaults {
         },
       ]);
     }
-    const listed = this.system
-      .list(root, 1_000, true)
-      .then((listing) => {
-        index.isPartial = listing.partial;
-        index.replaceFiles(listing.files);
-      })
-      .catch((error) => this.events.error("Could not list the folder", error));
     // Listing continues in the background; open must not wait the ready budget.
     return {
-      index,
-      settled: () => listed,
+      index: folder.index,
+      settled: () => folder.listed,
       pathOf: (target) => pathInside(root, target, ignoreCase),
     };
+  }
+
+  /**
+   * The listing of a folder outside the workspace, kept until a change in the
+   * folder. Only a `file:` folder is kept and watched: other schemes (untitled,
+   * git, virtual file systems) may report no changes, so they are listed each
+   * time, as before.
+   */
+  private looseFolder(root: string): LooseFolder {
+    const cached = this.looseFolders.get(root);
+    if (cached) {
+      return cached;
+    }
+    const isKept = root.startsWith("file:");
+    const folder = this.listLooseFolder(root, isKept);
+    if (isKept) {
+      this.looseFolders.set(root, folder);
+    }
+    return folder;
+  }
+
+  /**
+   * Lists a folder. A kept folder is watched from before its listing starts,
+   * so a change meanwhile is not missed.
+   */
+  private listLooseFolder(root: string, isWatched: boolean): LooseFolder {
+    const index = new MemoryVaultIndex({
+      root,
+      folderNote: "",
+      linkFormat: "shortest",
+    });
+    // Object properties are evaluated in order: the watch starts before the list.
+    const folder: LooseFolder = {
+      index,
+      isListed: false,
+      stop: isWatched
+        ? this.system.watchFolder(root, () =>
+            this.forgetLooseFolder(root, folder),
+          )
+        : () => {},
+      listed: this.system
+        .list(root, 1_000, true)
+        .then((listing) => {
+          index.isPartial = listing.partial;
+          index.replaceFiles(listing.files);
+          folder.isListed = true;
+        })
+        .catch((error) => {
+          this.events.error("Could not list the folder", error);
+          this.forgetLooseFolder(root, folder);
+        }),
+    };
+    return folder;
+  }
+
+  private forgetLooseFolder(root: string, folder: LooseFolder): void {
+    if (this.looseFolders.get(root) !== folder) {
+      return;
+    }
+    this.looseFolders.delete(root);
+    void folder.stop();
+  }
+
+  private forgetLooseFolders(): void {
+    for (const [root, folder] of this.looseFolders) {
+      this.forgetLooseFolder(root, folder);
+    }
   }
 
   private ignoresCase(root: string): boolean {

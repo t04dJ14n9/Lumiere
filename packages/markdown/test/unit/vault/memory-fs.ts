@@ -166,6 +166,7 @@ export const wait = (ms = 10) =>
 export function memorySystem(fs: MemoryFileSystem, markers: string[] = []) {
   const changed = new Set<Parameters<VaultSystem["onDocumentChanged"]>[0]>();
   const closed = new Set<(uri: string) => void>();
+  const folderListeners = new Map<string, Set<() => void>>();
   const value: VaultSystem = {
     list: (root, limit, shallow) =>
       fs.list(root, limit).then(({ files, partial }) => ({
@@ -209,12 +210,26 @@ export function memorySystem(fs: MemoryFileSystem, markers: string[] = []) {
     }),
     hash: (text) => text,
     warn() {},
+    watchFolder: (folder, listener) => {
+      const listeners = folderListeners.get(folder) ?? new Set<() => void>();
+      listeners.add(listener);
+      folderListeners.set(folder, listeners);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
   };
   return {
     value,
     type: (uri: string, text: string) =>
       changed.forEach((listener) => listener(uri, () => text)),
     close: (uri: string) => closed.forEach((listener) => listener(uri)),
+    /** Reports a change directly in a folder, as its watch would. */
+    changeFolder: (folder: string) =>
+      folderListeners.get(folder)?.forEach((listener) => listener()),
+    /** Folder watches not yet disposed. */
+    folderWatchers: () =>
+      [...folderListeners.values()].reduce((sum, set) => sum + set.size, 0),
   };
 }
 
