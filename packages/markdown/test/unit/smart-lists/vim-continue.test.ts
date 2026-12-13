@@ -5,7 +5,8 @@ import type { EditorView } from "@codemirror/view";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { CodeMirror } from "@replit/codemirror-vim";
 import { markdownLanguageSupport } from "../../../src/markdown/dialect";
-import { installVimListContinue } from "../../../src/plugins/smartLists/vim-continue";
+import { smartListsWebview } from "../../../src/plugins/smartLists/webview";
+import { installVimSmartListContinue } from "../../../src/plugins/vim/webview";
 
 function viewAt(text: string): { view: EditorView; cm: CodeMirror } {
   const head = text.indexOf("|");
@@ -28,8 +29,28 @@ function viewAt(text: string): { view: EditorView; cm: CodeMirror } {
   return { view, cm: new CodeMirror(view) };
 }
 
-test("vim newlineAndIndentContinueComment continues an ordered list like Enter", () => {
-  const stop = installVimListContinue();
+/**
+ * The page's two halves, run as written: smart lists' effect sets the list
+ * hook, then Vim's install patches `o`. Returns what undoes both.
+ */
+function installPage(): () => void {
+  const undo: (() => void)[] = [];
+  const ctx = {
+    effect(run: () => unknown) {
+      const cleanup = run();
+      if (typeof cleanup === "function") {
+        undo.push(cleanup as () => void);
+      }
+    },
+    editor: { extend: () => undefined },
+  };
+  smartListsWebview.apply(ctx as never, undefined as never);
+  installVimSmartListContinue(ctx as never);
+  return () => undo.reverse().forEach((stop) => stop());
+}
+
+test("vim's o on an ordered list continues it, as Enter does", () => {
+  const stop = installPage();
   try {
     const { view, cm } = viewAt("1. Alpha\n2. Charlie|");
     CodeMirror.commands.newlineAndIndentContinueComment(cm);
@@ -41,8 +62,8 @@ test("vim newlineAndIndentContinueComment continues an ordered list like Enter",
   }
 });
 
-test("vim newlineAndIndentContinueComment falls back off a list", () => {
-  const stop = installVimListContinue();
+test("vim's o off a list falls back to a plain newline", () => {
+  const stop = installPage();
   try {
     const { view, cm } = viewAt("plain|");
     CodeMirror.commands.newlineAndIndentContinueComment(cm);
@@ -50,4 +71,12 @@ test("vim newlineAndIndentContinueComment falls back off a list", () => {
   } finally {
     stop();
   }
+});
+
+test("stopping the page gives back Vim's own o command", () => {
+  const before = CodeMirror.commands.newlineAndIndentContinueComment;
+  const stop = installPage();
+  assert.notEqual(CodeMirror.commands.newlineAndIndentContinueComment, before);
+  stop();
+  assert.equal(CodeMirror.commands.newlineAndIndentContinueComment, before);
 });
