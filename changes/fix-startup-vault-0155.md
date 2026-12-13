@@ -1,10 +1,8 @@
-- Markdown: Lumiere no longer starts with every workspace that holds a
-  Markdown file. It starts when a Markdown file opens, including from Find in
-  Files or Quick Open.
 - Markdown: A Markdown tab warms up its vault only when the note's folder has
   a root marker (`.obsidian` by default). A note in a folder without one is
   indexed when a Lumiere panel opens it, not at startup, so the workspace
-  folder is no longer scanned for it.
+  folder is no longer scanned for it. Choose Vault for Graph lists such a
+  vault once a Lumiere panel has opened it.
 - Markdown: The editor settings in a vault's `app.json` (tabs, strict line
   breaks, right-to-left layout, folding of headings and indented blocks, and
   auto pair) now apply to that vault. A value set in VS Code still wins.

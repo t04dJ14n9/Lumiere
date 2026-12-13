@@ -19,7 +19,6 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { createVSIX } from "@vscode/vsce";
-import type { FullConfig } from "@playwright/test";
 import { hostExecutable, paths, writeState } from "./state";
 import { placeWindowOnBuiltInScreen, startPrivateDisplay } from "./display";
 import { withoutParentVsCode } from "./parent-environment";
@@ -28,7 +27,7 @@ import { devToolsWebSocket, freePort, resolveVsCode } from "./vscode-host";
 /** The private X display the test VS Code opens on (see display.ts). */
 let display: string | undefined;
 
-export default async function globalSetup(config: FullConfig): Promise<void> {
+export default async function globalSetup(): Promise<void> {
   const host = await resolveVsCode({
     executable: hostExecutable,
     downloadPath: paths.download,
@@ -74,10 +73,8 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   );
 
   mkdirSync(paths.workspace, { recursive: true });
-  // A cold-start launch (test/vscode/cold) names the note README.md: a folder
-  // with only a README is the case that must not start Lumiere.
   writeFileSync(
-    path.join(paths.workspace, config.metadata.fixtureNote ?? "Note.md"),
+    path.join(paths.workspace, "Note.md"),
     "# Native Markdown\n\nOriginal line",
   );
   const isUnpackaged = process.env.MARKDOWN_WORKBENCH_TEST_UNPACKAGED === "1";

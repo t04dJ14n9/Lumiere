@@ -23,11 +23,11 @@ setting turns it on). The active tab waits: its note may be a Markdown file in
 VS Code's own text editor, restored at startup with no Lumiere editor open, and
 resolving its vault starts the parser worker and indexes the workspace. A few
 seconds after start (`WARM_UP_DELAY_MS`) the plugin prepares the note that was
-active at start and the one active then (a Lumiere panel opened in another vault
-meanwhile must not leave the restored tab's vault unopened, which Choose Vault
-for Graph would then omit), skipping any note it already prepared, and follows
-the active tab from then on, so the vault is warm by the time a text tab is
-switched to Lumiere. This moves the work out of startup. Only a note whose
+active at start and the one active then, when that note's vault has a root marker
+(a Lumiere panel opened in another vault meanwhile must not leave a marked vault
+unopened, which Choose Vault for Graph would then omit), skipping any note it
+already prepared, and follows the active tab from then on, so the vault is warm
+by the time a text tab is switched to Lumiere. This moves the work out of startup. Only a note whose
 vault has a root marker (`vault.rootMarkers`, `.obsidian` by default) is warmed:
 a note in a folder without one would index the whole workspace folder, so it
 waits for a Lumiere panel to open it. A note outside every workspace folder has

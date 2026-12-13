@@ -144,8 +144,6 @@ jobs:
               suite: pdf-restricted,
               config: packages/pdf/test/vscode/restricted/playwright.config.ts,
             }
-          # Cold start: nothing has opened yet, so the activation checks are real.
-          - { suite: cold, config: test/vscode/cold/playwright.config.ts }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
