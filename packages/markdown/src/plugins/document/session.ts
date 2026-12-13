@@ -267,7 +267,38 @@ export class Session implements DocumentSession {
         return id === origin ? flushed : flushed.catch(() => false);
       }),
     );
-    await this.queue;
+    await this.drained(deadline, origin !== undefined);
+  }
+
+  /**
+   * Wait until the host has applied the edits already sent, but not past
+   * `deadline`: a host edit that is still being applied must not hold a save
+   * beyond its budget. Past it, an explicit Save or Undo fails, so the user
+   * learns the edit is not synced. A native save goes on without it, and the
+   * panel keeps the edit pending; nothing reports it as saved.
+   */
+  private async drained(deadline: number, explicit: boolean): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<void>((resolve, reject) => {
+      const ms = Math.max(deadline - Date.now(), 0);
+      timer = setTimeout(() => {
+        if (explicit) {
+          reject(
+            new RpcError(
+              "Timeout",
+              `the host did not apply the edit within ${ms} ms`,
+            ),
+          );
+        } else {
+          resolve();
+        }
+      }, ms);
+    });
+    try {
+      await Promise.race([this.queue, expired]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
   async history(action: "undo" | "redo"): Promise<void> {
     this.historyAction = true;
