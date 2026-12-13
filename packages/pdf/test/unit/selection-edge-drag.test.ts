@@ -117,6 +117,18 @@ test("clearing the selection while the button is down stops edge page turns", ()
   assert.equal(frames.size, 0);
 });
 
+test("a finger starts no edge drag, so holding it at the edge does not turn the page", () => {
+  const { pointer, started, changed, runFrame, frames, turns } = edgeDrag();
+  pointer("pointerdown", 300);
+  started.emit({ pointerType: "touch" });
+  pointer("pointermove", 595);
+  changed.emit({ range: { start: 0, end: 4 } });
+  runFrame(0);
+  runFrame(900);
+  assert.equal(frames.size, 0);
+  assert.deepEqual(turns, []);
+});
+
 test("leaving and re-entering the zone between frames restarts the hold", () => {
   const { pointer, started, changed, runFrame, turns } = edgeDrag();
   pointer("pointerdown", 300);

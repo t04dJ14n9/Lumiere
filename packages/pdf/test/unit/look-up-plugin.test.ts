@@ -203,6 +203,22 @@ test("only a word to open is opened: no word, or a word that is only for the men
   assert.deepEqual(plugin.opened, ["dict://a%20b%2Fc"]);
 });
 
+test("the command asks only the active viewer, and each word opens from the message that carries it", async () => {
+  const plugin = launch({ hostPlatform: "linux" });
+  const first = plugin.open();
+  plugin.report(first, true);
+  const second = plugin.open();
+  plugin.report(second, true);
+  plugin.runCommand();
+  const requests = (panel: FakePanel) =>
+    panel.posted.filter((message) => message.type === "lookUpRequest").length;
+  assert.equal(requests(first), 0);
+  assert.equal(requests(second), 1);
+  await plugin.message(first, { word: "attention", open: true });
+  await plugin.message(second, { word: "transformer", open: true });
+  assert.deepEqual(plugin.opened, ["dict://attention", "dict://transformer"]);
+});
+
 test("stopping the plugin turns Look Up off in every viewer", () => {
   const plugin = launch({ hostPlatform: "linux" });
   const panel = plugin.open();
