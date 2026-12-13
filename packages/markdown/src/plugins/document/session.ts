@@ -3,7 +3,12 @@ import { Authority } from "../../shared/document/authority";
 import { hostTextDocument } from "../../shared/document/wire";
 import type { Prepared } from "../../shared/document/authority";
 import type { Text } from "@codemirror/state";
-import type { HostDocument, HostServices, TextEdit } from "../../shared/host";
+import type {
+  HostDocument,
+  HostServices,
+  SourceEdit,
+  TextEdit,
+} from "../../shared/host";
 import { RpcError, type Endpoint } from "../../shared/rpc/endpoint";
 import { UndoGroups } from "./undo-groups";
 import { protocol } from "./protocol";
@@ -149,7 +154,12 @@ export class Session implements DocumentSession {
       return { version, updates };
     });
   }
-  changed(): void {
+  /**
+   * The host's text changed. `edits` are VS Code's ranges for the change when
+   * it reported them; without them the text is diffed.
+   */
+  changed(edits?: readonly SourceEdit[]): void {
+    const native = edits && { edits, eol: this.document.eol };
     const hostText = this.document.getText();
     // Built once: on a large note each build is a pass over the whole text.
     const hostDocument = hostTextDocument(
@@ -169,13 +179,13 @@ export class Session implements DocumentSession {
     // wiping undo grouping.
     if (this.saveEcho !== undefined && hostText === this.saveEcho) {
       delete this.saveEcho;
-      this.authority.record(hostDocument, this.expected);
+      this.authority.record(hostDocument, this.expected, native);
       delete this.expected;
       this.broadcast();
       return;
     }
     if (this.expected || this.historyAction) {
-      this.authority.record(hostDocument, this.expected);
+      this.authority.record(hostDocument, this.expected, native);
       delete this.expected;
       this.broadcast();
       return;
@@ -184,7 +194,7 @@ export class Session implements DocumentSession {
     // later identical echo cannot false-match after this external rewrite.
     if (!this.document.isDirty) {
       delete this.saveEcho;
-      this.authority.record(hostDocument);
+      this.authority.record(hostDocument, undefined, native);
       this.broadcast();
       return; // keep UndoGroups
     }
@@ -198,7 +208,7 @@ export class Session implements DocumentSession {
     // never reaches this branch there. The groups do not know this edit, so grouping starts afresh.
     delete this.saveEcho;
     this.groups.clear();
-    this.authority.record(hostDocument);
+    this.authority.record(hostDocument, undefined, native);
     this.broadcast();
   }
   private broadcast(): void {

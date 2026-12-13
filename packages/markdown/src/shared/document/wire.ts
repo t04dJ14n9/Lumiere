@@ -29,6 +29,13 @@ export function hostTextDocument(
   return textDocument(hostText);
 }
 
+/** One replacement of `from`–`to` (in the old text) by `insert`. */
+export interface Hunk {
+  from: number;
+  to: number;
+  insert: string;
+}
+
 /**
  * Turn a host/external rewrite into the smallest set of spans that explain it.
  *
@@ -42,10 +49,84 @@ export function difference(before: string, after: string): ChangeSet {
   return ChangeSet.of(hunks(before, after), before.length);
 }
 
-function hunks(
+/**
+ * The replacements that turn `before` into `after`, in ascending order and
+ * without overlap. Lines unique on both sides anchor the split (patience
+ * diff): they are found once per level and only the longest run that keeps
+ * their order is used, so a level costs one pass however the lines are ordered.
+ * The text between anchors is diffed again, and the total work is capped:
+ * past the cap a gap becomes one replacement, which is still correct.
+ */
+export function hunks(before: string, after: string): Hunk[] {
+  const state = {
+    out: [] as Hunk[],
+    work: WORK_PER_CHAR * (before.length + after.length),
+  };
+  diffRange({ before, after, base: 0, depth: 0, cut: NO_CUT }, state);
+  return state.out;
+}
+
+/** Work allowed per character of the two texts across every level of split. */
+const WORK_PER_CHAR = 16;
+/** Deeper splits than this are not worth their stack. */
+const MAX_DEPTH = 64;
+
+/**
+ * Whether a span's first or last line continues outside it (the span was cut
+ * inside a line). A cut line is not a whole line, so it cannot anchor a split.
+ */
+interface Cut {
+  first: boolean;
+  last: boolean;
+}
+
+const NO_CUT: Cut = { first: false, last: false };
+
+/** One span to diff: `base` is where `before` starts in the whole old text. */
+interface Span {
+  before: string;
+  after: string;
+  base: number;
+  depth: number;
+  cut: Cut;
+}
+
+/** What a diff gathers as it goes: the hunks so far and the work left. */
+interface DiffState {
+  out: Hunk[];
+  work: number;
+}
+
+function diffRange(span: Span, state: DiffState): void {
+  const { before, after, base, depth, cut } = span;
+  const { from, oldEnd, newEnd } = middle(before, after);
+  if (from === oldEnd && from === newEnd) {
+    return;
+  }
+  const oldMid = before.slice(from, oldEnd);
+  const newMid = after.slice(from, newEnd);
+  const at = base + from;
+  state.work -= oldMid.length + newMid.length;
+  const midCut: Cut = {
+    first: from > 0 ? before[from - 1] !== "\n" : cut.first,
+    last: oldEnd < before.length ? before[oldEnd] !== "\n" : cut.last,
+  };
+  const anchors =
+    oldMid.length && newMid.length && depth < MAX_DEPTH && state.work >= 0
+      ? lineAnchors(oldMid, newMid, midCut)
+      : [];
+  if (!anchors.length) {
+    state.out.push({ from: at, to: at + oldMid.length, insert: newMid });
+    return;
+  }
+  diffGaps({ at, depth, midCut, oldMid, newMid, anchors }, state);
+}
+
+/** The span between the common prefix and suffix: `from` to `oldEnd`/`newEnd`. */
+function middle(
   before: string,
   after: string,
-): { from: number; to: number; insert: string }[] {
+): { from: number; oldEnd: number; newEnd: number } {
   let from = 0;
   let oldEnd = before.length;
   let newEnd = after.length;
@@ -60,86 +141,133 @@ function hunks(
     oldEnd--;
     newEnd--;
   }
-  if (from === oldEnd && from === newEnd) {
-    return [];
-  }
-  const oldMid = before.slice(from, oldEnd);
-  const newMid = after.slice(from, newEnd);
-  if (!oldMid.length || !newMid.length) {
-    return [{ from, to: oldEnd, insert: newMid }];
-  }
-  const shared = sharedAnchor(oldMid, newMid);
-  if (!shared) {
-    return [{ from, to: oldEnd, insert: newMid }];
-  }
-  const oldAt = oldMid.indexOf(shared);
-  const newAt = newMid.indexOf(shared);
-  const afterShared = shared.length;
-  return [
-    ...shiftHunks(hunks(oldMid.slice(0, oldAt), newMid.slice(0, newAt)), from),
-    ...shiftHunks(
-      hunks(
-        oldMid.slice(oldAt + afterShared),
-        newMid.slice(newAt + afterShared),
-      ),
-      from + oldAt + afterShared,
-    ),
+  return { from, oldEnd, newEnd };
+}
+
+/** Diff the gaps between the anchors, in order, so hunks come out ascending. */
+function diffGaps(
+  gaps: {
+    at: number;
+    depth: number;
+    midCut: Cut;
+    oldMid: string;
+    newMid: string;
+    anchors: LineAnchor[];
+  },
+  state: DiffState,
+): void {
+  const { at, depth, midCut, oldMid, newMid, anchors } = gaps;
+  const ends = [
+    ...anchors,
+    { oldAt: oldMid.length, newAt: newMid.length, length: 0 },
   ];
+  let oldAt = 0;
+  let newAt = 0;
+  for (let i = 0; i < ends.length; i++) {
+    const anchor = ends[i]!;
+    diffRange(
+      {
+        before: oldMid.slice(oldAt, anchor.oldAt),
+        after: newMid.slice(newAt, anchor.newAt),
+        base: at + oldAt,
+        depth: depth + 1,
+        cut: {
+          first: oldAt === 0 && midCut.first,
+          last: i === ends.length - 1 && midCut.last,
+        },
+      },
+      state,
+    );
+    oldAt = anchor.oldAt + anchor.length;
+    newAt = anchor.newAt + anchor.length;
+  }
 }
 
-function shiftHunks(
-  changes: { from: number; to: number; insert: string }[],
-  offset: number,
-): { from: number; to: number; insert: string }[] {
-  return changes.map((change) => ({
-    from: change.from + offset,
-    to: change.to + offset,
-    insert: change.insert,
-  }));
+interface LineAnchor {
+  oldAt: number;
+  newAt: number;
+  length: number;
 }
 
-/** Longest unique shared line, so an unchanged row can anchor the split. */
-function sharedAnchor(oldMid: string, newMid: string): string | undefined {
-  const oldCounts = lineCounts(oldMid);
-  const newCounts = lineCounts(newMid);
-  let best: string | undefined;
-  for (const [line, count] of oldCounts) {
-    if (!line || count !== 1 || newCounts.get(line) !== 1) {
-      continue;
+/**
+ * Lines (with their line break) that occur once on each side, in the order
+ * they occur in the old text and the new text, as far as those orders agree.
+ */
+function lineAnchors(oldMid: string, newMid: string, cut: Cut): LineAnchor[] {
+  const oldLines = linesOf(oldMid, cut);
+  const seen = new Map<
+    string,
+    { oldCount: number; newCount: number; newAt: number }
+  >();
+  for (const line of oldLines) {
+    const entry = seen.get(line.text);
+    if (entry) {
+      entry.oldCount++;
+    } else {
+      seen.set(line.text, { oldCount: 1, newCount: 0, newAt: -1 });
     }
-    if (!best || line.length > best.length) {
-      best = line;
+  }
+  for (const line of linesOf(newMid, cut)) {
+    const entry = seen.get(line.text);
+    if (entry) {
+      entry.newCount++;
+      entry.newAt = line.at;
     }
   }
-  if (!best) {
-    return undefined;
+  const pairs: LineAnchor[] = [];
+  for (const line of oldLines) {
+    const entry = seen.get(line.text)!;
+    if (entry.oldCount === 1 && entry.newCount === 1) {
+      pairs.push({
+        oldAt: line.at,
+        newAt: entry.newAt,
+        length: line.text.length,
+      });
+    }
   }
-  // Prefer a newline-bounded match so a short cell value cannot false-split.
-  const wrapped = `\n${best}\n`;
-  if (oldMid.includes(wrapped) && newMid.includes(wrapped)) {
-    return wrapped;
-  }
-  if (occurrences(oldMid, best) === 1 && occurrences(newMid, best) === 1) {
-    return best;
-  }
-  return undefined;
+  return increasingRun(pairs);
 }
 
-function lineCounts(text: string): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const line of text.split("\n")) {
-    counts.set(line, (counts.get(line) ?? 0) + 1);
+/** A span's whole lines, each with its line break and its offset in the span. */
+function linesOf(text: string, cut: Cut): { text: string; at: number }[] {
+  const lines: { text: string; at: number }[] = [];
+  for (let at = 0; at < text.length;) {
+    const end = text.indexOf("\n", at);
+    const next = end < 0 ? text.length : end + 1;
+    lines.push({ text: text.slice(at, next), at });
+    at = next;
   }
-  return counts;
+  if (cut.first && lines.length) {
+    lines.shift();
+  }
+  if (cut.last && lines.length && !lines.at(-1)!.text.endsWith("\n")) {
+    lines.pop();
+  }
+  return lines;
 }
 
-function occurrences(text: string, piece: string): number {
-  if (!piece) {
-    return 0;
+/** The longest subsequence whose `newAt` rises (patience sorting, n log n). */
+function increasingRun(pairs: LineAnchor[]): LineAnchor[] {
+  const tails: number[] = [];
+  const previous = new Array<number>(pairs.length);
+  for (let i = 0; i < pairs.length; i++) {
+    const value = pairs[i]!.newAt;
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (pairs[tails[mid]!]!.newAt < value) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    previous[i] = low > 0 ? tails[low - 1]! : -1;
+    tails[low] = i;
   }
-  let count = 0;
-  for (let at = 0; (at = text.indexOf(piece, at)) >= 0; at += piece.length) {
-    count++;
+  const run: LineAnchor[] = [];
+  for (let i = tails.length ? tails.at(-1)! : -1; i >= 0; i = previous[i]!) {
+    run.push(pairs[i]!);
   }
-  return count;
+  return run.reverse();
 }
