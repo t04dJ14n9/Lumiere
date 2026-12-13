@@ -125,7 +125,8 @@ function registerVaultPreparation(ctx: Context, configs: VaultConfigs): void {
  * How long after start the active note's vault is prepared. The active tab can
  * be a Markdown file in VS Code's own text editor, restored at startup with no
  * Lumiere editor open, and resolving its vault starts the parser worker and
- * indexes the workspace. That work waits until the window has settled.
+ * indexes the workspace. That work waits until the window has settled, and
+ * covers only a note whose vault has a root marker (see `registerWarmUp`).
  */
 export const WARM_UP_DELAY_MS = 3_000;
 
@@ -136,6 +137,11 @@ export const WARM_UP_DELAY_MS = 3_000;
  * needed: a Lumiere panel opened in another vault in the meantime would
  * otherwise leave the restored tab's vault never opened. Stopping the plugin
  * cancels the wait.
+ *
+ * Only a note whose vault has a root marker is warmed. Without one, its vault
+ * is the whole workspace folder, and warming would index that folder for a tab
+ * Lumiere never showed. A Lumiere panel still prepares such a note when it
+ * opens (`registerVaultPreparation`).
  */
 function registerWarmUp(
   ctx: Context,
@@ -143,20 +149,47 @@ function registerWarmUp(
 ): void {
   // A tab query, no I/O.
   const noteAtStart = ctx.activeEditor.note();
+  // Each note is checked once: VS Code reports every tab event, and a note
+  // without a marker must not be looked up again on each of them.
+  const markerChecks = new Map<string, Promise<boolean>>();
+  const hasMarker = (uri: string): Promise<boolean> => {
+    let check = markerChecks.get(uri);
+    if (!check) {
+      check = ctx.vaults.hasRootMarker(uri);
+      markerChecks.set(uri, check);
+      check.catch(() => markerChecks.delete(uri));
+    }
+    return check;
+  };
+  // The check is asynchronous: a result that lands after the plugin stopped,
+  // or after the note stopped being active, is dropped.
+  const warm = (uri: string, stillWanted: () => boolean) => {
+    if (notes.isPrepared(uri)) {
+      return;
+    }
+    void hasMarker(uri).then(
+      (marked) => {
+        if (marked && ctx.isLive && stillWanted() && !notes.isPrepared(uri)) {
+          notes.prepare(uri);
+        }
+      },
+      () => undefined,
+    );
+  };
   // VS Code reports every tab opened, closed or moved, not only a change of the
   // active note, so a note already prepared is skipped, as the timer path skips it.
   const prepareActive = () => {
     const uri = ctx.activeEditor.note();
-    if (uri && !notes.isPrepared(uri)) {
-      notes.prepare(uri);
+    if (uri) {
+      warm(uri, () => ctx.activeEditor.note() === uri);
     }
   };
   ctx.effect(() => {
     let stopFollowing: Disposer | undefined;
     const timer = setTimeout(() => {
       for (const uri of new Set([noteAtStart, ctx.activeEditor.note()])) {
-        if (uri && !notes.isPrepared(uri)) {
-          notes.prepare(uri);
+        if (uri) {
+          warm(uri, () => true);
         }
       }
       stopFollowing = ctx.activeEditor.onNoteChanged(prepareActive);
@@ -167,6 +200,7 @@ function registerWarmUp(
     };
   });
 }
+
 function trackRefresh(ctx: Context, work: Promise<void>): void {
   ctx.track(
     work.catch((error) => {

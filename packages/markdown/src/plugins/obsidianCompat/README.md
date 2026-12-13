@@ -1,6 +1,6 @@
 # Obsidian Compatibility
 
-Uses a vault's Obsidian property types, eight Files & Links/editor policies and
+Uses a vault's Obsidian property types, fifteen Files, Links and editor policies and
 its Templates options in Lumiere, like Obsidian's vault configuration. This is a host-only
 feature, enabled by default in the Obsidian preset.
 
@@ -27,9 +27,11 @@ active at start and the one active then (a Lumiere panel opened in another vault
 meanwhile must not leave the restored tab's vault unopened, which Choose Vault
 for Graph would then omit), skipping any note it already prepared, and follows
 the active tab from then on, so the vault is warm by the time a text tab is
-switched to Lumiere. This moves the work out of startup; a window with a
-note in the text editor still indexes its vault, and no Lumiere editor is needed
-for it.
+switched to Lumiere. This moves the work out of startup. Only a note whose
+vault has a root marker (`vault.rootMarkers`, `.obsidian` by default) is warmed:
+a note in a folder without one would index the whole workspace folder, so it
+waits for a Lumiere panel to open it. A note outside every workspace folder has
+no marker and is never warmed. Its marker check runs once per note.
 
 ## Files
 
@@ -38,7 +40,7 @@ for it.
 - `api.ts`: vault/document-scoped registry API, wire types and typed change event.
 - `types-document.ts`: lossless JSON edits, built-in guards and UI/wire conversion.
 - `types-registry.ts`: last-good property cache, operation queue and conflicts.
-- `app-settings.ts`: the eight ranked `app.json` mappings and input validation.
+- `app-settings.ts`: the ranked `app.json` mappings and input validation.
 - `core-plugin-settings.ts`: the `templates.json` mapping.
 - `precedence.ts`: pure detection of all explicit inspect layers.
 - `config-dir.ts`: independent, contained config-folder selection.
@@ -73,6 +75,16 @@ owning their settings. Supported `app.json` mappings, in rank order:
 | `propertiesInDocument` | `properties.display` |
 | `livePreview` | `editor.defaultMode` (true → livePreview, false → source) |
 | `alwaysUpdateLinks` | `linkUpdates.mode` → always when true, prompt when false (invalid contributes nothing); the rename dialog's Always Update saves an explicit `always` in VS Code's settings, which wins, and `app.json` is not written |
+| `useTab` | `editor.useTabs` |
+| `strictLineBreaks` | `editor.strictLineBreaks` |
+| `rightToLeft` | `editor.rightToLeft` |
+| `foldHeading`, `foldIndent` | `folding.heading`, `folding.indent` |
+| `autoPairBrackets`, `autoPairMarkdown` | `autoPair.brackets`, `autoPair.markdown` |
+
+Each mapping applies only to its own vault, and an explicit VS Code value for the same setting wins. Booleans only: a
+value of another type contributes nothing. Not mapped: `tabSize` (the help documents no tab-width setting),
+`spellcheck` and `showIndentGuide` (their Lumiere switches are read from the raw configuration by `when` clauses, which
+overrides do not reach), and the display keys left out by owner decision.
 
 `templates.json` seeds the Templates plugin's settings the same way. A date format is carried over only when it
 uses Lumiere's tokens (`YYYY MM DD HH mm ss`); empty strings contribute nothing.

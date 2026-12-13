@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { createRoot } from "@workshop/core";
 import type {
@@ -42,6 +42,22 @@ test("notes in one vault share one index; a marker folder starts its own vault",
   await c.settled();
   assert.deepEqual(counts(c.index.resolvedLinks("C.md")), { "D.md": 1 });
   assert.equal(vaults.all().length, 2);
+  await root.dispose();
+});
+
+test("a root-marker query checks marker files only: nothing is listed, parsed or indexed", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "", "sub/B.md": "" });
+  const { root, host, vaults } = await start(fs, [
+    "memory:///vault/sub/.obsidian",
+  ]);
+  const listed = mock.method(fs, "list");
+  const parsers = mock.method(host.value, "createParser");
+  assert.equal(await vaults.hasRootMarker("memory:///vault/A.md"), false);
+  assert.equal(await vaults.hasRootMarker("memory:///vault/sub/B.md"), true);
+  assert.equal(await vaults.hasRootMarker("memory:///elsewhere/C.md"), false);
+  assert.equal(listed.mock.callCount(), 0);
+  assert.equal(parsers.mock.callCount(), 0);
+  assert.deepEqual(vaults.all(), []);
   await root.dispose();
 });
 

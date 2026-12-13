@@ -191,6 +191,12 @@ export interface Vaults {
   forWorkspace(): Promise<Vault | undefined>;
   /** A URI's vault and vault path, or `undefined` outside the workspace. */
   locate(uri: string): Promise<{ vault: Vault; path: string } | undefined>;
+  /**
+   * Whether a note's vault starts at a root marker (`vault.rootMarkers`), not
+   * at its workspace folder. Only marker files are checked: nothing is listed
+   * or indexed. A note outside every workspace folder has no marker.
+   */
+  hasRootMarker(uri: string): Promise<boolean>;
   /** A note's current text: unsaved text while it is open, else the file. */
   text(uri: string): Promise<string>;
   /**

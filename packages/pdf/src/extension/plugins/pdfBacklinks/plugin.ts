@@ -15,6 +15,7 @@ import type { PdfPanel } from "../pdf/panel";
 import type { PdfPanels } from "../pdf/panels";
 import type {} from "../services";
 import manifest from "./manifest";
+import { NoteReads } from "./note-reads";
 
 const SCAN_CHUNK = 40;
 
@@ -55,12 +56,15 @@ export const pdfBacklinksPlugin: Plugin = {
       if (cancelled) {
         return;
       }
+      const reads = new NoteReads(SCAN_CHUNK);
+      ctx.own({ dispose: () => reads.stop() }, "note reads");
       const target: ScanTarget = {
         index,
         indexed: new Map(),
         revisions: new NoteRevisions(),
         isCancelled: () => cancelled,
         onProgress: pushSoon,
+        reads,
       };
       wireMarkdownListeners(ctx, target);
       watchWorkspaceFolders(ctx, target);
@@ -262,7 +266,12 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
     if (isCancelled() || !shouldIndexNote(uri, indexed)) {
       return;
     }
-    if (await readAndIndexNote(target, uri, workspaceFolderKey(uri))) {
+    const folder = workspaceFolderKey(uri);
+    if (
+      await target.reads.read(uri.toString(), () =>
+        readAndIndexNote(target, uri, folder),
+      )
+    ) {
       push();
     }
   };
@@ -388,6 +397,8 @@ interface ScanTarget {
   revisions: NoteRevisions;
   isCancelled: () => boolean;
   onProgress: () => void;
+  /** Note reads of the scan and the watcher, at most SCAN_CHUNK at a time. */
+  reads: NoteReads;
 }
 
 /** Scan the Markdown of one folder in chunks so activation stays responsive. */
@@ -415,7 +426,11 @@ async function idleScan(
       .slice(i, i + SCAN_CHUNK)
       .filter((uri) => isMarkdownUri(uri) && workspaceFolderKey(uri) === key);
     const changed = await Promise.all(
-      chunk.map((uri) => readAndIndexNote(target, uri, key)),
+      chunk.map((uri) =>
+        target.reads.read(uri.toString(), () =>
+          readAndIndexNote(target, uri, key),
+        ),
+      ),
     );
     if (changed.some(Boolean)) {
       target.onProgress();

@@ -53,7 +53,7 @@ test("B2: only defaults and undefined explicit layers allow Obsidian candidates"
   );
 });
 
-test("ranked app.json policies map exactly the eight phase-one settings", () => {
+test("ranked app.json policies map exactly the phase-one and editor settings", () => {
   const mapped = mapAppSettings({
     useMarkdownLinks: true,
     newLinkFormat: "relative",
@@ -63,6 +63,16 @@ test("ranked app.json policies map exactly the eight phase-one settings", () => 
     propertiesInDocument: "hidden",
     livePreview: false,
     alwaysUpdateLinks: true,
+    useTab: false,
+    tabSize: 2,
+    strictLineBreaks: true,
+    rightToLeft: true,
+    foldHeading: false,
+    foldIndent: true,
+    autoPairBrackets: false,
+    autoPairMarkdown: true,
+    spellcheck: true,
+    showIndentGuide: false,
     vimMode: true,
     enabledCssSnippets: ["unsafe"],
   });
@@ -76,6 +86,13 @@ test("ranked app.json policies map exactly the eight phase-one settings", () => 
     "properties.display": "hidden",
     "editor.defaultMode": "source",
     "linkUpdates.mode": "always",
+    "editor.useTabs": false,
+    "editor.strictLineBreaks": true,
+    "editor.rightToLeft": true,
+    "folding.heading": false,
+    "folding.indent": true,
+    "autoPair.brackets": false,
+    "autoPair.markdown": true,
   });
   const excludes = exclusionMatcher(mapped["vault.excludedFiles"] as string[]);
   assert.equal(excludes("Archive/Old.md"), true);
