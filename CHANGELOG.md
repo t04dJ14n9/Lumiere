@@ -1,5 +1,79 @@
 # Changelog
 
+## 0.1.56 (2026-12-13)
+
+- Markdown: The git gutter's peek no longer shows a Stage button. It was
+  always disabled, because no hunk-scoped stage exists, and the route behind
+  it staged the whole file.
+- Markdown: A Markdown tab warms up its vault only when the note's folder has
+  a root marker (`.obsidian` by default). A note in a folder without one is
+  indexed when a Lumiere panel opens it, not at startup, so the workspace
+  folder is no longer scanned for it. Choose Vault for Graph lists such a
+  vault once a Lumiere panel has opened it.
+- Markdown: The editor settings in a vault's `app.json` (tabs, strict line
+  breaks, right-to-left layout, folding of headings and indented blocks, and
+  auto pair) now apply to that vault. A value set in VS Code still wins.
+- PDF: A burst of file-watcher events for Markdown notes reads at most 40
+  notes at a time, instead of one read per event, while the PDF backlink
+  index is being built.
+- Markdown: A change made outside the editor to a long note (an agent, a
+  formatter, a git checkout) is applied in one pass. A rewrite of 4,000 tasks
+  took about 3.3 s on the extension host and now takes a few milliseconds.
+- Markdown: The sync log between a note's editor panels drops each revision
+  once every panel has applied it, so a long editing session no longer keeps
+  every discarded paste or rewrite in memory. Undo keeps grouping the newest
+  500 steps.
+- Markdown: Save no longer waits past its budget for an edit the host is still
+  applying. A native save goes on without that edit; an explicit Save or Undo
+  reports that the edit is not synced yet.
+- PDF: Bookmarks saved from two windows at once are all kept. A save that
+  finds the bookmark file changed by another window merges into it instead of
+  overwriting it, and a copy of bookmarks carried to a rewritten PDF never
+  replaces a file that another window has created there meanwhile.
+- PDF: A bookmark whose id the file holds twice cannot be renamed or removed
+  until the file is fixed by hand, since removing the first copy would bring the
+  hidden second one up in its place.
+- PDF: Export Annotated Copy never replaces an existing file, a symbolic link
+  to one included, and never writes into a protected folder. Choose a new name
+  for the copy.
+- PDF: Backlinks from a note are not undone by a read of that note that began
+  before the note was saved, changed or deleted.
+- Markdown: Deleting notes no longer offers to delete a linked `.markdown`
+  note (in any letter case), a file whose name another file in the vault
+  shares, or a file that a click on the link would not open. A deletion whose
+  files were not removed no longer replays its earlier attachment plan when the
+  same files are deleted again. A link added while the question is open keeps
+  its attachment, and a note whose links could not be read, or a vault past the
+  file limit, offers nothing. A nested vault decides for the notes it owns.
+- Markdown: The vault index tries a Markdown link's candidates in the same
+  order a click does, so backlinks, renames and deletions name the file the
+  link opens. A bare name finds the note's own folder's file before the
+  vault root's, as a click always did; the index used to pick the vault root's.
+- Markdown: Copy Link for Notes writes the note's path from its vault's folder,
+  so a note in a nested vault copies a link that opens there.
+- PDF: Copy Link for Notes writes the PDF's path from its vault's folder (the
+  nearest `.obsidian` folder), so a PDF in a nested vault copies a link that
+  opens in that vault's notes.
+- PDF: Saving annotations into a PDF keeps the file's permissions. The new
+  bytes are written through a symbolic link to its target, so the link stays,
+  and a link to a missing file is refused instead of being replaced.
+  A save into a link that leads into a protected folder is refused too.
+- PDF: Restoring a PDF's earlier bytes on disk after a save reloads the open
+  viewer, and a failed save no longer hides a later change to the same bytes.
+- PDF: A load message missing a required part (its number, hash, settings or
+  bytes) is refused: the open PDF, its settings and its navigation stay as they
+  were, and the error is reported. A malformed optional part is dropped.
+- PDF: Saving a large PDF hashes its new bytes once, in slices, so the save
+  yields to VS Code while it hashes.
+- Markdown: Settings describes 17 more settings that showed no description:
+  the editor's default mode, readable line length, tabs and tab size, strict
+  line breaks, right-to-left layout, reclaim and warm-up for Cursor; folding of
+  headings and indented blocks; new link format, wikilinks and folder note;
+  property display; the Vim caret; and auto pair for brackets and Markdown.
+- Markdown: In VS Code, Lumiere no longer starts Cursor's background document
+  warm-up (a folder watcher and a Git sweep) unless the warm-up setting is on,
+  and switching tabs no longer lists a loose note's folder again each time.
+
 ## 0.1.55 (2026-12-09)
 
 - Markdown: Backlinks and Forward Links, and the status bar's backlink count,
