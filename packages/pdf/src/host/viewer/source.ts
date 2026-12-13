@@ -103,6 +103,7 @@ export class PdfSource {
 
   /** The write `expectWrite` announced did not happen. */
   writeFailed(): void {
+    this.expectedWrite = undefined;
     this.endWrite("idle");
   }
 
@@ -204,6 +205,11 @@ export class PdfSource {
   /** The viewer is sent the bytes hashing to `sha256`: they are what it has now. */
   sent(sha256: string): void {
     this.sha256 = sha256;
+    // Other bytes on screen end the write's echo, so a later return to the
+    // written bytes is news.
+    if (sha256 !== this.expectedWrite) {
+      this.expectedWrite = undefined;
+    }
   }
 
   /** An unchanged file still has to be delivered to a page that never received it. */

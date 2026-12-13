@@ -20,10 +20,16 @@ export interface PdfFiles {
   /** SHA-256 hex of the file on disk. */
   hash?(uri: string): Promise<string>;
   /**
-   * Atomically replace the file. Hosts that cannot (non-`file` schemes) omit this;
-   * annotation saves then fail with a clear error.
+   * Atomically replace the file with `bytes`, whose SHA-256 the caller passes as
+   * `sha256` (computed once for the save, so the host does not hash them again).
+   * Hosts that cannot (non-`file` schemes) omit this; annotation saves then fail
+   * with a clear error.
    */
-  writeAtomic?(uri: string, bytes: Uint8Array): Promise<{ sha256: string }>;
+  writeAtomic?(
+    uri: string,
+    bytes: Uint8Array,
+    sha256: string,
+  ): Promise<{ sha256: string }>;
   /**
    * The annotation file kept for the PDF at `uri` whose bytes hash to
    * `sha256` (see `annotation-store`). Hosts without one keep no annotations

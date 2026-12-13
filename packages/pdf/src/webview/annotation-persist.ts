@@ -14,6 +14,7 @@ import {
   parseAnnotations,
   serializeAnnotations,
 } from "../shared/annotation-store";
+import { standaloneBuffer } from "../shared/standalone-buffer";
 
 /** What bringing back Lumiere's annotations from the store file did. */
 export type Restored =
@@ -113,14 +114,4 @@ export async function downloadPdf(
     );
   }
   return standaloneBuffer(bytes);
-}
-
-/** The bytes as an ArrayBuffer of their own, which the host's message check requires. */
-function standaloneBuffer(bytes: Uint8Array): ArrayBuffer {
-  const { buffer, byteOffset, byteLength } = bytes;
-  return buffer instanceof ArrayBuffer &&
-    byteOffset === 0 &&
-    byteLength === buffer.byteLength
-    ? buffer
-    : new Uint8Array(bytes).buffer;
 }

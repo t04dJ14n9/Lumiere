@@ -458,6 +458,77 @@ test("a held change that the file then reverts is not delivered, and its bytes a
   source.dispose();
 });
 
+const sha256Of = (bytes: Uint8Array) =>
+  createHash("sha256").update(bytes).digest("hex");
+
+test("bytes restored on disk after this editor's save reload a viewer that shows other bytes", async () => {
+  const before = new Uint8Array([1]);
+  const after = new Uint8Array([2]);
+  const pdf = file(before);
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await readAndSend(source);
+  source.expectWrite(sha256Of(before));
+  source.acceptWrite(sha256Of(before));
+  pdf.replace(before);
+  await settled();
+  pdf.replace(after);
+  await settled();
+  assert.equal(changes, 1);
+  await readAndSend(source);
+  pdf.replace(before);
+  await settled();
+  assert.equal(changes, 2, "the restored bytes are news to this viewer");
+  assert.equal(
+    source.sha256,
+    sha256Of(after),
+    "until the reload the viewer's bytes are the other ones",
+  );
+  await readAndSend(source);
+  assert.equal(source.sha256, sha256Of(before));
+  source.dispose();
+});
+
+test("a restore reloads every editor of the PDF that shows other bytes", async () => {
+  const before = new Uint8Array([1]);
+  const after = new Uint8Array([2]);
+  const pdf = file(before);
+  const { sources, changes } = editors(pdf, 2);
+  await Promise.all(sources.map((source) => readAndSend(source)));
+  sources[0]!.expectWrite(sha256Of(before));
+  sources[0]!.acceptWrite(sha256Of(before));
+  pdf.replace(before);
+  await settled();
+  pdf.replace(after);
+  await settled();
+  await Promise.all(sources.map((source) => readAndSend(source)));
+  pdf.replace(before);
+  await settled();
+  assert.deepEqual(changes, [2, 2]);
+  for (const source of sources) {
+    source.dispose();
+  }
+});
+
+test("bytes a failed write named are news when another program writes them", async () => {
+  const pdf = file(new Uint8Array([1]));
+  let changes = 0;
+  const source = new PdfSource("file:///paper.pdf", pdf.files, {
+    changed: () => changes++,
+    failed: () => undefined,
+  });
+  await readAndSend(source);
+  source.expectWrite(sha256Of(new Uint8Array([2])));
+  source.writeFailed();
+  pdf.replace(new Uint8Array([2]));
+  await settled();
+  assert.equal(changes, 1);
+  source.dispose();
+});
+
 test("a change held during a hold is not delivered again once a read has taken it", async () => {
   const pdf = file(new Uint8Array([1]));
   let changes = 0;
@@ -474,4 +545,26 @@ test("a change held during a hold is not delivered again once a read has taken i
   source.resumeChanges(true);
   assert.equal(changes, 0);
   source.dispose();
+});
+
+test("a read of a view of a larger buffer hands over exactly the viewed bytes", async () => {
+  const body = new TextEncoder().encode("%PDF-1.7 body");
+  const pooled = Buffer.from(`xx${new TextDecoder().decode(body)}yy`);
+  const regular = new Uint8Array(pooled.length).fill(0x7a);
+  regular.set(body, 2);
+  for (const view of [
+    pooled.subarray(2, 2 + body.byteLength),
+    regular.subarray(2, 2 + body.byteLength),
+  ]) {
+    const pdf = file(view);
+    const source = new PdfSource("file:///paper.pdf", pdf.files, {
+      changed: () => undefined,
+      failed: () => undefined,
+    });
+    const read = await source.read();
+    assert.equal(read!.data.byteLength, body.byteLength);
+    assert.deepEqual(new Uint8Array(read!.data), body);
+    assert.equal(read!.sha256, sha256Of(body));
+    source.dispose();
+  }
 });

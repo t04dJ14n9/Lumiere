@@ -136,7 +136,8 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
     `lumiere.pdf.annotations.protectedFolders` (default `[".raw"]`). The
     extension writes the PDF only for a save this command (or its Retry)
     asked the viewer for, and checks the protected folders again just
-    before writing. The save also copies the PDF's bookmarks to the new
+    before writing, for the path and for the file a symbolic link leads to.
+    The save also copies the PDF's bookmarks to the new
     bytes; the bookmark file for the old bytes stays.
   - **PDF: Export Annotated Copy…** writes a new PDF with them, for sharing.
   - Annotations a PDF already holds show as usual; a change to one is kept

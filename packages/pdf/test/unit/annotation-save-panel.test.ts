@@ -2170,3 +2170,22 @@ test("a change another program makes while Keep mine writes is delivered once it
   assert.ok(last && last.type === "load");
   assert.equal(last.sha256, createHash("sha256").update(later).digest("hex"));
 });
+
+test("a save passes the writer the digest of the bytes it writes, computed once", async () => {
+  const written: { bytes: Uint8Array; sha256: string }[] = [];
+  const { posted, receive, saveAsked } = open({
+    writeAtomic: async (_uri, bytes, sha256) => {
+      written.push({ bytes: new Uint8Array(bytes), sha256 });
+      return { sha256 };
+    },
+  });
+  await receive({ type: "ready", mac: false });
+  const load = posted.find((m) => m.type === "load");
+  assert.ok(load && load.type === "load");
+  const data = bytesOf(97, 98);
+  await saveAsked(save(load.load, INITIAL_SHA, data));
+  assert.equal(written.length, 1);
+  const [first] = written;
+  assert.deepEqual(first!.bytes, data);
+  assert.equal(first!.sha256, createHash("sha256").update(data).digest("hex"));
+});
