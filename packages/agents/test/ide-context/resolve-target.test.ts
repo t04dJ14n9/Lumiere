@@ -37,6 +37,31 @@ test("auto + sole Codex → codex", () => {
   );
 });
 
+test("auto with no agent, or with only the editor's chat named, stays on the clipboard", () => {
+  assert.equal(resolveIdeContextSendTarget("auto", envWith([])), "clipboard");
+  assert.equal(
+    resolveIdeContextSendTarget(
+      "auto",
+      envWith(["workbench.action.chat.open"]),
+    ),
+    "clipboard",
+  );
+  assert.equal(
+    resolveIdeContextSendTarget(
+      "cursor",
+      envWith(["workbench.action.chat.open"]),
+    ),
+    "clipboard",
+  );
+  assert.equal(
+    resolveIdeContextSendTarget(
+      "chat",
+      envWith(["workbench.action.chat.open"]),
+    ),
+    "clipboard",
+  );
+});
+
 test("forced claudeCode when available → claudeCode; when unavailable → clipboard", () => {
   assert.equal(
     resolveIdeContextSendTarget(
