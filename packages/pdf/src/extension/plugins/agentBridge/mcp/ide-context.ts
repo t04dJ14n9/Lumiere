@@ -26,7 +26,7 @@ import {
   buildPdfIdeContextPacket,
   viewedPages,
 } from "../../ideContext/adapter";
-import { displayPath } from "../../pdf/files";
+import { displayPath } from "../../../workspace-files";
 import type { PdfPanel } from "../../pdf/panel";
 import type { ActiveNote } from "../note-selections";
 import type { BridgeDeps } from "./deps";

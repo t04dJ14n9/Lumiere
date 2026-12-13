@@ -146,17 +146,9 @@ test("inline lint exceptions are the reviewed ones, each with a reason", () => {
  * modules it takes, and no others. The list only shrinks.
  */
 const pdfCrossPluginImports: Record<string, string[]> = {
-  "agentBridge/handoff.ts": ["pdf/files", "pdfRegions/regions-enabled"],
-  "agentBridge/mcp/ide-context-tabs.ts": ["pdf/files"],
-  "agentBridge/mcp/ide-context.ts": ["ideContext/adapter", "pdf/files"],
-  "agentBridge/mcp/tools/pdf-annotations.ts": ["pdf/files"],
-  "agentBridge/mcp/tools/pdf-info.ts": ["pdf/files"],
-  "agentBridge/mcp/tools/pdf-notes.ts": ["pdf/files"],
-  "agentBridge/mcp/tools/pdf-open.ts": ["pdf/files"],
-  "agentBridge/mcp/tools/pdf-text-source.ts": ["pdf/files"],
+  "agentBridge/handoff.ts": ["pdfRegions/regions-enabled"],
+  "agentBridge/mcp/ide-context.ts": ["ideContext/adapter"],
   "pdf/note-link.ts": ["pdfRegions/regions-enabled"],
-  "pdfBacklinks/plugin.ts": ["pdf/files"],
-  "pdfBookmarks/plugin.ts": ["pdf/files"],
   "pdfHistory/commands.ts": ["pdf/panel-target"],
   "pdfToolbar/panel-controls.ts": ["pdf/panel-target"],
 };
@@ -240,12 +232,12 @@ test("a PDF plugin may not import another plugin's code", async () => {
 });
 
 test("a new file may not take the helpers the listed files take", async () => {
-  // pdf/files and pdf/panel-target are imported by the files listed for
-  // them, not by every plugin file.
+  // pdf/panel-target is imported by the files listed for it, not by every
+  // plugin file.
   assert.equal(
     await boundaryReports(
       `${plugins}/pdfToolbar/x.ts`,
-      'import { displayPath } from "../pdf/files";',
+      'import { PanelTarget } from "../pdf/panel-target";',
     ),
     1,
   );
@@ -253,7 +245,7 @@ test("a new file may not take the helpers the listed files take", async () => {
   assert.equal(
     await boundaryReports(
       `${plugins}/pdfToolbar/panel-controls.ts`,
-      'import { displayPath } from "../pdf/files";',
+      'import { isRegionsEnabled } from "../pdfRegions/regions-enabled";',
     ),
     1,
   );

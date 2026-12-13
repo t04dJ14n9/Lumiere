@@ -1,23 +1,23 @@
-import { hashInSlices } from "../../../host/pdf-hash";
+import { hashInSlices } from "../host/pdf-hash";
 import {
   replaceAnnotations,
   replaceLocalAnnotations,
-} from "../../../host/conditional-annotation-write";
+} from "../host/conditional-annotation-write";
 import { randomBytes } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { t } from "@workshop/l10n";
-import type { PdfAnnotationFiles, PdfFiles } from "../../../shared/host";
-import { bookmarkStoreName } from "../../../shared/bookmarks";
+import type { PdfAnnotationFiles, PdfFiles } from "../shared/host";
+import { bookmarkStoreName } from "../shared/bookmarks";
 import {
   annotationFolder,
   annotationStoreName,
-} from "../../../shared/annotation-store";
-import type { PdfFile } from "../../../shared/pdf-backlink-index";
-import { writeAtomicFile } from "../../../host/atomic-write";
-import { isProtectedPdf, PROTECTED_FOLDERS } from "../../protected-folders";
+} from "../shared/annotation-store";
+import { writeAtomicFile } from "../host/atomic-write";
+import { isProtectedPdf, PROTECTED_FOLDERS } from "./protected-folders";
+import { displayPath } from "./workspace-files";
 
 /**
  * PDF files through VS Code's file system, so remote and virtual files open
@@ -243,37 +243,4 @@ function watchFile(uri: vscode.Uri, onChange: () => void): () => void {
     }
     watcher.dispose();
   };
-}
-
-/** The path agents should use: workspace-relative when possible. */
-export function displayPath(uri: vscode.Uri): string {
-  return vscode.workspace.asRelativePath(uri, false).replaceAll("\\", "/");
-}
-
-/**
- * Where a file is for the backlink index: its workspace folder, and its path
- * in it (`displayPath`). That path alone names two files in a multi-root
- * workspace whose folders both hold `papers/a.pdf`. A file outside every
- * folder has no folder (`""`) and its absolute path.
- */
-export function workspaceLocation(uri: vscode.Uri): PdfFile {
-  return {
-    folder: vscode.workspace.getWorkspaceFolder(uri)?.uri.toString() ?? "",
-    path: displayPath(uri),
-  };
-}
-
-/** Whether the folder holds a file at `path`; anything else (even an error) is no. */
-export async function isWorkspaceFile(file: PdfFile): Promise<boolean> {
-  if (!file.folder) {
-    return false;
-  }
-  try {
-    const stat = await vscode.workspace.fs.stat(
-      vscode.Uri.joinPath(vscode.Uri.parse(file.folder), file.path),
-    );
-    return (stat.type & vscode.FileType.File) !== 0;
-  } catch {
-    return false;
-  }
 }

@@ -140,6 +140,9 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
     The save also copies the PDF's bookmarks to the new
     bytes; the bookmark file for the old bytes stays.
   - **PDF: Export Annotated Copy…** writes a new PDF with them, for sharing.
+    It never replaces a file: a destination that already exists (a symbolic
+    link to one included) or lies in a protected folder is refused, so choose
+    a new name.
   - Annotations a PDF already holds show as usual; a change to one is kept
     only by saving into the PDF, and Lumiere says so the first time.
   - Bookmarks are kept the same way, in `<sha256>.bookmarks.json` beside the
@@ -256,7 +259,9 @@ bookmarks are yours.
 **Where they are kept.** Beside the PDF's annotation file, as
 `.lumiere/pdf-annotations/<sha256>.bookmarks.json` (the annotation file is
 `<sha256>.json`), named by the PDF's SHA-256: one folder, so
-`lumiere.pdf.annotations.folder` names where both are kept; changing it does not move existing files, and nothing migrates them, so after a change the old annotations and bookmarks are no longer found. The PDF's bytes never change.
+`lumiere.pdf.annotations.folder` names where both are kept; changing it does not move existing files, and nothing migrates them, so after a change the old annotations and bookmarks are no longer found. The PDF's bytes never change. A bookmark whose id the file lists twice cannot
+be renamed or deleted in Lumiere until the file is corrected by hand: removing
+the first copy would bring the second one up in its place.
 The same PDF anywhere shows the same bookmarks, a renamed or moved copy keeps
 them, and a PDF whose bytes change (a rebuilt paper) starts with none while
 the old file stays for the old version. **Save Annotations into This PDF**

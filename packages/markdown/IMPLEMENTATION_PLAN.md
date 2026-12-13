@@ -11907,7 +11907,11 @@ H1 (branch protection), H3, H4 and H8 were not on this branch's list.
   allowance, not a fix; the way out is to move each helper to a home outside
   the plugins or provide it as a service. AGENTS.md's "never import another
   plugin's internals" now has this PDF exception, which the owner should
-  confirm. Lumiere's plugins are checked as before. Tests: `lint-rules.test.ts`
+  confirm. Progress in 0.1.55: the PDF file adapter and the workspace path
+  helpers moved out of the plugins (`extension/pdf-files.ts`,
+  `extension/workspace-files.ts`), so the list has 5 entries, not 13, and the
+  sidecar queue and conditional replacement are shared
+  (`host/viewer/sidecar-persistence.ts`). Lumiere's plugins are checked as before. Tests: `lint-rules.test.ts`
   runs the real rule on samples, pins the list, and checks that every entry is
   still needed.
 - **H9, stale docs: confirmed, fixed.** `IMPLEMENTATION_PLAN.md` lines 35-39

@@ -4,13 +4,8 @@
  */
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import os from "node:os";
-import * as annotationStore from "../../src/shared/annotation-store";
-import * as bookmarks from "../../src/shared/bookmarks";
-import fsPromises from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
-import * as l10n from "@workshop/l10n";
 import * as backlinkNoteUri from "../../src/shared/backlink-note-uri";
 import * as markdownScan from "../../src/shared/markdown-scan";
 import * as backlinkIndex from "../../src/shared/pdf-backlink-index";
@@ -59,6 +54,11 @@ function launch(options: {
   viewers: string[];
   /** One entry per `stat`, in order: it waits for the entry before answering. */
   statGates?: Promise<void>[];
+  /**
+   * One entry per `readFile`, in order: the read takes its bytes when it
+   * starts, and answers only after the entry opens (an older read finishing late).
+   */
+  readGates?: Promise<void>[];
   /** The `files.exclude` setting of each workspace folder, by its path. */
   filesExclude?: Record<string, unknown>;
 }) {
@@ -85,6 +85,7 @@ function launch(options: {
   }) => void)[] = [];
   const texts = new Map(options.notes.map((note) => [note.path, note.text]));
   const gates = [...(options.statGates ?? [])];
+  const readGates = [...(options.readGates ?? [])];
   const searches: { folder: string; glob: string; exclude: unknown }[] = [];
   const vscode = {
     Uri,
@@ -139,7 +140,11 @@ function launch(options: {
           .map((note) => new Uri(note.path));
       },
       fs: {
-        readFile: async (uri: Uri) => Buffer.from(texts.get(uri.path) ?? ""),
+        readFile: async (uri: Uri) => {
+          const bytes = Buffer.from(texts.get(uri.path) ?? "");
+          await readGates.shift();
+          return bytes;
+        },
         stat: async (uri: Uri) => {
           await gates.shift();
           if (!options.files.includes(uri.path)) {
@@ -150,24 +155,9 @@ function launch(options: {
       },
     },
   };
-  const files = loadModule(
-    new URL("../../src/extension/plugins/pdf/files.ts", import.meta.url),
-    {
-      vscode,
-      "node:crypto": crypto,
-      "node:fs/promises": fsPromises,
-      "node:os": os,
-      "node:path": path,
-      "@workshop/l10n": l10n,
-      "../../../host/pdf-hash": { hashInSlices: async () => "" },
-      "../../../host/conditional-annotation-write": {
-        replaceLocalAnnotations: async () => true,
-      },
-      "../../../host/atomic-write": { writeAtomicFile: async () => undefined },
-      "../../../shared/annotation-store": annotationStore,
-      "../../../shared/bookmarks": bookmarks,
-      "../../protected-folders": { isProtectedPdf: () => false },
-    },
+  const workspaceFiles = loadModule(
+    new URL("../../src/extension/workspace-files.ts", import.meta.url),
+    { vscode },
   );
   const { pdfBacklinksPlugin } = loadModule(
     new URL(
@@ -180,7 +170,7 @@ function launch(options: {
       "../../../shared/backlink-note-uri": backlinkNoteUri,
       "../../../shared/markdown-scan": markdownScan,
       "../../../shared/pdf-backlink-index": backlinkIndex,
-      "../pdf/files": files,
+      "../../workspace-files": workspaceFiles,
       "./manifest": { default: { id: "pdfBacklinks" } },
     },
   ) as { pdfBacklinksPlugin: { apply(ctx: unknown): void } };
@@ -377,6 +367,43 @@ test("a push that finishes after the plugin stopped posts nothing", async () => 
   slow.open();
   await settle();
   assert.equal(app.panels[0]!.received.length, received);
+});
+
+test("an older read that finishes after a save does not undo the save", async () => {
+  const slow = gate();
+  const app = launch({
+    folders: ["/A"],
+    notes: [NOTE],
+    files: [],
+    viewers: ["/A/notes/papers/a.pdf"],
+    // The scan's read of the note holds the bytes it had before the save.
+    readGates: [slow.opens],
+  });
+  await settle();
+  app.save({ ...NOTE, text: "[x](papers/a.pdf#page=2)" });
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), [["file:///A/notes/n.md", 2]]);
+  slow.open();
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), [["file:///A/notes/n.md", 2]]);
+});
+
+test("an older read that finishes after a delete does not bring the note back", async () => {
+  const slow = gate();
+  const app = launch({
+    folders: ["/A"],
+    notes: [NOTE],
+    files: [],
+    viewers: ["/A/notes/papers/a.pdf"],
+    readGates: [slow.opens],
+  });
+  await settle();
+  app.deleteNote(NOTE.path);
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), []);
+  slow.open();
+  await settle();
+  assert.deepEqual(summary(app.panels[0]!), []);
 });
 
 test("no note is read until a PDF opens", async () => {

@@ -2,7 +2,7 @@ import type { Plugin } from "@workshop/core";
 import { BookmarkStore } from "../../../host/viewer/bookmark-store";
 import type { PdfPanel } from "../pdf/panel";
 import type {} from "../services";
-import { vscodePdfFiles } from "../pdf/files";
+import { vscodePdfFiles } from "../../pdf-files";
 import {
   addBookmarkTo,
   deleteBookmarkIn,

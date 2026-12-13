@@ -19,7 +19,8 @@ import type { PageRect, ViewRect } from "../../../../../shared/geometry";
 import { quoteBoxes } from "../../../../../shared/region-reader";
 import { formatPdfDeepLink } from "../../../../../shared/text-fragment";
 import { MAX_TEXT_PDF_BYTES } from "../../../../pdf-text/reader";
-import { displayPath, vscodePdfFiles } from "../../../pdf/files";
+import { vscodePdfFiles } from "../../../../pdf-files";
+import { displayPath } from "../../../../workspace-files";
 import type { BridgeDeps } from "../deps";
 import {
   flat,

@@ -35,33 +35,41 @@ class Uri {
 
 const POSIX = process.platform !== "win32";
 
-/** `files.ts` as the extension loads it, refusing writes to files in `protectedDir`. */
+/** `pdf-files.ts` as the extension loads it, refusing writes to files in `protectedDir`. */
 function loadWriter(protectedDir: string) {
+  const vscode = {
+    Uri,
+    workspace: { asRelativePath: (uri: Uri) => uri.fsPath },
+  };
   const { vscodePdfFiles } = loadModule(
-    new URL("../../src/extension/plugins/pdf/files.ts", import.meta.url),
+    new URL("../../src/extension/pdf-files.ts", import.meta.url),
     {
-      vscode: { Uri, workspace: { asRelativePath: (uri: Uri) => uri.fsPath } },
+      vscode,
       "node:crypto": nodeCrypto,
       "node:fs/promises": fs,
       "node:os": nodeOs,
       "node:path": path,
       "@workshop/l10n": { t: (text: string) => text },
-      "../../../host/pdf-hash": { hashInSlices: async () => "" },
-      "../../../host/conditional-annotation-write": {
+      "../host/pdf-hash": { hashInSlices: async () => "" },
+      "../host/conditional-annotation-write": {
         replaceAnnotations: async () => true,
         replaceLocalAnnotations: async () => true,
       },
-      "../../../host/atomic-write": { writeAtomicFile },
-      "../../../shared/annotation-store": {
+      "../host/atomic-write": { writeAtomicFile },
+      "../shared/annotation-store": {
         annotationStoreName: (sha256: string) => sha256,
       },
-      "../../../shared/bookmarks": {
+      "../shared/bookmarks": {
         bookmarkStoreName: (sha256: string) => sha256,
       },
-      "../../protected-folders": {
+      "./protected-folders": {
         PROTECTED_FOLDERS: "lumiere.pdf.annotations.protectedFolders",
         isProtectedPdf: (uri: Uri) => path.dirname(uri.fsPath) === protectedDir,
       },
+      "./workspace-files": loadModule(
+        new URL("../../src/extension/workspace-files.ts", import.meta.url),
+        { vscode },
+      ),
     },
   ) as {
     vscodePdfFiles: {
