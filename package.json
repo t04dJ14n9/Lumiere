@@ -4273,17 +4273,17 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.65.1",
-    "@types/node": "^26.6.11",
+    "@playwright/test": "1.66.0",
+    "@types/node": "^26.6.12",
     "@types/vscode": "1.101.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "tsx": "^4.23.15",
     "typescript": "6.0.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.75.0"
   }
 }
