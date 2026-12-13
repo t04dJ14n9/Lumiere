@@ -87,7 +87,7 @@ test("a text selection copies its quote and page link, and nothing goes to an ag
       (Object.values(AGENT_COMMANDS) as string[]).includes(id),
     ),
     [],
-    "openAgentChat must not run",
+    "no agent may open",
   );
   assert.deepEqual(warnings, []);
 });

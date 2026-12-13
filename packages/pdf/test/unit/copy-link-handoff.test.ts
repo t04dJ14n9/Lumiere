@@ -87,10 +87,36 @@ test("copyLinkForAgent with no selection copies pageReferenceText for readingPag
       ),
     ),
     [],
-    "openAgentChat must not run",
+    "no agent may open",
   );
   assert.deepEqual(info, [], "no paste / chat hint");
   assert.deepEqual(warnings, []);
+});
+
+test("Copy Link for Agents only copies, even when the setting names an agent", async () => {
+  vscode.configuration.set("lumiere.pdf.copyLinkForAgent.target", "codex");
+  const panel = {
+    uri: vscode.Uri.file("/work/papers/attention.pdf"),
+    selectionSnapshot: () => undefined,
+    view: { readingPage: 4, page: 5 },
+  } as unknown as PdfPanel;
+
+  assert.equal(
+    await new AgentHandoff(() => undefined).copyLinkForAgent(panel),
+    true,
+  );
+  assert.deepEqual(clipboard, [
+    pageReferenceText({ path: "papers/attention.pdf" }, 4),
+  ]);
+  assert.deepEqual(
+    executed.filter((id) =>
+      Object.values(AGENT_COMMANDS).includes(
+        id as (typeof AGENT_COMMANDS)[keyof typeof AGENT_COMMANDS],
+      ),
+    ),
+    [],
+    "no agent may open",
+  );
 });
 
 test("copyLinkForAgent with no page warns and copies nothing", async () => {

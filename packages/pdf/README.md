@@ -668,7 +668,7 @@ src/
 │   ├── pdf-location.ts   page + viewrect links (RFC 8118)
 │   ├── agent-text.ts     the text Copy Link for Agents hands over
 │   ├── note-link-text.ts the Markdown Copy Link for Notes copies
-│   ├── agent-target.ts   which agent chat Copy Link for Agents opens
+│   ├── agent-target.ts   the agent targets the copyLinkForAgent.target setting names
 │   ├── note-reference.ts the @note#lines text the agent bridge returns
 │   │                     (shared format: packages/agents/docs/agent-handoff-format.md)
 │   ├── region-text.ts    the text inside a region, line by line
