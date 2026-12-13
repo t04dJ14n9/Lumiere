@@ -990,6 +990,15 @@ interface VaultIndex {
    path length, shortest first, then by path. The first wins;
    `resolveLinkCandidates` returns all of them.
 
+A Markdown link (`[text](path)`) is first resolved in the order a click tries
+(`linkCandidatePaths`, `shared/link-location.ts`): a bare name is the note's
+own neighbour and then the vault root's file, a path with folders is the vault
+root's and then the note's folder's, `./` and `../` start from the note's
+folder, and a leading `/` from the vault root. The first place that holds a
+file is its file; a name without an extension has `.md` or `.markdown`
+appended. Steps 2 to 6 above apply only when no such place holds one. The
+index, navigation, rename and deletion therefore name the same file.
+
 A folder link resolves to `lumiere.markdown.links.folderNote` inside it when
 that setting is set (default empty; LLM Wiki uses `_index.md`), and otherwise
 reveals the folder in the Explorer.

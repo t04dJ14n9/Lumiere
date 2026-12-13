@@ -95,3 +95,40 @@ test("only a parse of unsaved text gives the index the text, to tell a header th
     undefined,
   ]);
 });
+
+test("a note that fails to parse leaves the index incomplete until a parse of it succeeds", async () => {
+  const index = new MemoryVaultIndex({
+    root: "memory:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  index.addFiles([
+    { uri: "memory:///vault/A.md", path: "A.md", mtime: 1, size: 5 },
+  ]);
+  let fail = true;
+  const errors: string[] = [];
+  const queue = new ParseQueue({
+    index,
+    snapshot: new Snapshot(),
+    fs: { read: async () => new TextEncoder().encode("[[B]]") },
+    parse: async (text) => {
+      if (fail) {
+        throw new Error("parser crashed");
+      }
+      return metadata(text);
+    },
+    hash,
+    onSnapshotChanged: () => {},
+    onDrained: () => {},
+    onError: (path) => errors.push(path),
+  });
+  queue.enqueue("A.md");
+  await queue.drained();
+  assert.deepEqual(errors, ["A.md"]);
+  assert.equal(index.isComplete, false, "its links are unknown");
+
+  fail = false;
+  queue.enqueue("A.md");
+  await queue.drained();
+  assert.equal(index.isComplete, true);
+});

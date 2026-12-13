@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { openedVaultTarget } from "../../../src/plugins/links/target";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 
-test("markdown leaves a conflicting vault-root twin for navigation", () => {
+test("a markdown link names the sibling a click opens, not the vault root's twin; navigation still resolves it", () => {
   const vault = new MemoryVaultIndex({
     root: "file:///vault",
     folderNote: "",
@@ -17,10 +17,11 @@ test("markdown leaves a conflicting vault-root twin for navigation", () => {
       size: 1,
     })),
   );
-  // Index-first lookup would prefer the root twin; Markdown must not.
+  // The click tries the note's own folder before the vault root, so the index
+  // names the same file a click opens (`linkCandidatePaths`).
   assert.equal(
     vault.resolveLink("topic.md", "notes/source.md", "markdown")?.path,
-    "topic.md",
+    "notes/topic.md",
   );
   assert.equal(
     openedVaultTarget(vault, "topic.md", "notes/source.md", false),

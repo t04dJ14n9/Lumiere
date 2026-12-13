@@ -3,7 +3,6 @@ import { t } from "@workshop/l10n";
 import { NOTE_LINK_COMMAND_IDS } from "../../../shared/command-ids";
 import { noteLinkText, pageLinkText } from "../../../shared/note-link-text";
 import { isRegionsEnabled } from "../pdfRegions/regions-enabled";
-import { workspaceLocation } from "./files";
 import type { PdfPanel } from "./panel";
 import type { PdfPanels } from "./panels";
 
@@ -32,8 +31,8 @@ export function registerCopyLinkForNotes(panels: PdfPanels): vscode.Disposable {
  * otherwise the reading page's link. Returns whether something was copied.
  */
 export async function copyLinkForNotes(panel: PdfPanel): Promise<boolean> {
-  const { folder, path } = workspaceLocation(panel.uri);
-  if (!folder) {
+  const path = await linkPathInVault(panel.uri);
+  if (path === undefined) {
     // A note opens a link inside its own vault only: a PDF outside every
     // workspace folder has no link a note could follow.
     void vscode.window.showWarningMessage(
@@ -58,4 +57,53 @@ export async function copyLinkForNotes(panel: PdfPanel): Promise<boolean> {
   }
   await vscode.env.clipboard.writeText(text);
   return true;
+}
+
+/**
+ * The PDF's path in the vault a note links from, behind no leading `/`. The
+ * vault's folder is the nearest folder, from the PDF's own up to its workspace
+ * folder, that holds a `.obsidian` folder, else the workspace folder: a note
+ * resolves `/` from its vault's root, so a vault below the workspace folder
+ * must be named from there. Only those folders are looked at, so no vault is
+ * scanned. Undefined when the PDF is outside every workspace folder.
+ */
+async function linkPathInVault(file: vscode.Uri): Promise<string | undefined> {
+  const workspace = vscode.workspace.getWorkspaceFolder(file);
+  if (!workspace) {
+    return undefined;
+  }
+  const folders = foldersUpTo(file, workspace.uri);
+  const markers = await Promise.all(folders.map(isVaultFolder));
+  const vault = folders[markers.indexOf(true)] ?? workspace.uri;
+  const prefix = vault.path.endsWith("/") ? vault.path : `${vault.path}/`;
+  return file.path.slice(prefix.length);
+}
+
+/** The folders from the PDF's own up to the workspace folder, nearest first. */
+function foldersUpTo(file: vscode.Uri, workspace: vscode.Uri): vscode.Uri[] {
+  const base = workspace.path.replace(/\/+$/, "");
+  const inside = (folder: vscode.Uri) =>
+    folder.path.length > base.length + 1 && folder.path.startsWith(`${base}/`);
+  const folders: vscode.Uri[] = [];
+  for (
+    let folder = vscode.Uri.joinPath(file, "..");
+    inside(folder);
+    folder = vscode.Uri.joinPath(folder, "..")
+  ) {
+    folders.push(folder);
+  }
+  folders.push(workspace);
+  return folders;
+}
+
+/** Whether a folder holds Obsidian's vault marker, a `.obsidian` folder. */
+async function isVaultFolder(folder: vscode.Uri): Promise<boolean> {
+  try {
+    const stat = await vscode.workspace.fs.stat(
+      vscode.Uri.joinPath(folder, ".obsidian"),
+    );
+    return (stat.type & vscode.FileType.Directory) !== 0;
+  } catch {
+    return false;
+  }
 }

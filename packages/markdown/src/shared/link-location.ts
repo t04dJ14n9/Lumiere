@@ -5,6 +5,8 @@
  * cannot drift apart.
  */
 
+import { folderOf, joinVaultPath } from "./vault-path";
+
 /** A folder a link path can be joined onto. */
 export type LinkFolder = "vault" | "source";
 
@@ -41,6 +43,26 @@ export function linkLocation(link: string): LinkLocation {
     relative: link,
     folders: link.includes("/") ? ["vault", "source"] : ["source", "vault"],
   };
+}
+
+/**
+ * The vault paths a link may name, in the order a click tries them: each folder
+ * `linkLocation` gives, joined to the link (`source` to the note's own folder).
+ * A join that would leave the vault is dropped. The index uses this same order,
+ * so a click, a backlink, a rename and a deletion name the same file.
+ */
+export function linkCandidatePaths(link: string, sourcePath: string): string[] {
+  if (!link) {
+    return [];
+  }
+  const { relative, folders } = linkLocation(link);
+  const sourceFolder = folderOf(sourcePath);
+  const paths = folders.map((folder) =>
+    joinVaultPath(folder === "vault" ? "" : sourceFolder, relative),
+  );
+  return [
+    ...new Set(paths.filter((path): path is string => path !== undefined)),
+  ];
 }
 
 /**

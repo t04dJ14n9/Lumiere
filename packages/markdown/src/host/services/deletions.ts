@@ -9,15 +9,23 @@ import type { AfterDelete, HostDocuments } from "../../shared/host";
  */
 export const onWillDelete: HostDocuments["onWillDelete"] = (listener) => {
   const pending = new Map<string, AfterDelete>();
+  // Only the latest attempt for a deletion may keep its plan, so an answer that
+  // arrives after a newer attempt is dropped.
+  const attempts = new Map<string, symbol>();
   const planned = vscode.workspace.onWillDeleteFiles((event) => {
     const uris = event.files.map((uri) => uri.toString());
+    const key = deletionKey(uris);
+    const attempt = Symbol(key);
+    attempts.set(key, attempt);
+    // A new attempt replaces the plan of a deletion that then failed.
+    pending.delete(key);
     // Held to the end of the plan: VS Code deletes once its participants answer.
     event.waitUntil(
       Promise.resolve(listener(uris)).then((after) => {
         // A deletion that then fails never reports it, so its entry waits here
-        // until the same files are deleted again, or this listener stops.
-        if (after) {
-          pending.set(deletionKey(uris), after);
+        // until the same files are planned or deleted again.
+        if (after && attempts.get(key) === attempt) {
+          pending.set(key, after);
         }
       }),
     );
@@ -26,6 +34,7 @@ export const onWillDelete: HostDocuments["onWillDelete"] = (listener) => {
     const key = deletionKey(event.files.map((uri) => uri.toString()));
     const after = pending.get(key);
     pending.delete(key);
+    attempts.delete(key);
     if (after) {
       void Promise.resolve()
         .then(after)
@@ -38,6 +47,7 @@ export const onWillDelete: HostDocuments["onWillDelete"] = (listener) => {
     planned.dispose();
     done.dispose();
     pending.clear();
+    attempts.clear();
   };
 };
 

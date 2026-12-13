@@ -45,6 +45,11 @@ export interface IndexVersions {
 export interface VaultIndex {
   /** A listing or subsequent file event omitted files. */
   readonly isPartial: boolean;
+  /**
+   * Whether every note's links are known: false while the listing is partial
+   * or a note could not be parsed, so a link from it may be missing.
+   */
+  readonly isComplete: boolean;
   readonly root: string;
   readonly versions: IndexVersions;
   /**
@@ -171,8 +176,11 @@ export interface VaultSystem extends VaultFileSystem {
 /** One vault: its index and the operations that need the whole vault. */
 export interface Vault {
   readonly index: VaultIndex;
-  /** Resolves when indexing has caught up with the file system. */
-  settled(): Promise<void>;
+  /**
+   * Resolves when indexing has caught up with the file system. `edits` also
+   * parses unsaved edits still in their typing pause.
+   */
+  settled(edits?: boolean): Promise<void>;
   /** The vault path of a URI inside this vault, or `undefined`. */
   pathOf(uri: string): string | undefined;
 }

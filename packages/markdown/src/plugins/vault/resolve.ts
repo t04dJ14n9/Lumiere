@@ -1,8 +1,10 @@
+import { linkCandidatePaths } from "../../shared/link-location";
 import {
   extensionOf,
   folderOf,
   joinVaultPath,
   linkLookupKey,
+  type LinkSyntax,
 } from "../../shared/vault-path";
 import type { VaultFile } from "./api";
 import type { FileTable } from "./file-table";
@@ -16,8 +18,45 @@ export interface ResolveOptions {
  * Obsidian's `getLinkpathDest` (DESIGN §12.3), for a link's path without its
  * `#subpath`. Returns every candidate in preference order; the first one is
  * the link's destination.
+ *
+ * A Markdown link is resolved first by the order a click uses
+ * (`linkCandidatePaths`): the first place that holds a file is its file, so
+ * the index and navigation name the same one. Wikilinks keep Obsidian's order.
  */
 export function resolveCandidates(
+  files: FileTable,
+  link: { written: string; syntax: LinkSyntax },
+  sourcePath: string,
+  options: ResolveOptions,
+): readonly VaultFile[] {
+  const { written, syntax } = link;
+  const found = resolveWritten(files, written, sourcePath, options);
+  if (syntax !== "markdown") {
+    return found;
+  }
+  const clicked = clickedFile(files, written, sourcePath);
+  if (!clicked) {
+    return found;
+  }
+  return [clicked, ...found.filter((file) => file !== clicked)];
+}
+
+/** The file a click on a Markdown link opens: the first candidate that exists. */
+function clickedFile(
+  files: FileTable,
+  written: string,
+  sourcePath: string,
+): VaultFile | undefined {
+  for (const candidate of linkCandidatePaths(written, sourcePath)) {
+    const file = withExtension(files, candidate);
+    if (file) {
+      return file;
+    }
+  }
+  return undefined;
+}
+
+function resolveWritten(
   files: FileTable,
   written: string,
   sourcePath: string,

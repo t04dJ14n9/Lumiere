@@ -41,6 +41,8 @@ export class MemoryVaultIndex implements VaultIndex {
   private readonly notes = new Map<string, NoteMetadata>();
   /** The header text of each note parsed from unsaved text: the open notes. */
   private readonly headers = new Map<string, string>();
+  /** Notes whose text could not be parsed: their links are unknown. */
+  private readonly unparsed = new Set<string>();
   /** Where each file's text last may have changed, in `clock` ticks. */
   private readonly revisions = new Map<string, number>();
   private clock = 0;
@@ -88,6 +90,10 @@ export class MemoryVaultIndex implements VaultIndex {
     return this.notes.get(path);
   }
 
+  get isComplete(): boolean {
+    return !this.isPartial && this.unparsed.size === 0;
+  }
+
   resolveLink(
     linktext: string,
     sourcePath: string,
@@ -103,7 +109,7 @@ export class MemoryVaultIndex implements VaultIndex {
   ): readonly VaultFile[] {
     return resolveCandidates(
       this.table,
-      linkpathOfText(linktext, syntax),
+      { written: linkpathOfText(linktext, syntax), syntax },
       sourcePath,
       this.options,
     );
@@ -248,8 +254,10 @@ export class MemoryVaultIndex implements VaultIndex {
       return;
     }
     if (metadata) {
+      this.unparsed.delete(path);
       this.setNote(path, metadata, unsavedText);
     } else {
+      this.unparsed.add(path);
       this.noteChanged(this.notes.get(path), undefined);
       this.headers.delete(path);
       this.notes.delete(path);
@@ -257,6 +265,13 @@ export class MemoryVaultIndex implements VaultIndex {
       delete this.tagCounts;
     }
     this.emit({ type: "modify", path });
+  }
+
+  /** A note could not be parsed: until a parse succeeds, its links are unknown. */
+  markUnparsed(path: string): void {
+    if (this.table.get(path)) {
+      this.unparsed.add(path);
+    }
   }
 
   /** Settings that change how links resolve re-resolve every note. */
@@ -322,6 +337,7 @@ export class MemoryVaultIndex implements VaultIndex {
   private forgetFile(path: string): void {
     this.revisions.delete(path);
     this.headers.delete(path);
+    this.unparsed.delete(path);
     if (this.table.delete(path)) {
       this.counters.files++;
       this.counters.paths++;

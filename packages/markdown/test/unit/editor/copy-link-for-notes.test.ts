@@ -90,6 +90,29 @@ test("the path is relative to the nearest workspace folder and encoded", async (
   await f.pair.dispose();
 });
 
+test("in a nested vault, the path is relative to the vault's folder, not the workspace folder's", async () => {
+  const f = setup();
+  f.at("file:///vault/sub/My%20Notes/Plan%20(v2).md");
+  f.state.from = 4;
+  f.state.to = 7;
+  f.host.workspace.folders = () => ["file:///vault"];
+  // The vault is `sub`, named by its own `.obsidian` folder.
+  const options: CopyOptions = {
+    ...f.options,
+    vaults: {
+      locate: async () => ({
+        vault: undefined as never,
+        path: "My Notes/Plan (v2).md",
+      }),
+    },
+  };
+  await copyLinkForNotes(options);
+  assert.deepEqual(f.copied, [
+    "> two\n\n[Plan (v2), line 2](/My%20Notes/Plan%20%28v2%29.md#L2)\n",
+  ]);
+  await f.pair.dispose();
+});
+
 test("a note outside every workspace folder says so and copies nothing, without asking to save", async () => {
   const f = setup();
   f.state.dirty = true;

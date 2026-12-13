@@ -277,6 +277,40 @@ test("open-note overlay debounce is near-instant for unresolved link chrome", ()
   assert.ok(OVERLAY_DELAY_MS <= 50);
 });
 
+test("settled waits for an unsaved edit whose pause has not ended yet", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "[[B]]", "B.md": "" });
+  const indexer = new VaultIndexer(
+    indexerOptions(fs, { delays: { save: 1, overlay: OVERLAY_DELAY_MS } }),
+  );
+  await indexer.settled();
+  indexer.setOverlay("A.md", () => "[[MissingNote]]");
+  await indexer.settled(true);
+  assert.deepEqual(counts(indexer.index.unresolvedLinks("A.md")), {
+    MissingNote: 1,
+  });
+  await indexer.dispose();
+});
+
+test("a plain settled leaves an unsaved edit in its typing pause alone", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "[[B]]", "B.md": "" });
+  const indexer = new VaultIndexer(
+    indexerOptions(fs, { delays: { save: 1, overlay: OVERLAY_DELAY_MS } }),
+  );
+  await indexer.settled();
+  indexer.setOverlay("A.md", () => "[[MissingNote]]");
+  await indexer.settled();
+  assert.deepEqual(counts(indexer.index.unresolvedLinks("A.md")), {});
+  await indexer.dispose();
+});
+
+test("a real index over notes and attachments is complete once settled", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "![[pic.png]]", "pic.png": "" });
+  const indexer = new VaultIndexer(indexerOptions(fs));
+  await indexer.settled();
+  assert.equal(indexer.index.isComplete, true);
+  await indexer.dispose();
+});
+
 test("an overlay at the default delay re-indexes unresolved links after the pause", async () => {
   const fs = new MemoryFileSystem({ "A.md": "[[B]]", "B.md": "" });
   const indexer = new VaultIndexer(

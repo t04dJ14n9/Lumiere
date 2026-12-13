@@ -208,13 +208,15 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   Pasted into a note, the link opens the PDF at that page and shows as a
   backlink overlay. With nothing selected, it copies the reading page's link
   alone. Clipboard only: it never opens an agent chat, and it has no setting
-  of its own. The path is the PDF's path in its workspace folder behind a
-  leading `/`, which Lumiere's Markdown resolves from the vault root, so it
-  needs the PDF to be inside a workspace folder (outside one, it says so and
-  copies nothing); in a multi-root workspace it is relative to the PDF's own
-  folder, and reaches the PDF only from notes in that folder. A vault that
-  starts below the workspace folder (a nested `.obsidian`) resolves `/` from
-  there instead, so the link does not open.
+  of its own. The path is the PDF's path in its vault behind a leading `/`,
+  which Lumiere's Markdown resolves from the vault root. The vault is the
+  nearest folder, from the PDF's own up to its workspace folder, that holds a
+  `.obsidian` folder; with none, it is the workspace folder, so a vault nested
+  below the workspace folder gets a link that opens. The PDF must be inside a
+  workspace folder (outside one, it says so and copies nothing). Only the
+  default `.obsidian` marker is looked for, not a changed
+  `lumiere.markdown.vault.rootMarkers`, and nothing checks that the note you
+  paste into is in the same vault.
 
 - **Open Location.** **PDF: Open Location…** takes a link an agent printed and
   opens that page with the box highlighted.

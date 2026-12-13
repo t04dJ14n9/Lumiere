@@ -118,6 +118,7 @@ export class ParseQueue {
       }
       index.setMetadata(path, metadata, isUnsaved ? text : undefined);
     } catch (error) {
+      index.markUnparsed(path);
       if (file.mtime !== 0 || file.size !== 0 || this.overlays.has(path)) {
         this.options.onError(path, error);
       }
