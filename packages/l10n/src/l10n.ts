@@ -42,11 +42,6 @@ export function l10nLanguage(): string {
   return currentLanguage;
 }
 
-/** The bundle in use, to hand to a webview; undefined for English. */
-export function l10nBundle(): L10nBundle | undefined {
-  return current;
-}
-
 /**
  * `message` in the reader's language, with `{0}`, `{1}` … replaced by
  * `args`. A placeholder with no argument stays as written.
