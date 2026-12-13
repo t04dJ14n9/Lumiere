@@ -25,13 +25,21 @@ export function flushDeadline(): number {
   return Date.now() + FLUSH_BUDGET_MS;
 }
 
+/**
+ * `sent`: the last revision broadcast to the panel; `acked`: the last one it
+ * applied; `queued`: the base revisions of its pushes not yet prepared. A
+ * queued push still needs its base revision, so the log keeps it.
+ */
+interface PanelClient {
+  rpc: Endpoint;
+  sent: number;
+  acked: number;
+  queued: number[];
+}
+
 export class Session implements DocumentSession {
   readonly authority: Authority;
-  /** `sent`: the last revision broadcast to a panel; `acked`: the last one it applied. */
-  private readonly clients = new Map<
-    string,
-    { rpc: Endpoint; sent: number; acked: number }
-  >();
+  private readonly clients = new Map<string, PanelClient>();
   private queue: Promise<unknown> = Promise.resolve();
   private actions: Promise<unknown> = Promise.resolve();
   private expected?: Prepared;
@@ -82,55 +90,21 @@ export class Session implements DocumentSession {
     if (this.clients.has(id)) {
       throw new Error("Duplicate panel");
     }
-    const client = { rpc, sent: this.version, acked: this.version };
+    // readyAnswer builds the panel's first version right after this call, so
+    // the panel starts at this version, already applied.
+    const client: PanelClient = {
+      rpc,
+      sent: this.version,
+      acked: this.version,
+      queued: [],
+    };
     this.clients.set(id, client);
     const stopAck = rpc.on(protocol, "ack", ({ version }) =>
       this.acknowledge(client, version),
     );
-    const stop = rpc.handle(protocol, "push", (params) => {
-      this.acknowledge(client, params.version);
-      const request = this.queue.then(async () => {
-        const prepared = this.authority.prepare(
-          params.version,
-          params.changes,
-          id,
-        );
-        if (!prepared) {
-          return true;
-        }
-        const before = this.authority.doc;
-        if (prepared.text.eq(this.authority.doc)) {
-          this.authority.record(this.document.getText(), prepared);
-          this.broadcast();
-          return true;
-        }
-        const edits = this.hostEdits(prepared);
-        this.expected = prepared;
-        try {
-          if (!(await this.host.hostDocuments.apply(this.document, edits))) {
-            // The panel keeps the edit and sends it again (sync.ts).
-            throw new RpcError(
-              "ApplyRefused",
-              "The host could not apply the edit.",
-            );
-          }
-          // Real workbenches fire change before apply resolves. Fakes may not.
-          if (this.expected) {
-            this.changed();
-          }
-          this.groups.record(
-            before,
-            this.authority.doc,
-            params.group === undefined ? undefined : `${id}/${params.group}`,
-          );
-        } finally {
-          delete this.expected;
-        }
-        return true;
-      });
-      this.queue = request.catch(() => {});
-      return request;
-    });
+    const stop = rpc.handle(protocol, "push", (params) =>
+      this.submitPush(id, client, params),
+    );
     const stopCatchUp = this.serveCatchUp(client);
     return async () => {
       this.clients.delete(id);
@@ -139,6 +113,57 @@ export class Session implements DocumentSession {
       await stopCatchUp();
       await stop();
     };
+  }
+  /** A panel's edit, applied to the host once the edits before it are. */
+  private submitPush(
+    id: string,
+    client: PanelClient,
+    params: { version: number; changes: unknown[]; group?: string },
+  ): Promise<boolean> {
+    this.acknowledge(client, params.version);
+    client.queued.push(params.version);
+    const request = this.queue.then(async () => {
+      let prepared: Prepared | undefined;
+      try {
+        prepared = this.authority.prepare(params.version, params.changes, id);
+      } finally {
+        client.queued.splice(client.queued.indexOf(params.version), 1);
+      }
+      if (!prepared) {
+        return true;
+      }
+      const before = this.authority.doc;
+      if (prepared.text.eq(this.authority.doc)) {
+        this.authority.record(this.document.getText(), prepared);
+        this.broadcast();
+        return true;
+      }
+      const edits = this.hostEdits(prepared);
+      this.expected = prepared;
+      try {
+        if (!(await this.host.hostDocuments.apply(this.document, edits))) {
+          // The panel keeps the edit and sends it again (sync.ts).
+          throw new RpcError(
+            "ApplyRefused",
+            "The host could not apply the edit.",
+          );
+        }
+        // Real workbenches fire change before apply resolves. Fakes may not.
+        if (this.expected) {
+          this.changed();
+        }
+        this.groups.record(
+          before,
+          this.authority.doc,
+          params.group === undefined ? undefined : `${id}/${params.group}`,
+        );
+      } finally {
+        delete this.expected;
+      }
+      return true;
+    });
+    this.queue = request.catch(() => {});
+    return request;
   }
   /** The prepared changes as edits to the host document, in its line endings. */
   private hostEdits(prepared: Prepared): TextEdit[] {
@@ -158,7 +183,7 @@ export class Session implements DocumentSession {
    * only the revision log can tell which of its unsent edits the host already
    * has. The answer covers everything up to now, so broadcasts resume from there.
    */
-  private serveCatchUp(client: { rpc: Endpoint; sent: number; acked: number }) {
+  private serveCatchUp(client: PanelClient) {
     return client.rpc.handle(protocol, "catchUp", ({ version }) => {
       const updates = this.authority.since(version);
       client.sent = this.version;
@@ -172,15 +197,20 @@ export class Session implements DocumentSession {
    * its ack notification after every update). Revisions that every panel has
    * applied are no longer needed for catch-up, so the log can drop them.
    */
-  private acknowledge(client: { acked: number }, version: number): void {
+  private acknowledge(client: PanelClient, version: number): void {
     client.acked = Math.max(client.acked, Math.min(version, this.version));
     this.compact();
   }
 
-  /** Drop the revisions every attached panel has applied (none attached: all). */
+  /**
+   * Drop the revisions every attached panel still has use for: those it has
+   * applied, and those its queued pushes are based on (none attached: all).
+   */
   private compact(): void {
-    const acked = [...this.clients.values()].map((client) => client.acked);
-    this.authority.compact(Math.min(this.version, ...acked));
+    const floors = [...this.clients.values()].map((client) =>
+      Math.min(client.acked, ...client.queued),
+    );
+    this.authority.compact(Math.min(this.version, ...floors));
   }
   /**
    * The host's text changed. `edits` are VS Code's ranges for the change when
@@ -253,10 +283,12 @@ export class Session implements DocumentSession {
   }
   /**
    * Bring in every panel's unsent typing. Only the failure of `origin`, the
-   * panel asking, rejects: another panel of the note that cannot answer (busy,
-   * or stopped syncing) must not make Save, Undo or Redo fail in this one.
-   * Panels get until `deadline` (a `flushDeadline()`) to answer, not a
-   * fresh wait per call, so flushes that follow each other can share one.
+   * panel asking, rejects on its own: another panel of the note that cannot
+   * answer (busy, or stopped syncing) must not make Save, Undo or Redo fail in
+   * this one. Panels and the host's pending edits share one `deadline` (a
+   * `flushDeadline()`), so flushes that follow each other can share one. When
+   * the deadline passes with a host edit still pending, an explicit flush
+   * (`origin` given) rejects; a native save resolves (see `drained`).
    */
   async flush(origin?: string, deadline = flushDeadline()): Promise<void> {
     // The panels are asked together, so they share what time is left.
