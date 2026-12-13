@@ -107,10 +107,13 @@ export class VaultIndexer {
     this.ready = this.start();
   }
 
-  /** Resolves when the file system has been listed and no note waits to be parsed. */
-  async settled(): Promise<void> {
+  /**
+   * Resolves when the file system has been listed and no note waits to be parsed.
+   * With `edits`, an unsaved edit still in its typing pause is parsed now.
+   */
+  async settled(edits = false): Promise<void> {
     await this.ready;
-    await this.reconciled;
+    await this.reconciled.then(() => edits && this.timers.flush("overlay:"));
     await this.queue.drained();
   }
 

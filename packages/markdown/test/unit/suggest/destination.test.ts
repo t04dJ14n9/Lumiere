@@ -75,9 +75,9 @@ test("a path names the file beside the note first, then the vault root's, as fol
     OTHER_PROGRESS,
   );
   assert.equal(find("Project Alpha Notes/progress.md"), OWN_PROGRESS);
-  // Without the extension the vault resolves the name: an exact path from the
-  // root first, else the nearest folder.
-  assert.equal(find("progress"), "progress.md");
+  // Without the extension a Markdown link takes the same order, with `.md`
+  // appended: the note beside the source first, then the vault root's.
+  assert.equal(find("progress"), OWN_PROGRESS);
   assert.equal(
     destinationFile(vault(), "progress", SOURCE)?.path,
     OWN_PROGRESS,

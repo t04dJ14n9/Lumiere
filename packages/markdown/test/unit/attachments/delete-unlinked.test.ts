@@ -5,7 +5,9 @@ import { attachmentsHost } from "../../../src/plugins/attachments/host";
 import type { AfterDelete, HostDocuments } from "../../../src/shared/host";
 import { provideHostServices } from "../../../src/shared/host";
 import { fakeHost } from "../../support/vscode-fake";
-import { memoryVaults, uriOf } from "../views/fakes";
+import { metadata } from "../../../src/markdown/metadata";
+import type { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
+import { memoryVaults, ROOT, uriOf } from "../views/fakes";
 
 const KEY = "attachments.deleteUnlinkedAttachments";
 
@@ -18,13 +20,26 @@ interface Setup {
   answer?: string;
   /** A path whose removal fails. */
   failing?: string;
+  /** The vault's files; by default A.md and B.md share shared.png. */
+  files?: Record<string, string>;
+  /** Runs while the question is open, with the vault's index. */
+  onAsk?: (index: MemoryVaultIndex) => void;
+  /** Another vault, nested at `${ROOT}/inner` and listed after the first. */
+  nested?: Record<string, string>;
 }
 
 /**
  * The attachments plugin over a vault where A.md alone links only-a.png, and
  * A.md and B.md both link shared.png.
  */
-async function fixture({ mode, answer, failing }: Setup = {}) {
+async function fixture({
+  mode,
+  answer,
+  failing,
+  files,
+  onAsk,
+  nested,
+}: Setup = {}) {
   const asked: { message: string; actions: readonly string[] }[] = [];
   const removed: { uri: string; trash: boolean | undefined }[] = [];
   const updates: unknown[][] = [];
@@ -32,12 +47,14 @@ async function fixture({ mode, answer, failing }: Setup = {}) {
   const settings: Record<string, unknown> =
     mode === undefined ? {} : { [KEY]: mode };
   let willDelete: WillDelete | undefined;
-  const { vaults } = memoryVaults({
-    "A.md": "![[only-a.png]] ![[shared.png]]",
-    "B.md": "![[shared.png]]",
-    "only-a.png": "",
-    "shared.png": "",
-  });
+  const { vaults, index } = memoryVaults(
+    files ?? {
+      "A.md": "![[only-a.png]] ![[shared.png]]",
+      "B.md": "![[shared.png]]",
+      "only-a.png": "",
+      "shared.png": "",
+    },
+  );
   const root = createRoot();
   provideHostServices(
     root,
@@ -51,6 +68,7 @@ async function fixture({ mode, answer, failing }: Setup = {}) {
       dialogs: {
         async ask(message, actions) {
           asked.push({ message, actions });
+          onAsk?.(index);
           return answer;
         },
         error: (message) => errors.push(message),
@@ -79,7 +97,21 @@ async function fixture({ mode, answer, failing }: Setup = {}) {
       },
     }),
   );
-  root.provide("vaults", vaults);
+  const inner = nested
+    ? memoryVaults(nested, `${ROOT}/inner`).vaults
+    : undefined;
+  // The outer vault lists the nested vault's notes too; the nested one owns them.
+  root.provide(
+    "vaults",
+    inner
+      ? {
+          ...vaults,
+          all: () => [...vaults.all(), ...inner.all()],
+          locate: async (uri: string) =>
+            (await inner.locate(uri)) ?? (await vaults.locate(uri)),
+        }
+      : vaults,
+  );
   root.provide("editors", { all: () => [], active: () => undefined } as never);
   root.plugin(attachmentsHost);
   await root.settled();
@@ -87,6 +119,7 @@ async function fixture({ mode, answer, failing }: Setup = {}) {
     /** VS Code is about to delete these URIs. */
     deleting: (...uris: string[]): Promise<AfterDelete | undefined> =>
       Promise.resolve(willDelete!(uris)),
+    index,
     asked,
     removed,
     updates,
@@ -159,6 +192,62 @@ test("a note that frees nothing, or lies outside every vault, offers nothing", a
   await run.dispose();
 });
 
+test("a partial index offers nothing, since it may miss a note that still uses the attachment", async () => {
+  const run = await fixture({ mode: "always" });
+  run.index.isPartial = true;
+  assert.equal(await run.deleting(uriOf("A.md")), undefined);
+  assert.deepEqual(run.removed, []);
+  await run.dispose();
+});
+
+test("a link added while the question is open keeps the attachment", async () => {
+  const run = await fixture({
+    answer: "Delete",
+    onAsk: (index) =>
+      index.setMetadata("B.md", metadata("![[shared.png]] ![[only-a.png]]")),
+  });
+  await (await run.deleting(uriOf("A.md")))!();
+  assert.deepEqual(run.removed, []);
+  await run.dispose();
+});
+
+test("an index that turns partial while the question is open frees nothing when answered", async () => {
+  const run = await fixture({
+    answer: "Delete",
+    onAsk: (index) => {
+      index.isPartial = true;
+    },
+  });
+  await (await run.deleting(uriOf("A.md")))!();
+  assert.deepEqual(run.removed, []);
+  await run.dispose();
+});
+
+test("a nested vault decides for its own notes, not the outer vault that also lists them", async () => {
+  const run = await fixture({
+    mode: "always",
+    files: { "inner/A.md": "![[pic.png]]", "inner/pic.png": "" },
+    nested: { "A.md": "![[pic.png]]", "B.md": "![[pic.png]]", "pic.png": "" },
+  });
+  assert.equal(await run.deleting(uriOf("inner/A.md")), undefined);
+  assert.deepEqual(run.removed, []);
+  await run.dispose();
+});
+
+test("one deletion spanning two vaults frees each vault's attachments by its own notes", async () => {
+  const run = await fixture({
+    mode: "always",
+    files: { "A.md": "![[only-a.png]]", "only-a.png": "" },
+    nested: { "C.md": "![[pic.png]]", "pic.png": "" },
+  });
+  await (await run.deleting(uriOf("A.md"), uriOf("inner/C.md")))!();
+  assert.deepEqual(
+    run.removed.map((item) => item.uri).sort(),
+    [uriOf("only-a.png"), uriOf("inner/pic.png")].sort(),
+  );
+  await run.dispose();
+});
+
 test("an attachment that cannot be deleted is reported, and the rest still go", async () => {
   const run = await fixture({
     mode: "always",
@@ -171,5 +260,30 @@ test("an attachment that cannot be deleted is reported, and the rest still go", 
   );
   assert.equal(run.errors.length, 1);
   assert.match(run.errors[0]!, /only-a\.png/);
+  await run.dispose();
+});
+
+test("a linked .markdown note is never trashed with the attachments of its referrer", async () => {
+  const run = await fixture({
+    mode: "always",
+    files: {
+      "A.md": "[b](B.markdown) ![[only-a.png]]",
+      "B.markdown": "",
+      "only-a.png": "",
+    },
+  });
+  await (await run.deleting(uriOf("A.md")))!();
+  assert.deepEqual(
+    run.removed.map((item) => item.uri),
+    [uriOf("only-a.png")],
+  );
+  await run.dispose();
+});
+
+test("a note whose links could not be read frees nothing, since it may still use the attachment", async () => {
+  const run = await fixture({ mode: "always" });
+  run.index.markUnparsed("A.md");
+  assert.equal(await run.deleting(uriOf("A.md")), undefined);
+  assert.deepEqual(run.removed, []);
   await run.dispose();
 });

@@ -2,6 +2,7 @@ import type { Context } from "@workshop/core";
 import { t } from "@workshop/l10n";
 import type {} from "../document/api";
 import type { HostServices } from "../../shared/host";
+import type { Vaults } from "../vault/api";
 import { noteLinkText } from "../../shared/note-link";
 import { RpcError } from "../../shared/rpc/lifecycle";
 import { contributionId } from "../../shared/setting-schema";
@@ -19,12 +20,14 @@ export function registerCopyLinkForNotes(
   ctx: Context,
   editors: Editors,
   selections: Selections,
+  vaults?: Pick<Vaults, "locate">,
 ): void {
   const options: CopyOptions = {
     editors,
     selections,
     host: ctx,
     logger: ctx.logger,
+    vaults,
     beforeSave: (panel) => ctx.serial("document/willSave", panel.session),
   };
   ctx.effect(() =>
@@ -39,6 +42,8 @@ export interface CopyOptions {
   readonly selections: Selections;
   readonly host: Pick<HostServices, "dialogs" | "clipboard" | "workspace">;
   readonly logger: Pick<Context["logger"], "warn">;
+  /** The note's vault, when the host has one: a link is relative to its root. */
+  readonly vaults?: Pick<Vaults, "locate"> | undefined;
   beforeSave(panel: EditorPanel): Promise<void>;
 }
 
@@ -70,7 +75,7 @@ async function copyFromPanel(
 ): Promise<boolean> {
   const { selections, host } = options;
   // A note with no file yet has no path to find out: it is asked to save below.
-  if (!panel.document.isUntitled && !linkPath(panel, host)) {
+  if (!panel.document.isUntitled && !(await linkPath(panel, options))) {
     host.dialogs.inform(outsideFolder());
     return false;
   }
@@ -93,7 +98,7 @@ async function copyFromPanel(
       "Save the note before creating a link to it",
     );
   }
-  const path = linkPath(panel, host);
+  const path = await linkPath(panel, options);
   if (!path) {
     host.dialogs.inform(outsideFolder());
     return false;
@@ -150,12 +155,20 @@ async function captureSaved(
   return saved && isOpen() ? { selection: saved, textOnly: false } : undefined;
 }
 
-/** The note's path in the workspace folder that holds it: the nearest one, when folders nest. */
-function linkPath(
+/**
+ * The note's path in its vault, which is the link's root (`/` resolves from
+ * there). Without a vault service, the workspace folder that holds the note:
+ * the nearest one, when folders nest.
+ */
+async function linkPath(
   panel: EditorPanel,
-  host: Pick<HostServices, "workspace">,
-): string | undefined {
-  const paths = host.workspace
+  options: CopyOptions,
+): Promise<string | undefined> {
+  if (options.vaults) {
+    const located = await options.vaults.locate(panel.document.uri);
+    return located?.path;
+  }
+  const paths = options.host.workspace
     .folders()
     .map((folder) => relativeFilePath(panel.document.uri, folder))
     .filter((path): path is string => path !== undefined);

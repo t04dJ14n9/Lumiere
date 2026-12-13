@@ -59,8 +59,10 @@ read. The files are found while the notes still exist, through the host
 service `hostDocuments.onWillDelete`, whose listener returns what to do once
 they are gone (`delete-unlinked.ts`). `always` then moves each attachment to
 the trash, through `workspace.files.remove` with `trash`, which honours VS
-Code's `files.enableTrash`. `ask` first asks "Delete N attachments that no
-other note uses?" listing their paths: Delete, Always Delete and Never Delete
+Code's `files.enableTrash`. The list is worked out again once the question is
+answered, so a link added meanwhile keeps its file. `ask` first asks "Delete N
+attachments that no other note uses?" listing their paths: Delete, Always
+Delete and Never Delete
 (the last two also write the setting, as link updates' Always Update does);
 Cancel keeps them and asks again next time. A file that cannot be deleted is
 reported and the rest still go.
@@ -174,7 +176,13 @@ uses an attachment), the question is one choice for all the attachments rather
 than Obsidian's list with a checkbox each, and the trash is VS Code's
 (`files.enableTrash`), not Obsidian's trash options. Links from canvases and
 bases are not indexed, so an attachment only a canvas uses may be offered.
-A host that does not report deletions hides the setting.
+A Markdown link frees only the file a click opens (the order of
+`linkCandidatePaths`), not a file the index finds by its basename elsewhere; a
+file whose name another file in the vault shares is never offered, since a link
+may name either. A note whose links could not be parsed, and a vault listing
+past the 50,000-file limit, offer nothing. Each vault decides for the notes it
+owns (the nearest one, when vaults nest). A host that does not report deletions
+hides the setting.
 
 Single-click preview media while a Lumiere note is focused is left alone
 (preview tabs are not offered). Any other pinned open of media in the note's

@@ -352,8 +352,8 @@ class IndexedVault implements Vault {
     return this.indexer.index;
   }
 
-  settled(): Promise<void> {
-    return this.indexer.settled();
+  settled(edits?: boolean): Promise<void> {
+    return this.indexer.settled(edits);
   }
 
   pathOf(uri: string): string | undefined {

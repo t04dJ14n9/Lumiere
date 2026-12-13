@@ -21,6 +21,7 @@ const original = {
   asRelativePath: vscode.workspace.asRelativePath,
   executeCommand: vscode.commands.executeCommand,
   registerCommand: vscode.commands.registerCommand,
+  stat: vscode.workspace.fs.stat,
 };
 
 beforeEach(() => {
@@ -53,6 +54,7 @@ afterEach(() => {
   vscode.workspace.asRelativePath = original.asRelativePath;
   vscode.commands.executeCommand = original.executeCommand;
   vscode.commands.registerCommand = original.registerCommand;
+  vscode.workspace.fs.stat = original.stat;
   vscode.configuration.delete("lumiere.pdf.regions.enabled");
   vscode.setWorkspaceFolders([]);
 });
@@ -168,4 +170,35 @@ test("the command waits for the viewer's selection report, then copies", async (
   assert.deepEqual(clipboard, ["[p. 2](/papers/attention.pdf#page=2)\n"]);
   registerCopyLinkForNotes({ active: undefined } as unknown as PdfPanels);
   assert.equal(await command?.(), undefined);
+});
+
+/** Folders that hold a `.obsidian` marker, as Obsidian's vault marker is a folder. */
+function markVaults(...folders: string[]) {
+  const stat = async (uri: vscode.Uri) => {
+    if (folders.some((folder) => uri.path === `${folder}/.obsidian`)) {
+      return { type: vscode.FileType.Directory, size: 0 };
+    }
+    throw new Error("not found");
+  };
+  vscode.workspace.fs.stat = stat as unknown as typeof vscode.workspace.fs.stat;
+}
+
+test("in a nested vault, the link is written from the vault's folder, not the workspace's", async () => {
+  markVaults("/work/vault");
+  const panel = panelAt("/work/vault/papers/attention.pdf", {
+    selectionSnapshot: () => undefined,
+    view: { readingPage: 4, page: 5 },
+  });
+  assert.equal(await copyLinkForNotes(panel), true);
+  assert.deepEqual(clipboard, ["[p. 4](/papers/attention.pdf#page=4)\n"]);
+});
+
+test("the nearest vault marker decides, so a vault inside a vault links from its own root", async () => {
+  markVaults("/work/vault", "/work/vault/inner");
+  const panel = panelAt("/work/vault/inner/papers/attention.pdf", {
+    selectionSnapshot: () => undefined,
+    view: { readingPage: 4, page: 5 },
+  });
+  assert.equal(await copyLinkForNotes(panel), true);
+  assert.deepEqual(clipboard, ["[p. 4](/papers/attention.pdf#page=4)\n"]);
 });

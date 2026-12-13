@@ -42,21 +42,31 @@ function setup() {
   } finally {
     loader._load = originalLoad;
   }
+  /** VS Code asks the participants about `files`; resolves once they have answered. */
+  const fire = (files: string[]): Promise<unknown> => {
+    const waiting: Promise<unknown>[] = [];
+    willListener!({
+      files: files.map(uri),
+      waitUntil: (promise) => void waiting.push(promise),
+    });
+    return Promise.allSettled(waiting);
+  };
+  /** VS Code reports `files` deleted. */
+  const didDelete = async (files: string[]) => {
+    didListener!({ files: files.map(uri).reverse() });
+    await new Promise((resolve) => setImmediate(resolve));
+  };
   return {
     onWillDelete,
     disposed,
-    /** VS Code deletes `files`: asks the participants, then deletes. */
+    fire,
+    didDelete,
+    /** VS Code deletes `files`: asks the participants, then deletes unless `fails`. */
     async delete(files: string[], { fails = false } = {}) {
-      const waiting: Promise<unknown>[] = [];
-      willListener!({
-        files: files.map(uri),
-        waitUntil: (promise) => void waiting.push(promise),
-      });
-      await Promise.all(waiting);
+      await fire(files);
       if (!fails) {
-        didListener!({ files: files.map(uri).reverse() });
+        await didDelete(files);
       }
-      await new Promise((resolve) => setImmediate(resolve));
     },
   };
 }
@@ -82,6 +92,54 @@ test("a deletion that fails never runs its step, and a listener with no step is 
   host.onWillDelete(() => answers.shift());
   await host.delete(["file:///a.md"], { fails: true });
   await host.delete(["file:///b.md"]);
+  assert.deepEqual(steps, []);
+});
+
+test("a failed deletion's plan is not replayed when the same files are deleted again", async () => {
+  const host = setup();
+  const steps: string[] = [];
+  const answers: (AfterDelete | undefined)[] = [
+    () => void steps.push("failed one"),
+    undefined,
+  ];
+  host.onWillDelete(() => answers.shift());
+  await host.delete(["file:///a.md"], { fails: true });
+  await host.delete(["file:///a.md"]);
+  assert.deepEqual(steps, []);
+});
+
+test("a retry whose listener throws leaves no earlier plan behind", async () => {
+  const host = setup();
+  const steps: string[] = [];
+  let attempts = 0;
+  host.onWillDelete(() => {
+    attempts += 1;
+    return attempts === 1
+      ? () => void steps.push("failed one")
+      : Promise.reject(new Error("planning failed"));
+  });
+  await host.delete(["file:///a.md"], { fails: true });
+  await host.delete(["file:///a.md"]);
+  assert.deepEqual(steps, []);
+});
+
+test("a plan that resolves after a newer attempt for the same files is discarded", async () => {
+  const host = setup();
+  const steps: string[] = [];
+  let release!: (after: AfterDelete) => void;
+  const slow = new Promise<AfterDelete>((resolve) => {
+    release = resolve;
+  });
+  let attempts = 0;
+  host.onWillDelete(() => {
+    attempts += 1;
+    return attempts === 1 ? slow : undefined;
+  });
+  const older = host.fire(["file:///a.md"]);
+  await host.fire(["file:///a.md"]);
+  release(() => void steps.push("older plan"));
+  await older;
+  await host.didDelete(["file:///a.md"]);
   assert.deepEqual(steps, []);
 });
 

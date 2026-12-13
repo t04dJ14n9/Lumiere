@@ -50,3 +50,92 @@ test("an attachment deleted with the notes is not offered a second time", () => 
 test("a note that is not in the vault frees nothing", () => {
   assert.deepEqual(unlinkedAttachments(vault(), ["Missing.md"]), []);
 });
+
+test("a note with any case of the .markdown extension is never an attachment", () => {
+  const index = memoryVaults({
+    "A.md": "[b](B.markdown) [[C.MARKDOWN]] ![[D.Markdown]] ![[pic.png]]",
+    "B.markdown": "",
+    "C.MARKDOWN": "",
+    "D.Markdown": "",
+    "pic.png": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["A.md"])), ["pic.png"]);
+});
+
+test("an attachment whose file name another file in the vault shares is not offered", () => {
+  const index = memoryVaults({
+    "notes/A.md": "[paper](p.pdf)",
+    "p.pdf": "",
+    "notes/p.pdf": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), []);
+});
+
+test("a same-named file that another note links is not freed either", () => {
+  const index = memoryVaults({
+    "notes/A.md": "[x](./p.pdf)",
+    "notes/M.md": "[y](p.pdf)",
+    "notes/p.pdf": "",
+    "p.pdf": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), []);
+});
+
+test("a file name differing only in case from another file is not offered", () => {
+  const index = memoryVaults({
+    "notes/A.md": "[paper](p.pdf)",
+    "P.PDF": "",
+    "notes/p.pdf": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), []);
+});
+
+test("an attachment with a unique file name is offered", () => {
+  const index = memoryVaults({
+    "notes/A.md": "[paper](p.pdf) [x](my%20file.pdf)",
+    "p.pdf": "",
+    "my file.pdf": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), [
+    "my file.pdf",
+    "p.pdf",
+  ]);
+});
+
+test("deleting several notes offers the attachments they freed, never a .markdown note", () => {
+  const index = memoryVaults({
+    "A.md": "[b](B.markdown) ![[only-a.png]]",
+    "C.md": "[b](B.markdown)",
+    "B.markdown": "",
+    "only-a.png": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["A.md", "C.md"])), [
+    "only-a.png",
+  ]);
+});
+
+test("a Markdown link that a click cannot open frees nothing, though a basename elsewhere matches", () => {
+  const index = memoryVaults({
+    "notes/A.md": "[paper](p.pdf)",
+    "docs/p.pdf": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), []);
+});
+
+test("a Markdown link that differs from the file only by case frees nothing", () => {
+  const index = memoryVaults({
+    "notes/A.md": "[paper](P.PDF)",
+    "notes/p.pdf": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), []);
+});
+
+test("a Markdown link to a sibling file, as a click opens it, frees that file", () => {
+  const index = memoryVaults({
+    "notes/A.md": "[paper](p.pdf)",
+    "notes/p.pdf": "",
+  }).index;
+  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), [
+    "notes/p.pdf",
+  ]);
+});

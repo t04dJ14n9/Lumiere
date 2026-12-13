@@ -201,7 +201,7 @@ function provideEditorServices(
   registerEditorActions(ctx, editors, selections);
   registerJumpHistory(ctx, editors, ctx.views);
   registerGoToLine(ctx, editors);
-  registerCopyLinkForNotes(ctx, editors, selections);
+  registerCopyLinkForNotes(ctx, editors, selections, ctx.vaults);
   return editors;
 }
 
