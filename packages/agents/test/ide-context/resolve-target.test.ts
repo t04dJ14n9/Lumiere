@@ -37,29 +37,20 @@ test("auto + sole Codex → codex", () => {
   );
 });
 
-test("auto with no agent, or with only the editor's chat named, stays on the clipboard", () => {
+test("auto with no agent stays on the clipboard, and a setting that names only the editor's chat never opens an agent", () => {
   assert.equal(resolveIdeContextSendTarget("auto", envWith([])), "clipboard");
-  assert.equal(
-    resolveIdeContextSendTarget(
-      "auto",
-      envWith(["workbench.action.chat.open"]),
-    ),
-    "clipboard",
-  );
-  assert.equal(
-    resolveIdeContextSendTarget(
-      "cursor",
-      envWith(["workbench.action.chat.open"]),
-    ),
-    "clipboard",
-  );
-  assert.equal(
-    resolveIdeContextSendTarget(
-      "chat",
-      envWith(["workbench.action.chat.open"]),
-    ),
-    "clipboard",
-  );
+  // Claude Code is installed, so a fall-through to the sole-agent rule would open it.
+  const withClaude = [
+    "claude-vscode.editor.open",
+    "workbench.action.chat.open",
+  ];
+  for (const setting of ["cursor", "chat", "clipboard"] as const) {
+    assert.equal(
+      resolveIdeContextSendTarget(setting, envWith(withClaude)),
+      "clipboard",
+      setting,
+    );
+  }
 });
 
 test("forced claudeCode when available → claudeCode; when unavailable → clipboard", () => {
