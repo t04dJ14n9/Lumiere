@@ -61,6 +61,7 @@ an editor, and when the editor closes, ahead of the parse that follows.
 - `file-table.ts`, `resolve.ts`, `link-text.ts`, `link-maps.ts`: files and
   `uniqueFileLookup`, link resolution, new-link text, resolved and unresolved
   links.
+- `index-settings.ts`: which settings require reindexing and how to report invalid filters.
 - `exclusion.ts`: excluded-file filters and always-ignored folders.
 - `file-limit.ts`: the limit on events: a new file past it is not indexed, and the vault says so once.
 - `listing-budget.ts`: how many notes and other files a listing keeps, and the limit (`FILE_LIMIT`).
@@ -91,8 +92,12 @@ The VS Code adapter is `src/host/vault-system.ts`; the worker is
   Otherwise it is written `X`. What Obsidian writes in that case is not
   measured.
 - Excluded files are indexed and resolvable, as in Obsidian, and flagged
-  `excluded` for the features that leave them out. A filter without wildcards
-  is a path prefix (Obsidian's form); globs are also accepted.
+  `excluded` for the features that leave them out. Entries match as in
+  Obsidian 1.15.1: a case-insensitive path prefix (`Daily` also matches
+  `Dailyish.md`), or `/regex/` (flag `i`, anywhere in the path; an invalid one
+  is skipped and logged once). Globs (`**/*.canvas`) are Lumiere's extension
+  and apply only to filters written in VS Code's settings, not to
+  `.obsidian/app.json`.
 - Hidden folders and `node_modules` are never indexed. Symbolic links to
   folders are not followed.
 - The watch starts before the first listing, so a file written while the

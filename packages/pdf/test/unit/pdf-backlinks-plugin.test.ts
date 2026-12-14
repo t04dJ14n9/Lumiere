@@ -2,6 +2,7 @@
  * Plugin pdfBacklinks, run as written against a fake VS Code: which notes'
  * links reach which open viewer.
  */
+import type { PdfVaults } from "../../src/extension/plugins/services";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import path from "node:path";
@@ -29,7 +30,7 @@ class Uri {
 
 class RelativePattern {
   constructor(
-    readonly base: { uri: Uri },
+    readonly base: Uri,
     readonly pattern: string,
   ) {}
 }
@@ -49,6 +50,8 @@ interface FakePanel {
 /** The workspace folders `/A` and `/B`, with `papers/a.pdf` in both. */
 function launch(options: {
   folders?: string[];
+  vaults?: string[];
+  pdfVaults?: PdfVaults;
   notes: FakeNote[];
   files: string[];
   viewers: string[];
@@ -92,7 +95,7 @@ function launch(options: {
   const vscode = {
     Uri,
     RelativePattern,
-    FileType: { File: 1 },
+    FileType: { File: 1, Directory: 2 },
     workspace: {
       workspaceFolders: folders,
       getWorkspaceFolder: folderOf,
@@ -133,12 +136,12 @@ function launch(options: {
       }),
       findFiles: async (include: RelativePattern, exclude: unknown) => {
         searches.push({
-          folder: include.base.uri.path,
+          folder: include.base.path,
           glob: include.pattern,
           exclude,
         });
         return options.notes
-          .filter((note) => note.path.startsWith(`${include.base.uri.path}/`))
+          .filter((note) => note.path.startsWith(`${include.base.path}/`))
           .map((note) => new Uri(note.path));
       },
       fs: {
@@ -148,6 +151,13 @@ function launch(options: {
           return bytes;
         },
         stat: async (uri: Uri) => {
+          if (uri.path.endsWith("/.obsidian")) {
+            return {
+              type: options.vaults?.includes(path.posix.dirname(uri.path))
+                ? 2
+                : 0,
+            };
+          }
           await gates.shift();
           if (!options.files.includes(uri.path)) {
             throw new Error("FileNotFound");
@@ -168,6 +178,17 @@ function launch(options: {
     ),
     {},
   );
+  const lookup = loadModule(
+    new URL(
+      "../../src/extension/plugins/pdfBacklinks/lookup.ts",
+      import.meta.url,
+    ),
+    {
+      vscode,
+      "../../../shared/pdf-backlink-index": backlinkIndex,
+      "../../workspace-files": workspaceFiles,
+    },
+  );
   const { pdfBacklinksPlugin } = loadModule(
     new URL(
       "../../src/extension/plugins/pdfBacklinks/plugin.ts",
@@ -182,6 +203,7 @@ function launch(options: {
       "../../workspace-files": workspaceFiles,
       "./manifest": { default: { id: "pdfBacklinks" } },
       "./note-reads": noteReads,
+      "./lookup": lookup,
     },
   ) as { pdfBacklinksPlugin: { apply(ctx: unknown): void } };
   const panels: FakePanel[] = options.viewers.map((viewer) => {
@@ -212,8 +234,17 @@ function launch(options: {
       inFlight.now -= 1;
     }
   };
-  let providedIndex!: backlinkIndex.PdfBacklinkIndex;
+  let providedIndex!: Pick<backlinkIndex.PdfBacklinkIndex, "hitsFor">;
   pdfBacklinksPlugin.apply({
+    logger: {
+      warn: (message: string, error: unknown) =>
+        assert.fail(message + String(error)),
+    },
+    pdfVaults: options.pdfVaults ?? {
+      sources: async () => undefined,
+      onChange: () => () => {},
+    },
+    effect: (start: () => () => void) => owned.push({ dispose: start() }),
     pdfPanels: {
       all: panels,
       onDidOpen: (listener: (panel: FakePanel) => void) => {
@@ -464,11 +495,11 @@ test("a saved note is indexed once, and one without PDF links pushes nothing", a
   assert.deepEqual(summary(app.panels[0]!), [["file:///A/notes/n.md", 5]]);
 });
 
-test("each folder is searched for .md and .markdown, keeping its own files.exclude", async () => {
+test("each requested folder is searched for .md and .markdown, keeping its own files.exclude", async () => {
   const app = launch({
     notes: [],
     files: [],
-    viewers: ["/A/papers/a.pdf"],
+    viewers: ["/A/papers/a.pdf", "/B/papers/a.pdf"],
     filesExclude: {
       "/A": { "**/.git": true, "**/drafts": true, "**/shown": false },
       "/B": { "**/gen": { when: "$(basename).ts" } },
@@ -591,9 +622,12 @@ test("a note the scan leaves out (a dependency's, or one files.exclude hides) is
   app.changeOnDisk({ path: "/A/notes/n.md", text: link(7) });
   app.changeOnDisk({ path: "/A/draftsman.md", text: link(8) });
   await settle();
-  assert.deepEqual(app.reads, ["/A/notes/n.md", "/A/draftsman.md"]);
+  // Marker checks for notes in different directories may finish in either order.
+  assert.deepEqual(app.reads.sort(), ["/A/draftsman.md", "/A/notes/n.md"]);
   assert.deepEqual(
-    summary(app.panels[0]!).map(([, page]) => page),
+    summary(app.panels[0]!)
+      .map(([, page]) => page)
+      .sort(),
     [7, 8],
   );
 });
@@ -687,13 +721,113 @@ test("removing the only folder that contains a note evicts its backlinks", async
     folders: ["/A", "/B"],
     notes: [NOTE, { ...NOTE, path: "/B/n.md" }],
     files: [],
-    viewers: ["/B/a.pdf"],
+    viewers: ["/A/papers/a.pdf", "/B/a.pdf"],
   });
   await settle();
-  const key = new Uri(NOTE.path).toString();
-  assert.equal(app.index.hasLinks(key), true);
+  const citations = (folder: string) =>
+    app.index.hitsFor(
+      { folder: "file:///" + folder, path: "papers/a.pdf" },
+      async () => true,
+    );
+  assert.equal((await citations("A")).length, 1);
   app.removeFolder("/A");
   await settle();
-  assert.equal(app.index.hasLinks(key), false);
-  assert.equal(app.index.hasLinks("file:///B/n.md"), true);
+  assert.equal((await citations("A")).length, 0);
+  assert.equal((await citations("B")).length, 1);
+});
+
+test("the nearest vault owns a PDF and its notes, with no retry at the workspace root", async () => {
+  const app = launch({
+    folders: ["/A"],
+    vaults: ["/A/v", "/A/v/child"],
+    notes: [
+      { path: "/A/v/child/notes/n.md", text: "[x](/p.pdf#page=2)" },
+      { path: "/A/v/n.md", text: "[x](/p.pdf#page=3)" },
+      { path: "/A/n.md", text: "[x](/p.pdf#page=4)" },
+    ],
+    files: ["/A/p.pdf", "/A/v/p.pdf", "/A/v/child/p.pdf"],
+    viewers: ["/A/p.pdf", "/A/v/p.pdf", "/A/v/child/p.pdf"],
+  });
+  await settle();
+  assert.deepEqual(app.panels.map(summary), [
+    [["file:///A/n.md", 4]],
+    [["file:///A/v/n.md", 3]],
+    [["file:///A/v/child/notes/n.md", 2]],
+  ]);
+  app.save({ path: "/A/v/child/notes/n.md", text: "[x](/p.pdf#page=8)" });
+  await settle();
+  assert.deepEqual(summary(app.panels[2]!), [
+    ["file:///A/v/child/notes/n.md", 8],
+  ]);
+  app.stop();
+});
+
+test("a ready vault supplies live overlays and MCP citations without a workspace scan", async () => {
+  let notify: (() => void) | undefined;
+  let page = 2;
+  const app = launch({
+    vaults: ["/A/v", "/A/v/other"],
+    notes: [NOTE],
+    files: ["/A/v/p.pdf"],
+    viewers: ["/A/v/p.pdf"],
+    pdfVaults: {
+      async sources(folder, path) {
+        assert.equal(folder, "file:///A/v");
+        assert.equal(path, "p.pdf");
+        if (!page) {
+          return [];
+        }
+        const links = [
+          { target: `/p.pdf#page=${page}#:~:text=quoted`, linkOffset: 15 },
+        ];
+        return [
+          { noteUri: "file:///A/v/notes/n.md", links },
+          { noteUri: "file:///A/v/other/n.md", links },
+        ];
+      },
+      onChange(listener) {
+        notify = listener;
+        return () => {
+          notify = undefined;
+        };
+      },
+    },
+  });
+  await settle();
+  assert.deepEqual(app.searches, []);
+  assert.deepEqual(app.reads, []);
+  const panel = app.panels[0]!;
+  assert.deepEqual(summary(panel), [["file:///A/v/notes/n.md", 2]]);
+  const [hit] = await app.index.hitsFor(
+    { folder: "file:///A", path: "v/p.pdf" },
+    async () => true,
+  );
+  assert.equal(hit?.linkOffset, 15);
+  assert.equal(hit?.pdfKey, "p.pdf");
+  assert.equal(hit?.notePath, "v/notes/n.md");
+  assert.equal(hit?.textFragment?.textStart, "quoted");
+  page = 0;
+  notify!();
+  await settle();
+  assert.deepEqual(summary(panel), []);
+  assert.deepEqual(app.searches, []);
+  app.stop();
+  assert.equal(notify, undefined);
+});
+
+test("the shared lookup takes a dirty note's saved links without scanning other files", async () => {
+  const app = launch({
+    notes: [NOTE, { path: "/A/other.md", text: "" }],
+    files: ["/A/papers/a.pdf"],
+    viewers: ["/A/papers/a.pdf"],
+    pdfVaults: {
+      sources: async () => [{ noteUri: "file:///A/notes/n.md" }],
+      onChange: () => () => {},
+    },
+  });
+  await settle();
+  assert.deepEqual(app.searches, []);
+  assert.deepEqual(app.reads, [NOTE.path]);
+  assert.deepEqual(summary(app.panels[0]!), [["file:///A/notes/n.md", 1]]);
+  app.stop();
 });

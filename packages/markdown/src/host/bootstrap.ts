@@ -109,13 +109,9 @@ export async function bootstrap(
   return root;
 }
 
-// Window features that wait for editor/ready so activation settles fast.
-// The ones left out are needed before the first panel's settings.prepare /
-// link open path, or serve a command that must work with no Lumiere editor
-// open yet: VS Code activates the extension for a contributed command and
-// then looks the handler up, so a handler registered only after the first
-// panel is "not found" in a fresh window. Insert Template needs an open
-// panel anyway, so it can wait.
+// Explorer renames never activate the extension or open a panel. Keep
+// linkUpdates, settings preparation and commands usable in a cold window.
+// Features that need a panel can wait for editor/ready.
 const DEFERRED_WINDOW_FEATURES = [
   "backlinks",
   "outgoingLinks",
@@ -131,7 +127,6 @@ const DEFERRED_WINDOW_FEATURES = [
   "marp",
   "tags",
   "graph",
-  "linkUpdates",
 ];
 
 /** Window plugins, including the Tags view, which shares an editor-feature manifest. */

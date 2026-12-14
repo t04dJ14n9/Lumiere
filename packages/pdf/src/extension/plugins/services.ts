@@ -1,3 +1,4 @@
+import type { Disposer } from "@workshop/core";
 import type * as vscode from "vscode";
 import type { AgentHandoff } from "./agentBridge/handoff";
 import type { PdfPanels } from "./pdf/panels";
@@ -5,6 +6,22 @@ import type { RegionSnapshots } from "./pdfRegions/region-snapshots";
 import type { PdfSettings } from "../settings";
 import type { NoteSelections } from "./agentBridge/note-selections";
 import type { PdfBacklinkIndex } from "../../shared/pdf-backlink-index";
+
+/** A missing index needs discovery. A ready one may have zero citations. */
+export interface PdfVaults {
+  sources(
+    folder: string,
+    path: string,
+  ): Promise<
+    | readonly {
+        noteUri: string;
+        /** Absent for dirty notes. Only the saved file may supply PDF citations. */
+        links?: readonly { target: string; linkOffset: number }[];
+      }[]
+    | undefined
+  >;
+  onChange(listener: () => void): Disposer;
+}
 
 /**
  * The services PDF plugins share. The extension's composition root provides
@@ -26,6 +43,8 @@ declare module "@workshop/core" {
     /** The composition root: the selection in the Markdown editor, for agents. */
     noteSelections: NoteSelections;
     /** Plugin `pdfBacklinks`: derived vault Markdown → PDF deep-link index. */
-    pdfBacklinkIndex: PdfBacklinkIndex;
+    pdfBacklinkIndex: Pick<PdfBacklinkIndex, "hitsFor">;
+    /** The composition root's read-only view of open Markdown vaults. */
+    pdfVaults: PdfVaults;
   }
 }

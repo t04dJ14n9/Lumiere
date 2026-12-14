@@ -139,6 +139,7 @@ async function main() {
       folderNote: "",
       linkFormat: "shortest" as const,
       excludedFiles: [],
+      excludedFilesAllowGlobs: false,
       rootMarkers: [".obsidian"],
     }),
   };

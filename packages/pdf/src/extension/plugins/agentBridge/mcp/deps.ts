@@ -15,7 +15,7 @@ export interface BridgeDeps {
   /** Plugin-owned tracker shared with the envelope command. */
   lastPdf: LastPdf;
   handoff: AgentHandoff;
-  backlinks: PdfBacklinkIndex;
+  backlinks: Pick<PdfBacklinkIndex, "hitsFor">;
   /** PDF text from the host's own PDFium; owned (and disposed) by the plugin. */
   text: PdfTextReader;
   /** The Markdown editor's selections, when Lumiere runs. */

@@ -10,88 +10,102 @@ import {
   scanExclude,
 } from "../../../shared/markdown-scan";
 import { PdfBacklinkIndex } from "../../../shared/pdf-backlink-index";
-import { isWorkspaceFile, workspaceLocation } from "../../workspace-files";
+import { backlinkLookup, type BacklinkLookup } from "./lookup";
+import {
+  isWorkspaceFile,
+  workspaceLocation,
+  VaultLocations,
+} from "../../workspace-files";
 import type { PdfPanel } from "../pdf/panel";
 import type { PdfPanels } from "../pdf/panels";
 import type {} from "../services";
 import manifest from "./manifest";
-import { NoteReads } from "./note-reads";
+import { NoteReads, NoteRevisions } from "./note-reads";
 
 const SCAN_CHUNK = 40;
 
 /** Changes to notes that come together (a save, a checkout) make one push. */
 const PUSH_DELAY_MS = 250;
 
-/**
- * Derived vault index of Markdown → PDF deep links. From the first PDF
- * opened in the window (the extension also activates for Markdown alone,
- * whose readers need none of it), idle-scans every Markdown note, refreshes
- * on save/create/delete, and pushes per-PDF hits to open viewers. The index
- * is never written to disk.
- */
+/** Read open Markdown vaults on demand. A PDF-only vault uses the bounded scanner. */
 export const pdfBacklinksPlugin: Plugin = {
   name: manifest.id,
-  inject: { required: ["pdfPanels"] },
+  inject: { required: ["pdfPanels", "pdfVaults"] },
   provides: ["pdfBacklinkIndex"],
   apply(ctx) {
     const panels = ctx.pdfPanels;
-    const index = new PdfBacklinkIndex();
+    const locations = new VaultLocations();
+    const pushSoon = debounced(ctx, () => pushAll(), PUSH_DELAY_MS);
+    const discover = lazyScanner(ctx, locations, pushSoon);
+    const index = backlinkLookup(locations, ctx.pdfVaults, discover);
     ctx.provide("pdfBacklinkIndex", index);
-
-    let cancelled = false;
-    ctx.own(
-      {
-        dispose: () => {
-          cancelled = true;
-          index.clear();
-        },
-      },
-      "index lifetime",
-    );
-
     wireOpenBacklinkNote(ctx, panels);
     const pushAll = wirePanelPush(ctx, panels, index);
-    const pushSoon = debounced(ctx, pushAll, PUSH_DELAY_MS);
-    startOnFirstPdf(ctx, panels, () => {
-      if (cancelled) {
-        return;
-      }
-      const reads = new NoteReads(SCAN_CHUNK);
-      ctx.own({ dispose: () => reads.stop() }, "note reads");
-      const target: ScanTarget = {
-        index,
-        indexed: new Map(),
-        revisions: new NoteRevisions(),
-        isCancelled: () => cancelled,
-        onProgress: pushSoon,
-        reads,
-      };
-      wireMarkdownListeners(ctx, target);
-      watchWorkspaceFolders(ctx, target);
-    });
+    ctx.effect(() =>
+      ctx.pdfVaults.onChange(() => {
+        if (panels.all.length) {
+          pushSoon();
+        }
+      }),
+    );
+    ctx.own(
+      vscode.workspace.onDidChangeWorkspaceFolders(() => {
+        locations.clear();
+        // Let the scanner evict notes from former owners before looking up the new roots.
+        void Promise.resolve().then(pushAll);
+      }),
+      "workspace folders listener",
+    );
   },
 };
 
-/** Run `start` once, when a PDF is open: now, or when the first one opens. */
-function startOnFirstPdf(
+function lazyScanner(
   ctx: Context,
-  panels: PdfPanels,
-  start: () => void,
-): void {
-  if (panels.all.length > 0) {
-    start();
-    return;
-  }
-  let started = false;
+  locations: VaultLocations,
+  onProgress: () => void,
+) {
+  const index = new PdfBacklinkIndex();
+  let cancelled = false;
+  let target: ScanTarget | undefined;
   ctx.own(
-    panels.onDidOpen(() => {
-      if (!started) {
-        started = true;
-        start();
-      }
-    }),
-    "first open listener",
+    {
+      dispose: () => {
+        cancelled = true;
+        target?.reads.stop();
+        index.clear();
+      },
+    },
+    "index lifetime",
   );
+  return (root: string) => {
+    if (cancelled) {
+      return index;
+    }
+    if (!target) {
+      target = {
+        index,
+        locations,
+        indexed: new Map(),
+        roots: new Set(),
+        revisions: new NoteRevisions(),
+        isCancelled: () => cancelled,
+        onProgress,
+        reads: new NoteReads(SCAN_CHUNK),
+      };
+      wireMarkdownListeners(ctx, target);
+      watchWorkspaceFolders(ctx, target);
+    }
+    if (root) {
+      scanOnce(target, vscode.Uri.parse(root));
+    } else {
+      target.external = true;
+      // An absolute link to an external PDF can come from any folder.
+      for (const folder of vscode.workspace.workspaceFolders ?? []) {
+        scanOnce(target, folder.uri);
+      }
+    }
+    return index;
+  };
 }
 
 /** `run` after `delayMs` of quiet; never after the plugin stops. */
@@ -140,7 +154,7 @@ function wireOpenBacklinkNote(ctx: Context, panels: PdfPanels): void {
 function wirePanelPush(
   ctx: Context,
   panels: PdfPanels,
-  index: PdfBacklinkIndex,
+  index: BacklinkLookup,
 ): () => void {
   // The vault-root file is looked up on disk, so a push finishes later. An
   // older push must not overwrite a newer one (a note saved meanwhile), nor
@@ -168,16 +182,18 @@ function wirePanelPush(
         if (isCurrent) {
           panel.backlinks.set(hits);
         }
-      });
+      })
+      .catch((error) => ctx.logger.warn("Could not load PDF backlinks", error));
   };
   const pushAll = (): void => {
+    if (stopped) {
+      return;
+    }
     for (const panel of panels.all) {
       pushPanel(panel);
     }
   };
-  for (const panel of panels.all) {
-    pushPanel(panel);
-  }
+  pushAll();
   ctx.own(panels.onDidOpen(pushPanel), "open listener");
   return pushAll;
 }
@@ -187,57 +203,40 @@ function wirePanelPush(
  * text. A save is reported twice (the save itself, then the file watcher's
  * change), and only the first is indexed.
  */
-type Indexed = Map<string, { folder: string; hash: string }>;
+type Indexed = Map<string, { folder: string; workspace: string; hash: string }>;
 
-/**
- * Index a note's links, under its workspace folder (`workspaceLocation`).
- * Returns whether the open viewers need a push: the note's text changed and
- * it links, or linked, to a PDF.
- */
-function indexNote(
-  index: PdfBacklinkIndex,
-  indexed: Indexed,
-  uri: vscode.Uri,
-  text: string,
-): boolean {
-  const { folder, path } = workspaceLocation(uri);
-  const key = uri.toString();
-  const hash = createHash("sha256").update(text).digest("base64");
-  const previous = indexed.get(key);
-  if (previous?.folder === folder && previous.hash === hash) {
-    return false;
-  }
-  indexed.set(key, { folder, hash });
-  const linked = index.hasLinks(key);
-  index.replaceNote(key, path, text, folder);
-  return linked || index.hasLinks(key);
-}
-
-async function readAndIndexNote(
+/** Both saved text and bytes from disk must still be current after marker checks. */
+async function indexNote(
   target: ScanTarget,
   uri: vscode.Uri,
-  folder: string | undefined,
+  workspace: string | undefined,
+  saved?: string,
 ): Promise<boolean> {
   const key = uri.toString();
   const revision = target.revisions.next(key);
-  try {
-    const bytes = await vscode.workspace.fs.readFile(uri);
-    if (
-      target.isCancelled() ||
-      workspaceFolderKey(uri) !== folder ||
-      !target.revisions.isCurrent(key, revision)
-    ) {
-      return false;
-    }
-    return indexNote(
-      target.index,
-      target.indexed,
-      uri,
-      new TextDecoder("utf8").decode(bytes),
-    );
-  } catch {
+  const { folder, path } = await target.locations.of(uri);
+  if (target.isCancelled() || (!target.roots.has(folder) && !target.external)) {
     return false;
   }
+  const text =
+    saved ??
+    new TextDecoder("utf8").decode(await vscode.workspace.fs.readFile(uri));
+  if (
+    target.isCancelled() ||
+    workspaceFolderKey(uri) !== workspace ||
+    !target.revisions.isCurrent(key, revision)
+  ) {
+    return false;
+  }
+  const hash = createHash("sha256").update(text).digest("base64");
+  const previous = target.indexed.get(key);
+  if (previous?.folder === folder && previous.hash === hash) {
+    return false;
+  }
+  target.indexed.set(key, { folder, workspace: workspace ?? "", hash });
+  const linked = target.index.hasLinks(key);
+  target.index.replaceNote(key, path, text, folder);
+  return linked || target.index.hasLinks(key);
 }
 
 /**
@@ -256,12 +255,18 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
   const { index, indexed, isCancelled, onProgress: push } = target;
   ctx.own({ dispose: () => indexed.clear() }, "indexed notes");
   ctx.own(
-    vscode.workspace.onDidSaveTextDocument((document) => {
+    vscode.workspace.onDidSaveTextDocument(async (document) => {
       if (isCancelled() || !shouldIndexNote(document.uri, indexed)) {
         return;
       }
-      target.revisions.next(document.uri.toString());
-      if (indexNote(index, indexed, document.uri, document.getText())) {
+      if (
+        await indexNote(
+          target,
+          document.uri,
+          workspaceFolderKey(document.uri),
+          document.getText(),
+        )
+      ) {
         push();
       }
     }),
@@ -277,7 +282,7 @@ function wireMarkdownListeners(ctx: Context, target: ScanTarget): void {
     const folder = workspaceFolderKey(uri);
     if (
       await target.reads.read(readKey(folder, uri), () =>
-        readAndIndexNote(target, uri, folder),
+        indexNote(target, uri, folder),
       )
     ) {
       push();
@@ -336,70 +341,48 @@ function shouldIndexNote(uri: vscode.Uri, indexed: Indexed): boolean {
   );
 }
 
-/**
- * The notes of workspace folders, one search per folder because
- * `files.exclude` is set per folder (see `scanExclude`).
- */
+/** Workspace changes can move notes between roots. The next lookup discovers
+ * only the roots still in use and drops any reads from a former owner. */
 function watchWorkspaceFolders(ctx: Context, target: ScanTarget): void {
-  for (const folder of vscode.workspace.workspaceFolders ?? []) {
-    void idleScan(target, folder);
-  }
   ctx.own(
-    vscode.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
-      // VS Code assigns a note to its innermost workspace folder.
+    vscode.workspace.onDidChangeWorkspaceFolders(({ removed }) => {
       for (const [key, previous] of target.indexed) {
         const owner = workspaceFolderKey(vscode.Uri.parse(key));
-        if ((owner ?? "") !== previous.folder) {
+        if ((owner ?? "") !== previous.workspace) {
           target.revisions.retire(key);
           target.indexed.delete(key);
           target.index.removeNote(key);
         }
       }
-      const changed = new Set(added);
       for (const folder of removed) {
-        const enclosing = vscode.workspace.getWorkspaceFolder(folder.uri);
-        if (enclosing) {
-          changed.add(enclosing);
+        for (const root of target.roots) {
+          if (
+            root.startsWith(folder.uri.toString() + "/") ||
+            folder.uri.toString() === root ||
+            folder.uri.toString().startsWith(root + "/")
+          ) {
+            target.roots.delete(root);
+          }
         }
       }
-      for (const folder of changed) {
-        void idleScan(target, folder);
-      }
-      target.onProgress();
     }),
-    "workspace folders listener",
+    "scan ownership",
   );
 }
 
-/**
- * The newest revision of each note. A save, a change, a read that starts and
- * a delete each take a new one from one counter. A read whose revision is no
- * longer the note's newest is stale: the note was saved, changed or deleted
- * after the read began, and the bytes it holds may be older than what is
- * indexed. Revisions never repeat, so a deleted note that is created again is
- * not matched by an older read either.
- */
-class NoteRevisions {
-  private clock = 0;
-  private readonly newest = new Map<string, number>();
-
-  next(key: string): number {
-    const revision = ++this.clock;
-    this.newest.set(key, revision);
-    return revision;
-  }
-
-  isCurrent(key: string, revision: number): boolean {
-    return this.newest.get(key) === revision;
-  }
-
-  /** The note was deleted or changed owner: every read still in flight is stale. */
-  retire(key: string): void {
-    this.newest.delete(key);
+function scanOnce(target: ScanTarget, root: vscode.Uri): void {
+  const key = root.toString();
+  const folder = vscode.workspace.getWorkspaceFolder(root);
+  if (folder && !target.roots.has(key)) {
+    target.roots.add(key);
+    void idleScan(target, folder, root);
   }
 }
 
 interface ScanTarget {
+  locations: VaultLocations;
+  roots: Set<string>;
+  external?: boolean;
   index: PdfBacklinkIndex;
   indexed: Indexed;
   revisions: NoteRevisions;
@@ -413,11 +396,12 @@ interface ScanTarget {
 async function idleScan(
   target: ScanTarget,
   folder: vscode.WorkspaceFolder,
+  root: vscode.Uri,
 ): Promise<void> {
   let files: vscode.Uri[];
   try {
     files = await vscode.workspace.findFiles(
-      new vscode.RelativePattern(folder, MARKDOWN_GLOB),
+      new vscode.RelativePattern(root, MARKDOWN_GLOB),
       scanExclude(
         vscode.workspace.getConfiguration("files", folder.uri).get("exclude"),
       ),
@@ -435,9 +419,7 @@ async function idleScan(
       .filter((uri) => isMarkdownUri(uri) && workspaceFolderKey(uri) === key);
     const changed = await Promise.all(
       chunk.map((uri) =>
-        target.reads.read(readKey(key, uri), () =>
-          readAndIndexNote(target, uri, key),
-        ),
+        target.reads.read(readKey(key, uri), () => indexNote(target, uri, key)),
       ),
     );
     if (changed.some(Boolean)) {

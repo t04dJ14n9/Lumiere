@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasExplicitSetting } from "../../../src/plugins/obsidianCompat/precedence";
+import { hasExplicitSetting } from "../../../src/shared/configuration";
 import {
   mapAppSettings,
   OVERRIDE_KEYS,
@@ -59,7 +59,7 @@ test("ranked app.json policies map exactly the phase-one and editor settings", (
     newLinkFormat: "relative",
     attachmentFolderPath: "/",
     newFileLocation: "current",
-    userIgnoreFilters: ["Archive/", "**/*.excalidraw.md"],
+    userIgnoreFilters: ["Archive/", "/\\.excalidraw\\.md$/", "**/*.canvas"],
     propertiesInDocument: "hidden",
     livePreview: false,
     alwaysUpdateLinks: true,
@@ -82,7 +82,7 @@ test("ranked app.json policies map exactly the phase-one and editor settings", (
     "links.newLinkFormat": "relative",
     "files.attachmentFolder": "",
     "files.newNoteFolder": ".",
-    "vault.excludedFiles": ["Archive/", "**/*.excalidraw.md"],
+    "vault.excludedFiles": ["Archive/", "/\\.excalidraw\\.md$/", "**/*.canvas"],
     "properties.display": "hidden",
     "editor.defaultMode": "source",
     "linkUpdates.mode": "always",
@@ -98,6 +98,8 @@ test("ranked app.json policies map exactly the phase-one and editor settings", (
   assert.equal(excludes("Archive/Old.md"), true);
   assert.equal(excludes("notes/Drawing.excalidraw.md"), true);
   assert.equal(excludes("Archive.md"), false);
+  // A filter read from `.obsidian` is Obsidian's: `*` is an ordinary character.
+  assert.equal(excludes("notes/Board.canvas"), false);
   assert.ok(Object.isFrozen(mapped));
   assert.ok(Object.isFrozen(mapped["vault.excludedFiles"]));
 });

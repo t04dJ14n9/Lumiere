@@ -156,6 +156,44 @@ test("an open note's text is read once when the typing pause ends, not at each k
   await indexer.dispose();
 });
 
+test("excluded files: regular expressions work, globs only from VS Code settings, a bad pattern is reported once", async () => {
+  const notes = {
+    "Archive/Old.md": "",
+    "Boards/Plan.canvas": "",
+    "Boards/Sketch.excalidraw.md": "",
+    "Keep.md": "",
+  };
+  const errors: unknown[] = [];
+  const options = indexerOptions(new MemoryFileSystem(notes), {
+    settings: {
+      excludedFiles: ["/\\.excalidraw\\.md$/", "**/*.canvas", "/(/"],
+    },
+  });
+  const settings = options.settings();
+  const indexer = new VaultIndexer({
+    ...options,
+    settings: () => settings,
+    onError: (_message, error) => errors.push(error),
+  });
+  await indexer.settled();
+  const flagged = () =>
+    indexer.index
+      .files()
+      .filter((file) => file.excluded)
+      .map((file) => file.path);
+  indexer.applySettings();
+  assert.deepEqual(flagged(), ["Boards/Sketch.excalidraw.md"]);
+  assert.deepEqual(errors, ["/(/"]);
+  // Changing just the origin of the same list must invalidate its matcher.
+  settings.excludedFilesAllowGlobs = true;
+  indexer.applySettings();
+  assert.deepEqual(flagged(), [
+    "Boards/Plan.canvas",
+    "Boards/Sketch.excalidraw.md",
+  ]);
+  await indexer.dispose();
+});
+
 test("excluded files stay resolvable and are flagged; hidden folders are not indexed", async () => {
   const fs = new MemoryFileSystem({
     "A.md": "[[Old]]",

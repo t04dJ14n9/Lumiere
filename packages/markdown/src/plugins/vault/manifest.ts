@@ -9,7 +9,7 @@ export const config = Schema.object({
   excludedFiles: Schema.array(Schema.string())
     .default([])
     .description(
-      "Obsidian's Excluded files: path prefixes such as `Archive/`, or globs such as `**/*.excalidraw.md`. Excluded files stay linkable but are left out of the quick switcher, suggestions, search and unlinked mentions.",
+      "Obsidian's Excluded files, matched against a file's vault path: a case-insensitive path prefix such as `Archive/`, or a regular expression between slashes such as `/\\.excalidraw\\.md$/` (case-insensitive, matched anywhere in the path; start it with `^` to anchor it). Written here, an entry with `*`, `?` or `{}` is also a glob such as `**/*.canvas`; read from `.obsidian/app.json` it is plain text, as in Obsidian. Excluded files stay linkable but are left out of the quick switcher, suggestions, search and unlinked mentions.",
     ),
   showUnsupportedFiles: Schema.boolean()
     .default(false)

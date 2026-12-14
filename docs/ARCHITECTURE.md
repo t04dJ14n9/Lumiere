@@ -210,7 +210,7 @@ themselves; the code that creates a tree hands them over.
 
 ```text
 Root (src/extension.ts, createRoot)
-│  provides: extensionContext, outputChannel, noteSelections, pdfOutlines
+│  provides: extensionContext, outputChannel, noteSelections, pdfOutlines, pdfVaults
 │
 ├─ PDF plugins (startPdf in packages/pdf)
 │
@@ -440,7 +440,7 @@ sequenceDiagram
 extension host                                       webview (React, EmbedPDF + PDFium wasm)
   pdf plugin (pdfPanels) --- shared/messages.ts --->   viewer.tsx, pages, selection, search,
   pdfOutline, pdfHistory, pdfToolbar, ...              outline, backlink overlays, annotations
-  pdfBacklinks (scans notes, matches quotes)           engine in a web worker (engine-host.ts)
+  pdfBacklinks (looks up citing notes)                 engine in a web worker (engine-host.ts)
   pdfAnnotations, pdfRegions, agentBridge, ...
   outlines/, pdf-text/ (PDFium in Node, on demand)
 ```
@@ -469,17 +469,17 @@ extension host                                       webview (React, EmbedPDF + 
   first use.
   A Markdown note's PDF embed runs the engine in the editor webview's own thread.
 - **Links into PDFs** are plain fragments (`#page=N`, `#:~:text=`), so Obsidian and
-  browsers read them too. `pdfBacklinks` scans the workspace's Markdown notes
-  from the first PDF opened in the window, matches `#:~:text=` quotes against the
-  page text, and pushes overlays to open viewers. It is a cache and is never
-  written to disk. It does not use Markdown's vault index.
+  browsers read them too. `pdfBacklinks` asks `pdfVaults` for the notes and
+  link positions in Markdown's index of the PDF's own vault. With no complete
+  index it scans that vault on demand. The viewer matches `#:~:text=` quotes
+  against the page text. PDF's derived hits are never written to disk.
 - **Annotations stay outside the PDF.** They are saved as
   `{ "version": 2, "bundle": … }` files named by the PDF's SHA-256, merged by
   annotation, three-way, so two panes or windows of one PDF do not overwrite
   each other. The PDF's bytes change only when the user runs **Save Annotations
   into This PDF**, which refuses protected folders.
-- **Shared with Markdown** (section 12): the `noteSelections` and `pdfOutlines`
-  root services. Neither product imports the other.
+- **Shared with Markdown** (section 12): the `noteSelections`, `pdfVaults` and
+  `pdfOutlines` root services. Neither product imports the other.
 
 ## 12. Agents
 
@@ -603,8 +603,7 @@ once and then passes is reported as flaky and rerun.
 - **One import cycle:** `livePreview` reads a CodeMirror state field exported by
   `links/api`, and `links` registers a renderer through `livePreview/api`.
 - **The PDF extension sits outside the host-service seam.** Its plugins import
-  `vscode`, and its backlink index scans notes itself rather than reading
-  Markdown's vault index, so the two apply their path rules separately.
+  `vscode` directly. The PDF-only scanner still has its own link parser.
 - **Both products name a plugin `agentBridge` and a plugin `ideContext`**, and both
   run on the same root.
 - **VS Code's text editor has `[[` suggestions** but no wikilink following,

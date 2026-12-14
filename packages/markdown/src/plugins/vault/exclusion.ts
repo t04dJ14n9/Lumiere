@@ -1,37 +1,64 @@
+export interface ExclusionOptions {
+  /**
+   * Lumiere's own extension, for filters written in VS Code's settings: a
+   * plain entry holding `*`, `?` or `{a,b}` is a glob over the vault path,
+   * where `**` crosses folders. Off for filters read from `.obsidian`, where
+   * those characters mean nothing, as in Obsidian.
+   */
+  globs?: boolean;
+  /** Called with each `/…/` entry that is not a valid regular expression. */
+  onInvalid?: (filter: string) => void;
+}
+
 /**
- * `lumiere.markdown.vault.excludedFiles`, Obsidian's **Excluded files**. A
- * filter without wildcards is a path prefix, as in Obsidian (`Archive/`
- * excludes that folder, `Daily` excludes `Daily.md` and `Daily/…`). A filter
- * with `*`, `?` or `{a,b}` is a glob over the vault path, where `**` crosses
- * folders.
+ * `lumiere.markdown.vault.excludedFiles`, Obsidian's **Excluded files**
+ * (`userIgnoreFilters`), matched as Obsidian 1.15.1 does against a file's
+ * vault path: each entry is trimmed and empty ones are ignored; `/…/` with
+ * more than two characters is a regular expression (flag `i`, tested
+ * anywhere in the path, so add `^` to anchor it); any other entry is a
+ * case-insensitive raw prefix, with no folder boundary (`Daily` also matches
+ * `Dailyish.md`). A regular expression that does not compile is skipped.
  */
 export function exclusionMatcher(
   filters: readonly string[],
+  options: ExclusionOptions = {},
 ): (path: string) => boolean {
-  const tests = filters
-    .map((filter) => filter.trim().replace(/^\/+/, ""))
-    .filter((filter) => filter.length > 0)
-    .map(filterTest);
+  const tests: ((path: string) => boolean)[] = [];
+  for (const filter of filters) {
+    const test = filterTest(filter.trim(), options);
+    if (test) {
+      tests.push(test);
+    }
+  }
   return (path) => tests.some((matches) => matches(path));
 }
 
-function filterTest(filter: string): (path: string) => boolean {
-  if (!/[*?{]/.test(filter)) {
-    return (path) => isUnderPrefix(path, filter);
+function filterTest(
+  filter: string,
+  options: ExclusionOptions,
+): ((path: string) => boolean) | undefined {
+  if (filter.length === 0) {
+    return undefined;
   }
-  const pattern = globToRegExp(filter);
+  let pattern: RegExp;
+  if (filter.length > 2 && filter.startsWith("/") && filter.endsWith("/")) {
+    try {
+      pattern = new RegExp(filter.slice(1, -1), "i");
+    } catch {
+      options.onInvalid?.(filter);
+      return undefined;
+    }
+  } else if (options.globs && /[*?{]/.test(filter)) {
+    pattern = globToRegExp(filter.replace(/^\/+/, ""));
+  } else {
+    pattern = new RegExp(`^${escapeRegExp(filter)}`, "i");
+  }
   return (path) => pattern.test(path);
 }
 
-function isUnderPrefix(path: string, prefix: string): boolean {
-  if (prefix.endsWith("/")) {
-    return path.startsWith(prefix);
-  }
-  return (
-    path === prefix ||
-    path.startsWith(prefix + "/") ||
-    path.replace(/\.md$/i, "") === prefix
-  );
+/** Obsidian's escape set for a plain entry, so every character stands for itself. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.?*+^$[\]\\(){}|-]/g, "\\$&");
 }
 
 /** Translate a glob into an anchored regular expression. */

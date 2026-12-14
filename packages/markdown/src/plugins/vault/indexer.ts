@@ -1,7 +1,8 @@
 import { inSlices, inSlicesBatch, waitUpTo } from "./indexer-slices";
 export { waitUpTo } from "./indexer-slices";
 import { isMarkdownPath } from "../../shared/vault-path";
-import { exclusionMatcher, isIgnoredPath } from "./exclusion";
+import { indexSettingsKey, indexExclusions } from "./index-settings";
+import { isIgnoredPath } from "./exclusion";
 import type { FileEntry } from "./file-table";
 import { MemoryVaultIndex } from "./memory-index";
 import { ParseQueue } from "./parse-queue";
@@ -23,11 +24,6 @@ import type {
 /** At most one snapshot write per interval (DESIGN §12.2). */
 const SAVE_DELAY_MS = 2_000;
 
-/** The settings that shape the index, comparable as one string. */
-function indexSettingsKey(settings: VaultSettings): string {
-  const { folderNote, linkFormat, excludedFiles } = settings;
-  return JSON.stringify([folderNote, linkFormat, excludedFiles]);
-}
 /**
  * Typing in an open note re-indexes it after this pause. Obsidian updates
  * unresolved link chrome near-instantly; 300 ms left new `[[Missing]]`
@@ -91,9 +87,9 @@ export class VaultIndexer {
       this.onFileEvent.bind(this),
     );
     const settings = options.settings();
-    const { folderNote, linkFormat, excludedFiles } = settings;
+    const { folderNote, linkFormat } = settings;
     this.indexedWith = indexSettingsKey(settings);
-    this.isExcluded = exclusionMatcher(excludedFiles);
+    this.isExcluded = indexExclusions(settings, this.options.onError);
     this.index = new MemoryVaultIndex({
       root: options.root,
       folderNote,
@@ -181,7 +177,7 @@ export class VaultIndexer {
     }
     this.indexedWith = key;
     this.index.configure(settings);
-    this.isExcluded = exclusionMatcher(settings.excludedFiles);
+    this.isExcluded = indexExclusions(settings, this.options.onError);
     this.index.replaceFiles(this.index.files().map((file) => this.entry(file)));
     // Links resolved again and files were (un)excluded, without file events:
     // what reads the index (a base's snapshot) must read it again.

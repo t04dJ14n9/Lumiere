@@ -134,6 +134,12 @@ export interface VaultSettings {
   folderNote: string;
   linkFormat: "shortest" | "relative" | "absolute";
   excludedFiles: readonly string[];
+  /**
+   * Whether `excludedFiles` was written in VS Code's settings, where entries
+   * with wildcards are globs (see `exclusionMatcher`). Filters read from
+   * `.obsidian/app.json` are Obsidian's patterns, with no globs.
+   */
+  excludedFilesAllowGlobs: boolean;
   rootMarkers: readonly string[];
 }
 /**

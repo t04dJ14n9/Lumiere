@@ -141,6 +141,7 @@ export function indexerOptions(
     folderNote: "",
     linkFormat: "shortest",
     excludedFiles: [],
+    excludedFilesAllowGlobs: false,
     rootMarkers: [".obsidian"],
     ...overrides.settings,
   };
@@ -189,6 +190,7 @@ export function memorySystem(fs: MemoryFileSystem, markers: string[] = []) {
       folderNote: "",
       linkFormat: "shortest",
       excludedFiles: [],
+      excludedFilesAllowGlobs: false,
       rootMarkers: [".obsidian"],
     }),
     onSettingsChanged: () => () => {},

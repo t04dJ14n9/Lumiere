@@ -14,6 +14,7 @@ import {
   type MarkdownWorkshopApi,
 } from "@workshop/markdown/host";
 import { createPdfOutlines, startPdf } from "@workshop/pdf/host";
+import { pdfVaults } from "./pdf-vaults";
 import { markdownNoteSelections } from "./note-selections";
 import { OUTPUT_CHANNEL_NAME } from "./output-channel";
 
@@ -51,6 +52,17 @@ export async function activate(
   const outlines = createPdfOutlines(context, channel);
   context.subscriptions.push({ dispose: () => outlines.dispose() });
   root.provide("pdfOutlines", outlines);
+  root.provide(
+    "pdfVaults",
+    pdfVaults(root, () =>
+      workspace.textDocuments
+        .filter(
+          (document) =>
+            document.isDirty && /\.(md|markdown)$/i.test(document.uri.path),
+        )
+        .map((document) => document.uri.toString()),
+    ),
+  );
   startPdf(root);
   const api = await startMarkdown(root, context);
   markdown.api = api;
