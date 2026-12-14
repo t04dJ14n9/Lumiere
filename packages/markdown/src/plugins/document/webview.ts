@@ -24,8 +24,8 @@ function registerUpdates(ctx: Context, connection: ViewConnection): void {
 
 function registerFlush(ctx: Context, connection: ViewConnection): void {
   ctx.effect(() =>
-    ctx.rpc.handle(protocol, "flush", async () => {
-      await connection.flush();
+    ctx.rpc.handle(protocol, "flush", async (_params, token) => {
+      await connection.flush(token);
       return true;
     }),
   );

@@ -13,6 +13,7 @@ import { RpcError, type Endpoint } from "../../shared/rpc/endpoint";
 import { UNDO_STEP_LIMIT, UndoGroups } from "./undo-groups";
 import { protocol } from "./protocol";
 import type { DocumentSession } from "./api";
+import { UnsavedNotice } from "./unsaved-notice";
 /**
  * How long panels may take to answer a flush, in all. VS Code gives every
  * listener of a save one 1.5 s budget, skips those after one that overruns
@@ -55,12 +56,14 @@ export class Session implements DocumentSession {
     UNDO_STEP_LIMIT,
   );
   private historyAction = false;
+  private readonly notice: UnsavedNotice;
   private saveEcho?: string;
   constructor(
     readonly document: HostDocument,
     private readonly host: HostServices,
   ) {
     this.authority = new Authority(document.getText());
+    this.notice = new UnsavedNotice(document.uri, host.dialogs);
   }
   markSaved(text: string): void {
     this.saveEcho = text;
@@ -102,12 +105,17 @@ export class Session implements DocumentSession {
     const stopAck = rpc.on(protocol, "ack", ({ version }) =>
       this.acknowledge(client, version),
     );
+    const stopUnsaved = rpc.on(protocol, "unsaved", ({ unsaved }) =>
+      this.notice.setUnsaved(id, unsaved),
+    );
     const stop = rpc.handle(protocol, "push", (params) =>
       this.submitPush(id, client, params),
     );
     const stopCatchUp = this.serveCatchUp(client);
     return async () => {
       this.clients.delete(id);
+      this.notice.setUnsaved(id, false);
+      await stopUnsaved();
       await stopAck();
       this.compact();
       await stopCatchUp();

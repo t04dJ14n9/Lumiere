@@ -44,6 +44,13 @@ every listener has run (a failure there rejects the save), so both take their
 deadline from the moment the save began: the second flush gets only the time
 the first left.
 
+When that deadline passes with a panel's edits still unapplied, the host cancels
+the panel's flush. The panel then stops showing "Syncing…" and reports `unsaved`,
+and the host shows a VS Code status message ("<note> is not saved yet…") until
+every such panel reports that its edits landed or closes (`unsaved-notice.ts`).
+A refused edit is not landed: the panel keeps it and retries, and the message
+stays. The save itself goes on without the edits, as it did before.
+
 While a panel has a note open and the note is dirty, the host saves it 2 s
 after the last edit, as Obsidian does (`autosave.ts`). The countdown lives with
 the session's registry entry, which `release` drops with the last panel, so
@@ -72,6 +79,7 @@ if not. It does not queue or order the saves.
 - `session.ts`: authority, edit queues, broadcasting and native history actions.
 - `save.ts`: native save completion and overlapping-save handling.
 - `autosave.ts`: the 2 s save countdown of an open, dirty note.
+- `unsaved-notice.ts`: the status message for edits a save went on without.
 - `undo-groups.ts`: logical groups over native history, each step named by its texts.
 - `webview.ts`: connection service and update/flush registrations.
 - `view-connection.ts`: buffered attachment, strict flush and synchronizer lifetime.
@@ -83,10 +91,10 @@ if not. It does not queue or order the saves.
 
 ## Services, events and settings
 
-Host injects the host services `hostDocuments`, `hostCommands` and `settings`, plus provides `documents`; webview injects `rpc` and
+Host injects the host services `hostDocuments`, `hostCommands`, `settings` and `dialogs`, plus provides `documents`; webview injects `rpc` and
 provides `document`. Host listens to `document/willSave`, emits
 `document/changed` and serially dispatches `document/willSave` for native saves.
-Webview emits `document/syncStatus`. This core plugin has no enablement switch
+Webview emits `document/syncStatus` and sends the `unsaved` notification. This core plugin has no enablement switch
 and no settings of its own; it reads two through `settings.forNote`:
 `lumiere.markdown.editor.autosave` (default `true`; declared with the editor
 plugin's settings and shown only where there is a workbench) and VS Code's
@@ -102,6 +110,11 @@ update is checked against native authority rather than overwriting the document.
 
 `document/changed` also carries optional original-source native edits so marker
 providers can preserve ranges between disjoint changes, including CRLF offsets.
+
+The unsaved message is a VS Code status message, not a notification: the
+extension cannot dismiss a notification, and a status message clears when the
+edit lands. Obsidian's own behaviour for this case was not checked against a
+running app.
 
 Only a note with a panel open is autosaved, and an untitled note never is,
 since saving it asks where to put it.

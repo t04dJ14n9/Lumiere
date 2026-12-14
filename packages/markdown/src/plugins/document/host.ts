@@ -11,7 +11,9 @@ interface Entry {
 }
 export const documentHost: Plugin = {
   name: "document",
-  inject: { required: ["hostDocuments", "hostCommands", "settings"] },
+  inject: {
+    required: ["hostDocuments", "hostCommands", "settings", "dialogs"],
+  },
   provides: ["documents"],
   apply(ctx) {
     const sessions = new Map<HostDocument, Entry>();

@@ -1,6 +1,7 @@
 import { collab } from "@codemirror/collab";
 import { EditorView } from "@codemirror/view";
 import type { Endpoint } from "../../shared/rpc/endpoint";
+import type { Cancellation } from "../../shared/rpc/lifecycle";
 import type { ViewDocument } from "./api";
 import { InputGroups } from "./input-groups";
 import { Synchronizer } from "./sync";
@@ -81,7 +82,7 @@ export class ViewConnection implements ViewDocument {
     this.sync?.pump();
   }
 
-  async flush(): Promise<void> {
+  async flush(token?: Cancellation): Promise<void> {
     // Unlike notification events, draft failures must reject the save operation.
     for (const commit of this.commits) {
       commit();
@@ -89,7 +90,7 @@ export class ViewConnection implements ViewDocument {
     if (!this.sync) {
       throw new Error("Editor not mounted");
     }
-    await this.sync.flush();
+    await this.sync.flush(token);
   }
 
   get error(): string | undefined {
