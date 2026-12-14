@@ -2,6 +2,11 @@ import * as vscode from "vscode";
 import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
 
+/** The refusal for a link whose path leaves the vault. */
+export function escapesVault(): Error {
+  return new Error("Link escapes the vault");
+}
+
 /** All navigation paths are checked again in the native adapter, including symlinks. */
 export async function contained(
   root: vscode.Uri,
@@ -15,7 +20,7 @@ export async function contained(
     relative.startsWith("../") ||
     path.posix.isAbsolute(relative)
   ) {
-    throw new Error("Link escapes the vault");
+    throw escapesVault();
   }
   if (root.scheme === "file") {
     await containedLocalPath(root, target);

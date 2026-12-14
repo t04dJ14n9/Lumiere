@@ -992,7 +992,8 @@ interface VaultIndex {
    `resolveLinkCandidates` returns all of them.
 
 A Markdown link (`[text](path)`) is first resolved in the order a click tries
-(`linkCandidatePaths`, `shared/link-location.ts`): a bare name is the note's
+(`linkCandidatePaths`, `shared/link-location.ts`; a click takes the same list
+from `linkPlaces`): a bare name is the note's
 own neighbour and then the vault root's file, a path with folders is the vault
 root's and then the note's folder's, `./` and `../` start from the note's
 folder, and a leading `/` from the vault root. The first place that holds a
