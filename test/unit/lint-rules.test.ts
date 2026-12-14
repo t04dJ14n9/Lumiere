@@ -141,18 +141,6 @@ test("inline lint exceptions are the reviewed ones, each with a reason", () => {
 // `api`, `manifest` and `protocol` files are the public ones) and, for
 // Lumiere PDF's, allows another plugin's types and the listed files below.
 
-/**
- * The PDF plugin files that import another plugin's code, each with the
- * modules it takes, and no others. The list only shrinks.
- */
-const pdfCrossPluginImports: Record<string, string[]> = {
-  "agentBridge/handoff.ts": ["pdfRegions/regions-enabled"],
-  "agentBridge/mcp/ide-context.ts": ["ideContext/adapter"],
-  "pdf/note-link.ts": ["pdfRegions/regions-enabled"],
-  "pdfHistory/commands.ts": ["pdf/panel-target"],
-  "pdfToolbar/panel-controls.ts": ["pdf/panel-target"],
-};
-
 interface ConfigBlock {
   plugins?: { architecture?: { rules: { boundaries: Rule.RuleModule } } };
   rules?: Record<string, unknown>;
@@ -167,16 +155,9 @@ async function boundaryBlock(): Promise<ConfigBlock> {
 }
 
 /** How many boundary errors `code` has as `file`, under the real rule. */
-async function boundaryReports(
-  file: string,
-  code: string,
-  allowances?: Record<string, string[]>,
-): Promise<number> {
+async function boundaryReports(file: string, code: string): Promise<number> {
   const block = await boundaryBlock();
-  const [severity, options] = block.rules!["architecture/boundaries"] as [
-    string,
-    object,
-  ];
+  const severity = block.rules!["architecture/boundaries"];
   const messages = new Linter({ configType: "flat" }).verify(
     code,
     [
@@ -185,10 +166,7 @@ async function boundaryReports(
         languageOptions: { parser: tseslint.parser },
         plugins: block.plugins as never,
         rules: {
-          "architecture/boundaries": [
-            severity,
-            allowances ? { pdfCrossPluginImports: allowances } : options,
-          ],
+          "architecture/boundaries": severity,
         } as never,
       },
     ],
@@ -231,27 +209,29 @@ test("a PDF plugin may not import another plugin's code", async () => {
   );
 });
 
-test("a new file may not take the helpers the listed files take", async () => {
-  // pdf/panel-target is imported by the files listed for it, not by every
-  // plugin file.
-  assert.equal(
-    await boundaryReports(
+test("the helpers the plugins once took from each other are not importable from a plugin", async () => {
+  // They live in extension/, and the rule has no list of files that may take
+  // another plugin's code, so a plugin that takes one from where it was is
+  // an error.
+  for (const [file, code] of [
+    [
       `${plugins}/pdfToolbar/x.ts`,
       'import { PanelTarget } from "../pdf/panel-target";',
-    ),
-    1,
-  );
-  // And a listed file takes only the modules it is listed for.
-  assert.equal(
-    await boundaryReports(
-      `${plugins}/pdfToolbar/panel-controls.ts`,
+    ],
+    [
+      `${plugins}/pdf/x.ts`,
       'import { isRegionsEnabled } from "../pdfRegions/regions-enabled";',
-    ),
-    1,
-  );
+    ],
+    [
+      `${plugins}/agentBridge/mcp/x.ts`,
+      'import { viewedPages } from "../../ideContext/adapter";',
+    ],
+  ] as const) {
+    assert.equal(await boundaryReports(file, code), 1, code);
+  }
 });
 
-test("a PDF plugin may use another plugin's types, its own files and what its file is listed for", async () => {
+test("a PDF plugin may use another plugin's types, its own files and the modules of extension/", async () => {
   const file = `${plugins}/pdfToolbar/panel-controls.ts`;
   const imports = [
     'import type { Chat } from "../agentBridge/chat";',
@@ -259,7 +239,7 @@ test("a PDF plugin may use another plugin's types, its own files and what its fi
     'export type { Chat } from "../agentBridge/chat";',
     'import { bars } from "./status-bar";',
     'import { defineManifest } from "../manifest";',
-    'import { PanelTarget } from "../pdf/panel-target";',
+    'import { PanelTarget } from "../../panel-target";',
   ];
   for (const code of imports) {
     assert.equal(await boundaryReports(file, code), 0, code);
@@ -282,27 +262,18 @@ test("Lumiere's plugin boundary is as strict as before", async () => {
   );
 });
 
-test("the PDF files that import another plugin's code are the reviewed ones, and each import is still needed", async () => {
+test("no PDF plugin file imports another plugin's code", async () => {
   const block = await boundaryBlock();
-  assert.deepEqual(block.rules!["architecture/boundaries"], [
-    "error",
-    { pdfCrossPluginImports },
-  ]);
-  for (const [name, modules] of Object.entries(pdfCrossPluginImports)) {
-    const file = `${plugins}/${name}`;
-    const source = readFileSync(file, "utf8");
-    assert.equal(await boundaryReports(file, source), 0, file);
-    for (const module of modules) {
-      // Without this allowance the file's real source is an error: the
-      // entry is not stale.
-      const without = {
-        ...pdfCrossPluginImports,
-        [name]: modules.filter((other) => other !== module),
-      };
-      assert.ok(
-        (await boundaryReports(file, source, without)) > 0,
-        `${file} still imports ${module}`,
-      );
-    }
+  assert.equal(block.rules!["architecture/boundaries"], "error");
+  const files = readdirSync(plugins, { recursive: true, encoding: "utf8" })
+    .map((path) => `${plugins}/${path.replaceAll("\\", "/")}`)
+    .filter((file) => /\.tsx?$/.test(file));
+  assert.ok(files.length > 50, "the plugins are found");
+  for (const file of files) {
+    assert.equal(
+      await boundaryReports(file, readFileSync(file, "utf8")),
+      0,
+      file,
+    );
   }
 });

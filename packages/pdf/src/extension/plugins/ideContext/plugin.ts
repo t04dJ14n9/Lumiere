@@ -9,7 +9,10 @@ import type { Plugin } from "@workshop/core";
 import type {} from "../services";
 import manifest from "./manifest";
 import { IDE_CONTEXT_COMMAND_IDS } from "../../../shared/command-ids";
-import { buildPdfIdeContextPacketWithRegion, viewedPages } from "./adapter";
+import {
+  buildPdfIdeContextPacketWithRegion,
+  viewedPages,
+} from "../../ide-context-adapter";
 import {
   copyIdeContext,
   sendIdeContext,

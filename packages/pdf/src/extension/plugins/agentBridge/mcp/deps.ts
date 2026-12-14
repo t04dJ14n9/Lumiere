@@ -1,4 +1,5 @@
 import type { PdfBacklinkIndex } from "../../../../shared/pdf-backlink-index";
+import type { VscodePdfFiles } from "../../../pdf-files";
 import type { PdfTextReader } from "../../../pdf-text/reader";
 import type { PdfPanels } from "../../pdf/panels";
 import type { AgentHandoff } from "../handoff";
@@ -12,6 +13,8 @@ import type { NoteSelections } from "../note-selections";
  */
 export interface BridgeDeps {
   panels: PdfPanels;
+  /** PDF files and the files kept beside them. */
+  files: VscodePdfFiles;
   /** Plugin-owned tracker shared with the envelope command. */
   lastPdf: LastPdf;
   handoff: AgentHandoff;

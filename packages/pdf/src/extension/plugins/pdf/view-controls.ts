@@ -7,7 +7,7 @@ import {
 } from "../../../shared/view-options";
 import type { ViewerAction, ViewState } from "../../../shared/view-state";
 import type { PdfPanels } from "./panels";
-import { commandTarget, PanelTarget } from "./panel-target";
+import { commandTarget, PanelTarget } from "../../panel-target";
 import {
   SETTINGS_COMMAND_IDS,
   VIEW_COMMAND_IDS,

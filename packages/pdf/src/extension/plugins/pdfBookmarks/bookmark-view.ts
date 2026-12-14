@@ -5,6 +5,7 @@ import {
   type BookmarkFileRef,
   type BookmarkStore,
 } from "../../../host/viewer/bookmark-store";
+import { WatchedFile } from "../../../host/viewer/sidecar-persistence";
 import type { Bookmark } from "../../../shared/bookmarks";
 import { BOOKMARK_COMMAND_IDS } from "../../../shared/command-ids";
 import type { PdfPanels } from "../pdf/panels";
@@ -43,8 +44,7 @@ class BookmarkProvider
   readonly onDidChangeTreeData = this.changed.event;
   private rows: Bookmark[] = [];
   /** The PDF whose file the rows come from, and the stop for its watcher. */
-  private shown:
-    { file: BookmarkFileRef; key: string; stop: () => void } | undefined;
+  private readonly shown = new WatchedFile<BookmarkFileRef>();
   /** Advanced by every read: only the latest may fill the rows. */
   private generation = 0;
   private readonly subscriptions: { dispose(): void }[] = [];
@@ -63,7 +63,7 @@ class BookmarkProvider
       // change of the PDF (or of its bytes) reads a file.
       this.panels.onDidChange(() => this.follow()),
       this.store.onDidChange((key) => {
-        if (key === this.shown?.key) {
+        if (key === this.shown.key) {
           void this.reload();
         }
       }),
@@ -96,8 +96,7 @@ class BookmarkProvider
 
   dispose(): void {
     this.generation++;
-    this.shown?.stop();
-    this.shown = undefined;
+    this.shown.release();
     for (const subscription of this.subscriptions) {
       subscription.dispose();
     }
@@ -108,19 +107,20 @@ class BookmarkProvider
   private follow(): void {
     const file = bookmarkFileOf(this.panels.active);
     const key = file && this.store.key(file);
-    if (key === this.shown?.key) {
+    if (key === this.shown.key) {
       return;
     }
-    this.shown?.stop();
-    this.shown =
-      file && key ? { file, key, stop: this.store.watch(file) } : undefined;
+    this.shown.release();
+    if (file && key) {
+      this.shown.hold(key, file, this.store.watch(file));
+    }
     void this.reload();
   }
 
   /** Never rejects: a file that cannot be read is said in the view. */
   private async reload(): Promise<void> {
     const generation = ++this.generation;
-    const file = this.shown?.file;
+    const file = this.shown.value;
     let rows: readonly Bookmark[] = [];
     let problem: string | undefined;
     if (file) {

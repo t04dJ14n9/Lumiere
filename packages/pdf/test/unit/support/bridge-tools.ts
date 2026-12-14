@@ -8,6 +8,7 @@ import type { BridgeDeps } from "../../../src/extension/plugins/agentBridge/mcp/
 import { createBridgeServer } from "../../../src/extension/plugins/agentBridge/mcp/tools";
 import { LastPdf } from "../../../src/extension/plugins/agentBridge/last-pdf";
 import type { AgentHandoff } from "../../../src/extension/plugins/agentBridge/handoff";
+import { vscodePdfFiles } from "../../../src/extension/pdf-files";
 import { PdfBacklinkIndex } from "../../../src/shared/pdf-backlink-index";
 import type { PdfPanels } from "../../../src/extension/plugins/pdf/panels";
 import { fakeTextReader } from "./pdf-text-fake";
@@ -28,6 +29,7 @@ export function fakeDeps(extra: Partial<BridgeDeps> = {}): BridgeDeps {
   const panels = extra.panels ?? fakePanels();
   return {
     panels,
+    files: vscodePdfFiles,
     lastPdf: new LastPdf(panels),
     handoff: {} as AgentHandoff,
     backlinks: new PdfBacklinkIndex(),

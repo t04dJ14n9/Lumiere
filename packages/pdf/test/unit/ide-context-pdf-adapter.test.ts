@@ -5,7 +5,7 @@ import {
   buildPdfIdeContextPacketWithRegion,
   mapPdfSelectionWire,
   viewedPages,
-} from "../../src/extension/plugins/ideContext/adapter";
+} from "../../src/extension/ide-context-adapter";
 import { DEFAULT_CAPS } from "@workshop/agents/ide-context";
 
 test("no selection → pdf.selection kind none", () => {

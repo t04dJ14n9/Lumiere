@@ -4,6 +4,7 @@ import type { AgentHandoff } from "./agentBridge/handoff";
 import type { PdfPanels } from "./pdf/panels";
 import type { RegionSnapshots } from "./pdfRegions/region-snapshots";
 import type { PdfSettings } from "../settings";
+import type { VscodePdfFiles } from "../pdf-files";
 import type { NoteSelections } from "./agentBridge/note-selections";
 import type { PdfBacklinkIndex } from "../../shared/pdf-backlink-index";
 
@@ -34,6 +35,8 @@ declare module "@workshop/core" {
     outputChannel: vscode.LogOutputChannel;
     /** Plugin `pdf`: every open PDF editor. */
     pdfPanels: PdfPanels;
+    /** Plugin `pdf`: PDF files and the files kept beside them, through VS Code's file system. */
+    pdfFiles: VscodePdfFiles;
     /** Plugin `pdf`: the extension's contributed settings, and writes to them. */
     pdfSettings: PdfSettings;
     /** Plugin `pdfRegions`: PNG snapshots of selected regions. */

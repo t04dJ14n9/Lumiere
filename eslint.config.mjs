@@ -19,18 +19,7 @@ function isTypeOnly(node) {
 const boundaries = {
   meta: {
     type: "problem",
-    schema: [
-      {
-        type: "object",
-        properties: {
-          pdfCrossPluginImports: {
-            type: "object",
-            additionalProperties: { type: "array", items: { type: "string" } },
-          },
-        },
-        additionalProperties: false,
-      },
-    ],
+    schema: [],
     messages: {
       boundary: "Import violates the pure layer or plugin boundary: {{source}}",
     },
@@ -38,11 +27,6 @@ const boundaries = {
   create(context) {
     const file = context.filename.replaceAll("\\", "/");
     const pdfFile = file.match(pdfPlugins);
-    const pdfAllowed = new Set(
-      context.options[0]?.pdfCrossPluginImports?.[
-        pdfFile && `${pdfFile[1]}/${pdfFile[2]}`
-      ],
-    );
     function check(node) {
       if (!node.source) {
         return;
@@ -76,14 +60,10 @@ const boundaries = {
       }
       // A PDF plugin (packages/pdf/src/extension/plugins/<id>/) reaches
       // another through its injected service, so another plugin's types may
-      // be imported, but its code only where this file is listed for it.
+      // be imported, but its code never.
       const pdfOther = target.match(pdfPlugins);
       invalid ||= Boolean(
-        pdfFile &&
-        pdfOther &&
-        pdfOther[1] !== pdfFile[1] &&
-        !isTypeOnly(node) &&
-        !pdfAllowed.has(`${pdfOther[1]}/${pdfOther[2]}`),
+        pdfFile && pdfOther && pdfOther[1] !== pdfFile[1] && !isTypeOnly(node),
       );
       if (invalid) {
         context.report({ node, messageId: "boundary", data: { source } });
@@ -166,23 +146,7 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_" },
       ],
-      "architecture/boundaries": [
-        "error",
-        {
-          // The PDF plugin files that import another PDF plugin's code (its
-          // types always may be imported), each with the modules it takes.
-          // They are helpers, not capabilities, that live in the plugin that
-          // grew them: a new importer is a lint error, and the list only
-          // shrinks. Pinned in test/unit/lint-rules.test.ts.
-          pdfCrossPluginImports: {
-            "agentBridge/handoff.ts": ["pdfRegions/regions-enabled"],
-            "agentBridge/mcp/ide-context.ts": ["ideContext/adapter"],
-            "pdf/note-link.ts": ["pdfRegions/regions-enabled"],
-            "pdfHistory/commands.ts": ["pdf/panel-target"],
-            "pdfToolbar/panel-controls.ts": ["pdf/panel-target"],
-          },
-        },
-      ],
+      "architecture/boundaries": "error",
       eqeqeq: ["error", "always"],
     },
   },

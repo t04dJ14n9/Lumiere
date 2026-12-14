@@ -26,6 +26,7 @@ export const agentBridgePlugin: Plugin = {
   inject: {
     required: [
       "pdfPanels",
+      "pdfFiles",
       "pdfBacklinkIndex",
       "extensionContext",
       "outputChannel",
@@ -75,6 +76,7 @@ export const agentBridgePlugin: Plugin = {
         globalStorageUri: context.globalStorageUri,
         deps: {
           panels,
+          files: ctx.pdfFiles,
           lastPdf,
           handoff,
           backlinks: ctx.pdfBacklinkIndex,

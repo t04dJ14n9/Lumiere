@@ -2,7 +2,6 @@ import type { Plugin } from "@workshop/core";
 import { BookmarkStore } from "../../../host/viewer/bookmark-store";
 import type { PdfPanel } from "../pdf/panel";
 import type {} from "../services";
-import { vscodePdfFiles } from "../../pdf-files";
 import {
   addBookmarkTo,
   deleteBookmarkIn,
@@ -31,11 +30,11 @@ function changeBookmark(
  */
 export const pdfBookmarksPlugin: Plugin = {
   name: manifest.id,
-  inject: { required: ["pdfPanels", "outputChannel"] },
+  inject: { required: ["pdfPanels", "pdfFiles", "outputChannel"] },
   apply(ctx) {
     const { outputChannel } = ctx;
     const store = ctx.own(
-      new BookmarkStore(vscodePdfFiles.bookmarks, (message) =>
+      new BookmarkStore(ctx.pdfFiles.bookmarks, (message) =>
         outputChannel.warn(message),
       ),
       "bookmark store",

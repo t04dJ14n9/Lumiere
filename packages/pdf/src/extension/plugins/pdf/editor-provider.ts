@@ -1,4 +1,5 @@
 import type * as vscode from "vscode";
+import type { PdfFiles } from "../../../shared/host";
 import { parseLocationFragment } from "../../../shared/pdf-location";
 import { PdfPanel } from "./panel";
 import type { PdfPanels } from "./panels";
@@ -10,7 +11,10 @@ export class PdfEditorProvider implements vscode.CustomReadonlyEditorProvider {
     private readonly extensionUri: vscode.Uri,
     private readonly panels: PdfPanels,
     private readonly preferences: ViewPreferences,
-    private readonly log: Pick<vscode.LogOutputChannel, "warn">,
+    private readonly io: {
+      log: Pick<vscode.LogOutputChannel, "warn">;
+      files: PdfFiles;
+    },
   ) {}
 
   openCustomDocument(uri: vscode.Uri): vscode.CustomDocument {
@@ -32,7 +36,8 @@ export class PdfEditorProvider implements vscode.CustomReadonlyEditorProvider {
       saveSidePanel: (state) => this.preferences.saveSidePanel(state),
       // Messages arrive only after the page loads, once `panel` is set.
       route: (message) => this.panels.route(panel, message),
-      log: (message) => this.log.warn(message),
+      files: this.io.files,
+      log: (message) => this.io.log.warn(message),
     });
     this.panels.add(panel);
     // A link such as `paper.pdf#page=3` opens at that page.

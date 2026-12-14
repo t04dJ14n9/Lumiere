@@ -4,6 +4,7 @@ import type { PdfAnnotationFiles } from "../../src/shared/host";
 import {
   queueOn,
   replaceIfUnchanged,
+  WatchedFile,
 } from "../../src/host/viewer/sidecar-persistence";
 
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -73,4 +74,38 @@ test("with conditional replacement, the host's answer is the answer", async () =
   assert.equal(await replaceIfUnchanged(files, "u", "s", CHANGE), true);
   assert.equal(await replaceIfUnchanged(files, "u", "s", CHANGE), false);
   assert.deepEqual(replaced, [CHANGE, CHANGE]);
+});
+
+test("the watched file is held by its key and its watcher is stopped once, when it is let go or replaced", () => {
+  const events: string[] = [];
+  const watcher = (name: string) => {
+    events.push(`start ${name}`);
+    return () => events.push(`stop ${name}`);
+  };
+  const watched = new WatchedFile<{ name: string }>();
+  assert.equal(watched.key, undefined);
+  assert.equal(watched.value, undefined);
+  assert.equal(watched.release(), undefined, "nothing held, nothing stopped");
+  watched.hold("a", { name: "A" }, watcher("a"));
+  assert.equal(watched.key, "a");
+  assert.deepEqual(watched.value, { name: "A" });
+  // A file held over another lets the first go, so no watcher runs on.
+  watched.hold("b", { name: "B" }, watcher("b"));
+  assert.deepEqual(events, ["start a", "start b", "stop a"]);
+  assert.equal(watched.key, "b");
+  // Letting go says which file it was, and is the end of it.
+  assert.equal(watched.release(), "b");
+  assert.equal(watched.release(), undefined);
+  assert.equal(watched.key, undefined);
+  assert.deepEqual(events, ["start a", "start b", "stop a", "stop b"]);
+});
+
+test("a watcher that stops sees the file already let go", () => {
+  const watched = new WatchedFile();
+  let seen: string | undefined = "unset";
+  watched.hold("a", undefined, () => {
+    seen = watched.key;
+  });
+  watched.release();
+  assert.equal(seen, undefined, "the stop of a file is not held as it stops");
 });

@@ -117,8 +117,7 @@ async function setup(editors: Editor[], active: Editor | undefined) {
 }
 
 async function target(panel: Editor) {
-  const { PanelTarget } =
-    await import("../../src/extension/plugins/pdf/panel-target");
+  const { PanelTarget } = await import("../../src/extension/panel-target");
   return new PanelTarget(panel as unknown as PdfPanel);
 }
 

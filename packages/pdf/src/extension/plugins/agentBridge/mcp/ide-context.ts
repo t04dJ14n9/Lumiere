@@ -25,7 +25,7 @@ import { formatPdfDeepLink } from "../../../../shared/text-fragment";
 import {
   buildPdfIdeContextPacket,
   viewedPages,
-} from "../../ideContext/adapter";
+} from "../../../ide-context-adapter";
 import { displayPath } from "../../../workspace-files";
 import type { PdfPanel } from "../../pdf/panel";
 import type { ActiveNote } from "../note-selections";

@@ -18,8 +18,8 @@ import { parseAnnotations } from "../../../../../shared/annotation-store";
 import type { PageRect, ViewRect } from "../../../../../shared/geometry";
 import { quoteBoxes } from "../../../../../shared/region-reader";
 import { formatPdfDeepLink } from "../../../../../shared/text-fragment";
+import type { VscodePdfFiles } from "../../../../pdf-files";
 import { MAX_TEXT_PDF_BYTES } from "../../../../pdf-text/reader";
-import { vscodePdfFiles } from "../../../../pdf-files";
 import { displayPath } from "../../../../workspace-files";
 import type { BridgeDeps } from "../deps";
 import {
@@ -73,8 +73,8 @@ export function registerListPdfAnnotations(
 async function listAnnotations(path: string | undefined, deps: BridgeDeps) {
   const { uri, panel } = await pdfSubject(path, deps);
   const file = displayPath(uri);
-  const sha256 = panel?.sha256 ?? (await hashOf(uri, file));
-  const marks = await storedMarks(uri, sha256, file);
+  const sha256 = panel?.sha256 ?? (await hashOf(deps.files, uri, file));
+  const marks = await storedMarks(deps.files, uri, sha256, file);
   const shown = marks.slice(0, MAX_MARKS);
   const quoted = await quotesOf(deps, uri, shown, file);
   return jsonResult({
@@ -90,8 +90,12 @@ async function listAnnotations(path: string | undefined, deps: BridgeDeps) {
 }
 
 /** The hash of a PDF that is not open (an open one reports its own). */
-async function hashOf(uri: vscode.Uri, file: string): Promise<string> {
-  const size = await vscodePdfFiles.size(uri.toString()).catch(() => -1);
+async function hashOf(
+  files: VscodePdfFiles,
+  uri: vscode.Uri,
+  file: string,
+): Promise<string> {
+  const size = await files.size(uri.toString()).catch(() => -1);
   if (size < 0) {
     throw new ToolError(`${file} could not be read.`);
   }
@@ -100,18 +104,19 @@ async function hashOf(uri: vscode.Uri, file: string): Promise<string> {
       `${file} is larger than ${MAX_TEXT_PDF_BYTES / 2 ** 20} MB and is not open, so its SHA-256 (which names its marks' file) is not known: ask the user to open it in Lumiere.`,
     );
   }
-  return vscodePdfFiles.hash(uri.toString()).catch(() => {
+  return files.hash(uri.toString()).catch(() => {
     throw new ToolError(`${file} could not be read.`);
   });
 }
 
 /** The marks of the PDF's file; none when it has none. */
 async function storedMarks(
+  files: VscodePdfFiles,
   uri: vscode.Uri,
   sha256: string,
   file: string,
 ): Promise<Mark[]> {
-  const text = await vscodePdfFiles.annotations.read(uri.toString(), sha256);
+  const text = await files.annotations.read(uri.toString(), sha256);
   if (text === undefined) {
     return [];
   }

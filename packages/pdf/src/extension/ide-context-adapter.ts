@@ -7,8 +7,8 @@ import {
   type PdfSelectionWire,
   type PdfRect,
 } from "@workshop/agents/ide-context";
-import { selectedPages, type PdfSelection } from "../../../shared/selection";
-import type { PageRect } from "../../../shared/geometry";
+import { selectedPages, type PdfSelection } from "../shared/selection";
+import type { PageRect } from "../shared/geometry";
 
 export interface PdfIdeContextInput {
   uri: string;

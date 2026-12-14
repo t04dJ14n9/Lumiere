@@ -4,6 +4,7 @@ import {
   type BookmarkFileRef,
   type BookmarkStore,
 } from "../../../host/viewer/bookmark-store";
+import { WatchedFile } from "../../../host/viewer/sidecar-persistence";
 import type { PdfPanel } from "../pdf/panel";
 import type { PdfPanels } from "../pdf/panels";
 
@@ -36,8 +37,7 @@ export function feedPanelBookmarks(
 
 /** One editor's feed: follows the bookmark file of the bytes its viewer has. */
 class PanelFeed {
-  private shown:
-    { file: BookmarkFileRef; key: string; stop: () => void } | undefined;
+  private readonly shown = new WatchedFile<BookmarkFileRef>();
   /** Advanced by every read: only the latest may post. */
   private generation = 0;
   private disposed = false;
@@ -60,7 +60,7 @@ class PanelFeed {
       // A save rewrote the PDF, so its bookmarks go to the new bytes too.
       panel.onAnnotationRewritten((change) => void this.carry(change)),
       store.onDidChange((key) => {
-        if (key === this.shown?.key) {
+        if (key === this.shown.key) {
           void this.reload();
         }
       }),
@@ -76,8 +76,7 @@ class PanelFeed {
   dispose(): void {
     this.disposed = true;
     this.generation++;
-    this.shown?.stop();
-    this.shown = undefined;
+    this.shown.release();
     for (const subscription of this.subscriptions) {
       subscription.dispose();
     }
@@ -86,12 +85,13 @@ class PanelFeed {
   private follow(): void {
     const file = bookmarkFileOf(this.panel);
     const key = file && this.store.key(file);
-    if (this.disposed || key === this.shown?.key) {
+    if (this.disposed || key === this.shown.key) {
       return;
     }
-    this.shown?.stop();
-    this.shown =
-      file && key ? { file, key, stop: this.store.watch(file) } : undefined;
+    this.shown.release();
+    if (file && key) {
+      this.shown.hold(key, file, this.store.watch(file));
+    }
     void this.reload();
   }
 
@@ -116,7 +116,7 @@ class PanelFeed {
   /** Never rejects: a file that cannot be read is said in the tab. */
   private async reload(): Promise<void> {
     const generation = ++this.generation;
-    const file = this.shown?.file;
+    const file = this.shown.value;
     if (!file) {
       return;
     }

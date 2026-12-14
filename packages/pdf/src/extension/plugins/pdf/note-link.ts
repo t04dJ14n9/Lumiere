@@ -3,7 +3,7 @@ import { VaultLocations } from "../../workspace-files";
 import { t } from "@workshop/l10n";
 import { NOTE_LINK_COMMAND_IDS } from "../../../shared/command-ids";
 import { noteLinkText, pageLinkText } from "../../../shared/note-link-text";
-import { isRegionsEnabled } from "../pdfRegions/regions-enabled";
+import { isRegionsEnabled } from "../../regions-enabled";
 import type { PdfPanel } from "./panel";
 import type { PdfPanels } from "./panels";
 

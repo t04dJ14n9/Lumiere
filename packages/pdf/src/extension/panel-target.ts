@@ -1,5 +1,5 @@
-import type { PdfPanel } from "./panel";
-import type { PdfPanels } from "./panels";
+import type { PdfPanel } from "./plugins/pdf/panel";
+import type { PdfPanels } from "./plugins/pdf/panels";
 
 /**
  * The argument that tells a command which editor it is for. A control in an

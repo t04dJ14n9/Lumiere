@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { HISTORY_COMMAND_IDS } from "../../../shared/command-ids";
-import { commandTarget } from "../pdf/panel-target";
+import { commandTarget } from "../../panel-target";
 import type { PdfPanels } from "../pdf/panels";
 import type { Direction, PdfHistories } from "./histories";
 
