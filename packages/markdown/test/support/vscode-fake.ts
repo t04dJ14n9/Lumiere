@@ -58,6 +58,7 @@ function defaultHost(): HostServices {
     dialogs: {
       error() {},
       inform() {},
+      statusMessage: () => () => {},
       ask: async () => undefined,
       pick: async () => undefined,
       pickMany: async () => undefined,

@@ -24,6 +24,8 @@ export interface PickItem<T> {
 export interface Dialogs {
   error(message: string): void;
   inform(message: string): void;
+  /** A status bar message, shown until the returned function is called. */
+  statusMessage(message: string): () => void;
   /**
    * Ask with buttons; resolves to the chosen button, or undefined. Every host
    * adds its own Cancel, so callers never pass one: Cancel and dismissing both

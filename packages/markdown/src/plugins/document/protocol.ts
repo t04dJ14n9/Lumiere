@@ -44,5 +44,8 @@ export const protocol = defineProtocol("document", {
   notifications: {
     updates,
     ack: Schema.object({ version }),
+    // A panel's flush was cut short by the save deadline with edits unapplied
+    // (`unsaved: true`), and those edits have since landed (`false`).
+    unsaved: Schema.object({ unsaved: Schema.boolean() }),
   },
 });

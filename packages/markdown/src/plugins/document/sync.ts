@@ -6,6 +6,7 @@ import {
 import { ChangeSet, EditorState, StateEffect } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { RpcError, type Endpoint } from "../../shared/rpc/endpoint";
+import type { Cancellation } from "../../shared/rpc/lifecycle";
 import { protocol } from "./protocol";
 import { editGroup } from "./input-annotation";
 import { t } from "@workshop/l10n";
@@ -68,6 +69,11 @@ export class Synchronizer {
   private failures = 0;
   /** Pushes the host refused since one last went through. */
   private refusals = 0;
+  /**
+   * Set when the host's deadline cut a flush short with edits still unapplied,
+   * until they land. The host is told, and shows it in VS Code.
+   */
+  private unsaved = false;
   private readonly waiting: { resolve(): void; reject(error: Error): void }[] =
     [];
   constructor(
@@ -104,8 +110,16 @@ export class Synchronizer {
    */
   private startCatchUp(version: number, message: UpdatesMessage): void {
     this.catchUp = { held: [message] };
-    this.status(t("Syncing…"));
+    this.showSyncing();
     this.requestCatchUp(version);
+  }
+  /**
+   * "Syncing…" while the panel is sending. Not after the host's deadline cut a
+   * flush short: the edit is then reported as unsaved, and the panel must not
+   * claim it is still syncing, even on a retry or a later push.
+   */
+  private showSyncing(): void {
+    this.status(this.unsaved ? "" : t("Syncing…"));
   }
   private requestCatchUp(version: number): void {
     const held = this.catchUp!.held;
@@ -184,13 +198,14 @@ export class Synchronizer {
     const updates = sendableUpdates(this.view.state);
     if (!updates.length) {
       this.status("");
+      this.landed();
       for (const pending of this.waiting.splice(0)) {
         pending.resolve();
       }
       return;
     }
     this.sending = true;
-    this.status(t("Syncing…"));
+    this.showSyncing();
     const group = updates[0]!.origin.annotation(editGroup);
     const end = updates.findIndex(
       (update) => update.origin.annotation(editGroup) !== group,
@@ -256,14 +271,64 @@ export class Synchronizer {
       }
     }, this.retryDelay(this.failures++));
   }
-  flush(): Promise<void> {
+  /**
+   * Resolves once the host has applied every edit so far. The host cancels
+   * this call (`token`) when its save deadline passes. The save then goes on
+   * without the pending edits, so the panel stops showing Syncing and tells
+   * the host that they are not saved yet.
+   */
+  flush(token?: Cancellation): Promise<void> {
     if (this.error || this.stopped) {
       return Promise.reject(new Error(this.error ?? "Document closed"));
     }
     return new Promise((resolve, reject) => {
-      this.waiting.push({ resolve, reject });
+      const pending = {
+        resolve() {
+          void stopWatching?.();
+          resolve();
+        },
+        reject(error: Error) {
+          void stopWatching?.();
+          reject(error);
+        },
+      };
+      const stopWatching = token?.onCancel(() => {
+        if (this.waiting.includes(pending)) {
+          this.overrun();
+        }
+      });
+      this.waiting.push(pending);
       this.pump();
     });
+  }
+  /**
+   * The host gave up on a flush while edits were still unapplied. The save has
+   * gone on without them, so the panel must not claim to be syncing.
+   */
+  private overrun(): void {
+    if (this.unsaved || this.stopped) {
+      return;
+    }
+    this.unsaved = true;
+    // Only a "Syncing…" a push or catch-up is showing is stale now. A retry's
+    // "Not synced yet…" is still true, so it stays.
+    if (this.sending || this.catchUp) {
+      this.status("");
+    }
+    this.reportUnsaved();
+  }
+  /** Every edit so far is applied, so what the host was told is no longer true. */
+  private landed(): void {
+    if (!this.unsaved) {
+      return;
+    }
+    this.unsaved = false;
+    this.reportUnsaved();
+  }
+  private reportUnsaved(): void {
+    if (!this.stopped) {
+      this.rpc.notify(protocol, "unsaved", { unsaved: this.unsaved });
+    }
   }
   dispose(): void {
     clearTimeout(this.retry);

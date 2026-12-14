@@ -28,6 +28,10 @@ export function createDialogs(): Dialogs {
     inform(message) {
       void vscode.window.showInformationMessage(message);
     },
+    statusMessage(message) {
+      const item = vscode.window.setStatusBarMessage(message);
+      return () => item.dispose();
+    },
     ask: async (message, actions) =>
       vscode.window.showInformationMessage(
         message,

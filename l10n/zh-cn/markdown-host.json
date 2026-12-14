@@ -232,5 +232,6 @@
   "{0}: off": "{0}：关",
   "{0}: on": "{0}：开",
   "“{0}” could not be read, so it was not added to the note.": "无法读取“{0}”，因此未添加到笔记。",
-  "“{0}” is larger than {1} MB, so it was not added to the note.": "“{0}”大于 {1} MB，因此未添加到笔记。"
+  "“{0}” is larger than {1} MB, so it was not added to the note.": "“{0}”大于 {1} MB，因此未添加到笔记。",
+  "{0} is not saved yet: its latest edit has not reached the note.": "{0} 尚未保存：最近的编辑尚未写入笔记。"
 }
