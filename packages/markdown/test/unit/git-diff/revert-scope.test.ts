@@ -29,7 +29,7 @@ function snap(): DiffSnapshot {
     originalRange: { startLine: 0, endLine: 0 },
     modifiedRange: { startLine: 0, endLine: 1 },
     lines: [{ kind: "add", modifiedLine: 1, text: "NEW LINE" }],
-    capabilities: { canStage: false, canUnstage: false, canRevert: true },
+    capabilities: { canUnstage: false, canRevert: true },
   };
   return {
     generationId: "g1",

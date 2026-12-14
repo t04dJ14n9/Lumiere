@@ -49,7 +49,6 @@ export interface LineRecord {
 }
 
 export interface HunkCapabilities {
-  readonly canStage: boolean;
   readonly canUnstage: boolean;
   readonly canRevert: boolean;
 }
@@ -87,5 +86,5 @@ export interface ActionIntent {
   readonly generationId: string;
   readonly hunkId: string;
   readonly sourceState: SourceState;
-  readonly action: "stage" | "unstage" | "revert";
+  readonly action: "unstage" | "revert";
 }

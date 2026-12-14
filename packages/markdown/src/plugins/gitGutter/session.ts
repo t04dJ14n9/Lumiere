@@ -108,7 +108,6 @@ export class DiffSession {
       }),
       // No hunk-scoped stage/unstage backend exists. Revert edits this buffer.
       capabilitiesFor: () => ({
-        canStage: false,
         canUnstage: false,
         canRevert: true,
       }),

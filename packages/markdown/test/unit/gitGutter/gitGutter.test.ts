@@ -146,9 +146,6 @@ function fakeGit(
         listeners.delete(listener);
       };
     },
-    async stage() {
-      return true;
-    },
     toGitUri: () => undefined,
     sourceOf: (uri) => ({ source: uri }),
     async blameLine() {

@@ -10,7 +10,6 @@ import { unifiedRows } from "../../../src/shared/git-diff/unified";
 import { computeHunks } from "../../../src/plugins/gitGutter/hunks";
 
 const caps = {
-  canStage: true,
   canUnstage: false,
   canRevert: true,
 };
@@ -122,7 +121,6 @@ test("HEAD→INDEX omits liveAnchor by default", () => {
     base: { kind: "HEAD", oid: "abc" },
     target: { kind: "INDEX", fingerprint: "i1" },
     capabilitiesFor: () => ({
-      canStage: false,
       canUnstage: true,
       canRevert: false,
     }),

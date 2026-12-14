@@ -21,7 +21,6 @@ function fakeGit() {
   const requests: unknown[] = [];
   const git: GitAccess = {
     baseline: async () => ({ status: "unavailable" }),
-    stage: async () => false,
     toGitUri: () => undefined,
     sourceOf: (uri) => ({ source: uri }),
     repoGeneration: () => generation,

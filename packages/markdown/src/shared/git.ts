@@ -66,8 +66,6 @@ export interface GitAccess {
   baseline(uri: string, ref: GitRef): Promise<GitBaselineResult>;
   /** Repository state changed (commit, checkout, stage, a new repository). */
   onDidChange(listener: () => void): Disposer;
-  /** Stage the whole file. */
-  stage(uri: string): Promise<boolean>;
   /** The `git:` URI of `uri` at `ref`, for VS Code's own diff editor. */
   toGitUri(uri: string, ref: string): string | undefined;
   /**

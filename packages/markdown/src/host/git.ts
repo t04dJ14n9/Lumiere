@@ -412,15 +412,6 @@ export class NativeGitAccess implements GitAccess {
     };
   }
 
-  async stage(uri: string): Promise<boolean> {
-    const repository = await this.repositoryFor(uri);
-    if (!repository) {
-      return false;
-    }
-    await repository.add([vscode.Uri.parse(uri).fsPath]);
-    return true;
-  }
-
   toGitUri(uri: string, ref: string): string | undefined {
     const target = vscode.Uri.parse(uri);
     // Match vscode.git: any workspace note (file or vscode-remote SSH), not
