@@ -24,9 +24,6 @@ function fakeGit(): GitAccess & { bump: () => void; generation: number } {
         listeners.delete(listener);
       };
     },
-    async stage() {
-      return false;
-    },
     sourceOf: (uri) => ({ source: uri }),
     toGitUri() {
       return undefined;

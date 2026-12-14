@@ -20,7 +20,7 @@ function hunk(
     originalRange: { startLine: 0, endLine: 1 },
     modifiedRange: { startLine: 0, endLine: 1 },
     lines: [{ kind: "add", modifiedLine: 1, text: "x" }],
-    capabilities: { canStage: true, canUnstage: false, canRevert: true },
+    capabilities: { canUnstage: false, canRevert: true },
     ...partial,
   };
 }

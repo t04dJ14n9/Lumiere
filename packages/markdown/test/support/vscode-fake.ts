@@ -187,7 +187,6 @@ function noGit(): GitAccess {
     repoGeneration: () => 0,
     baseline: async () => ({ status: "unavailable" }),
     onDidChange: none,
-    stage: async () => false,
     toGitUri: () => undefined,
     // Where there is no Git extension: every URI is its own source. Tests
     // that hand over git: URIs pass VS Code's parser (src/host/git-source.ts),

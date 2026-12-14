@@ -15,13 +15,13 @@ export type MutationResult =
 export interface MutationDeps {
   readSnapshot: () => Promise<DiffSnapshot>;
   readAuthoritativeSourceState: () => Promise<SourceState>;
-  /** True when Git stage/revert would read the on-disk file, not the buffer. */
+  /** True when Git revert would read the on-disk file, not the buffer. */
   backendWouldUseDiskBytes: boolean;
   /** True when backend can apply the exact in-memory hunk / buffer content. */
   canApplyExactBufferHunk: boolean;
   /**
-   * Must mutate **only** the gate-validated hunk (exact patch / hunk-scoped API).
-   * Must **not** call whole-file `git.stage` / `saveAndStage`.
+   * Must mutate **only** the gate-validated hunk (exact patch / hunk-scoped API),
+   * never the whole file.
    */
   execute: (hunk: DiffHunk, snapshot: DiffSnapshot) => Promise<{ ok: boolean }>;
 }
@@ -80,9 +80,6 @@ function capabilityRefusal(
   intent: ActionIntent,
   hunk: DiffHunk,
 ): string | undefined {
-  if (intent.action === "stage" && !hunk.capabilities.canStage) {
-    return "cannot stage";
-  }
   if (intent.action === "unstage" && !hunk.capabilities.canUnstage) {
     return "cannot unstage";
   }

@@ -32,7 +32,7 @@ function makeSnap(sourceState: SourceState, hunkId = "h1"): DiffSnapshot {
     originalRange: { startLine: 0, endLine: 0 },
     modifiedRange: { startLine: 0, endLine: 1 },
     lines: [{ kind: "add", modifiedLine: 1, text: "NEW LINE" }],
-    capabilities: { canStage: true, canUnstage: false, canRevert: true },
+    capabilities: { canUnstage: false, canRevert: true },
     liveAnchor: { uri: fileKey, from: 0, to: 0 },
   };
   return {
@@ -48,13 +48,13 @@ function makeSnap(sourceState: SourceState, hunkId = "h1"): DiffSnapshot {
   };
 }
 
-test("dirty document vs disk backend → Stage abort", async () => {
+test("dirty document vs disk backend → Revert abort", async () => {
   const gate = createMutationGate();
   const intent: ActionIntent = {
     generationId: "g1",
     hunkId: "h1",
     sourceState: baseState(),
-    action: "stage",
+    action: "revert",
   };
   const snap = makeSnap(baseState());
   const result = await gate.run(fileKey, intent, {
@@ -78,7 +78,7 @@ test("stale index fingerprint aborts", async () => {
     generationId: "g1",
     hunkId: "h1",
     sourceState: baseState(),
-    action: "stage",
+    action: "revert",
   };
   const result = await gate.run(fileKey, intent, {
     readSnapshot: async () => makeSnap(baseState()),
@@ -109,13 +109,13 @@ test("disappeared hunk aborts — no nearest retarget", async () => {
   assert.equal(result.status, "aborted");
 });
 
-test("overlapping Stage is single-flight", async () => {
+test("overlapping Revert is single-flight", async () => {
   const gate = createMutationGate();
   const intent: ActionIntent = {
     generationId: "g1",
     hunkId: "h1",
     sourceState: baseState(),
-    action: "stage",
+    action: "revert",
   };
   let started = 0;
   let release!: () => void;
@@ -142,7 +142,7 @@ test("overlapping Stage is single-flight", async () => {
   assert.equal(started, 1);
 });
 
-test("WORKTREE snapshot missing worktreeBytes → Stage/Revert abort (R4 fail-closed)", async () => {
+test("WORKTREE snapshot missing worktreeBytes → Revert abort (R4 fail-closed)", async () => {
   const gate = createMutationGate();
   const missingWt: SourceState = {
     baseOidOrFingerprint: "idx",
@@ -152,7 +152,7 @@ test("WORKTREE snapshot missing worktreeBytes → Stage/Revert abort (R4 fail-cl
     generationId: "g1",
     hunkId: "h1",
     sourceState: missingWt,
-    action: "stage",
+    action: "revert",
   };
   const snap = makeSnap(missingWt);
   const result = await gate.run(fileKey, intent, {
@@ -168,19 +168,15 @@ test("WORKTREE snapshot missing worktreeBytes → Stage/Revert abort (R4 fail-cl
   if (result.status === "aborted") {
     assert.match(result.reason, /worktreeBytes/i);
   }
-  const revert = await gate.run(
-    fileKey,
-    { ...intent, action: "revert" },
-    {
-      readSnapshot: async () => snap,
-      readAuthoritativeSourceState: async () => missingWt,
-      backendWouldUseDiskBytes: false,
-      canApplyExactBufferHunk: true,
-      execute: async () => {
-        throw new Error("must not execute");
-      },
+  const revert = await gate.run(fileKey, intent, {
+    readSnapshot: async () => snap,
+    readAuthoritativeSourceState: async () => missingWt,
+    backendWouldUseDiskBytes: false,
+    canApplyExactBufferHunk: true,
+    execute: async () => {
+      throw new Error("must not execute");
     },
-  );
+  });
   assert.equal(revert.status, "aborted");
 });
 
@@ -195,7 +191,7 @@ test("disk-backed WORKTREE fingerprint mismatch aborts", async () => {
     generationId: "g1",
     hunkId: "h1",
     sourceState: diskState,
-    action: "stage",
+    action: "revert",
   };
   const result = await gate.run(fileKey, intent, {
     readSnapshot: async () => makeSnap(diskState),
@@ -210,7 +206,7 @@ test("disk-backed WORKTREE fingerprint mismatch aborts", async () => {
   assert.equal(result.status, "aborted");
 });
 
-test("nearest UI rematch does not retarget Stage", async () => {
+test("nearest UI rematch does not retarget Revert", async () => {
   const gate = createMutationGate();
   const old = makeSnap(baseState(), "h1").hunks[0]!;
   const refreshed = makeSnap(baseState(), "near");
@@ -230,7 +226,7 @@ test("nearest UI rematch does not retarget Stage", async () => {
       generationId: old.generationId,
       hunkId: old.hunkId,
       sourceState: baseState(),
-      action: "stage",
+      action: "revert",
     },
     {
       readSnapshot: async () => ({
@@ -251,5 +247,39 @@ test("nearest UI rematch does not retarget Stage", async () => {
   if (result.status === "aborted") {
     assert.match(result.reason, /generation|disappeared/i);
   }
+  assert.equal(executed, 0);
+});
+
+test("a hunk that cannot be reverted aborts before anything executes", async () => {
+  const gate = createMutationGate();
+  const snap = makeSnap(baseState());
+  const unrevertable: DiffSnapshot = {
+    ...snap,
+    hunks: snap.hunks.map((hunk) => ({
+      ...hunk,
+      capabilities: { canUnstage: false, canRevert: false },
+    })),
+  };
+  let executed = 0;
+  const result = await gate.run(
+    fileKey,
+    {
+      generationId: "g1",
+      hunkId: "h1",
+      sourceState: baseState(),
+      action: "revert",
+    },
+    {
+      readSnapshot: async () => unrevertable,
+      readAuthoritativeSourceState: async () => baseState(),
+      backendWouldUseDiskBytes: false,
+      canApplyExactBufferHunk: true,
+      execute: async () => {
+        executed += 1;
+        return { ok: true };
+      },
+    },
+  );
+  assert.deepEqual(result, { status: "aborted", reason: "cannot revert" });
   assert.equal(executed, 0);
 });

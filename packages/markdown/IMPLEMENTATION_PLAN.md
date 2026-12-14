@@ -4166,6 +4166,7 @@ disabled because the host git adapter stages a whole file. Shared hashing is a
 pure SHA-256, not `node:crypto`, so `src/shared` stays free of Node APIs.
 Known issues: the five Chromium failures above; native suite not executed here.
 Progress in 0.1.55: the disabled Stage button and its dormant `stage` route were removed (chore/dead-code-0155). There is still no hunk-scoped stage API.
+Progress since 0.1.56: the host adapter's whole-file `GitAccess.stage` and the git-diff `canStage` capability were removed (chore/cleanup-flakes-0156). Revert is the only mutation the gate runs. There is still no hunk-scoped stage API.
 
 ## Git diff review fixes — 2026-10-15
 
