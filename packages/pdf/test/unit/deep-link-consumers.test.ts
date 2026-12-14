@@ -196,6 +196,7 @@ test("a PDF opened through VS Code with a Copy link fragment goes to its page", 
       extensionUri: unknown,
       panels: unknown,
       preferences: unknown,
+      log: unknown,
     ) => {
       resolveCustomEditor(document: unknown, webviewPanel: unknown): void;
     };
@@ -213,6 +214,7 @@ test("a PDF opened through VS Code with a Copy link fragment goes to its page", 
       sidePanel: () => undefined,
       saveSidePanel: () => undefined,
     },
+    { warn: () => undefined },
   );
   provider.resolveCustomEditor({ uri: uri(FRAGMENT) }, {});
   assert.deepEqual(jumps, [{ page: 3 }]);

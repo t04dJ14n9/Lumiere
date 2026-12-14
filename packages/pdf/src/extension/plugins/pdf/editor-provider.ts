@@ -10,6 +10,7 @@ export class PdfEditorProvider implements vscode.CustomReadonlyEditorProvider {
     private readonly extensionUri: vscode.Uri,
     private readonly panels: PdfPanels,
     private readonly preferences: ViewPreferences,
+    private readonly log: Pick<vscode.LogOutputChannel, "warn">,
   ) {}
 
   openCustomDocument(uri: vscode.Uri): vscode.CustomDocument {
@@ -31,6 +32,7 @@ export class PdfEditorProvider implements vscode.CustomReadonlyEditorProvider {
       saveSidePanel: (state) => this.preferences.saveSidePanel(state),
       // Messages arrive only after the page loads, once `panel` is set.
       route: (message) => this.panels.route(panel, message),
+      log: (message) => this.log.warn(message),
     });
     this.panels.add(panel);
     // A link such as `paper.pdf#page=3` opens at that page.

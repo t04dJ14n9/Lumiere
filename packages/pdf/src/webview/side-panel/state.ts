@@ -36,13 +36,10 @@ export function sidePanelState(): SidePanelState {
 }
 
 /** The extension changed it (Toggle Side Panel). */
-export function rememberSidePanel(fromHost: unknown): void {
-  const next = parseSidePanelState(fromHost);
-  if (next) {
-    state = next;
-    told = next;
-    notify();
-  }
+export function rememberSidePanel(next: SidePanelState): void {
+  state = next;
+  told = next;
+  notify();
 }
 
 /**

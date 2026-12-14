@@ -76,6 +76,7 @@
   "The annotation file kept for this PDF could not be read. It is left as it is, and annotations made now are not saved to it.": "为此 PDF 保存的批注文件无法读取。该文件将保持原样，现在添加的批注不会保存到其中。",
   "The annotation file kept for this PDF could not be restored ({0}). It is left as it is, and annotations made now are not saved to it.": "为此 PDF 保存的批注文件无法恢复（{0}）。该文件将保持原样，现在添加的批注不会保存到其中。",
   "The annotation file kept for this PDF was saved by another editor in a form this viewer cannot show. It is left as it is, and annotations made now are not saved to it.": "为此 PDF 保存的批注文件由另一个编辑器以此查看器无法显示的形式保存。该文件将保持原样，现在添加的批注不会保存到其中。",
+  "The extension sent the viewer a {0} message that is not readable.": "扩展发给查看器的 {0} 消息无法读取。",
   "This PDF could not be opened.": "无法打开此 PDF。",
   "This PDF could not be opened: the file is damaged or is not a PDF.": "无法打开此 PDF：文件已损坏，或不是 PDF 文件。",
   "This PDF is password-protected. Enter its password:": "此 PDF 受密码保护。请输入密码：",

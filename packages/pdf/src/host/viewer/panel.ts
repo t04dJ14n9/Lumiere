@@ -1,7 +1,6 @@
 import { t } from "@workshop/l10n";
 import {
   isCurrentPatch,
-  parseViewerMessage,
   type HostMessage,
   type OutlineItem,
   type ViewerMessage,
@@ -30,6 +29,7 @@ import type { PdfWriteConflict } from "./annotation-save";
 import { PanelAnnotations } from "./panel-annotations";
 import { isAnnotationViewerMessage } from "../../shared/annotation-messages";
 import { PdfSource } from "./source";
+import { parseOrLog } from "./refused-message";
 import { ViewerLoads } from "./loads";
 import { createPdfViewId } from "./view-id";
 import { PdfBacklinkOutlet } from "./pdf-backlinks";
@@ -342,11 +342,10 @@ export class PdfViewerPanel {
   }
 
   private async receive(raw: unknown): Promise<void> {
-    const message = parseViewerMessage(raw);
-    if (!message) {
-      return;
+    const message = parseOrLog(raw, this.options.log);
+    if (message) {
+      await this.apply(message);
     }
-    await this.apply(message);
   }
 
   private async apply(message: ViewerMessage): Promise<void> {

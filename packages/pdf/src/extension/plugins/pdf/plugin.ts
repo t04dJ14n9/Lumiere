@@ -18,7 +18,7 @@ import { registerViewControls } from "./view-controls";
  */
 export const pdfPlugin: Plugin = {
   name: manifest.id,
-  inject: { required: ["extensionContext"] },
+  inject: { required: ["extensionContext", "outputChannel"] },
   provides: ["pdfPanels", "pdfSettings"],
   apply(ctx) {
     const { extensionUri } = ctx.extensionContext;
@@ -30,7 +30,12 @@ export const pdfPlugin: Plugin = {
     ctx.own(
       vscode.window.registerCustomEditorProvider(
         VIEW_TYPE,
-        new PdfEditorProvider(extensionUri, panels, preferences),
+        new PdfEditorProvider(
+          extensionUri,
+          panels,
+          preferences,
+          ctx.outputChannel,
+        ),
         {
           // Keep the rendered pages when the tab is hidden; reopening a PDF is slow.
           webviewOptions: { retainContextWhenHidden: true },

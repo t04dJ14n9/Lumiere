@@ -6,14 +6,12 @@ import {
 import type { HostMessage } from "../shared/messages";
 import type { ToolbarSettings } from "../shared/toolbar-settings";
 import type { ViewChoices, ViewSettings } from "../shared/view-settings";
-import { parseViewerAction } from "../shared/view-state";
 import { currentHostGeneration, listenToHost } from "./host";
 import type { useJumpHistory } from "./jump-history";
 import type { Navigation } from "./navigation";
 import { currentViewSettings, rememberViewSettings } from "./reading-position";
 import { rememberPageColors } from "./page-colors";
 import { rememberBacklinks } from "./backlink-store";
-import { parsePdfBacklinkHits } from "../shared/pdf-backlink-index";
 import { annotationLoadState } from "./annotation-load-state";
 import { rememberToolbarSettings } from "./toolbar-settings";
 import { handleSidePanelMessage } from "./side-panel/messages";
@@ -69,13 +67,9 @@ function handleHostMessage(
         message.expectedIntent,
       );
       return;
-    case "action": {
-      const action = parseViewerAction(message.action);
-      if (action) {
-        handlers.runAction(action);
-      }
+    case "action":
+      handlers.runAction(message.action);
       return;
-    }
     case "viewSettings":
       applyViewSettings(message.settings, handlers);
       return;
@@ -123,14 +117,11 @@ function handleMarksMessage(
         handlers.writeAnnotations?.(message.to);
       }
       return;
-    case "pdfBacklinks": {
-      const hits = parsePdfBacklinkHits(message.hits);
-      const load = annotationLoadState()?.load;
-      if (hits !== undefined && message.load === load) {
-        rememberBacklinks(hits);
+    case "pdfBacklinks":
+      if (message.load === annotationLoadState()?.load) {
+        rememberBacklinks(message.hits);
       }
       return;
-    }
   }
 }
 

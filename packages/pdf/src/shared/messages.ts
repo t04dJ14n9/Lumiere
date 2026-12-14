@@ -247,17 +247,23 @@ export function parseViewerMessage(value: unknown): ViewerMessage | undefined {
     return undefined;
   }
   const message = value as Record<string, unknown>;
+  // Own keys only: `constructor` and `__proto__` are no message types.
   const parse =
-    typeof message.type === "string" ? VIEWER_PARSERS[message.type] : undefined;
+    typeof message.type === "string" &&
+    Object.hasOwn(VIEWER_PARSERS, message.type)
+      ? VIEWER_PARSERS[message.type as ViewerMessage["type"]]
+      : undefined;
   return parse?.(message);
 }
 
 type Fields = Record<string, unknown>;
 
-/** One parser per viewer message type; each checks every field. */
-const VIEWER_PARSERS: Readonly<
-  Record<string, (message: Fields) => ViewerMessage | undefined>
-> = {
+/** One parser per viewer message type, so a new type without one fails the type check; each checks every field. */
+const VIEWER_PARSERS: {
+  readonly [K in ViewerMessage["type"]]: (
+    message: Fields,
+  ) => ViewerMessage | undefined;
+} = {
   historyJump: parseHistoryJump,
   historyTraverse: (message) =>
     validHistoryNumber(message.load, 0) &&

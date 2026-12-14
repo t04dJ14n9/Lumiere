@@ -216,6 +216,15 @@ test("unknown messages are ignored", () => {
     undefined,
   );
   assert.equal(parseViewerMessage({ type: "floatingDock" }), undefined);
+  // A name Object.prototype has is not a message type.
+  for (const type of [
+    "constructor",
+    "toString",
+    "hasOwnProperty",
+    "__proto__",
+  ]) {
+    assert.equal(parseViewerMessage({ type }), undefined, type);
+  }
 });
 
 test("state patches need a version from 1 and a load count, and keep only valid parts", () => {
