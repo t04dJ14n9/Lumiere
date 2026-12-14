@@ -30,14 +30,76 @@ test("the vault root is the nearest folder with a marker, else the workspace fol
   ]);
 });
 
-test("excluded-file filters: prefixes as in Obsidian, globs when wildcards are present", () => {
+/**
+ * Obsidian 1.15.1 (code read of its MetadataCache.updateUserIgnoreFilters):
+ * an entry is trimmed; `/…/` longer than two characters is a regular
+ * expression with only the `i` flag, tested unanchored against the vault
+ * path; any other entry is a case-insensitive raw prefix of that path. An
+ * invalid regular expression is skipped. `*`, `?` and `{` are ordinary
+ * characters.
+ */
+test("excluded-file filters match as Obsidian's Excluded files do", () => {
   const cases: [string[], string, boolean][] = [
+    // A plain entry is a raw, case-insensitive prefix: no folder boundary.
     [["Archive/"], "Archive/Old.md", true],
+    [["Archive/"], "archive/old.md", true],
     [["Archive/"], "Archive.md", false],
+    [["Archive/"], "notes/Archive/Old.md", false],
     [["Daily"], "Daily.md", true],
     [["Daily"], "Daily/2026-10-08.md", true],
-    [["Daily"], "Dailyish.md", false],
+    [["Daily"], "Dailyish.md", true],
+    [["daily"], "Daily/2026-10-08.md", true],
+    [["  Archive/  "], "Archive/Old.md", true],
+    // A leading slash is part of a plain entry, and no path starts with one.
+    [["/Archive"], "Archive/Old.md", false],
+    // `/…/` is a regular expression, unanchored, case-insensitive.
     [["/Templates/"], "Templates/Meeting.md", true],
+    [["/Templates/"], "notes/Templates/Meeting.md", true],
+    [["/Templates/"], "MyTemplates.md", true],
+    [["/templates/"], "Templates/Meeting.md", true],
+    [["/^Archive\\/.*/"], "Archive/a.md", true],
+    [["/^Archive\\/.*/"], "archive/a.md", true],
+    [["/^Archive\\/.*/"], "notes/Archive/a.md", false],
+    [["/\\.excalidraw\\.md$/"], "Drawing.excalidraw.md", true],
+    [["/\\.excalidraw\\.md$/"], "a/b/Drawing.excalidraw.md", true],
+    [["/\\.excalidraw\\.md$/"], "Drawing.md", false],
+    [["/daily-.*/"], "notes/Daily-1.md", true],
+    // One or two characters are not a regular expression.
+    [["/"], "/x.md", true],
+    [["//"], "//x.md", true],
+    [["//"], "x.md", false],
+    // Wildcards mean nothing in a plain entry.
+    [["*.pdf"], "paper.pdf", false],
+    [["**/*.excalidraw.md"], "Drawing.excalidraw.md", false],
+    [["note?.md"], "note1.md", false],
+    [["{Inbox,Scratch}/**"], "Scratch/idea.md", false],
+    [["a+b (1).md"], "a+b (1).md", true],
+    [["a.b"], "axb", false],
+    // Empty entries match nothing.
+    [[" ", ""], "A.md", false],
+  ];
+  for (const [filters, path, expected] of cases) {
+    assert.equal(
+      exclusionMatcher(filters)(path),
+      expected,
+      `${filters} ${path}`,
+    );
+  }
+});
+
+test("an invalid regular expression is skipped, reported once, and the other filters still apply", () => {
+  const invalid: string[] = [];
+  const excludes = exclusionMatcher(["/(/", "Archive/", "/[/"], {
+    onInvalid: (filter) => invalid.push(filter),
+  });
+  assert.equal(excludes("Archive/Old.md"), true);
+  assert.equal(excludes("Other.md"), false);
+  assert.deepEqual(invalid, ["/(/", "/[/"]);
+  assert.doesNotThrow(() => exclusionMatcher(["/(/"])("A.md"));
+});
+
+test("an explicit VS Code setting keeps Lumiere's globs; regular expressions and plain entries are Obsidian's", () => {
+  const cases: [string[], string, boolean][] = [
     [["**/*.excalidraw.md"], "a/b/Drawing.excalidraw.md", true],
     [["**/*.excalidraw.md"], "Drawing.excalidraw.md", true],
     [["*.pdf"], "paper.pdf", true],
@@ -45,12 +107,13 @@ test("excluded-file filters: prefixes as in Obsidian, globs when wildcards are p
     [["{Inbox,Scratch}/**"], "Scratch/idea.md", true],
     [["note?.md"], "note1.md", true],
     [["note?.md"], "note10.md", false],
-    [["a+b (1).md"], "a+b (1).md", true],
-    [[" ", ""], "A.md", false],
+    [["/^Archive\\/.*/"], "Archive/a.md", true],
+    [["Daily"], "Dailyish.md", true],
+    [["archive/"], "Archive/a.md", true],
   ];
   for (const [filters, path, expected] of cases) {
     assert.equal(
-      exclusionMatcher(filters)(path),
+      exclusionMatcher(filters, { globs: true })(path),
       expected,
       `${filters} ${path}`,
     );

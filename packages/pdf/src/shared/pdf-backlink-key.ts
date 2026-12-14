@@ -1,7 +1,7 @@
 /**
  * Which PDF a Markdown link names, as the key the open viewer is looked up
- * by: a path inside a workspace folder with `/` separators, as `displayPath`
- * writes it.
+ * by: a path inside its own vault with `/` separators. A nested vault never
+ * retries a missing key in an enclosing vault.
  *
  * The reading is the one the Markdown editor opens the link by
  * (packages/markdown navigation), so an overlay paints on the PDF the click
@@ -11,10 +11,10 @@
  */
 
 export interface PdfLinkKeys {
-  /** In the note's workspace folder: where the link opens when that file exists. */
+  /** In the note's vault: where the link opens when that file exists. */
   pdfKey: string;
   /**
-   * In the note's workspace folder: where a foldered path opens when `pdfKey`
+   * In the note's vault: where a foldered path opens when `pdfKey`
    * is not a file. Whether it is, only the file system knows.
    */
   fallbackKey?: string;

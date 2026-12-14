@@ -969,9 +969,10 @@ interface VaultIndex {
   `node_modules`. `lumiere.markdown.vault.excludedFiles` is Obsidian's
   **Excluded files** and behaves as it does there: excluded files are still
   indexed and links to them resolve, but they are flagged `excluded`, and the
-  quick switcher, suggestions, search and unlinked mentions leave them out. A
-  filter without wildcards is a path prefix, as in Obsidian; globs are also
-  accepted. Limit 50,000 notes and 50,000 other files per vault, counted
+  quick switcher, suggestions, search and unlinked mentions leave them out.
+  Entries match as Obsidian 1.15.1 matches them: a case-insensitive path
+  prefix, or `/regex/` (flag `i`, anywhere in the path). Wildcards are Lumiere's
+  own extension, only for entries written in VS Code's settings. Limit 50,000 notes and 50,000 other files per vault, counted
   apart so other files never crowd out notes; beyond that the index reports
   itself partial.
 
@@ -1267,7 +1268,7 @@ default (§25).
 | Automatically update internal links | `lumiere.markdown.linkUpdates.mode` (`prompt` \| `always` \| `never`; resource scope, and Always Update saves `always` for the renamed file's workspace folder) | `prompt` (Obsidian's `alwaysUpdateLinks: false`, which also asks; owner decision 2026-11-13: keep it) |
 | Default location for new notes | `lumiere.markdown.files.newNoteFolder` (empty = vault root, `.` = current folder, or a path) | empty |
 | Default location for new attachments | `lumiere.markdown.files.attachmentFolder` (same forms, plus `./sub`) | empty |
-| Excluded files | `lumiere.markdown.vault.excludedFiles` (globs) | `[]` |
+| Excluded files | `lumiere.markdown.vault.excludedFiles` (path prefixes and `/regex/` as in Obsidian; globs too when written in VS Code) | `[]` |
 | Delete attachments when deleting files | `lumiere.markdown.attachments.deleteUnlinkedAttachments` (`ask` \| `always` \| `never`) for notes deleted in VS Code; attachments only they linked, to the trash per `files.enableTrash` | `ask` |
 | Spellcheck languages (`spellcheckLanguages`) | none: the host owns them (§15.3) | n/a |
 | Quick font size adjustment (`baseFontSizeAction`) | none: `lumiere.markdown.editor.fontSize` and **Set Note Font Size** (§15.3) | n/a |

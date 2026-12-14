@@ -40,6 +40,7 @@ const context = {
 const rootServices: readonly ServiceName[] = [
   "extensionContext",
   "outputChannel",
+  "pdfVaults",
 ];
 
 function startRoot(selected: readonly Plugin[]) {
@@ -52,6 +53,10 @@ function startRoot(selected: readonly Plugin[]) {
   });
   root.provide("extensionContext", context as never);
   root.provide("outputChannel", log as never);
+  root.provide("pdfVaults", {
+    sources: async () => undefined,
+    onChange: () => () => {},
+  });
   const handles = new Map(
     selected.map((plugin) => [plugin.name, root.plugin(plugin)]),
   );

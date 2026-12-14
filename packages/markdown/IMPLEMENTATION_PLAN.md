@@ -11966,3 +11966,61 @@ the same run: the last sections stayed shut), so the reveals stay and Expand
 All then reveals the caret's heading, without selecting it. In the scratch run
 main's build ended at the last section; this branch shows the selected heading
 and every section open.
+
+## 0.1.56 follow-ups, group F (2026-12-14)
+
+**Explorer renames before the first note.** VS Code now activates Lumiere on
+`onStartupFinished` instead of searching for `**/*.md`. The language and PDF
+activation routes remain. A manifest change alone left Explorer renames
+unhandled because `linkUpdates` still waited for `editor/ready`. It now
+registers on activation. The bootstrap regression renames Target.md with
+zero panels and zero startup listings, and checks the edit to Linker.md.
+Obsidian 1.15.1 watches vault renames in `watchVaultChanges` and checks
+`alwaysUpdateLinks` in `updateAllLinks`. The default asks (PARITY.md,
+Automatically update internal links).
+
+Five paired VS Code 1.148.0 launches with isolated profiles and one note,
+before the listener fix, measured the activation events on the same build.
+Median `Lumiere.log` activation was 28 ms for each. From the first extension
+host log line through activation the medians were 414 and 360 ms respectively.
+In a 60,000-file folder without Markdown the old event never fired and the
+new one took 29 ms inside activation. No search timeout was logged in those
+runs. Separately, moving the listener changed median Markdown bootstrap from
+3.83 to 4.07 ms over 101 alternating in-memory samples per variant after 20
+warmups. A final native measurement is still needed.
+
+**Excluded files.** Static read of the local Obsidian 1.15.1 archive
+(SHA-256 `42bf7f34782752f159d63c17ac6bac4ad01dd55709578f9879f76f8295abb2eb`).
+`updateUserIgnoreFilters` and `isUserIgnored` trim entries and test
+case-insensitive literal prefixes or slash-delimited regular expressions
+against the vault path. Invalid expressions are skipped. See PARITY.md for
+the cases. Only explicit VS Code settings enable globs. Switching origins
+with identical values recompiles the matcher.
+
+**PDF backlinks.** Obsidian constructs one metadata cache for the vault and
+`getBacklinksForFile` resolves its references to the target. The composition
+root now exposes Markdown's inverted map and parsed destinations to PDF via
+`pdfVaults`. An existing index is allowed to settle. Missing or incomplete
+coverage uses the bounded scanner. The viewer and MCP use saved citations,
+so an unsaved note in the index needs its saved text. Both ends of a link
+use the nearest `.obsidian` folder, as Copy Link for Notes does. A missing
+key in a nested vault is never retried in the enclosing vault. The workspace
+folder remains the root where no marker exists.
+
+Five paired host measurements used 30,000 real Markdown files, a ready
+MemoryVaultIndex, a fake VS Code file listing and panel, and one citation to
+each of two PDFs in the last note. Median open to first nonempty overlay
+message fell from 1,490 to 0.24 ms for the first PDF. The second took 0.03
+and 0.13 ms respectively. First-open searches fell from one to zero,
+note reads from 30,000 (870,041 bytes, 40 concurrent) to zero. Neither
+second open read notes. This excludes building the Markdown index, PDF
+rendering and paint. The large-vault host quality test passed with 37 ms
+to ready at 30,000 files.
+
+**Verification.** Build, formatting, lint, typecheck, generated contributions
+and localization checks passed. Focused root, Markdown and PDF units passed
+via `node --import tsx`. The sandbox blocked the standard `tsx` IPC socket
+in `pnpm check`. The alternate full run had eight failing files involving
+child processes or loopback sockets (repository, protect-perf, native-blame,
+gitInline, layers, agent-bridge-server and both bridge-discovery suites).
+Browser, full quality and native VS Code suites remain unverified.

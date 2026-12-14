@@ -10,6 +10,7 @@ import type {
   VaultSettings,
   VaultSystem,
 } from "../plugins/vault/api";
+import { hasExplicitSetting } from "../shared/configuration";
 import { globToRegExp, isIgnoredPath } from "../plugins/vault/exclusion";
 import { FILE_LIMIT } from "../plugins/vault/file-limit";
 import { ListingBudget } from "../plugins/vault/listing-budget";
@@ -102,6 +103,9 @@ function vaultSettings(
     folderNote: configuration.get("links.folderNote", "", root),
     linkFormat: configuration.get("links.newLinkFormat", "shortest", root),
     excludedFiles: configuration.get<string[]>("vault.excludedFiles", [], root),
+    excludedFilesAllowGlobs: hasExplicitSetting(
+      configuration.inspect("vault.excludedFiles", root),
+    ),
     rootMarkers: configuration.get("vault.rootMarkers", [".obsidian"], root),
   };
 }

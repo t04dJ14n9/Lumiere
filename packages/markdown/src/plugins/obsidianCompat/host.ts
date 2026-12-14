@@ -1,10 +1,7 @@
 import type { Context, Disposer, Plugin } from "@workshop/core";
-import type { Configuration } from "../../shared/configuration";
 import type {} from "../editor/api";
-import { OVERRIDE_KEYS } from "./app-settings";
-import { CORE_PLUGIN_OVERRIDE_KEYS } from "./core-plugin-settings";
 import { ContainedConfigFiles } from "./config-files";
-import { hasExplicitSetting } from "./precedence";
+import { canSeedSetting, isEnabled } from "./precedence";
 import { VaultConfigs } from "./vault-configs";
 
 export const obsidianCompatHost: Plugin = {
@@ -44,16 +41,6 @@ function registerService(ctx: Context, configs: VaultConfigs): void {
   ctx.provide("obsidianCompat", configs);
   ctx.effect(() => () => configs.dispose());
 }
-function isEnabled(configuration: Configuration, resource: string): boolean {
-  return (
-    configuration.get("preset", "obsidian", resource) === "obsidian" &&
-    configuration.get("plugins.obsidianCompat.enabled", true, resource)
-  );
-}
-const SEEDED_KEYS: readonly string[] = [
-  ...OVERRIDE_KEYS,
-  ...CORE_PLUGIN_OVERRIDE_KEYS,
-];
 function registerOverrides(ctx: Context, configs: VaultConfigs): void {
   const configuration = ctx.settings.effective;
   if (!configuration) {
@@ -63,11 +50,7 @@ function registerOverrides(ctx: Context, configs: VaultConfigs): void {
   ctx.effect(() =>
     configuration.register({
       get(key, resource) {
-        if (
-          !SEEDED_KEYS.includes(key) ||
-          !isEnabled(configuration, resource) ||
-          hasExplicitSetting(configuration.inspect(key, resource))
-        ) {
+        if (!canSeedSetting(configuration, key, resource)) {
           return undefined;
         }
         return configs.cachedOverrides(resource)[key];

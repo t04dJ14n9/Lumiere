@@ -55,7 +55,7 @@
   "activationEvents": [
     "onCommand:vscodeEmbedPdf.bridge.envelope",
     "onLanguage:markdown",
-    "workspaceContains:**/*.md"
+    "onStartupFinished"
   ],
   "capabilities": {
     "untrustedWorkspaces": {

@@ -72,3 +72,31 @@ export class NoteReads {
     }
   }
 }
+
+/**
+ * The newest revision of each note. A save, a change, a read that starts and
+ * a delete each take a new one from one counter. A read whose revision is no
+ * longer the note's newest is stale: the note was saved, changed or deleted
+ * after the read began, and the bytes it holds may be older than what is
+ * indexed. Revisions never repeat, so a deleted note that is created again is
+ * not matched by an older read either.
+ */
+export class NoteRevisions {
+  private clock = 0;
+  private readonly newest = new Map<string, number>();
+
+  next(key: string): number {
+    const revision = ++this.clock;
+    this.newest.set(key, revision);
+    return revision;
+  }
+
+  isCurrent(key: string, revision: number): boolean {
+    return this.newest.get(key) === revision;
+  }
+
+  /** The note was deleted or changed owner: every read still in flight is stale. */
+  retire(key: string): void {
+    this.newest.delete(key);
+  }
+}

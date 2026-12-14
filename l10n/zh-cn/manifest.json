@@ -351,7 +351,7 @@
   "config.lumiere.markdown.templates.dateFormat.description": "模板中 {{date}} 的格式，以及“插入当前日期”的格式。可用标记：YYYY、MM、DD、HH、mm 和 ss。",
   "config.lumiere.markdown.templates.folder.description": "模板笔记所在的相对于仓库的文件夹。“插入模板”会列出其中的 Markdown 文件。",
   "config.lumiere.markdown.templates.timeFormat.description": "模板中 {{time}} 的格式，以及“插入当前时间”的格式。可用标记：YYYY、MM、DD、HH、mm 和 ss。",
-  "config.lumiere.markdown.vault.excludedFiles.description": "Obsidian 的“排除的文件”：路径前缀（如 `Archive/`）或通配符（如 `**/*.excalidraw.md`）。排除的文件仍可被链接，但不会出现在快速切换器、建议、搜索和未链接提及中。",
+  "config.lumiere.markdown.vault.excludedFiles.description": "Obsidian 的“排除的文件”，与文件的库内路径匹配：不区分大小写的路径前缀（如 `Archive/`），或写在斜杠之间的正则表达式（如 `/\\.excalidraw\\.md$/`，不区分大小写，匹配路径中的任意位置；以 `^` 开头可锚定开头）。在此处填写时，含 `*`、`?` 或 `{}` 的条目还可作为通配符（如 `**/*.canvas`）；从 `.obsidian/app.json` 读取时则是普通文本，与 Obsidian 一致。排除的文件仍可被链接，但不会出现在快速切换器、建议、搜索和未链接提及中。",
   "config.lumiere.markdown.vault.rootMarkers.description": "包含其中任一条目的文件夹即为仓库根目录；若没有，则工作区文件夹即为仓库。",
   "config.lumiere.markdown.vault.showUnsupportedFiles.description": "Obsidian 的“显示所有文件类型”：快速切换器还会查找 Obsidian 无法打开的文件（如 .csv 或 .zip），而不只是笔记及其可打开的附件。链接建议已列出所有文件，资源管理器则由 VS Code 提供。",
   "config.lumiere.markdown.vim.caretStyle.description": "Vim 模式下光标的形状：Obsidian 的粗光标（默认）、VSCodeVim 光标，或 CodeMirror 的粗光标（颜色反转）。",

@@ -136,3 +136,29 @@ test("the settings commands work before any Lumiere editor opens", async () => {
   }
   await root.dispose();
 });
+
+test("Explorer renames update links before the first editor opens, without indexing at startup", async () => {
+  const fake = fakeViews();
+  const fs = new MemoryFileSystem({
+    "Target.md": "# Target",
+    "Linker.md": "See [[Target]].",
+  });
+  const root = await bootstrap(fake.host, memorySystem(fs).value);
+  try {
+    assert.equal(root.service("editors")?.all().length, 0);
+    assert.equal(fs.listings, 0);
+    fake.answerWith("Update Links");
+    const edits = await fake.rename([
+      {
+        oldUri: "memory:///vault/Target.md",
+        newUri: "memory:///vault/Goal.md",
+      },
+    ]);
+    assert.deepEqual(
+      edits.map((file) => [file.uri, file.edits.map((edit) => edit.text)]),
+      [["memory:///vault/Linker.md", ["[[Goal]]"]]],
+    );
+  } finally {
+    await root.dispose();
+  }
+});

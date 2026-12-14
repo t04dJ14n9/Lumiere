@@ -333,6 +333,31 @@ test("vault-system reads an edited note's text only when the listener asks for i
   assert.equal(reads, 1);
 });
 
+test("vault-system lets Excluded files use globs only when the filters are an explicit VS Code setting", () => {
+  const { createVaultSystem } = loadVaultSystem({});
+  const settingsOf = (inspected: Record<string, unknown> | undefined) =>
+    createVaultSystem({ storageUri: undefined } as never, {
+      ...fakeConfiguration(),
+      get: (key, fallback) =>
+        key === "vault.excludedFiles" ? (["*.pdf"] as never) : fallback,
+      inspect: () => inspected,
+    }).settings("file:///ws");
+  // Nothing set in VS Code: the filters came from `.obsidian/app.json`.
+  assert.equal(settingsOf(undefined).excludedFilesAllowGlobs, false);
+  assert.equal(
+    settingsOf({ key: "x", defaultValue: [] }).excludedFilesAllowGlobs,
+    false,
+  );
+  assert.equal(
+    settingsOf({ globalValue: ["*.pdf"] }).excludedFilesAllowGlobs,
+    true,
+  );
+  assert.equal(
+    settingsOf({ workspaceFolderValue: ["*.pdf"] }).excludedFilesAllowGlobs,
+    true,
+  );
+});
+
 test("vault-system says file names ignore case where VS Code's workspace folders do", (t) => {
   const { createVaultSystem } = loadVaultSystem({});
   const system = createVaultSystem(

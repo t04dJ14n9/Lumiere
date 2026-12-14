@@ -19,7 +19,7 @@ export interface PdfBacklinkHit {
   noteUri: string;
   notePath: string;
   linkOffset: number;
-  /** The PDF this link opens, as a path in the note's workspace folder. */
+  /** The PDF this link opens, as a path in the note's vault. */
   pdfKey: string;
   page: number;
   textFragment?: TextFragmentQuery;
@@ -32,7 +32,7 @@ export interface IndexedHit {
   keys: PdfLinkKeys;
 }
 
-/** A PDF: its workspace folder (`""` outside every folder) and its path in it. */
+/** A PDF: a root URI and a path in it, or `""` and an absolute external path. */
 export interface PdfFile {
   folder: string;
   path: string;
@@ -126,8 +126,8 @@ function hitFromTarget(
 type Table = Map<string, IndexedHit[]>;
 
 /**
- * Two folders of a multi-root workspace can each hold `papers/a.pdf`, so a
- * key means something only inside its workspace folder.
+ * Two vaults in one workspace can each hold `papers/a.pdf`, so a
+ * key means something only inside its own vault.
  */
 function slot(folder: string, key: string): string {
   return `${folder}\u0000${key}`;
@@ -175,15 +175,34 @@ export class PdfBacklinkIndex {
   private readonly byPdf: Table = new Map();
   private readonly fallbacks: Table = new Map();
 
-  /** `folder` is the note's workspace folder, any string that names it. */
+  /** `folder` is the note's vault, any string that names it. */
   replaceNote(
     noteUri: string,
     notePath: string,
     text: string,
     folder = "",
   ): void {
-    this.removeNote(noteUri);
     const entries = extractIndexedHits(text, notePath, noteUri);
+    this.store(noteUri, folder, entries);
+  }
+
+  /** Use the destinations and source offsets already parsed by Markdown. */
+  replaceLinks(
+    source: { noteUri: string; folder: string; notePath: string },
+    links: readonly { target: string; linkOffset: number }[],
+  ): void {
+    const entries: IndexedHit[] = [];
+    for (const { target, linkOffset } of links) {
+      const entry = hitFromTarget(target, { ...source, linkOffset });
+      if (entry) {
+        entries.push(entry);
+      }
+    }
+    this.store(source.noteUri, source.folder, entries);
+  }
+
+  private store(noteUri: string, folder: string, entries: IndexedHit[]): void {
+    this.removeNote(noteUri);
     if (entries.length === 0) {
       return;
     }

@@ -42,7 +42,7 @@ no marker and is never warmed. Its marker check runs once per note.
 - `types-registry.ts`: last-good property cache, operation queue and conflicts.
 - `app-settings.ts`: the ranked `app.json` mappings and input validation.
 - `core-plugin-settings.ts`: the `templates.json` mapping.
-- `precedence.ts`: pure detection of all explicit inspect layers.
+- `precedence.ts`: which keys a vault may supply when VS Code has no explicit value.
 - `config-dir.ts`: independent, contained config-folder selection.
 - `config-files.ts`: strict contained reads, watchers and read-only write rejection.
 - `vault-config.ts`: one vault's file watchers and app/property snapshots.
@@ -71,7 +71,7 @@ owning their settings. Supported `app.json` mappings, in rank order:
 | `newLinkFormat` | `links.newLinkFormat` |
 | `attachmentFolderPath` | `files.attachmentFolder` (`/` → empty) |
 | `newFileLocation` + `newFileFolderPath` | `files.newNoteFolder` (root → empty, current → `.`, folder → path) |
-| `userIgnoreFilters` | `vault.excludedFiles` |
+| `userIgnoreFilters` | `vault.excludedFiles` (matched as Obsidian does, with no globs: `*` in an `app.json` entry is plain text) |
 | `propertiesInDocument` | `properties.display` |
 | `livePreview` | `editor.defaultMode` (true → livePreview, false → source) |
 | `alwaysUpdateLinks` | `linkUpdates.mode` → always when true, prompt when false (invalid contributes nothing); the rename dialog's Always Update saves an explicit `always` in VS Code's settings, which wins, and `app.json` is not written |
