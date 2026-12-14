@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import "./support/install-fake-vscode";
 import * as vscode from "./support/fake-vscode";
+import { vscodePdfFiles } from "../../src/extension/pdf-files";
 import { PdfPanel } from "../../src/extension/plugins/pdf/panel";
 import { followMenuContext, menuContext } from "../../src/webview/menu-context";
 import type { HostMessage } from "../../src/shared/messages";
@@ -30,6 +31,7 @@ function open() {
       extensionUri: vscode.Uri.file("/extension") as never,
       toolbar: { mode: "chrome", dock: "bottom" },
       route: async () => undefined,
+      files: vscodePdfFiles,
     } as never,
   );
   return { panel, messages, receive: (message: unknown) => receive!(message) };

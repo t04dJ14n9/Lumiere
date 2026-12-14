@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import "./support/install-fake-vscode";
 import * as vscode from "./support/fake-vscode";
+import { vscodePdfFiles } from "../../src/extension/pdf-files";
 import { PdfPanel } from "../../src/extension/plugins/pdf/panel";
 import { ViewPreferences } from "../../src/extension/plugins/pdf/view-preferences";
 import { SAVED_POSITION_VERSION } from "../../src/shared/reading-position";
@@ -49,6 +50,7 @@ function open(preferences: ViewPreferences) {
       position: preferences.position(uri),
       savePosition: (position) => preferences.save(uri, position),
       route: async () => undefined,
+      files: vscodePdfFiles,
     },
   );
   return {

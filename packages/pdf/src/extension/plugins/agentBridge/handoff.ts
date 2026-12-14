@@ -9,7 +9,7 @@ import type { PdfSelection } from "../../../shared/selection";
 import type { PdfPanel } from "../pdf/panel";
 import { displayPath } from "../../workspace-files";
 import type { RegionSnapshots } from "../pdfRegions/region-snapshots";
-import { isRegionsEnabled } from "../pdfRegions/regions-enabled";
+import { isRegionsEnabled } from "../../regions-enabled";
 import { hashSelection } from "./envelope";
 
 /** A PDF selection for an agent: see `AgentHandoff.snapshot`. */

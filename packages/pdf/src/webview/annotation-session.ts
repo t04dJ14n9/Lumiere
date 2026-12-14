@@ -1,4 +1,3 @@
-import { validStoreReply } from "../shared/annotation-messages";
 import { annotationKey } from "@embedpdf/engine-core/public";
 import {
   AnnotationToken,
@@ -40,11 +39,7 @@ export function applyStoreChange(
   >,
 ): void {
   const state = annotationLoadState();
-  if (
-    !validStoreReply(message) ||
-    message.load !== state?.load ||
-    message.sha256 !== state.sha256
-  ) {
+  if (message.load !== state?.load || message.sha256 !== state.sha256) {
     return;
   }
   if (message.type === "annotationStoreFailed") {

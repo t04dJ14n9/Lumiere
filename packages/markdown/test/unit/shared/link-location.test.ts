@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   creationLocation,
   followsNewNoteFolder,
+  linkCandidatePaths,
   linkLocation,
+  linkPlaces,
 } from "../../../src/shared/link-location";
 
 test("./ and ../ are only ever the source note's folder", () => {
@@ -71,4 +73,34 @@ test("only a bare file name follows the new-note folder", () => {
   assert.equal(followsNewNoteFolder("a/Note"), false);
   assert.equal(followsNewNoteFolder("./Note"), false);
   assert.equal(followsNewNoteFolder("/Note"), false);
+});
+
+test("the places a link may name come in the order a click tries them, each once", () => {
+  assert.deepEqual(linkPlaces("p.pdf", "notes/A.md"), ["notes/p.pdf", "p.pdf"]);
+  assert.deepEqual(linkPlaces("sub/p.pdf", "notes/A.md"), [
+    "sub/p.pdf",
+    "notes/sub/p.pdf",
+  ]);
+  assert.deepEqual(linkPlaces("/p.pdf", "notes/A.md"), ["p.pdf"]);
+  assert.deepEqual(linkPlaces("../p.pdf", "notes/deep/A.md"), ["notes/p.pdf"]);
+  // A note at the vault root: its folder is the vault, one place.
+  assert.deepEqual(linkPlaces("p.pdf", "A.md"), ["p.pdf"]);
+  // A folder as the source, as the Quick Switcher names the vault.
+  assert.deepEqual(linkPlaces("p.pdf", "notes/"), ["notes/p.pdf", "p.pdf"]);
+  assert.deepEqual(linkPlaces("", "notes/A.md"), []);
+});
+
+test("a place outside the vault stays in its position, and the candidates leave it out", () => {
+  // From `wiki/areas` the source-relative join stays inside; the vault join does not.
+  assert.deepEqual(linkPlaces("sub/../../x.md", "wiki/areas/A.md"), [
+    undefined,
+    "wiki/x.md",
+  ]);
+  assert.deepEqual(linkCandidatePaths("sub/../../x.md", "wiki/areas/A.md"), [
+    "wiki/x.md",
+  ]);
+  assert.deepEqual(linkPlaces("../x.md", "A.md"), [undefined]);
+  assert.deepEqual(linkCandidatePaths("../x.md", "A.md"), []);
+  // A source above the vault names nothing beside it.
+  assert.deepEqual(linkPlaces("x.md", "../A.md"), [undefined, "x.md"]);
 });

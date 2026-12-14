@@ -84,9 +84,11 @@ export const MAX_ANNOTATION_SAVE_BYTES = 512_000_000;
 export const MAX_ANNOTATION_STORE_LENGTH = 64_000_000;
 
 /** One parser per annotation message from the viewer; each checks every field. */
-export const ANNOTATION_VIEWER_PARSERS: Readonly<
-  Record<string, (message: Fields) => AnnotationViewerMessage | undefined>
-> = {
+export const ANNOTATION_VIEWER_PARSERS: {
+  readonly [K in AnnotationViewerMessage["type"]]: (
+    message: Fields,
+  ) => AnnotationViewerMessage | undefined;
+} = {
   annotationSave: parseAnnotationSave,
   annotationSaveFailed: (message) =>
     isLoad(message.load) &&
@@ -142,6 +144,95 @@ export const ANNOTATION_VIEWER_PARSERS: Readonly<
       ? { type: "annotationEmbeddedEdit", load: message.load }
       : undefined,
 };
+
+/**
+ * One parser per annotation message from the host, as the viewer receives it.
+ * A load number is a count here, not an `isLoad`: the host numbers its loads
+ * from 1 and says 0 before the first, and the viewer compares it with its own.
+ */
+export const ANNOTATION_HOST_PARSERS: {
+  readonly [K in AnnotationHostMessage["type"]]: (
+    message: Fields,
+  ) => AnnotationHostMessage | undefined;
+} = {
+  annotationSaveResult: parseSaveResult,
+  annotationRetry: (message) =>
+    isCount(message.load)
+      ? { type: "annotationRetry", load: message.load }
+      : undefined,
+  annotationStoreChanged: parseStoreChanged,
+  annotationStoreFailed: parseStoreFailed,
+  annotationWrite: (message) =>
+    isCount(message.load) && (message.to === "pdf" || message.to === "copy")
+      ? { type: "annotationWrite", load: message.load, to: message.to }
+      : undefined,
+};
+
+function parseSaveResult(message: Fields): AnnotationHostMessage | undefined {
+  const { load, write, ok } = message;
+  if (!isCount(load) || !isCount(write)) {
+    return undefined;
+  }
+  if (ok === true) {
+    return isSha256(message.sha256)
+      ? {
+          type: "annotationSaveResult",
+          load,
+          write,
+          ok,
+          sha256: message.sha256,
+        }
+      : undefined;
+  }
+  const { reason, message: text } = message;
+  return ok === false &&
+    (reason === "conflict" || reason === "error") &&
+    typeof text === "string"
+    ? {
+        type: "annotationSaveResult",
+        load,
+        write,
+        ok,
+        reason,
+        message: text,
+      }
+    : undefined;
+}
+
+type StoreChanged = Extract<
+  AnnotationHostMessage,
+  { type: "annotationStoreChanged" }
+>;
+type StoreFailed = Extract<
+  AnnotationHostMessage,
+  { type: "annotationStoreFailed" }
+>;
+
+/** The two store replies share their checks with `validStoreReply`. */
+function parseStoreChanged(message: Fields): StoreChanged | undefined {
+  const reply = { ...message, type: "annotationStoreChanged" } as StoreChanged;
+  if (!validStoreReply(reply)) {
+    return undefined;
+  }
+  const { load, sha256, revision, save, text } = reply;
+  return {
+    type: "annotationStoreChanged",
+    load,
+    sha256,
+    revision,
+    ...(save === undefined ? {} : { save }),
+    text,
+  };
+}
+
+function parseStoreFailed(message: Fields): StoreFailed | undefined {
+  const reply = { ...message, type: "annotationStoreFailed" } as StoreFailed;
+  if (!validStoreReply(reply)) {
+    return undefined;
+  }
+  const { load, sha256, save } = reply;
+  return { type: "annotationStoreFailed", load, sha256, save };
+}
 
 export function validIds(ids: unknown): ids is string[] {
   return (
@@ -204,6 +295,11 @@ function parseAnnotationSave(
 /** A load number: the host numbers loads 1, 2, 3… (see messages.ts); the viewer numbers its PDF writes so too. */
 function isLoad(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+}
+
+/** A number the host counts from zero. */
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
 /** A SHA-256 as the host writes it: it names a file, so nothing else passes. */

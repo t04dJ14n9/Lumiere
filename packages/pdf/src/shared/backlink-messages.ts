@@ -2,7 +2,10 @@
  * Host ↔ viewer messages for vault Markdown → PDF backlink overlays.
  * Validation lives here so messages.ts stays under the file size limit.
  */
-import type { PdfBacklinkHit } from "./pdf-backlink-index";
+import {
+  parsePdfBacklinkHits,
+  type PdfBacklinkHit,
+} from "./pdf-backlink-index";
 
 export type OpenBacklinkNoteMessage = {
   type: "openBacklinkNote";
@@ -37,4 +40,22 @@ export function parseOpenBacklinkNote(
     noteUri: message.noteUri,
     linkOffset: message.linkOffset,
   };
+}
+
+/**
+ * A `pdfBacklinks` from the host. Its hits are cut to those that are hits, as
+ * the viewer always read them; a message with no list of hits, or no load
+ * number (0 before the first load), is no message of the extension's.
+ */
+export function parsePdfBacklinksMessage(
+  message: Record<string, unknown>,
+): PdfBacklinksHostMessage | undefined {
+  const { load } = message;
+  const hits = parsePdfBacklinkHits(message.hits);
+  return typeof load === "number" &&
+    Number.isSafeInteger(load) &&
+    load >= 0 &&
+    hits
+    ? { type: "pdfBacklinks", load, hits }
+    : undefined;
 }

@@ -47,9 +47,11 @@ const MAX_ID_LENGTH = 200;
 const MAX_PROBLEM_LENGTH = 500;
 
 /** The viewer's side panel messages, each checked field by field. */
-export const SIDE_PANEL_VIEWER_PARSERS: Readonly<
-  Record<string, (message: Fields) => SidePanelViewerMessage | undefined>
-> = {
+export const SIDE_PANEL_VIEWER_PARSERS: {
+  readonly [K in SidePanelViewerMessage["type"]]: (
+    message: Fields,
+  ) => SidePanelViewerMessage | undefined;
+} = {
   sidePanel: (message) => {
     const state = parseSidePanelState(message.state);
     return state ? { type: "sidePanel", state } : undefined;
@@ -58,6 +60,31 @@ export const SIDE_PANEL_VIEWER_PARSERS: Readonly<
   // Only a control's own id: never a command id, which the extension maps itself.
   panelControl: ({ control }) =>
     isPanelControlId(control) ? { type: "panelControl", control } : undefined,
+};
+
+/** What the extension tells the side panel, as the viewer receives it. */
+export const SIDE_PANEL_HOST_PARSERS: {
+  readonly [K in SidePanelHostMessage["type"]]: (
+    message: Fields,
+  ) => SidePanelHostMessage | undefined;
+} = {
+  sidePanel: (message) => {
+    const state = parseSidePanelState(message.state);
+    return state ? { type: "sidePanel", state } : undefined;
+  },
+  // The list is cut to its bookmarks and its length, and the problem to its
+  // length, as the viewer always read them; only a message with no list is no
+  // message of the extension's.
+  bookmarks: (message) => {
+    const problem = parseBookmarksProblem(message.problem);
+    return Array.isArray(message.items)
+      ? {
+          type: "bookmarks",
+          items: parseBookmarkList(message.items),
+          ...(problem === undefined ? {} : { problem }),
+        }
+      : undefined;
+  },
 };
 
 function parseBookmarkAction(

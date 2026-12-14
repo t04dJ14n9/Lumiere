@@ -53,8 +53,7 @@ async function setup(active: Editor, others: Editor[]) {
     await import("../../src/extension/plugins/pdfHistory/histories");
   const { registerHistoryCommands } =
     await import("../../src/extension/plugins/pdfHistory/commands");
-  const { PanelTarget } =
-    await import("../../src/extension/plugins/pdf/panel-target");
+  const { PanelTarget } = await import("../../src/extension/panel-target");
   const histories = new PdfHistories(panels as unknown as PdfPanels);
   for (const panel of all) {
     histories.recordJump(panel as unknown as PdfPanel, at(2), at(9));

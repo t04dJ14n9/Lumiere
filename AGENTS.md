@@ -38,8 +38,7 @@ If the task is a user / third-party custom plugin, read
   else, and the dependency graph is built from those declarations. Reach
   other capabilities through injected services and typed events, never by
   importing another plugin's internals (the `architecture/boundaries` lint
-  rule enforces it; a PDF plugin may still import another's types, and code
-  only where `eslint.config.mjs` lists its file for that module). Register
+  rule enforces it; a PDF plugin may still import another's types). Register
   side effects through the plugin's context so they are undone when it
   stops.
 - Markdown plugins reach VS Code only through the host services in

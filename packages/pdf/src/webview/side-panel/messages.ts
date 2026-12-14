@@ -1,8 +1,4 @@
 import type { HostMessage } from "../../shared/messages";
-import {
-  parseBookmarkList,
-  parseBookmarksProblem,
-} from "../../shared/side-panel-messages";
 import { rememberBookmarks } from "./bookmarks-state";
 import { rememberSidePanel } from "./state";
 
@@ -18,10 +14,7 @@ export function handleSidePanelMessage(
       rememberSidePanel(message.state);
       return true;
     case "bookmarks":
-      rememberBookmarks(
-        parseBookmarkList(message.items),
-        parseBookmarksProblem(message.problem),
-      );
+      rememberBookmarks(message.items, message.problem);
       return true;
     default:
       return false;

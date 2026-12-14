@@ -14,7 +14,8 @@ import type {
   PanelShell,
 } from "../shared/host";
 import { warmMarkdownDocument } from "./document-warm";
-import { contained } from "./navigation-containment";
+import path from "node:path";
+import { contained, escapesVault } from "./navigation-containment";
 import { openExternalLink } from "./external-link";
 import { registerNativeLinks } from "./native-links";
 import { MARKDOWN_EDITOR } from "../shared/editor-provider";
@@ -22,7 +23,7 @@ import { openedInIntegratedBrowser } from "./integrated-browser-route";
 import {
   creationLocation,
   followsNewNoteFolder,
-  linkLocation,
+  linkPlaces,
   type LinkFolder,
 } from "../shared/link-location";
 import { t } from "@workshop/l10n";
@@ -183,26 +184,33 @@ function inFolder(
 }
 
 /**
- * The places an existing file a link names may be, in the order
- * `linkLocation` tries them: the order a preview looks in too, whether or
- * not the click may create the note. A place two folders share (a note at
- * the vault root, whose folder is the vault) is asked about once.
+ * `uri`'s path in the vault, as `linkPlaces` takes a source note. A folder URI
+ * keeps its trailing slash, so the folder it names is its own folder. A note
+ * outside the vault has a path that starts with `../`, which names no place.
+ */
+function vaultPathOf(base: vscode.Uri, uri: vscode.Uri): string {
+  const inside = path.posix.relative(base.path, uri.path);
+  return uri.path.endsWith("/") ? `${inside}/` : inside;
+}
+
+/**
+ * The places an existing file a link names may be, in the order the shared
+ * resolver gives (`linkPlaces`), the order a preview, the index, a rename and
+ * a deletion use too, whether or not the click may create the note.
+ * `undefined` is a place outside the vault, which the click refuses. A
+ * trailing slash stays as the link wrote it.
  */
 function linkCandidates(
   link: string,
   base: vscode.Uri,
   sourceUri: vscode.Uri,
-): vscode.Uri[] {
+): (vscode.Uri | undefined)[] {
   if (!link) {
     return [sourceUri];
   }
-  const { relative, folders } = linkLocation(link);
-  const places = folders.map((folder) =>
-    inFolder(folder, relative, { base, sourceUri }),
-  );
-  return places.filter(
-    (place, at) =>
-      places.findIndex((other) => other.toString() === place.toString()) === at,
+  const slash = link.endsWith("/") && link !== "/" ? "/" : "";
+  return linkPlaces(link, vaultPathOf(base, sourceUri)).map((place) =>
+    place === undefined ? undefined : vscode.Uri.joinPath(base, place + slash),
   );
 }
 
@@ -255,6 +263,9 @@ async function resolveNavigation({
   // Which existing file the link names does not depend on `create`; only a
   // link that names none may make a note.
   for (const uri of linkCandidates(link, base, sourceUri)) {
+    if (!uri) {
+      throw escapesVault();
+    }
     await contained(base, uri);
     const stat = await statIfPresent(uri);
     if (intent?.token.cancelled) {

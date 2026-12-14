@@ -6,12 +6,13 @@ import {
   type ViewerPanelHost,
   type ViewerPanelOptions,
 } from "../../../host/viewer/panel";
-import { vscodePdfFiles } from "../../pdf-files";
 
 export type { PluginMessage } from "../../../host/viewer/panel";
 
 export interface PanelOptions extends Omit<ViewerPanelOptions, "route"> {
   extensionUri: vscode.Uri;
+  /** The PDF and its sidecar files. */
+  files: ViewerPanelHost["files"];
   /** Hand a message the panel does not handle itself to the plugin that does. */
   route(message: PluginMessage): Promise<void>;
 }
@@ -30,7 +31,7 @@ export class PdfPanel extends PdfViewerPanel implements vscode.Disposable {
     super(
       uri.toString(),
       webviewPort(webviewPanel.webview, options.extensionUri),
-      VSCODE_PANEL_HOST,
+      { ...VSCODE_PANEL_HOST, files: options.files },
       options,
     );
   }
@@ -49,8 +50,7 @@ export class PdfPanel extends PdfViewerPanel implements vscode.Disposable {
   }
 }
 
-const VSCODE_PANEL_HOST: ViewerPanelHost = {
-  files: vscodePdfFiles,
+const VSCODE_PANEL_HOST: Omit<ViewerPanelHost, "files"> = {
   error: (message) => void vscode.window.showErrorMessage(message),
   openExternal: async (url) => {
     await vscode.env.openExternal(vscode.Uri.parse(url));

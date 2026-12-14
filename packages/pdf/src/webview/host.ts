@@ -10,7 +10,8 @@ import { HostInbox } from "../shared/host-inbox";
 import { rememberAnnotationLoad } from "./annotation-load-state";
 import { rememberPageColors } from "./page-colors";
 import { rememberPageColorsState } from "./page-colors-control";
-import { createLoadReceiver, fetchPdfBytes, receiveHostLoad } from "./load";
+import { createLoadReceiver, fetchPdfBytes } from "./load";
+import { createHostReceiver } from "./receive-message";
 import { keyboardTaker } from "./keyboard-taker";
 import { prepareSidePanel } from "./side-panel/state";
 
@@ -69,40 +70,33 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
     },
     fetchPdfBytes,
   );
-  window.addEventListener(
-    "message",
-    (event: MessageEvent<HostMessage | undefined>) => {
-      const message = event.data;
-      if (!message || typeof message !== "object") {
+  const receive = createHostReceiver({
+    begin: () => inbox.beginLoad(),
+    numbered: (load) => outbox.loaded(load),
+    remember: (load) => {
+      rememberAnnotationLoad(load.load, load.sha256, load.annotations);
+      prepareReadingPosition(load.settings, load.position);
+      prepareSidePanel(load.sidePanel);
+    },
+    open: receiveBytes,
+    refuse: (text) => postToHost({ type: "error", message: text }),
+    deliver: (message, source) => {
+      if (message.type === "refocused") {
+        keyboard.expect(source);
         return;
       }
-      if (message.type === "load") {
-        receiveHostLoad(message, {
-          begin: () => inbox.beginLoad(),
-          numbered: (load) => outbox.loaded(load),
-          remember: (load) => {
-            rememberAnnotationLoad(load.load, load.sha256, load.annotations);
-            prepareReadingPosition(load.settings, load.position);
-            prepareSidePanel(load.sidePanel);
-          },
-          open: receiveBytes,
-          refuse: (text) => postToHost({ type: "error", message: text }),
-        });
-      } else {
-        if (message.type === "refocused") {
-          keyboard.expect(event.source);
-          return;
-        }
-        if (message.type === "pageColors") {
-          // The engine draws its first pictures in these colours, before the
-          // viewer is there to hear the message from the inbox.
-          rememberPageColors(message.effective);
-          rememberPageColorsState(message);
-        }
-        inbox.receive(message);
+      if (message.type === "pageColors") {
+        // The engine draws its first pictures in these colours, before the
+        // viewer is there to hear the message from the inbox.
+        rememberPageColors(message.effective);
+        rememberPageColorsState(message);
       }
+      inbox.receive(message);
     },
-  );
+  });
+  window.addEventListener("message", (event: MessageEvent<unknown>) => {
+    receive(event.data, event.source);
+  });
   postReady();
 }
 

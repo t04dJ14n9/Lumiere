@@ -54,4 +54,6 @@ export interface ViewerPanelOptions {
   saveSidePanel?(state: SidePanelState): void;
   /** Hand a message the panel does not handle itself to the plugin that does. */
   route(message: PluginMessage): Promise<void>;
+  /** The host's log, told of a viewer message that was refused. */
+  log?(message: string): void;
 }

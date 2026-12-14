@@ -10,7 +10,7 @@ import {
 import { VIEW_ACTION_COMMANDS } from "../../../shared/view-commands";
 import { ZOOM_STEPS } from "../../../shared/zoom-steps";
 import type { PdfPanels } from "./panels";
-import { commandTarget } from "./panel-target";
+import { commandTarget } from "../../panel-target";
 import {
   SIDE_PANEL_COMMAND_IDS,
   VIEW_COMMAND_IDS,

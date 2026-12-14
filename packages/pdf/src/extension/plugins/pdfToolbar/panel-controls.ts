@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { PANEL_CONTROL_COMMANDS } from "../../../shared/panel-controls";
-import { PanelTarget } from "../pdf/panel-target";
+import { PanelTarget } from "../../panel-target";
 import type { PdfPanels } from "../pdf/panels";
 
 /**

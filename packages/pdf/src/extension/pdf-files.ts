@@ -24,8 +24,10 @@ import { displayPath } from "./workspace-files";
  * too. Size, hash and annotation files are all there, for the code that
  * needs them without a viewer (the agent bridge).
  */
-export const vscodePdfFiles: PdfFiles &
-  Required<Pick<PdfFiles, "size" | "hash" | "annotations">> = {
+export type VscodePdfFiles = PdfFiles &
+  Required<Pick<PdfFiles, "size" | "hash" | "annotations">>;
+
+export const vscodePdfFiles: VscodePdfFiles = {
   read: (uri) =>
     Promise.resolve(vscode.workspace.fs.readFile(vscode.Uri.parse(uri))),
   watch: (uri, onChange) => watchFile(vscode.Uri.parse(uri), onChange),

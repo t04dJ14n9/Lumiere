@@ -11912,9 +11912,13 @@ H1 (branch protection), H3, H4 and H8 were not on this branch's list.
   helpers moved out of the plugins (`extension/pdf-files.ts`,
   `extension/workspace-files.ts`), so the list has 5 entries, not 13, and the
   sidecar queue and conditional replacement are shared
-  (`host/viewer/sidecar-persistence.ts`). Lumiere's plugins are checked as before. Tests: `lint-rules.test.ts`
-  runs the real rule on samples, pins the list, and checks that every entry is
-  still needed.
+  (`host/viewer/sidecar-persistence.ts`). In 0.1.56 the last three helpers
+  moved out too (`extension/regions-enabled.ts`, `extension/panel-target.ts`,
+  `extension/ide-context-adapter.ts`), so the list and its allowance are gone:
+  a PDF plugin imports another plugin's types and never its code, and the
+  exception in AGENTS.md is removed. Lumiere's plugins are checked as before.
+  Tests: `lint-rules.test.ts` runs the real rule on samples and over every PDF
+  plugin file.
 - **H9, stale docs: confirmed, fixed.** `IMPLEMENTATION_PLAN.md` lines 35-39
   said `check:full` runs three suites before every push and that GitHub
   Actions does not run the real-VS Code specs; they now say what AGENTS.md and

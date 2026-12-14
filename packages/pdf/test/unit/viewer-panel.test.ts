@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { PdfViewerPanel } from "../../src/host/viewer/panel";
+import type { ViewerPanelOptions } from "../../src/host/viewer/panel-types";
 import type { PdfFiles, PdfWebview } from "../../src/shared/host";
 import type { HostMessage } from "../../src/shared/messages";
 import { parseViewSettings } from "../../src/shared/view-settings";
 
 /** The portable panel on a fake page and fake files: no VS Code. */
-function open(files: Partial<PdfFiles> = {}) {
+function open(
+  files: Partial<PdfFiles> = {},
+  extra: Partial<ViewerPanelOptions> = {},
+) {
   const posted: HostMessage[] = [];
   const errors: string[] = [];
   const delivered: { size: number; load: number }[] = [];
@@ -54,6 +58,7 @@ function open(files: Partial<PdfFiles> = {}) {
       position: undefined,
       savePosition: () => undefined,
       route: async () => undefined,
+      ...extra,
     },
   );
   return {
@@ -275,4 +280,40 @@ test("the page colors the extension sets, the setting and the paper it makes, go
     setting: "normal",
     effective: "normal",
   });
+});
+
+test("a viewer message that is not well-formed changes nothing and is logged by its type alone", async () => {
+  const logged: string[] = [];
+  const routed: unknown[] = [];
+  const { panel, errors, receive } = open(
+    {},
+    {
+      log: (message) => logged.push(message),
+      route: async (message) => void routed.push(message),
+    },
+  );
+  await receive({ type: "ready", mac: false });
+  const secret = "SECRET-PAYLOAD";
+  for (const bad of [
+    { type: "floatingDock", dock: secret },
+    { type: "patch", version: "1", load: 1, patch: {} },
+    { type: "openExternal", url: `javascript:${secret}` },
+    { type: "constructor", note: secret },
+    { type: "__proto__", note: secret },
+    { type: secret },
+    { nothing: secret },
+    "ready",
+    null,
+  ]) {
+    await receive(bad);
+  }
+  assert.deepEqual(routed, []);
+  assert.deepEqual(errors, []);
+  assert.equal(panel.view, undefined);
+  assert.equal(logged.length, 9);
+  assert.match(logged[0]!, /floatingDock/);
+  assert.equal(logged.join("\n").includes(secret), false);
+  // A message that is fine still goes through.
+  await receive({ type: "toggleOutline" });
+  assert.equal(routed.length, 1);
 });

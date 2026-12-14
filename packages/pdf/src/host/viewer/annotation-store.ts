@@ -6,7 +6,11 @@ import {
   annotationEntries,
   sameAnnotations,
 } from "../../shared/annotation-merge";
-import { queueOn, replaceIfUnchanged } from "./sidecar-persistence";
+import {
+  queueOn,
+  replaceIfUnchanged,
+  WatchedFile,
+} from "./sidecar-persistence";
 
 /**
  * The editors whose annotation files one host's `PdfAnnotationFiles` keeps,
@@ -60,7 +64,7 @@ export class AnnotationStore {
   private readonly shared: SharedFiles | undefined;
   private revision = 0;
   /** The file of the bytes the viewer was last given, watched for other windows' saves. */
-  private watched: { key: string; stop: () => void } | undefined;
+  private readonly watched = new WatchedFile();
 
   constructor(
     private readonly fileUri: string,
@@ -253,28 +257,26 @@ export class AnnotationStore {
   /** Watch the file kept for `sha256`, and stop watching the one before. */
   private watch(store: PdfAnnotationFiles, sha256: string): void {
     const key = this.keyOf(sha256);
-    if (!store.watch || this.watched?.key === key) {
+    if (!store.watch || this.watched.key === key) {
       return;
     }
     this.unwatch();
     const stop = store.watch(this.fileUri, sha256, () => {
       void this.changedOnDisk(store, sha256, key);
     });
-    this.watched = { key, stop };
+    this.watched.hold(key, undefined, stop);
   }
 
   private unwatch(): void {
-    const watched = this.watched;
-    if (!watched) {
+    const left = this.watched.release();
+    if (left === undefined) {
       return;
     }
-    this.watched = undefined;
-    watched.stop();
     const isStillWatched = [...(this.shared?.stores ?? [])].some(
-      (other) => other.watched?.key === watched.key,
+      (other) => other.watched.key === left,
     );
     if (!isStillWatched) {
-      this.shared?.known.delete(watched.key);
+      this.shared?.known.delete(left);
     }
   }
 
@@ -294,7 +296,7 @@ export class AnnotationStore {
       return Promise.resolve();
     }
     return queueOn(files.queues, key, async () => {
-      if (this.watched?.key !== key) {
+      if (this.watched.key !== key) {
         return;
       }
       const text = await store.read(this.fileUri, sha256);
