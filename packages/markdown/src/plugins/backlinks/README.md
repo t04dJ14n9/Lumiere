@@ -39,8 +39,10 @@ Unlinked mentions for a PDF.
 The plugin starts after the first note opens, like the other deferred window
 features, and also when a PDF is in front, since a window that only reads
 PDFs opens no note (`startForPdf` in `host/workbench-features.ts`; the other
-deferred plugins still wait for a note). Activation reads nothing: the vault
-is indexed, in the background, when the first note or PDF is located.
+deferred plugins still wait for a note). A PDF already in front when the
+window activates is looked at only after activation, so activation reads
+nothing and starts nothing: the vault is indexed, in the background, when the
+first note or PDF is located.
 
 ## Files
 

@@ -196,12 +196,19 @@ test("a PDF in front starts the Backlinks view alone, with the vault read only t
   );
 });
 
-test("a PDF already in front when the window activates starts the Backlinks view", async (t) => {
+// Activation is timed, and a PDF restored in front must not lengthen it: the
+// view and the vault behind it start after `bootstrap` has returned.
+test("a PDF already in front when the window activates starts the Backlinks view after activation", async (t) => {
   const fake = fakeViews();
   fake.setActivePdf("memory:///vault/papers/a.pdf");
   const fs = new MemoryFileSystem({ "papers/a.pdf": "" });
   const root = await bootstrap(fake.host, memorySystem(fs).value);
   t.after(() => root.dispose());
+  assert.equal(fake.trees.has(contributionId("backlinks")), false);
+  assert.equal(fs.listings, 0, "nothing is read inside activation");
+  // A tab change before the first look is left for it.
+  fake.setActivePdf("memory:///vault/papers/a.pdf");
+  assert.equal(fake.trees.has(contributionId("backlinks")), false);
   await wait(400);
   assert.ok(fake.trees.has(contributionId("backlinks")));
 });

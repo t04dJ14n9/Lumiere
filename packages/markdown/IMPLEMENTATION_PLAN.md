@@ -12186,17 +12186,22 @@ and a native run with the follow-up edits remain to be verified.
   `editor/ready`), and a PDF opens no Lumiere editor, so a window that only
   reads PDFs would keep the welcome text for ever. `workbenchFeatures`' new
   `startForPdf` option starts the named deferred plugins (only `backlinks`)
-  when a PDF is in front at activation or comes to the front; the other
-  deferred plugins still wait for a note. This reverses an invariant of
-  #1092 (`src/pdf-vaults.ts`: a PDF-only window starts no Markdown parser):
-  with Backlinks on by default, a PDF in front now makes the vault index and
-  its parser start, in the background, and from then on the PDF's overlays
-  read that vault after it has settled (`pdfVaults.sources` awaits
-  `vault.settled()`) instead of the viewer's own scan, which still runs when
-  no vault exists. A window restored with a PDF tab in front therefore starts
-  the vault during activation; nothing is read at activation otherwise. The
-  `Activated in` figures below cover the case with no PDF in front; the
-  restored-PDF case is not measured and is the owner's call.
+  when a PDF is in front or comes to the front; the other deferred plugins
+  still wait for a note. A PDF already in front when the window activates is
+  looked at only after the plugins starting then are up and a turn of the
+  event loop has passed (`startOnPdf`), never inside activation: the first
+  version looked synchronously and added 4 to 5 ms to a window restored with
+  a PDF tab, which the zero-added-startup rule does not allow. Tab changes
+  before that look are left for it.
+- This reverses an invariant of #1092 (`src/pdf-vaults.ts`: a PDF-only
+  window starts no Markdown parser): with Backlinks on by default, a PDF in
+  front makes the vault index and its parser start, in the background, after
+  activation. The PDF's overlays keep working meanwhile with the viewer's own
+  scan: `pdfVaults.sources` no longer waits for a vault that is still being
+  built (`isComplete` and the PDF's file are checked before `settled()`), it
+  answers `undefined`, and the viewer asks again when the vault resolves
+  (`onChange`) and then reads the index. Before this, a vault started by a
+  note was waited for.
 - Judgment call: a PDF's status bar count shows beside any tab of a PDF. A
   note's count shows only beside Lumiere's editor because the view followed the
   note in a text editor too, and a PDF has no text editor.
@@ -12214,6 +12219,14 @@ and a native run with the follow-up edits remain to be verified.
   first note as before, and the PDF trigger adds one `activePdf()` check and
   two tab listeners to activation. Left unmeasured: the first-paint timings
   the spec also prints, which this change does not touch.
+- Startup with a PDF tab already in front (a throwaway harness that passes
+  the PDF to the launch command line, not kept; `Activated in` as above, main
+  and this branch alternated): main 30, 28, 28, 28, 27, 29, 29, 30 ms (median
+  28.5); this branch 30, 30, 29, 28, 26, 30, 31, 29 ms (median 29.5). The
+  first version, which looked at the PDF synchronously, gave 32, 33, 34, 33,
+  32, 30 ms against main's 28, 30, 29, 28, 27, 28; deferring the look past
+  activation removed the difference. In those runs Backlinks listed the
+  citing note once the window had settled.
 - Checked in a real VS Code (a throwaway spec, not kept): with a PDF opened
   first and no note ever opened, the Lumiere container's Backlinks lists the
   note that cites it, its three links as `p. 2`, `p. 3 · “Part One”` and the

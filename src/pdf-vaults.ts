@@ -7,8 +7,9 @@ import type { PdfVaults } from "@workshop/pdf/host";
  * so it cannot mistake a parent vault's snapshot for the nested vault's; with
  * no vault it answers `undefined` and the viewer scans for itself. Backlinks,
  * which is on by default, does start the vault when a PDF is in front (it
- * lists the PDF's notes), and from then on the overlays read that vault, once
- * it has settled. An empty result is authoritative.
+ * lists the PDF's notes), after activation; the overlays read that vault once
+ * it has been built, and meanwhile the viewer's own scan serves them. An empty
+ * result is authoritative.
  */
 export function pdfVaults(
   root: RootContext,
@@ -23,8 +24,14 @@ export function pdfVaults(
       if (!vault) {
         return undefined;
       }
-      await vault.settled();
+      // A vault still being built answers nothing yet, so the viewer's own
+      // scan serves the overlays meanwhile; the viewer asks again when the
+      // vault resolves (`onChange`).
       const { index } = vault;
+      if (!index.isComplete || !index.file(path)) {
+        return undefined;
+      }
+      await vault.settled();
       if (!index.isComplete || !index.file(path)) {
         return undefined;
       }

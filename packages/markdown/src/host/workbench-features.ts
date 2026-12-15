@@ -86,19 +86,34 @@ function once(run: () => void): () => void {
   };
 }
 
-/** Calls `start` when a PDF is in front now or comes to the front. */
+/**
+ * Calls `start` when a PDF is in front or comes to the front, never inside
+ * activation, which is timed and must not grow: a PDF already in front is
+ * looked at once the plugins starting now are up and a turn has passed, and
+ * the tab changes before then are left for that look.
+ */
 function startOnPdf(
   root: BaseContext,
   editor: Pick<ActiveEditor, "pdf" | "onNoteChanged">,
   start: () => void,
 ): void {
+  let hasActivated = false;
   const check = () => {
-    if (editor.pdf() !== undefined) {
+    if (hasActivated && editor.pdf() !== undefined) {
       start();
     }
   };
   root.effect(() => editor.onNoteChanged(check));
-  check();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  root.effect(() => () => clearTimeout(timer));
+  void root.settled().then(() => {
+    if (root.isLive) {
+      timer = setTimeout(() => {
+        hasActivated = true;
+        check();
+      }, 0);
+    }
+  });
 }
 
 function bindSwitch(
