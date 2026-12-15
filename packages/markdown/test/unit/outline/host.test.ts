@@ -386,6 +386,26 @@ test("accordion follow expands only the active path and does not refresh", async
   assert.equal(fixture.reveals.at(-1)?.node.label, "A1a");
 });
 
+test("a note shown again after the view was empty opens its path again", async (t) => {
+  const fixture = await outlineFixture({ "A.md": NESTED });
+  t.after(() => fixture.root.dispose());
+  const { panel } = fixture.panel("one");
+  fixture.open(panel);
+  await tick();
+  fixture.switchTo(undefined);
+  await tick();
+  fixture.expands.length = 0;
+  const { panel: again, cursor } = fixture.panel("two");
+  cursor.head = fixture.texts.get("A.md")!.indexOf("body-a");
+  fixture.switchTo(again);
+  await tick();
+  assert.deepEqual(
+    fixture.expands.map((node) => node.label),
+    ["A", "A1", "A1a"],
+    "A was open for the first note, but this tree was laid out without it",
+  );
+});
+
 test("unchanged accordion path skips expand/collapse", async (t) => {
   const fixture = await outlineFixture({ "A.md": NESTED });
   t.after(() => fixture.root.dispose());
