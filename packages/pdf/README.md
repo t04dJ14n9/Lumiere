@@ -549,7 +549,8 @@ overlay where the note links to it. Notes written by older versions have
   at a time until the page resolves it to the selected text. A short passage
   that the page says earlier too takes the words before it (`prefix-,`), and
   so does a longer one whose ends cannot be told apart, up to about twenty
-  words; beyond that the link is the page's alone.
+  words; beyond that, or when even the words before cannot tell it apart, the
+  link is the page's alone.
 - Only what must be is percent-encoded: `%`, `-`, `,`, `&`, `(`, `)`,
   `#`, `<`, `>`, `|`, `\`, backtick, `~`, spaces and control characters.
   Chinese and other non-ASCII text stay readable in the note.

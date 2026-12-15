@@ -65,7 +65,7 @@ function vaultNoteMarkdown(): string {
   return [
     "# Vault backlink note",
     "",
-    `See [outline · p.1](${PDF}#page=1#:~:text=Synthetic%20page%201) for the quote.`,
+    `See [outline · p.1](${PDF}#page=1:~:text=Synthetic%20page%201) for the quote.`,
     "",
   ].join("\n");
 }
@@ -391,7 +391,7 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
         },
         { timeout: 15_000 },
       )
-      .toContain("#:~:text=Synthetic");
+      .toContain(":~:text=Synthetic");
     evidence.push("note_saved=true");
   } catch (error) {
     evidence.push(`note_seed_error=${String(error)}`);

@@ -160,6 +160,16 @@ test("a short selection that the page says earlier is told apart by what comes b
   );
 });
 
+test("a short selection that the page repeats with the same words before it is not named", () => {
+  const before = Array.from({ length: 12 }, (_, i) => `w${i}`).join(" ");
+  const page = `${before} Attention. ${before} Attention. tail`;
+  const second = select(page, "Attention.", page.indexOf("Attention.") + 5);
+  assert.equal(passageFragment(page, second), undefined);
+  assert.deepEqual(passageFragment(page, select(page, "Attention.")), {
+    textStart: "Attention.",
+  });
+});
+
 test("a Chinese selection is named by its first and last eight characters", () => {
   const page =
     "注意力机制可以被描述为将一个查询和一组键值对映射到一个输出的函数，其中查询、键、值和输出都是向量。输出是值的加权和。";

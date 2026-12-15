@@ -180,18 +180,14 @@ test("a selection across two pages is one link per page, each with its own page'
   const copied = noteLinkText(report.selection, SOURCE, {
     passages: report.passages!,
   });
-  const [first, second] = [...copied.matchAll(/\[p\. (\d)\]\(([^)]*)\)/gu)].map(
-    ([, number, destination]) => ({ number, destination: destination! }),
-  );
-  expect(first).toMatchObject({ number: "1" });
-  expect(first!.destination).toContain(
-    "#page=1:~:text=Attention%20is%20all%20you%20need.%20Multi%2Dhead,",
-  );
-  expect(first!.destination).toMatch(
-    /,from%20different%20subspaces\.%20With%20a$/u,
-  );
-  expect(second).toMatchObject({ number: "2" });
-  expect(second!.destination).toBe(
-    "/papers/passage.pdf#page=2:~:text=single%20head%2C%20averaging%20inhibits%20this.%20The%20cost",
+  expect(copied).toBe(
+    "> Attention is all you need. Multi-head attention allows the model to " +
+      "jointly attend to information from different subspaces. With a " +
+      "single head, averaging inhibits this. The cost\n\n" +
+      "[p. 1](/papers/passage.pdf#page=1:~:text=" +
+      "Attention%20is%20all%20you%20need.%20Multi%2Dhead," +
+      "from%20different%20subspaces.%20With%20a), " +
+      "[p. 2](/papers/passage.pdf#page=2:~:text=" +
+      "single%20head%2C%20averaging%20inhibits%20this.%20The%20cost)\n",
   );
 });

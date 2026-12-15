@@ -191,13 +191,14 @@ function endsFragment(
 
 /**
  * The passage as one piece of text; with the words before it when the page
- * says the same thing earlier, so the viewer does not stop there.
+ * says the same thing earlier, so the viewer does not stop there. Undefined
+ * when even those cannot tell the two apart: the page's link then.
  */
 function wholeFragment(
   page: FoldedText,
   range: TextRange,
   units: readonly Unit[],
-): TextFragmentQuery {
+): TextFragmentQuery | undefined {
   const query = { textStart: textBetween(page, units[0], units.at(-1)) };
   if (findFoldedFragment(page, query)?.start === range.start) {
     return query;
@@ -214,5 +215,5 @@ function wholeFragment(
       return { ...query, prefix };
     }
   }
-  return query;
+  return undefined;
 }

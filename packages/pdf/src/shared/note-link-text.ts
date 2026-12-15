@@ -7,7 +7,7 @@
  *
  *     > Scaled dot-product attention
  *
- *     [p. 3](/papers/attention.pdf#page=3)
+ *     [p. 3](/papers/attention.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)
  *
  * The path is the PDF's path in its workspace folder behind a leading `/`,
  * which Lumiere's Markdown resolves from the vault root. Several pages are
@@ -15,11 +15,13 @@
  * `&viewrect=…` when `regionsEnabled` is true, as the agent text does.
  *
  * A text selection's link also names its passage, so the PDF can paint it
- * where the note links to it (the backlink overlay) and a click lands on it:
- * the WICG text directive right after the page, `#page=4:~:text=…` (one `#`).
- * Each page's link has its own page's passage (`note-link-passage.ts` works
- * out how much of it a link carries); a page the viewer could not read
- * is the page alone. The quote above the links stays.
+ * where the note links to it (the backlink overlay; a click on the link opens
+ * the page, as the PDF reads a link's page and box, not its text): the WICG
+ * text directive right after the page, `#page=4:~:text=…` (one `#`). Each
+ * page's link has its own page's passage (`note-link-passage.ts` works out
+ * how much of it a link carries); a page the viewer could not read, or whose
+ * passage cannot be told from another, is the page alone. The quote above the
+ * links stays.
  */
 import { boundingRect, toViewRect, type ViewRect } from "./geometry";
 import { blockquote, type PdfSource } from "./agent-text";
