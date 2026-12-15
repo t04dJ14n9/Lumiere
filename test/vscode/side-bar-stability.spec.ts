@@ -253,8 +253,10 @@ test.describe("the side bar stays where the reader put it", () => {
         "note again": [first],
       });
       expect(first?.container).toBe("Explorer");
-      // Lumiere adds none, and VS Code's own Outline is never taken away.
-      for (const view of LUMIERE_VIEWS) {
+      // Lumiere adds none, and VS Code's own Outline is never taken away. The
+      // Lumiere Outline shares its title with that native view, so it is not
+      // checked here: the native Outline is the one the Explorer lists.
+      for (const view of LUMIERE_VIEWS.filter((name) => name !== "Outline")) {
         expect(first?.sections).not.toContain(view);
       }
       expect(first?.sections).toContain("Outline");
