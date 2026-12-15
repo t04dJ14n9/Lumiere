@@ -1,0 +1,63 @@
+import type { PageRef, PageTextSnapshot } from "@embedpdf/engine";
+import { boundaryTextOffset } from "@embedpdf/engine-core/runtime";
+import type { TextRange } from "@embedpdf/plugin-selection/contract";
+import { passageFragment } from "../shared/note-link-passage";
+import { MAX_PASSAGE_PAGES, type PagePassage } from "../shared/selection";
+
+/** A selected page: the engine's identity for it, and its 1-based number. */
+export interface SelectedPageRef {
+  ref: PageRef;
+  number: number;
+}
+
+/**
+ * How a note's link names the part of a text selection on each of its pages
+ * (Copy Link for Notes; `shared/note-link-passage.ts`), worked out against
+ * the page text the viewer already holds for the overlays. A page whose text
+ * cannot be read (copy forbidden, page gone) or that has no nameable passage
+ * is left out, and its link is the page's alone. Pages past
+ * `MAX_PASSAGE_PAGES` are not read: a selection that long is not a quote.
+ */
+export async function readPassages(
+  text: { textOf(page: PageRef): Promise<PageTextSnapshot> },
+  range: TextRange,
+  pages: readonly SelectedPageRef[],
+): Promise<PagePassage[]> {
+  const found = await Promise.all(
+    pages.slice(0, MAX_PASSAGE_PAGES).map(async ({ ref, number }) => {
+      try {
+        const snapshot = await text.textOf(ref);
+        const fragment = passageFragment(
+          snapshot.text,
+          textOffsetsOnPage(snapshot, range, ref),
+        );
+        return fragment ? [{ page: number, fragment }] : [];
+      } catch {
+        return [];
+      }
+    }),
+  );
+  return found.flat();
+}
+
+/**
+ * The selection's part of a page, as offsets into the page's text. The
+ * selection is a range of characters in document order, so a page between
+ * its two ends is selected whole, and the ends' pages from or up to the end
+ * character. (A page's characters are not its text's: `charMap` joins them.)
+ */
+function textOffsetsOnPage(
+  snapshot: PageTextSnapshot,
+  range: TextRange,
+  page: PageRef,
+): { start: number; end: number } {
+  const starts = range.start.page.objectNumber === page.objectNumber;
+  const ends = range.end.page.objectNumber === page.objectNumber;
+  return {
+    start: boundaryTextOffset(snapshot, starts ? range.start.index : 0),
+    end: boundaryTextOffset(
+      snapshot,
+      ends ? range.end.index : snapshot.charCount,
+    ),
+  };
+}

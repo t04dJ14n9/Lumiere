@@ -2,7 +2,7 @@
 
 What Lumiere PDF does, plugin by plugin. Details live in each plugin folder and
 in [README.md](README.md). Highlight **store** is vault Markdown (Chrome
-`#page=` + `#:~:text=`).
+`#page=` + `:~:text=`, so `#page=3:~:text=…`; `#page=3#:~:text=…` is read too).
 
 ## Core
 
@@ -26,7 +26,7 @@ in [README.md](README.md). Highlight **store** is vault Markdown (Chrome
 ## Product rules (locked)
 
 - Copy Link for Agents: `@path#page=N`, then the quoted text when text is selected, then a newline; the locator alone otherwise. Never PDF++ `selection=`, never RFC `search=`. `viewrect=` only when regions are enabled.
-- Copy Link for Notes: the quoted text when text is selected, a blank line, then `[p. N](/path.pdf#page=N)` (a leading `/`, the path in the PDF's workspace folder), then a newline; the link alone otherwise. One link per selected page; `viewrect=` only when regions are enabled; no `#:~:text=`. Never sent to an agent chat.
+- Copy Link for Notes: the quoted text when text is selected, a blank line, then `[p. N](/path.pdf#page=N)` (a leading `/`, the path in the PDF's workspace folder), then a newline; the link alone otherwise. One link per selected page; `viewrect=` only when regions are enabled. A text selection's link ends in `:~:text=…` (`#page=N:~:text=…`) naming that page's part of the passage, whole when it is short and `start,end` when it is long, so the PDF paints the passage where the note links to it; a page whose text cannot be read is linked by the page alone. Never sent to an agent chat.
 - Passage highlights = Markdown links in notes; overlays ignore Del/Backspace.
 - No Annotate mode or button: marks are made and changed from the webview context menu only (`webview/mark-menu.ts`), and only Lumiere's own marks answer it; the reading tool never selects, moves or deletes one.
 - A mark's note is Markdown, rendered with raw HTML and images off and only web and mail links (`shared/mark-note.ts`); it opens through the `openExternal` message, which the host checks again. Notes are written in the viewer's card, not in a VS Code prompt, so every host gets the same editor.

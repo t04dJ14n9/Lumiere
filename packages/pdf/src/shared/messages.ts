@@ -71,7 +71,12 @@ import {
 } from "./backlink-messages";
 import type { PageColorsState } from "./page-colors";
 import type { PdfLocation } from "./pdf-location";
-import { parseSelection, type PdfSelection } from "./selection";
+import {
+  parsePagePassages,
+  parseSelection,
+  type PagePassage,
+  type PdfSelection,
+} from "./selection";
 import type { SidePanelState } from "./side-panel";
 import {
   SIDE_PANEL_VIEWER_PARSERS,
@@ -106,6 +111,8 @@ export interface SelectionReport {
   selection: PdfSelection | null;
   /** For a region, a PNG of the box as a `data:image/png;base64,` URL. */
   image?: string;
+  /** For a text selection, how a note's link names the part on each page (Copy Link for Notes). */
+  passages?: PagePassage[];
 }
 
 /** The parts of the viewer's state that changed; each is the latest value. */
@@ -426,7 +433,12 @@ function parseSelectionReport(value: unknown): SelectionReport {
     selection?.kind === "region" && isPngDataUrl(report.image)
       ? report.image
       : undefined;
-  return { selection, ...(image ? { image } : {}) };
+  const passages = parsePagePassages(report.passages, selection);
+  return {
+    selection,
+    ...(image ? { image } : {}),
+    ...(passages ? { passages } : {}),
+  };
 }
 
 /** A region snapshot: a PNG as a base64 data URL, of a sane size. */

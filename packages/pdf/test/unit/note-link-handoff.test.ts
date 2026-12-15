@@ -92,6 +92,32 @@ test("a text selection copies its quote and page link, and nothing goes to an ag
   assert.deepEqual(warnings, []);
 });
 
+test("a text selection's passages, as the viewer reported them, go into its page links", async () => {
+  const panel = panelAt("/work/papers/attention.pdf", {
+    selectionSnapshot: () => ({
+      ...snapshot({
+        kind: "text",
+        text: "end of one page and start of the next",
+        pages: [
+          { page: 4, rects: [[72, 350, 200, 362]] },
+          { page: 5, rects: [[72, 40, 180, 52]] },
+        ],
+      }),
+      passages: [
+        { page: 4, fragment: { textStart: "end of one page" } },
+        { page: 5, fragment: { textStart: "and start", textEnd: "the next" } },
+      ],
+    }),
+    view: { readingPage: 5, page: 5 },
+  });
+  assert.equal(await copyLinkForNotes(panel), true);
+  assert.deepEqual(clipboard, [
+    "> end of one page and start of the next\n\n" +
+      "[p. 4](/papers/attention.pdf#page=4:~:text=end%20of%20one%20page), " +
+      "[p. 5](/papers/attention.pdf#page=5:~:text=and%20start,the%20next)\n",
+  ]);
+});
+
 test("with nothing selected it copies the reading page's link", async () => {
   const panel = panelAt("/work/papers/my paper (v2).pdf", {
     selectionSnapshot: () => undefined,

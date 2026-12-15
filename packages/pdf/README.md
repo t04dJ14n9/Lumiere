@@ -6,7 +6,7 @@ A Lumiere PDF viewer for VS Code and Cursor, built on [EmbedPDF](https://www.emb
 3 and its PDFium engine. Select text and choose **Copy Link for Agents**: the
 clipboard gets an `@papers/a.pdf#page=3` locator and the quoted text, ready
 to paste into an agent chat. Opening the PDF paints **backlink overlays**
-from vault Markdown links to it (`[label](papers/a.pdf#page=3#:~:text=…)`). Right-click
+from vault Markdown links to it (`[label](papers/a.pdf#page=3:~:text=…)`). Right-click
 selected text to **Highlight**, **Underline**, **Strikeout** or **Squiggly** it; the marks
 never change the PDF: they are kept in the workspace's `.lumiere/pdf-annotations/`. Region / box selection
 is opt-in (`lumiere.pdf.regions.enabled`, default off).
@@ -83,12 +83,14 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   ends. That is the accepted price of letting a still hold run over several
   pages.
 - **Passage highlights = vault Markdown.** A note's Markdown link to
-  `papers/a.pdf#page=N#:~:text=…` is a passage highlight (the standard
+  `papers/a.pdf#page=N:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
-  to highlight writes them): the viewer paints
+  to highlight writes them; links written as `#page=N#:~:text=…` before still
+  work): the viewer paints
   **backlink overlays** from those links (hover preview, click opens the
-  note; Del ignores overlays). **Copy Link for Agents** copies an `@` locator
-  for agents, not such a link. See [CAPABILITIES.md](CAPABILITIES.md).
+  note; Del ignores overlays). **Copy Link for Notes** writes such a link for
+  a selection; **Copy Link for Agents** copies an `@` locator for agents, not
+  such a link. See [CAPABILITIES.md](CAPABILITIES.md).
 - **Annotate from the context menu.** There is no Annotate mode or button.
   Select text and right-click: **Highlight**, **Underline**, **Strikeout**
   or **Squiggly**, side by side, then **Highlight with Note**; **Copy Link for
@@ -204,12 +206,13 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   ```text
   > selected text
 
-  [p. 3](/papers/paper.pdf#page=3)
+  [p. 3](/papers/paper.pdf#page=3:~:text=selected%20text)
   ```
 
   Pasted into a note, the link opens the PDF at that page and shows as a
-  backlink overlay. With nothing selected, it copies the reading page's link
-  alone. Clipboard only: it never opens an agent chat, and it has no setting
+  backlink overlay on the selected passage (the link names it:
+  `#page=3:~:text=…`, see below). With nothing selected, it copies the
+  reading page's link alone. Clipboard only: it never opens an agent chat, and it has no setting
   of its own. The path is the PDF's path in its vault behind a leading `/`,
   which Lumiere's Markdown resolves from the vault root. The vault is the
   nearest folder, from the PDF's own up to its workspace folder, that holds a
@@ -503,7 +506,7 @@ multi-root workspace a note's links reach only PDFs in its own workspace
 folder.
 
 **PDF: Open Location…** takes a pasted locator or link, and clicking a
-Markdown link opens that page (and resolve `#:~:text=` to an overlay when possible). Legacy
+Markdown link opens that page (and resolve `:~:text=` to an overlay when possible). Legacy
 `#page=N&viewrect=…` links still open best-effort.
 
 When **regions are enabled**, a region's locator may include RFC 8118
@@ -519,17 +522,43 @@ for Agents itself does not put the image path on the clipboard. See
 ```text
 > Scaled dot-product attention
 
-[p. 3](/papers/attention.pdf#page=3)
+[p. 3](/papers/attention.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)
 ```
 
 The quote is the one Copy Link for Agents writes (every line quoted with `> `,
 an empty line a bare `>`), then a blank line, then the link, then a newline.
 A selection across pages has one link per page on the one line, separated by
-`, ` (`[p. 4](…#page=4), [p. 5](…#page=5)`). A region adds `&viewrect=…` when
-regions are enabled, as the agent text does. With nothing selected it is the
-reading page's link alone. A path with spaces, `#` or parentheses is
-percent-encoded, so the destination stays one token. There is no
-`#:~:text=` fragment: the quote above the link carries the words.
+`, ` (`[p. 4](…), [p. 5](…)`), each link with its own page's part of the text.
+A region adds `&viewrect=…` when regions are enabled, as the agent text does.
+With nothing selected it is the reading page's link alone. A path with
+spaces, `#` or parentheses is percent-encoded, so the destination stays one
+token.
+
+A text selection's link ends in a WICG text directive, right after the page
+(`#page=3:~:text=…`, one `#`), so the PDF can paint the passage as a backlink
+overlay where the note links to it. Notes written by older versions have
+`#page=3#:~:text=…`; both are read. The directive is short:
+
+- A passage of up to about ten words is named whole: `text=<passage>`.
+- A longer one by its two ends, `text=<start>,<end>`, about five words of each
+  (eight characters of Chinese or Japanese, which are not written with
+  spaces), the middle left out.
+- The viewer resolves a link to the first place on the page that its start
+  matches, and the first match of its end after that. A page that repeats the
+  words would show the wrong passage, so each end grows a word (or character)
+  at a time until the page resolves it to the selected text. A short passage
+  that the page says earlier too takes the words before it (`prefix-,`), and
+  so does a longer one whose ends cannot be told apart, up to about twenty
+  words; beyond that the link is the page's alone.
+- Only what must be is percent-encoded: `%`, `-`, `,`, `&`, `(`, `)`,
+  `#`, `<`, `>`, `|`, `\`, backtick, `~`, spaces and control characters.
+  Chinese and other non-ASCII text stay readable in the note.
+
+The viewer works the passages out with the page text it already has when it
+reports the selection (`webview/selection-passages.ts`,
+`shared/note-link-passage.ts`), so a page whose text cannot be read (a PDF
+that forbids copying) is linked by the page alone. Copy Link for Agents is
+unchanged: an `@` locator, no directive.
 
 ## Agent bridge (MCP, experimental, off by default)
 
@@ -561,7 +590,7 @@ is read at a time. A PDF that needs a password, forbids copying its text in its
 permissions, is larger than 200 MB, or is not inside the workspace is refused
 with that reason (for `list_pdf_annotations` the marks are still listed, without
 their text, and `textNote` says why). A scanned PDF has no text layer, so its
-pages come back empty. Links are `path#page=N#:~:text=…` (or
+pages come back empty. Links are `path#page=N:~:text=…` (or
 `&viewrect=…` for a mark that covers no text), the path as the other tools write
 it; a link finds the first occurrence of its text on the page, so several matches
 on one page share a link.
@@ -582,7 +611,7 @@ characters of selected text) and answers with:
   selected lines and text, the headings above the selection (`headingPath`);
 - `pdf`: the PDF you viewed last: `path`, `page`, `pageCount`, `zoomPercent`,
   `sha256`, the selected passage with its pages or the selected region as a
-  `viewrect`, and a `locator` (`path#page=3#:~:text=…`, or
+  `viewrect`, and a `locator` (`path#page=3:~:text=…`, or
   `path#page=2&viewrect=…`);
 - `tabs`: Lumiere's open tabs (notes and PDFs of the workspace) with `visible`
   (shown by its editor group), `active` (the one you are in) and `dirty`;

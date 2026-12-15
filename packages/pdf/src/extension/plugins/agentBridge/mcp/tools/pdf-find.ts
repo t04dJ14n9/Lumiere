@@ -45,7 +45,7 @@ export function registerFindInPdf(server: McpServer, deps: BridgeDeps): void {
         "{ file, count, matches: [{ page, snippet, link }] } in page order: `count` is every occurrence, " +
         "`matches` the first maxResults (default 20, at most 50) with `truncated` true when there are more. " +
         "`snippet` is about 160 characters around the match on one line. `link` opens the page at the " +
-        "matched text (path#page=N#:~:text=…, usable with open_pdf_location); several occurrences on one page " +
+        "matched text (path#page=N:~:text=…, usable with open_pdf_location); several occurrences on one page " +
         "have the same link, because a link finds the first occurrence on its page. Plain text only, no patterns. " +
         `${REFUSED_PDFS} ` +
         "Omit `path` for the PDF the user viewed last.",

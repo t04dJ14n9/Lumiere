@@ -29,3 +29,12 @@ export const OUTLINE: readonly {
 
 export function outlinePdf(): Buffer<ArrayBuffer>;
 export function shortPdf(): Buffer<ArrayBuffer>;
+
+export const PASSAGE: {
+  readonly left: number;
+  readonly top: number;
+  readonly leading: number;
+  readonly pages: readonly (readonly string[])[];
+};
+
+export function passagePdf(): Buffer<ArrayBuffer>;

@@ -8,7 +8,7 @@ import { backlinkState, onBacklinkChange } from "./backlink-store";
 import { useTextAccess, type TextAccess } from "./text-access";
 
 /**
- * Vault backlink overlays on one page: resolve `#:~:text=` to the page's
+ * Vault backlink overlays on one page: resolve `:~:text=` to the page's
  * line boxes, paint above hard-written annotations, hover shows the note
  * path, click opens that note at the link. Overlays are never a mark the
  * context menu acts on.

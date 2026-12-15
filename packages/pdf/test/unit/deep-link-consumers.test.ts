@@ -1,7 +1,9 @@
 /**
- * Copy link writes `path#page=N#:~:text=…`. Every reader of that link must
- * open the PDF at page N: the links the product writes are only worth having
- * if the product can follow them.
+ * Copy link writes `path#page=N:~:text=…` (the WICG form: one `#`, the
+ * directive right after the location); links written as `#page=N#:~:text=…`
+ * before still exist in notes. Every reader of either must open the PDF at
+ * page N: the links the product writes are only worth having if the product
+ * can follow them.
  */
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -23,43 +25,54 @@ const LINK = formatPdfDeepLink("papers/attention.pdf", {
 });
 /** What a Markdown link click hands over: everything after the first `#`. */
 const FRAGMENT = LINK.slice(LINK.indexOf("#") + 1);
+/** The same link as older versions wrote it. */
+const OLD_FRAGMENT = FRAGMENT.replace(":~:", "#:~:");
 
-test("the fragment Copy link writes is page, a second #, then the text directive", () => {
+test("the fragment Copy link writes is the page, then the text directive, with one #", () => {
   assert.equal(
     FRAGMENT,
-    "page=3#:~:text=Scaled%20dot%2Dproduct%20attention",
-    "Markdown's openPdf accepts exactly this shape (packages/markdown navigation.ts)",
+    "page=3:~:text=Scaled%20dot%2Dproduct%20attention",
+    "Markdown's openPdf accepts this shape and the older one (packages/markdown navigation.ts)",
   );
+  assert.equal(OLD_FRAGMENT, FRAGMENT.replace("3:", "3#:"));
 });
 
-test("the shared location readers take the page and ignore the text directive", () => {
-  assert.deepEqual(locations.parseLocationFragment(FRAGMENT), { page: 3 });
-  assert.deepEqual(locations.parseLocationFragment(`#${FRAGMENT}`), {
-    page: 3,
-  });
-  assert.deepEqual(locations.parsePdfLocation(FRAGMENT), { page: 3 });
-  assert.deepEqual(parsePdfDeepLinkFragment(FRAGMENT), {
-    page: 3,
-    textFragment: { textStart: QUOTE },
-  });
-  const boxed = locations.parseLocationFragment(
+test("the shared location readers take the page and ignore the text directive, in both forms", () => {
+  for (const fragment of [FRAGMENT, OLD_FRAGMENT]) {
+    assert.deepEqual(locations.parseLocationFragment(fragment), { page: 3 });
+    assert.deepEqual(locations.parseLocationFragment(`#${fragment}`), {
+      page: 3,
+    });
+    assert.deepEqual(locations.parsePdfLocation(fragment), { page: 3 });
+    assert.deepEqual(parsePdfDeepLinkFragment(fragment), {
+      page: 3,
+      textFragment: { textStart: QUOTE },
+    });
+  }
+  for (const boxed of [
+    "page=3&viewrect=72,83,134,21:~:text=x",
     "page=3&viewrect=72,83,134,21#:~:text=x",
-  );
-  assert.deepEqual(boxed, {
-    page: 3,
-    viewRect: { left: 72, top: 83, width: 134, height: 21 },
-  });
+  ]) {
+    assert.deepEqual(locations.parseLocationFragment(boxed), {
+      page: 3,
+      viewRect: { left: 72, top: 83, width: 134, height: 21 },
+    });
+  }
 });
 
-test("splitFragmentDirective cuts at the second hash only", () => {
-  assert.deepEqual(locations.splitFragmentDirective(FRAGMENT), {
-    location: "page=3",
-    directive: ":~:text=Scaled%20dot%2Dproduct%20attention",
-  });
+test("splitFragmentDirective cuts at the directive, with or without a # before it", () => {
+  const directive = ":~:text=Scaled%20dot%2Dproduct%20attention";
+  for (const fragment of [FRAGMENT, OLD_FRAGMENT]) {
+    assert.deepEqual(locations.splitFragmentDirective(fragment), {
+      location: "page=3",
+      directive,
+    });
+  }
   assert.deepEqual(locations.splitFragmentDirective("#page=3&zoom=2"), {
     location: "page=3&zoom=2",
   });
   assert.equal(locations.parseLocationFragment("#:~:text=x"), undefined);
+  assert.equal(locations.parseLocationFragment(":~:text=x"), undefined);
 });
 
 test("a quote that spans PDF lines still opens: the link carries no control characters", () => {

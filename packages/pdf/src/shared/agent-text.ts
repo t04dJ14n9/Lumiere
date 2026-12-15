@@ -9,7 +9,7 @@
  *
  * The locator is `@path#page=N`, or `@path#page=N&viewrect=…` for a region
  * when `regionsEnabled` is true. The quote already carries the words, so
- * the locator has no `#:~:text=`. Never PDF++ `selection=`, never RFC
+ * the locator has no `:~:text=`. Never PDF++ `selection=`, never RFC
  * `search=`. No Source: prefix, no file hash, no cite instruction, no
  * region image path (chat attachment / MCP can attach a snapshot separately).
  */

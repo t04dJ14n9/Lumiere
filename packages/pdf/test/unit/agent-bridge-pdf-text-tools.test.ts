@@ -294,7 +294,7 @@ test("find_in_pdf returns page, snippet and a link for each match, with the tota
     json.matches.map(({ page }) => page),
     [1, 1, 2],
   );
-  assert.equal(json.matches[2]!.link, "papers/a.pdf#page=2#:~:text=ATTENTION");
+  assert.equal(json.matches[2]!.link, "papers/a.pdf#page=2:~:text=ATTENTION");
   assert.equal(
     json.matches[2]!.snippet,
     "Scaled dot-product ATTENTION is computed as softmax.",
@@ -381,7 +381,7 @@ test("locate_pdf_quote lists the pages that match, says when it is ambiguous, an
       {
         page: 1,
         text: "The Transformer relies",
-        link: "papers/a.pdf#page=1#:~:text=The%20Transformer%20relies",
+        link: "papers/a.pdf#page=1:~:text=The%20Transformer%20relies",
       },
     ],
   });
@@ -548,7 +548,7 @@ test("the links the tools return open the PDF where open_pdf_location is told to
   );
   const links = [find.matches[0]!.link, mark.link];
   assert.deepEqual(links, [
-    "papers/a.pdf#page=2#:~:text=Scaled%20dot%2Dproduct",
+    "papers/a.pdf#page=2:~:text=Scaled%20dot%2Dproduct",
     "papers/a.pdf#page=3&viewrect=72,30,100,12",
   ]);
   const opened: unknown[][] = [];
@@ -704,7 +704,7 @@ test("a mark links to the text it covers, or to its box when it covers none", ()
     kind: "highlight",
     color: "#ffe600",
     text: "Scaled dot-product attention",
-    link: "papers/a.pdf#page=1#:~:text=Scaled%20dot%2Dproduct%20attention",
+    link: "papers/a.pdf#page=1:~:text=Scaled%20dot%2Dproduct%20attention",
   });
   // No text read (the PDF's text was refused, or the mark has none): the box.
   assert.equal(
@@ -758,7 +758,7 @@ test("list_pdf_annotations lists the file's marks in reading order, with the tex
         kind: "highlight",
         color: "#ffe600",
         text: "Text on page 1",
-        link: "papers/a.pdf#page=1#:~:text=Text%20on%20page%201",
+        link: "papers/a.pdf#page=1:~:text=Text%20on%20page%201",
       },
       {
         page: 1,
@@ -772,7 +772,7 @@ test("list_pdf_annotations lists the file's marks in reading order, with the tex
         color: "#ffe600",
         text: "Text on page 3",
         note: "see 2.1",
-        link: "papers/a.pdf#page=3#:~:text=Text%20on%20page%203",
+        link: "papers/a.pdf#page=3:~:text=Text%20on%20page%203",
       },
     ],
   });

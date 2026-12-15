@@ -85,3 +85,25 @@ export function rawRangeOf(
   const lastLength = (folded.raw.codePointAt(last) ?? 0) > 0xffff ? 2 : 1;
   return { start: first, end: last + lastLength };
 }
+
+/**
+ * `raw` as a reader sees it: each run of whitespace one space, no space at
+ * either end, and the characters that carry no text left out. Unlike the
+ * folded text it keeps the case, so a quote in a link reads as the page does.
+ */
+export function readableText(raw: string): string {
+  let text = "";
+  let spaced = false;
+  for (const char of raw) {
+    if (INVISIBLE.has(char)) {
+      continue;
+    }
+    if (WHITESPACE.test(char)) {
+      spaced = true;
+      continue;
+    }
+    text += (spaced && text ? " " : "") + char;
+    spaced = false;
+  }
+  return text;
+}

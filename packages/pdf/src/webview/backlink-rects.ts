@@ -11,7 +11,7 @@ import {
 } from "../shared/pdf-backlink-resolve";
 
 /**
- * One box per line of the page text a `#:~:text=` fragment names, in points
+ * One box per line of the page text a `:~:text=` fragment names, in points
  * from the page's top-left; undefined when the quote is not on the page or
  * has nothing drawable.
  *

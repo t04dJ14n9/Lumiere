@@ -223,6 +223,26 @@ test("selectionCanonical distinguishes text that embeds a page:rect line from a 
   assert.notEqual(hashSelection(collisionA), hashSelection(collisionB));
 });
 
+test("a text selection keeps the passages the viewer reported with it; a region has none", () => {
+  const state = new PdfSelectionState();
+  const text = {
+    kind: "text" as const,
+    text: "a b",
+    pages: [
+      { page: 2, rects: [[0, 0, 1, 1]] as [number, number, number, number][] },
+    ],
+  };
+  const passages = [{ page: 2, fragment: { textStart: "a b" } }];
+  state.set(text, "file-hash", { passages });
+  assert.deepEqual(state.snapshot()?.passages, passages);
+  state.set(text, "file-hash");
+  assert.equal(state.snapshot()?.passages, undefined);
+  state.set({ kind: "region", page: 2, rect: [1, 2, 11, 12] }, "file-hash", {
+    passages,
+  });
+  assert.equal(state.snapshot()?.passages, undefined);
+});
+
 test("a repeated selection keeps its timestamp; a new selection or file version does not", () => {
   const state = new PdfSelectionState();
   const region = {
@@ -230,23 +250,18 @@ test("a repeated selection keeps its timestamp; a new selection or file version 
     page: 1,
     rect: [1, 2, 11, 12] as [number, number, number, number],
   };
-  state.set(region, "file-hash", undefined, "2026-10-11T00:00:00.000Z");
-  state.set(
-    region,
-    "file-hash",
-    "data:image/png;base64,qq",
-    "2026-10-11T00:00:01.000Z",
-  );
+  state.set(region, "file-hash", { now: "2026-10-11T00:00:00.000Z" });
+  state.set(region, "file-hash", {
+    image: "data:image/png;base64,qq",
+    now: "2026-10-11T00:00:01.000Z",
+  });
   assert.equal(state.snapshot()?.selectedAt, "2026-10-11T00:00:00.000Z");
   assert.equal(state.snapshot()?.image, "data:image/png;base64,qq");
-  state.set(
-    { ...region, text: "cell" },
-    "file-hash",
-    undefined,
-    "2026-10-11T00:00:02.000Z",
-  );
+  state.set({ ...region, text: "cell" }, "file-hash", {
+    now: "2026-10-11T00:00:02.000Z",
+  });
   assert.equal(state.snapshot()?.selectedAt, "2026-10-11T00:00:02.000Z");
-  state.set(region, "other-file-hash", undefined, "2026-10-11T00:00:03.000Z");
+  state.set(region, "other-file-hash", { now: "2026-10-11T00:00:03.000Z" });
   assert.equal(state.snapshot()?.selectedAt, "2026-10-11T00:00:03.000Z");
   state.set(undefined, "other-file-hash");
   assert.equal(state.snapshot(), undefined);

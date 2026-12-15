@@ -12,24 +12,37 @@
  * The path is the PDF's path in its workspace folder behind a leading `/`,
  * which Lumiere's Markdown resolves from the vault root. Several pages are
  * several links on the one line (`[p. 4](…), [p. 5](…)`). A region adds
- * `&viewrect=…` when `regionsEnabled` is true, as the agent text does. There
- * is no `#:~:text=`: the quote above the link carries the words.
+ * `&viewrect=…` when `regionsEnabled` is true, as the agent text does.
+ *
+ * A text selection's link also names its passage, so the PDF can paint it
+ * where the note links to it (the backlink overlay) and a click lands on it:
+ * the WICG text directive right after the page, `#page=4:~:text=…` (one `#`).
+ * Each page's link has its own page's passage (`note-link-passage.ts` works
+ * out how much of it a link carries); a page the viewer could not read
+ * is the page alone. The quote above the links stays.
  */
 import { boundingRect, toViewRect, type ViewRect } from "./geometry";
 import { blockquote, type PdfSource } from "./agent-text";
-import { selectedPages, type PdfSelection } from "./selection";
+import {
+  selectedPages,
+  type PagePassage,
+  type PdfSelection,
+} from "./selection";
 import { formatPdfDeepLink } from "./text-fragment";
+import type { TextFragmentQuery } from "./pdf-backlink-resolve";
 
 /** `[p. 4](/papers/attention.pdf#page=4)`: the page a selection or the reading page is on. */
 function pageLink(
   source: PdfSource,
   page: number,
-  viewRect?: ViewRect,
+  at: { viewRect?: ViewRect; passage?: TextFragmentQuery } = {},
 ): string {
-  const destination = formatPdfDeepLink(
-    `/${source.path}`,
-    viewRect ? { page, viewRect } : { page },
-  );
+  const { viewRect, passage } = at;
+  const destination = formatPdfDeepLink(`/${source.path}`, {
+    page,
+    ...(viewRect ? { viewRect } : {}),
+    ...(passage ? { text: passage } : {}),
+  });
   return `[p. ${page}](${destination})`;
 }
 
@@ -46,16 +59,16 @@ export function pageLinkText(source: PdfSource, page: number): string {
 export function noteLinkText(
   selection: PdfSelection,
   source: PdfSource,
-  options: { regionsEnabled?: boolean } = {},
+  options: { regionsEnabled?: boolean; passages?: readonly PagePassage[] } = {},
 ): string {
   const showRegion = selection.kind === "region" && options.regionsEnabled;
+  const passages = selection.kind === "text" ? (options.passages ?? []) : [];
   const links = selectedPages(selection)
     .map(({ page, rects }) =>
-      pageLink(
-        source,
-        page,
-        showRegion ? toViewRect(boundingRect(rects)) : undefined,
-      ),
+      pageLink(source, page, {
+        ...(showRegion ? { viewRect: toViewRect(boundingRect(rects)) } : {}),
+        ...passageOf(passages, page),
+      }),
     )
     .join(", ");
   const quote = selection.text?.trim() ?? "";
@@ -63,4 +76,12 @@ export function noteLinkText(
     return `${links}\n`;
   }
   return `${blockquote(quote)}\n\n${links}\n`;
+}
+
+function passageOf(
+  passages: readonly PagePassage[],
+  page: number,
+): { passage?: TextFragmentQuery } {
+  const found = passages.find((candidate) => candidate.page === page);
+  return found ? { passage: found.fragment } : {};
 }

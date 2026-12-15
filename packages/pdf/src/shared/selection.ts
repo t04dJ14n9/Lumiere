@@ -4,6 +4,7 @@
  * only through `parseSelection`.
  */
 import { isPageRect, type PageRect } from "./geometry";
+import type { TextFragmentQuery } from "./pdf-backlink-resolve";
 
 /** Highlighted text, possibly spanning pages; one rectangle per text line. */
 export interface TextSelection {
@@ -41,6 +42,22 @@ export interface SelectedPage {
   page: number;
   rects: PageRect[];
 }
+
+/**
+ * How a note's link names the part of a text selection on one page: the words
+ * of the text directive (`note-link-passage.ts`). The viewer works it out,
+ * for it has the page text, and reports it beside the selection; Copy Link
+ * for Notes writes it into the page's link.
+ */
+export interface PagePassage {
+  page: number;
+  fragment: TextFragmentQuery;
+}
+
+/** Pages whose passage the viewer works out; a longer selection's later pages are linked by page. */
+export const MAX_PASSAGE_PAGES = 20;
+/** The longest part of a passage the extension takes: it names a few words. */
+const MAX_PASSAGE_PART = 2_000;
 
 const MAX_TEXT_LENGTH = 100_000;
 /** The longest note a mark reports, and the most the note card lets one hold. */
@@ -118,6 +135,64 @@ function parseSelectedPages(value: unknown): SelectedPage[] | undefined {
     pages.push(page);
   }
   return pages.sort((left, right) => left.page - right.page);
+}
+
+/**
+ * The passages a report carries for a text selection: one per page the
+ * selection covers, each part bounded text. What is not so is dropped.
+ */
+export function parsePagePassages(
+  value: unknown,
+  selection: PdfSelection | null,
+): PagePassage[] | undefined {
+  if (selection?.kind !== "text" || !Array.isArray(value)) {
+    return undefined;
+  }
+  const passages: PagePassage[] = [];
+  for (const candidate of (value as unknown[]).slice(0, MAX_PASSAGE_PAGES)) {
+    const passage = parsePagePassage(candidate);
+    if (
+      passage &&
+      selection.pages.some(({ page }) => page === passage.page) &&
+      !passages.some(({ page }) => page === passage.page)
+    ) {
+      passages.push(passage);
+    }
+  }
+  return passages.length > 0 ? passages : undefined;
+}
+
+function parsePagePassage(value: unknown): PagePassage | undefined {
+  if (!isRecord(value) || !isPageNumber(value.page)) {
+    return undefined;
+  }
+  const { fragment } = value;
+  if (!isRecord(fragment) || !isPassagePart(fragment.textStart)) {
+    return undefined;
+  }
+  const { textStart, textEnd, prefix } = fragment;
+  if (
+    (textEnd !== undefined && !isPassagePart(textEnd)) ||
+    (prefix !== undefined && !isPassagePart(prefix))
+  ) {
+    return undefined;
+  }
+  return {
+    page: value.page,
+    fragment: {
+      textStart,
+      ...(textEnd === undefined ? {} : { textEnd }),
+      ...(prefix === undefined ? {} : { prefix }),
+    },
+  };
+}
+
+function isPassagePart(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.trim() !== "" &&
+    value.length <= MAX_PASSAGE_PART
+  );
 }
 
 /** The pages a selection covers, first to last. */

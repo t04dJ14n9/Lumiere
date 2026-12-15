@@ -15,13 +15,18 @@ import {
   type MutableRefObject,
 } from "react";
 import type { PageRect } from "../shared/geometry";
-import { copiedText, type RegionSelection } from "../shared/selection";
+import {
+  copiedText,
+  type PagePassage,
+  type RegionSelection,
+} from "../shared/selection";
 import { isEditableTarget } from "./editable-target";
 import { isInNoteCard } from "./note-card-target";
 import { reportToHost } from "./host";
 import { followMenuContext } from "./menu-context";
 import { readRegionDetails } from "./region-details";
 import { onRegionEnd, type RegionEnd } from "./region-drag";
+import { readPassages, type SelectedPageRef } from "./selection-passages";
 import { useTextAccess } from "./text-access";
 
 /** Report a mark as the selection, or `undefined` to drop it. */
@@ -36,6 +41,11 @@ export interface SelectionSource {
     page: number,
     rect: PageRect,
   ): ReturnType<typeof readRegionDetails>;
+  /** How a note's link names the selected text on each page (Copy Link for Notes). */
+  readPassages(
+    range: TextRange,
+    pages: readonly SelectedPageRef[],
+  ): Promise<PagePassage[]>;
 }
 
 /**
@@ -75,6 +85,8 @@ export function useSelectionReporting(
             )
           : Promise.resolve({ text: "" });
       },
+      readPassages: (range, pages) =>
+        text ? readPassages(text, range, pages) : Promise.resolve([]),
     }),
     [documents, text, render],
   );
@@ -316,39 +328,67 @@ function rangeKey(range: TextRange | null): string | undefined {
 }
 
 /**
- * Read the selected text and its line boxes, report them (on one line), and
- * return the text as Cmd/Ctrl+C copies it (`copiedText`). The engine reads asynchronously, slowly while it renders pages, so
- * a selection cleared or replaced meanwhile is not reported. A PDF that
- * forbids copying has no text to report.
+ * Read the selected text and its line boxes, report them (on one line, with
+ * how a note's link names the text on each page), and return the text as
+ * Cmd/Ctrl+C copies it (`copiedText`). The engine reads asynchronously,
+ * slowly while it renders pages, so a selection cleared or replaced meanwhile
+ * is not reported. A PDF that forbids copying has no text to report.
  */
 async function reportText(
   selection: SelectionCapability,
   source: SelectionSource | undefined,
 ): Promise<string | undefined> {
-  const selected = rangeKey(selection.getRange());
-  if (!selected || !source) {
+  const range = selection.getRange();
+  const selected = rangeKey(range);
+  if (!range || !selected || !source) {
     return undefined;
   }
+  // The pages' text is read beside the selected text: the one read starts
+  // the other's page reads, so the report is not held up by it.
+  const passages = source.readPassages(range, selectedPages(selection, source));
   let lines: string;
   try {
     lines = await selection.readText();
   } catch {
     return undefined;
   }
+  const named = await passages;
   if (rangeKey(selection.getRange()) !== selected) {
     return undefined;
   }
   const text = lines.replace(/\s+/gu, " ").trim();
-  const pages = selection.getSnapshot().pages.flatMap(({ page, segments }) => {
+  const pages = selectedPages(selection, source).map(({ number, rects }) => ({
+    page: number,
+    rects,
+  }));
+  if (text && pages.length > 0) {
+    reportToHost({
+      selection: {
+        selection: { kind: "text", text, pages },
+        ...(named.length > 0 ? { passages: named } : {}),
+      },
+    });
+  }
+  return text ? copiedText(lines) : undefined;
+}
+
+/** The pages the selection has line boxes on, with their numbers and boxes. */
+function selectedPages(
+  selection: SelectionCapability,
+  source: SelectionSource,
+): (SelectedPageRef & { rects: PageRect[] })[] {
+  return selection.getSnapshot().pages.flatMap(({ page, segments }) => {
     const number = source.pageNumberOf(page);
     return number === undefined || segments.length === 0
       ? []
-      : [{ page: number, rects: segments.map(({ rect }) => toPageRect(rect)) }];
+      : [
+          {
+            ref: page,
+            number,
+            rects: segments.map(({ rect }) => toPageRect(rect)),
+          },
+        ];
   });
-  if (text && pages.length > 0) {
-    reportToHost({ selection: { selection: { kind: "text", text, pages } } });
-  }
-  return text ? copiedText(lines) : undefined;
 }
 
 function toPageRect(rect: {

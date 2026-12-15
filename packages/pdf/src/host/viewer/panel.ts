@@ -443,7 +443,7 @@ export class PdfViewerPanel {
       this.selectionState.set(
         selection.selection ?? undefined,
         this.source.sha256,
-        selection.image,
+        selection,
       );
     }
     this.changed.fire();

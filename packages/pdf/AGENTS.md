@@ -20,9 +20,11 @@ are specific to the PDF code. Read README.md for the layout and CAPABILITIES.md 
   (`docs/bridge-envelope.md`, command `vscodeEmbedPdf.bridge.envelope`).
 - Copy Link for Notes (`lumiere.pdf.copyLinkForNotes`, `shared/note-link-text.ts`
   and `extension/plugins/pdf/note-link.ts`) is the viewer's, not the agent
-  bridge's: a quote, a blank line and `[p. N](/path.pdf#page=N)` links a note
-  can follow, a newline. Clipboard only, no target setting; a PDF outside
-  every workspace folder gets a warning, as no note could open its link.
+  bridge's: a quote, a blank line and `[p. N](/path.pdf#page=N:~:text=…)` links
+  a note can follow (the text directive names each page's part of the passage;
+  the viewer works it out with the page text, `shared/note-link-passage.ts`),
+  a newline. Clipboard only, no target setting; a PDF outside every workspace
+  folder gets a warning, as no note could open its link.
 - Features are plugins (`src/extension/plugins/<id>/`, listed in
   `catalog.ts`). Register every VS Code resource through the plugin's scope
   so it is released when the plugin stops; `test/unit/plugin-leaks.test.ts`

@@ -148,7 +148,7 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   Strikeout, Squiggly or a highlight with a note written in Markdown. Marks
   are kept outside the PDF, under `.lumiere/pdf-annotations/`, and the PDF
   changes only if you run **Save Annotations into This PDF**.
-- **Backlinks from notes.** A note's link to `paper.pdf#page=3#:~:text=…`
+- **Backlinks from notes.** A note's link to `paper.pdf#page=3:~:text=…`
   paints a passage highlight on that page; clicking it opens the note.
 - **Reloads in place.** When a paper is rebuilt on disk, the reader comes back
   at the same page and zoom.

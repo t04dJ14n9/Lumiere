@@ -5,9 +5,14 @@
  * That matters because a link's quote is written on one line, with single
  * spaces, while the page text has the "\r\n" PDFium puts between lines.
  */
-import { foldText, rawRangeOf, type TextRange } from "./page-text-fold";
+import {
+  foldText,
+  rawRangeOf,
+  type FoldedText,
+  type TextRange,
+} from "./page-text-fold";
 
-/** What a link's `#:~:text=` names: `[prefix-,]textStart[,textEnd][,-suffix]`. */
+/** What a link's `:~:text=` names: `[prefix-,]textStart[,textEnd][,-suffix]`. */
 export interface TextFragmentQuery {
   textStart: string;
   /** With `textStart`, the passage runs from its start to the end of this. */
@@ -26,15 +31,24 @@ export function findTextFragment(
   pageText: string,
   query: TextFragmentQuery | string,
 ): TextRange | undefined {
+  const page = foldText(pageText);
+  const found = findFoldedFragment(page, query);
+  return found && rawRangeOf(page, found.start, found.end);
+}
+
+/**
+ * `findTextFragment` for a page that is already folded, answering in the
+ * folded text's own offsets: a caller that asks about one page many times
+ * (growing a link's two ends until they name one passage) folds it once.
+ */
+export function findFoldedFragment(
+  page: FoldedText,
+  query: TextFragmentQuery | string,
+): TextRange | undefined {
   const folded = foldQuery(
     typeof query === "string" ? { textStart: query } : query,
   );
-  if (!folded) {
-    return undefined;
-  }
-  const page = foldText(pageText);
-  const found = findFolded(page.text, folded);
-  return found && rawRangeOf(page, found.start, found.end);
+  return folded && findFolded(page.text, folded);
 }
 
 /** The query folded like page text; undefined when `textStart` is blank. */

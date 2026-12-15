@@ -8,7 +8,7 @@ WorkVault / personal notes.
 PR bot / Host GUI pass must capture evidence for:
 
 1. **Text select → Copy link to this** → clipboard Quote with `#page=` +
-   `#:~:text=` (Chrome Text Fragment; dashes as `%2D`).
+   `:~:text=` (Chrome Text Fragment, written `#page=N:~:text=…`; dashes as `%2D`).
 2. **No selection → Copy link** → `#page=N` only (command enabled whenever the
    PDF is active).
 3. **Note with deep link** → open PDF → backlink overlay → hover preview →

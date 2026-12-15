@@ -11,10 +11,18 @@ test("encodeTextFragment percent-encodes Chrome reserved characters", () => {
   assert.equal(encodeTextFragment("a-b,c&d"), ":~:text=a%2Db%2Cc%26d");
 });
 
-test("formatPdfDeepLink with text uses page then text fragment", () => {
+test("formatPdfDeepLink with text puts the directive right after the page, as the spec has it", () => {
   assert.equal(
     formatPdfDeepLink("papers/a.pdf", { page: 3, text: "hello" }),
-    "papers/a.pdf#page=3#:~:text=hello",
+    "papers/a.pdf#page=3:~:text=hello",
+  );
+  assert.equal(
+    formatPdfDeepLink("papers/a.pdf", {
+      page: 3,
+      text: "hello",
+      viewRect: { left: 72, top: 83, width: 134, height: 21 },
+    }),
+    "papers/a.pdf#page=3&viewrect=72,83,134,21:~:text=hello",
   );
 });
 
@@ -30,12 +38,17 @@ test("formatPdfDeepLink never emits selection=/search=", () => {
   assert.doesNotMatch(href, /selection=|search=/u);
 });
 
-test("parsePdfDeepLinkFragment reads page and text across double hash", () => {
-  const parsed = parsePdfDeepLinkFragment("page=2#:~:text=Scaled%20dot");
-  assert.deepEqual(parsed, {
-    page: 2,
-    textFragment: { textStart: "Scaled dot" },
-  });
+test("parsePdfDeepLinkFragment reads page and text in the spec form and the old double-hash form", () => {
+  for (const fragment of [
+    "page=2:~:text=Scaled%20dot",
+    "page=2#:~:text=Scaled%20dot",
+    "#page=2:~:text=Scaled%20dot",
+  ]) {
+    assert.deepEqual(parsePdfDeepLinkFragment(fragment), {
+      page: 2,
+      textFragment: { textStart: "Scaled dot" },
+    });
+  }
 });
 
 test("decodeTextFragment rejects empty text", () => {
@@ -85,7 +98,7 @@ test("formatPdfDeepLink collapses line breaks in a quote to single spaces", () =
   });
   assert.equal(
     href,
-    "a.pdf#page=2#:~:text=Scaled%20dot%2Dproduct%20attention%20over%20keys",
+    "a.pdf#page=2:~:text=Scaled%20dot%2Dproduct%20attention%20over%20keys",
   );
   assert.equal(
     formatPdfDeepLink("a.pdf", { page: 2, text: " \n\t " }),
