@@ -472,6 +472,28 @@ test("follow does not open hidden views; visibility and external configuration c
   assert.equal(h.contexts.get(CONTEXT), true);
 });
 
+test("follow stops revealing once the outline is hidden mid-accordion, and selects the position when shown again", async (t) => {
+  const h = harness(true);
+  t.after(h.dispose);
+  const child = heading("Child", 2);
+  const parent = heading("Parent", 1, [child]);
+  h.activate(h.panel([parent], 2));
+  // The side bar closes while VS Code is still revealing the first branch.
+  h.hold(async () => {
+    h.view.visible = false;
+  });
+  h.start();
+  await tick();
+  assert.deepEqual(
+    h.reveals.map((reveal) => reveal.item),
+    [parent],
+  );
+  h.hold();
+  h.visibility(true);
+  await tick();
+  assert.equal(h.selected().at(-1), child);
+});
+
 test("panel switches, a late outline and reloads rebuild parent lookup and follow the active panel", async (t) => {
   const h = harness(true);
   t.after(h.dispose);
@@ -575,6 +597,22 @@ test("Expand All stops if the active panel switches while a reveal is pending", 
   assert.deepEqual(
     h.reveals.map((reveal) => reveal.item),
     [first],
+  );
+});
+
+test("Expand All stops revealing once the outline is hidden", async (t) => {
+  const h = harness();
+  t.after(h.dispose);
+  const root = heading("Root", 1, [heading("Two", 2, [heading("Three", 3)])]);
+  h.activate(h.panel([root]));
+  h.start();
+  h.hold(async () => {
+    h.view.visible = false;
+  });
+  await h.command("expandOutline");
+  assert.deepEqual(
+    h.reveals.map((reveal) => reveal.item.title),
+    ["Root"],
   );
 });
 

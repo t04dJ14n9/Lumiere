@@ -254,7 +254,8 @@ async function expandAll({
   const stale = () =>
     follower.isDisposed ||
     panels.active !== panel ||
-    panel?.outline !== outline;
+    panel?.outline !== outline ||
+    !view.visible;
   for (const item of provider.nodes.filter(isParent)) {
     if (stale()) {
       return;

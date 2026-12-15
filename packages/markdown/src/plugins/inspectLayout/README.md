@@ -52,14 +52,16 @@ How each way of finishing opens the parts again:
   closed until the dialog closes.
 
 With no webview left to measure, a toggle cannot be checked, and one could
-close a part the reader opened again. The host opens each part with
-`workbench.action.focusSideBar`, `focusAuxiliaryBar` or `focusPanel` instead:
-they open a part that is closed and leave an open one open.
+close a part the reader opened again. The host opens each part measured as open
+with `workbench.action.focusSideBar`, `focusAuxiliaryBar` or `focusPanel`
+instead: they open a part that is closed and leave an open one open.
 
 **Fallback.** If the webview never answers (or it is gone before it could),
-the parts it could not measure are closed anyway and every one of them is opened
-again at the finish, including a part that was closed before the view opened.
-A part measured before the webview stopped answering keeps its measured result.
+the parts it could not measure are closed anyway and stay closed at the finish.
+Nothing was measured as open, and a part the reader had closed before the view
+opened must not be opened. A part measured before the webview stopped answering
+keeps its measured result, and a part measured as open comes back even when the
+webview is gone at the finish.
 
 Zen Mode is not used. It has no command that enters it (only one that toggles
 it, which would switch off a Zen Mode the reader is already in), and its
@@ -114,4 +116,7 @@ The host half injects `editors` and the host service `hostCommands`, provides
 - A Vault Graph tab behind another keeps the parts closed until it is closed.
   The graph's page needs WebGL 2: where it cannot draw, it never reports
   `ready` and no part is closed.
-- The unmeasured fallback reopens a part that was closed before (see above).
+- **A part that could not be measured stays closed.** If the webview does not
+  answer while the view opens, Lumiere cannot tell whether the part was open,
+  so it does not reopen it at the finish, even one that was open. Reopen it
+  with its usual keys.

@@ -12,9 +12,6 @@ export interface LayoutHost {
   warn(message: string, error: unknown): void;
 }
 
-/** A part Lumiere closed that comes back: it was open, or Lumiere could not tell. */
-type Closed = "open" | "unknown";
-
 interface View {
   readonly meter: ViewMeter;
 }
@@ -27,7 +24,11 @@ interface View {
  */
 class LayoutLedger implements InspectLayout {
   private readonly views = new Set<View>();
-  private readonly closed = new Map<LayoutPart["id"], Closed>();
+  /**
+   * The parts measured as open, which come back. A part that could not be
+   * measured is not here: the reader may have closed it before the view opened.
+   */
+  private readonly closed = new Set<LayoutPart["id"]>();
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly host: LayoutHost) {}
@@ -83,7 +84,7 @@ class LayoutLedger implements InspectLayout {
    * Closes each part not already closed by an earlier view, one at a time,
    * and records those that were open. Stops when the views are gone. Once a
    * question goes unanswered the rest are closed without measuring: the view
-   * still gets the room, and what it cannot tell is reopened.
+   * still gets the room, and what it cannot tell stays closed.
    */
   private async hide(): Promise<void> {
     let measuring = true;
@@ -104,16 +105,16 @@ class LayoutLedger implements InspectLayout {
       }
       const after = before ? await meter?.change(before) : undefined;
       const measured = measuredPart(before, after);
-      if (measured !== "closed") {
-        this.closed.set(part.id, measured);
+      if (measured === "open") {
+        this.closed.add(part.id);
       }
       measuring &&= measured !== "unknown";
     }
   }
 
   /**
-   * Opens what the views closed. A view that opens meanwhile keeps the rest
-   * of the record: its own closing skips those parts, and it opens them.
+   * Opens the parts measured as open. A view that opens meanwhile keeps the
+   * rest of the record: its own closing skips those parts, and it opens them.
    */
   private async restore(meter: ViewMeter): Promise<void> {
     let reopened = false;
