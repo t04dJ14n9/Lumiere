@@ -181,12 +181,14 @@ async function watchContainers(page: Page): Promise<(string | null)[]> {
 }
 
 /**
- * Opens every Lumiere section the Explorer lists, as a reader who uses them
- * does: VS Code starts an extension's view collapsed, and a collapsed one is
- * not on screen, so nothing reacts to it.
+ * Opens the named sections of the side bar that are collapsed, as a reader who
+ * uses them does: VS Code starts an extension's view collapsed in the Explorer,
+ * remembers a section the reader collapsed (another spec may have), and a
+ * collapsed one is neither on screen nor reacting. A section the side bar does
+ * not list is skipped.
  */
-async function expandLumiereSectionsInExplorer(page: Page): Promise<void> {
-  for (const view of LUMIERE_VIEWS) {
+async function expandSections(page: Page, views: string[]): Promise<void> {
+  for (const view of views) {
     const header = page
       .locator(".part.sidebar .pane-header")
       .filter({ has: page.locator(".title", { hasText: view }) });
@@ -294,7 +296,7 @@ test.describe("the side bar stays where the reader put it", () => {
       // Search: leaving the PDF must not bring the Explorer back over it.
       await command(page, "View: Show Explorer");
       await quickOpen(page, PDF);
-      await expandLumiereSectionsInExplorer(page);
+      await expandSections(page, LUMIERE_VIEWS);
       await command(page, "View: Show Search");
       await quickOpen(page, CODE);
       expect(await watchContainers(page)).toEqual(["Search"]);
@@ -311,6 +313,11 @@ test.describe("the side bar stays where the reader put it", () => {
       const page = workbenchPage(browser);
       await openWorkbench(page);
       await command(page, "View: Show Lumiere");
+      await expandSections(page, [
+        "Markdown Outline",
+        "PDF Outline",
+        "PDF Bookmarks",
+      ]);
       const seen: Record<string, SideBar[]> = {};
       await flipTabs(page, async (tab) => {
         seen[tab] = await watchSideBar(page);
