@@ -25,8 +25,9 @@ parses only what changed.
 
 For a PDF, the linking notes come from the notes' parsed links, so listing
 them reads no note; a note's text is read when its row is expanded. Each line
-names the page (`p. 3`) and, when the link quotes a passage, the passage,
-shortened; a link with a page only is listed too. Clicking a line opens the
+leads with the page (`p. 3`) and, when the link quotes a passage, the passage,
+shortened, then the line itself (a narrow side bar would cut the page off the
+end of a long line); a link with a page only is listed too. Clicking a line opens the
 note at the link. The page and passage are read by Lumiere PDF's own reader
 (the `pdfLinkFragments` service), so the view reads a link as the viewer does.
 A Markdown link counts when a click on it opens the PDF: the first place

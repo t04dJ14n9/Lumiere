@@ -377,12 +377,17 @@ export function sortBacklinkPaths(
   }
 }
 
-/** Match row plus optional adjacent context rows (Obsidian extraContext). */
+/**
+ * Match row plus optional adjacent context rows (Obsidian extraContext). A PDF
+ * link's row leads with what the link names (`summary`: its page and passage)
+ * and keeps the line after it, because a narrow side bar cuts a long line
+ * before its end.
+ */
 export function mentionNodes(
   parentId: string,
   uri: string,
   line: MentionLine,
-  description?: string,
+  summary?: string,
 ): TreeNode[] {
   const nodes: TreeNode[] = [];
   if (line.before !== undefined) {
@@ -394,8 +399,8 @@ export function mentionNodes(
   }
   nodes.push({
     id: `${parentId}:${line.offset}`,
-    label: line.text,
-    ...(description === undefined ? {} : { description }),
+    label: summary ?? line.text,
+    ...(summary === undefined ? {} : { description: line.text }),
     tooltip: line.text,
     command: { id: OPEN_COMMAND, args: [uri, line.offset] },
   });

@@ -12155,14 +12155,16 @@ and a native run with the follow-up edits remain to be verified.
   in the active tab (Lumiere PDF's viewer or any editor on a `.pdf`), and
   `BacklinksTree.setTarget(uri, kind)` follows the note, else the PDF, in
   front. A PDF's roots are Linked mentions only; each row is a note, and each
-  line names the link's page and quoted passage (`p. 3 · “…”`, the passage cut
-  at 60 characters), and a click opens the note at the link. A link with a
-  page only is listed too.
+  line leads with the link's page and quoted passage (`p. 3 · “…”`, the
+  passage cut at 60 characters) and keeps the source line as its description,
+  so a narrow side bar does not cut the page off a long line (seen in a real
+  window); a click opens the note at the link. A link with a page only is
+  listed too.
 - Which notes: `index.backlinks(pdf)`, then each note's parsed links are
   checked again (`plugins/backlinks/pdf-links.ts`), without reading any note.
-  The index resolves a Markdown link in a click's order since #1092's
-  neighbours (`linkCandidatePaths`), but it still falls back to any file of
-  that name when a click finds none. A Markdown link counts when a click opens
+  The index resolves a Markdown link in a click's order since 2acada62
+  (`linkCandidatePaths`), but it still falls back to any file of that name
+  when a click finds none. A Markdown link counts when a click opens
   the PDF (`fileAtLinkLocation`: the first candidate the index holds, by exact
   path); a Markdown embed counts where the vault resolves it, because the
   embed loader asks the vault (`NoteResources.locate`); a wikilink as the

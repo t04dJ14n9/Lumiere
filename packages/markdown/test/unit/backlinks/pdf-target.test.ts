@@ -67,16 +67,16 @@ test("a PDF lists the notes that link to it, each link with its page and passage
         [
           "N1 (3)",
           [
-            "[p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]] (p. 3 · “Scaled dot-product, attention”)",
-            "[p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]] (p. 2)",
-            "[start](papers/a.pdf#page=8#:~:text=from%20here,to%20there) (p. 8 · “from here … to there”)",
+            "p. 3 · “Scaled dot-product, attention” ([p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
+            "p. 2 ([p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
+            "p. 8 · “from here … to there” ([start](papers/a.pdf#page=8#:~:text=from%20here,to%20there))",
           ],
         ],
         [
           "N2 (2)",
           [
             "[[a.pdf]] and [[a.pdf#page=7|seven]]",
-            "[[a.pdf]] and [[a.pdf#page=7|seven]] (p. 7)",
+            "p. 7 ([[a.pdf]] and [[a.pdf#page=7|seven]])",
           ],
         ],
       ],
@@ -102,7 +102,7 @@ test("a link names no page, no passage, or both: its row says what the link says
             "[[a.pdf]]",
             "[[a.pdf#page=0]]",
             "[[a.pdf#height=300]]",
-            "[[a.pdf#page=4]] (p. 4)",
+            "p. 4 ([[a.pdf#page=4]])",
           ],
         ],
       ],
@@ -123,7 +123,8 @@ test("a passage is shortened to its first 60 characters", async () => {
   const [linked] = await tree.roots();
   const [row] = await tree.children(linked!);
   const [line] = await tree.children(row!);
-  assert.equal(line!.description, `p. 1 · “${quote.slice(0, 59)}…”`);
+  assert.equal(line!.label, `p. 1 · “${quote.slice(0, 59)}…”`);
+  assert.equal(line!.description, "[x](a.pdf#page=1#:~:text=long)");
 });
 
 test("without Lumiere PDF's reader a PDF's rows name no page", async () => {
@@ -174,7 +175,7 @@ test("a row opens its note at the link, with the lines around it when asked", as
     rows.map((row) => [row.label, row.description]),
     [
       ["before", undefined],
-      ["[p. 5](a.pdf#page=5)", "p. 5"],
+      ["p. 5", "[p. 5](a.pdf#page=5)"],
       ["after", undefined],
     ],
   );
@@ -426,7 +427,7 @@ test("a read that finishes after another tab came forward fills nothing", async 
   assert.deepEqual(await slow, [], "the old PDF's lines are dropped");
   const [fresh] = await tree.children((await tree.roots())[0]!);
   assert.deepEqual(
-    (await tree.children(fresh!)).map((line) => line.description),
+    (await tree.children(fresh!)).map((line) => line.label),
     ["p. 2"],
     "the new PDF shows its own links",
   );
@@ -501,9 +502,9 @@ test("a Markdown embed counts where the embed loader finds the PDF, a link where
       [
         [
           "Both (notes  1)",
-          ["![shown](paper.pdf#page=5) [paper](paper.pdf) (p. 5)"],
+          ["p. 5 (![shown](paper.pdf#page=5) [paper](paper.pdf))"],
         ],
-        ["N (notes  1)", ["![paper](paper.pdf#page=3) (p. 3)"]],
+        ["N (notes  1)", ["p. 3 (![paper](paper.pdf#page=3))"]],
       ],
     ],
   ]);

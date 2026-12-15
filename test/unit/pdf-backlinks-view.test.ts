@@ -21,7 +21,10 @@ async function rowsFor(text: string): Promise<(string | undefined)[]> {
   await tree.setTarget(uriOf("a.pdf"), "pdf");
   const [linked] = await tree.roots();
   const [note] = await tree.children(linked!);
-  return (await tree.children(note!)).map((line) => line.description);
+  const lines = await tree.children(note!);
+  return lines.map((line) =>
+    line.description === undefined ? undefined : line.label,
+  );
 }
 
 test("a PDF's links read as the viewer reads them: page, box and passage", async () => {
