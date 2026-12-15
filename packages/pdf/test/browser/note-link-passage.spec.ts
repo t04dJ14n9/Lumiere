@@ -2,7 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { localFragment, nativeLinks } from "../../src/shared/native-links";
 import { noteLinkText } from "../../src/shared/note-link-text";
 import type { PagePassage, PdfSelection } from "../../src/shared/selection";
-import { parsePdfDeepLinkFragment } from "../../src/shared/text-fragment";
+import { parseLocationFragment } from "../../src/shared/pdf-location";
+import {
+  formatPdfDeepLink,
+  parsePdfDeepLinkFragment,
+} from "../../src/shared/text-fragment";
 import { openView, send } from "./view-controls-support";
 import { messages, pagePoint, selectText } from "./viewer-support";
 
@@ -190,4 +194,112 @@ test("a selection across two pages is one link per page, each with its own page'
       "[p. 2](/papers/passage.pdf#page=2:~:text=" +
       "single%20head%2C%20averaging%20inhibits%20this.%20The%20cost)\n",
   );
+});
+
+/**
+ * Opening a link with a text directive lands on the passage. The harness
+ * sends the viewer the location the extension reads from the link
+ * (`parseLocationFragment`, as Open Location and a note's click do), so the
+ * link text is the one Copy Link for Notes writes.
+ */
+const OPENED = {
+  textStart: "Attention is all you need. Multi-head",
+  textEnd: "from different subspaces. With a",
+};
+/** A window too short for the passage, which is lines 6 to 8 of the page: it is below the fold. */
+const SHORT_WINDOW = { width: 1000, height: 400 };
+
+async function openAt(page: Page, fragment: string) {
+  await page.setViewportSize(SHORT_WINDOW);
+  const location = parseLocationFragment(fragment);
+  await openView(
+    page,
+    {},
+    "slim",
+    `&pdf=passage.pdf&goto=${encodeURIComponent(JSON.stringify(location))}`,
+  );
+}
+
+/** The flashed lines and the scrolling area, in window pixels. */
+async function flashedLines(page: Page) {
+  return page.evaluate(() => {
+    const area = document.querySelector(".viewport")!.getBoundingClientRect();
+    return {
+      area: { top: area.top, bottom: area.bottom },
+      lines: [...document.querySelectorAll(".location-highlight")].map(
+        (line) => {
+          const { top, bottom } = line.getBoundingClientRect();
+          return { top, bottom };
+        },
+      ),
+    };
+  });
+}
+
+const LINK = formatPdfDeepLink("papers/passage.pdf", {
+  page: 1,
+  text: OPENED,
+});
+const SPEC_FORM = LINK.slice(LINK.indexOf("#") + 1);
+const OLD_FORM = SPEC_FORM.replace(":~:", "#:~:");
+
+for (const [name, fragment] of [
+  ["the spec form", SPEC_FORM],
+  ["the form older links have, with a second #", OLD_FORM],
+] as const) {
+  test(`a link in ${name} opens the PDF with its passage in view, near the top, flashed`, async ({
+    page,
+  }) => {
+    expect(fragment).toContain(":~:text=Attention%20is%20all%20you%20need.");
+    await openAt(page, fragment);
+    // Three lines, flashed one box each, all inside the window.
+    await expect(page.locator(".location-highlight")).toHaveCount(3);
+    await expect
+      .poll(async () => {
+        const { area, lines } = await flashedLines(page);
+        return lines.every(
+          ({ top, bottom }) => top >= area.top && bottom <= area.bottom,
+        );
+      })
+      .toBe(true);
+    const { area, lines } = await flashedLines(page);
+    // The first line sits in the upper part, where a box link puts it.
+    expect(lines[0]!.top - area.top).toBeLessThan(
+      0.4 * (area.bottom - area.top),
+    );
+    expect(lines[0]!.top).toBeGreaterThanOrEqual(area.top);
+    // And the page really did move: the page's own top is above the window.
+    const top = await page.evaluate(
+      () =>
+        document
+          .querySelector('.page[data-page-index="0"]')!
+          .getBoundingClientRect().top -
+        document.querySelector(".viewport")!.getBoundingClientRect().top,
+    );
+    expect(top).toBeLessThan(-100);
+  });
+}
+
+test("the same page opened by its number alone leaves the passage below the fold", async ({
+  page,
+}) => {
+  await openAt(page, "page=1");
+  const at = await pagePoint(page, 1);
+  // Line 6 of the page is lower than the window reaches.
+  expect(at(30, 125)[1]).toBeGreaterThan(SHORT_WINDOW.height);
+  await expect(page.locator(".location-highlight")).toHaveCount(0);
+});
+
+test("a passage that is not on the page opens the page and flashes nothing", async ({
+  page,
+}) => {
+  await openAt(page, "page=1:~:text=words%20that%20are%20not%20there");
+  await expect(page.locator(".page img").first()).toBeVisible();
+  // Give a late resolution the time it would need, a few frames.
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 20; frame++) {
+      await new Promise(requestAnimationFrame);
+    }
+  });
+  await expect(page.locator(".location-highlight")).toHaveCount(0);
 });

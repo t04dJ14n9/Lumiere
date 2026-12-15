@@ -23,7 +23,9 @@ export function registerOpenLocation(server: McpServer): void {
           .string()
           .min(1)
           .max(4096)
-          .describe("PDF path with optional #page=…&viewrect=… fragment."),
+          .describe(
+            "PDF path with optional #page=…&viewrect=… or #page=…:~:text=… fragment.",
+          ),
       },
     },
     ({ link }) => guarded(() => openLocation(link)),

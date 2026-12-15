@@ -14,14 +14,13 @@
  * several links on the one line (`[p. 4](…), [p. 5](…)`). A region adds
  * `&viewrect=…` when `regionsEnabled` is true, as the agent text does.
  *
- * A text selection's link also names its passage, so the PDF can paint it
- * where the note links to it (the backlink overlay; a click on the link opens
- * the page, as the PDF reads a link's page and box, not its text): the WICG
- * text directive right after the page, `#page=4:~:text=…` (one `#`). Each
- * page's link has its own page's passage (`note-link-passage.ts` works out
- * how much of it a link carries); a page the viewer could not read, or whose
- * passage cannot be told from another, is the page alone. The quote above the
- * links stays.
+ * A text selection's link also names its passage, so a click on it opens the
+ * PDF at the passage (scrolled to and flashed) and the PDF can paint it where
+ * the note links to it (the backlink overlay): the WICG text directive right
+ * after the page, `#page=4:~:text=…` (one `#`). Each page's link has its own
+ * page's passage (`note-link-passage.ts` works out how much of it a link
+ * carries); a page the viewer could not read, or whose passage cannot be told
+ * from another, is the page alone. The quote above the links stays.
  */
 import { boundingRect, toViewRect, type ViewRect } from "./geometry";
 import { blockquote, type PdfSource } from "./agent-text";

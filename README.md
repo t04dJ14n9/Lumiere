@@ -174,7 +174,7 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   extension cannot see which agent you use. A PDF's Copy Link for Agents only copies.
 - **Open Copied Agent Reference** opens the lines that the `@path#lines`
   reference on your clipboard names, and the PDF's **Open Location…** opens
-  the page that a pasted locator or link names.
+  the page, box or passage that a pasted locator or link names.
 - **IDE context.** **Copy IDE Context** and **Send IDE Context to Agent…**
   build a packet (the active note or PDF, the selection, open tabs,
   diagnostics) for Claude Code and Codex.

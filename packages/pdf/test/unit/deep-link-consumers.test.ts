@@ -37,13 +37,12 @@ test("the fragment Copy link writes is the page, then the text directive, with o
   assert.equal(OLD_FRAGMENT, FRAGMENT.replace("3:", "3#:"));
 });
 
-test("the shared location readers take the page and ignore the text directive, in both forms", () => {
+test("the shared location readers take the page and the passage the text directive names, in both forms", () => {
+  const passage = { page: 3, textFragment: { textStart: QUOTE } };
   for (const fragment of [FRAGMENT, OLD_FRAGMENT]) {
-    assert.deepEqual(locations.parseLocationFragment(fragment), { page: 3 });
-    assert.deepEqual(locations.parseLocationFragment(`#${fragment}`), {
-      page: 3,
-    });
-    assert.deepEqual(locations.parsePdfLocation(fragment), { page: 3 });
+    assert.deepEqual(locations.parseLocationFragment(fragment), passage);
+    assert.deepEqual(locations.parseLocationFragment(`#${fragment}`), passage);
+    assert.deepEqual(locations.parsePdfLocation(fragment), passage);
     assert.deepEqual(parsePdfDeepLinkFragment(fragment), {
       page: 3,
       textFragment: { textStart: QUOTE },
@@ -56,8 +55,14 @@ test("the shared location readers take the page and ignore the text directive, i
     assert.deepEqual(locations.parseLocationFragment(boxed), {
       page: 3,
       viewRect: { left: 72, top: 83, width: 134, height: 21 },
+      textFragment: { textStart: "x" },
     });
   }
+  // A directive that is not well formed is dropped; the page still opens.
+  assert.deepEqual(locations.parseLocationFragment("page=3:~:text=a,b,c"), {
+    page: 3,
+  });
+  assert.deepEqual(locations.parseLocationFragment("page=3"), { page: 3 });
 });
 
 test("splitFragmentDirective cuts at the directive, with or without a # before it", () => {
@@ -90,6 +95,7 @@ test("a quote that spans PDF lines still opens: the link carries no control char
   assert.ok(parts, "native links accept the fragment");
   assert.deepEqual(locations.parseLocationFragment(parts.fragment), {
     page: 3,
+    textFragment: { textStart: "Scaled dot-product attention over keys" },
   });
   assert.equal(
     parsePdfDeepLinkFragment(parts.fragment).textFragment?.textStart,
@@ -107,6 +113,7 @@ test("a deep link line in a note is a native link whose fragment opens page 3", 
   assert.deepEqual(parts, { path: "papers/attention.pdf", fragment: FRAGMENT });
   assert.deepEqual(locations.parseLocationFragment(parts!.fragment), {
     page: 3,
+    textFragment: { textStart: QUOTE },
   });
 });
 
@@ -169,7 +176,7 @@ function loadNativeLinks() {
   return { options: captured.options!, delivered, opened };
 }
 
-test("native source links claim a Copy link quote and deliver its page", async () => {
+test("native source links claim a Copy link quote and deliver its page and passage", async () => {
   const { options, delivered, opened } = loadNativeLinks();
   assert.equal(options.accepts("papers/attention.pdf", FRAGMENT), true);
   assert.equal(options.accepts("papers/attention.pdf", "page=3&zoom=2"), true);
@@ -179,11 +186,13 @@ test("native source links claim a Copy link quote and deliver its page", async (
     current: () => true,
     cancel: () => undefined,
   });
-  assert.deepEqual(delivered, [{ page: 3 }]);
+  assert.deepEqual(delivered, [
+    { page: 3, textFragment: { textStart: QUOTE } },
+  ]);
   assert.equal(opened[0]?.fragment, "", "the editor opens on the bare file");
 });
 
-test("a PDF opened through VS Code with a Copy link fragment goes to its page", () => {
+test("a PDF opened through VS Code with a Copy link fragment goes to its page and passage", () => {
   const jumps: unknown[] = [];
   class FakePanel {
     constructor(
@@ -230,5 +239,5 @@ test("a PDF opened through VS Code with a Copy link fragment goes to its page", 
     { log: { warn: () => undefined }, files: {} },
   );
   provider.resolveCustomEditor({ uri: uri(FRAGMENT) }, {});
-  assert.deepEqual(jumps, [{ page: 3 }]);
+  assert.deepEqual(jumps, [{ page: 3, textFragment: { textStart: QUOTE } }]);
 });

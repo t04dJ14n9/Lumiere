@@ -33,6 +33,62 @@ test("locations round-trip through RFC 8118 link fragments", () => {
   );
 });
 
+test("a link's text directive is the location's passage, in the spec form and the older one", () => {
+  const passage = { textStart: "dot-product", textEnd: "all keys" };
+  for (const fragment of [
+    "page=3:~:text=dot%2Dproduct,all%20keys",
+    "#page=3#:~:text=dot%2Dproduct,all%20keys",
+  ]) {
+    assert.deepEqual(parseLocationFragment(fragment), {
+      page: 3,
+      textFragment: passage,
+    });
+  }
+  assert.deepEqual(
+    parseLocationFragment("page=3:~:text=将一个查询,性函数计算得出。"),
+    {
+      page: 3,
+      textFragment: { textStart: "将一个查询", textEnd: "性函数计算得出。" },
+    },
+  );
+  assert.deepEqual(parseLocationFragment("page=3&viewrect=1,2,3,4:~:text=a"), {
+    page: 3,
+    viewRect: { left: 1, top: 2, width: 3, height: 4 },
+    textFragment: { textStart: "a" },
+  });
+  // No passage, or one that is not well formed: the page alone.
+  for (const fragment of ["page=3", "page=3:~:text=", "page=3:~:text=a,b,c"]) {
+    assert.deepEqual(parseLocationFragment(fragment), { page: 3 });
+  }
+});
+
+test("a command's location carries a bounded passage, and drops one that is not", () => {
+  const textFragment = {
+    textStart: "a",
+    textEnd: "b",
+    prefix: "c",
+    suffix: "d",
+  };
+  assert.deepEqual(parsePdfLocation({ page: 2, textFragment, extra: 1 }), {
+    page: 2,
+    textFragment,
+  });
+  for (const bad of [
+    "a",
+    {},
+    { textStart: "" },
+    { textStart: "  " },
+    { textStart: 1 },
+    { textStart: "a", textEnd: 2 },
+    { textStart: "a", prefix: "" },
+    { textStart: "x".repeat(2_001) },
+  ]) {
+    assert.deepEqual(parsePdfLocation({ page: 2, textFragment: bad }), {
+      page: 2,
+    });
+  }
+});
+
 test("an invalid page rejects the fragment and an invalid box is dropped", () => {
   for (const fragment of ["", "page=0", "page=2.5", "L12"]) {
     assert.equal(parseLocationFragment(fragment), undefined);

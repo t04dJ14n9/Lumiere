@@ -12,10 +12,10 @@ import { nativeZoom } from "./reading-position";
 import { NavigationIntent } from "../shared/navigation-intent";
 import { useStageApi, type StageApi } from "./stage-capability";
 
-/** A box flashed on a page after opening a location. */
+/** The boxes flashed on a page after opening a location: one for a box, a line each for a passage. */
 export interface Highlight {
   page: number;
-  rect: PageRect;
+  rects: readonly PageRect[];
   /** Changes on every request, so the same box can flash again. */
   key: number;
 }
@@ -30,6 +30,13 @@ const BOX_POSITION_PERCENT = 20;
  * the Stage reads a fraction as that fraction of the whole viewer.
  */
 const CORNER = { x: 0, y: 0 } as const;
+
+/** A page rectangle as the box `reveal` takes. */
+function boxOf([left, top, right, bottom]: PageRect): NonNullable<
+  RevealOptions["rect"]
+> {
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
 
 /** A point on a page, as the zero-sized box `reveal` takes. */
 function pointOn(
@@ -61,7 +68,15 @@ export function useNavigation(scrollMode: ScrollMode, smooth: boolean) {
       moveTo(stage, target, instant ? "instant" : behavior);
       if (location.viewRect) {
         const rect = fromViewRect(location.viewRect);
-        setHighlight({ page, rect, key: Date.now() });
+        setHighlight({ page, rects: [rect], key: Date.now() });
+      }
+    },
+    [stage, behavior],
+  );
+  const revealPassage = useCallback(
+    (page: number, rects: readonly PageRect[]): void => {
+      if (revealLines(stage, page, rects, behavior)) {
+        setHighlight({ page, rects, key: Date.now() });
       }
     },
     [stage, behavior],
@@ -80,6 +95,7 @@ export function useNavigation(scrollMode: ScrollMode, smooth: boolean) {
     ...pageStatus(stage, pageCount),
     highlight,
     show,
+    revealPassage,
     restore,
     reveal: (page: number, rect: PageRect, _deliberate = true): void =>
       revealBox(stage, page, rect, behavior),
@@ -169,15 +185,38 @@ function restoreView(api: StageApi, position: ReadingPosition): void {
   });
 }
 
+/**
+ * Bring the passage a link named into view, its first line near the top of
+ * the viewer as a box is; false when it has no lines. The page itself was
+ * shown already.
+ */
+function revealLines(
+  stage: StageApi,
+  page: number,
+  [first]: readonly PageRect[],
+  behavior: ScrollBehaviorKind,
+): boolean {
+  if (!first) {
+    return false;
+  }
+  stage.reveal(page - 1, {
+    rect: boxOf(first),
+    align: { y: BOX_POSITION_PERCENT / 100 },
+    zoom: "keep",
+    behavior,
+  });
+  return true;
+}
+
 /** Scroll a box (a search match) to the middle of the viewer, without flashing it. */
 function revealBox(
   stage: StageApi,
   page: number,
-  [left, top, right, bottom]: PageRect,
+  rect: PageRect,
   behavior: ScrollBehaviorKind,
 ): void {
   stage.reveal(page - 1, {
-    rect: { x: left, y: top, width: right - left, height: bottom - top },
+    rect: boxOf(rect),
     align: { x: "center", y: "center" },
     zoom: "keep",
     behavior,

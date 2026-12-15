@@ -5,6 +5,7 @@
  */
 import { isPageRect, type PageRect } from "./geometry";
 import type { TextFragmentQuery } from "./pdf-backlink-resolve";
+import { parseTextFragmentQuery } from "./pdf-location";
 
 /** Highlighted text, possibly spanning pages; one rectangle per text line. */
 export interface TextSelection {
@@ -56,8 +57,6 @@ export interface PagePassage {
 
 /** Pages whose passage the viewer works out; a longer selection's later pages are linked by page. */
 export const MAX_PASSAGE_PAGES = 20;
-/** The longest part of a passage the extension takes: it names a few words. */
-const MAX_PASSAGE_PART = 2_000;
 
 const MAX_TEXT_LENGTH = 100_000;
 /** The longest note a mark reports, and the most the note card lets one hold. */
@@ -166,33 +165,8 @@ function parsePagePassage(value: unknown): PagePassage | undefined {
   if (!isRecord(value) || !isPageNumber(value.page)) {
     return undefined;
   }
-  const { fragment } = value;
-  if (!isRecord(fragment) || !isPassagePart(fragment.textStart)) {
-    return undefined;
-  }
-  const { textStart, textEnd, prefix } = fragment;
-  if (
-    (textEnd !== undefined && !isPassagePart(textEnd)) ||
-    (prefix !== undefined && !isPassagePart(prefix))
-  ) {
-    return undefined;
-  }
-  return {
-    page: value.page,
-    fragment: {
-      textStart,
-      ...(textEnd === undefined ? {} : { textEnd }),
-      ...(prefix === undefined ? {} : { prefix }),
-    },
-  };
-}
-
-function isPassagePart(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.trim() !== "" &&
-    value.length <= MAX_PASSAGE_PART
-  );
+  const fragment = parseTextFragmentQuery(value.fragment);
+  return fragment ? { page: value.page, fragment } : undefined;
 }
 
 /** The pages a selection covers, first to last. */

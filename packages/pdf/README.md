@@ -209,9 +209,9 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   [p. 3](/papers/paper.pdf#page=3:~:text=selected%20text)
   ```
 
-  Pasted into a note, the link opens the PDF at that page and shows as a
-  backlink overlay on the selected passage (the link names it:
-  `#page=3:~:text=…`, see below). With nothing selected, it copies the
+  Pasted into a note, the link opens the PDF at the selected passage,
+  scrolled to near the top and flashed, and shows as a backlink overlay on it
+  (the link names the passage: `#page=3:~:text=…`, see below). With nothing selected, it copies the
   reading page's link alone. Clipboard only: it never opens an agent chat, and it has no setting
   of its own. The path is the PDF's path in its vault behind a leading `/`,
   which Lumiere's Markdown resolves from the vault root. The vault is the
@@ -224,7 +224,8 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   paste into is in the same vault.
 
 - **Open Location.** **PDF: Open Location…** takes a link an agent printed and
-  opens that page with the box highlighted.
+  opens that page with the box highlighted, or scrolls to and flashes the
+  passage its `#page=N:~:text=…` names.
 
 ## Bookmarks
 
@@ -506,8 +507,17 @@ multi-root workspace a note's links reach only PDFs in its own workspace
 folder.
 
 **PDF: Open Location…** takes a pasted locator or link, and clicking a
-Markdown link opens that page (and resolve `:~:text=` to an overlay when possible). Legacy
-`#page=N&viewrect=…` links still open best-effort.
+Markdown link opens that page, and shows an overlay on a passage when the link
+names one. A link with a text directive (`#page=N:~:text=…`, or the older
+`#page=N#:~:text=…`) opens at the passage: the viewer finds it on that page
+with the resolver the overlays use (no other page's text is read), scrolls so
+its first line is near the top, as a box link does, and flashes its lines. A
+passage that is not on the page, or a PDF whose text cannot be read, opens the
+page alone, and a reader who scrolls or presses a key before the passage is
+found keeps their place. A link with a box (`&viewrect=…`) opens at the box.
+Native Cmd/Ctrl-click links in Markdown source and the agent bridge's
+`open_pdf_location` read the directive too. Legacy `#page=N&viewrect=…` links
+still open best-effort.
 
 When **regions are enabled**, a region's locator may include RFC 8118
 `viewrect=left,top,width,height` (PDF points from the page's top-left). MCP
@@ -575,7 +585,7 @@ starts when the folder is trusted.
 | `get_current_pdf_selection`  | The text or region selected in the PDF you last looked at: the same text Copy Link for Agents copies, and for a region its PNG snapshot.                                                                                                                                                           |
 | `get_current_note_selection` | The selection in Lumiere (the same extension), as `@path#lines` and the quoted text (the same text as its Copy Link for Agents; see `packages/agents/docs/agent-handoff-format.md`).                                                                                                              |
 | `get_ide_context`            | Where you are in Lumiere's notes and PDFs, as JSON (below). Also the resource `lumiere://ide-context`, for agents that can @-mention MCP resources.                                                                                                                                              |
-| `open_pdf_location`          | Opens a `path#page=N&viewrect=…` link in the viewer and says which page it opened. A PDF that is already open is shown where it is (no new tab); otherwise it opens beside the editor you are in. The keyboard focus, the active group and the editor in front do not change. The PDF must be in the workspace.                                                                                                                                        |
+| `open_pdf_location`          | Opens a `path#page=N&viewrect=…` or `path#page=N:~:text=…` link in the viewer, at the box or the passage, and says which page it opened. A PDF that is already open is shown where it is (no new tab); otherwise it opens beside the editor you are in. The keyboard focus, the active group and the editor in front do not change. The PDF must be in the workspace.                                                                                                                                        |
 | `get_pdf_info`               | A PDF's page count, the page and zoom you are at, its bookmarks (title, page and depth; the first 200), its SHA-256, and whether it is in `lumiere.pdf.annotations.protectedFolders`. `path` is optional: the last PDF you viewed. Page count, position, bookmarks and hash are those of the **open** viewer; a PDF that is not open reports only that. Document metadata is not read yet. |
 | `find_notes_citing_pdf`      | The Markdown notes that link to a PDF (`[p. 3](papers/paper.pdf#page=3)`), each with the page, the quoted passage and the region the link names (the first 100). `path` is optional: the last PDF you viewed. Notes are indexed in the background once a PDF is open in the window.            |
 | `get_pdf_page_text`          | The text of pages of a PDF (`firstPage`, optional `lastPage`; 1-based), as PDFium extracts it, line breaks as `\n`. At most 20 pages and about 50,000 characters a call: `truncated` and `nextPage` say where to carry on. |
