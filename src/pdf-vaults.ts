@@ -2,9 +2,13 @@ import type { RootContext } from "@workshop/core";
 import type { PdfVaults } from "@workshop/pdf/host";
 
 /**
- * Read the same inverted link map as Markdown's Backlinks view. A PDF-only
- * window must not start a Markdown parser, or mistake a parent vault's
- * snapshot for the nested vault's. An empty result is authoritative.
+ * Read the same inverted link map as Markdown's Backlinks view. This reads
+ * only a vault that already exists and never starts a Markdown parser itself,
+ * so it cannot mistake a parent vault's snapshot for the nested vault's; with
+ * no vault it answers `undefined` and the viewer scans for itself. Backlinks,
+ * which is on by default, does start the vault when a PDF is in front (it
+ * lists the PDF's notes), and from then on the overlays read that vault, once
+ * it has settled. An empty result is authoritative.
  */
 export function pdfVaults(
   root: RootContext,

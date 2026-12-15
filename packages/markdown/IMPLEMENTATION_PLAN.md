@@ -12187,10 +12187,16 @@ and a native run with the follow-up edits remain to be verified.
   reads PDFs would keep the welcome text for ever. `workbenchFeatures`' new
   `startForPdf` option starts the named deferred plugins (only `backlinks`)
   when a PDF is in front at activation or comes to the front; the other
-  deferred plugins still wait for a note. Opening a PDF first now indexes the
-  vault in the background (PDF overlays read an index that already exists, and
-  scan on their own when it does not); nothing is indexed at activation unless
-  a PDF is already in front.
+  deferred plugins still wait for a note. This reverses an invariant of
+  #1092 (`src/pdf-vaults.ts`: a PDF-only window starts no Markdown parser):
+  with Backlinks on by default, a PDF in front now makes the vault index and
+  its parser start, in the background, and from then on the PDF's overlays
+  read that vault after it has settled (`pdfVaults.sources` awaits
+  `vault.settled()`) instead of the viewer's own scan, which still runs when
+  no vault exists. A window restored with a PDF tab in front therefore starts
+  the vault during activation; nothing is read at activation otherwise. The
+  `Activated in` figures below cover the case with no PDF in front; the
+  restored-PDF case is not measured and is the owner's call.
 - Judgment call: a PDF's status bar count shows beside any tab of a PDF. A
   note's count shows only beside Lumiere's editor because the view followed the
   note in a text editor too, and a PDF has no text editor.
@@ -12199,15 +12205,15 @@ and a native run with the follow-up edits remain to be verified.
   several vaults, stale reads); `backlinks/pdf-host.test.ts` the view and count;
   `editor/bootstrap.test.ts` the start trigger and that activation reads
   nothing; `host/active-note.test.ts` `pdf()`.
-- Startup, measured with `test/vscode/perf.spec.ts` on packaged builds (the
-  `Activated in` line of `Lumiere.log`, one fresh VS Code per run, runs of main
-  and this branch alternated): main 31, 28, 30, 28, 28, 28 ms (median 28; an
-  earlier unpaired set of 7 gave 27 to 34, median 28); this branch 28, 28, 29,
-  27, 28 ms (median 28; unpaired runs gave 28 to 42 under load, median 28 to
-  29). Backlinks and Forward Links start after the first note as before, and
-  the PDF trigger adds one `activePdf()` check and two tab listeners to
-  activation. Left unmeasured: the first-paint timings the spec also prints,
-  which this change does not touch.
+- Startup with no PDF in front, measured with `test/vscode/perf.spec.ts` on
+  packaged builds (the `Activated in` line of `Lumiere.log`, one fresh VS Code
+  per run, runs of main and this branch alternated): main 31, 28, 30, 28, 28,
+  28 ms (median 28; an earlier unpaired set of 7 gave 27 to 34, median 28);
+  this branch 28, 28, 29, 27, 28 ms (median 28; unpaired runs gave 28 to 42
+  under load, median 28 to 29). Backlinks and Forward Links start after the
+  first note as before, and the PDF trigger adds one `activePdf()` check and
+  two tab listeners to activation. Left unmeasured: the first-paint timings
+  the spec also prints, which this change does not touch.
 - Checked in a real VS Code (a throwaway spec, not kept): with a PDF opened
   first and no note ever opened, the Lumiere container's Backlinks lists the
   note that cites it, its three links as `p. 2`, `p. 3 · “Part One”` and the

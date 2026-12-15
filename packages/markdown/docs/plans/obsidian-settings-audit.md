@@ -101,10 +101,10 @@ The Obsidian default comes from each plugin's `defaultOn` in 1.14.4. "Workbench"
 
 | Obsidian option | default | what it does | workbench status | recommendation | priority | effort |
 |---|---|---|---|---|---|---|
-| **Backlinks** (plugin) | on | Linked and unlinked mentions pane | **have** `lumiere.markdown.plugins.backlinks.enabled`, default **off** (owner decision, see PARITY.md) | keep. Flag the default difference (§7) | — | — |
+| **Backlinks** (plugin) | on | Linked and unlinked mentions pane | **have** `lumiere.markdown.plugins.backlinks.enabled`, default **on**, as Obsidian's (owner decision, 2026-12-15, see PARITY.md) | keep | — | — |
 | Backlinks › Show backlinks at bottom of notes (`backlinkInDocument`) | off | Embedded backlinks under the note | missing | port: `lumiere.markdown.backlinks.inDocument` | P2 | M |
 | Backlinks / Outgoing pane toggles (collapse results, show more context, sort, show search) | collapse off, context off | Pane view options | partial (tree view only) | port collapse/context as view-title toggles | P3 | S |
-| **Outgoing links** | on | Links from the active note, including unresolved ones | **have** `lumiere.markdown.plugins.outgoingLinks.enabled`, default **off** (owner decision) | keep | — | — |
+| **Outgoing links** | on | Links from the active note, including unresolved ones | **have** `lumiere.markdown.plugins.outgoingLinks.enabled`, default **on**, as Obsidian's (owner decision, 2026-12-15) | keep | — | — |
 | **Outline** | on | Heading tree that follows the caret | **have** `lumiere.markdown.plugins.outline.enabled` | keep. Obsidian's "Auto-scroll to current section" toggle could be a view option (P3) | P3 | S |
 | **Tags view** | on | Tag tree with counts, sort and nesting | **have** `lumiere.markdown.plugins.tags.enabled`, `lumiere.markdown.tags.viewSort`, `lumiere.markdown.tags.viewNested` | keep | — | — |
 | **Page preview** | on | Hover preview of internal links (needs Ctrl/Cmd in the editor) | **have** `lumiere.markdown.plugins.pagePreview.enabled` (Ctrl/Cmd hover + keyboard) | keep | — | — |
@@ -173,8 +173,8 @@ Next after these: Properties view, Bookmarks (`bookmarks.json`), Footnotes pane,
 | Line numbers (`lumiere.markdown.plugins.lineNumbers.enabled`) | off | `false` at HEAD → **`true` per user decision** (already in the other job's working copy) | **User chose differently: keep ON.** |
 | Mermaid (`lumiere.markdown.plugins.diagrams.enabled`) | **off** (1.14.4 adds an opt-in toggle in Editor, stored per device) | `true` | **User chose differently: keep ON.** |
 | Readable line length (`lumiere.markdown.editor.readableLineLength`) | on | `true` at HEAD → **`false` per user decision** (already in the other job's working copy) | **User chose differently: keep OFF.** |
-| Backlinks plugin | on | `false` | An earlier owner decision (PARITY.md). Re-confirm with the user. |
-| Outgoing links plugin | on | `false` | An earlier owner decision (PARITY.md). Re-confirm with the user. |
+| Backlinks plugin | on | `true` | Matches Obsidian since 2026-12-15 (owner decision, PARITY.md). |
+| Outgoing links plugin | on | `true` | Matches Obsidian since 2026-12-15 (owner decision, PARITY.md). |
 | Show editing-mode status (`editor-status`) | on | n/a (missing) | Ship it ON when ported. |
 | Inline title (`lumiere.markdown.plugins.inlineTitle.enabled`) | on | `false` | Differs from Obsidian. |
 | Footnotes view / Slash commands | off | n/a | When ported, default OFF to match Obsidian, or ON by choice. |

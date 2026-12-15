@@ -3,8 +3,7 @@
 Shows which notes link to the active note or PDF, with the line of each
 link, and for a note the notes that mention it by name without a link. The
 status bar shows how many notes link to it. This is Obsidian's **Backlinks**
-core plugin, on by default as it is there, and it follows a PDF as Obsidian's
-pane does.
+core plugin, on by default as it is there, and it also follows a PDF.
 
 ## How it works
 
