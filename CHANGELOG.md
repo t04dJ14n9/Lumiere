@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.1.58 (2026-12-15)
+
+- Markdown: the **Outline** view in Lumiere's side bar is now one view for
+  both notes and PDFs. It shows the headings of the note in front, or the
+  bookmarks of the PDF in front, with **Expand All**, **Follow Cursor** and the
+  same keys as before. It replaces the two views Markdown Outline and PDF
+  Outline. **Follow Cursor** stays on by default, and a note shown again after
+  a PDF opens the path to its current heading.
+- Markdown: a **Lumiere** icon in the activity bar opens a side bar of its own
+  for Lumiere's views. **Outline** and **Tags** (and **Backlinks** and
+  **Forward Links**, when you turn them on) move there from the Explorer, as
+  Obsidian keeps its sidebars apart from the file explorer, and **PDF
+  Bookmarks** from Lumiere PDF joins them. The container is
+  always there and each view says what it waits for ("Open a note in Lumiere…",
+  "Open a PDF…") instead of appearing and vanishing with the tab in front, so
+  switching between a note, a PDF and code no longer changes the Explorer's
+  sections. **View: Show Lumiere** opens it. A view you moved before keeps its
+  place; **View: Move View** puts one in the Explorer, the secondary side bar or
+  the panel, and **View: Reset View Locations** puts every view back.
+- Markdown: the Outline no longer hides VS Code's own **Outline** in the
+  Explorer while a note is open and brings it back afterwards.
+- Markdown: the **Tags** view starts as Obsidian's does: a flat list, most
+  used first. Turn on **Show Nested Tags** (or
+  `lumiere.markdown.tags.viewNested`) to nest `a/b` under `a`. The title bar's
+  sort item now cycles Obsidian's four orders, most used first, least used
+  first, name A to Z and name Z to A (`lumiere.markdown.tags.viewSort` takes
+  `frequency`, `frequencyReverse`, `name` and `nameReverse`).
+- PDF: the PDF's outline and **PDF Bookmarks** live in Lumiere's own
+  activity-bar container (**View: Show Lumiere**) instead of the Explorer, and
+  are there whether or not a PDF is in front; with none open they say to open
+  one. A PDF
+  no longer hides VS Code's native **Outline** in the Explorer, and leaving a
+  PDF no longer brings the Explorer up over the side bar you chose.
+- PDF: The outline no longer reveals its rows while its side bar is hidden. A
+  side bar closed in the middle of following the reading position, or of
+  Expand All, is no longer opened again by the outline. Expand All does nothing
+  while the outline is hidden.
+- Markdown: When an Inspect view or the Vault Graph finishes, Lumiere reopens
+  only the side bars and panel it measured as open. A part it could not measure
+  stays closed, so one you had closed before the view opened does not come back
+  open.
+
 ## 0.1.57 (2026-12-15)
 
 - Markdown: When a save reaches its deadline before a panel's last edit is

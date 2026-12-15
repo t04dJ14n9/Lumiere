@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- PDF: **PDF Outline** is the one **Outline** view of Lumiere's side bar, shared with the Markdown outline: the PDF's bookmarks show there while a PDF is in front, and **Expand All**, **Follow Cursor** and **Ctrl+Alt+O** work as before.
+
+- PDF: **PDF Outline** and **PDF Bookmarks** live in Lumiere's own activity-bar
+  container (**View: Show Lumiere**) instead of the Explorer, and are there
+  whether or not a PDF is in front; with none open they say to open one. A PDF
+  no longer hides VS Code's native **Outline** in the Explorer, and leaving a
+  PDF no longer brings the Explorer up over the side bar you chose.
+
 - Fixed: With Markdown Outline turned off, leaving a PDF for a note brings back
   VS Code's Outline (which shows the note's headings in VS Code 1.142 and
   later) instead of leaving it hidden.

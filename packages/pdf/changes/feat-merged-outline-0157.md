@@ -1,1 +1,0 @@
-- PDF: **PDF Outline** is the one **Outline** view of Lumiere's side bar, shared with the Markdown outline: the PDF's bookmarks show there while a PDF is in front, and **Expand All**, **Follow Cursor** and **Ctrl+Alt+O** work as before.
