@@ -6,6 +6,7 @@ import { createInspectLayout } from "./layout";
 import { FOCUS_EDITOR, LAYOUT_PARTS } from "./parts";
 
 const ALL_OPEN = { sideBar: true, auxiliaryBar: true, panel: true };
+const SIDE_BAR = LAYOUT_PARTS.find((part) => part.id === "sideBar")!;
 
 function layoutOn(screen: LayoutScreen) {
   const warnings: unknown[] = [];
@@ -111,7 +112,7 @@ test("only the layout commands run, never Zen Mode", async () => {
   }
 });
 
-test("if the webview never answers, every part is closed and every part is opened again", async () => {
+test("if the webview never answers, every part is closed and none is opened again, since none was measured as open", async () => {
   const screen = new LayoutScreen({ ...ALL_OPEN });
   const { layout } = layoutOn(screen);
   const finish = layout.open(silentMeter);
@@ -119,7 +120,39 @@ test("if the webview never answers, every part is closed and every part is opene
   assert.deepEqual(openParts(screen), []);
   finish();
   await settle();
-  assert.deepEqual(openParts(screen), ["sideBar", "auxiliaryBar", "panel"]);
+  assert.deepEqual(openParts(screen), []);
+  assert.ok(!screen.commands.includes(FOCUS_EDITOR));
+});
+
+test("a part the reader closed, that cannot be measured, is not opened at the finish", async () => {
+  const screen = new LayoutScreen({ ...ALL_OPEN, sideBar: false });
+  const { layout } = layoutOn(screen);
+  const finish = layout.open(silentMeter);
+  await settle();
+  finish();
+  await settle();
+  assert.equal(screen.open.sideBar, false);
+  assert.ok(!screen.commands.includes(SIDE_BAR.open));
+  assert.ok(!screen.commands.includes(SIDE_BAR.reopen));
+  assert.ok(!screen.commands.includes(FOCUS_EDITOR));
+});
+
+test("a part the reader closed, unmeasured while the view opened, is not toggled when the webview answers at the finish", async () => {
+  const screen = new LayoutScreen({ ...ALL_OPEN, sideBar: false });
+  const { layout } = layoutOn(screen);
+  const base = screen.meter();
+  let answering = false;
+  const finish = layout.open({
+    size: async () => (answering ? base.size() : undefined),
+    change: async (from) => (answering ? base.change(from) : undefined),
+  });
+  await settle();
+  answering = true;
+  finish();
+  await settle();
+  assert.equal(screen.open.sideBar, false);
+  assert.ok(!screen.commands.includes(SIDE_BAR.reopen));
+  assert.ok(!screen.commands.includes(SIDE_BAR.open));
 });
 
 test("after one unanswered question the other parts are closed without asking", async () => {
