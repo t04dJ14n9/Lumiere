@@ -10,17 +10,16 @@ import type { Bookmark } from "../../../shared/bookmarks";
 import { BOOKMARK_COMMAND_IDS } from "../../../shared/command-ids";
 import type { PdfPanels } from "../pdf/panels";
 
-/** Where the view is contributed (`contributes.json`): the Explorer, beside PDF Outline. */
+/** Where the view is contributed (`contributes.json`): the Lumiere side bar, beside PDF Outline. */
 export const BOOKMARKS_VIEW_ID = "lumiere.pdf.bookmarks";
 
 /** What the row menus (`view/item/context`) match a bookmark row by. */
 export const BOOKMARK_ITEM_CONTEXT = "lumiere.pdf.bookmark";
 
 /**
- * PDF Bookmarks in the Explorer: the reader's own bookmarks of the active
- * PDF, in page order. Like PDF Outline it shows only while a PDF is active
- * (its `when` in `contributes.json`). A click goes to the bookmark; the rows
- * and the view title have Rename, Delete and Add Bookmark.
+ * PDF Bookmarks lists the active PDF's bookmarks in page order. With no
+ * active PDF the provider returns no rows, so VS Code shows the welcome
+ * text from `contributes.json`. A click goes to the bookmark.
  */
 export function registerBookmarksView(
   panels: Pick<PdfPanels, "active" | "onDidChange">,

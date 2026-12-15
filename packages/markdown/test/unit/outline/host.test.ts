@@ -16,7 +16,10 @@ import { render, uriOf, wait } from "../views/fakes";
 test("the Markdown Outline shows and follows the first editor opened", async (t) => {
   const fixture = await outlineFixture();
   t.after(() => fixture.root.dispose());
-  assert.equal(fixture.view.message, "No headings.");
+  assert.equal(
+    fixture.view.message,
+    "Open a note in Lumiere to see its headings.",
+  );
   const { panel } = fixture.panel("one");
   fixture.open(panel);
   await tick();
@@ -27,9 +30,27 @@ test("the Markdown Outline shows and follows the first editor opened", async (t)
     select: true,
     focus: false,
   });
-  assert.deepEqual(fixture.treeOptions, { showCollapseAll: true });
+  assert.deepEqual(fixture.treeOptions, {
+    showCollapseAll: true,
+    publishReady: true,
+  });
   assert.equal(fixture.commandsAvailable, true);
   assert.deepEqual(fixture.warnings, []);
+});
+
+test("Markdown Outline distinguishes a note without headings from leaving the note", async (t) => {
+  const fixture = await outlineFixture({ "A.md": "Plain text" });
+  t.after(() => fixture.root.dispose());
+  const { panel } = fixture.panel("one");
+  fixture.open(panel);
+  assert.equal(fixture.view.message, "No headings.");
+  fixture.switchTo(undefined);
+  assert.equal(
+    fixture.view.message,
+    "Open a note in Lumiere to see its headings.",
+  );
+  fixture.switchTo(panel);
+  assert.equal(fixture.view.message, "No headings.");
 });
 
 test("the Markdown Outline asks VS Code for nothing but its context keys as notes open and close", async (t) => {

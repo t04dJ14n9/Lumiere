@@ -1,6 +1,6 @@
 /**
  * Lumiere PDF: opens PDFs in an EmbedPDF-based viewer, shows their
- * outline in the Explorer, and copies selections in a form agents can locate.
+ * outline in the Lumiere side bar, and copies selections in a form agents can locate.
  *
  * Every capability is a plugin under plugins/ (listed in plugins/catalog.ts).
  * Each starts once the services it injects exist; the owner of the plugin

@@ -10,7 +10,7 @@ import type { PdfPanels } from "../pdf/panels";
 
 /**
  * Sends the PDF's bookmarks to the side panel of every PDF editor, and again
- * whenever the file changes (a save here, or another window's). The Explorer's
+ * whenever the file changes (a save here, or another window's). Lumiere's
  * PDF Bookmarks view follows the active editor; the side panel belongs to its
  * own editor, which in a floating window is not always the active one.
  */

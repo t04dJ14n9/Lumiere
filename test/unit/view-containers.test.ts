@@ -19,15 +19,17 @@ const lumiereViews = contributes.views["lumiere"] ?? [];
 const CURSOR_PROBE = "lumiere.markdown.cursorBridge.editPromptProbe";
 
 test("Lumiere's views live in its own activity-bar container, and none is in the Explorer except the Cursor edit-prompt probe", () => {
-  assert.deepEqual(
-    contributes.viewsContainers.activitybar.map((container) => container.id),
-    ["lumiere"],
-  );
   const inExplorer = (contributes.views["explorer"] ?? []).map(
     (view) => view.id,
   );
   assert.deepEqual(inExplorer, [CURSOR_PROBE]);
+  assert.deepEqual(
+    contributes.viewsContainers.activitybar.map((container) => container.id),
+    ["lumiere"],
+  );
   for (const id of [
+    "lumiere.markdown.backlinks",
+    "lumiere.markdown.outgoingLinks",
     "lumiere.markdown.outline",
     "lumiere.markdown.tags",
     "lumiere.pdf.outline",

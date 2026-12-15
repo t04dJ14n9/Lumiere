@@ -275,6 +275,21 @@ export function readNote(): string {
 export async function expectSavedInVsCode(page: Page): Promise<void> {
   await expect(page.locator(".tabs-container .tab.dirty")).toHaveCount(0);
 }
+/**
+ * Dismiss a quick input and close editors before disconnecting. A focused
+ * Settings search can swallow the next spec's palette shortcut.
+ */
+export async function leaveClean(browser: Browser): Promise<void> {
+  try {
+    const page = workbenchPage(browser);
+    await page.keyboard.press("Escape");
+    await closeEditorGroups(page);
+  } catch {
+    // Preserve the original failure. The next spec checks the workbench again.
+  }
+  await closeBrowser(browser);
+}
+
 export async function closeBrowser(browser: Browser) {
   await Promise.race([
     browser.close(),

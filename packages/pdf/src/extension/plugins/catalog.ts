@@ -6,7 +6,7 @@
  *   pdfBacklinks derived vault index of Markdown PDF deep links → viewer overlays
  *   pdfAnnotations conflict Reload/Keep mine and Retry for direct-to-PDF annotations
  *   pdfToolbar   where the controls are: status bar entries, the mode setting
- *   pdfOutline   the PDF Outline view in the Explorer
+ *   pdfOutline   the PDF Outline view in the Lumiere side bar
  *   pdfBookmarks the reader's own bookmarks: Add and Go to Bookmark, the PDF Bookmarks view
  *   pdfLookUp    macOS Look Up: a force click or the context menu opens the Dictionary
  *   pdfSettings  PDF: Open Settings and the commands that change the common settings

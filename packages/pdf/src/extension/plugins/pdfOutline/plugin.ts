@@ -5,7 +5,7 @@ import type {} from "../services";
 import manifest from "./manifest";
 import { registerOutlineView } from "./outline-view";
 
-/** The PDF Outline view in the Explorer, and the viewer bar's outline button. */
+/** The PDF Outline view in the Lumiere side bar, and the viewer bar's outline button. */
 export const pdfOutlinePlugin: Plugin = {
   name: manifest.id,
   inject: { required: ["pdfPanels", "pdfSettings", "outputChannel"] },

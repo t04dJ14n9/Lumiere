@@ -71,7 +71,7 @@ async function open(
 const titles = (provider: Provider) =>
   provider.getChildren().map((bookmark) => bookmark.title);
 
-test("the view is PDF Bookmarks in the Explorer, with a row per bookmark of the active PDF", async () => {
+test("PDF Bookmarks has a row per bookmark of the active PDF", async () => {
   const h = await open((disk) =>
     disk.files.set(
       disk.keyOf(sha("one")),

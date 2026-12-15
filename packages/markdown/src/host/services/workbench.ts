@@ -123,21 +123,30 @@ function textEditor(uri: string) {
   };
 }
 
+function treeDataProvider(
+  source: TreeSource,
+  expansion: Map<string, boolean>,
+  onDidChangeTreeData: vscode.Event<TreeNode | undefined>,
+): vscode.TreeDataProvider<TreeNode> {
+  return {
+    onDidChangeTreeData,
+    getChildren: (node) => (node ? source.children(node) : source.roots()),
+    getParent: (node) => source.parent?.(node),
+    getTreeItem: (node) => treeItem(withExpansion(node, expansion)),
+  };
+}
+
 const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
   const changed = new vscode.EventEmitter<TreeNode | undefined>();
   const expansion = new Map<string, boolean>();
   const dragAndDropController = dragWithin(viewId, source);
+  const { publishReady, ...treeOptions } = options ?? {};
   const view = vscode.window.createTreeView<TreeNode>(viewId, {
-    ...options,
+    ...treeOptions,
     ...(dragAndDropController && { dragAndDropController }),
-    treeDataProvider: {
-      onDidChangeTreeData: changed.event,
-      getChildren: (node) => (node ? source.children(node) : source.roots()),
-      getParent: (node) => source.parent?.(node),
-      getTreeItem: (node) => treeItem(withExpansion(node, expansion)),
-    },
+    treeDataProvider: treeDataProvider(source, expansion, changed.event),
   });
-  const ready = markViewReady(viewId);
+  const ready = publishReady ? markViewReady(viewId) : undefined;
   return {
     refresh: () => {
       expansion.clear();
@@ -187,7 +196,11 @@ const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
       toDisposer(
         view.onDidChangeVisibility((event) => listener(event.visible)),
       ),
-    dispose: () => vscode.Disposable.from(view, changed, ready).dispose(),
+    dispose: () => {
+      ready?.dispose();
+      view.dispose();
+      changed.dispose();
+    },
   };
 };
 

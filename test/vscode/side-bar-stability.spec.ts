@@ -1,15 +1,15 @@
 import { test, expect, chromium } from "@playwright/test";
-import type { Browser, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { paths, readState } from "./state";
 import {
   QUICK_INPUT,
-  closeBrowser,
   closeEditorGroups,
   command,
   focusWorkbench,
+  leaveClean,
   openWorkbench,
   workbenchPage,
 } from "./workbench";
@@ -201,19 +201,6 @@ async function expandSections(page: Page, views: string[]): Promise<void> {
   }
 }
 
-/**
- * Closes what a spec left open so the next one starts clean. Best effort: it
- * must not hide the failure that left the workbench in this state.
- */
-async function leaveClean(browser: Browser): Promise<void> {
-  try {
-    await closeEditorGroups(workbenchPage(browser));
-  } catch {
-    // The next spec's own setup reports a workbench that is stuck.
-  }
-  await closeBrowser(browser);
-}
-
 /** What a Lumiere section of the side bar says: its rows, or what it waits for. */
 async function expectSectionShows(
   page: Page,
@@ -243,7 +230,7 @@ async function expectSectionsNotBlank(page: Page, tab: string): Promise<void> {
   await expectSectionShows(
     page,
     "Markdown Outline",
-    isNote ? "Native Markdown" : "No headings.",
+    isNote ? "Native Markdown" : "Open a note in Lumiere to see its headings.",
   );
 }
 
@@ -313,11 +300,16 @@ test.describe("the side bar stays where the reader put it", () => {
       const page = workbenchPage(browser);
       await openWorkbench(page);
       await command(page, "View: Show Lumiere");
-      await expandSections(page, [
-        "Markdown Outline",
-        "PDF Outline",
-        "PDF Bookmarks",
-      ]);
+      const sections = ["Markdown Outline", "PDF Outline", "PDF Bookmarks"];
+      // Wait for the headers before checking which sections a previous spec collapsed.
+      for (const title of sections) {
+        await expect(
+          page
+            .locator(".part.sidebar .pane-header")
+            .getByText(title, { exact: true }),
+        ).toBeVisible();
+      }
+      await expandSections(page, sections);
       const seen: Record<string, SideBar[]> = {};
       await flipTabs(page, async (tab) => {
         seen[tab] = await watchSideBar(page);
@@ -331,7 +323,7 @@ test.describe("the side bar stays where the reader put it", () => {
         "note again": [first],
       });
       expect(first?.container).toBe("Lumiere");
-      for (const view of ["Markdown Outline", "PDF Outline", "PDF Bookmarks"]) {
+      for (const view of sections) {
         expect(first?.sections).toContain(view);
       }
     } finally {

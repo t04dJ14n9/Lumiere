@@ -71,9 +71,15 @@ export class OutlineView {
     const document = this.panel?.document;
     this.sourceVersion = document?.version ?? 0;
     this.options.source.set(document?.uri, document?.getText() ?? "");
-    this.options.tree.setMessage(
-      this.options.source.isEmpty ? t("No headings.") : undefined,
-    );
+    if (document) {
+      this.options.tree.setMessage(
+        this.options.source.isEmpty ? t("No headings.") : undefined,
+      );
+    } else {
+      this.options.tree.setMessage(
+        t("Open a note in Lumiere to see its headings."),
+      );
+    }
     this.options.source.parentsStartExpanded =
       this.options.expandMode() === "all" || !this.options.followsCursor();
     // An edit refreshes the tree after every pause in typing. Where rows stay

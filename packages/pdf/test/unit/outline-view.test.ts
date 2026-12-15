@@ -356,6 +356,20 @@ function harness(enabled = false, visible = true) {
   };
 }
 
+test("opening a PDF, hiding its outline and leaving the PDF never switches the side bar", async (t) => {
+  const h = harness(true);
+  t.after(() => h.dispose());
+  h.start();
+  h.activate(h.panel([heading("Chapter", 1)]));
+  await tick();
+  h.visibility(false);
+  h.activate(undefined);
+  h.visibility(true);
+  await tick();
+  assert.deepEqual(h.executed, []);
+  assert.equal(h.provider.getChildren().length, 0);
+});
+
 test("with follow turned off, its commands save the setting and update the context and selection", async (t) => {
   const h = harness();
   t.after(h.dispose);

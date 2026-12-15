@@ -40,7 +40,10 @@ export const outlineHost: Plugin = {
         dialogs: ctx.dialogs,
       }),
     );
-    const tree = ctx.views.tree(VIEW_ID, source, { showCollapseAll: true });
+    const tree = ctx.views.tree(VIEW_ID, source, {
+      showCollapseAll: true,
+      publishReady: true,
+    });
     ctx.effect(() => () => tree.dispose());
     const view = new OutlineView({
       source,

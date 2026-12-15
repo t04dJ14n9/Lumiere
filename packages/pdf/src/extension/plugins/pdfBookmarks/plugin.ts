@@ -25,7 +25,7 @@ function changeBookmark(
 
 /**
  * The reader's own bookmarks of a PDF: Add Bookmark, Go to Bookmark…, and the
- * PDF Bookmarks view in the Explorer. They are kept beside the annotation file
+ * PDF Bookmarks view in the Lumiere side bar. They are kept beside the annotation file
  * (`bookmark-store`), so the PDF never changes, even in a protected folder.
  */
 export const pdfBookmarksPlugin: Plugin = {

@@ -133,7 +133,7 @@ function wireTagViewMenus(ctx: TagsViewCtx, schedule: () => void) {
 }
 
 /**
- * The window half of `tags`: the Explorer's Tags view for the active note's
+ * The window half of `tags`: the Lumiere side bar's Tags view for the active note's
  * vault (or the workspace's when no note is open). The editor half in
  * `host.ts` runs per panel; both follow the same enabled setting.
  */
@@ -151,7 +151,7 @@ export const tagsViewHost: Plugin = {
   },
   apply(ctx) {
     const source = new TagsTree();
-    const tree = ctx.views.tree(VIEW_ID, source);
+    const tree = ctx.views.tree(VIEW_ID, source, { publishReady: true });
     ctx.effect(() => () => tree.dispose());
     const { refresh, schedule } = wireTagRefresh(ctx, source, tree);
     wireTagViewMenus(ctx, schedule);

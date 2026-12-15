@@ -5,10 +5,10 @@ import type * as WorkbenchService from "../../../src/host/services/workbench";
 import { viewReadyContext } from "../../../src/shared/view-context";
 import { forgetModules } from "../../support/module-cache";
 
-// The VS Code adapter of a tree marks the view ready for as long as the view
+// The VS Code adapter of a deferred tree marks the view ready for as long as the view
 // exists, so welcome text and title actions follow its plugin.
 
-function createTree(executed: unknown[][]) {
+function createTree(executed: unknown[][], publishReady = false) {
   const vscode = {
     EventEmitter: class {
       event = () => ({ dispose() {} });
@@ -19,9 +19,6 @@ function createTree(executed: unknown[][]) {
       constructor(private readonly onDispose: () => void) {}
       dispose() {
         this.onDispose();
-      }
-      static from(...items: { dispose(): void }[]) {
-        return { dispose: () => items.forEach((item) => item.dispose()) };
       }
     },
     commands: {
@@ -44,8 +41,11 @@ function createTree(executed: unknown[][]) {
     const { createWorkbenchViews } =
       require("../../../src/host/services/workbench.ts") as typeof WorkbenchService;
     return createWorkbenchViews({} as never).tree(
-      "lumiere.markdown.backlinks",
+      publishReady
+        ? "lumiere.markdown.backlinks"
+        : "lumiere.markdown.cursorBridge.editPromptProbe",
       { roots: () => [], children: () => [] },
+      publishReady ? { publishReady } : undefined,
     );
   } finally {
     loader._load = originalLoad;
@@ -54,7 +54,7 @@ function createTree(executed: unknown[][]) {
 
 test("a tree sets its view's ready key when created and clears it when disposed", () => {
   const executed: unknown[][] = [];
-  const tree = createTree(executed);
+  const tree = createTree(executed, true);
   const key = viewReadyContext("lumiere.markdown.backlinks");
   assert.equal(key, "lumiere.markdown.backlinks.ready");
   assert.deepEqual(executed, [["setContext", key, true]]);
@@ -63,4 +63,11 @@ test("a tree sets its view's ready key when created and clears it when disposed"
     ["setContext", key, true],
     ["setContext", key, undefined],
   ]);
+});
+
+test("the Cursor probe publishes no unused ready key at activation or disposal", () => {
+  const executed: unknown[][] = [];
+  const tree = createTree(executed);
+  tree.dispose();
+  assert.deepEqual(executed, []);
 });

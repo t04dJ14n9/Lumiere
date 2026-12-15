@@ -194,7 +194,7 @@ export const backlinksHost: Plugin = {
     const source = new BacklinksTree(ctx.vaults, sortOrder, () =>
       wantsExtraContext(ctx.settings),
     );
-    const tree = ctx.views.tree(VIEW_ID, source);
+    const tree = ctx.views.tree(VIEW_ID, source, { publishReady: true });
     const status = ctx.views.status("lumiere.markdown.backlinks", 100);
     ctx.effect(() => () => tree.dispose());
     ctx.effect(() => () => status.dispose());

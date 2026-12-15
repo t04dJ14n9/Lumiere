@@ -12062,8 +12062,9 @@ What each part became:
 3. Markdown Outline stops swapping the native Outline (`outline/focus.ts`
    goes). Lumiere PDF stops too: `pdfOutline/focus.ts`, its `removeView` and
    `outline.focus` calls, the debounce and the restore bookkeeping are gone, with
-   `isMarkdownOutlineOn`. Nothing in `src` mentions `removeView` or
-   `outline.focus` for the native Outline any more.
+   `isMarkdownOutlineOn`. The explicit Markdown toggle still targets
+   `lumiere.markdown.outline.removeView` and `lumiere.markdown.outline.focus`.
+   Neither product calls those commands on VS Code's own Outline.
 4. PDF Outline and PDF Bookmarks move to the Lumiere container
    (`packages/pdf/contributes.json`) with no `when`. Their welcome text now
    depends on `lumiere.pdf.pdfActive` (it only chooses the text; it no longer
@@ -12094,8 +12095,17 @@ PDF contribution test pins the container, the missing `when` and the welcome
 texts. The outline-jump and PDF specs look in the Lumiere container.
 `outline-focus.test.ts` and the Markdown `focus.test.ts` go with their modules.
 
-Cost. Nothing is added at activation: the container, its views and their welcome
-texts are manifest entries, and the only runtime additions are `setContext`
-calls when a view is created. Removing the PDF swap removes work on every tab
-change. `Activated in` in `Lumiere.log` was measured before and after in the
-packaged extension; see the pull request.
+The follow-up audit found that after opening the first note, switching away
+showed “No headings.” even with no active note. Markdown Outline now repeats
+the welcome prompt in that case and reserves “No headings.” for an active
+note without headings. The native side-bar spec waits for the section headers
+before expanding them and shares cleanup with the settings specs.
+
+Startup measurements from the packaged builds used the `Activated in` line
+in `Lumiere.log` over 18 paired launches. Main (`154164b4`) and the container
+branch both had a median of 28 ms. Means were 27.67 and 28.78 ms respectively.
+These samples predate the audit fix for an unused ready key on Cursor's
+edit-prompt probe. Only the four deferred Markdown views now opt into
+`publishReady`. Unit tests cover the probe registering alone at startup,
+without an extra `setContext` call or vault listing. Fresh native measurements
+and a native run with the follow-up edits remain to be verified.
