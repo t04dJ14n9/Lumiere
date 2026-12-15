@@ -77,7 +77,7 @@ function outlineCommands(parts: OutlineParts): vscode.Disposable[] {
     ),
     // Toolbar / command palette: show the outline, or hide the side bar it is
     // shown in. Ctrl+Alt+O uses separate keybindings (focus vs closeSidebar by
-    // focusedView) so it still reveals bookmark titles when the Explorer is open.
+    // focusedView) so it still reveals bookmark titles when the side bar is open.
     vscode.commands.registerCommand(OUTLINE_COMMAND_IDS.toggleOutline, () =>
       vscode.commands.executeCommand(
         view.visible

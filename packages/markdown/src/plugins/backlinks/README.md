@@ -6,9 +6,9 @@ many notes link to it. This is Obsidian's **Backlinks** core plugin.
 
 ## How it works
 
-The view and the status bar's count show only while a Lumiere note is the
-active tab, and follow it; beside the text editor or any other editor they
-are hidden. Linked
+The view follows the active note, in this editor or the text editor, and says
+to open a note when the active tab is neither. The status bar's count shows
+only while a Lumiere note is the active tab. Linked
 mentions come from the vault index (`vault.backlinks`), which inverts each
 note's resolved links; the lines are found by parsing each linking note's
 current text. Unlinked mentions are computed only when that section is

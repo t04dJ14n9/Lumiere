@@ -212,6 +212,39 @@ async function leaveClean(browser: Browser): Promise<void> {
   await closeBrowser(browser);
 }
 
+/** What a Lumiere section of the side bar says: its rows, or what it waits for. */
+async function expectSectionShows(
+  page: Page,
+  title: string,
+  text: string,
+): Promise<void> {
+  const section = page.locator(".part.sidebar .pane").filter({
+    has: page.locator(".pane-header").getByText(title, { exact: true }),
+  });
+  await expect(section).toContainText(text);
+}
+
+/** Every Lumiere section is either filled or says what it waits for; none is blank. */
+async function expectSectionsNotBlank(page: Page, tab: string): Promise<void> {
+  const noPdf = tab !== "PDF";
+  await expectSectionShows(
+    page,
+    "PDF Outline",
+    noPdf ? "Open a PDF to see its outline." : "Part One",
+  );
+  await expectSectionShows(
+    page,
+    "PDF Bookmarks",
+    noPdf ? "Open a PDF to see its bookmarks." : "No bookmarks yet.",
+  );
+  const isNote = tab === "note" || tab === "note again";
+  await expectSectionShows(
+    page,
+    "Markdown Outline",
+    isNote ? "Native Markdown" : "No headings.",
+  );
+}
+
 test.describe("the side bar stays where the reader put it", () => {
   test.beforeAll(writeFixtures);
   test.afterAll(removeFixtures);
@@ -281,6 +314,7 @@ test.describe("the side bar stays where the reader put it", () => {
       const seen: Record<string, SideBar[]> = {};
       await flipTabs(page, async (tab) => {
         seen[tab] = await watchSideBar(page);
+        await expectSectionsNotBlank(page, tab);
       });
       const first = seen.note?.[0];
       expect(seen).toEqual({
