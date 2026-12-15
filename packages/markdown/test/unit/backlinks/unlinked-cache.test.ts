@@ -39,7 +39,7 @@ function counted() {
 
 /** What the view does after a typing pause: follow the note again and list everything. */
 async function refresh(tree: BacklinksTree, path: string) {
-  await tree.setNote(uriOf(path));
+  await tree.setTarget(uriOf(path));
   return render(tree);
 }
 

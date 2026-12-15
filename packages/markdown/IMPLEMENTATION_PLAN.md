@@ -12139,3 +12139,61 @@ and a native run with the follow-up edits remain to be verified.
   away and back. Native specs check the single section's title and text.
   Selected-row and follow assertions for the Outline in a native window are
   not added: K's `outline-follow.spec.ts` covers the note's caret.
+
+## Backlinks follows a PDF, and Backlinks and Forward Links are on by default (2026-12-15, `feat/pdf-backlinks-0158`)
+
+- Owner decision: Backlinks and Forward Links are on by default, as Obsidian's
+  `backlink` and `outgoing-link` core plugins are. This reverses the 0.1.55
+  decision (#1082, "off by default (owner decision)") and the views' placement
+  there: they live in the Lumiere container and have no `when` clause that
+  reads the active editor, so what #1082 did with the views (hide them beside
+  a text editor) is gone with the container (8d55f61a). What remains of it is
+  the status bar count, shown beside a Lumiere note and not beside a text
+  editor of it. Both `defaultEnabled` and the contributed defaults are `true`
+  (`test/unit/contributions.test.ts`, `views/views.test.ts`).
+- One Backlinks view, like the one Outline: `ActiveEditor.pdf()` names the PDF
+  in the active tab (Lumiere PDF's viewer or any editor on a `.pdf`), and
+  `BacklinksTree.setTarget(uri, kind)` follows the note, else the PDF, in
+  front. A PDF's roots are Linked mentions only; each row is a note, and each
+  line names the link's page and quoted passage (`p. 3 · “…”`, the passage cut
+  at 60 characters), and a click opens the note at the link. A link with a
+  page only is listed too.
+- Which notes: `index.backlinks(pdf)`, then each note's parsed links are
+  checked again (`plugins/backlinks/pdf-links.ts`), without reading any note.
+  The index resolves a Markdown link in a click's order since #1092's
+  neighbours (`linkCandidatePaths`), but it still falls back to any file of
+  that name when a click finds none. A Markdown link counts when a click opens
+  the PDF (`fileAtLinkLocation`: the first candidate the index holds, by exact
+  path); a Markdown embed counts where the vault resolves it, because the
+  embed loader asks the vault (`NoteResources.locate`); a wikilink as the
+  vault resolves it. The 9-commit branch `feat/pdf-backlinks-view` had to
+  scan every file of the PDF's name for this; the index no longer needs it, so
+  its scan, `linksToPdf`'s list and the `cb6cc189` refactor were not carried
+  over. A row's lines are read when it is first opened (a PDF may be cited by
+  hundreds of notes); a note's rows are read with its group, as before.
+- Reading a link's fragment is Lumiere PDF's job: `readPdfLinkFragment`
+  (`packages/pdf/src/shared/pdf-link-reader.ts`) calls
+  `parsePdfDeepLinkFragment`, the root provides it as `pdfLinkFragments`
+  (Markdown owns the interface, as it does `PdfOutlines`), and the Backlinks
+  plugin injects it optionally. So the view reads a link as the viewer opens it,
+  whatever forms the viewer accepts, and there is no second parser to keep
+  equal. Without it (a host with no Lumiere PDF) a PDF's rows name no page.
+  `test/unit/pdf-backlinks-view.test.ts` runs the real reader with the tree,
+  and a passage link the writer produces (`formatPdfDeepLink`) reads back.
+- Starting: `backlinks` is a deferred window feature (it starts on the first
+  `editor/ready`), and a PDF opens no Lumiere editor, so a window that only
+  reads PDFs would keep the welcome text for ever. `workbenchFeatures`' new
+  `startForPdf` option starts the named deferred plugins (only `backlinks`)
+  when a PDF is in front at activation or comes to the front; the other
+  deferred plugins still wait for a note. Opening a PDF first now indexes the
+  vault in the background (PDF overlays read an index that already exists, and
+  scan on their own when it does not); nothing is indexed at activation unless
+  a PDF is already in front.
+- Judgment call: a PDF's status bar count shows beside any tab of a PDF. A
+  note's count shows only beside Lumiere's editor because the view followed the
+  note in a text editor too, and a PDF has no text editor.
+- Tests: `backlinks/pdf-target.test.ts` ports the branch's cases to the shared
+  index (clicks, same-name PDFs, letter case, embeds against the embed loader,
+  several vaults, stale reads); `backlinks/pdf-host.test.ts` the view and count;
+  `editor/bootstrap.test.ts` the start trigger and that activation reads
+  nothing; `host/active-note.test.ts` `pdf()`.

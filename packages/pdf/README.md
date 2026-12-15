@@ -89,8 +89,11 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   work): the viewer paints
   **backlink overlays** from those links (hover preview, click opens the
   note; Del ignores overlays). **Copy Link for Notes** writes such a link for
-  a selection; **Copy Link for Agents** copies an `@` locator for agents, not
-  such a link. See [CAPABILITIES.md](CAPABILITIES.md).
+  a selection. The notes that link to the PDF in front, page-only links
+  included, are listed by Lumiere's **Backlinks** view (in the Lumiere side
+  bar, on by default; its status bar count follows the PDF tab too).
+  **Copy Link for Agents** copies an `@` locator for agents, not such a link.
+  See [CAPABILITIES.md](CAPABILITIES.md).
 - **Annotate from the context menu.** There is no Annotate mode or button.
   Select text and right-click: **Highlight**, **Underline**, **Strikeout**
   or **Squiggly**, side by side, then **Highlight with Note**; **Copy Link for

@@ -839,9 +839,10 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 
 ### backlinks and outgoingLinks
 
-Both are off by default (owner decision). Turn on
+Both are on by default, as Obsidian's core plugins are, and live in the
+Lumiere activity-bar container. Turn off
 `lumiere.markdown.plugins.backlinks.enabled` and
-`lumiere.markdown.plugins.outgoingLinks.enabled` first.
+`lumiere.markdown.plugins.outgoingLinks.enabled` in step 7.
 
 1. Open `Target.md`: **Backlinks** lists Links, Welcome and Search with a
    context line each, and **Unlinked mentions** lists notes that mention
@@ -851,10 +852,18 @@ Both are off by default (owner decision). Turn on
    under not created yet.
 4. Edit a note to add a link without saving: both views update; closing
    without saving reverts them.
-5. Switch to the note's text editor, then to another file: both views and
-   the status bar's backlink count hide, and come back when a Lumiere note is
-   active again.
-6. Turning the switches off hides the views.
+5. Switch to the note's text editor: both views follow the note, and the
+   status bar's backlink count hides until a Lumiere note is active again.
+   Switch to another file: the views say what they wait for.
+6. In a window where no note has been opened, open `papers/a.pdf`, which
+   `Links.md` links as `[p. 3](papers/a.pdf#page=3)` and
+   `[quote](papers/a.pdf#page=3#:~:text=…)`: **Backlinks** lists `Links`
+   with a line for each link, naming `p. 3` and, for the second, the quoted
+   passage, and a link with a page only is listed too. The status bar shows the
+   count of notes, and there is no **Unlinked mentions** section. Click a
+   line: the note opens at the link. Switch back to a note: its backlinks
+   return.
+7. Turning the switches off hides the views.
 
 ### settings commands
 
@@ -1545,7 +1554,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.plugins.agentBridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.attachments.enabled` | `true` | boolean; drop/paste an image into a note, confirm a timestamp file under `files.attachmentFolder` and its embed; turn off and confirm drop/paste leave the vault unchanged; then reset. |
 | `lumiere.markdown.plugins.autoPair.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.backlinks.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `lumiere.markdown.plugins.backlinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.bridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.callouts.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.codeBlocks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
@@ -1571,7 +1580,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.plugins.math.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.obsidianCompat.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.onlineVideos.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.outgoingLinks.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `lumiere.markdown.plugins.outgoingLinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.outline.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.pagePreview.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.plugins.pasteHtml.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

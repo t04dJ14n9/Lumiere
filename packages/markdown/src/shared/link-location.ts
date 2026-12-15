@@ -80,6 +80,26 @@ export function linkCandidatePaths(link: string, sourcePath: string): string[] {
 }
 
 /**
+ * The indexed file a click on `link` in the note `source` opens: the first of
+ * `linkCandidatePaths` that holds a file, and no other. The index itself may
+ * resolve the same link to a file elsewhere when the click would find none
+ * (a bare name is taken as any file of that name).
+ */
+export function fileAtLinkLocation<File>(
+  files: { file(path: string): File | undefined },
+  link: string,
+  source: string,
+): File | undefined {
+  for (const path of linkCandidatePaths(link, source)) {
+    const file = files.file(path);
+    if (file) {
+      return file;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Where a note is made for a link that names no existing file. Creating
  * never falls back to another folder, and a foldered path that is neither
  * explicitly relative nor rooted is made at the vault root. A bare file name

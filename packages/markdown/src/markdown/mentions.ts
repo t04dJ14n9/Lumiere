@@ -1,7 +1,12 @@
 import { metadata } from "./metadata";
-import { linkpathOf, linkSyntax, vaultLinks } from "./metadata/linkpaths";
-import type { Position } from "./metadata";
-import type { LinkSyntax } from "../shared/vault-path";
+import {
+  isEmbed,
+  linkpathOf,
+  linkSyntax,
+  vaultLinks,
+} from "./metadata/linkpaths";
+import type { LinkMetadata, Position } from "./metadata";
+import { splitLinktext, type LinkSyntax } from "../shared/vault-path";
 
 /** One line of context for a mention, shown under its note. */
 export interface MentionLine {
@@ -10,6 +15,8 @@ export interface MentionLine {
   /** Offset of the mention in the note's text. */
   offset: number;
   text: string;
+  /** The link's destination after its first `#`, as written, when it has one. */
+  fragment?: string;
   /** Previous source line when Obsidian extraContext ("show more context") is on. */
   before?: string;
   /** Next source line when extraContext is on. */
@@ -26,14 +33,26 @@ const CONTEXT_LENGTH = 200;
 /** Lines of `text` whose links resolve to the target, one per link. */
 export function linkedLines(
   text: string,
-  isTarget: (linkpath: string, syntax: LinkSyntax) => boolean,
+  isTarget: (linkpath: string, syntax: LinkSyntax, embed: boolean) => boolean,
   options: MentionOptions = {},
 ): MentionLine[] {
   const lines = text.split("\n");
   return vaultLinks(metadata(text))
-    .filter((link) => isTarget(linkpathOf(link)!, linkSyntax(link)))
-    .map((link) => contextLine(lines, link.position, options.extraContext))
+    .filter((link) =>
+      isTarget(linkpathOf(link)!, linkSyntax(link), isEmbed(link)),
+    )
+    .map((link) => linkedLine(lines, link, options))
     .sort((a, b) => a.offset - b.offset);
+}
+
+function linkedLine(
+  lines: string[],
+  link: LinkMetadata,
+  options: MentionOptions,
+): MentionLine {
+  const line = contextLine(lines, link.position, options.extraContext);
+  const { subpath } = splitLinktext(link.link);
+  return subpath ? { ...line, fragment: subpath.slice(1) } : line;
 }
 
 /**

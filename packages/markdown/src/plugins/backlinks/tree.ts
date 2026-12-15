@@ -5,11 +5,13 @@ import {
   type LinkSyntax,
 } from "../../shared/vault-path";
 import type { TreeNode, TreeSource } from "../../shared/host";
-import type { Vault, VaultFile, Vaults } from "../vault/api";
+import type { Backlink, Vault, VaultFile, Vaults } from "../vault/api";
 import { UnlinkedCache } from "./unlinked-cache";
 import { linkedLines, unlinkedLines } from "../../markdown/mentions";
 import { contributionId } from "../../shared/setting-schema";
 import type { MentionLine, MentionOptions } from "../../markdown/mentions";
+import type { PdfLinkFragments } from "../../shared/pdf-link-fragments";
+import { linksToPdf, pdfBacklinks, pdfLinkDescription } from "./pdf-links";
 import { t } from "@workshop/l10n";
 
 export const VIEW_ID = contributionId("backlinks");
@@ -47,30 +49,38 @@ export const NEXT_SORT: Record<BacklinkSortOrder, BacklinkSortOrder> = {
   byModifiedTimeReverse: "alphabetical",
 };
 
-interface Note {
+/** What the view follows: the note or the PDF in front. */
+export type BacklinkTarget = "note" | "pdf";
+
+interface Target {
   uri: string;
+  kind: BacklinkTarget;
   path: string;
   vault: Vault;
+  /** For a PDF: the notes that link to it by a link that opens it, counted once per target. */
+  pdfLinks: readonly Backlink[];
 }
 
 type Group = "linked" | "unlinked";
 
 /**
- * The Backlinks view for the active note: notes that link to it, each with
- * the lines that do, and on request the notes that mention it without a link.
+ * The Backlinks view for the active note or PDF: notes that link to it, each
+ * with the lines that do, and for a note on request the notes that mention it
+ * without a link. A PDF's notes are listed without reading any of them; a
+ * note's lines are read when its row opens.
  */
 export class BacklinksTree implements TreeSource {
-  private note?: Note;
+  private target?: Target;
   /** Files and lines under each group, computed when first expanded. */
   private readonly files = new Map<Group, Promise<string[]>>();
   private readonly lines = new Map<string, MentionLine[]>();
   /** What each note's text said last time, for the refresh after every typing pause. */
   private readonly mentions = new UnlinkedCache();
-  /** Counts `setNote` calls, so a lookup that answers late knows it was superseded. */
+  /** Counts `setTarget` calls, so a lookup that answers late knows it was superseded. */
   private lastCall = 0;
   /**
-   * Counts the notes the view has followed. A scan that finds the count
-   * changed was started for a note the view has left, and drops its result:
+   * Counts the targets the view has followed. A scan that finds the count
+   * changed was started for a target the view has left, and drops its result:
    * refreshes overlap, and the vault scan behind Unlinked mentions can outlast
    * several of them.
    */
@@ -80,13 +90,17 @@ export class BacklinksTree implements TreeSource {
     private readonly vaults: Vaults,
     private readonly sortOrder: () => BacklinkSortOrder = () => "alphabetical",
     private readonly extraContext: () => boolean = () => false,
+    private readonly fragments?: PdfLinkFragments,
   ) {}
 
   /**
-   * Follow a new active note; `undefined` when no note is active. Calls can
-   * overlap, and the latest one wins however the lookups finish.
+   * Follow a new active note or PDF; `undefined` when neither is active.
+   * Calls can overlap, and the latest one wins however the lookups finish.
    */
-  async setNote(uri: string | undefined): Promise<void> {
+  async setTarget(
+    uri: string | undefined,
+    kind: BacklinkTarget = "note",
+  ): Promise<void> {
     const call = ++this.lastCall;
     const located = uri ? await this.vaults.locate(uri) : undefined;
     if (call !== this.lastCall) {
@@ -96,104 +110,170 @@ export class BacklinksTree implements TreeSource {
     this.files.clear();
     this.lines.clear();
     if (located && uri) {
-      this.note = { uri, ...located };
+      const pdfLinks =
+        kind === "pdf" ? pdfBacklinks(located.vault.index, located.path) : [];
+      this.target = { uri, kind, ...located, pdfLinks };
     } else {
-      delete this.note;
+      delete this.target;
     }
   }
 
-  get hasNote(): boolean {
-    return this.note !== undefined;
+  get hasTarget(): boolean {
+    return this.target !== undefined;
   }
 
-  /** Notes linking to the active note, for the status bar. */
+  get targetKind(): BacklinkTarget | undefined {
+    return this.target?.kind;
+  }
+
+  /** Notes linking to the active note or PDF, for the status bar. */
   linkedCount(): number {
-    return this.note
-      ? this.note.vault.index.backlinks(this.note.path).length
-      : 0;
+    const target = this.target;
+    if (!target) {
+      return 0;
+    }
+    return target.kind === "pdf"
+      ? target.pdfLinks.length
+      : target.vault.index.backlinks(target.path).length;
   }
 
   roots(): TreeNode[] {
-    if (!this.note) {
+    if (!this.target) {
       return [];
     }
-    return [
-      {
-        id: "linked",
-        label: t("Linked mentions"),
-        description: String(this.linkedCount()),
-        expanded: true,
-      },
-      { id: "unlinked", label: t("Unlinked mentions"), expanded: false },
-    ];
+    const linked = {
+      id: "linked",
+      label: t("Linked mentions"),
+      description: String(this.linkedCount()),
+      expanded: true,
+    };
+    return this.target.kind === "pdf"
+      ? [linked]
+      : [
+          linked,
+          { id: "unlinked", label: t("Unlinked mentions"), expanded: false },
+        ];
   }
 
   async children(node: TreeNode): Promise<TreeNode[]> {
-    if (!this.note) {
+    const target = this.target;
+    if (!target) {
       return [];
     }
     if (node.id === "linked" || node.id === "unlinked") {
-      return this.fileNodes(node.id);
+      return this.fileNodes(target, node.id);
     }
-    const lines = this.lines.get(node.id) ?? [];
-    const uri = this.uriOf(node.id.slice(node.id.indexOf(":") + 1));
-    return lines.flatMap((line) => mentionNodes(node.id, uri, line));
+    const uri = this.uriOf(target, node.id.slice(node.id.indexOf(":") + 1));
+    const lines = await this.linesOf(target, node.id);
+    return lines.flatMap((line) =>
+      mentionNodes(node.id, uri, line, this.describe(target, line)),
+    );
   }
 
-  private async fileNodes(group: Group): Promise<TreeNode[]> {
+  /** What a PDF link's row adds to its line: the page and passage the link names. */
+  private describe(target: Target, line: MentionLine): string | undefined {
+    return target.kind === "pdf"
+      ? pdfLinkDescription(this.fragments, line.fragment)
+      : undefined;
+  }
+
+  /**
+   * The lines of a note's row. A note's are read with its group; a PDF's, when
+   * its row is first opened, unless the view has moved on by then.
+   */
+  private async linesOf(target: Target, id: string): Promise<MentionLine[]> {
+    const known = this.lines.get(id);
+    if (known || target.kind !== "pdf") {
+      return known ?? [];
+    }
+    const { epoch } = this;
+    const path = id.slice(id.indexOf(":") + 1);
+    const text = await this.vaults
+      .text(this.uriOf(target, path))
+      .catch(() => "");
+    if (epoch !== this.epoch) {
+      return [];
+    }
+    const lines = linkedLines(text, this.isTarget(target, path), {
+      extraContext: this.extraContext(),
+    });
+    this.lines.set(id, lines);
+    return lines;
+  }
+
+  /** Whether a link written in the note at `source` is to the target. */
+  private isTarget(target: Target, source: string) {
+    const { index } = target.vault;
+    if (target.kind === "pdf") {
+      return linksToPdf(index, target.path)(source);
+    }
+    return (linkpath: string, syntax: LinkSyntax) =>
+      index.resolveLink(linkpath, source, syntax)?.path === target.path;
+  }
+
+  private async fileNodes(target: Target, group: Group): Promise<TreeNode[]> {
     let files = this.files.get(group);
     if (!files) {
-      files = group === "linked" ? this.linkedFiles() : this.unlinkedFiles();
+      files =
+        group === "linked"
+          ? this.linkedFiles(target)
+          : this.unlinkedFiles(target);
       this.files.set(group, files);
     }
     const paths = await files;
     if (this.files.get(group) !== files) {
       return [];
     }
+    const counts = new Map(
+      target.pdfLinks.map((link) => [link.path, link.count]),
+    );
     return paths.map((path) => {
       const id = `${group}:${path}`;
+      const count = this.lines.get(id)?.length ?? counts.get(path) ?? 0;
       return {
         id,
         label: stemOf(path),
-        description:
-          `${folderOf(path)}  ${this.lines.get(id)?.length ?? 0}`.trim(),
-        resourceUri: this.uriOf(path),
+        description: `${folderOf(path)}  ${count}`.trim(),
+        resourceUri: this.uriOf(target, path),
         expanded: false,
       };
     });
   }
 
-  private async linkedFiles(): Promise<string[]> {
-    const note = this.note!;
+  private async linkedFiles(target: Target): Promise<string[]> {
     const { epoch } = this;
-    const { index } = note.vault;
-    const isTarget =
-      (source: string) => (linkpath: string, syntax: LinkSyntax) =>
-        index.resolveLink(linkpath, source, syntax)?.path === note.path;
-    const paths = index.backlinks(note.path).map((link) => link.path);
+    const { index } = target.vault;
+    if (target.kind === "pdf") {
+      return this.sorted(
+        target,
+        target.pdfLinks.map((link) => link.path),
+      );
+    }
+    const paths = index.backlinks(target.path).map((link) => link.path);
     const options = { extraContext: this.extraContext() };
     for (const path of paths) {
-      const text = await this.vaults.text(this.uriOf(path));
+      const text = await this.vaults.text(this.uriOf(target, path));
       if (epoch !== this.epoch) {
         return [];
       }
       this.lines.set(
         `linked:${path}`,
-        linkedLines(text, isTarget(path), options),
+        linkedLines(text, this.isTarget(target, path), options),
       );
     }
-    return this.sorted(paths);
+    return this.sorted(target, paths);
   }
 
-  private async unlinkedFiles(): Promise<string[]> {
-    const note = this.note!;
+  private async unlinkedFiles(target: Target): Promise<string[]> {
     const { epoch } = this;
-    const { index } = note.vault;
+    const { index } = target.vault;
     const names = [
-      stemOf(note.path),
-      ...(index.metadata(note.path)?.aliases ?? []),
+      stemOf(target.path),
+      ...(index.metadata(target.path)?.aliases ?? []),
     ];
-    const linked = new Set(index.backlinks(note.path).map((link) => link.path));
+    const linked = new Set(
+      index.backlinks(target.path).map((link) => link.path),
+    );
     const paths: string[] = [];
     const options = { extraContext: this.extraContext() };
     const key = JSON.stringify([names, options.extraContext]);
@@ -202,7 +282,7 @@ export class BacklinksTree implements TreeSource {
       const isCandidate =
         isMarkdownPath(file.path) &&
         !file.excluded &&
-        file.path !== note.path &&
+        file.path !== target.path &&
         !linked.has(file.path);
       if (!isCandidate) {
         continue;
@@ -225,7 +305,7 @@ export class BacklinksTree implements TreeSource {
       }
     }
     this.mentions.retain(visited);
-    return this.sorted(paths);
+    return this.sorted(target, paths);
   }
 
   /**
@@ -250,17 +330,16 @@ export class BacklinksTree implements TreeSource {
     return lines;
   }
 
-  private sorted(paths: readonly string[]): string[] {
-    const note = this.note!;
+  private sorted(target: Target, paths: readonly string[]): string[] {
     return sortBacklinkPaths(
       paths,
       this.sortOrder(),
-      (path) => note.vault.index.file(path)?.mtime ?? 0,
+      (path) => target.vault.index.file(path)?.mtime ?? 0,
     );
   }
 
-  private uriOf(path: string): string {
-    return this.note!.vault.index.file(path)?.uri ?? path;
+  private uriOf(target: Target, path: string): string {
+    return target.vault.index.file(path)?.uri ?? path;
   }
 }
 
@@ -303,6 +382,7 @@ export function mentionNodes(
   parentId: string,
   uri: string,
   line: MentionLine,
+  description?: string,
 ): TreeNode[] {
   const nodes: TreeNode[] = [];
   if (line.before !== undefined) {
@@ -315,6 +395,7 @@ export function mentionNodes(
   nodes.push({
     id: `${parentId}:${line.offset}`,
     label: line.text,
+    ...(description === undefined ? {} : { description }),
     tooltip: line.text,
     command: { id: OPEN_COMMAND, args: [uri, line.offset] },
   });

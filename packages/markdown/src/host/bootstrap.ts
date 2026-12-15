@@ -129,6 +129,12 @@ const DEFERRED_WINDOW_FEATURES = [
   "graph",
 ];
 
+/**
+ * Deferred features that also start with a PDF in front, though no note is
+ * open: Backlinks lists the notes that link to it.
+ */
+const PDF_WINDOW_FEATURES = ["backlinks"];
+
 /** Window plugins, including the Tags view, which shares an editor-feature manifest. */
 function startWindowFeatures(root: BaseContext, host: HostServices): void {
   const plugins = [
@@ -162,6 +168,7 @@ function startWindowFeatures(root: BaseContext, host: HostServices): void {
     })),
     {
       defer: DEFERRED_WINDOW_FEATURES,
+      startForPdf: { names: PDF_WINDOW_FEATURES, editor: host.activeEditor },
     },
   );
 }

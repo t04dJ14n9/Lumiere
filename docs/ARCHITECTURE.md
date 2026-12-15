@@ -210,16 +210,18 @@ themselves; the code that creates a tree hands them over.
 
 ```text
 Root (src/extension.ts, createRoot)
-│  provides: extensionContext, outputChannel, noteSelections, pdfOutlines, pdfVaults
+│  provides: extensionContext, outputChannel, noteSelections, pdfOutlines, pdfVaults,
+│            pdfLinkFragments
 │
 ├─ PDF plugins (startPdf in packages/pdf)
 │
 └─ Markdown (startMarkdown -> host/bootstrap.ts)
    ├─ host services (the VS Code adapters, section 6), vaults, documents
    ├─ core host plugins: editor host, dialect, commands, livePreview, markers, ...
-   ├─ window features (Explorer views, quick switcher, link updates, graph, ...);
+   ├─ window features (Lumiere side bar views, quick switcher, link updates, graph, ...);
    │     15 of them wait for the first editor's `editor/ready`
-   │     (emitted when its webview reports `initialized`)
+   │     (emitted when its webview reports `initialized`); Backlinks also
+   │     starts when a PDF is in front, which opens no such editor
    │
    └─ one panel tree per open note (plugins/editor/panel.ts, createRoot)
         re-provided: host services, vaults, pdfOutlines
@@ -473,13 +475,17 @@ extension host                                       webview (React, EmbedPDF + 
   link positions in Markdown's index of the PDF's own vault. With no complete
   index it scans that vault on demand. The viewer matches `:~:text=` quotes
   against the page text. PDF's derived hits are never written to disk.
+  Lumiere's **Backlinks** view lists the same notes for the PDF in front, and
+  names each link's page and passage with the viewer's own reader, which the
+  root provides as `pdfLinkFragments`.
 - **Annotations stay outside the PDF.** They are saved as
   `{ "version": 2, "bundle": … }` files named by the PDF's SHA-256, merged by
   annotation, three-way, so two panes or windows of one PDF do not overwrite
   each other. The PDF's bytes change only when the user runs **Save Annotations
   into This PDF**, which refuses protected folders.
-- **Shared with Markdown** (section 12): the `noteSelections`, `pdfVaults` and
-  `pdfOutlines` root services. Neither product imports the other.
+- **Shared with Markdown** (section 12): the `noteSelections`, `pdfVaults`,
+  `pdfOutlines` and `pdfLinkFragments` root services. Neither product imports
+  the other.
 
 ## 12. Agents
 

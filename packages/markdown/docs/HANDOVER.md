@@ -66,7 +66,7 @@ completion and Phase 8 records) first.
 - The editor follows Obsidian's default look with plain CSS:
   `src/webview/styles/` plus one `<plugin>.css` per plugin. Do not
   reintroduce `EditorView.baseTheme` style objects.
-- Backlinks and Outgoing Links are off by default (owner decision).
+- Backlinks and Outgoing Links are on by default, as Obsidian's core plugins are (owner decision, 2026-12-15).
 - Owner-decided defaults: line numbers on, Mermaid on, readable line length
   off (DESIGN §15.1), inline title off (3993fa5): line 1 starts at the
   top as in VS Code; the plugin and its setting stay.

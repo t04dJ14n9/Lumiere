@@ -1053,8 +1053,8 @@ corresponds to. "Source" names the module on the source branch.
 | `suggest` | EditorSuggest: `[[`, `[[#`, `[[^`, `#` | on | vault, editor | `editor/suggest.ts`, `host/suggestions.ts` |
 | `pagePreview` | Page preview (hover) | on | render, resources | `editor/link-preview.ts` |
 | `outline` | Outline view | on | editors, markdown, workbench | `markdownSymbols.ts` (rewritten); replaces the in-editor outline panel |
-| `backlinks` | Backlinks, unlinked mentions, count | off | vault, editors, workbench | `backlinksProvider.ts` (rewritten) |
-| `outgoingLinks` | Outgoing links | off | vault, editors, workbench | new |
+| `backlinks` | Backlinks, unlinked mentions, count; follows a PDF too | on | vault, editors, workbench | `backlinksProvider.ts` (rewritten) |
+| `outgoingLinks` | Outgoing links | on | vault, editors, workbench | new |
 | `search` | embedded `query` blocks | on | vault, render | `search/*`, `host/query-session.ts` |
 | `folding` | *Fold heading*, *Fold indent* | on | editor | `outline.ts` (folding parts), presentation folds |
 | `lineNumbers` | *Show line numbers* | on | editor | `lineNumbers()` |
@@ -1102,8 +1102,11 @@ Short specifications, beyond the source's tested behaviour:
   activity-bar container (§25). Group by file, one trimmed context line per
   reference, collapsed **Unlinked mentions** section (basename occurrences
   outside links, computed on demand), and a status bar count for the active
-  note (inverting `resolvedLinks`). Both are off by default (owner decision);
-  turning a switch on shows its view.
+  note (inverting `resolvedLinks`). Both are on by default, as Obsidian's core
+  plugins are (owner decision, 2026-12-15); turning a switch off hides its
+  view. Backlinks is one view that follows the note or PDF in front: for a PDF
+  it lists the notes that link to it, each line naming the link's page and
+  passage, and has no Unlinked mentions.
 - **tags**: the **Tags** view is hierarchical (`a/b/c` counts toward `a/b` and
   `a`), merges case and keeps the most frequent casing, and searches on click.
   Tag search uses the index, not a full read of the workspace.

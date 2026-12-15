@@ -15,6 +15,7 @@ export type {
   NoteSelections,
 } from "./plugins/agentBridge/note-selections";
 export { createPdfOutlines } from "./outlines/vscode";
+export { readPdfLinkFragment } from "../shared/pdf-link-reader";
 
 /** Start Lumiere PDF's plugins in the extension's plugin tree. */
 export function startPdf(root: RootContext): void {

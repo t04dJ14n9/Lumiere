@@ -9,6 +9,7 @@
  */
 import type { Plugin, Services } from "@workshop/core";
 import { HOST_SERVICE_NAMES } from "../shared/host";
+import type {} from "../shared/pdf-link-fragments";
 import type {} from "../shared/pdf-outlines";
 
 type ServiceName = keyof Services;
@@ -21,6 +22,7 @@ const ROOT_SERVICES: readonly ServiceName[] = [
   "pluginStates",
   // Only the extension has a PDF engine (Lumiere PDF's, provided by its root).
   "pdfOutlines",
+  "pdfLinkFragments",
   // The composition root's Outline view, which Lumiere and Lumiere PDF share.
   "outlineHub",
 ];

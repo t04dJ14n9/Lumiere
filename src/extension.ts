@@ -13,7 +13,11 @@ import {
   startMarkdown,
   type MarkdownWorkshopApi,
 } from "@workshop/markdown/host";
-import { createPdfOutlines, startPdf } from "@workshop/pdf/host";
+import {
+  createPdfOutlines,
+  readPdfLinkFragment,
+  startPdf,
+} from "@workshop/pdf/host";
 import { pdfVaults } from "./pdf-vaults";
 import { markdownNoteSelections } from "./note-selections";
 import { createOutlineHub } from "./outline/native";
@@ -53,6 +57,9 @@ export async function activate(
   const outlines = createPdfOutlines(context, channel);
   context.subscriptions.push({ dispose: () => outlines.dispose() });
   root.provide("pdfOutlines", outlines);
+  // How a note's views read a link to a PDF: with the viewer's own reader, so
+  // they list the page and passage the viewer would open.
+  root.provide("pdfLinkFragments", { read: readPdfLinkFragment });
   root.provide(
     "pdfVaults",
     pdfVaults(root, () =>

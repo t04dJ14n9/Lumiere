@@ -40,7 +40,7 @@ const notes = {
 test("backlinks list linking notes with context lines, and unlinked mentions on request", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new BacklinksTree(vaults);
-  await tree.setNote(uriOf("Target.md"));
+  await tree.setTarget(uriOf("Target.md"));
   assert.equal(tree.linkedCount(), 2);
   assert.deepEqual(await render(tree), [
     [
@@ -74,7 +74,7 @@ test("backlinks list linking notes with context lines, and unlinked mentions on 
 test("a line opens its note at the mention", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new BacklinksTree(vaults);
-  await tree.setNote(uriOf("Target.md"));
+  await tree.setTarget(uriOf("Target.md"));
   const [linked] = await tree.roots();
   const [fileA] = await tree.children(linked!);
   const [first] = await tree.children(fileA!);
@@ -183,9 +183,9 @@ test("CREATE_COMMAND resolves a new note then opens it", async () => {
   await root.dispose();
 });
 
-test("Backlinks and Forward Links are off until turned on", async () => {
+async function startBacklinkPlugins(settings: Record<string, unknown>) {
   const { vaults } = memoryVaults(notes);
-  const fake = fakeViews();
+  const fake = fakeViews(settings);
   const root = createRoot();
   root.provide("vaults", vaults);
   const host = hostWith(fake);
@@ -196,6 +196,21 @@ test("Backlinks and Forward Links are off until turned on", async () => {
   ]);
   await root.settled();
   await wait();
+  return { fake, root };
+}
+
+test("Backlinks and Forward Links are on with no setting written, as Obsidian's core plugins are", async () => {
+  const { fake, root } = await startBacklinkPlugins({});
+  assert.equal(fake.trees.has(backlinksViewId), true);
+  assert.equal(fake.trees.has(outgoingLinksViewId), true);
+  await root.dispose();
+});
+
+test("Backlinks and Forward Links stay off when turned off", async () => {
+  const { fake, root } = await startBacklinkPlugins({
+    "plugins.backlinks.enabled": false,
+    "plugins.outgoingLinks.enabled": false,
+  });
   assert.equal(fake.trees.has(backlinksViewId), false);
   assert.equal(fake.trees.has(outgoingLinksViewId), false);
   assert.equal(fake.statuses.has("lumiere.markdown.backlinks"), false);
@@ -225,7 +240,7 @@ test("view plugins follow the active note and their setting, and clean up when t
   await wait();
   const status = fake.statuses.get("lumiere.markdown.backlinks")!;
   const view = fake.trees.get(backlinksViewId)!;
-  assert.equal(view.message, "Open a note to see its backlinks.");
+  assert.equal(view.message, "Open a note or PDF to see its backlinks.");
   assert.equal(
     fake.trees.get(outgoingLinksViewId)!.message,
     "Open a note to see its forward links.",
@@ -274,7 +289,7 @@ test("unlinked mentions look in notes with a .MD or .markdown extension too", as
     "Home.md": "Atlas and Shout.",
   });
   const backlinksTree = new BacklinksTree(vaults);
-  await backlinksTree.setNote(uriOf("Target.md"));
+  await backlinksTree.setTarget(uriOf("Target.md"));
   const unlinked = (await backlinksTree.roots()).find(
     (node) => node.id === "unlinked",
   )!;
@@ -322,11 +337,11 @@ test("a slow unlinked-mentions scan for the previous note does not overwrite the
     return text;
   };
   const tree = new BacklinksTree(vaults);
-  await tree.setNote(uriOf("Target.md"));
+  await tree.setTarget(uriOf("Target.md"));
   const staleScan = tree.children({ id: "unlinked", label: "" });
   await wait();
   // The view moves to Other while that scan is still reading X.
-  await tree.setNote(uriOf("Other.md"));
+  await tree.setTarget(uriOf("Other.md"));
   const [file] = await tree.children({ id: "unlinked", label: "" });
   assert.equal(file!.id, "unlinked:X.md");
   assert.deepEqual(
@@ -348,7 +363,7 @@ test("a slow unlinked-mentions scan for the previous note does not overwrite the
   );
 });
 
-test("overlapping setNote calls keep the latest note, whichever lookup answers last", async () => {
+test("overlapping setTarget calls keep the latest note, whichever lookup answers last", async () => {
   const { vaults } = memoryVaults(notes);
   const slow = gate();
   const locate = vaults.locate.bind(vaults);
@@ -359,11 +374,11 @@ test("overlapping setNote calls keep the latest note, whichever lookup answers l
     return locate(uri);
   };
   const tree = new BacklinksTree(vaults);
-  const first = tree.setNote(uriOf("Target.md"));
-  await tree.setNote(uriOf("Other.md"));
+  const first = tree.setTarget(uriOf("Target.md"));
+  await tree.setTarget(uriOf("Other.md"));
   slow.open();
   await first;
-  assert.equal(tree.hasNote, true);
+  assert.equal(tree.hasTarget, true);
   // Other.md is linked from Target.md only; Target.md itself has two.
   assert.equal(tree.linkedCount(), 1);
   const [linked] = await tree.roots();
@@ -373,11 +388,11 @@ test("overlapping setNote calls keep the latest note, whichever lookup answers l
 test("closing the active note while cached backlink rows are pending drops those rows", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new BacklinksTree(vaults);
-  await tree.setNote(uriOf("Target.md"));
+  await tree.setTarget(uriOf("Target.md"));
   const [group] = tree.roots();
   const [file] = await tree.children(group!);
   const pending = tree.children(group!);
-  await tree.setNote(undefined);
+  await tree.setTarget(undefined);
   assert.deepEqual(await pending, []);
   assert.deepEqual(await tree.children(file!), []);
 });
@@ -397,7 +412,7 @@ test("unlinked mentions skip a failed read and still list readable notes", async
       return vaults.text(uri);
     },
   });
-  await tree.setNote(uriOf("Target.md"));
+  await tree.setTarget(uriOf("Target.md"));
   const group = (await tree.roots()).find((node) => node.id === "unlinked")!;
   assert.deepEqual(
     (await tree.children(group)).map((node) => node.label),
