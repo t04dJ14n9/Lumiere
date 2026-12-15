@@ -14,7 +14,7 @@ import {
 /**
  * Host GUI: the in-viewer side panel (#867). A PDF moved into a floating
  * window (View: Move Editor into New Window) has no side bar, so the PDF
- * Outline in the Explorer is out of reach; the panel inside the viewer goes
+ * Outline in the Lumiere side bar is out of reach; the panel inside the viewer goes
  * with it. It is hidden at first, turned on from the editor title button or
  * Toggle Side Panel, and its Outline tab takes the viewer to a place.
  * Synthetic fixtures only.
@@ -163,7 +163,7 @@ test("a PDF in a floating window has no side bar, and the viewer's side panel st
     ).toBeVisible();
     await outline.getByRole("treeitem", { name: /^Section 1\.2/u }).click();
     await expect.poll(() => pageAtTop(moved, 3)).toBe(true);
-    // Its Follow Cursor selects the bookmark the reader is at, as the Explorer does.
+    // Its Follow Cursor selects the bookmark the reader is at, as the side bar does.
     await expect(
       outline.getByRole("treeitem", { name: /^Section 1\.2/u }),
     ).toHaveAttribute("aria-selected", "true");

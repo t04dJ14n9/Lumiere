@@ -12029,3 +12029,113 @@ in `pnpm check`. The alternate full run had eight failing files involving
 child processes or loopback sockets (repository, protect-perf, native-blame,
 gitInline, layers, agent-bridge-server and both bridge-discovery suites).
 Browser, full quality and native VS Code suites remain unverified.
+
+## Lumiere activity-bar container (2026-12-15, `feat/lumiere-container-0157`)
+
+The primary side bar changed without the reader clicking it: Lumiere's views
+sat in the Explorer with `when` clauses on the active editor, so its sections
+came and went with every tab, and Lumiere hid and restored VS Code's native
+Outline (`outline.removeView`, then `outline.focus`, which brings the Explorer
+up, over Search too). All of Lumiere's views now live in one **Lumiere**
+container in the activity bar, which is always there, and the Explorer and the
+native Outline are never touched. This lands the earlier
+`feat/lumiere-container` branch on 0.1.57's main, without the PDF Backlinks
+view and "Backlinks on by default" (the next branch's), and takes the PDF side
+the rest of the way.
+
+What each part became:
+
+1. The container (cherry-picked from `feat/lumiere-container`, conflicts
+   against 0.1.57 resolved by hand). A manifest view gains `container`,
+   `visibility`, `initialSize` and `welcome`; `scripts/contributions.ts` emits
+   the views by container, the container (icon `media/lumiere-activity-bar.svg`)
+   and a `viewsWelcome` entry per view; view ids are unchanged, so a view a
+   reader moved and keybindings survive. Main had since gated Backlinks and
+   Forward Links on the active editor (`whenActive(MARKDOWN_EDITOR)`, a372810d7);
+   that gate goes with the move, as Markdown Outline's and Tags' did. The
+   Backlinks status bar count still shows only beside a Lumiere note (its own
+   decision, a status bar item rather than a view), and `ActiveEditor`
+   keeps `customEditorViewType()` for it.
+2. Views are gated on the preset and the plugin switch only. A view's welcome
+   text shows until its plugin has registered the provider (`<view>.ready`,
+   `viewReadyContext`), and its title actions wait for the same key.
+3. Markdown Outline stops swapping the native Outline (`outline/focus.ts`
+   goes). Lumiere PDF stops too: `pdfOutline/focus.ts`, its `removeView` and
+   `outline.focus` calls, the debounce and the restore bookkeeping are gone, with
+   `isMarkdownOutlineOn`. The explicit Markdown toggle still targets
+   `lumiere.markdown.outline.removeView` and `lumiere.markdown.outline.focus`.
+   Neither product calls those commands on VS Code's own Outline.
+4. PDF Outline and PDF Bookmarks move to the Lumiere container
+   (`packages/pdf/contributes.json`) with no `when`. Their welcome text now
+   depends on `lumiere.pdf.pdfActive` (it only chooses the text; it no longer
+   decides whether the view exists): "Reading the outline…", "This PDF has no
+   outline." and "Open a PDF to see its outline." for the outline; "No bookmarks
+   yet." with Add Bookmark, or "Open a PDF to see its bookmarks.", for
+   bookmarks. The new strings have zh-cn translations.
+5. Parity defaults, from the earlier branch's own commit: Tags nest nothing and
+   sort most used first, with Obsidian's four orders. Markdown Outline's Follow
+   Cursor stays on, as on main: that commit's off default was reverted, because
+   the tree then did not follow the caret. They go with the move; they are not
+   part of fixing the churn.
+
+The Markdown Outline and PDF Outline are two views side by side here; the next
+branch makes them one.
+
+Tests. `test/vscode/side-bar-stability.spec.ts` is the first commit on the
+branch and fails on main in three ways: the Explorer's sections differ between a
+note (Markdown Outline, Tags), a PDF (PDF Outline, PDF Bookmarks) and a code
+file (none); leaving a PDF with the Explorer's PDF Outline expanded brings the
+Explorer up over Search; and there is no Lumiere container. It passes after:
+the Explorer lists the same sections for a note, a PDF and a code file, another
+container stays shown while tabs change and a note opened from Search leaves
+Search shown, and the container holds Markdown Outline, PDF Outline and PDF
+Bookmarks whichever tab is in front. `test/unit/view-containers.test.ts` reads
+the merged `package.json`: no Lumiere view is in the Explorer but the Cursor
+edit-prompt probe, and no Lumiere-container view reads the active editor. The
+PDF contribution test pins the container, the missing `when` and the welcome
+texts. The outline-jump and PDF specs look in the Lumiere container.
+`outline-focus.test.ts` and the Markdown `focus.test.ts` go with their modules.
+
+The follow-up audit found that after opening the first note, switching away
+showed “No headings.” even with no active note. Markdown Outline now repeats
+the welcome prompt in that case and reserves “No headings.” for an active
+note without headings. The native side-bar spec waits for the section headers
+before expanding them and shares cleanup with the settings specs.
+
+Startup measurements from the packaged builds used the `Activated in` line
+in `Lumiere.log` over 18 paired launches. Main (`154164b4`) and the container
+branch both had a median of 28 ms. Means were 27.67 and 28.78 ms respectively.
+These samples predate the audit fix for an unused ready key on Cursor's
+edit-prompt probe. Only the four deferred Markdown views now opt into
+`publishReady`. Unit tests cover the probe registering alone at startup,
+without an extra `setContext` call or vault listing. Fresh native measurements
+and a native run with the follow-up edits remain to be verified.
+
+## One Outline view for notes and PDFs (2026-12-15, `feat/merged-outline-0157`)
+
+- The Lumiere container has one Outline view (`lumiere.markdown.outline`,
+  kept so a moved view keeps its place). The composition root creates it
+  before either product starts (`src/outline/hub.ts`); the Markdown outline
+  and the PDF outline attach their rows through `outlineHub` and act only
+  while their own tab is in front. The view has no `when` clause, so it is
+  shown whatever the Markdown switch and preset say; a code file in front
+  says what it waits for.
+- Its title actions show for a note only while the Markdown outline's
+  commands exist (`lumiere.markdown.plugin.outline`) and the note is in
+  front (`lumiere.outline.side == markdown`). PDF's three close bindings
+  name the PDF side too, so a note in front does not share them.
+- Follow Cursor stays on by default, as on main (K's revert of the Outline
+  part of 6e2b0585, which this branch is rebased onto); the accordion stays the
+  default expand mode. The accordion's open branches belong to one panel
+  (K's per-panel model), and the hub also reports a side's open rows as lost
+  from the moment it loses the front until its next refresh.
+- Judgment call: the arbiter reads the active tab, not each product's own
+  "active" flag. `editors.active()` can stay true for a moment after a text
+  editor covers the note; the Outline waits until the tab-change event
+  reconciles it.
+- Tests: the hub (`test/unit/outline-hub.test.ts`) covers note → PDF → code
+  file → note, per-side messages, visibility, reveals and lost expansion;
+  the PDF outline tests run the real hub over a fake native tree, including
+  away and back. Native specs check the single section's title and text.
+  Selected-row and follow assertions for the Outline in a native window are
+  not added: K's `outline-follow.spec.ts` covers the note's caret.

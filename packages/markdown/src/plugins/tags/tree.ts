@@ -10,15 +10,51 @@ export const SEARCH_COMMAND = contributionId("tags.search");
 export const FIND_COMMAND = contributionId("tags.find");
 export const SORT_SETTING = "tags.viewSort";
 export const NESTED_SETTING = "tags.viewNested";
-export const SORT_FREQUENCY_CONTEXT = `${VIEW_ID}.sortFrequency`;
 export const NESTED_CONTEXT = `${VIEW_ID}.nested`;
-export const SORT_BY_FREQUENCY = `${VIEW_ID}.sortByFrequency`;
-export const SORT_BY_NAME = `${VIEW_ID}.sortByName`;
 export const ENABLE_NESTED = `${VIEW_ID}.enableNested`;
 export const DISABLE_NESTED = `${VIEW_ID}.disableNested`;
 
+/** Obsidian's four orders of the Tags pane: both ways by use count and by name. */
+export const SORT_ORDERS = [
+  "frequency",
+  "frequencyReverse",
+  "name",
+  "nameReverse",
+] as const;
+export type TagSortOrder = (typeof SORT_ORDERS)[number];
+
+/** The context key that is true while the view is in the order. */
+export const SORT_CONTEXTS: Record<TagSortOrder, string> = {
+  frequency: `${VIEW_ID}.sortFrequency`,
+  frequencyReverse: `${VIEW_ID}.sortFrequencyReverse`,
+  name: `${VIEW_ID}.sortName`,
+  nameReverse: `${VIEW_ID}.sortNameReverse`,
+};
+
+/** The title-bar command that shows the order as checked. */
+export const SORT_COMMANDS: Record<TagSortOrder, string> = {
+  frequency: `${VIEW_ID}.sortByFrequency`,
+  frequencyReverse: `${VIEW_ID}.sortByFrequencyReverse`,
+  name: `${VIEW_ID}.sortByName`,
+  nameReverse: `${VIEW_ID}.sortByNameReverse`,
+};
+
+/** The checked order's command cycles forward to the next order. */
+export const NEXT_SORT: Record<TagSortOrder, TagSortOrder> = {
+  frequency: "frequencyReverse",
+  frequencyReverse: "name",
+  name: "nameReverse",
+  nameReverse: "frequency",
+};
+
+export function parseSortOrder(value: unknown): TagSortOrder {
+  return SORT_ORDERS.includes(value as TagSortOrder)
+    ? (value as TagSortOrder)
+    : "frequency";
+}
+
 export interface TagsViewOptions {
-  sort: "name" | "frequency";
+  sort: TagSortOrder;
   nested: boolean;
 }
 
@@ -86,7 +122,8 @@ export class TagsTree implements TreeSource {
       ? tagTree(
           taggedNotesOf(index),
           options.nested,
-          options.sort === "frequency",
+          options.sort.startsWith("frequency"),
+          options.sort.endsWith("Reverse"),
         )
       : [];
     this.byId.clear();

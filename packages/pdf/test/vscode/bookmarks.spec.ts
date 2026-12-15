@@ -20,7 +20,7 @@ import {
  * Host GUI: bookmarks are the reader's own named places. Add Bookmark keeps
  * the place (and a title that defaults to the outline section) in a file beside
  * the PDF's annotation file, named by the PDF's hash; the PDF Bookmarks view in
- * the Explorer and Go to Bookmark… return to it, and the Quick Pick's item
+ * the Lumiere side bar and Go to Bookmark… return to it, and the Quick Pick's item
  * buttons rename and delete. Synthetic fixtures only.
  */
 const PDF = "docs/outline.pdf";
@@ -46,9 +46,9 @@ function keptBookmarks(file: string): Kept["bookmarks"] {
     : [];
 }
 
-/** A PDF view in the Explorer, expanded. */
-async function explorerView(page: Page, name: "PDF Outline" | "PDF Bookmarks") {
-  await command(page, "View: Show Explorer");
+/** A PDF view in the Lumiere side bar, expanded. */
+async function lumiereView(page: Page, name: "Outline" | "PDF Bookmarks") {
+  await command(page, "View: Show Lumiere");
   const header = page.locator(".pane-header", { hasText: name });
   await expect(header).toBeVisible();
   if ((await header.getAttribute("aria-expanded")) === "false") {
@@ -81,15 +81,15 @@ test("Add Bookmark keeps a place beside the PDF; the view and Go to Bookmark… 
     const viewer = await pdfViewer(page);
     await expect(viewer.locator(".page img").first()).toBeVisible();
 
-    // Nothing yet: the Explorer view offers to add one.
-    const view = await explorerView(page, "PDF Bookmarks");
+    // Nothing yet: the Lumiere view offers to add one.
+    const view = await lumiereView(page, "PDF Bookmarks");
     await expect(view).toContainText("No bookmarks yet.");
     await expect(
       view.getByRole("button", { name: "Add Bookmark" }).first(),
     ).toBeVisible();
 
     // "Section 2.1" opens 130 points down page 9: the place that is kept.
-    const outline = await explorerView(page, "PDF Outline");
+    const outline = await lumiereView(page, "Outline");
     await outline
       .getByRole("treeitem", { name: /Part Two/ })
       .locator(".monaco-tl-twistie")
@@ -111,7 +111,7 @@ test("Add Bookmark keeps a place beside the PDF; the view and Go to Bookmark… 
     expect(file.bookmarks[0]?.page).toBe(9);
     expect(file.bookmarks[0]?.position.top).toBeCloseTo(130, 0);
 
-    // The Explorer view lists it, and a click goes back to the same spot.
+    // The Lumiere view lists it, and a click goes back to the same spot.
     const row = bookmarksRow(view, "Where I stopped");
     await expect(row).toBeVisible();
     await expect(row).toContainText("Page 9");
@@ -175,13 +175,13 @@ test("Add Bookmark keeps a place beside the PDF; the view and Go to Bookmark… 
       .poll(() => keptBookmarks(kept).map((b) => b.title))
       .toEqual(["Chapter to revisit"]);
     await page.keyboard.press("Escape");
-    // A click in the Explorer while the Quick Pick is still open goes to
+    // A click in the Lumiere side bar while the Quick Pick is still open goes to
     // closing it, and a click while the view still redraws after the delete
     // can land on a row being replaced: wait for both to settle.
     await expect(page.locator(".quick-input-widget")).toBeHidden();
     await expect(view.getByRole("treeitem")).toHaveCount(1);
 
-    // The rows' own buttons do the same in the Explorer.
+    // The rows' own buttons do the same in the Lumiere side bar.
     const renamed = bookmarksRow(view, "Chapter to revisit");
     await renamed.hover();
     // A row's button carries its command's title, which ends in an ellipsis;

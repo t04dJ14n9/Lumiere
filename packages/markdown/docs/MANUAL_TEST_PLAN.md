@@ -750,11 +750,17 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 1. Inline and YAML tags render as tags; `#123`, the URL fragment and
    `#code` do not. Clicking a tag lists the notes using it; `#idea` and
    `#Idea` are one tag; a parent tag includes its children.
-2. The Explorer's **Tags** view nests `area › tags › nested` with note
-   counts. `lumiere.markdown.tags.viewSort` (`name`, `frequency`) and
-   `lumiere.markdown.tags.viewNested` change it; the view title menu runs
-   `lumiere.markdown.tags.sortByFrequency`, `lumiere.markdown.tags.sortByName`,
+2. The Lumiere activity-bar container's **Tags** view (collapsed until you open
+   it, and reading no vault until then) nests `area › tags › nested` with note
+   counts once nesting is on: the view starts as a flat list, most used first.
+   `lumiere.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name`,
+   `nameReverse`) and `lumiere.markdown.tags.viewNested` change it; the view
+   title menu runs `lumiere.markdown.tags.sortByFrequency`,
+   `lumiere.markdown.tags.sortByFrequencyReverse`,
+   `lumiere.markdown.tags.sortByName`, `lumiere.markdown.tags.sortByNameReverse`,
    `lumiere.markdown.tags.enableNested`, and `lumiere.markdown.tags.disableNested`.
+   The checked sort item shows the order that is on, and choosing it moves to the
+   next order; check each of the four.
    Typing a new tag without saving adds it within a second.
 3. **Find Tag…** (`lumiere.markdown.tags.find`, the view's search button or
    the palette) lists every tag with its count, most used first. Type part
@@ -786,14 +792,14 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 
 ### outline
 
-1. With a Lumiere note active, the Explorer's **Markdown Outline** lists its
+1. With a Lumiere note active, the Lumiere side bar's **Markdown Outline** lists its
    headings collapsed until the caret enters a section. Only that heading's
    ancestor path stays open. Clicking a heading moves the caret there, and
    the current section is selected as the caret moves. Set
    `lumiere.markdown.outline.expandMode` to `all` to start every parent
    expanded and only select on follow.
-2. In the text editor, Markdown Outline hides; VS Code's Outline lists headings
-   once.
+2. In the text editor, Markdown Outline stays in the Lumiere side bar and says
+   to open a note in Lumiere; VS Code's Outline lists headings once.
 3. Use **Collapse All** in Markdown Outline's title bar, then **Expand All**.
    All branches expand, including a note nested from `#` through `######`.
    Expand All preserves the selected item without focusing a heading.
@@ -817,8 +823,8 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 7. Open the same note in a plain text split and switch repeatedly between
    the two panels without editing. Lumiere's shortcut opens Go to Heading;
    the plain text shortcut and native Outline show built-in Markdown symbols
-   once. In the Lumiere panel Markdown Outline replaces the native Outline,
-   which VS Code fills from the same symbols. An open heading picker must not jump if the document is
+   once. In the Lumiere panel the native Outline stays in the Explorer,
+   which VS Code fills from the same symbols (1.142 or later). An open heading picker must not jump if the document is
    edited or a different panel becomes active before accepting it.
 8. Press **Ctrl+Alt+O** (**Control+Command+O** on macOS) twice: Markdown Outline
    hides, then reappears and receives focus. Use **Move View** to place Markdown
@@ -828,7 +834,8 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 9. In VS Code 1.142 or later, turn the plugin off: VS Code's **Outline** lists
    the note's headings, breadcrumbs show the caret's section, and
    **Ctrl+Shift+O** opens VS Code's Go to Symbol on them. Open a PDF, then go
-   back to the note: the native Outline comes back.
+   back to the note: the Explorer's sections never change, because Lumiere
+   never hides the native Outline.
 
 ### backlinks and outgoingLinks
 
@@ -1516,8 +1523,10 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.tableSortAscending` — Table: Sort Ascending | unbound | On a disposable fixture, run Table: Sort Ascending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.tableSortDescending` — Table: Sort Descending | unbound | On a disposable fixture, run Table: Sort Descending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.tags.find` — Find Tag… | unbound | On a disposable fixture, run Find Tag…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.sortByFrequency` — ✓ Sort by Frequency | unbound | On a disposable fixture, run ✓ Sort by Frequency; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.sortByName` — ✓ Sort by Name | unbound | On a disposable fixture, run ✓ Sort by Name; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.tags.sortByFrequency` — ✓ Frequency (most used first) | unbound | On a disposable fixture, run ✓ Frequency (most used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.tags.sortByFrequencyReverse` — ✓ Frequency (least used first) | unbound | On a disposable fixture, run ✓ Frequency (least used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.tags.sortByName` — ✓ Name (A to Z) | unbound | On a disposable fixture, run ✓ Name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `lumiere.markdown.tags.sortByNameReverse` — ✓ Name (Z to A) | unbound | On a disposable fixture, run ✓ Name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.tags.enableNested` — Show Nested Tags | unbound | On a disposable fixture, run Show Nested Tags; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.tags.disableNested` — ✓ Show Nested Tags | unbound | On a disposable fixture, run ✓ Show Nested Tags; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `lumiere.markdown.toggleChecklist` — Toggle Checklist Status | ctrl+l (Mac cmd+l); not in Cursor | On a disposable fixture, run Toggle Checklist Status; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1631,8 +1640,8 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.templates.dateFormat` | `"YYYY-MM-DD"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.templates.timeFormat` | `"HH:mm"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.stickyScroll.maxLines` | `5` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.tags.viewSort` | `"frequency"` | name / frequency; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.tags.viewNested` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `lumiere.markdown.tags.viewSort` | `"frequency"` | frequency / frequencyReverse / name / nameReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `lumiere.markdown.tags.viewNested` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.vault.rootMarkers` | `[".obsidian"]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.vault.excludedFiles` | `[]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.vault.showUnsupportedFiles` | `false` | boolean; in a vault with a `.csv` or `.zip` file, confirm the Quick Switcher finds it only when on; then reset the override. |

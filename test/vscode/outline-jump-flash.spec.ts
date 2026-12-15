@@ -8,6 +8,8 @@ import { paths, readState } from "./state";
 import {
   closeBrowser,
   command,
+  markdownOutlinePane,
+  showMarkdownOutline,
   openWorkbench,
   workbenchPage,
 } from "./workbench";
@@ -82,11 +84,11 @@ async function editorFrame(page: Page): Promise<Frame> {
 }
 
 async function clickOutline(page: Page, title: string) {
-  const header = page.getByRole("button", { name: "Markdown Outline Section" });
+  const header = page.getByRole("button", { name: "Outline Section" });
   if ((await header.getAttribute("aria-expanded")) !== "true") {
     await header.click();
   }
-  const row = page
+  const row = markdownOutlinePane(page)
     .locator(".pane-body .monaco-list-row")
     .filter({ has: page.getByText(title, { exact: true }) });
   await expect(row.first()).toBeVisible();
@@ -171,7 +173,7 @@ test("a jump from the Markdown Outline to a heading under a loading image paints
   try {
     const page = workbenchPage(browser);
     await openWorkbench(page);
-    await command(page, "View: Show Explorer");
+    await showMarkdownOutline(page);
     // A toast left by an earlier spec can cover the Outline's header.
     await command(page, "Notifications: Clear All Notifications");
     const tab = page.locator(".tabs-container .tab.active");

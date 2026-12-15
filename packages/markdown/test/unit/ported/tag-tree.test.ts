@@ -40,6 +40,54 @@ test("flat tags retain full paths while frequency sorting orders each level", ()
   assert.ok(flat.every((node) => node.children.length === 0));
   assert.equal(tagTree(notes, true, true)[0]!.key, "project");
 });
+test("the four orders of Obsidian's Tags pane, each level on its own", () => {
+  const uses = [
+    { id: "a", tags: ["alpha", "alpha", "alpha", "beta", "beta", "Delta"] },
+    { id: "b", tags: ["Delta", "gamma", "beta/x", "beta/y", "beta/y"] },
+  ];
+  const labels = (frequency: boolean, reverse: boolean, nested = false) =>
+    tagTree(uses, nested, frequency, reverse).map((node) => node.label);
+  assert.deepEqual(labels(true, false), [
+    "beta",
+    "alpha",
+    "beta/y",
+    "Delta",
+    "beta/x",
+    "gamma",
+  ]);
+  assert.deepEqual(labels(true, true), [
+    "beta/x",
+    "gamma",
+    "beta/y",
+    "Delta",
+    "alpha",
+    "beta",
+  ]);
+  assert.deepEqual(labels(false, false), [
+    "alpha",
+    "beta",
+    "beta/x",
+    "beta/y",
+    "Delta",
+    "gamma",
+  ]);
+  assert.deepEqual(labels(false, true), [
+    "gamma",
+    "Delta",
+    "beta/y",
+    "beta/x",
+    "beta",
+    "alpha",
+  ]);
+  const nested = tagTree(uses, true, true, true);
+  assert.deepEqual(
+    nested
+      .find((node) => node.key === "beta")!
+      .children.map((node) => node.label),
+    ["x", "y"],
+    "the children of a tag are in the order too",
+  );
+});
 test("the flat list has a parent path written only inside a nested tag", () => {
   const flat = tagTree([{ id: "a", tags: ["nested/tag"] }], false, false);
   assert.deepEqual(

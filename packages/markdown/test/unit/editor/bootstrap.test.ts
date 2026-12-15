@@ -137,6 +137,23 @@ test("the settings commands work before any Lumiere editor opens", async () => {
   await root.dispose();
 });
 
+test("only the Cursor probe registers a tree during activation, even with all Lumiere views enabled", async (t) => {
+  const fake = fakeViews({
+    "plugins.backlinks.enabled": true,
+    "plugins.outgoingLinks.enabled": true,
+    "plugins.outline.enabled": true,
+    "plugins.tags.enabled": true,
+  });
+  const fs = new MemoryFileSystem({ "A.md": "# Heading" });
+  const root = await bootstrap(fake.host, memorySystem(fs).value);
+  t.after(() => root.dispose());
+  assert.deepEqual(
+    [...fake.trees.keys()],
+    [contributionId("cursorBridge.editPromptProbe")],
+  );
+  assert.equal(fs.listings, 0);
+});
+
 test("Explorer renames update links before the first editor opens, without indexing at startup", async () => {
   const fake = fakeViews();
   const fs = new MemoryFileSystem({

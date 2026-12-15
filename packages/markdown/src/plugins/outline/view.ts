@@ -67,13 +67,20 @@ export class OutlineView {
     clearTimeout(this.timer);
     this.revision++;
     this.followRequest++;
+    const shown = this.panel;
     this.panel = this.options.editors.active();
     const document = this.panel?.document;
     this.sourceVersion = document?.version ?? 0;
     this.options.source.set(document?.uri, document?.getText() ?? "");
-    this.options.tree.setMessage(
-      this.options.source.isEmpty ? t("No headings.") : undefined,
-    );
+    if (document) {
+      this.options.tree.setMessage(
+        this.options.source.isEmpty ? t("No headings.") : undefined,
+      );
+    } else {
+      this.options.tree.setMessage(
+        t("Open a note in Lumiere to see its headings."),
+      );
+    }
     this.options.source.parentsStartExpanded =
       this.options.expandMode() === "all";
     // An edit refreshes the tree after every pause in typing. Where rows stay
@@ -81,6 +88,12 @@ export class OutlineView {
     // open: forgetting it would collapse the whole tree, a visible flash,
     // on the next follow each time.
     if (!this.options.tree.keepsExpansion) {
+      this.openBranches = undefined;
+    }
+    // The branches the accordion opened are a fact about one panel's tree. A
+    // note that closes or another that opens leaves the tree with rows that
+    // are no longer open, so the next follow lays the path out again.
+    if (this.panel !== shown) {
       this.openBranches = undefined;
     }
     this.options.tree.refresh();

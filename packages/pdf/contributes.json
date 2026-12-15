@@ -12,35 +12,24 @@
     }
   ],
   "views": {
-    "explorer": [
-      {
-        "id": "lumiere.pdf.outline",
-        "name": "PDF Outline",
-        "when": "lumiere.pdf.pdfActive",
-        "visibility": "visible"
-      },
+    "lumiere": [
       {
         "id": "lumiere.pdf.bookmarks",
         "name": "PDF Bookmarks",
-        "when": "lumiere.pdf.pdfActive",
         "visibility": "visible"
       }
     ]
   },
   "viewsWelcome": [
     {
-      "view": "lumiere.pdf.outline",
-      "contents": "Reading the outline\u2026",
-      "when": "lumiere.pdf.outlineLoading"
-    },
-    {
-      "view": "lumiere.pdf.outline",
-      "contents": "This PDF has no outline.",
-      "when": "!lumiere.pdf.outlineLoading"
+      "view": "lumiere.pdf.bookmarks",
+      "contents": "No bookmarks yet.\n[Add Bookmark](command:lumiere.pdf.addBookmark)",
+      "when": "lumiere.pdf.pdfActive"
     },
     {
       "view": "lumiere.pdf.bookmarks",
-      "contents": "No bookmarks yet.\n[Add Bookmark](command:lumiere.pdf.addBookmark)"
+      "contents": "Open a PDF to see its bookmarks.",
+      "when": "!lumiere.pdf.pdfActive"
     }
   ],
   "commands": [
@@ -501,7 +490,7 @@
     "view/title": [
       {
         "command": "lumiere.pdf.expandOutline",
-        "when": "view == lumiere.pdf.outline",
+        "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf",
         "group": "navigation@1"
       },
       {
@@ -511,12 +500,12 @@
       },
       {
         "command": "lumiere.pdf.enableOutlineFollowCursor",
-        "when": "view == lumiere.pdf.outline && !lumiere.pdf.outlineFollowCursor",
+        "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf && !lumiere.pdf.outlineFollowCursor",
         "group": "1_outline@1"
       },
       {
         "command": "lumiere.pdf.disableOutlineFollowCursor",
-        "when": "view == lumiere.pdf.outline && lumiere.pdf.outlineFollowCursor",
+        "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf && lumiere.pdf.outlineFollowCursor",
         "group": "1_outline@1"
       }
     ],
@@ -1130,7 +1119,7 @@
       "lumiere.pdf.outline.followCursor": {
         "type": "boolean",
         "default": true,
-        "description": "Select the bookmark of the current PDF page and reading position in PDF Outline as you scroll, without moving focus. Its parents and its own sub-bookmarks open and every other branch closes. Toggle Follow Cursor in the outline's More Actions menu."
+        "description": "Select the bookmark of the current PDF page and reading position in the Outline as you scroll, without moving focus. Its parents and its own sub-bookmarks open and every other branch closes. Toggle Follow Cursor in the outline's More Actions menu."
       },
       "lumiere.pdf.copyLinkForAgent.target": {
         "type": "string",
@@ -1432,28 +1421,28 @@
       "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.outline.focus",
+      "command": "lumiere.markdown.outline.focus",
       "key": "ctrl+alt+o",
       "mac": "ctrl+cmd+o",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && focusedView != 'lumiere.pdf.outline' && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && focusedView != 'lumiere.markdown.outline' && config.lumiere.pdf.keyboardShortcuts"
     },
     {
       "command": "workbench.action.closeSidebar",
       "key": "ctrl+alt+o",
       "mac": "ctrl+cmd+o",
-      "when": "focusedView == 'lumiere.pdf.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts"
     },
     {
       "command": "workbench.action.closeAuxiliaryBar",
       "key": "ctrl+alt+o",
       "mac": "ctrl+cmd+o",
-      "when": "focusedView == 'lumiere.pdf.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
     },
     {
       "command": "workbench.action.closePanel",
       "key": "ctrl+alt+o",
       "mac": "ctrl+cmd+o",
-      "when": "focusedView == 'lumiere.pdf.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts"
     },
     {
       "command": "lumiere.pdf.selectTextTool",

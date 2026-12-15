@@ -205,7 +205,7 @@ export const outgoingLinksHost: Plugin = {
     const source = new OutgoingLinksTree(ctx.vaults, sortOrder, () =>
       wantsExtraContext(ctx.settings),
     );
-    const tree = ctx.views.tree(VIEW_ID, source);
+    const tree = ctx.views.tree(VIEW_ID, source, { publishReady: true });
     ctx.effect(() => () => tree.dispose());
     const { refresh, schedule } = wireRefresh(ctx, source, tree);
     wireSortMenus(ctx, schedule);

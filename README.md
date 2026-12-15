@@ -86,10 +86,10 @@ vault over.
   updates links to a heading.
 - **Vault tools.** A **Quick Switcher** over notes, aliases and unresolved
   links; **Markdown Outline** and **Go to Heading…** (Ctrl/Cmd+Shift+O) in
-  the Explorer, where you can drag a heading to move its section; a **Tags**
-  view; `query` blocks, with Obsidian's search syntax, that show live
+  Lumiere's own side bar, where you can drag a heading to move its section; a
+  **Tags** view; `query` blocks, with Obsidian's search syntax, that show live
   results in a note; **Open Vault Graph**, global or local.
-- **Backlinks and Forward Links** views in the Explorer beside a note, with unlinked
+- **Backlinks and Forward Links** views in Lumiere's side bar, with unlinked
   mentions (Forward Links is Obsidian's Outgoing links). Both are off by
   default; turn on `lumiere.markdown.plugins.backlinks.enabled` and
   `lumiere.markdown.plugins.outgoingLinks.enabled`.
@@ -137,10 +137,10 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   or page-by-page, vertical or horizontal, zoom and fit, find, internal and
   web links. Page, zoom and view controls sit in the status bar and the
   editor's title bar.
-- **Bookmarks as an outline** in the Explorer, following the page you read.
+- **Bookmarks as an outline** in Lumiere's side bar, following the page you read.
 - **Your own bookmarks.** Add Bookmark (⌘D, Ctrl+D) saves a place under a title,
-  Go to Bookmark… returns to it, and a PDF Bookmarks view in the Explorer lists
-  them. They are kept beside the annotations, never in the PDF.
+  Go to Bookmark… returns to it, and a PDF Bookmarks view in Lumiere's side bar
+  lists them. They are kept beside the annotations, never in the PDF.
 - **A side panel in the viewer.** Thumbnails, the outline, your bookmarks and
   the annotations in a panel that goes with the PDF, so a PDF in a floating
   window still has them (**PDF: Toggle Side Panel**).
@@ -272,8 +272,9 @@ or not yet:
 - **Embeds that differ.** A PDF embed shows one page, not Obsidian's whole
   viewer; YouTube links are not embedded (VS Code's webview sends no referrer,
   and YouTube answers Error 153).
-- **Native views, not panes.** The outline, backlinks and tags are Explorer
-  views. There is no search pane (VS Code's Find in Files searches the
+- **Native views, not panes.** The outline, backlinks and tags are views
+  of Lumiere's own activity-bar container, which is always there and never
+  changes the Explorer. There is no search pane (VS Code's Find in Files searches the
   workspace) and no Dataview. The graph refuses a vault of more than 2,000 notes or
   20,000 links instead of sampling it, and has no 3D view.
 - **Footnote references** are superscript numbers in the paper style, not

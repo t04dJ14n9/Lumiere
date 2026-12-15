@@ -3,53 +3,45 @@ import { t } from "@workshop/l10n";
 import type { OutlineItem } from "../../../shared/messages";
 import { flattenOutlineForPicker } from "../../../shared/outline";
 import type { PdfSettings } from "../../settings";
+import type {
+  OutlineHub,
+  TreeHandle,
+  TreeNode,
+  TreeSource,
+} from "@workshop/markdown/host";
 import type { PdfPanel } from "../pdf/panel";
 import type { PdfPanels } from "../pdf/panels";
 import { OUTLINE_COMMAND_IDS } from "../../../shared/command-ids";
-import { createOutlineFocus } from "./focus";
-import { FOLLOW_SETTING, OutlineFollower, VIEW_ID } from "./outline-follower";
+import {
+  FOLLOW_SETTING,
+  OutlineFollower,
+  type OutlineTree,
+} from "./outline-follower";
 
 export function registerOutlineView(
   panels: PdfPanels,
   settings: PdfSettings,
   log: Pick<vscode.LogOutputChannel, "warn">,
+  hub: OutlineHub,
 ): vscode.Disposable {
   let disposed = false;
-  const provider = new OutlineProvider(panels);
-  const view = vscode.window.createTreeView(VIEW_ID, {
-    treeDataProvider: provider,
-    showCollapseAll: true,
-  });
-  const follower = new OutlineFollower(view, provider, panels, log);
-  const outlineFocus = createOutlineFocus({
-    execute: (command, ...args) =>
-      vscode.commands.executeCommand(command, ...args),
-    isOutlineShown: () => view.visible,
-    activeCustomEditorViewType: () => {
-      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-      return input instanceof vscode.TabInputCustom
-        ? input.viewType
-        : undefined;
-    },
-    isMarkdownOutlineOn,
-  });
+  const provider = new OutlineProvider(() => tree.refresh());
+  const tree = hub.attach("pdf", provider);
+  const follower = new OutlineFollower(tree, provider, panels, log);
   const registration = vscode.Disposable.from(
     // First, so nothing that is still running reveals into a disposed view.
     follower,
-    new vscode.Disposable(() => outlineFocus.dispose()),
-    view,
-    provider,
+    new vscode.Disposable(() => tree.dispose()),
     panels.onDidChange(() => {
-      follower.treeChanged(provider.refresh());
-      outlineFocus.sync(Boolean(panels.active));
+      const changed = provider.refresh(panels.active?.outline);
+      tree.setMessage(outlineMessage(panels.active));
+      follower.treeChanged(changed);
     }),
-    view.onDidChangeVisibility(() => {
-      follower.treeChanged(true);
-      // On screen only where the Explorer is the sidebar's container.
-      if (view.visible) {
-        outlineFocus.outlineShown();
-      }
-    }),
+    new vscode.Disposable(
+      tree.onVisibilityChanged(() => {
+        follower.treeChanged(true);
+      }),
+    ),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration(FOLLOW_SETTING)) {
         follower.applySetting();
@@ -57,38 +49,38 @@ export function registerOutlineView(
     }),
     ...outlineCommands({
       panels,
-      view,
+      hub,
+      tree,
       provider,
       follower,
       settings,
       isDisposed: () => disposed,
     }),
   );
+  provider.refresh(panels.active?.outline);
+  tree.setMessage(outlineMessage(panels.active));
   follower.applySetting();
-  outlineFocus.sync(Boolean(panels.active));
   return new vscode.Disposable(() => {
     disposed = true;
     registration.dispose();
   });
 }
 
-/**
- * The Markdown product's Markdown Outline setting, read here rather than
- * through that product's services: the PDF product only needs to know whether
- * a note will hide the native Outline itself. It mirrors that plugin's
- * enablement (on by default, and off in the minimal preset).
- */
-function isMarkdownOutlineOn(): boolean {
-  const markdown = vscode.workspace.getConfiguration("lumiere.markdown");
-  return (
-    markdown.get<string>("preset") !== "minimal" &&
-    markdown.get<boolean>("plugins.outline.enabled") === true
-  );
+/** The PDF's text while the Outline view shows its rows; undefined when the PDF has a bookmark list. */
+function outlineMessage(panel: PdfPanel | undefined): string | undefined {
+  if (!panel) {
+    return undefined;
+  }
+  if (panel.outline === undefined) {
+    return t("Reading the outline…");
+  }
+  return panel.outline.length === 0 ? t("This PDF has no outline.") : undefined;
 }
 
 interface OutlineParts {
   panels: PdfPanels;
-  view: vscode.TreeView<OutlineItem>;
+  hub: OutlineHub;
+  tree: TreeHandle;
   provider: OutlineProvider;
   follower: OutlineFollower;
   settings: PdfSettings;
@@ -96,7 +88,7 @@ interface OutlineParts {
 }
 
 function outlineCommands(parts: OutlineParts): vscode.Disposable[] {
-  const { view, follower, settings } = parts;
+  const { hub, follower, settings } = parts;
   return [
     vscode.commands.registerCommand(OUTLINE_COMMAND_IDS.expandOutline, () =>
       expandAll(parts),
@@ -111,12 +103,12 @@ function outlineCommands(parts: OutlineParts): vscode.Disposable[] {
     ),
     // Toolbar / command palette: show the outline, or hide the side bar it is
     // shown in. Ctrl+Alt+O uses separate keybindings (focus vs closeSidebar by
-    // focusedView) so it still reveals bookmark titles when the Explorer is open.
+    // focusedView) so it still reveals bookmark titles when the side bar is open.
     vscode.commands.registerCommand(OUTLINE_COMMAND_IDS.toggleOutline, () =>
       vscode.commands.executeCommand(
-        view.visible
+        hub.shown
           ? "workbench.action.closeSidebar"
-          : "lumiere.pdf.outline.focus",
+          : "lumiere.markdown.outline.focus",
       ),
     ),
     vscode.commands.registerCommand(
@@ -245,7 +237,7 @@ async function goToOutlineItem(
  */
 async function expandAll({
   panels,
-  view,
+  tree,
   provider,
   follower,
 }: OutlineParts): Promise<void> {
@@ -255,13 +247,17 @@ async function expandAll({
     follower.isDisposed ||
     panels.active !== panel ||
     panel?.outline !== outline ||
-    !view.visible;
+    !tree.visible;
   for (const item of provider.nodes.filter(isParent)) {
     if (stale()) {
       return;
     }
     try {
-      await view.reveal(item, { expand: true, select: false, focus: false });
+      await tree.reveal(provider.toNode(item), {
+        expand: true,
+        select: false,
+        focus: false,
+      });
     } catch (error) {
       if (stale()) {
         return;
@@ -275,44 +271,54 @@ function isParent(item: OutlineItem): boolean {
   return item.children.length > 0;
 }
 
-class OutlineProvider
-  implements vscode.TreeDataProvider<OutlineItem>, vscode.Disposable
-{
-  private readonly changed = new vscode.EventEmitter<void>();
-  readonly onDidChangeTreeData = this.changed.event;
-  private panel: PdfPanel | undefined;
+/**
+ * The bookmarks as the Outline view's rows. The follower reads the same
+ * bookmarks as OutlineItems. A row's id is its outline's generation and its
+ * path of indices: VS Code keeps a row's open state by id, so another PDF's rows
+ * must not inherit it.
+ */
+class OutlineProvider implements TreeSource, OutlineTree {
   private outline: OutlineItem[] | undefined;
   private readonly parents = new Map<OutlineItem, OutlineItem>();
+  private readonly ids = new Map<OutlineItem, string>();
+  private readonly items = new Map<string, OutlineItem>();
+  /** Counts the outlines seen, so no row of one outline shares an id with another's. */
+  private generation = 0;
   private accordion = false;
   nodes: OutlineItem[] = [];
 
-  constructor(private readonly panels: PdfPanels) {
-    this.refresh();
-  }
+  constructor(private readonly notify: () => void) {}
 
-  /** Page, zoom and selection changes leave the tree's expansion state alone. */
-  refresh(): boolean {
-    const panel = this.panels.active;
-    const outline = panel?.outline;
-    if (panel === this.panel && outline === this.outline) {
+  /** Whether the outline is a different one; its rows are rebuilt then. */
+  refresh(outline: OutlineItem[] | undefined): boolean {
+    if (outline === this.outline) {
       return false;
     }
-    this.panel = panel;
     this.outline = outline;
     this.parents.clear();
+    this.ids.clear();
+    this.items.clear();
     this.nodes = [];
-    const visit = (items: OutlineItem[], parent?: OutlineItem): void => {
-      for (const item of items) {
-        this.nodes.push(item);
-        if (parent) {
-          this.parents.set(item, parent);
-        }
-        visit(item.children, item);
-      }
-    };
-    visit(outline ?? []);
-    this.changed.fire();
+    this.visit(outline ?? [], undefined, String(++this.generation));
+    this.notify();
     return true;
+  }
+
+  private visit(
+    items: OutlineItem[],
+    parent: OutlineItem | undefined,
+    prefix: string,
+  ): void {
+    items.forEach((item, index) => {
+      const id = `${prefix}/${index}`;
+      this.nodes.push(item);
+      this.ids.set(item, id);
+      this.items.set(id, item);
+      if (parent) {
+        this.parents.set(item, parent);
+      }
+      this.visit(item.children, item, id);
+    });
   }
 
   /**
@@ -323,7 +329,7 @@ class OutlineProvider
   setAccordion(on: boolean): void {
     if (on !== this.accordion) {
       this.accordion = on;
-      this.changed.fire();
+      this.notify();
     }
   }
 
@@ -331,38 +337,43 @@ class OutlineProvider
     return item ? item.children : (this.outline ?? []);
   }
 
-  /** Required by TreeView.reveal for both following and expanding nested nodes. */
+  /** Required by reveal for both following and expanding nested rows. */
   getParent(item: OutlineItem): OutlineItem | undefined {
     return this.parents.get(item);
   }
 
-  getTreeItem(item: OutlineItem): vscode.TreeItem {
-    const node = new vscode.TreeItem(item.title, this.collapsibleState(item));
-    if (item.page !== undefined) {
-      node.description = String(item.page);
-      node.tooltip = t("{0} — page {1}", item.title, item.page);
-      node.command = {
-        command: OUTLINE_COMMAND_IDS.goToOutlineItem,
-        title: t("Go to page"),
-        arguments: [item.page, item.top],
-      };
-    }
-    return node;
-  }
-
-  dispose(): void {
-    this.changed.dispose();
-    this.parents.clear();
-    this.nodes = [];
-  }
-
   /** Top-level bookmarks start expanded, deeper ones (and all, with the accordion) collapsed. */
-  private collapsibleState(item: OutlineItem): vscode.TreeItemCollapsibleState {
-    if (item.children.length === 0) {
-      return vscode.TreeItemCollapsibleState.None;
-    }
-    return !this.accordion && this.outline?.includes(item)
-      ? vscode.TreeItemCollapsibleState.Expanded
-      : vscode.TreeItemCollapsibleState.Collapsed;
+  toNode(item: OutlineItem): TreeNode {
+    const hasChildren = item.children.length > 0;
+    return {
+      id: this.ids.get(item) ?? "",
+      label: item.title,
+      ...(item.page !== undefined && {
+        description: String(item.page),
+        tooltip: t("{0} — page {1}", item.title, item.page),
+        command: {
+          id: OUTLINE_COMMAND_IDS.goToOutlineItem,
+          args: [item.page, item.top],
+        },
+      }),
+      ...(hasChildren && {
+        expanded: !this.accordion && this.outline?.includes(item) === true,
+      }),
+    };
+  }
+
+  roots(): TreeNode[] {
+    return (this.outline ?? []).map((item) => this.toNode(item));
+  }
+
+  children(node: TreeNode): TreeNode[] {
+    const item = this.items.get(node.id);
+    return item ? item.children.map((child) => this.toNode(child)) : [];
+  }
+
+  parent(node: TreeNode): TreeNode | undefined {
+    const item = this.items.get(node.id);
+    const parent = item && this.parents.get(item);
+    return parent && this.toNode(parent);
   }
 }

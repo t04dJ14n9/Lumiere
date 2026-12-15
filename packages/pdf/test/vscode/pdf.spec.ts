@@ -34,10 +34,10 @@ import {
 const PDF = "docs/outline.pdf";
 const TEXT_MIDLINE = 94;
 
-/** The "PDF Outline" view in the Explorer, expanded. */
+/** The "Outline" view in the Lumiere side bar, expanded. */
 async function outlineView(page: Page) {
-  await command(page, "View: Show Explorer");
-  const header = page.locator(".pane-header", { hasText: "PDF Outline" });
+  await command(page, "View: Show Lumiere");
+  const header = page.locator(".pane-header", { hasText: "Outline" });
   await expect(header).toBeVisible();
   if ((await header.getAttribute("aria-expanded")) === "false") {
     await header.click();
@@ -45,7 +45,7 @@ async function outlineView(page: Page) {
   return page.locator(".pane", { has: header });
 }
 
-test("a PDF opens with its outline in the Explorer, shown only while the PDF is active", async ({
+test("a PDF opens with its outline in the Lumiere side bar, which stays when the PDF is left", async ({
   workbench: page,
 }) => {
   await openFile(page, PDF);
@@ -72,13 +72,24 @@ test("a PDF opens with its outline in the Explorer, shown only while the PDF is 
   await outline.getByRole("treeitem", { name: /Section 2\.1/ }).click();
   await expect.poll(() => pointAtTop(viewer, 9, 130)).toBe(true);
 
-  const header = page.locator(".pane-header", { hasText: "PDF Outline" });
+  // Leaving the PDF changes nothing in the side bar: the view stays, now
+  // saying what it waits for, and the container shown is still Lumiere's.
+  const header = page.locator(".pane-header", { hasText: "Outline" });
   await openFile(page, "notes.md");
-  await expect(header).toHaveCount(0);
+  await expect(header).toBeVisible();
+  // The one Outline says what it waits for: a code file or a note is in front, not a PDF.
+  await expect(outline).toContainText(
+    "Open a note or PDF in Lumiere to see its outline.",
+  );
+  await expect(page.locator(".part.sidebar .title-label h2")).toHaveText(
+    "Lumiere",
+  );
   await page
     .locator(".tabs-container .tab", { hasText: "outline.pdf" })
     .click();
-  await expect(header).toBeVisible();
+  await expect(
+    outline.getByRole("treeitem", { name: /Part One/ }),
+  ).toBeVisible();
 });
 
 test("Copy Link for Agents is clipboard @ locator and quote; no agent chat", async ({

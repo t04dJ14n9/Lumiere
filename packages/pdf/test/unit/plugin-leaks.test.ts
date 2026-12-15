@@ -41,6 +41,7 @@ const rootServices: readonly ServiceName[] = [
   "extensionContext",
   "outputChannel",
   "pdfVaults",
+  "outlineHub",
 ];
 
 function startRoot(selected: readonly Plugin[]) {
@@ -56,6 +57,23 @@ function startRoot(selected: readonly Plugin[]) {
   root.provide("pdfVaults", {
     sources: async () => undefined,
     onChange: () => () => {},
+  });
+  // The composition root's Outline view, with no rows: plugins only attach to it here.
+  root.provide("outlineHub", {
+    attach: () => ({
+      keepsExpansion: true,
+      visible: false,
+      refresh() {},
+      setMessage() {},
+      reveal: async () => {},
+      expand: async () => {},
+      collapse: async () => {},
+      collapseAll: async () => {},
+      onVisibilityChanged: () => () => {},
+      dispose() {},
+    }),
+    shown: false,
+    toggle: async () => {},
   });
   const handles = new Map(
     selected.map((plugin) => [plugin.name, root.plugin(plugin)]),

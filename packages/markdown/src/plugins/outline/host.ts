@@ -9,8 +9,7 @@ import {
   registerOutlineActions,
   registerOutlineCommandContext,
 } from "./actions";
-import { OPEN_COMMAND, VIEW_ID } from "./commands";
-import { createOutlineFocus } from "./focus";
+import { OPEN_COMMAND } from "./commands";
 import { jumpToHeading, type HeadingJumps } from "./jump";
 import { protocol } from "./protocol";
 import { sectionMover } from "./section-drag";
@@ -27,9 +26,8 @@ export const outlineHost: Plugin = {
       "settings",
       "vaults",
       "editors",
-      "views",
+      "outlineHub",
       "dialogs",
-      "activeEditor",
       "hostDocuments",
     ],
   },
@@ -42,7 +40,8 @@ export const outlineHost: Plugin = {
         dialogs: ctx.dialogs,
       }),
     );
-    const tree = ctx.views.tree(VIEW_ID, source, { showCollapseAll: true });
+    // The one Outline view of the container: it shows these rows while a note is in front.
+    const tree = ctx.outlineHub.attach("markdown", source);
     ctx.effect(() => () => tree.dispose());
     const view = new OutlineView({
       source,
@@ -58,10 +57,9 @@ export const outlineHost: Plugin = {
     registerOutlineCommandContext(ctx);
     registerOutlineUpdates(ctx, view, tree);
     registerReadingPosition(ctx, view);
-    registerOutlineActions(ctx, view, tree);
+    registerOutlineActions(ctx, view);
     registerFollowCursor(ctx, view);
     registerSymbolPicker(ctx, ctx.dialogs);
-    registerOutlineFocus(ctx, tree);
     registerHeadingRows(ctx, view);
     view.refresh();
   },
@@ -160,32 +158,4 @@ function registerReadingPosition(ctx: Context, view: OutlineView): void {
   for (const panel of ctx.editors.all()) {
     listen(panel);
   }
-}
-
-function registerOutlineFocus(ctx: Context, tree: TreeHandle): void {
-  // Captured while live: the focus check can run after the plugin stops.
-  const activeEditor = ctx.activeEditor;
-  const focus = createOutlineFocus({
-    execute: (command, ...args) => ctx.hostCommands.execute(command, ...args),
-    isOutlineShown: () => tree.visible,
-    activeCustomEditorViewType: () => activeEditor.customEditorViewType(),
-  });
-  ctx.effect(() => () => focus.dispose());
-  // The view is on screen only where the Explorer is the sidebar's container.
-  ctx.effect(() =>
-    tree.onVisibilityChanged((visible) => {
-      if (visible) {
-        focus.outlineShown();
-      }
-    }),
-  );
-  const sync = () => {
-    const active = ctx.editors.active();
-    focus.sync(Boolean(active && !active.openedFromNativeSelection));
-  };
-  ctx.on("editor/opened", sync);
-  ctx.on("editor/closed", sync);
-  ctx.on("editor/activeChanged", sync);
-  // An already-active panel may not emit activeChanged at startup.
-  sync();
 }

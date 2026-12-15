@@ -146,7 +146,11 @@ export interface WorkbenchViews {
   tree(
     viewId: string,
     source: TreeSource,
-    options?: { showCollapseAll?: boolean },
+    options?: {
+      showCollapseAll?: boolean;
+      /** Publish the ready key for a deferred view's welcome text and title actions. */
+      publishReady?: boolean;
+    },
   ): TreeHandle;
   /**
    * A status bar entry. Priority is higher toward the outer edge of its side.

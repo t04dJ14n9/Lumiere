@@ -1,22 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { contributions } from "../../scripts/contributions";
+import {
+  contributions,
+  LUMIERE_CONTAINER,
+  LUMIERE_CONTAINER_ICON,
+} from "../../scripts/contributions";
 import { features } from "../../src/plugins/catalog";
 import { inspectorMenuContext } from "../../src/shared/menu-context";
 import { evaluateWhen } from "../support/when-clause";
+import { viewReadyContext } from "../../src/shared/view-context";
 import {
   FOLLOW_CURSOR_CONTEXT,
   GO_TO_HEADING_COMMAND,
   VIEW_ID,
 } from "../../src/plugins/outline/commands";
-test("Markdown Outline title actions expose one checked or unchecked Follow Cursor item", async () => {
+test("Outline title actions expose one checked or unchecked Follow Cursor item, for a note", async () => {
   const generated = await contributions();
   assert.equal(
-    generated.views?.explorer.find(
+    generated.views.lumiere.find(
       (view) => view.id === "lumiere.markdown.outline",
     )?.name,
-    "Markdown Outline",
+    "Outline",
   );
   const properties: Record<string, unknown> =
     generated.configuration.properties;
@@ -47,14 +52,14 @@ test("Markdown Outline title actions expose one checked or unchecked Follow Curs
     default: true,
     scope: "resource",
     description:
-      "Select and reveal the current heading in Markdown Outline as the cursor moves or the note scrolls, without taking focus.",
+      "Select and reveal the current heading in the Outline as the cursor moves or the note scrolls, without taking focus.",
   });
   assert.deepEqual(properties["lumiere.markdown.outline.expandMode"], {
     enum: ["accordion", "all"],
     default: "accordion",
     scope: "resource",
     description:
-      "How Markdown Outline expands headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
+      "How the Outline expands a note's headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
   });
 });
 test("the source ledger preserves the complete pinned inventory", () => {
@@ -177,52 +182,228 @@ test("macOS Vim consumes Control keys while preserving Command editor shortcuts"
   );
 });
 
-test("Tags and Markdown Outline views require the Lumiere editor", async () => {
-  const { views } = await contributions();
-  assert.ok(views);
-  const outline = views.explorer.find(
-    (view) => view.id === "lumiere.markdown.outline",
+/** The vault views the Lumiere container holds, in the order it lists them. */
+const CONTAINER_VIEWS = [
+  "lumiere.markdown.backlinks",
+  "lumiere.markdown.outgoingLinks",
+  "lumiere.markdown.outline",
+  "lumiere.markdown.tags",
+];
+
+test("the Lumiere container holds the vault views and the Explorer keeps the rest", async () => {
+  const { views, viewsContainers } = await contributions();
+  assert.deepEqual(
+    views.lumiere.map((view) => view.id),
+    CONTAINER_VIEWS,
   );
-  const tags = views.explorer.find(
-    (view) => view.id === "lumiere.markdown.tags",
+  assert.deepEqual(
+    views.explorer.map((view) => view.id),
+    ["lumiere.markdown.cursorBridge.editPromptProbe"],
   );
-  assert.match(
-    outline?.when ?? "",
-    /activeCustomEditorId == 'lumiere\.markdown\.editor'/,
-  );
-  assert.match(
-    tags?.when ?? "",
-    /activeCustomEditorId == 'lumiere\.markdown\.editor'/,
+  assert.deepEqual(viewsContainers, {
+    activitybar: [
+      {
+        id: LUMIERE_CONTAINER,
+        title: "Lumiere",
+        icon: LUMIERE_CONTAINER_ICON,
+      },
+    ],
+  });
+  assert.doesNotMatch(
+    LUMIERE_CONTAINER,
+    /\./u,
+    "VS Code rejects dots in a container id",
   );
 });
 
-test("Explorer Markdown Outline expands by default; Tags and other Lumiere subpanels collapse", async () => {
+test("every container view's visibility depends only on settings, so the activity-bar icon never flickers", async () => {
   const { views } = await contributions();
-  assert.ok(views);
-  const byId = Object.fromEntries(
-    views.explorer.map((view) => [view.id, view] as const),
-  );
-  assert.equal(byId["lumiere.markdown.outline"]?.visibility, "visible");
-  for (const id of [
-    "lumiere.markdown.tags",
-    "lumiere.markdown.backlinks",
-    "lumiere.markdown.outgoingLinks",
-    "lumiere.markdown.cursorBridge.editPromptProbe",
-  ]) {
+  for (const view of views.lumiere) {
+    // The one Outline view is shown whatever the plugin's switch says: it serves Lumiere PDF too.
+    if (view.id === "lumiere.markdown.outline") {
+      assert.equal(view.when, undefined, "the Outline view is always shown");
+      continue;
+    }
+    const keys =
+      (view.when ?? "").replace(/'[^']*'/gu, "").match(/[A-Za-z][\w.]*/gu) ??
+      [];
+    assert.ok(keys.length > 0, `${view.id} must be gated on its plugin switch`);
+    for (const key of keys) {
+      assert.match(
+        key,
+        /^config\./u,
+        `${view.id}: "${key}" is not a setting, so the container could hide with the active editor`,
+      );
+    }
+    const visible = (preset: string, enabled: boolean) =>
+      evaluateWhen(view.when ?? "", (key) =>
+        key === "config.lumiere.markdown.preset"
+          ? preset
+          : key.startsWith("config.lumiere.markdown.plugins.")
+            ? enabled
+            : undefined,
+      );
     assert.equal(
-      byId[id]?.visibility,
-      "collapsed",
-      `${id} must contribute visibility collapsed`,
+      visible("obsidian", true),
+      true,
+      `${view.id} shows with its plugin on`,
+    );
+    assert.equal(
+      visible("obsidian", false),
+      false,
+      `${view.id} hides with its plugin off`,
+    );
+    assert.equal(
+      visible("minimal", true),
+      false,
+      `${view.id} hides in the minimal preset`,
     );
   }
 });
 
-test("Toggle Markdown Outline is workbench-scoped in the palette and editor-scoped on Ctrl+Alt+O", async () => {
+test("a container view says what it waits for until its plugin has registered it", async () => {
+  const { views, viewsWelcome } = await contributions();
+  assert.ok(viewsWelcome);
+  for (const view of views.lumiere) {
+    const own: { contents: string; when: string }[] = viewsWelcome.filter(
+      (entry) => entry.view === view.id,
+    );
+    assert.equal(own.length, 1, `${view.id} has one welcome text`);
+    const [welcome] = own;
+    assert.match(welcome!.contents, /^Open a note/u);
+    const shown = (isReady: boolean) =>
+      evaluateWhen(welcome!.when, (key) =>
+        key === viewReadyContext(view.id) ? isReady : undefined,
+      );
+    assert.equal(
+      shown(false),
+      true,
+      `${view.id} welcomes before its plugin runs`,
+    );
+    assert.equal(shown(true), false, `${view.id} gives way to its own message`);
+  }
+});
+
+test("a container view's title actions appear only once its plugin has registered their commands", async () => {
+  const { views, menus } = await contributions();
+  for (const view of views.lumiere) {
+    const actions = menus["view/title"].filter((action) =>
+      action.when.includes(`view == ${view.id}`),
+    );
+    assert.ok(actions.length > 0, `${view.id} has title actions`);
+    const context = (action: { when: string }, isReady: boolean) => {
+      const negated = new Set(
+        [...action.when.matchAll(/!([\w.]+)/gu)].map((match) => match[1]),
+      );
+      return (key: string) => {
+        if (key === "view") {
+          return view.id;
+        }
+        if (key.startsWith("config.")) {
+          return key === "config.lumiere.markdown.preset" ? "obsidian" : true;
+        }
+        // The Outline's title actions wait for their commands (the plugin's key), not the view's.
+        const handlerKey = [
+          viewReadyContext(view.id),
+          "lumiere.markdown.plugin.outline",
+        ];
+        return handlerKey.includes(key) ? isReady : !negated.has(key);
+      };
+    };
+    for (const action of actions) {
+      // The test's evaluator reads a view id only as a quoted string.
+      const when = action.when.replace(
+        `view == ${view.id}`,
+        `view == '${view.id}'`,
+      );
+      assert.equal(
+        evaluateWhen(when, context(action, false)),
+        false,
+        `${action.command} would run before its handler exists`,
+      );
+      assert.equal(
+        evaluateWhen(when, context(action, true)),
+        true,
+        `${action.command} can show once the plugin runs`,
+      );
+    }
+  }
+});
+
+test("Tags nest nothing and sort most used first until the reader chooses, as Obsidian's pane does", async () => {
+  const { configuration } = await contributions();
+  const properties = configuration.properties as Record<
+    string,
+    { default?: unknown; enum?: unknown[] }
+  >;
+  assert.equal(properties["lumiere.markdown.tags.viewNested"]?.default, false);
+  const sort = properties["lumiere.markdown.tags.viewSort"];
+  assert.equal(sort?.default, "frequency");
+  assert.deepEqual(sort?.enum, [
+    "frequency",
+    "frequencyReverse",
+    "name",
+    "nameReverse",
+  ]);
+});
+
+test("the container's Backlinks, Forward Links and Outline start expanded, Tags collapsed, and Backlinks gets the most room", async () => {
+  const { views } = await contributions();
+  const byId = Object.fromEntries(
+    views.lumiere.map((view) => [view.id, view] as const),
+  );
+  for (const id of [
+    "lumiere.markdown.backlinks",
+    "lumiere.markdown.outgoingLinks",
+    "lumiere.markdown.outline",
+  ]) {
+    assert.equal(byId[id]?.visibility, "visible", `${id} starts expanded`);
+  }
+  assert.equal(byId["lumiere.markdown.tags"]?.visibility, "collapsed");
+  const weights = views.lumiere.map((view) => view.initialSize ?? 20);
+  assert.equal(
+    Math.max(...weights),
+    byId["lumiere.markdown.backlinks"]?.initialSize,
+    "VS Code weighs a view without initialSize as 20",
+  );
+  assert.equal(weights.filter((weight) => weight > 20).length, 1);
+});
+
+test("the cursor edit-prompt probe stays collapsed in the Explorer", async () => {
+  const { views } = await contributions();
+  assert.equal(views.explorer[0]?.visibility, "collapsed");
+});
+
+test("the container's icon is a 24x24 single-colour SVG the extension package ships", () => {
+  const icon = readFileSync(
+    new URL(`../../../../${LUMIERE_CONTAINER_ICON}`, import.meta.url),
+    "utf8",
+  );
+  assert.match(icon, /viewBox="0 0 24 24"/u);
+  assert.match(icon, /width="24"/u);
+  assert.match(icon, /height="24"/u);
+  assert.match(icon, /currentColor/u);
+  assert.doesNotMatch(
+    icon,
+    /#[0-9a-f]{3,6}|rgb|url\(|<image|<text/iu,
+    "one colour, no embedded art",
+  );
+  const ignore = readFileSync(
+    new URL("../../../../.vscodeignore", import.meta.url),
+    "utf8",
+  );
+  assert.ok(
+    ignore.split("\n").includes(`!${LUMIERE_CONTAINER_ICON}`),
+    "an allowlist entry in .vscodeignore, or the packaged extension has no icon",
+  );
+});
+
+test("Toggle Outline is workbench-scoped in the palette and editor-scoped on Ctrl+Alt+O", async () => {
   const { keybindings, commands, menus } = await contributions();
   const command = commands.find(
     (entry) => entry.command === "lumiere.markdown.outline.toggle",
   );
-  assert.equal(command?.title, "Toggle Markdown Outline");
+  assert.equal(command?.title, "Toggle Outline");
   assert.equal(command?.category, "Lumiere");
   const paletteWhen =
     "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled";

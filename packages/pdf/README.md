@@ -147,8 +147,9 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
     only by saving into the PDF, and Lumiere says so the first time.
   - Bookmarks are kept the same way, in `<sha256>.bookmarks.json` beside the
     annotation file (see [Bookmarks](#bookmarks)).
-- **PDF Outline in the Explorer.** The PDF's bookmarks appear as a native
-  tree view; click an entry to open its page. The title bar offers **Expand All**
+- **The Outline in the Lumiere side bar.** The PDF's bookmarks are the rows of the
+  one Outline view that shows the note's headings or the PDF's bookmarks, whichever
+  is in front; click an entry to open its page. The title bar offers **Expand All**
   and **Collapse All**. **Follow Cursor** (on by default; toggle it in the **…**
   menu) selects the bookmark for the current page and reading position as you
   scroll, without moving focus, like a page's table of contents: that
@@ -156,17 +157,15 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   branch is closed. A click on a bookmark leaves the tree as it is, so a
   double-click's second click hits the same row. This choice is saved as
   `lumiere.pdf.outline.followCursor`.
-  Opening a PDF never changes which side bar is shown: from Search or Quick
-  Open, Search stays. Wherever the Explorer is shown, **PDF Outline** appears
-  in it and VS Code's native **Outline** is hidden; leaving the PDF restores
-  the native Outline after a short debounce, only if it was hidden, and not
-  when the active tab is another PDF, or a note with Markdown Outline turned
-  on (a note otherwise uses the native Outline);
-  restoring it leaves the keyboard focus where it is. VS Code lists PDF Outline
-  collapsed the first time; it remembers once you expand it.
+  The Outline is a view of the Lumiere activity-bar container, which is always
+  there: it shows the PDF in front and, with a code file in front, says what it
+  waits for. It is the one Outline the Markdown side also uses, so there is no
+  separate PDF Outline view. Opening or leaving a PDF never changes which side bar is shown
+  (from Search or Quick Open, Search stays) and never touches the Explorer or
+  VS Code's native **Outline**.
 - **Bookmarks.** Your own named places in a PDF, such as where you stopped
   in a book or a chapter to revisit: **PDF: Add Bookmark**, **PDF: Go to
-  Bookmark…** and a **PDF Bookmarks** view in the Explorer. They are not the
+  Bookmark…** and a **PDF Bookmarks** view in the Lumiere side bar. They are not the
   PDF's outline. See [Bookmarks](#bookmarks).
 - **Side panel.** A panel inside the viewer, hidden until you turn it on,
   with Thumbnails, Outline, Bookmarks and Annotations, for a PDF in a floating
@@ -248,8 +247,8 @@ bookmarks are yours.
   returns from it. It has no default key: bind `lumiere.pdf.goToBookmark` in
   Keyboard Shortcuts. **Add Bookmark**'s ⌘D / Ctrl+D follows
   `lumiere.pdf.keyboardShortcuts` and can be rebound or removed there too.
-- **PDF Bookmarks** in the Explorer, below PDF Outline, is a native tree view
-  of the same bookmarks, shown only while a PDF is active. A click goes to
+- **PDF Bookmarks** in the Lumiere side bar, below the Outline, is a native tree
+  view of the same bookmarks; with no PDF active it says to open one. A click goes to
   the bookmark. Each row has Rename and Delete buttons, which are also in its
   right-click menu, and the view's title bar has Add Bookmark. With no
   bookmarks it says so and offers **Add Bookmark**. **PDF: Rename Bookmark…**
@@ -297,7 +296,7 @@ file.
 
 **Panes and windows.** Each change (add, rename, delete) is applied by the
 bookmark's id to the file as it is on disk, one after another, so a change in
-one pane is never undone by another's. The Explorer view and an open Quick
+one pane is never undone by another's. The side bar view and an open Quick
 Pick show a change at once; another VS Code window watches the file and
 shows the change when it lands on disk (a local file only: on a remote or
 virtual workspace it shows the next time you switch to the PDF, as with
@@ -309,9 +308,9 @@ keep only one of the changes.
 
 A PDF moved into a floating window (**View: Move Editor into New Window**) has
 no side bar: VS Code gives such a window only editors, a title bar and a status
-bar. The PDF Outline in the Explorer is then out of reach, because reaching it
+bar. The PDF Outline in the Lumiere side bar is then out of reach, because reaching it
 means clicking the main window, which makes that window's note the active
-editor, and the PDF Outline shows only while a PDF is active. That is as it
+editor, and the Outline shows only the active PDF's bookmarks. That is as it
 should be, and it is unchanged. The fix is a panel inside the viewer, which goes
 with the PDF wherever it is.
 
@@ -435,7 +434,7 @@ editor has focus (not in a text field, the side bar or the panel):
 | Find in PDF            | Ctrl+F                    | ⌘F                  |
 | Go to outline item…    | Ctrl+Shift+O              | ⌘⇧O                 |
 | Add Bookmark           | Ctrl+D                    | ⌘D                  |
-| Toggle the PDF Outline | Ctrl+Alt+O                | ⌃⌘O                 |
+| Toggle the Outline | Ctrl+Alt+O                | ⌃⌘O                 |
 | Select Text tool       | Ctrl+Alt+T                | ⌃⌘T                 |
 | Select Region tool (when regions enabled) | Ctrl+Alt+R                | ⌃⌘R                 |
 
@@ -709,8 +708,8 @@ src/
 │       ├── pdf/                the custom editor: panels, loading, reloads,
 │       │                       selections, navigation, view commands, page HTML
 │       ├── pdfToolbar/         where the controls go; status bar entries
-│       ├── pdfOutline/         the PDF Outline tree
-│       ├── pdfBookmarks/       Add and Go to Bookmark, the Explorer view, and the
+│       ├── pdfOutline/         the PDF rows of the Outline view
+│       ├── pdfBookmarks/       Add and Go to Bookmark, the side bar view, and the
 │       │                       side panel's Bookmarks (panel-feed.ts)
 │       ├── pdfRegions/         region snapshots saved for agents (size-capped)
 │       └── agentBridge/        AgentHandoff (Copy Link for Agents), the agent

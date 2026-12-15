@@ -18,6 +18,7 @@ import {
   TreeItemCollapsibleState,
 } from "./support/fake-vscode";
 import { pdfContributes } from "./support/manifest";
+import { OutlineHubImpl } from "../../../../src/outline/hub";
 
 const SETTING = "lumiere.pdf.outline.followCursor";
 const CONTEXT = "lumiere.pdf.outlineFollowCursor";
@@ -35,12 +36,14 @@ interface Panel {
   goTo(location: { page: number }, top?: number): void;
 }
 interface Provider {
+  nodes: OutlineItem[];
   getChildren(item?: OutlineItem): OutlineItem[];
   getParent(item: OutlineItem): OutlineItem | undefined;
-  getTreeItem(item: OutlineItem): {
-    command?: { command: string; arguments: unknown[] };
+  toNode(item: OutlineItem): {
+    id: string;
+    expanded?: boolean;
+    command?: { id: string; args?: unknown[] };
   };
-  onDidChangeTreeData(listener: () => void): Disposable;
 }
 interface Reveal {
   item: OutlineItem;
@@ -53,7 +56,7 @@ function harness(enabled = false, visible = true) {
   let active: Panel | undefined;
   let saved = enabled;
   let provider!: Provider;
-  let collapseAll = false;
+  const refreshed = new EventEmitter<void>();
   let hold: (() => Promise<void>) | undefined;
   const panelsChanged = new EventEmitter<void>();
   const visibilityChanged = new EventEmitter<void>();
@@ -79,10 +82,23 @@ function harness(enabled = false, visible = true) {
         items: { label: string }[];
       }
     | undefined;
+  // The Outline view as the hub hands it to the PDF side: rows are nodes, and
+  // a node reveals the bookmark it names.
+  // The hub names a row by its side, so the bookmark's own id is the rest.
+  const itemOf = (node: { id: string }) =>
+    provider.nodes.find(
+      (item) => `pdf:${provider.toNode(item).id}` === node.id,
+    );
   const view = {
     visible,
-    onDidChangeVisibility: visibilityChanged.event,
-    reveal: async (item: OutlineItem, options: Reveal["options"]) => {
+    onVisibilityChanged: (listener: (visible: boolean) => void) => {
+      const subscription = visibilityChanged.event(() =>
+        listener(view.visible),
+      );
+      return () => subscription.dispose();
+    },
+    reveal: async (node: { id: string }, options: Reveal["options"]) => {
+      const item = itemOf(node)!;
       // Exercise the ancestry VS Code needs to reveal hidden descendants.
       let parent = provider.getParent(item);
       while (parent) {
@@ -91,7 +107,37 @@ function harness(enabled = false, visible = true) {
       reveals.push({ item, options: { ...options } });
       await hold?.();
     },
+    collapseAll: async () => {
+      executed.push(COLLAPSE_ALL);
+    },
+    refresh: () => refreshed.fire(),
+    setMessage() {},
     dispose() {},
+  };
+  // The real hub over the fake native view: the PDF side is in front while its panel is active.
+  const realHub = new OutlineHubImpl({
+    viewId: "lumiere.markdown.outline",
+    createTree: () => view as never,
+    activeSide: () => (active ? "pdf" : undefined),
+    onDidChangeActiveSide: (listener) => {
+      const subscription = panelsChanged.event(() => listener());
+      return () => subscription.dispose();
+    },
+    setSideContext: () => {},
+    waitingMessage: () => "Open a note or PDF in Lumiere to see its outline.",
+    execute: async (command) => {
+      executed.push(command);
+    },
+  });
+  const hub = {
+    attach: (side: "markdown" | "pdf", source: unknown) => {
+      provider = source as Provider;
+      return realHub.attach(side, source as never);
+    },
+    get shown() {
+      return realHub.shown;
+    },
+    toggle: () => realHub.toggle(),
   };
   const api = {
     Disposable,
@@ -99,14 +145,6 @@ function harness(enabled = false, visible = true) {
     TreeItem,
     TreeItemCollapsibleState,
     window: {
-      createTreeView: (
-        _id: string,
-        options: { treeDataProvider: Provider; showCollapseAll: boolean },
-      ) => {
-        provider = options.treeDataProvider;
-        collapseAll = options.showCollapseAll;
-        return view;
-      },
       createQuickPick: <T extends { label: string }>() => {
         const accept: Array<() => void> = [];
         const hide: Array<() => void> = [];
@@ -212,13 +250,6 @@ function harness(enabled = false, visible = true) {
       followPosition,
     },
     "../../../shared/command-ids": { OUTLINE_COMMAND_IDS },
-    "./focus": {
-      createOutlineFocus: () => ({
-        sync() {},
-        outlineShown() {},
-        dispose() {},
-      }),
-    },
   };
   const settings = {
     update: async (key: string, value: boolean) => {
@@ -269,6 +300,7 @@ function harness(enabled = false, visible = true) {
         panels: unknown,
         settings: unknown,
         log: unknown,
+        hub: unknown,
       ): Disposable;
     },
   };
@@ -312,8 +344,9 @@ function harness(enabled = false, visible = true) {
       return provider;
     },
     get collapseAll() {
-      return collapseAll;
+      return true;
     },
+    onRefresh: (listener: () => void) => refreshed.event(listener),
     get saved() {
       return saved;
     },
@@ -353,15 +386,32 @@ function harness(enabled = false, visible = true) {
       return command(...args);
     },
     start() {
-      registration = module.exports.registerOutlineView(panels, settings, {
-        warn: (message: string) => warnings.push(message),
-      });
+      registration = module.exports.registerOutlineView(
+        panels,
+        settings,
+        { warn: (message: string) => warnings.push(message) },
+        hub,
+      );
     },
     dispose() {
       registration?.dispose();
     },
   };
 }
+
+test("opening a PDF, hiding its outline and leaving the PDF never switches the side bar", async (t) => {
+  const h = harness(true);
+  t.after(() => h.dispose());
+  h.start();
+  h.activate(h.panel([heading("Chapter", 1)]));
+  await tick();
+  h.visibility(false);
+  h.activate(undefined);
+  h.visibility(true);
+  await tick();
+  assert.deepEqual(h.executed, []);
+  assert.equal(h.provider.getChildren().length, 0);
+});
 
 test("with follow turned off, its commands save the setting and update the context and selection", async (t) => {
   const h = harness();
@@ -415,7 +465,7 @@ test("persisted follow selects nested headings on page and offset changes withou
   await tick();
   let refreshes = 0;
   t.after(() => subscription.dispose());
-  const subscription = h.provider.onDidChangeTreeData(() => {
+  const subscription = h.onRefresh(() => {
     refreshes++;
   });
   panel.view = { page: 2, readingPage: 2, top: 0 };
@@ -480,7 +530,7 @@ test("follow stops revealing once the outline is hidden mid-accordion, and selec
   h.activate(h.panel([parent], 2));
   // The side bar closes while VS Code is still revealing the first branch.
   h.hold(async () => {
-    h.view.visible = false;
+    h.visibility(false);
   });
   h.start();
   await tick();
@@ -492,6 +542,42 @@ test("follow stops revealing once the outline is hidden mid-accordion, and selec
   h.visibility(true);
   await tick();
   assert.equal(h.selected().at(-1), child);
+});
+
+test("away and back through the one Outline: a note in front reveals none of the PDF's rows, and the bookmark is selected again on return", async (t) => {
+  const h = harness(true);
+  t.after(h.dispose);
+  const child = heading("Child", 2);
+  const parent = heading("Parent", 1, [child]);
+  const panel = h.panel([parent], 2);
+  h.activate(panel);
+  h.start();
+  await tick();
+  assert.equal(h.selected().at(-1), child);
+  const revealedBeforeAway = h.reveals.length;
+  // A note comes to the front: the PDF is no longer the side in front.
+  h.activate(undefined);
+  await tick();
+  assert.equal(h.reveals.length, revealedBeforeAway);
+  // The PDF comes back: its bookmark is selected again, with its path open.
+  h.activate(panel);
+  await tick();
+  assert.equal(h.selected().at(-1), child);
+});
+
+test("another PDF's rows have their own ids, so VS Code does not carry the first PDF's open rows over", async (t) => {
+  const h = harness(false);
+  t.after(h.dispose);
+  const first = heading("First", 1, [heading("Sub", 1)]);
+  const second = heading("Second", 1, [heading("Sub", 1)]);
+  h.activate(h.panel([first], 1));
+  h.start();
+  await tick();
+  const firstId = h.provider.toNode(first).id;
+  h.activate(h.panel([second], 1));
+  h.changed();
+  await tick();
+  assert.notEqual(h.provider.toNode(second).id, firstId);
 });
 
 test("panel switches, a late outline and reloads rebuild parent lookup and follow the active panel", async (t) => {
@@ -641,8 +727,8 @@ test("clicking an outline item still navigates to its page and offset", (t) => {
   const panel = h.panel([item], 3);
   h.activate(panel);
   h.start();
-  const command = h.provider.getTreeItem(item).command!;
-  h.command(command.command.replace("lumiere.pdf.", ""), ...command.arguments);
+  const command = h.provider.toNode(item).command!;
+  h.command(command.id.replace("lumiere.pdf.", ""), ...command.args!);
   assert.deepEqual(h.navigations, [{ panel, page: 3, top: 120 }]);
 });
 
@@ -851,7 +937,10 @@ test("outline actions contribute Expand All and mutually exclusive overflow Foll
   const expand = menus.find(
     (item) => item.command === "lumiere.pdf.expandOutline",
   )!;
-  assert.equal(expand.when, "view == lumiere.pdf.outline");
+  assert.equal(
+    expand.when,
+    "view == lumiere.markdown.outline && lumiere.outline.side == pdf",
+  );
   assert.equal(expand.group, "navigation@1");
   for (const [name, checked] of [
     ["enableOutlineFollowCursor", false],
@@ -866,7 +955,7 @@ test("outline actions contribute Expand All and mutually exclusive overflow Foll
     const menu = menus.find((item) => item.command === command)!;
     assert.equal(
       menu.when,
-      `view == lumiere.pdf.outline && ${checked ? "" : "!"}${CONTEXT}`,
+      `view == lumiere.markdown.outline && lumiere.outline.side == pdf && ${checked ? "" : "!"}${CONTEXT}`,
     );
     assert.ok(
       !menu.group?.startsWith("navigation"),
@@ -994,8 +1083,9 @@ test("with follow on, every branch starts closed; with it off, top-level bookmar
   h.start();
   await tick();
   const state = () =>
-    (h.provider.getTreeItem(chapter) as unknown as { collapsibleState: number })
-      .collapsibleState;
+    h.provider.toNode(chapter).expanded
+      ? TreeItemCollapsibleState.Expanded
+      : TreeItemCollapsibleState.Collapsed;
   assert.equal(state(), TreeItemCollapsibleState.Collapsed);
   h.setting(false);
   await tick();

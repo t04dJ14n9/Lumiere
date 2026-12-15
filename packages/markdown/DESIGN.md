@@ -1091,15 +1091,15 @@ Short specifications, beyond the source's tested behaviour:
   folder, a note matches on its path without `.md`, and an alias, heading or
   tag only on its own text. Accepting with Enter closes `]]` (reusing an
   auto-inserted one) and inserts `vault.linkText`; Tab takes the text only.
-- **outline**: a native Explorer tree view (like PDF Outline) of the active
+- **outline**: a native tree view in the Lumiere activity-bar container (beside PDF Outline) of the active
   editor's headings, with click to reveal, current-heading tracking and
   drag to move a section before another heading (one `TextDocument` edit),
   plus a heading Quick Pick on Ctrl+Shift+O in Lumiere. VS Code's built-in Markdown
   provider supplies Outline and breadcrumbs in the plain text editor. This
   removes the in-webview outline panel and its
   **Toggle Outline** title action.
-- **backlinks** and **outgoingLinks**: native views (an Explorer section, or a
-  view container per §25). Group by file, one trimmed context line per
+- **backlinks** and **outgoingLinks**: native views in the Lumiere
+  activity-bar container (§25). Group by file, one trimmed context line per
   reference, collapsed **Unlinked mentions** section (basename occurrences
   outside links, computed on demand), and a status bar count for the active
   note (inverting `resolvedLinks`). Both are off by default (owner decision);
@@ -1832,8 +1832,9 @@ of `dist/` outputs and the docs.
    line length on), with the owner's profile as a test fixture; or the owner's
    profile as product defaults.
 4. **Outline.** **Native view only**, or also keep the in-editor panel.
-5. **Where Backlinks, Outgoing links and Tags appear.** **Explorer sections**
-   (like PDF Outline), or a Lumiere activity-bar container.
+5. **Where Backlinks, Outgoing links and Tags appear.** **A Lumiere
+   activity-bar container (decided; so are PDF Outline and PDF Bookmarks)**, or
+   Explorer sections.
 6. **Link updates on rename.** **`prompt`** (Obsidian's `alwaysUpdateLinks:
    false`), `always`, or `never`.
 7. **Kernel.** **In-house (decided; Cordis is a reference only, §5.9)**, or depend on the

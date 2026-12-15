@@ -9,6 +9,7 @@ import type {
   WorkbenchViews,
 } from "../../shared/host";
 import { isMarkdownPath } from "../../shared/vault-path";
+import { viewReadyContext } from "../../shared/view-context";
 import { createLumierePanel } from "../panel-adapter";
 import { toDisposer } from "./documents";
 import { closeToggleSiblingTabs } from "../toggle-sibling-tabs";
@@ -122,20 +123,30 @@ function textEditor(uri: string) {
   };
 }
 
-const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
+function treeDataProvider(
+  source: TreeSource,
+  expansion: Map<string, boolean>,
+  onDidChangeTreeData: vscode.Event<TreeNode | undefined>,
+): vscode.TreeDataProvider<TreeNode> {
+  return {
+    onDidChangeTreeData,
+    getChildren: (node) => (node ? source.children(node) : source.roots()),
+    getParent: (node) => source.parent?.(node),
+    getTreeItem: (node) => treeItem(withExpansion(node, expansion)),
+  };
+}
+
+export const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
   const changed = new vscode.EventEmitter<TreeNode | undefined>();
   const expansion = new Map<string, boolean>();
   const dragAndDropController = dragWithin(viewId, source);
+  const { publishReady, ...treeOptions } = options ?? {};
   const view = vscode.window.createTreeView<TreeNode>(viewId, {
-    ...options,
+    ...treeOptions,
     ...(dragAndDropController && { dragAndDropController }),
-    treeDataProvider: {
-      onDidChangeTreeData: changed.event,
-      getChildren: (node) => (node ? source.children(node) : source.roots()),
-      getParent: (node) => source.parent?.(node),
-      getTreeItem: (node) => treeItem(withExpansion(node, expansion)),
-    },
+    treeDataProvider: treeDataProvider(source, expansion, changed.event),
   });
+  const ready = publishReady ? markViewReady(viewId) : undefined;
   return {
     refresh: () => {
       expansion.clear();
@@ -186,11 +197,21 @@ const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
         view.onDidChangeVisibility((event) => listener(event.visible)),
       ),
     dispose: () => {
+      ready?.dispose();
       view.dispose();
       changed.dispose();
     },
   };
 };
+
+/** Sets the view's ready key (`viewReadyContext`) until the returned handle is disposed. */
+function markViewReady(viewId: string): vscode.Disposable {
+  const key = viewReadyContext(viewId);
+  void vscode.commands.executeCommand("setContext", key, true);
+  return new vscode.Disposable(() => {
+    void vscode.commands.executeCommand("setContext", key, undefined);
+  });
+}
 
 /**
  * Row dragging within one tree, for a source that takes drops. The rows

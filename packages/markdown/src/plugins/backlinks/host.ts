@@ -56,8 +56,8 @@ function wireRefresh(
     );
     tree.refresh();
     const count = source.linkedCount();
-    // The view shows only beside a Lumiere note (its `when`), and the count
-    // opens the view, so it is hidden beside a text editor of the note too.
+    // The view follows the active note in either editor, but the count is
+    // shown only beside a Lumiere note, not beside a text editor of it.
     const isLumiereActive =
       ctx.activeEditor.customEditorViewType() === MARKDOWN_EDITOR.viewType;
     if (source.hasNote && isLumiereActive) {
@@ -194,7 +194,7 @@ export const backlinksHost: Plugin = {
     const source = new BacklinksTree(ctx.vaults, sortOrder, () =>
       wantsExtraContext(ctx.settings),
     );
-    const tree = ctx.views.tree(VIEW_ID, source);
+    const tree = ctx.views.tree(VIEW_ID, source, { publishReady: true });
     const status = ctx.views.status("lumiere.markdown.backlinks", 100);
     ctx.effect(() => () => tree.dispose());
     ctx.effect(() => () => status.dispose());
