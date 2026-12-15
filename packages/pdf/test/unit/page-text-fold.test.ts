@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { foldText, rawRangeOf } from "../../src/shared/page-text-fold";
+import {
+  foldText,
+  rawRangeOf,
+  readableText,
+} from "../../src/shared/page-text-fold";
 
 test("foldText lower-cases and collapses every whitespace run to one space", () => {
   const folded = foldText("  Hello \r\n\tWORLD  again \n");
@@ -33,4 +37,11 @@ test("rawRangeOf ends the range after the last character's whole code point", ()
   // Folded [0, 4) is "a" + " " + both units of the emoji.
   assert.deepEqual(rawRangeOf(folded, 0, 4), { start: 0, end: 4 });
   assert.deepEqual(rawRangeOf(folded, 5, 6), { start: 5, end: 6 });
+});
+
+test("readableText is the folded text with its case kept", () => {
+  const raw = "  Scaled \r\n\tDot-Product  at\u00adten\u200btion \n";
+  assert.equal(readableText(raw), "Scaled Dot-Product attention");
+  assert.equal(readableText(raw).toLowerCase(), foldText(raw).text);
+  assert.equal(readableText(" \n\u200b "), "");
 });

@@ -138,7 +138,7 @@ test("page text, search and quote location work on a PDF that is not open, with 
   );
   assert.equal(
     found.matches[0]!.link,
-    "papers/a.pdf#page=1#:~:text=Synthetic%20page%201",
+    "papers/a.pdf#page=1:~:text=Synthetic%20page%201",
   );
   const quote = json(
     await callTool(deps, "locate_pdf_quote", {
@@ -156,7 +156,7 @@ test("page text, search and quote location work on a PDF that is not open, with 
       {
         page: 9,
         text: "line 9",
-        link: "papers/a.pdf#page=9#:~:text=line%209",
+        link: "papers/a.pdf#page=9:~:text=line%209",
       },
     ],
   });
@@ -188,7 +188,7 @@ test("the marks of the PDF's file are listed in reading order with the text unde
         color: "#ffe566",
         text: "Synthetic page 1 Second line 1",
         note: "mark on page 1",
-        link: "papers/a.pdf#page=1#:~:text=Synthetic%20page%201%20Second%20line%201",
+        link: "papers/a.pdf#page=1:~:text=Synthetic%20page%201%20Second%20line%201",
       },
       {
         page: 2,
@@ -196,7 +196,7 @@ test("the marks of the PDF's file are listed in reading order with the text unde
         color: "#ffe566",
         text: "Synthetic page 2",
         note: "mark on page 2",
-        link: "papers/a.pdf#page=2#:~:text=Synthetic%20page%202",
+        link: "papers/a.pdf#page=2:~:text=Synthetic%20page%202",
       },
     ],
   });

@@ -124,16 +124,27 @@ test("a link to a PDF opens it in Lumiere PDF at its page, beside when asked", a
   await navigation.open(root, pdf, "page=5&viewrect=1,2,3,4", "side");
   // Not a PDF location (a heading, say): open the PDF where it was left.
   await navigation.open(root, pdf, "Introduction", "here");
-  // Lumiere PDF's Copy link: `paper.pdf#page=3#:~:text=…` (a Chrome text fragment).
+  // Lumiere PDF's Copy link: `paper.pdf#page=3:~:text=…` (a Chrome text fragment).
+  await navigation.open(
+    root,
+    pdf,
+    "page=3:~:text=Scaled%20dot%2Dproduct%20attention",
+    "here",
+  );
+  // The same link as older versions wrote it, with a second `#`.
   await navigation.open(
     root,
     pdf,
     "page=3#:~:text=Scaled%20dot%2Dproduct%20attention",
     "here",
   );
+  // A box, then a directive, as Copy Link for Notes writes a region's passage.
+  await navigation.open(root, pdf, "page=3&viewrect=1,2,3,4:~:text=a", "here");
   // `page=` must be a whole number before the directive or the end.
   await navigation.open(root, pdf, "page=3x#:~:text=a", "here");
+  await navigation.open(root, pdf, "page=3x:~:text=a", "here");
   await navigation.open(root, pdf, "#:~:text=a", "here");
+  await navigation.open(root, pdf, ":~:text=a", "here");
   assert.deepEqual(commands, [
     [PDF_OPEN_LOCATION_COMMAND, `${pdf}#page=3`, undefined, { viewColumn: 1 }],
     [
@@ -145,10 +156,24 @@ test("a link to a PDF opens it in Lumiere PDF at its page, beside when asked", a
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
     [
       PDF_OPEN_LOCATION_COMMAND,
+      `${pdf}#page=3:~:text=Scaled%20dot%2Dproduct%20attention`,
+      undefined,
+      { viewColumn: 1 },
+    ],
+    [
+      PDF_OPEN_LOCATION_COMMAND,
       `${pdf}#page=3#:~:text=Scaled%20dot%2Dproduct%20attention`,
       undefined,
       { viewColumn: 1 },
     ],
+    [
+      PDF_OPEN_LOCATION_COMMAND,
+      `${pdf}#page=3&viewrect=1,2,3,4:~:text=a`,
+      undefined,
+      { viewColumn: 1 },
+    ],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
   ]);

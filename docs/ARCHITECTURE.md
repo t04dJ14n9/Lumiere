@@ -468,10 +468,10 @@ extension host                                       webview (React, EmbedPDF + 
   `list_pdf_annotations`), the text of PDFs that need not be open; it starts on
   first use.
   A Markdown note's PDF embed runs the engine in the editor webview's own thread.
-- **Links into PDFs** are plain fragments (`#page=N`, `#:~:text=`), so Obsidian and
+- **Links into PDFs** are plain fragments (`#page=N`, `#page=N:~:text=`), so Obsidian and
   browsers read them too. `pdfBacklinks` asks `pdfVaults` for the notes and
   link positions in Markdown's index of the PDF's own vault. With no complete
-  index it scans that vault on demand. The viewer matches `#:~:text=` quotes
+  index it scans that vault on demand. The viewer matches `:~:text=` quotes
   against the page text. PDF's derived hits are never written to disk.
 - **Annotations stay outside the PDF.** They are saved as
   `{ "version": 2, "bundle": … }` files named by the PDF's SHA-256, merged by

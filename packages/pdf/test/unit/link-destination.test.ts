@@ -35,9 +35,9 @@ test("encodeTextFragment encodes the characters that would end a Markdown link o
   );
   assert.equal(
     encodeTextFragment("(x) y-z, w & v! 'q' *"),
-    ":~:text=%28x%29%20y%2Dz%2C%20w%20%26%20v%21%20%27q%27%20%2A",
+    ":~:text=%28x%29%20y%2Dz%2C%20w%20%26%20v!%20'q'%20*",
   );
-  assert.doesNotMatch(encodeTextFragment(QUOTE), /[()\s,&'*!-]/u);
+  assert.doesNotMatch(encodeTextFragment(QUOTE), /[()\s,&-]/u);
 });
 
 test("encodeLinkPath leaves ordinary paths alone and encodes what breaks a destination", () => {
@@ -77,6 +77,34 @@ test("a PDF with spaces and parentheses is one Markdown link whose path reads ba
   const parsed = parsePdfDeepLinkFragment(parts!.fragment);
   assert.equal(parsed.page, 3);
   assert.equal(parsed.textFragment?.textStart, QUOTE);
+});
+
+test("a passage with every kind of awkward character is one link that every reader gives back", () => {
+  const passage = {
+    textStart: "论文 (a)-b, c&d #1 100% <x> | y \\ `z` ~ :~: [1] 中文，标点",
+    textEnd: "end) of (the passage",
+    prefix: "before-it",
+  };
+  const href = formatPdfDeepLink(AWKWARD_PATH, { page: 3, text: passage });
+  assert.doesNotMatch(href, /[\s<>|\\`]/u);
+  assert.equal(href.split(":~:").length, 2, "the only :~: is the directive");
+  assert.match(
+    href,
+    /论文%20%28a%29%2Db%2C%20c%26d/u,
+    "Chinese stays as it is",
+  );
+  const markdown = `> [a.pdf · p.3](${href}) and [after](papers/b.pdf#page=1)`;
+  const links = nativeLinks(markdown);
+  assert.equal(links.length, 2, markdown);
+  assert.equal(links[0]!.href, href);
+  const parts = localFragment(href);
+  assert.equal(parts?.path, AWKWARD_PATH);
+  assert.deepEqual(parsePdfDeepLinkFragment(parts!.fragment), {
+    page: 3,
+    textFragment: passage,
+  });
+  const [hit] = extractPdfBacklinks(markdown, "notes/n.md", "file:///n.md");
+  assert.deepEqual(hit?.textFragment, passage);
 });
 
 test("the backlink index finds the PDF, page and quote of an awkward deep link", () => {

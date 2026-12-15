@@ -22,12 +22,18 @@ class Uri {
     return new Uri(file);
   }
   static joinPath(base: Uri, ...parts: string[]): Uri {
-    return new Uri(path.join(base.path, ...parts));
+    // A URI's path always uses "/", whatever the platform (VS Code's joinPath
+    // is POSIX), so not node:path's own join, which is "\\" on Windows.
+    return new Uri(path.posix.join(base.path, ...parts));
   }
   static parse(value: string): Uri {
     const url = new URL(value);
-    // Decode %23 etc. so fsPath matches the real file (VS Code Uri does this).
-    return new Uri(decodeURIComponent(url.pathname), url.hash.slice(1));
+    // Decode %23 etc. so fsPath matches the real file, and the fragment too
+    // (VS Code's Uri.parse does both; `with({ fragment })` keeps what it is given).
+    return new Uri(
+      decodeURIComponent(url.pathname),
+      decodeURIComponent(url.hash.slice(1)),
+    );
   }
   get fsPath(): string {
     return this.path;
@@ -82,7 +88,13 @@ interface OpenEditorSpec {
 /** Actual command module; only the VS Code transport is replaced with controlled promises. */
 function harness(
   isFile: (file: string) => boolean = () => true,
-  scene: { editors?: OpenEditorSpec[]; activeColumn?: number } = {},
+  scene: {
+    editors?: OpenEditorSpec[];
+    activeColumn?: number;
+    folders?: string[];
+    /** The `node:path` the command sees: the platform's by default. */
+    pathModule?: typeof path;
+  } = {},
 ) {
   let invoke:
     | ((
@@ -92,7 +104,11 @@ function harness(
       ) => Promise<boolean>)
     | undefined;
   const opened: OpenRequest[] = [];
-  const jumps: { file: string; page: number }[] = [];
+  const jumps: {
+    file: string;
+    page: number;
+    textFragment?: unknown;
+  }[] = [];
   /** Which editor each jump went to, and each reveal asked of an open editor. */
   const jumpedEditors: string[] = [];
   const revealed: { label: string; args: unknown[] }[] = [];
@@ -126,7 +142,9 @@ function harness(
     CancellationTokenSource,
     FileType: { File: 1, Directory: 2 },
     workspace: {
-      workspaceFolders: [],
+      workspaceFolders: (scene.folders ?? []).map((folder) => ({
+        uri: Uri.file(folder),
+      })),
       fs: {
         stat: async (uri: Uri) => {
           if (!isFile(uri.path)) {
@@ -163,7 +181,7 @@ function harness(
     },
   };
   const modules: Record<string, unknown> = {
-    "node:path": path,
+    "node:path": scene.pathModule ?? path,
     vscode,
     "@workshop/l10n": l10n,
     "../../../shared/open-placement": placement,
@@ -204,8 +222,14 @@ function harness(
   const registration = register({
     waitFor: async (file: Uri) => ({
       file,
-      goTo: (location: { page: number }) => {
-        jumps.push({ file: file.path, page: location.page });
+      goTo: (location: { page: number; textFragment?: unknown }) => {
+        jumps.push({
+          file: file.path,
+          page: location.page,
+          ...(location.textFragment
+            ? { textFragment: location.textFragment }
+            : {}),
+        });
       },
     }),
     editorsOf: (file: Uri) =>
@@ -341,7 +365,9 @@ test("a Copy link line for a PDF with spaces and parentheses opens that file at 
   );
   state.opened[0]!.resolve();
   assert.equal(await done, true);
-  assert.deepEqual(state.jumps, [{ file: onDisk, page: 4 }]);
+  assert.deepEqual(state.jumps, [
+    { file: onDisk, page: 4, textFragment: { textStart: "a) first" } },
+  ]);
   state.registration.dispose();
 });
 
@@ -371,10 +397,85 @@ test("a Copy link quote link opens the PDF at its page, pasted bare or inside it
     state.opened.at(-1)!.resolve();
     assert.equal(await done, true, text);
   }
+  const textFragment = { textStart: "Scaled dot-product attention" };
   assert.deepEqual(state.jumps, [
-    { file: "/work/papers/attention.pdf", page: 3 },
-    { file: "/work/papers/attention.pdf", page: 3 },
+    { file: "/work/papers/attention.pdf", page: 3, textFragment },
+    { file: "/work/papers/attention.pdf", page: 3, textFragment },
   ]);
+  state.registration.dispose();
+});
+
+test("a link's passage reaches the viewer with its parts as written: an encoded comma is text, not the end of the start", async () => {
+  const passage = {
+    textStart: "Scaled dot-product attention, computes the",
+    textEnd: "of a query with all keys,",
+  };
+  const state = harness();
+  const bare = formatPdfDeepLink("file:///work/papers/attention.pdf", {
+    page: 3,
+    text: passage,
+  });
+  assert.match(bare, /,of%20a%20query/u, "two parts, and an encoded comma");
+  for (const text of [bare, bare.replace(":~:", "#:~:")]) {
+    const done = state.invokeLink(text);
+    await microtasks();
+    state.opened.at(-1)!.resolve();
+    assert.equal(await done, true, text);
+  }
+  assert.deepEqual(
+    state.jumps.map(({ textFragment }) => textFragment),
+    [passage, passage],
+  );
+  state.registration.dispose();
+});
+
+// A `/` path is rooted on Windows too (`path.win32.isAbsolute("/docs/a.pdf")`),
+// so the vault-root reading must not depend on the platform's `node:path`.
+for (const [platform, pathModule] of [
+  ["POSIX", path.posix],
+  ["Windows", path.win32],
+] as const) {
+  test(`the link Copy Link for Notes writes, a path from the vault root, opens the PDF in the workspace folder (${platform} paths)`, async () => {
+    const onDisk = "/work/docs/passage.pdf";
+    const state = harness((file) => file === onDisk, {
+      folders: ["/work"],
+      pathModule,
+    });
+    const link = formatPdfDeepLink("/docs/passage.pdf", {
+      page: 1,
+      text: { textStart: "a", textEnd: "b," },
+    });
+    const done = state.invokeLink(`[p. 1](${link})`);
+    await microtasks();
+    assert.deepEqual(
+      state.opened.map((request) => request.file),
+      [onDisk],
+    );
+    state.opened[0]!.resolve();
+    assert.equal(await done, true);
+    assert.deepEqual(state.jumps, [
+      {
+        file: onDisk,
+        page: 1,
+        textFragment: { textStart: "a", textEnd: "b," },
+      },
+    ]);
+    state.registration.dispose();
+  });
+}
+
+test("a path that is absolute on disk still opens as it is, though a workspace folder has one of that name", async () => {
+  const state = harness((file) => file === "/docs/passage.pdf", {
+    folders: ["/work"],
+  });
+  const done = state.invokeLink("/docs/passage.pdf#page=2");
+  await microtasks();
+  assert.deepEqual(
+    state.opened.map((request) => request.file),
+    ["/docs/passage.pdf"],
+  );
+  state.opened[0]!.resolve();
+  assert.equal(await done, true);
   state.registration.dispose();
 });
 

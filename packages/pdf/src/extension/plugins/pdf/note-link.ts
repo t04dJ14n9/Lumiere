@@ -28,7 +28,8 @@ export function registerCopyLinkForNotes(panels: PdfPanels): vscode.Disposable {
 }
 
 /**
- * Clipboard only. With a selection, copies its quote and page links;
+ * Clipboard only. With a selection, copies its quote and page links (each
+ * naming its passage, when the viewer worked that out);
  * otherwise the reading page's link. Returns whether something was copied.
  */
 export async function copyLinkForNotes(panel: PdfPanel): Promise<boolean> {
@@ -49,7 +50,10 @@ export async function copyLinkForNotes(panel: PdfPanel): Promise<boolean> {
     ? noteLinkText(
         selected.selection,
         { path },
-        { regionsEnabled: isRegionsEnabled() },
+        {
+          regionsEnabled: isRegionsEnabled(),
+          ...(selected.passages ? { passages: selected.passages } : {}),
+        },
       )
     : page && pageLinkText({ path }, page);
   if (!text) {

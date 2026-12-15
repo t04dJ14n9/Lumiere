@@ -815,6 +815,59 @@ test("a ready vault supplies live overlays and MCP citations without a workspace
   assert.equal(notify, undefined);
 });
 
+test("a ready vault's links in the spec form, as Copy Link for Notes writes them, name their passages", async () => {
+  const targets = [
+    "/p.pdf#page=2:~:text=Scaled%20dot%2Dproduct%20attention",
+    "/p.pdf#page=2:~:text=将一个查询和一组,性函数计算得出。",
+    "/p.pdf#page=3:~:text=the%20context-,Attention%20is,all%20you%20need",
+    "/p.pdf#page=4#:~:text=older%20links%20still%20read",
+    '/p.pdf#page=5:~:text=He%20said%20"no"%20*bold*%20[1]%20$x$!',
+    "/p.pdf#page=6",
+  ];
+  const app = launch({
+    vaults: ["/A/v"],
+    notes: [NOTE],
+    files: ["/A/v/p.pdf"],
+    viewers: ["/A/v/p.pdf"],
+    pdfVaults: {
+      sources: async () => [
+        {
+          noteUri: "file:///A/v/notes/n.md",
+          links: targets.map((target, index) => ({
+            target,
+            linkOffset: index * 10,
+          })),
+        },
+      ],
+      onChange: () => () => {},
+    },
+  });
+  await settle();
+  const hits = await app.index.hitsFor(
+    { folder: "file:///A", path: "v/p.pdf" },
+    async () => true,
+  );
+  assert.deepEqual(
+    hits.map(({ page, textFragment }) => [page, textFragment]),
+    [
+      [2, { textStart: "Scaled dot-product attention" }],
+      [2, { textStart: "将一个查询和一组", textEnd: "性函数计算得出。" }],
+      [
+        3,
+        {
+          prefix: "the context",
+          textStart: "Attention is",
+          textEnd: "all you need",
+        },
+      ],
+      [4, { textStart: "older links still read" }],
+      [5, { textStart: 'He said "no" *bold* [1] $x$!' }],
+      [6, undefined],
+    ],
+  );
+  app.stop();
+});
+
 test("the shared lookup takes a dirty note's saved links without scanning other files", async () => {
   const app = launch({
     notes: [NOTE, { path: "/A/other.md", text: "" }],

@@ -132,6 +132,19 @@ test("a goTo drops what it does not carry and keeps the location", () => {
     }),
     { type: "goTo", location: { page: 2 }, top: 12 },
   );
+  // A link's passage reaches the viewer; a malformed one is dropped, not the page.
+  const textFragment = { textStart: "dot-product", textEnd: "all keys" };
+  assert.deepEqual(
+    parseHostMessage({ type: "goTo", location: { page: 2, textFragment } }),
+    { type: "goTo", location: { page: 2, textFragment } },
+  );
+  assert.deepEqual(
+    parseHostMessage({
+      type: "goTo",
+      location: { page: 2, textFragment: { textStart: 7 } },
+    }),
+    { type: "goTo", location: { page: 2 } },
+  );
 });
 
 test("a message with an unusable required field is refused whole", () => {

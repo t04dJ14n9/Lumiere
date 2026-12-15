@@ -52,6 +52,7 @@ function loadSelectionTracker(reports: unknown[]) {
           return () => regionListeners.delete(listener);
         },
       },
+      "./selection-passages": { readPassages: () => Promise.resolve([]) },
       "./text-access": { useTextAccess: () => null },
     },
   );
@@ -81,6 +82,7 @@ function loadSelectionTracker(reports: unknown[]) {
 const source = {
   pageNumberOf: (ref: { objectNumber: number }) => ref.objectNumber - 9,
   readDetails: () => Promise.resolve({ text: "from page" }),
+  readPassages: () => Promise.resolve([]),
 };
 
 /** A selection capability whose text selections are made, cleared and read by hand. */
@@ -196,6 +198,36 @@ test("text is reported on one line, with a box per line of the selection", async
   );
   // Cmd/Ctrl+C copies the lines as they are.
   assert.equal(tracker.selectedText, "Scaled dot-product\n  attention");
+});
+
+test("a text selection is reported with how a note's link names it on each page", async () => {
+  const reports: unknown[] = [];
+  const { SelectionTracker } = loadSelectionTracker(reports);
+  const tracker = new SelectionTracker(() => undefined);
+  const text = mockSelection();
+  const asked: unknown[] = [];
+  const passages = [{ page: 1, fragment: { textStart: "Scaled dot-product" } }];
+  tracker.follow(text.selection, {
+    ...source,
+    readPassages: (range: unknown, pages: unknown) => {
+      asked.push([range, pages]);
+      return Promise.resolve(passages);
+    },
+  });
+  text.select();
+  text.reads[0]!.resolve("Scaled dot-product");
+  await tick();
+  assert.deepEqual(plain(reports.at(-1)), {
+    selection: { ...textReport("Scaled dot-product").selection, passages },
+  });
+  // The pages' text is read while the selection's text is.
+  assert.equal(asked.length, 1);
+  assert.deepEqual(
+    (asked[0] as [unknown, { number: number }[]])[1].map(
+      ({ number }) => number,
+    ),
+    [1],
+  );
 });
 
 test("a PDF that forbids copying reports no text and keeps the last copy", async () => {

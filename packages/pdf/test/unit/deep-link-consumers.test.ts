@@ -1,7 +1,9 @@
 /**
- * Copy link writes `path#page=N#:~:text=…`. Every reader of that link must
- * open the PDF at page N: the links the product writes are only worth having
- * if the product can follow them.
+ * Copy link writes `path#page=N:~:text=…` (the WICG form: one `#`, the
+ * directive right after the location); links written as `#page=N#:~:text=…`
+ * before still exist in notes. Every reader of either must open the PDF at
+ * page N: the links the product writes are only worth having if the product
+ * can follow them.
  */
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -23,43 +25,59 @@ const LINK = formatPdfDeepLink("papers/attention.pdf", {
 });
 /** What a Markdown link click hands over: everything after the first `#`. */
 const FRAGMENT = LINK.slice(LINK.indexOf("#") + 1);
+/** The same link as older versions wrote it. */
+const OLD_FRAGMENT = FRAGMENT.replace(":~:", "#:~:");
 
-test("the fragment Copy link writes is page, a second #, then the text directive", () => {
+test("the fragment Copy link writes is the page, then the text directive, with one #", () => {
   assert.equal(
     FRAGMENT,
-    "page=3#:~:text=Scaled%20dot%2Dproduct%20attention",
-    "Markdown's openPdf accepts exactly this shape (packages/markdown navigation.ts)",
+    "page=3:~:text=Scaled%20dot%2Dproduct%20attention",
+    "Markdown's openPdf accepts this shape and the older one (packages/markdown navigation.ts)",
   );
+  assert.equal(OLD_FRAGMENT, FRAGMENT.replace("3:", "3#:"));
 });
 
-test("the shared location readers take the page and ignore the text directive", () => {
-  assert.deepEqual(locations.parseLocationFragment(FRAGMENT), { page: 3 });
-  assert.deepEqual(locations.parseLocationFragment(`#${FRAGMENT}`), {
-    page: 3,
-  });
-  assert.deepEqual(locations.parsePdfLocation(FRAGMENT), { page: 3 });
-  assert.deepEqual(parsePdfDeepLinkFragment(FRAGMENT), {
-    page: 3,
-    textFragment: { textStart: QUOTE },
-  });
-  const boxed = locations.parseLocationFragment(
+test("the shared location readers take the page and the passage the text directive names, in both forms", () => {
+  const passage = { page: 3, textFragment: { textStart: QUOTE } };
+  for (const fragment of [FRAGMENT, OLD_FRAGMENT]) {
+    assert.deepEqual(locations.parseLocationFragment(fragment), passage);
+    assert.deepEqual(locations.parseLocationFragment(`#${fragment}`), passage);
+    assert.deepEqual(locations.parsePdfLocation(fragment), passage);
+    assert.deepEqual(parsePdfDeepLinkFragment(fragment), {
+      page: 3,
+      textFragment: { textStart: QUOTE },
+    });
+  }
+  for (const boxed of [
+    "page=3&viewrect=72,83,134,21:~:text=x",
     "page=3&viewrect=72,83,134,21#:~:text=x",
-  );
-  assert.deepEqual(boxed, {
+  ]) {
+    assert.deepEqual(locations.parseLocationFragment(boxed), {
+      page: 3,
+      viewRect: { left: 72, top: 83, width: 134, height: 21 },
+      textFragment: { textStart: "x" },
+    });
+  }
+  // A directive that is not well formed is dropped; the page still opens.
+  assert.deepEqual(locations.parseLocationFragment("page=3:~:text=a,b,c"), {
     page: 3,
-    viewRect: { left: 72, top: 83, width: 134, height: 21 },
   });
+  assert.deepEqual(locations.parseLocationFragment("page=3"), { page: 3 });
 });
 
-test("splitFragmentDirective cuts at the second hash only", () => {
-  assert.deepEqual(locations.splitFragmentDirective(FRAGMENT), {
-    location: "page=3",
-    directive: ":~:text=Scaled%20dot%2Dproduct%20attention",
-  });
+test("splitFragmentDirective cuts at the directive, with or without a # before it", () => {
+  const directive = ":~:text=Scaled%20dot%2Dproduct%20attention";
+  for (const fragment of [FRAGMENT, OLD_FRAGMENT]) {
+    assert.deepEqual(locations.splitFragmentDirective(fragment), {
+      location: "page=3",
+      directive,
+    });
+  }
   assert.deepEqual(locations.splitFragmentDirective("#page=3&zoom=2"), {
     location: "page=3&zoom=2",
   });
   assert.equal(locations.parseLocationFragment("#:~:text=x"), undefined);
+  assert.equal(locations.parseLocationFragment(":~:text=x"), undefined);
 });
 
 test("a quote that spans PDF lines still opens: the link carries no control characters", () => {
@@ -77,6 +95,7 @@ test("a quote that spans PDF lines still opens: the link carries no control char
   assert.ok(parts, "native links accept the fragment");
   assert.deepEqual(locations.parseLocationFragment(parts.fragment), {
     page: 3,
+    textFragment: { textStart: "Scaled dot-product attention over keys" },
   });
   assert.equal(
     parsePdfDeepLinkFragment(parts.fragment).textFragment?.textStart,
@@ -94,6 +113,7 @@ test("a deep link line in a note is a native link whose fragment opens page 3", 
   assert.deepEqual(parts, { path: "papers/attention.pdf", fragment: FRAGMENT });
   assert.deepEqual(locations.parseLocationFragment(parts!.fragment), {
     page: 3,
+    textFragment: { textStart: QUOTE },
   });
 });
 
@@ -156,7 +176,7 @@ function loadNativeLinks() {
   return { options: captured.options!, delivered, opened };
 }
 
-test("native source links claim a Copy link quote and deliver its page", async () => {
+test("native source links claim a Copy link quote and deliver its page and passage", async () => {
   const { options, delivered, opened } = loadNativeLinks();
   assert.equal(options.accepts("papers/attention.pdf", FRAGMENT), true);
   assert.equal(options.accepts("papers/attention.pdf", "page=3&zoom=2"), true);
@@ -166,11 +186,13 @@ test("native source links claim a Copy link quote and deliver its page", async (
     current: () => true,
     cancel: () => undefined,
   });
-  assert.deepEqual(delivered, [{ page: 3 }]);
+  assert.deepEqual(delivered, [
+    { page: 3, textFragment: { textStart: QUOTE } },
+  ]);
   assert.equal(opened[0]?.fragment, "", "the editor opens on the bare file");
 });
 
-test("a PDF opened through VS Code with a Copy link fragment goes to its page", () => {
+test("a PDF opened through VS Code with a Copy link fragment goes to its page and passage", () => {
   const jumps: unknown[] = [];
   class FakePanel {
     constructor(
@@ -217,5 +239,5 @@ test("a PDF opened through VS Code with a Copy link fragment goes to its page", 
     { log: { warn: () => undefined }, files: {} },
   );
   provider.resolveCustomEditor({ uri: uri(FRAGMENT) }, {});
-  assert.deepEqual(jumps, [{ page: 3 }]);
+  assert.deepEqual(jumps, [{ page: 3, textFragment: { textStart: QUOTE } }]);
 });

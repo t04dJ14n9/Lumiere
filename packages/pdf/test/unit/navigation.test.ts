@@ -61,7 +61,8 @@ interface Nav {
   pageCount: number;
   canGoBack: boolean;
   canGoForward: boolean;
-  highlight?: { page: number; rect: number[]; key: number };
+  highlight?: { page: number; rects: number[][]; key: number };
+  revealPassage(page: number, rects: number[][]): void;
   show(
     location: { page: number; viewRect?: unknown },
     top?: number,
@@ -186,7 +187,42 @@ test("a location goes to its page, to a point on it, or to its box near the top,
   ]);
   const flashed = view.render().highlight;
   assert.equal(flashed?.page, 5);
-  assert.deepEqual([...flashed!.rect], [72, 83, 206, 104]);
+  assert.deepEqual(
+    [...flashed!.rects].map((rect) => [...rect]),
+    [[72, 83, 206, 104]],
+  );
+});
+
+test("a passage is brought near the top by its first line and flashed line by line", () => {
+  const { stage, calls } = fakeStage();
+  const view = harness(stage);
+  const nav = view.render();
+  nav.revealPassage(5, [
+    [30, 121, 210, 132],
+    [30, 137, 160, 148],
+  ]);
+  nav.revealPassage(5, []);
+  assert.deepEqual(calls, [
+    [
+      "reveal",
+      4,
+      {
+        rect: { x: 30, y: 121, width: 180, height: 11 },
+        align: { y: 0.2 },
+        zoom: "keep",
+        behavior: "instant",
+      },
+    ],
+  ]);
+  const flashed = view.render().highlight;
+  assert.equal(flashed?.page, 5);
+  assert.deepEqual(
+    [...flashed!.rects].map((rect) => [...rect]),
+    [
+      [30, 121, 210, 132],
+      [30, 137, 160, 148],
+    ],
+  );
 });
 
 test("moves animate in continuous scrolling with smooth motion only, and never when asked for at once", () => {

@@ -98,6 +98,53 @@ test("a region keeps its text and a PNG snapshot, if the snapshot is a real PNG 
   );
 });
 
+test("a text selection's passages, one per selected page, are validated and bounded", () => {
+  const selection = {
+    kind: "text",
+    text: "two pages",
+    pages: [
+      { page: 4, rects: [[0, 0, 1, 1]] },
+      { page: 5, rects: [[0, 0, 1, 1]] },
+    ],
+  };
+  const passages = [
+    { page: 4, fragment: { textStart: "start", textEnd: "end" } },
+    { page: 5, fragment: { textStart: "全文", prefix: "前" } },
+  ];
+  assert.deepEqual(
+    parseStateReport({ type: "selection", selection, passages }),
+    { type: "selection", selection, passages },
+  );
+  // What is not the selection's, not text, or not bounded is dropped one by one.
+  assert.deepEqual(
+    parseStateReport({
+      type: "selection",
+      selection,
+      passages: [
+        passages[0],
+        { page: 4, fragment: { textStart: "twice" } },
+        { page: 9, fragment: { textStart: "not selected" } },
+        { page: 5, fragment: { textStart: "" } },
+        { page: 5, fragment: { textStart: "x".repeat(5_000) } },
+        { page: 5, fragment: { textStart: 7 } },
+        { page: 5, fragment: "x" },
+        "x",
+      ],
+    }),
+    { type: "selection", selection, passages: [passages[0]] },
+  );
+  assert.deepEqual(
+    parseStateReport({ type: "selection", selection, passages: "x" }),
+    { type: "selection", selection },
+  );
+  // Only a text selection has passages.
+  const region = { kind: "region", page: 4, rect: [10, 20, 30, 40] };
+  assert.deepEqual(
+    parseStateReport({ type: "selection", selection: region, passages }),
+    { type: "selection", selection: region },
+  );
+});
+
 test("outlines are cleaned: titles collapsed, bad pages dropped, nesting kept", () => {
   assert.deepEqual(
     parseStateReport({

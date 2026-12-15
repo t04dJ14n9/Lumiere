@@ -224,7 +224,7 @@ test("a selected passage comes with its pages and a text-fragment locator", asyn
   });
   assert.equal(
     result.pdf.locator,
-    "papers/a.pdf#page=5#:~:text=Scaled%20dot%2Dproduct%20attention",
+    "papers/a.pdf#page=5:~:text=Scaled%20dot%2Dproduct%20attention",
   );
 });
 

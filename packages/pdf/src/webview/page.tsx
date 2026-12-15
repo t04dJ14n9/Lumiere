@@ -113,7 +113,7 @@ function FirstPictureMark(): null {
   return null;
 }
 
-/** A page's marks: a location's flashed box, and the selected region. */
+/** A page's marks: a location's flashed box or passage, and the selected region. */
 function PageMarks({
   page,
   scale,
@@ -127,14 +127,15 @@ function PageMarks({
 }): React.JSX.Element {
   return (
     <>
-      {highlight?.page === page && (
-        <Box
-          key={highlight.key}
-          className="location-highlight"
-          rect={highlight.rect}
-          scale={scale}
-        />
-      )}
+      {highlight?.page === page &&
+        highlight.rects.map((rect, index) => (
+          <Box
+            key={`${highlight.key}-${index}`}
+            className="location-highlight"
+            rect={rect}
+            scale={scale}
+          />
+        ))}
       {region?.page === page && (
         <Box className="region-selection" rect={region.rect} scale={scale} />
       )}

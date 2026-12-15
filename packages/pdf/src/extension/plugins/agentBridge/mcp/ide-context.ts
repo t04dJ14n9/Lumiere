@@ -70,7 +70,7 @@ export interface PdfContext {
   pageCount?: number;
   zoomPercent?: number;
   sha256?: string;
-  /** `path#page=N`, with `#:~:text=…` for a selected passage or `&viewrect=…` for a region. */
+  /** `path#page=N`, with `:~:text=…` for a selected passage or `&viewrect=…` for a region. */
   locator?: string;
   selection:
     | { kind: "none" }

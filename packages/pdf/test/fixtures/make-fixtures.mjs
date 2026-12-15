@@ -235,6 +235,55 @@ export function figurePdf() {
   return pdf.toBuffer(catalog);
 }
 
+/**
+ * Two pages of running text, for selecting a passage and linking to it. The
+ * lines are set 16 points apart from the top (`PASSAGE.top`), in 9 point
+ * Courier (5.4 points a character, so a spec can put the pointer on any
+ * character) from `PASSAGE.left`. "Attention is all you need." opens page 1
+ * and its sixth line, so a link must tell the two apart; a sentence runs from
+ * the end of page 1 onto page 2.
+ */
+export const PASSAGE = {
+  left: 30,
+  top: 50,
+  leading: 16,
+  pages: [
+    [
+      'Attention is all you need. The Transformer',
+      'relies entirely on self attention to compute',
+      'representations of its input and output.',
+      'Scaled dot-product attention computes the',
+      'compatibility of a query with all keys,',
+      'Attention is all you need. Multi-head attention',
+      'allows the model to jointly attend to',
+      'information from different subspaces. With a',
+    ],
+    [
+      'single head, averaging inhibits this. The cost',
+      'of each head is reduced, so the total cost is',
+      'similar to that of a single head.',
+    ],
+  ],
+};
+
+export function passagePdf() {
+  const pdf = new PdfWriter();
+  const catalog = pdf.reserve();
+  const pagesNode = pdf.reserve();
+  const font = pdf.add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>');
+  const pages = PASSAGE.pages.map((lines) => {
+    const content = lines.map((line, index) => {
+      const baseline = PAGE_SIZE.height - (PASSAGE.top + index * PASSAGE.leading);
+      return `BT /F1 9 Tf ${PASSAGE.left} ${baseline} Td (${line}) Tj ET`;
+    });
+    const contents = pdf.add(stream(content.join('\n')));
+    return pdf.add(`<< /Type /Page /Parent ${pagesNode} 0 R /MediaBox [0 0 ${PAGE_SIZE.width} ${PAGE_SIZE.height}] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${contents} 0 R >>`);
+  });
+  pdf.set(pagesNode, `<< /Type /Pages /Kids [${pages.map(n => `${n} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+  pdf.set(catalog, `<< /Type /Catalog /Pages ${pagesNode} 0 R >>`);
+  return pdf.toBuffer(catalog);
+}
+
 export const GENERATED = path.join(path.dirname(new URL(import.meta.url).pathname), 'generated');
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
@@ -247,5 +296,6 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   writeFileSync(path.join(GENERATED, 'rotated.pdf'), rotatedPdf());
   writeFileSync(path.join(GENERATED, 'large.pdf'), largePdf());
   writeFileSync(path.join(GENERATED, 'figure.pdf'), figurePdf());
+  writeFileSync(path.join(GENERATED, 'passage.pdf'), passagePdf());
   console.log(`Wrote test PDFs to ${GENERATED}`);
 }
