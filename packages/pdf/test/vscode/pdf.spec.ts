@@ -77,7 +77,10 @@ test("a PDF opens with its outline in the Lumiere side bar, which stays when the
   const header = page.locator(".pane-header", { hasText: "Outline" });
   await openFile(page, "notes.md");
   await expect(header).toBeVisible();
-  await expect(outline).toContainText("Open a PDF to see its outline.");
+  // The one Outline says what it waits for: a code file or a note is in front, not a PDF.
+  await expect(outline).toContainText(
+    "Open a note or PDF in Lumiere to see its outline.",
+  );
   await expect(page.locator(".part.sidebar .title-label h2")).toHaveText(
     "Lumiere",
   );
