@@ -45,7 +45,7 @@ on a tie). Counts are uses, as in Obsidian's Tags pane: every use of a tag
 counts, and a parent counts each use of its descendants.
 Excluded files are left out, as in search. The view rebuilds 300 ms after the
 vault re-resolves, the active note changes or settings change, and only while
-it is visible. Both halves follow `lumiere.markdown.plugins.tags.enabled`. The Explorer view is limited to `activeCustomEditorId == 'lumiere.markdown.editor'` so Tags hide when another editor is active; Outline's enter/leave focus also reveals Tags while Lumiere is active.
+it is visible. Both halves follow `lumiere.markdown.plugins.tags.enabled`. The view is in the Lumiere activity-bar container whichever editor is active, and says to open a note in Lumiere until the plugin runs.
 
 ## Files
 

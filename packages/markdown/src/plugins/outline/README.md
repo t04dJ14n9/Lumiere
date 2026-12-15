@@ -98,9 +98,8 @@ Markdown Outline is a view of the Lumiere activity-bar container, beside
 Backlinks, Forward Links and Tags, and is shown whatever tab is active (with
 no note open it says so). It no longer replaces VS Code's native **Outline**,
 which stays in the Explorer: opening or leaving a note hides, restores and
-reveals nothing. Lumiere PDF alone swaps the native Outline for PDF Outline
-while a PDF is open, and restores it when the PDF is left, for a note or for
-code alike. Before the first Lumiere editor is ready the plugin has not
+reveals nothing. Lumiere PDF's PDF Outline is in the same container and
+touches the Explorer just as little. Before the first Lumiere editor is ready the plugin has not
 started and the view shows its welcome text; its title actions wait for the
 plugin, through the `lumiere.markdown.outline.ready` context key.
 

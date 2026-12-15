@@ -792,14 +792,14 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 
 ### outline
 
-1. With a Lumiere note active, the Explorer's **Markdown Outline** lists its
+1. With a Lumiere note active, the Lumiere side bar's **Markdown Outline** lists its
    headings collapsed until the caret enters a section. Only that heading's
    ancestor path stays open. Clicking a heading moves the caret there, and
    the current section is selected as the caret moves. Set
    `lumiere.markdown.outline.expandMode` to `all` to start every parent
    expanded and only select on follow.
-2. In the text editor, Markdown Outline hides; VS Code's Outline lists headings
-   once.
+2. In the text editor, Markdown Outline stays in the Lumiere side bar and says
+   to open a note in Lumiere; VS Code's Outline lists headings once.
 3. Use **Collapse All** in Markdown Outline's title bar, then **Expand All**.
    All branches expand, including a note nested from `#` through `######`.
    Expand All preserves the selected item without focusing a heading.
@@ -825,8 +825,8 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 7. Open the same note in a plain text split and switch repeatedly between
    the two panels without editing. Lumiere's shortcut opens Go to Heading;
    the plain text shortcut and native Outline show built-in Markdown symbols
-   once. In the Lumiere panel Markdown Outline replaces the native Outline,
-   which VS Code fills from the same symbols. An open heading picker must not jump if the document is
+   once. In the Lumiere panel the native Outline stays in the Explorer,
+   which VS Code fills from the same symbols (1.142 or later). An open heading picker must not jump if the document is
    edited or a different panel becomes active before accepting it.
 8. Press **Ctrl+Alt+O** (**Control+Command+O** on macOS) twice: Markdown Outline
    hides, then reappears and receives focus. Use **Move View** to place Markdown
@@ -836,7 +836,8 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 9. In VS Code 1.142 or later, turn the plugin off: VS Code's **Outline** lists
    the note's headings, breadcrumbs show the caret's section, and
    **Ctrl+Shift+O** opens VS Code's Go to Symbol on them. Open a PDF, then go
-   back to the note: the native Outline comes back.
+   back to the note: the Explorer's sections never change, because Lumiere
+   never hides the native Outline.
 
 ### backlinks and outgoingLinks
 
