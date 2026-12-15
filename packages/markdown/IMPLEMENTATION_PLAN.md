@@ -12073,9 +12073,10 @@ What each part became:
    yet." with Add Bookmark, or "Open a PDF to see its bookmarks.", for
    bookmarks. The new strings have zh-cn translations.
 5. Parity defaults, from the earlier branch's own commit: Tags nest nothing and
-   sort most used first, with Obsidian's four orders; Markdown Outline's Follow
-   Cursor is off, so every heading starts open. They go with the move; they are
-   not part of fixing the churn.
+   sort most used first, with Obsidian's four orders. Markdown Outline's Follow
+   Cursor stays on, as on main: that commit's off default was reverted, because
+   the tree then did not follow the caret. They go with the move; they are not
+   part of fixing the churn.
 
 The Markdown Outline and PDF Outline are two views side by side here; the next
 branch makes them one.
