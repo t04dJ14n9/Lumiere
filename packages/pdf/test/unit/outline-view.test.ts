@@ -212,13 +212,6 @@ function harness(enabled = false, visible = true) {
       followPosition,
     },
     "../../../shared/command-ids": { OUTLINE_COMMAND_IDS },
-    "./focus": {
-      createOutlineFocus: () => ({
-        sync() {},
-        outlineShown() {},
-        dispose() {},
-      }),
-    },
   };
   const settings = {
     update: async (key: string, value: boolean) => {

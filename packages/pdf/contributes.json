@@ -12,17 +12,15 @@
     }
   ],
   "views": {
-    "explorer": [
+    "lumiere": [
       {
         "id": "lumiere.pdf.outline",
         "name": "PDF Outline",
-        "when": "lumiere.pdf.pdfActive",
         "visibility": "visible"
       },
       {
         "id": "lumiere.pdf.bookmarks",
         "name": "PDF Bookmarks",
-        "when": "lumiere.pdf.pdfActive",
         "visibility": "visible"
       }
     ]
@@ -36,11 +34,22 @@
     {
       "view": "lumiere.pdf.outline",
       "contents": "This PDF has no outline.",
-      "when": "!lumiere.pdf.outlineLoading"
+      "when": "lumiere.pdf.pdfActive && !lumiere.pdf.outlineLoading"
+    },
+    {
+      "view": "lumiere.pdf.outline",
+      "contents": "Open a PDF to see its outline.",
+      "when": "!lumiere.pdf.pdfActive"
     },
     {
       "view": "lumiere.pdf.bookmarks",
-      "contents": "No bookmarks yet.\n[Add Bookmark](command:lumiere.pdf.addBookmark)"
+      "contents": "No bookmarks yet.\n[Add Bookmark](command:lumiere.pdf.addBookmark)",
+      "when": "lumiere.pdf.pdfActive"
+    },
+    {
+      "view": "lumiere.pdf.bookmarks",
+      "contents": "Open a PDF to see its bookmarks.",
+      "when": "!lumiere.pdf.pdfActive"
     }
   ],
   "commands": [

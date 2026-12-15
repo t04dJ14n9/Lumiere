@@ -551,21 +551,36 @@ test("bookmarks: Add and Go to are in the palette only for a PDF, Rename and Del
   }
 });
 
-test("bookmarks: PDF Bookmarks is an Explorer view shown while a PDF is active, with a welcome that offers Add Bookmark", () => {
-  const explorer = bookmarks.views["explorer"] ?? [];
-  const outline = explorer.find((view) => view.id === "lumiere.pdf.outline");
-  const view = explorer.find((entry) => entry.id === "lumiere.pdf.bookmarks");
+test("bookmarks: PDF Outline and PDF Bookmarks are Lumiere container views that are always there, and say what they wait for", () => {
+  const container = bookmarks.views["lumiere"] ?? [];
+  const outline = container.find((view) => view.id === "lumiere.pdf.outline");
+  const view = container.find((entry) => entry.id === "lumiere.pdf.bookmarks");
+  assert.equal(outline?.name, "PDF Outline");
   assert.equal(view?.name, "PDF Bookmarks");
-  // The same condition as PDF Outline: not shown once the PDF is left.
-  assert.equal(view?.when, outline?.when);
-  assert.equal(view?.when, "lumiere.pdf.pdfActive");
-  const welcome = bookmarks.viewsWelcome.filter(
-    (entry) => entry.view === "lumiere.pdf.bookmarks",
-  );
-  assert.deepEqual(
-    welcome.map((entry) => entry.contents),
-    ["No bookmarks yet.\n[Add Bookmark](command:lumiere.pdf.addBookmark)"],
-  );
+  // Neither is gated on the PDF in front: they would come and go with the tab,
+  // and the Explorer's sections with them.
+  assert.equal(outline?.when, undefined);
+  assert.equal(view?.when, undefined);
+  assert.deepEqual(bookmarks.views["explorer"], undefined);
+  const welcome = (id: string) =>
+    bookmarks.viewsWelcome
+      .filter((entry) => entry.view === id)
+      .map((entry) => [entry.contents, entry.when]);
+  assert.deepEqual(welcome("lumiere.pdf.bookmarks"), [
+    [
+      "No bookmarks yet.\n[Add Bookmark](command:lumiere.pdf.addBookmark)",
+      "lumiere.pdf.pdfActive",
+    ],
+    ["Open a PDF to see its bookmarks.", "!lumiere.pdf.pdfActive"],
+  ]);
+  assert.deepEqual(welcome("lumiere.pdf.outline"), [
+    ["Reading the outline\u2026", "lumiere.pdf.outlineLoading"],
+    [
+      "This PDF has no outline.",
+      "lumiere.pdf.pdfActive && !lumiere.pdf.outlineLoading",
+    ],
+    ["Open a PDF to see its outline.", "!lumiere.pdf.pdfActive"],
+  ]);
 });
 
 test("bookmarks: the view title adds one, and each row renames or deletes, inline and in its menu", () => {

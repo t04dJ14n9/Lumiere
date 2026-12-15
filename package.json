@@ -1765,18 +1765,6 @@
           "name": "%view.lumiere.markdown.cursorBridge.editPromptProbe.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.cursorBridge.enabled && (editcontextbarcursor || editorHasPromptBar) && lumiere.markdown.editPromptArmed",
           "visibility": "collapsed"
-        },
-        {
-          "id": "lumiere.pdf.outline",
-          "name": "%view.lumiere.pdf.outline.name%",
-          "when": "lumiere.pdf.pdfActive",
-          "visibility": "visible"
-        },
-        {
-          "id": "lumiere.pdf.bookmarks",
-          "name": "%view.lumiere.pdf.bookmarks.name%",
-          "when": "lumiere.pdf.pdfActive",
-          "visibility": "visible"
         }
       ],
       "lumiere": [
@@ -1804,6 +1792,16 @@
           "name": "%view.lumiere.markdown.tags.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled",
           "visibility": "collapsed"
+        },
+        {
+          "id": "lumiere.pdf.outline",
+          "name": "%view.lumiere.pdf.outline.name%",
+          "visibility": "visible"
+        },
+        {
+          "id": "lumiere.pdf.bookmarks",
+          "name": "%view.lumiere.pdf.bookmarks.name%",
+          "visibility": "visible"
         }
       ]
     },
@@ -1836,11 +1834,22 @@
       {
         "view": "lumiere.pdf.outline",
         "contents": "%viewsWelcome.lumiere.pdf.outline.1.contents%",
-        "when": "!lumiere.pdf.outlineLoading"
+        "when": "lumiere.pdf.pdfActive && !lumiere.pdf.outlineLoading"
+      },
+      {
+        "view": "lumiere.pdf.outline",
+        "contents": "%viewsWelcome.lumiere.pdf.outline.2.contents%",
+        "when": "!lumiere.pdf.pdfActive"
       },
       {
         "view": "lumiere.pdf.bookmarks",
-        "contents": "%viewsWelcome.lumiere.pdf.bookmarks.0.contents%"
+        "contents": "%viewsWelcome.lumiere.pdf.bookmarks.0.contents%",
+        "when": "lumiere.pdf.pdfActive"
+      },
+      {
+        "view": "lumiere.pdf.bookmarks",
+        "contents": "%viewsWelcome.lumiere.pdf.bookmarks.1.contents%",
+        "when": "!lumiere.pdf.pdfActive"
       }
     ],
     "viewsContainers": {

@@ -6,7 +6,6 @@ import type { PdfSettings } from "../../settings";
 import type { PdfPanel } from "../pdf/panel";
 import type { PdfPanels } from "../pdf/panels";
 import { OUTLINE_COMMAND_IDS } from "../../../shared/command-ids";
-import { createOutlineFocus } from "./focus";
 import { FOLLOW_SETTING, OutlineFollower, VIEW_ID } from "./outline-follower";
 
 export function registerOutlineView(
@@ -21,34 +20,16 @@ export function registerOutlineView(
     showCollapseAll: true,
   });
   const follower = new OutlineFollower(view, provider, panels, log);
-  const outlineFocus = createOutlineFocus({
-    execute: (command, ...args) =>
-      vscode.commands.executeCommand(command, ...args),
-    isOutlineShown: () => view.visible,
-    activeCustomEditorViewType: () => {
-      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-      return input instanceof vscode.TabInputCustom
-        ? input.viewType
-        : undefined;
-    },
-    isMarkdownOutlineOn,
-  });
   const registration = vscode.Disposable.from(
     // First, so nothing that is still running reveals into a disposed view.
     follower,
-    new vscode.Disposable(() => outlineFocus.dispose()),
     view,
     provider,
     panels.onDidChange(() => {
       follower.treeChanged(provider.refresh());
-      outlineFocus.sync(Boolean(panels.active));
     }),
     view.onDidChangeVisibility(() => {
       follower.treeChanged(true);
-      // On screen only where the Explorer is the sidebar's container.
-      if (view.visible) {
-        outlineFocus.outlineShown();
-      }
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration(FOLLOW_SETTING)) {
@@ -65,25 +46,10 @@ export function registerOutlineView(
     }),
   );
   follower.applySetting();
-  outlineFocus.sync(Boolean(panels.active));
   return new vscode.Disposable(() => {
     disposed = true;
     registration.dispose();
   });
-}
-
-/**
- * The Markdown product's Markdown Outline setting, read here rather than
- * through that product's services: the PDF product only needs to know whether
- * a note will hide the native Outline itself. It mirrors that plugin's
- * enablement (on by default, and off in the minimal preset).
- */
-function isMarkdownOutlineOn(): boolean {
-  const markdown = vscode.workspace.getConfiguration("lumiere.markdown");
-  return (
-    markdown.get<string>("preset") !== "minimal" &&
-    markdown.get<boolean>("plugins.outline.enabled") === true
-  );
 }
 
 interface OutlineParts {
