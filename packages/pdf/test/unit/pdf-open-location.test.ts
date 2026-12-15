@@ -22,7 +22,9 @@ class Uri {
     return new Uri(file);
   }
   static joinPath(base: Uri, ...parts: string[]): Uri {
-    return new Uri(path.join(base.path, ...parts));
+    // A URI's path always uses "/", whatever the platform (VS Code's joinPath
+    // is POSIX), so not node:path's own join, which is "\\" on Windows.
+    return new Uri(path.posix.join(base.path, ...parts));
   }
   static parse(value: string): Uri {
     const url = new URL(value);
@@ -90,6 +92,8 @@ function harness(
     editors?: OpenEditorSpec[];
     activeColumn?: number;
     folders?: string[];
+    /** The `node:path` the command sees: the platform's by default. */
+    pathModule?: typeof path;
   } = {},
 ) {
   let invoke:
@@ -177,7 +181,7 @@ function harness(
     },
   };
   const modules: Record<string, unknown> = {
-    "node:path": path,
+    "node:path": scene.pathModule ?? path,
     vscode,
     "@workshop/l10n": l10n,
     "../../../shared/open-placement": placement,
@@ -425,26 +429,40 @@ test("a link's passage reaches the viewer with its parts as written: an encoded 
   state.registration.dispose();
 });
 
-test("the link Copy Link for Notes writes, a path from the vault root, opens the PDF in the workspace folder", async () => {
-  const onDisk = "/work/docs/passage.pdf";
-  const state = harness((file) => file === onDisk, { folders: ["/work"] });
-  const link = formatPdfDeepLink("/docs/passage.pdf", {
-    page: 1,
-    text: { textStart: "a", textEnd: "b," },
+// A `/` path is rooted on Windows too (`path.win32.isAbsolute("/docs/a.pdf")`),
+// so the vault-root reading must not depend on the platform's `node:path`.
+for (const [platform, pathModule] of [
+  ["POSIX", path.posix],
+  ["Windows", path.win32],
+] as const) {
+  test(`the link Copy Link for Notes writes, a path from the vault root, opens the PDF in the workspace folder (${platform} paths)`, async () => {
+    const onDisk = "/work/docs/passage.pdf";
+    const state = harness((file) => file === onDisk, {
+      folders: ["/work"],
+      pathModule,
+    });
+    const link = formatPdfDeepLink("/docs/passage.pdf", {
+      page: 1,
+      text: { textStart: "a", textEnd: "b," },
+    });
+    const done = state.invokeLink(`[p. 1](${link})`);
+    await microtasks();
+    assert.deepEqual(
+      state.opened.map((request) => request.file),
+      [onDisk],
+    );
+    state.opened[0]!.resolve();
+    assert.equal(await done, true);
+    assert.deepEqual(state.jumps, [
+      {
+        file: onDisk,
+        page: 1,
+        textFragment: { textStart: "a", textEnd: "b," },
+      },
+    ]);
+    state.registration.dispose();
   });
-  const done = state.invokeLink(`[p. 1](${link})`);
-  await microtasks();
-  assert.deepEqual(
-    state.opened.map((request) => request.file),
-    [onDisk],
-  );
-  state.opened[0]!.resolve();
-  assert.equal(await done, true);
-  assert.deepEqual(state.jumps, [
-    { file: onDisk, page: 1, textFragment: { textStart: "a", textEnd: "b," } },
-  ]);
-  state.registration.dispose();
-});
+}
 
 test("a path that is absolute on disk still opens as it is, though a workspace folder has one of that name", async () => {
   const state = harness((file) => file === "/docs/passage.pdf", {
