@@ -12199,3 +12199,20 @@ and a native run with the follow-up edits remain to be verified.
   several vaults, stale reads); `backlinks/pdf-host.test.ts` the view and count;
   `editor/bootstrap.test.ts` the start trigger and that activation reads
   nothing; `host/active-note.test.ts` `pdf()`.
+- Startup, measured with `test/vscode/perf.spec.ts` on packaged builds (the
+  `Activated in` line of `Lumiere.log`, one fresh VS Code per run, runs of main
+  and this branch alternated): main 31, 28, 30, 28, 28, 28 ms (median 28; an
+  earlier unpaired set of 7 gave 27 to 34, median 28); this branch 28, 28, 29,
+  27, 28 ms (median 28; unpaired runs gave 28 to 42 under load, median 28 to
+  29). Backlinks and Forward Links start after the first note as before, and
+  the PDF trigger adds one `activePdf()` check and two tab listeners to
+  activation. Left unmeasured: the first-paint timings the spec also prints,
+  which this change does not touch.
+- Checked in a real VS Code (a throwaway spec, not kept): with a PDF opened
+  first and no note ever opened, the Lumiere container's Backlinks lists the
+  note that cites it, its three links as `p. 2`, `p. 3 · “Part One”` and the
+  wikilink line, and the status bar says `1 backlink`.
+- `perf.spec.ts` sometimes stalls for 30 s at its palette step on this shared
+  machine, on main as well as here: the extension host blocks in `uv_spawn`
+  because a forked child waits in an exec-audit hook (`iSendCmdArgsToServer`)
+  that cannot write to its server under load. It is not this change.
