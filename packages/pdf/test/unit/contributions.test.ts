@@ -187,7 +187,7 @@ test("every default shortcut is scoped to the PDF viewer, to non-input focus and
   assert.equal(setting.default, true);
 });
 
-test("Ctrl+Alt+O focuses PDF Outline with titles, and closes the chrome that hosts it when focused", () => {
+test("Ctrl+Alt+O focuses the Outline for a PDF, and closes the chrome that hosts it when the PDF side is focused", () => {
   const bindings = (contributes.keybindings ?? []) as {
     key: string;
     mac?: string;
@@ -206,17 +206,17 @@ test("Ctrl+Alt+O focuses PDF Outline with titles, and closes the chrome that hos
       [
         "workbench.action.closeAuxiliaryBar",
         "ctrl+cmd+o",
-        "focusedView == 'lumiere.markdown.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts",
+        "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts",
       ],
       [
         "workbench.action.closePanel",
         "ctrl+cmd+o",
-        "focusedView == 'lumiere.markdown.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts",
+        "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts",
       ],
       [
         "workbench.action.closeSidebar",
         "ctrl+cmd+o",
-        "focusedView == 'lumiere.markdown.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts",
+        "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts",
       ],
     ].sort(),
   );

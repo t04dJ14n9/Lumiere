@@ -36,6 +36,12 @@ interface SideState {
   /** What the side's listeners were last told. */
   visible: boolean;
   listeners: Set<(visible: boolean) => void>;
+  /**
+   * Set when the side loses the front: the rows it had open left the tree with
+   * the other side's rows, so its accordion must lay them out again until its
+   * next refresh.
+   */
+  expansionLost: boolean;
 }
 
 export class OutlineHubImpl implements OutlineHub {
@@ -85,6 +91,9 @@ export class OutlineHubImpl implements OutlineHub {
   private reconcile(): void {
     const side = this.options.activeSide();
     if (side !== this.current) {
+      if (this.current) {
+        this.sides[this.current].expansionLost = true;
+      }
       this.current = side;
       this.options.setSideContext(side);
       this.tree.refresh();
@@ -125,12 +134,16 @@ export class OutlineHubImpl implements OutlineHub {
     const tree = this.tree;
     const isCurrent = () => this.current === side;
     return {
-      keepsExpansion: true,
+      get keepsExpansion() {
+        return !state.expansionLost;
+      },
       get visible() {
         return isCurrent() && tree.visible;
       },
       refresh: () => {
         if (isCurrent()) {
+          // The accordion reads keepsExpansion before it refreshes, and then rebuilds its rows.
+          state.expansionLost = false;
           tree.refresh();
         }
       },
@@ -235,6 +248,7 @@ function newSide(): SideState {
     message: undefined,
     visible: false,
     listeners: new Set(),
+    expansionLost: false,
   };
 }
 

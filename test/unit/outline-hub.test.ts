@@ -309,3 +309,15 @@ test("a note's rows, visibility and reveals come back after a PDF in front, and 
     ["markdown:0/1"],
   );
 });
+
+test("a side that regains the front reports that its open rows were lost, until its next refresh", () => {
+  const h = harness();
+  h.switchTo("markdown");
+  assert.equal(h.noteHandle.keepsExpansion, true);
+  h.switchTo("pdf");
+  h.switchTo("markdown");
+  // The rows left the tree with the PDF's, so the accordion must lay them out again.
+  assert.equal(h.noteHandle.keepsExpansion, false);
+  h.noteHandle.refresh();
+  assert.equal(h.noteHandle.keepsExpansion, true);
+});

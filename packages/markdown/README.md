@@ -39,7 +39,7 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
   Command+E on macOS) switch between Lumiere and VS Code's text editor;
   **Open as Text** opens VS Code's text editor on the same document.
 - **Go to Heading…** (Ctrl+Shift+O; Command+Shift+O on macOS) searches the
-  active Lumiere note's headings. **Toggle Markdown Outline** (Ctrl+Alt+O;
+  active Lumiere note's headings. **Toggle Outline** (Ctrl+Alt+O;
   Control+Command+O on macOS) shows or hides its heading tree, including after
   moving the view to another sidebar or the panel. In VS Code 1.142 and later,
   VS Code's breadcrumbs also show a Lumiere note's headings, and its native

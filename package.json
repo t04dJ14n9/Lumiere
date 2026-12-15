@@ -1713,19 +1713,19 @@
         "command": "workbench.action.closeSidebar",
         "key": "ctrl+alt+o",
         "mac": "ctrl+cmd+o",
-        "when": "focusedView == 'lumiere.markdown.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts"
+        "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts"
       },
       {
         "command": "workbench.action.closeAuxiliaryBar",
         "key": "ctrl+alt+o",
         "mac": "ctrl+cmd+o",
-        "when": "focusedView == 'lumiere.markdown.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+        "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
       },
       {
         "command": "workbench.action.closePanel",
         "key": "ctrl+alt+o",
         "mac": "ctrl+cmd+o",
-        "when": "focusedView == 'lumiere.markdown.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts"
+        "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts"
       },
       {
         "command": "lumiere.pdf.selectTextTool",
@@ -1784,7 +1784,6 @@
         {
           "id": "lumiere.markdown.outline",
           "name": "%view.lumiere.markdown.outline.name%",
-          "when": "",
           "visibility": "visible"
         },
         {

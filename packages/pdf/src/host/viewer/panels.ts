@@ -195,7 +195,6 @@ function contextKeys(
     hasSelection: Boolean(panel?.selection),
     hasTextSelection: panel?.selection?.kind === "text",
     hasAnnotationSelection: isAnnotationMarkSelection(panel?.selection),
-    outlineLoading: Boolean(panel && !panel.outline),
     sidePanelOpen: panel?.sidePanel.current.open ?? false,
     ...(view ? viewKeys(view) : NO_VIEW),
   };

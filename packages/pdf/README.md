@@ -434,7 +434,7 @@ editor has focus (not in a text field, the side bar or the panel):
 | Find in PDF            | Ctrl+F                    | ⌘F                  |
 | Go to outline item…    | Ctrl+Shift+O              | ⌘⇧O                 |
 | Add Bookmark           | Ctrl+D                    | ⌘D                  |
-| Toggle the PDF Outline | Ctrl+Alt+O                | ⌃⌘O                 |
+| Toggle the Outline | Ctrl+Alt+O                | ⌃⌘O                 |
 | Select Text tool       | Ctrl+Alt+T                | ⌃⌘T                 |
 | Select Region tool (when regions enabled) | Ctrl+Alt+R                | ⌃⌘R                 |
 
@@ -708,7 +708,7 @@ src/
 │       ├── pdf/                the custom editor: panels, loading, reloads,
 │       │                       selections, navigation, view commands, page HTML
 │       ├── pdfToolbar/         where the controls go; status bar entries
-│       ├── pdfOutline/         the PDF Outline tree
+│       ├── pdfOutline/         the PDF rows of the Outline view
 │       ├── pdfBookmarks/       Add and Go to Bookmark, the side bar view, and the
 │       │                       side panel's Bookmarks (panel-feed.ts)
 │       ├── pdfRegions/         region snapshots saved for agents (size-capped)

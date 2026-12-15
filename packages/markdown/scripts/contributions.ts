@@ -213,9 +213,16 @@ export async function contributions() {
 interface ContributedView {
   readonly id: string;
   readonly name: string;
-  readonly when: string;
+  /** Absent for a view that is always shown. */
+  readonly when?: string;
   readonly visibility?: "visible" | "collapsed" | "hidden";
   readonly initialSize?: number;
+}
+
+/** A view's when-clause, or nothing when it has none (VS Code reads an empty one as false). */
+function whenOf(clauses: readonly (string | undefined)[]): { when?: string } {
+  const when = clauses.filter(Boolean).join(" && ");
+  return when ? { when } : {};
 }
 
 /** The views each container shows, in plugin order. */
@@ -229,12 +236,10 @@ function viewsByContainer(manifests: readonly Manifest[]) {
       views[view.container ?? "explorer"].push({
         id: contributionId(view.id),
         name: view.name,
-        when: [
+        ...whenOf([
           view.alwaysShown ? "" : whenEnabled(manifest, view.scope),
           view.when,
-        ]
-          .filter(Boolean)
-          .join(" && "),
+        ]),
         ...(view.visibility ? { visibility: view.visibility } : {}),
         ...(view.initialSize ? { initialSize: view.initialSize } : {}),
       });

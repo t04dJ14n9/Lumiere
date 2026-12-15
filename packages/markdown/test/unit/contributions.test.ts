@@ -221,11 +221,12 @@ test("every container view's visibility depends only on settings, so the activit
   for (const view of views.lumiere) {
     // The one Outline view is shown whatever the plugin's switch says: it serves Lumiere PDF too.
     if (view.id === "lumiere.markdown.outline") {
-      assert.equal(view.when, "", "the Outline view is always shown");
+      assert.equal(view.when, undefined, "the Outline view is always shown");
       continue;
     }
     const keys =
-      view.when.replace(/'[^']*'/gu, "").match(/[A-Za-z][\w.]*/gu) ?? [];
+      (view.when ?? "").replace(/'[^']*'/gu, "").match(/[A-Za-z][\w.]*/gu) ??
+      [];
     assert.ok(keys.length > 0, `${view.id} must be gated on its plugin switch`);
     for (const key of keys) {
       assert.match(
@@ -235,7 +236,7 @@ test("every container view's visibility depends only on settings, so the activit
       );
     }
     const visible = (preset: string, enabled: boolean) =>
-      evaluateWhen(view.when, (key) =>
+      evaluateWhen(view.when ?? "", (key) =>
         key === "config.lumiere.markdown.preset"
           ? preset
           : key.startsWith("config.lumiere.markdown.plugins.")
