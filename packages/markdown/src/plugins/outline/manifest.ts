@@ -7,12 +7,12 @@ export const config = Schema.object({
   followCursor: Schema.boolean()
     .default(true)
     .description(
-      "Select and reveal the current heading in Markdown Outline as the cursor moves or the note scrolls, without taking focus.",
+      "Select and reveal the current heading in the Outline as the cursor moves or the note scrolls, without taking focus.",
     ),
   expandMode: Schema.union(["accordion", "all"])
     .default("accordion")
     .description(
-      "How Markdown Outline expands headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
+      "How the Outline expands a note's headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
     ),
 });
 

@@ -33,7 +33,7 @@ export async function jumpToHeading(
   ) {
     jumps.dialogs.inform(
       t(
-        "Markdown Outline jumps to headings through the Links plugin, which is off for this note.",
+        "The Outline jumps to headings through the Links plugin, which is off for this note.",
       ),
     );
     return;

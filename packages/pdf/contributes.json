@@ -1119,7 +1119,7 @@
       "lumiere.pdf.outline.followCursor": {
         "type": "boolean",
         "default": true,
-        "description": "Select the bookmark of the current PDF page and reading position in PDF Outline as you scroll, without moving focus. Its parents and its own sub-bookmarks open and every other branch closes. Toggle Follow Cursor in the outline's More Actions menu."
+        "description": "Select the bookmark of the current PDF page and reading position in the Outline as you scroll, without moving focus. Its parents and its own sub-bookmarks open and every other branch closes. Toggle Follow Cursor in the outline's More Actions menu."
       },
       "lumiere.pdf.copyLinkForAgent.target": {
         "type": "string",

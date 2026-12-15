@@ -52,14 +52,14 @@ test("Outline title actions expose one checked or unchecked Follow Cursor item, 
     default: true,
     scope: "resource",
     description:
-      "Select and reveal the current heading in Markdown Outline as the cursor moves or the note scrolls, without taking focus.",
+      "Select and reveal the current heading in the Outline as the cursor moves or the note scrolls, without taking focus.",
   });
   assert.deepEqual(properties["lumiere.markdown.outline.expandMode"], {
     enum: ["accordion", "all"],
     default: "accordion",
     scope: "resource",
     description:
-      "How Markdown Outline expands headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
+      "How the Outline expands a note's headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
   });
 });
 test("the source ledger preserves the complete pinned inventory", () => {

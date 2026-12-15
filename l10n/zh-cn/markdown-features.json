@@ -29,7 +29,7 @@
   "Loading…": "正在加载…",
   "Local": "局部",
   "Lumiere could not give the block an ID in {0}, because {1}. The link goes to the note.": "Lumiere 无法为 {0} 中的块添加 ID，原因是{1}。链接将指向该笔记。",
-  "Markdown Outline jumps to headings through the Links plugin, which is off for this note.": "Markdown 大纲通过“链接”插件跳转到标题，而该插件在此笔记中已关闭。",
+  "The Outline jumps to headings through the Links plugin, which is off for this note.": "大纲通过“链接”插件跳转到标题，而该插件在此笔记中已关闭。",
   "Mode": "模式",
   "Next change": "下一处更改",
   "No changes": "无更改",
