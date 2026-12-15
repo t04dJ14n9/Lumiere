@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.57 (2026-12-15)
+
+- Markdown: When a save reaches its deadline before a panel's last edit is
+  applied, the save goes on without that edit, the panel stops showing
+  "Syncing…", and VS Code shows a status message that the note is not saved yet.
+  The message clears when the edit lands.
+- PDF: Every message the extension sends the viewer, and every one the viewer
+  sends the extension, is checked once where it arrives, not only the load.
+  A message that is not well-formed leaves the viewer's state as it was: the
+  viewer reports it once per kind of message, and the extension logs the kind
+  (never what it held) to the Lumiere output channel.
+- Markdown: Explorer renames can update links before you open a note. Lumiere
+  starts when VS Code finishes startup without searching the workspace for Markdown.
+- Markdown: Excluded files now matches Obsidian's case-insensitive path prefixes
+  and slash-delimited regular expressions. Globs still work in VS Code settings.
+- PDF: Backlinks reuse an open Markdown vault's index and respect nested vaults.
+  A PDF and the notes citing it must belong to the same vault.
+
 ## 0.1.56 (2026-12-13)
 
 - Markdown: The git gutter's peek no longer shows a Stage button. It was
