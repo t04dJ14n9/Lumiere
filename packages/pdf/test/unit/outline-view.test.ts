@@ -18,6 +18,7 @@ import {
   TreeItemCollapsibleState,
 } from "./support/fake-vscode";
 import { pdfContributes } from "./support/manifest";
+import { OutlineHubImpl } from "../../../../src/outline/hub";
 
 const SETTING = "lumiere.pdf.outline.followCursor";
 const CONTEXT = "lumiere.pdf.outlineFollowCursor";
@@ -83,8 +84,11 @@ function harness(enabled = false, visible = true) {
     | undefined;
   // The Outline view as the hub hands it to the PDF side: rows are nodes, and
   // a node reveals the bookmark it names.
+  // The hub names a row by its side, so the bookmark's own id is the rest.
   const itemOf = (node: { id: string }) =>
-    provider.nodes.find((item) => provider.toNode(item).id === node.id);
+    provider.nodes.find(
+      (item) => `pdf:${provider.toNode(item).id}` === node.id,
+    );
   const view = {
     visible,
     onVisibilityChanged: (listener: (visible: boolean) => void) => {
@@ -110,14 +114,30 @@ function harness(enabled = false, visible = true) {
     setMessage() {},
     dispose() {},
   };
+  // The real hub over the fake native view: the PDF side is in front while its panel is active.
+  const realHub = new OutlineHubImpl({
+    viewId: "lumiere.markdown.outline",
+    createTree: () => view as never,
+    activeSide: () => (active ? "pdf" : undefined),
+    onDidChangeActiveSide: (listener) => {
+      const subscription = panelsChanged.event(() => listener());
+      return () => subscription.dispose();
+    },
+    setSideContext: () => {},
+    waitingMessage: () => "Open a note or PDF in Lumiere to see its outline.",
+    execute: async (command) => {
+      executed.push(command);
+    },
+  });
   const hub = {
-    attach: (_side: string, source: unknown) => {
+    attach: (side: "markdown" | "pdf", source: unknown) => {
       provider = source as Provider;
-      return view;
+      return realHub.attach(side, source as never);
     },
-    toggle: async () => {
-      executed.push("outlineHub.toggle");
+    get shown() {
+      return realHub.shown;
     },
+    toggle: () => realHub.toggle(),
   };
   const api = {
     Disposable,
@@ -510,7 +530,7 @@ test("follow stops revealing once the outline is hidden mid-accordion, and selec
   h.activate(h.panel([parent], 2));
   // The side bar closes while VS Code is still revealing the first branch.
   h.hold(async () => {
-    h.view.visible = false;
+    h.visibility(false);
   });
   h.start();
   await tick();
@@ -522,6 +542,42 @@ test("follow stops revealing once the outline is hidden mid-accordion, and selec
   h.visibility(true);
   await tick();
   assert.equal(h.selected().at(-1), child);
+});
+
+test("away and back through the one Outline: a note in front reveals none of the PDF's rows, and the bookmark is selected again on return", async (t) => {
+  const h = harness(true);
+  t.after(h.dispose);
+  const child = heading("Child", 2);
+  const parent = heading("Parent", 1, [child]);
+  const panel = h.panel([parent], 2);
+  h.activate(panel);
+  h.start();
+  await tick();
+  assert.equal(h.selected().at(-1), child);
+  const revealedBeforeAway = h.reveals.length;
+  // A note comes to the front: the PDF is no longer the side in front.
+  h.activate(undefined);
+  await tick();
+  assert.equal(h.reveals.length, revealedBeforeAway);
+  // The PDF comes back: its bookmark is selected again, with its path open.
+  h.activate(panel);
+  await tick();
+  assert.equal(h.selected().at(-1), child);
+});
+
+test("another PDF's rows have their own ids, so VS Code does not carry the first PDF's open rows over", async (t) => {
+  const h = harness(false);
+  t.after(h.dispose);
+  const first = heading("First", 1, [heading("Sub", 1)]);
+  const second = heading("Second", 1, [heading("Sub", 1)]);
+  h.activate(h.panel([first], 1));
+  h.start();
+  await tick();
+  const firstId = h.provider.toNode(first).id;
+  h.activate(h.panel([second], 1));
+  h.changed();
+  await tick();
+  assert.notEqual(h.provider.toNode(second).id, firstId);
 });
 
 test("panel switches, a late outline and reloads rebuild parent lookup and follow the active panel", async (t) => {

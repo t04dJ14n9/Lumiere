@@ -130,7 +130,7 @@ Its title actions wait for the plugin, through the
 
 ## Services, events and settings
 
-- Injects the host services `hostCommands`, `dialogs`, `views`, `settings`
+- Injects the host services `hostCommands`, `dialogs`, `settings`
   and `hostDocuments` (a dropped row's edit), `vaults` (navigation) and
   `editors`.
 - Depends on the Links plugin of the note's editor for every jump (row
@@ -148,7 +148,7 @@ Its title actions wait for the plugin, through the
   provides no services.
 - Maintains `lumiere.markdown.plugin.outline` while the window plugin is
   running, so editor-scoped shortcuts (Go to Heading, Ctrl+Alt+O) reflect its
-  lifetime. The Toggle Markdown Outline palette entry uses workbench/config gating.
+  lifetime. The Toggle Outline palette entry uses workbench/config gating.
 - Settings: `lumiere.markdown.plugins.outline.enabled`,
   `lumiere.markdown.outline.followCursor` (default `true`, resource-scoped),
   and `lumiere.markdown.outline.expandMode` (default `accordion`,

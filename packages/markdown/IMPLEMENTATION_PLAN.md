@@ -12117,16 +12117,25 @@ and a native run with the follow-up edits remain to be verified.
   kept so a moved view keeps its place). The composition root creates it
   before either product starts (`src/outline/hub.ts`); the Markdown outline
   and the PDF outline attach their rows through `outlineHub` and act only
-  while their own tab is in front. The view is always shown, and a code file
-  in front says what it waits for.
-- Follow Cursor is on by default again, as on main (the owner's correction of
-  6e2b0585 on the Lumiere container branch).
+  while their own tab is in front. The view has no `when` clause, so it is
+  shown whatever the Markdown switch and preset say; a code file in front
+  says what it waits for.
+- Its title actions show for a note only while the Markdown outline's
+  commands exist (`lumiere.markdown.plugin.outline`) and the note is in
+  front (`lumiere.outline.side == markdown`). PDF's three close bindings
+  name the PDF side too, so a note in front does not share them.
+- Follow Cursor stays on by default, as on main (K's revert of the Outline
+  part of 6e2b0585, which this branch is rebased onto); the accordion stays the
+  default expand mode. The accordion's open branches belong to one panel
+  (K's per-panel model), and the hub also reports a side's open rows as lost
+  from the moment it loses the front until its next refresh.
 - Judgment call: the arbiter reads the active tab, not each product's own
   "active" flag. `editors.active()` can stay true for a moment after a text
   editor covers the note; the Outline waits until the tab-change event
   reconciles it.
 - Tests: the hub (`test/unit/outline-hub.test.ts`) covers note → PDF → code
-  file → note, per-side messages, visibility and reveals; the PDF outline
-  harness and the Markdown outline fixtures attach through a fake hub. Native
-  side-bar specs check the single section's title and text; selected-row and
-  follow assertions in a native window are not added yet.
+  file → note, per-side messages, visibility, reveals and lost expansion;
+  the PDF outline tests run the real hub over a fake native tree, including
+  away and back. Native specs check the single section's title and text.
+  Selected-row and follow assertions for the Outline in a native window are
+  not added: K's `outline-follow.spec.ts` covers the note's caret.

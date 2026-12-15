@@ -273,14 +273,17 @@ function isParent(item: OutlineItem): boolean {
 
 /**
  * The bookmarks as the Outline view's rows. The follower reads the same
- * bookmarks as OutlineItems. A row's id is its path of indices, so it keeps
- * its id while the outline is the same.
+ * bookmarks as OutlineItems. A row's id is its outline's generation and its
+ * path of indices: VS Code keeps a row's open state by id, so another PDF's rows
+ * must not inherit it.
  */
 class OutlineProvider implements TreeSource, OutlineTree {
   private outline: OutlineItem[] | undefined;
   private readonly parents = new Map<OutlineItem, OutlineItem>();
   private readonly ids = new Map<OutlineItem, string>();
   private readonly items = new Map<string, OutlineItem>();
+  /** Counts the outlines seen, so no row of one outline shares an id with another's. */
+  private generation = 0;
   private accordion = false;
   nodes: OutlineItem[] = [];
 
@@ -296,7 +299,7 @@ class OutlineProvider implements TreeSource, OutlineTree {
     this.ids.clear();
     this.items.clear();
     this.nodes = [];
-    this.visit(outline ?? [], undefined, "");
+    this.visit(outline ?? [], undefined, String(++this.generation));
     this.notify();
     return true;
   }
@@ -307,7 +310,7 @@ class OutlineProvider implements TreeSource, OutlineTree {
     prefix: string,
   ): void {
     items.forEach((item, index) => {
-      const id = prefix ? `${prefix}/${index}` : String(index);
+      const id = `${prefix}/${index}`;
       this.nodes.push(item);
       this.ids.set(item, id);
       this.items.set(id, item);

@@ -189,7 +189,7 @@ test("a side's reveal, expand and refresh reach the view only while its tab is i
   );
 });
 
-test("follow works for a note's caret and scroll and for a PDF's scroll, through the one view", async () => {
+test("a note's reveals and a PDF's reveals reach the one view only while their own tab is in front", async () => {
   const h = harness();
   // A note in front: its caret moves and its scroll reveals the section it is in.
   h.switchTo("markdown");
