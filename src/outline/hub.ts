@@ -144,7 +144,7 @@ export class OutlineHubImpl implements OutlineHub {
         if (isCurrent()) {
           // The accordion reads keepsExpansion before it refreshes, and then rebuilds its rows.
           state.expansionLost = false;
-          tree.refresh();
+          this.tree.refresh();
         }
       },
       setMessage: (message) => {
@@ -153,44 +153,58 @@ export class OutlineHubImpl implements OutlineHub {
           this.showMessage();
         }
       },
-      reveal: async (node, options) => {
-        if (isCurrent()) {
-          await tree.reveal(withSide(side, node), options);
-        }
-      },
-      expand: async (node) => {
-        if (isCurrent()) {
-          await tree.expand(withSide(side, node));
-        }
-      },
-      collapse: async (node) => {
-        if (isCurrent()) {
-          await tree.collapse(withSide(side, node));
-        }
-      },
-      collapseAll: async () => {
-        if (isCurrent()) {
-          await tree.collapseAll?.();
-        }
-      },
+      ...this.rowActions(side),
       onVisibilityChanged: (listener) => {
         state.listeners.add(listener);
         return () => {
           state.listeners.delete(listener);
         };
       },
-      dispose: () => {
-        if (state.source !== source) {
-          return;
-        }
-        state.source = undefined;
-        state.message = undefined;
+      dispose: () => this.detach(side, source),
+    };
+  }
+
+  /** The row commands of a side: they act only while its tab is in front. */
+  private rowActions(
+    side: OutlineSide,
+  ): Pick<TreeHandle, "reveal" | "expand" | "collapse" | "collapseAll"> {
+    const isCurrent = () => this.current === side;
+    return {
+      reveal: async (node, options) => {
         if (isCurrent()) {
-          tree.refresh();
-          this.showMessage();
+          await this.tree.reveal(withSide(side, node), options);
+        }
+      },
+      expand: async (node) => {
+        if (isCurrent()) {
+          await this.tree.expand(withSide(side, node));
+        }
+      },
+      collapse: async (node) => {
+        if (isCurrent()) {
+          await this.tree.collapse(withSide(side, node));
+        }
+      },
+      collapseAll: async () => {
+        if (isCurrent()) {
+          await this.tree.collapseAll?.();
         }
       },
     };
+  }
+
+  /** A side's handle is disposed: its rows and message go, if it is the one in front. */
+  private detach(side: OutlineSide, source: TreeSource): void {
+    const state = this.sides[side];
+    if (state.source !== source) {
+      return;
+    }
+    state.source = undefined;
+    state.message = undefined;
+    if (this.current === side) {
+      this.tree.refresh();
+      this.showMessage();
+    }
   }
 
   /** The rows of the side in front, with ids that name their side. */
