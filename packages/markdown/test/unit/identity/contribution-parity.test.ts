@@ -365,6 +365,7 @@ function fakeOutlineHub(views: HostServices["views"]): OutlineHub {
         showCollapseAll: true,
         publishReady: true,
       }),
+    shown: false,
     toggle: async () => {},
   };
 }

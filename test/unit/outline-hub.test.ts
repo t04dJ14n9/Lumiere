@@ -284,3 +284,28 @@ test("a side that is disposed stops its rows and clears its message", () => {
   h.noteHandle.dispose();
   assert.equal(h.tree.message, WAITING);
 });
+
+test("a note's rows, visibility and reveals come back after a PDF in front, and the PDF's never reach the note", async () => {
+  const h = harness();
+  const heard: boolean[] = [];
+  h.noteHandle.onVisibilityChanged((visible) => heard.push(visible));
+  h.switchTo("markdown");
+  h.switchTo("pdf");
+  assert.equal(h.noteHandle.visible, false);
+  h.switchTo("markdown");
+  assert.equal(h.noteHandle.visible, true);
+  assert.deepEqual(heard, [true, false, true]);
+  assert.deepEqual(
+    (await h.rows()).map((node) => node.id),
+    ["markdown:0"],
+  );
+  await h.noteHandle.reveal(
+    { id: "0/1", label: "Intro child" },
+    { select: true },
+  );
+  await h.pdfHandle.reveal({ id: "0", label: "Part One" }, { select: true });
+  assert.deepEqual(
+    h.tree.reveals.map((reveal) => reveal.node.id),
+    ["markdown:0/1"],
+  );
+});

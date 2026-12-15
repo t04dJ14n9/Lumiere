@@ -1784,7 +1784,7 @@
         {
           "id": "lumiere.markdown.outline",
           "name": "%view.lumiere.markdown.outline.name%",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled",
+          "when": "",
           "visibility": "visible"
         },
         {
@@ -3028,17 +3028,17 @@
         },
         {
           "command": "lumiere.markdown.outline.expandAll",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && lumiere.outline.side == markdown",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.outline.side == markdown && lumiere.markdown.plugin.outline",
           "group": "navigation@1"
         },
         {
           "command": "lumiere.markdown.outline.enableFollowCursor",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && lumiere.outline.side == markdown && !lumiere.markdown.outline.followCursor",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.outline.side == markdown && lumiere.markdown.plugin.outline && !lumiere.markdown.outline.followCursor",
           "group": "outline@1"
         },
         {
           "command": "lumiere.markdown.outline.disableFollowCursor",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && lumiere.outline.side == markdown && lumiere.markdown.outline.followCursor",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.outline.side == markdown && lumiere.markdown.plugin.outline && lumiere.markdown.outline.followCursor",
           "group": "outline@1"
         },
         {

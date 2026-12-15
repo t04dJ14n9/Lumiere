@@ -56,6 +56,10 @@ export class OutlineHubImpl implements OutlineHub {
     this.reconcile();
   }
 
+  get shown(): boolean {
+    return this.tree.visible;
+  }
+
   async toggle(): Promise<void> {
     const command = this.tree.visible ? "removeView" : "focus";
     await this.options.execute(`${this.options.viewId}.${command}`);

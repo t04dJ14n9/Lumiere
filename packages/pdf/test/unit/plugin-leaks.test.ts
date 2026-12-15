@@ -72,6 +72,7 @@ function startRoot(selected: readonly Plugin[]) {
       onVisibilityChanged: () => () => {},
       dispose() {},
     }),
+    shown: false,
     toggle: async () => {},
   });
   const handles = new Map(

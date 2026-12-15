@@ -74,7 +74,7 @@
   "command.lumiere.markdown.outline.enableFollowCursor.title": "Follow Cursor",
   "command.lumiere.markdown.outline.expandAll.title": "Expand All",
   "command.lumiere.markdown.outline.goToHeading.title": "Go to Heading…",
-  "command.lumiere.markdown.outline.toggle.title": "Toggle Markdown Outline",
+  "command.lumiere.markdown.outline.toggle.title": "Toggle Outline",
   "command.lumiere.markdown.previewLink.title": "Preview Link at Caret",
   "command.lumiere.markdown.quickSwitcher.create.title": "Quick Switcher: Create Note",
   "command.lumiere.markdown.quickSwitcher.createInNewTab.title": "Quick Switcher: Create Note in New Tab",

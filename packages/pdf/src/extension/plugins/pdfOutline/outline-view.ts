@@ -105,7 +105,11 @@ function outlineCommands(parts: OutlineParts): vscode.Disposable[] {
     // shown in. Ctrl+Alt+O uses separate keybindings (focus vs closeSidebar by
     // focusedView) so it still reveals bookmark titles when the side bar is open.
     vscode.commands.registerCommand(OUTLINE_COMMAND_IDS.toggleOutline, () =>
-      hub.toggle(),
+      vscode.commands.executeCommand(
+        hub.shown
+          ? "workbench.action.closeSidebar"
+          : "lumiere.markdown.outline.focus",
+      ),
     ),
     vscode.commands.registerCommand(
       OUTLINE_COMMAND_IDS.goToOutlineItem,

@@ -229,7 +229,10 @@ function viewsByContainer(manifests: readonly Manifest[]) {
       views[view.container ?? "explorer"].push({
         id: contributionId(view.id),
         name: view.name,
-        when: [whenEnabled(manifest, view.scope), view.when]
+        when: [
+          view.alwaysShown ? "" : whenEnabled(manifest, view.scope),
+          view.when,
+        ]
           .filter(Boolean)
           .join(" && "),
         ...(view.visibility ? { visibility: view.visibility } : {}),

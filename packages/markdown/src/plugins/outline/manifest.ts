@@ -1,7 +1,6 @@
 import { defineManifest } from "../../shared/manifest";
 import { Schema } from "@workshop/core";
-import { FOLLOW_CURSOR_CONTEXT, VIEW_ID } from "./commands";
-import { viewTitleWhen } from "../../shared/view-context";
+import { COMMANDS_CONTEXT, FOLLOW_CURSOR_CONTEXT, VIEW_ID } from "./commands";
 import { OUTLINE_SIDE_CONTEXT } from "../../shared/outline-hub";
 
 export const config = Schema.object({
@@ -16,6 +15,20 @@ export const config = Schema.object({
       "How Markdown Outline expands headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
     ),
 });
+
+/**
+ * The title actions of the one Outline view while a note is in front. They
+ * wait for this plugin's commands (`COMMANDS_CONTEXT`), not for the view's
+ * ready key, which the composition root publishes for the whole view.
+ */
+function noteTitleWhen(...clauses: string[]): string {
+  return [
+    `view == ${VIEW_ID}`,
+    `${OUTLINE_SIDE_CONTEXT} == markdown`,
+    COMMANDS_CONTEXT,
+    ...clauses,
+  ].join(" && ");
+}
 
 export default defineManifest({
   id: "outline",
@@ -49,7 +62,7 @@ export default defineManifest({
       },
       {
         id: "outline.toggle",
-        title: "Toggle Markdown Outline",
+        title: "Toggle Outline",
         icon: "$(list-tree)",
         palette: true,
         scope: "workbench",
@@ -75,27 +88,19 @@ export default defineManifest({
       {
         command: "outline.expandAll",
         location: "view/title",
-        when: viewTitleWhen(VIEW_ID, `${OUTLINE_SIDE_CONTEXT} == markdown`),
+        when: noteTitleWhen(),
         group: "navigation@1",
       },
       {
         command: "outline.enableFollowCursor",
         location: "view/title",
-        when: viewTitleWhen(
-          VIEW_ID,
-          `${OUTLINE_SIDE_CONTEXT} == markdown`,
-          `!${FOLLOW_CURSOR_CONTEXT}`,
-        ),
+        when: noteTitleWhen(`!${FOLLOW_CURSOR_CONTEXT}`),
         group: "outline@1",
       },
       {
         command: "outline.disableFollowCursor",
         location: "view/title",
-        when: viewTitleWhen(
-          VIEW_ID,
-          `${OUTLINE_SIDE_CONTEXT} == markdown`,
-          FOLLOW_CURSOR_CONTEXT,
-        ),
+        when: noteTitleWhen(FOLLOW_CURSOR_CONTEXT),
         group: "outline@1",
       },
     ],
@@ -106,6 +111,7 @@ export default defineManifest({
         scope: "workbench",
         container: "lumiere",
         visibility: "visible",
+        alwaysShown: true,
         welcome: "Open a note or PDF in Lumiere to see its outline.",
       },
     ],

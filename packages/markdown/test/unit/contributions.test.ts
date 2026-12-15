@@ -219,6 +219,11 @@ test("the Lumiere container holds the vault views and the Explorer keeps the res
 test("every container view's visibility depends only on settings, so the activity-bar icon never flickers", async () => {
   const { views } = await contributions();
   for (const view of views.lumiere) {
+    // The one Outline view is shown whatever the plugin's switch says: it serves Lumiere PDF too.
+    if (view.id === "lumiere.markdown.outline") {
+      assert.equal(view.when, "", "the Outline view is always shown");
+      continue;
+    }
     const keys =
       view.when.replace(/'[^']*'/gu, "").match(/[A-Za-z][\w.]*/gu) ?? [];
     assert.ok(keys.length > 0, `${view.id} must be gated on its plugin switch`);
@@ -296,7 +301,12 @@ test("a container view's title actions appear only once its plugin has registere
         if (key.startsWith("config.")) {
           return key === "config.lumiere.markdown.preset" ? "obsidian" : true;
         }
-        return key === viewReadyContext(view.id) ? isReady : !negated.has(key);
+        // The Outline's title actions wait for their commands (the plugin's key), not the view's.
+        const handlerKey = [
+          viewReadyContext(view.id),
+          "lumiere.markdown.plugin.outline",
+        ];
+        return handlerKey.includes(key) ? isReady : !negated.has(key);
       };
     };
     for (const action of actions) {
@@ -387,12 +397,12 @@ test("the container's icon is a 24x24 single-colour SVG the extension package sh
   );
 });
 
-test("Toggle Markdown Outline is workbench-scoped in the palette and editor-scoped on Ctrl+Alt+O", async () => {
+test("Toggle Outline is workbench-scoped in the palette and editor-scoped on Ctrl+Alt+O", async () => {
   const { keybindings, commands, menus } = await contributions();
   const command = commands.find(
     (entry) => entry.command === "lumiere.markdown.outline.toggle",
   );
-  assert.equal(command?.title, "Toggle Markdown Outline");
+  assert.equal(command?.title, "Toggle Outline");
   assert.equal(command?.category, "Lumiere");
   const paletteWhen =
     "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled";

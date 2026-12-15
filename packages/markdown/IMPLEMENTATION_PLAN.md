@@ -12110,3 +12110,23 @@ edit-prompt probe. Only the four deferred Markdown views now opt into
 `publishReady`. Unit tests cover the probe registering alone at startup,
 without an extra `setContext` call or vault listing. Fresh native measurements
 and a native run with the follow-up edits remain to be verified.
+
+## One Outline view for notes and PDFs (2026-12-15, `feat/merged-outline-0157`)
+
+- The Lumiere container has one Outline view (`lumiere.markdown.outline`,
+  kept so a moved view keeps its place). The composition root creates it
+  before either product starts (`src/outline/hub.ts`); the Markdown outline
+  and the PDF outline attach their rows through `outlineHub` and act only
+  while their own tab is in front. The view is always shown, and a code file
+  in front says what it waits for.
+- Follow Cursor is on by default again, as on main (the owner's correction of
+  6e2b0585 on the Lumiere container branch).
+- Judgment call: the arbiter reads the active tab, not each product's own
+  "active" flag. `editors.active()` can stay true for a moment after a text
+  editor covers the note; the Outline waits until the tab-change event
+  reconciles it.
+- Tests: the hub (`test/unit/outline-hub.test.ts`) covers note → PDF → code
+  file → note, per-side messages, visibility and reveals; the PDF outline
+  harness and the Markdown outline fixtures attach through a fake hub. Native
+  side-bar specs check the single section's title and text; selected-row and
+  follow assertions in a native window are not added yet.

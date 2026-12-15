@@ -146,6 +146,11 @@ export interface Manifest {
       /** The container's flex weight for the view's first layout (VS Code's default is 20). Lumiere's container only. */
       initialSize?: number;
       /**
+       * Shown whatever the plugin's switch and preset say: the one Outline view
+       * serves Lumiere PDF too, so it stays with the PDF when Markdown is off.
+       */
+      alwaysShown?: boolean;
+      /**
        * Text VS Code shows in the view until its plugin has registered the
        * view's provider (`viewReadyContext`), so a view opened before then
        * says what it waits for instead of staying blank.

@@ -237,6 +237,9 @@ export async function outlineFixture(
       });
       return shownTree;
     },
+    get shown() {
+      return shownTree?.visible ?? false;
+    },
     toggle: async () => {
       const command = shownTree?.visible ? "removeView" : "focus";
       await host.hostCommands.execute(`${VIEW_ID}.${command}`);

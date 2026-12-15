@@ -12,6 +12,8 @@ export type OutlineSide = "markdown" | "pdf";
  */
 export interface OutlineHub {
   attach(side: OutlineSide, source: TreeSource): TreeHandle;
+  /** Whether the one Outline view is shown, whichever product is in front. */
+  readonly shown: boolean;
   /** Hides the Outline view when it is shown, and shows and focuses it otherwise. */
   toggle(): Promise<void>;
 }
