@@ -5,14 +5,21 @@ import type {} from "../services";
 import manifest from "./manifest";
 import { registerOutlineView } from "./outline-view";
 
-/** The PDF Outline view in the Lumiere side bar, and the viewer bar's outline button. */
+/** The Outline view's PDF rows, and the viewer bar's outline button. */
 export const pdfOutlinePlugin: Plugin = {
   name: manifest.id,
-  inject: { required: ["pdfPanels", "pdfSettings", "outputChannel"] },
+  inject: {
+    required: ["pdfPanels", "pdfSettings", "outputChannel", "outlineHub"],
+  },
   apply(ctx) {
     const panels = ctx.pdfPanels;
     ctx.own(
-      registerOutlineView(panels, ctx.pdfSettings, ctx.outputChannel),
+      registerOutlineView(
+        panels,
+        ctx.pdfSettings,
+        ctx.outputChannel,
+        ctx.outlineHub,
+      ),
       "treeView",
     );
     ctx.own(

@@ -32,7 +32,6 @@ test("Lumiere's views live in its own activity-bar container, and none is in the
     "lumiere.markdown.outgoingLinks",
     "lumiere.markdown.outline",
     "lumiere.markdown.tags",
-    "lumiere.pdf.outline",
     "lumiere.pdf.bookmarks",
   ]) {
     assert.ok(
@@ -40,6 +39,11 @@ test("Lumiere's views live in its own activity-bar container, and none is in the
       `${id} is in the Lumiere container`,
     );
   }
+  // The Markdown and PDF outlines are one view, which shows whichever is in front.
+  assert.equal(
+    lumiereViews.some((view) => view.id === "lumiere.pdf.outline"),
+    false,
+  );
 });
 
 test("a Lumiere view does not come and go with the tab in front", () => {

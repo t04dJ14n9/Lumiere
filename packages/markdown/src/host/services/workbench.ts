@@ -136,7 +136,7 @@ function treeDataProvider(
   };
 }
 
-const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
+export const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
   const changed = new vscode.EventEmitter<TreeNode | undefined>();
   const expansion = new Map<string, boolean>();
   const dragAndDropController = dragWithin(viewId, source);

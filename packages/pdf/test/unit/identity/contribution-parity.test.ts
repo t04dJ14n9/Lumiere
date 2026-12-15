@@ -53,10 +53,10 @@ test("owned when/enablement/config keys do not use old prefix", () => {
   }
 });
 
-test("outline view id renamed", () => {
+test("the PDF Outline is not a second view: the Outline is lumiere.markdown.outline", () => {
   const views = Object.values(contributes.views ?? {}).flat() as {
     id: string;
   }[];
-  assert.ok(views.some((v) => v.id === "lumiere.pdf.outline"));
+  assert.ok(!views.some((v) => v.id === "lumiere.pdf.outline"));
   assert.ok(!views.some((v) => v.id.includes(retiredPrefix)));
 });

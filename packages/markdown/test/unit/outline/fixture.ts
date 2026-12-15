@@ -227,6 +227,21 @@ export async function outlineFixture(
   provideHostServices(root, host);
   root.provide("vaults", vaults);
   root.provide("editors", editors);
+  // The root's Outline hub, with the Markdown tab always in front: the view is the fake's.
+  let shownTree: TreeHandle | undefined;
+  root.provide("outlineHub", {
+    attach: (_side, source) => {
+      shownTree = fake.views.tree(VIEW_ID, source, {
+        showCollapseAll: true,
+        publishReady: true,
+      });
+      return shownTree;
+    },
+    toggle: async () => {
+      const command = shownTree?.visible ? "removeView" : "focus";
+      await host.hostCommands.execute(`${VIEW_ID}.${command}`);
+    },
+  });
   root.plugin(outlineHost);
   await root.settled();
   await tick();

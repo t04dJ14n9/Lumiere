@@ -21,6 +21,8 @@ const ROOT_SERVICES: readonly ServiceName[] = [
   "pluginStates",
   // Only the extension has a PDF engine (Lumiere PDF's, provided by its root).
   "pdfOutlines",
+  // The composition root's Outline view, which Lumiere and Lumiere PDF share.
+  "outlineHub",
 ];
 
 /** What the graph reads from a plugin definition. */

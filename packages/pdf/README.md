@@ -147,8 +147,9 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
     only by saving into the PDF, and Lumiere says so the first time.
   - Bookmarks are kept the same way, in `<sha256>.bookmarks.json` beside the
     annotation file (see [Bookmarks](#bookmarks)).
-- **PDF Outline in the Lumiere side bar.** The PDF's bookmarks appear as a native
-  tree view; click an entry to open its page. The title bar offers **Expand All**
+- **The Outline in the Lumiere side bar.** The PDF's bookmarks are the rows of the
+  one Outline view that shows the note's headings or the PDF's bookmarks, whichever
+  is in front; click an entry to open its page. The title bar offers **Expand All**
   and **Collapse All**. **Follow Cursor** (on by default; toggle it in the **…**
   menu) selects the bookmark for the current page and reading position as you
   scroll, without moving focus, like a page's table of contents: that
@@ -156,9 +157,10 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   branch is closed. A click on a bookmark leaves the tree as it is, so a
   double-click's second click hits the same row. This choice is saved as
   `lumiere.pdf.outline.followCursor`.
-  **PDF Outline** is a view of the Lumiere activity-bar container, which is
-  always there: it shows whichever tab is in front and, with no PDF open, says
-  to open one. Opening or leaving a PDF never changes which side bar is shown
+  The Outline is a view of the Lumiere activity-bar container, which is always
+  there: it shows the PDF in front and, with a code file in front, says what it
+  waits for. It is the one Outline the Markdown side also uses, so there is no
+  separate PDF Outline view. Opening or leaving a PDF never changes which side bar is shown
   (from Search or Quick Open, Search stays) and never touches the Explorer or
   VS Code's native **Outline**.
 - **Bookmarks.** Your own named places in a PDF, such as where you stopped
@@ -245,7 +247,7 @@ bookmarks are yours.
   returns from it. It has no default key: bind `lumiere.pdf.goToBookmark` in
   Keyboard Shortcuts. **Add Bookmark**'s ⌘D / Ctrl+D follows
   `lumiere.pdf.keyboardShortcuts` and can be rebound or removed there too.
-- **PDF Bookmarks** in the Lumiere side bar, below PDF Outline, is a native tree
+- **PDF Bookmarks** in the Lumiere side bar, below the Outline, is a native tree
   view of the same bookmarks; with no PDF active it says to open one. A click goes to
   the bookmark. Each row has Rename and Delete buttons, which are also in its
   right-click menu, and the view's title bar has Add Bookmark. With no
@@ -308,7 +310,7 @@ A PDF moved into a floating window (**View: Move Editor into New Window**) has
 no side bar: VS Code gives such a window only editors, a title bar and a status
 bar. The PDF Outline in the Lumiere side bar is then out of reach, because reaching it
 means clicking the main window, which makes that window's note the active
-editor, and the PDF Outline lists only the active PDF's outline. That is as it
+editor, and the Outline shows only the active PDF's bookmarks. That is as it
 should be, and it is unchanged. The fix is a panel inside the viewer, which goes
 with the PDF wherever it is.
 

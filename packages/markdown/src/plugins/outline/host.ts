@@ -9,7 +9,7 @@ import {
   registerOutlineActions,
   registerOutlineCommandContext,
 } from "./actions";
-import { OPEN_COMMAND, VIEW_ID } from "./commands";
+import { OPEN_COMMAND } from "./commands";
 import { jumpToHeading, type HeadingJumps } from "./jump";
 import { protocol } from "./protocol";
 import { sectionMover } from "./section-drag";
@@ -26,7 +26,7 @@ export const outlineHost: Plugin = {
       "settings",
       "vaults",
       "editors",
-      "views",
+      "outlineHub",
       "dialogs",
       "hostDocuments",
     ],
@@ -40,10 +40,8 @@ export const outlineHost: Plugin = {
         dialogs: ctx.dialogs,
       }),
     );
-    const tree = ctx.views.tree(VIEW_ID, source, {
-      showCollapseAll: true,
-      publishReady: true,
-    });
+    // The one Outline view of the container: it shows these rows while a note is in front.
+    const tree = ctx.outlineHub.attach("markdown", source);
     ctx.effect(() => () => tree.dispose());
     const view = new OutlineView({
       source,
@@ -59,7 +57,7 @@ export const outlineHost: Plugin = {
     registerOutlineCommandContext(ctx);
     registerOutlineUpdates(ctx, view, tree);
     registerReadingPosition(ctx, view);
-    registerOutlineActions(ctx, view, tree);
+    registerOutlineActions(ctx, view);
     registerFollowCursor(ctx, view);
     registerSymbolPicker(ctx, ctx.dialogs);
     registerHeadingRows(ctx, view);

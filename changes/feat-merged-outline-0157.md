@@ -1,0 +1,2 @@
+- Markdown: the **Outline** view in Lumiere's side bar is now one view for both notes and PDFs. It shows the active note's headings, or the active PDF's bookmarks, with **Expand All**, **Follow Cursor** and the same keys as before; it replaces Markdown Outline and PDF Outline, which are no longer two views.
+- Markdown: **Follow Cursor** is on by default again, as on main; the accordion stays the default expand mode.

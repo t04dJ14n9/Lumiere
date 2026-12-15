@@ -47,7 +47,7 @@ function keptBookmarks(file: string): Kept["bookmarks"] {
 }
 
 /** A PDF view in the Lumiere side bar, expanded. */
-async function lumiereView(page: Page, name: "PDF Outline" | "PDF Bookmarks") {
+async function lumiereView(page: Page, name: "Outline" | "PDF Bookmarks") {
   await command(page, "View: Show Lumiere");
   const header = page.locator(".pane-header", { hasText: name });
   await expect(header).toBeVisible();
@@ -89,7 +89,7 @@ test("Add Bookmark keeps a place beside the PDF; the view and Go to Bookmark… 
     ).toBeVisible();
 
     // "Section 2.1" opens 130 points down page 9: the place that is kept.
-    const outline = await lumiereView(page, "PDF Outline");
+    const outline = await lumiereView(page, "Outline");
     await outline
       .getByRole("treeitem", { name: /Part Two/ })
       .locator(".monaco-tl-twistie")

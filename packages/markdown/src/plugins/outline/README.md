@@ -93,14 +93,17 @@ The command palette entry is workbench/config-gated like Quick Switcher. Hiding
 targets the view itself, including after moving it to another container or the
 panel; showing restores and focuses it in its current location.
 
-Markdown Outline is a view of the Lumiere activity-bar container, beside
-Backlinks, Forward Links and Tags, and is shown whatever tab is active (with
-no note open it says so). It no longer replaces VS Code's native **Outline**,
-which stays in the Explorer: opening or leaving a note hides, restores and
-reveals nothing. Lumiere PDF's PDF Outline is in the same container and
-touches the Explorer just as little. Before the first Lumiere editor is ready the plugin has not
-started and the view shows its welcome text; its title actions wait for the
-plugin, through the `lumiere.markdown.outline.ready` context key.
+The Outline is one view of the Lumiere activity-bar container, beside
+Backlinks, Forward Links and Tags. The composition root creates it
+(`src/outline/hub.ts`) and Lumiere PDF's bookmarks are its other source: it
+shows the active note's headings while a note is in front and the active PDF's
+bookmarks while a PDF is, and a code file in front says what it waits for. This
+plugin attaches its rows through the `outlineHub` service and acts only while a
+note is in front, so the PDF's rows, messages and reveals never reach it. It
+no longer replaces VS Code's native **Outline**, which stays in the Explorer.
+Its title actions wait for the plugin, through the
+`lumiere.markdown.outline.ready` context key, and show only for a note
+(`lumiere.outline.side == markdown`).
 
 ## Files
 

@@ -1704,28 +1704,28 @@
         "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
       },
       {
-        "command": "lumiere.pdf.outline.focus",
+        "command": "lumiere.markdown.outline.focus",
         "key": "ctrl+alt+o",
         "mac": "ctrl+cmd+o",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && focusedView != 'lumiere.pdf.outline' && config.lumiere.pdf.keyboardShortcuts"
+        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && focusedView != 'lumiere.markdown.outline' && config.lumiere.pdf.keyboardShortcuts"
       },
       {
         "command": "workbench.action.closeSidebar",
         "key": "ctrl+alt+o",
         "mac": "ctrl+cmd+o",
-        "when": "focusedView == 'lumiere.pdf.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts"
+        "when": "focusedView == 'lumiere.markdown.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts"
       },
       {
         "command": "workbench.action.closeAuxiliaryBar",
         "key": "ctrl+alt+o",
         "mac": "ctrl+cmd+o",
-        "when": "focusedView == 'lumiere.pdf.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+        "when": "focusedView == 'lumiere.markdown.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
       },
       {
         "command": "workbench.action.closePanel",
         "key": "ctrl+alt+o",
         "mac": "ctrl+cmd+o",
-        "when": "focusedView == 'lumiere.pdf.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts"
+        "when": "focusedView == 'lumiere.markdown.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts"
       },
       {
         "command": "lumiere.pdf.selectTextTool",
@@ -1794,11 +1794,6 @@
           "visibility": "collapsed"
         },
         {
-          "id": "lumiere.pdf.outline",
-          "name": "%view.lumiere.pdf.outline.name%",
-          "visibility": "visible"
-        },
-        {
           "id": "lumiere.pdf.bookmarks",
           "name": "%view.lumiere.pdf.bookmarks.name%",
           "visibility": "visible"
@@ -1825,21 +1820,6 @@
         "view": "lumiere.markdown.tags",
         "contents": "%viewsWelcome.lumiere.markdown.tags.0.contents%",
         "when": "!lumiere.markdown.tags.ready"
-      },
-      {
-        "view": "lumiere.pdf.outline",
-        "contents": "%viewsWelcome.lumiere.pdf.outline.0.contents%",
-        "when": "lumiere.pdf.outlineLoading"
-      },
-      {
-        "view": "lumiere.pdf.outline",
-        "contents": "%viewsWelcome.lumiere.pdf.outline.1.contents%",
-        "when": "lumiere.pdf.pdfActive && !lumiere.pdf.outlineLoading"
-      },
-      {
-        "view": "lumiere.pdf.outline",
-        "contents": "%viewsWelcome.lumiere.pdf.outline.2.contents%",
-        "when": "!lumiere.pdf.pdfActive"
       },
       {
         "view": "lumiere.pdf.bookmarks",
@@ -3048,17 +3028,17 @@
         },
         {
           "command": "lumiere.markdown.outline.expandAll",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && lumiere.outline.side == markdown",
           "group": "navigation@1"
         },
         {
           "command": "lumiere.markdown.outline.enableFollowCursor",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && !lumiere.markdown.outline.followCursor",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && lumiere.outline.side == markdown && !lumiere.markdown.outline.followCursor",
           "group": "outline@1"
         },
         {
           "command": "lumiere.markdown.outline.disableFollowCursor",
-          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && lumiere.markdown.outline.followCursor",
+          "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled && view == lumiere.markdown.outline && lumiere.markdown.outline.ready && lumiere.outline.side == markdown && lumiere.markdown.outline.followCursor",
           "group": "outline@1"
         },
         {
@@ -3098,7 +3078,7 @@
         },
         {
           "command": "lumiere.pdf.expandOutline",
-          "when": "view == lumiere.pdf.outline",
+          "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf",
           "group": "navigation@1"
         },
         {
@@ -3108,12 +3088,12 @@
         },
         {
           "command": "lumiere.pdf.enableOutlineFollowCursor",
-          "when": "view == lumiere.pdf.outline && !lumiere.pdf.outlineFollowCursor",
+          "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf && !lumiere.pdf.outlineFollowCursor",
           "group": "1_outline@1"
         },
         {
           "command": "lumiere.pdf.disableOutlineFollowCursor",
-          "when": "view == lumiere.pdf.outline && lumiere.pdf.outlineFollowCursor",
+          "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf && lumiere.pdf.outlineFollowCursor",
           "group": "1_outline@1"
         }
       ],

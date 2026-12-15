@@ -16,6 +16,7 @@ import {
 import { createPdfOutlines, startPdf } from "@workshop/pdf/host";
 import { pdfVaults } from "./pdf-vaults";
 import { markdownNoteSelections } from "./note-selections";
+import { createOutlineHub } from "./outline/native";
 import { OUTPUT_CHANNEL_NAME } from "./output-channel";
 
 let root: RootContext | undefined;
@@ -63,6 +64,11 @@ export async function activate(
         .map((document) => document.uri.toString()),
     ),
   );
+  // The one Outline view both products attach to. Created here, before
+  // either product starts, so it exists whichever one opens first.
+  const outlineHub = createOutlineHub();
+  context.subscriptions.push({ dispose: () => outlineHub.dispose() });
+  root.provide("outlineHub", outlineHub);
   startPdf(root);
   const api = await startMarkdown(root, context);
   markdown.api = api;

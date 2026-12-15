@@ -151,7 +151,7 @@ test("every default shortcut is scoped to the PDF viewer, to non-input focus and
     // Outline Ctrl+Alt+O must win over Go to Symbol even when the webview or
     // side bar has focus; it uses focusedView instead of the shared guards.
     if (
-      command === "lumiere.pdf.outline.focus" ||
+      command === "lumiere.markdown.outline.focus" ||
       command === "workbench.action.closeSidebar" ||
       command === "workbench.action.closeAuxiliaryBar" ||
       command === "workbench.action.closePanel"
@@ -199,28 +199,28 @@ test("Ctrl+Alt+O focuses PDF Outline with titles, and closes the chrome that hos
     outlineKeys.map((entry) => [entry.command, entry.mac, entry.when]).sort(),
     [
       [
-        "lumiere.pdf.outline.focus",
+        "lumiere.markdown.outline.focus",
         "ctrl+cmd+o",
-        "activeCustomEditorId == 'lumiere.pdf.viewer' && focusedView != 'lumiere.pdf.outline' && config.lumiere.pdf.keyboardShortcuts",
+        "activeCustomEditorId == 'lumiere.pdf.viewer' && focusedView != 'lumiere.markdown.outline' && config.lumiere.pdf.keyboardShortcuts",
       ],
       [
         "workbench.action.closeAuxiliaryBar",
         "ctrl+cmd+o",
-        "focusedView == 'lumiere.pdf.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts",
+        "focusedView == 'lumiere.markdown.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts",
       ],
       [
         "workbench.action.closePanel",
         "ctrl+cmd+o",
-        "focusedView == 'lumiere.pdf.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts",
+        "focusedView == 'lumiere.markdown.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts",
       ],
       [
         "workbench.action.closeSidebar",
         "ctrl+cmd+o",
-        "focusedView == 'lumiere.pdf.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts",
+        "focusedView == 'lumiere.markdown.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts",
       ],
     ].sort(),
   );
-  // Title actions from expand/follow still hang off the outline view.
+  // Title actions from expand/follow still hang off the outline view, for a PDF in front.
   const menus = contributes.menus["view/title"] as {
     command: string;
     when: string;
@@ -229,7 +229,8 @@ test("Ctrl+Alt+O focuses PDF Outline with titles, and closes the chrome that hos
     menus.some(
       (item) =>
         item.command === "lumiere.pdf.expandOutline" &&
-        item.when === "view == lumiere.pdf.outline",
+        item.when ===
+          "view == lumiere.markdown.outline && lumiere.outline.side == pdf",
     ),
   );
   assert.ok(
@@ -273,7 +274,7 @@ test("Ctrl/Cmd+Shift+O opens Go to Outline Item… on the PDF viewer without col
   assert.equal(
     bindings.some(
       (entry) =>
-        entry.command === "lumiere.pdf.outline.focus" &&
+        entry.command === "lumiere.markdown.outline.focus" &&
         (entry.key === "ctrl+shift+o" || entry.mac === "cmd+shift+o"),
     ),
     false,
@@ -553,13 +554,15 @@ test("bookmarks: Add and Go to are in the palette only for a PDF, Rename and Del
 
 test("bookmarks: PDF Outline and PDF Bookmarks are Lumiere container views that are always there, and say what they wait for", () => {
   const container = bookmarks.views["lumiere"] ?? [];
-  const outline = container.find((view) => view.id === "lumiere.pdf.outline");
+  // The one Outline view is the Markdown outline's id; it shows the PDF's bookmarks too.
   const view = container.find((entry) => entry.id === "lumiere.pdf.bookmarks");
-  assert.equal(outline?.name, "PDF Outline");
+  assert.equal(
+    container.some((entry) => entry.id === "lumiere.pdf.outline"),
+    false,
+  );
   assert.equal(view?.name, "PDF Bookmarks");
   // Neither is gated on the PDF in front: they would come and go with the tab,
   // and the Explorer's sections with them.
-  assert.equal(outline?.when, undefined);
   assert.equal(view?.when, undefined);
   assert.deepEqual(bookmarks.views["explorer"], undefined);
   const welcome = (id: string) =>
@@ -573,14 +576,7 @@ test("bookmarks: PDF Outline and PDF Bookmarks are Lumiere container views that 
     ],
     ["Open a PDF to see its bookmarks.", "!lumiere.pdf.pdfActive"],
   ]);
-  assert.deepEqual(welcome("lumiere.pdf.outline"), [
-    ["Reading the outline\u2026", "lumiere.pdf.outlineLoading"],
-    [
-      "This PDF has no outline.",
-      "lumiere.pdf.pdfActive && !lumiere.pdf.outlineLoading",
-    ],
-    ["Open a PDF to see its outline.", "!lumiere.pdf.pdfActive"],
-  ]);
+  assert.deepEqual(welcome("lumiere.pdf.outline"), []);
 });
 
 test("bookmarks: the view title adds one, and each row renames or deletes, inline and in its menu", () => {

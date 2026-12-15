@@ -15,13 +15,13 @@ import {
   GO_TO_HEADING_COMMAND,
   VIEW_ID,
 } from "../../src/plugins/outline/commands";
-test("Markdown Outline title actions expose one checked or unchecked Follow Cursor item", async () => {
+test("Outline title actions expose one checked or unchecked Follow Cursor item, for a note", async () => {
   const generated = await contributions();
   assert.equal(
     generated.views.lumiere.find(
       (view) => view.id === "lumiere.markdown.outline",
     )?.name,
-    "Markdown Outline",
+    "Outline",
   );
   const properties: Record<string, unknown> =
     generated.configuration.properties;

@@ -1,10 +1,10 @@
 import * as vscode from "vscode";
+import type { TreeHandle, TreeNode } from "@workshop/markdown/host";
 import type { OutlineItem } from "../../../shared/messages";
 import { findActiveOutlineItem, followPosition } from "../../../shared/outline";
 import type { PdfSettings } from "../../settings";
 import type { PdfPanels } from "../pdf/panels";
 
-export const VIEW_ID = "lumiere.pdf.outline";
 export const FOLLOW_SETTING = "lumiere.pdf.outline.followCursor";
 const FOLLOW_CONTEXT = "lumiere.pdf.outlineFollowCursor";
 /**
@@ -17,6 +17,8 @@ const OUTLINE_JUMP_MS = 1000;
 export interface OutlineTree {
   /** Every bookmark, parents before children. */
   readonly nodes: readonly OutlineItem[];
+  /** The Outline row of a bookmark. */
+  toNode(item: OutlineItem): TreeNode;
   getChildren(item?: OutlineItem): OutlineItem[];
   getParent(item: OutlineItem): OutlineItem | undefined;
   /** With the accordion, every branch starts closed; following opens one path. */
@@ -45,7 +47,7 @@ export class OutlineFollower implements vscode.Disposable {
   private jump: OutlineJump | undefined;
 
   constructor(
-    private readonly view: vscode.TreeView<OutlineItem>,
+    private readonly tree: TreeHandle,
     private readonly provider: OutlineTree,
     private readonly panels: PdfPanels,
     private readonly log: Pick<vscode.LogOutputChannel, "warn">,
@@ -126,7 +128,7 @@ export class OutlineFollower implements vscode.Disposable {
     }
     this.following = true;
     try {
-      while (!this.disposed && this.enabled && this.view.visible) {
+      while (!this.disposed && this.enabled && this.tree.visible) {
         if (!(await this.revealNext())) {
           break;
         }
@@ -202,9 +204,7 @@ export class OutlineFollower implements vscode.Disposable {
       if (!this.canReveal()) {
         return;
       }
-      await vscode.commands.executeCommand(
-        `workbench.actions.treeView.${VIEW_ID}.collapseAll`,
-      );
+      await this.tree.collapseAll?.();
     }
     const toOpen =
       mustClose || !opened
@@ -214,7 +214,7 @@ export class OutlineFollower implements vscode.Disposable {
       if (!this.canReveal()) {
         return;
       }
-      await this.view.reveal(branch, {
+      await this.tree.reveal(this.provider.toNode(branch), {
         select: false,
         focus: false,
         expand: true,
@@ -225,7 +225,7 @@ export class OutlineFollower implements vscode.Disposable {
       return;
     }
     this.opened = branches;
-    await this.view.reveal(item, {
+    await this.tree.reveal(this.provider.toNode(item), {
       select: true,
       focus: false,
       expand: false,
@@ -238,7 +238,7 @@ export class OutlineFollower implements vscode.Disposable {
    * disposed) during an earlier await must not be revealed into.
    */
   private canReveal(): boolean {
-    return !this.disposed && this.view.visible;
+    return !this.disposed && this.tree.visible;
   }
 
   /** Whether `item` is still where an outline click put the reader, or on its way. */

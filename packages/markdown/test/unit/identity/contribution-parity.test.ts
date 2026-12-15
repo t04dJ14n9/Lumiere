@@ -39,6 +39,10 @@ import { registerOutlineActions } from "../../../src/plugins/outline/actions";
 import { registerSymbolPicker } from "../../../src/plugins/outline/symbol-picker";
 import { OPEN_COMMAND as outlineOpenCommand } from "../../../src/plugins/outline/commands";
 import { outlineHost } from "../../../src/plugins/outline/host";
+import {
+  OUTLINE_VIEW_ID,
+  type OutlineHub,
+} from "../../../src/shared/outline-hub";
 import { OPEN_COMMAND as backlinksOpenCommand } from "../../../src/plugins/backlinks/tree";
 import { backlinksHost } from "../../../src/plugins/backlinks/host";
 import {
@@ -258,7 +262,7 @@ function directRegistrations(selections: Selections): Plugin {
       registerEditorActions(ctx, ctx.editors, selections);
       registerPluginManagement(ctx, {} as never, {} as never);
       registerOpenReference(ctx, {} as never, {} as never);
-      registerOutlineActions(ctx, {} as never, {} as never);
+      registerOutlineActions(ctx, {} as never);
       registerSymbolPicker(ctx, ctx.dialogs);
     },
   };
@@ -300,7 +304,9 @@ async function captureRegisteredCommands(): Promise<{
     },
     validate: () => panel,
   };
-  provideHostServices(root, capturingWorkbench(ids, manifests));
+  const workbench = capturingWorkbench(ids, manifests);
+  provideHostServices(root, workbench);
+  root.provide("outlineHub", fakeOutlineHub(workbench.views));
   root.provide("editors", {
     all: () => [panel],
     active: () => panel,
@@ -328,7 +334,9 @@ async function captureTreeHostCommands(): Promise<{
   const ids = new Set<string>();
   const treeIds = new Set<string>();
   const root = createRoot();
-  provideHostServices(root, viewHostWorkbench(ids, treeIds));
+  const workbench = viewHostWorkbench(ids, treeIds);
+  provideHostServices(root, workbench);
+  root.provide("outlineHub", fakeOutlineHub(workbench.views));
   root.provide("vaults", idleVaults());
   root.provide("editors", idleEditors());
   root.plugin(outlineHost);
@@ -347,6 +355,18 @@ async function captureTreeHostCommands(): Promise<{
   const problems = pluginProblems(root);
   await root.dispose();
   return { ids, treeIds, problems };
+}
+
+/** The composition root's Outline hub, with the host's tree as the one view. */
+function fakeOutlineHub(views: HostServices["views"]): OutlineHub {
+  return {
+    attach: (_side, source) =>
+      views.tree(OUTLINE_VIEW_ID, source, {
+        showCollapseAll: true,
+        publishReady: true,
+      }),
+    toggle: async () => {},
+  };
 }
 
 /** Tree and status handles the view hosts touch while registering. */

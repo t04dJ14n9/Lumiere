@@ -61,7 +61,7 @@ async function geometry(frame: Frame, title: string) {
 
 /** Clicks a heading in the Markdown Outline view of the Lumiere container, as a user does. */
 async function clickOutline(page: Page, title: string) {
-  const header = page.getByRole("button", { name: "Markdown Outline Section" });
+  const header = page.getByRole("button", { name: "Outline Section" });
   if ((await header.getAttribute("aria-expanded")) !== "true") {
     await header.click();
   }

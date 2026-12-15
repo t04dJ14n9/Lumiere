@@ -34,10 +34,10 @@ import {
 const PDF = "docs/outline.pdf";
 const TEXT_MIDLINE = 94;
 
-/** The "PDF Outline" view in the Lumiere side bar, expanded. */
+/** The "Outline" view in the Lumiere side bar, expanded. */
 async function outlineView(page: Page) {
   await command(page, "View: Show Lumiere");
-  const header = page.locator(".pane-header", { hasText: "PDF Outline" });
+  const header = page.locator(".pane-header", { hasText: "Outline" });
   await expect(header).toBeVisible();
   if ((await header.getAttribute("aria-expanded")) === "false") {
     await header.click();
@@ -74,7 +74,7 @@ test("a PDF opens with its outline in the Lumiere side bar, which stays when the
 
   // Leaving the PDF changes nothing in the side bar: the view stays, now
   // saying what it waits for, and the container shown is still Lumiere's.
-  const header = page.locator(".pane-header", { hasText: "PDF Outline" });
+  const header = page.locator(".pane-header", { hasText: "Outline" });
   await openFile(page, "notes.md");
   await expect(header).toBeVisible();
   await expect(outline).toContainText("Open a PDF to see its outline.");

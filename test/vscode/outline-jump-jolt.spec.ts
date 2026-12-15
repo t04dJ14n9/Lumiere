@@ -89,7 +89,7 @@ async function expandOutlineRow(page: Page, title: string) {
 }
 
 async function clickOutline(page: Page, title: string) {
-  const header = page.getByRole("button", { name: "Markdown Outline Section" });
+  const header = page.getByRole("button", { name: "Outline Section" });
   if ((await header.getAttribute("aria-expanded")) !== "true") {
     await header.click();
   }

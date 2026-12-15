@@ -1,5 +1,5 @@
 import type { Context } from "@workshop/core";
-import type { HostSettings, TreeHandle } from "../../shared/host";
+import type { HostSettings } from "../../shared/host";
 import {
   COMMANDS_CONTEXT,
   DISABLE_FOLLOW_COMMAND,
@@ -9,7 +9,6 @@ import {
   FOLLOW_CURSOR_CONTEXT,
   FOLLOW_CURSOR_SETTING,
   TOGGLE_COMMAND,
-  VIEW_ID,
 } from "./commands";
 import type { OutlineView } from "./view";
 
@@ -57,23 +56,12 @@ export function expandMode(
   return value === "all" ? "all" : "accordion";
 }
 
-export function registerOutlineActions(
-  ctx: Context,
-  view: OutlineView,
-  tree: TreeHandle,
-): void {
+export function registerOutlineActions(ctx: Context, view: OutlineView): void {
   ctx.effect(() =>
     ctx.hostCommands.register(EXPAND_ALL_COMMAND, () => view.expandAll()),
   );
   ctx.effect(() =>
-    ctx.hostCommands.register(TOGGLE_COMMAND, async () => {
-      if (tree.visible) {
-        // VS Code resolves this view's current container after Move View.
-        await ctx.hostCommands.execute(`${VIEW_ID}.removeView`);
-      } else {
-        await ctx.hostCommands.execute(`${VIEW_ID}.focus`);
-      }
-    }),
+    ctx.hostCommands.register(TOGGLE_COMMAND, () => ctx.outlineHub.toggle()),
   );
   const setFollowCursor = async (enabled: boolean) => {
     await ctx.settings.access.update(
