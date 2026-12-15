@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.1.59 (2026-12-15)
+
+- Markdown: **Backlinks** and **Forward Links** are on by default now, as
+  Obsidian's core plugins are, in Lumiere's side bar. Turn them off with
+  `lumiere.markdown.plugins.backlinks.enabled` and
+  `lumiere.markdown.plugins.outgoingLinks.enabled`.
+- Markdown: **Backlinks** is one view that follows the note or PDF in front.
+  With a PDF in front it lists every note that links to it (a Markdown link, an
+  embed or a wikilink, page-only links included), each line naming the link's
+  page and, when it quotes a passage, the passage, and clicking a line opens
+  the note at the link. The status bar count follows the PDF tab too, and a
+  window that only reads PDFs starts the view without opening a note. Unlinked
+  mentions are not offered for a PDF. A Markdown link counts when a click on it
+  opens that PDF.
+- PDF: the notes that link to the PDF in front, page-only links included, are
+  listed by Lumiere's **Backlinks** view in the side bar (on by default), each
+  line naming the link's page and quoted passage; clicking one opens the note
+  at the link. Its status bar count follows the PDF tab.
+- PDF: **Copy Link for Notes** names the selected passage in its link,
+  `[p. 3](/papers/a.pdf#page=3:~:text=…)`, so the PDF paints that passage as a
+  backlink overlay where the note links to it, not just the page. A passage of
+  up to about ten words is named whole; a longer one by its first and last five
+  words (eight characters of Chinese or Japanese), each grown until the page
+  resolves them to the selected text and not an earlier repeat of the same
+  words. A selection across pages has one link per page, each with its own
+  page's words. Only what must be is percent-encoded, so Chinese stays readable
+  in the note. The directive now follows the page after one `#`, as the
+  standard has it (`#page=3:~:text=…`); links written `#page=3#:~:text=…`
+  before keep opening and painting, and the agent tools write the new form too.
+- PDF: opening a link with a text directive lands on the passage. A click in
+  a note, **PDF: Open Location…**, a Cmd/Ctrl-click in Markdown source and the
+  agent bridge's `open_pdf_location` find the passage on the link's page with
+  the resolver the overlays use, scroll to it with its first line near the top
+  (as a box link does) and flash its lines; a passage that is not there opens
+  the page alone. Both `#page=3:~:text=…` and `#page=3#:~:text=…` work.
+  **PDF: Open Location…** also takes the text Copy Link for Notes copies, whose
+  path starts at the vault root (`/papers/a.pdf`), and a `file://` link whose
+  passage holds an encoded comma.
+- Markdown: a link to a PDF written `paper.pdf#page=3:~:text=…` (what Copy Link
+  for Notes now writes) opens the PDF, at its passage, as
+  `#page=3#:~:text=…` does.
+
 ## 0.1.58 (2026-12-15)
 
 - Markdown: the **Outline** view in Lumiere's side bar is now one view for

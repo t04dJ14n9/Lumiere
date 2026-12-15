@@ -2,6 +2,19 @@
 
 ## 0.1.0 (unreleased)
 
+- Markdown: **Backlinks** and **Forward Links** are on by default now, as
+  Obsidian's core plugins are, in Lumiere's side bar. Turn them off with
+  `lumiere.markdown.plugins.backlinks.enabled` and
+  `lumiere.markdown.plugins.outgoingLinks.enabled`.
+- Markdown: **Backlinks** is one view that follows the note or PDF in front.
+  With a PDF in front it lists every note that links to it (a Markdown link, an
+  embed or a wikilink, page-only links included), each line naming the link's
+  page and, when it quotes a passage, the passage, and clicking a line opens
+  the note at the link. The status bar count follows the PDF tab too, and a
+  window that only reads PDFs starts the view without opening a note. Unlinked
+  mentions are not offered for a PDF. A Markdown link counts when a click on it
+  opens that PDF.
+
 - Markdown: a **Lumiere** icon in the activity bar opens a side bar of its own
   for Lumiere's views. **Markdown Outline** and **Tags** (and **Backlinks** and
   **Forward Links**, when you turn them on) move there from the Explorer, as
