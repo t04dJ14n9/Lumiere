@@ -276,24 +276,44 @@ function candidatesFor(target: unknown): vscode.Uri[] | undefined {
   }
   const text = extractPdfLink(target);
   try {
-    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
-      return [vscode.Uri.parse(text)];
-    }
     const hash = text.indexOf("#");
+    // The fragment as written: `Uri.parse` decodes it, which would turn the
+    // `%2C` of a comma in a link's passage into the comma between its parts.
     const fragment = hash < 0 ? "" : text.slice(hash + 1);
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+      return [
+        vscode.Uri.parse(hash < 0 ? text : text.slice(0, hash)).with({
+          fragment,
+        }),
+      ];
+    }
     const files = pdfPathReadings(
       hash < 0 ? text : text.slice(0, hash),
-    ).flatMap((file) =>
-      path.isAbsolute(file)
-        ? [vscode.Uri.file(file)]
-        : (vscode.workspace.workspaceFolders ?? []).map((folder) =>
-            vscode.Uri.joinPath(folder.uri, file),
-          ),
-    );
+    ).flatMap(pathCandidates);
     return files.map((uri) => uri.with({ fragment }));
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The files a path may mean: one that is not absolute is in a workspace
+ * folder. A leading `/` is a path on disk, and also a path from the vault
+ * root as a note's link writes it (Copy Link for Notes), which is the
+ * workspace folder when the vault is the folder; only a file that exists
+ * counts, so both are tried.
+ */
+function pathCandidates(file: string): vscode.Uri[] {
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  if (!path.isAbsolute(file)) {
+    return folders.map((folder) => vscode.Uri.joinPath(folder.uri, file));
+  }
+  return [
+    vscode.Uri.file(file),
+    ...(file.startsWith("/")
+      ? folders.map((folder) => vscode.Uri.joinPath(folder.uri, file.slice(1)))
+      : []),
+  ];
 }
 
 async function isPdfFile(

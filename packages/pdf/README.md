@@ -516,8 +516,11 @@ passage that is not on the page, or a PDF whose text cannot be read, opens the
 page alone, and a reader who scrolls or presses a key before the passage is
 found keeps their place. A link with a box (`&viewrect=…`) opens at the box.
 Native Cmd/Ctrl-click links in Markdown source and the agent bridge's
-`open_pdf_location` read the directive too. Legacy `#page=N&viewrect=…` links
-still open best-effort.
+`open_pdf_location` read the directive too. The text Copy Link for Notes
+copies opens as well when pasted into **PDF: Open Location…**: its path from
+the vault root (`/papers/a.pdf`) is tried in the workspace folders after the
+same path on disk (it is the folder's when the vault is the workspace folder).
+Legacy `#page=N&viewrect=…` links still open best-effort.
 
 When **regions are enabled**, a region's locator may include RFC 8118
 `viewrect=left,top,width,height` (PDF points from the page's top-left). MCP

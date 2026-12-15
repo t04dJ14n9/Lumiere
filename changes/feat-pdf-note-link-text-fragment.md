@@ -16,6 +16,9 @@
   the resolver the overlays use, scroll to it with its first line near the top
   (as a box link does) and flash its lines; a passage that is not there opens
   the page alone. Both `#page=3:~:text=…` and `#page=3#:~:text=…` work.
+  **PDF: Open Location…** also takes the text Copy Link for Notes copies, whose
+  path starts at the vault root (`/papers/a.pdf`), and a `file://` link whose
+  passage holds an encoded comma.
 
 - Markdown: a link to a PDF written `paper.pdf#page=3:~:text=…` (what Copy Link
   for Notes now writes) opens the PDF, at its passage, as
