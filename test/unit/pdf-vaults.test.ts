@@ -62,6 +62,33 @@ test("PDF citations reuse only the matching complete vault, preserving CRLF offs
   await root.dispose();
 });
 
+test("a vault still being built answers nothing, so the viewer's own scan serves meanwhile", async () => {
+  const fs = new MemoryFileSystem({ "p.pdf": "", "n.md": "[x](p.pdf#page=1)" });
+  let open!: () => void;
+  fs.gate = new Promise<void>((resolve) => (open = resolve));
+  const root = createRoot();
+  root.provide("vaultSystem", memorySystem(fs).value);
+  root.plugin(vaultsHost);
+  await root.settled();
+  const vaults = root.service("vaults")!;
+  const building = vaults.forWorkspace();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(vaults.all().length, 1, "the vault exists while it is built");
+  const bridge = pdfVaults(root);
+  // The vault exists but its listing is held: no wait for it.
+  assert.equal(await bridge.sources("memory:///vault", "p.pdf"), undefined);
+  open();
+  const vault = (await building)!;
+  await vault.settled();
+  assert.deepEqual(await bridge.sources("memory:///vault", "p.pdf"), [
+    {
+      noteUri: "memory:///vault/n.md",
+      links: [{ target: "p.pdf#page=1", linkOffset: 0 }],
+    },
+  ]);
+  await root.dispose();
+});
+
 test("a truncated vault still needs PDF discovery", async () => {
   const fs = new MemoryFileSystem({ "p.pdf": "", "n.md": "[x](p.pdf#page=1)" });
   fs.limit = 1;

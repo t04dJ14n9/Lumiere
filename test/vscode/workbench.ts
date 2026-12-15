@@ -234,7 +234,7 @@ export function markdownOutlinePane(page: Page): Locator {
  * Shows the Lumiere container with the sections beside the Outline
  * collapsed: the list renders only the rows in view, and beside them the
  * Outline is too short for a note's later headings. A section that is not in
- * the container (Backlinks and Forward Links are off by default) is skipped.
+ * the container (one whose plugin is switched off) is skipped.
  */
 export async function showMarkdownOutline(page: Page): Promise<void> {
   await command(page, "View: Show Lumiere");

@@ -1,14 +1,17 @@
 # Backlinks
 
-Shows which notes link to the active note, with the line of each link, and
-the notes that mention it by name without a link. The status bar shows how
-many notes link to it. This is Obsidian's **Backlinks** core plugin.
+Shows which notes link to the active note or PDF, with the line of each
+link, and for a note the notes that mention it by name without a link. The
+status bar shows how many notes link to it. This is Obsidian's **Backlinks**
+core plugin, on by default as it is there, and it also follows a PDF.
 
 ## How it works
 
-The view follows the active note, in this editor or the text editor, and says
-to open a note when the active tab is neither. The status bar's count shows
-only while a Lumiere note is the active tab. Linked
+The view is one view that follows the tab in front: a note, in this editor or
+the text editor, or a PDF (Lumiere PDF's viewer or any editor on a `.pdf`
+file in a vault). It says to open a note or PDF when the active tab is neither.
+The status bar's count shows beside a Lumiere note, not beside a text editor
+of it, and beside any tab of a PDF. Linked
 mentions come from the vault index (`vault.backlinks`), which inverts each
 note's resolved links; the lines are found by parsing each linking note's
 current text. Unlinked mentions are computed only when that section is
@@ -19,18 +22,41 @@ while its text cannot have changed (its `VaultIndex.revision` is the one
 taken before the text was read) and for the same names; a pause reads and
 parses only what changed.
 
+For a PDF, the linking notes come from the notes' parsed links, so listing
+them reads no note; a note's text is read when its row is expanded. Each line
+leads with the page (`p. 3`) and, when the link quotes a passage, the passage,
+shortened, then the line itself (a narrow side bar would cut the page off the
+end of a long line); a link with a page only is listed too. Clicking a line opens the
+note at the link. The page and passage are read by Lumiere PDF's own reader
+(the `pdfLinkFragments` service), so the view reads a link as the viewer does.
+A Markdown link counts when a click on it opens the PDF: the first place
+`linkCandidatePaths` names that holds a file, and no other (the index also
+resolves a bare name to any file of that name when a click would find none).
+A Markdown embed (`![x](a.pdf)`) counts where the vault resolves it, as the
+embed loader shows it, and a wikilink as the vault resolves it. There are no
+Unlinked mentions for a PDF.
+
+The plugin starts after the first note opens, like the other deferred window
+features, and also when a PDF is in front, since a window that only reads
+PDFs opens no note (`startForPdf` in `host/workbench-features.ts`; the other
+deferred plugins still wait for a note). A PDF already in front when the
+window activates is looked at only after activation, so activation reads
+nothing and starts nothing: the vault is indexed, in the background, when the
+first note or PDF is located.
+
 ## Files
 
 - `host.ts`: the plugin: view, status bar, refresh and the open command.
-- `tree.ts`: the view's tree for one note.
+- `tree.ts`: the view's tree for one note or PDF.
+- `pdf-links.ts`: the notes that link to a PDF and what each link says (page, quoted passage).
 - `unlinked-cache.ts`: the unlinked mentions found in each note, kept until its text may have changed.
 - Linked/unlinked mention line matching lives in `src/markdown/mentions.ts` (shared with Forward links).
 - `manifest.ts`: the view contribution.
 
 ## Services, events and settings
 
-- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`. Listens to `vault/resolved`.
-- Settings: `lumiere.markdown.plugins.backlinks.enabled`;
+- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`, and optionally `pdfLinkFragments` (the extension's root provides it from Lumiere PDF; without it a PDF's rows name no page). Listens to `vault/resolved`.
+- Settings: `lumiere.markdown.plugins.backlinks.enabled` (default true);
   `lumiere.markdown.backlinks.sortOrder` (default `alphabetical`);
   `lumiere.markdown.backlinks.extraContext` (default false).
 
@@ -44,5 +70,12 @@ parses only what changed.
   mtime only. "Show more context" matches Obsidian's extraContext (adjacent
   lines; off by default; view title toggle +
   `lumiere.markdown.backlinks.extraContext`).
+- A Markdown link to a PDF that a click cannot open (a bare name that is
+  neither beside the note nor at the vault root, or one written in another
+  letter case than the file's name) is not listed, though a wikilink to the
+  same file is. Reference-style links (`[text][ref]`) and Markdown links in
+  properties are not in the index's parsed links, so they are not listed. A PDF
+  in a hidden folder is not in the index and shows none. Another attachment
+  type has no Backlinks.
 - Unlinked mentions read every candidate note when expanded, which takes a
   moment in large vaults. Excluded files are skipped, as in Obsidian.

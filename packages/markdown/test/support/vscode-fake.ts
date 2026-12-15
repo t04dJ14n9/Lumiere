@@ -82,6 +82,7 @@ function defaultHost(): HostServices {
     },
     activeEditor: {
       note: () => undefined,
+      pdf: () => undefined,
       onNoteChanged: none,
       textEditor: () => undefined,
       onTextSelectionChanged: none,

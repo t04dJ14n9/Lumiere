@@ -90,9 +90,11 @@ vault over.
   **Tags** view; `query` blocks, with Obsidian's search syntax, that show live
   results in a note; **Open Vault Graph**, global or local.
 - **Backlinks and Forward Links** views in Lumiere's side bar, with unlinked
-  mentions (Forward Links is Obsidian's Outgoing links). Both are off by
-  default; turn on `lumiere.markdown.plugins.backlinks.enabled` and
-  `lumiere.markdown.plugins.outgoingLinks.enabled`.
+  mentions (Forward Links is Obsidian's Outgoing links). Both are on by
+  default, as in Obsidian; turn off `lumiere.markdown.plugins.backlinks.enabled`
+  and `lumiere.markdown.plugins.outgoingLinks.enabled` to hide them. Backlinks
+  follows the note or the PDF in front: for a PDF it lists the notes that link
+  to it, each line naming the link's page and passage.
 
 ### Embeds
 
@@ -150,6 +152,8 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   changes only if you run **Save Annotations into This PDF**.
 - **Backlinks from notes.** A note's link to `paper.pdf#page=3:~:text=…`
   paints a passage highlight on that page; clicking it opens the note.
+  Lumiere's **Backlinks** view lists every note that links to the PDF in
+  front, page-only links included.
 - **Reloads in place.** When a paper is rebuilt on disk, the reader comes back
   at the same page and zoom.
 - Dark paper that follows the theme, Zen mode, and macOS Look Up.
@@ -249,9 +253,8 @@ an object opens the Settings editor on that setting).
   `lumiere.markdown.links.useWikilinks` and `.newLinkFormat`,
   `lumiere.markdown.files.attachmentFolder` and `.newNoteFolder`, and
   `lumiere.pdf.view.*` for the reader's default zoom, layout and scrolling.
-- Off by default: Backlinks, Forward Links, Vim, inline git changes, git
-  blame and, in the PDF reader, the Select Region tool
-  (`lumiere.pdf.regions.enabled`).
+- Off by default: Vim, inline git changes, git blame and, in the PDF reader,
+  the Select Region tool (`lumiere.pdf.regions.enabled`).
 
 ## Differences from Obsidian
 

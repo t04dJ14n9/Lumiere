@@ -168,10 +168,13 @@ export interface WorkbenchViews {
   panel(viewType: string, title: string): LumierePanel;
 }
 
-/** Which note is in front, in this editor or a text editor. */
+/** Which note or PDF is in front, in this editor or a text editor. */
 export interface ActiveEditor {
   /** The note in the active tab. */
   note(): string | undefined;
+  /** The PDF in the active tab, in Lumiere PDF's viewer or any other editor. */
+  pdf(): string | undefined;
+  /** Fires when the tabs change: the note or PDF in front may differ. */
   onNoteChanged(listener: () => void): Disposer;
   /** The text and selection of a note open in a text editor. */
   textEditor(uri: string): { text: string; selection: string } | undefined;

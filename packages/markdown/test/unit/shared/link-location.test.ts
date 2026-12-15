@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   creationLocation,
+  fileAtLinkLocation,
   followsNewNoteFolder,
   linkCandidatePaths,
   linkLocation,
@@ -103,4 +104,35 @@ test("a place outside the vault stays in its position, and the candidates leave 
   assert.deepEqual(linkCandidatePaths("../x.md", "A.md"), []);
   // A source above the vault names nothing beside it.
   assert.deepEqual(linkPlaces("x.md", "../A.md"), [undefined, "x.md"]);
+});
+
+test("the file a click opens is the first place in order that holds it", () => {
+  const paths = new Set([
+    "a.pdf",
+    "notes/a.pdf",
+    "papers/b.pdf",
+    "notes/c.pdf",
+  ]);
+  const files = {
+    file: (path: string) => (paths.has(path) ? path : undefined),
+  };
+  const open = (link: string, source = "notes/n.md") =>
+    fileAtLinkLocation(files, link, source);
+  // A bare name is the note's neighbour before the vault root's file.
+  assert.equal(open("a.pdf"), "notes/a.pdf");
+  assert.equal(open("a.pdf", "other/n.md"), "a.pdf");
+  assert.equal(open("a.pdf", "n.md"), "a.pdf");
+  assert.equal(open("./a.pdf"), "notes/a.pdf");
+  assert.equal(open("../a.pdf"), "a.pdf");
+  assert.equal(open("/a.pdf"), "a.pdf");
+  assert.equal(open("/notes/a.pdf", "other/n.md"), "notes/a.pdf");
+  // A foldered path is tried from the vault root, then from the note's folder.
+  assert.equal(open("papers/b.pdf"), "papers/b.pdf");
+  assert.equal(open("notes/a.pdf", "n.md"), "notes/a.pdf");
+  assert.equal(open("notes/a.pdf"), "notes/a.pdf");
+  // Nothing else is searched, and a link that leaves the vault names nothing.
+  assert.equal(open("b.pdf"), undefined);
+  assert.equal(open("./c.pdf", "other/n.md"), undefined);
+  assert.equal(open("../../../a.pdf"), undefined);
+  assert.equal(open(""), undefined);
 });

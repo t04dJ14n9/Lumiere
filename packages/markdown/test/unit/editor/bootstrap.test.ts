@@ -154,6 +154,65 @@ test("only the Cursor probe registers a tree during activation, even with all Lu
   assert.equal(fs.listings, 0);
 });
 
+// A PDF is not a Markdown editor, so `editor/ready` never comes in a window
+// that only reads PDFs; the Backlinks view listing a PDF's notes starts then.
+// The rest of the deferred plugins wait for a note as before.
+test("a PDF in front starts the Backlinks view alone, with the vault read only then", async (t) => {
+  const fake = fakeViews({
+    "plugins.outgoingLinks.enabled": true,
+    "plugins.outline.enabled": true,
+    "plugins.tags.enabled": true,
+  });
+  const fs = new MemoryFileSystem({
+    "A.md": "[[a.pdf#page=2]]",
+    "papers/a.pdf": "",
+  });
+  const root = await bootstrap(fake.host, memorySystem(fs).value);
+  t.after(() => root.dispose());
+  await wait();
+  assert.equal(
+    fs.listings,
+    0,
+    "nothing is read while no PDF or note is in front",
+  );
+  assert.equal(fake.trees.has(contributionId("backlinks")), false);
+
+  fake.setActivePdf("memory:///vault/papers/a.pdf");
+  await wait(400);
+  const view = fake.trees.get(contributionId("backlinks"));
+  assert.ok(view, "the Backlinks view is registered");
+  assert.equal(view.message, undefined);
+  assert.equal(
+    fake.statuses.get("lumiere.markdown.backlinks")?.text,
+    "1 backlink",
+  );
+  assert.deepEqual(
+    [...fake.trees.keys()].sort(),
+    [
+      contributionId("backlinks"),
+      contributionId("cursorBridge.editPromptProbe"),
+    ].sort(),
+    "no other deferred view starts",
+  );
+});
+
+// Activation is timed, and a PDF restored in front must not lengthen it: the
+// view and the vault behind it start after `bootstrap` has returned.
+test("a PDF already in front when the window activates starts the Backlinks view after activation", async (t) => {
+  const fake = fakeViews();
+  fake.setActivePdf("memory:///vault/papers/a.pdf");
+  const fs = new MemoryFileSystem({ "papers/a.pdf": "" });
+  const root = await bootstrap(fake.host, memorySystem(fs).value);
+  t.after(() => root.dispose());
+  assert.equal(fake.trees.has(contributionId("backlinks")), false);
+  assert.equal(fs.listings, 0, "nothing is read inside activation");
+  // A tab change before the first look is left for it.
+  fake.setActivePdf("memory:///vault/papers/a.pdf");
+  assert.equal(fake.trees.has(contributionId("backlinks")), false);
+  await wait(400);
+  assert.ok(fake.trees.has(contributionId("backlinks")));
+});
+
 test("Explorer renames update links before the first editor opens, without indexing at startup", async () => {
   const fake = fakeViews();
   const fs = new MemoryFileSystem({

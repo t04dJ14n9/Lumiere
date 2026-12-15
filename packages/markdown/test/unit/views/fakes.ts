@@ -88,11 +88,15 @@ export function fakeViews(
   >();
   const statuses = new Map<
     string,
-    { text: string | undefined; disposed: boolean }
+    {
+      text: string | undefined;
+      tooltip: string | undefined;
+      disposed: boolean;
+    }
   >();
   const commands = new Map<string, (...args: unknown[]) => unknown>();
   const activeListeners = new Set<() => void>();
-  let active: string | undefined;
+  let active: { uri?: string; pdf?: string } = {};
   let activeViewType: string | undefined;
   const prompts: string[] = [];
   let answer: string | undefined;
@@ -130,11 +134,21 @@ export function fakeViews(
       };
     },
     status(id) {
-      const record = { text: undefined as string | undefined, disposed: false };
+      const record = {
+        text: undefined as string | undefined,
+        tooltip: undefined as string | undefined,
+        disposed: false,
+      };
       statuses.set(id, record);
       return {
-        show: (text) => (record.text = text),
-        hide: () => (record.text = undefined),
+        show: (text, tooltip) => {
+          record.text = text;
+          record.tooltip = tooltip;
+        },
+        hide: () => {
+          record.text = undefined;
+          record.tooltip = undefined;
+        },
         dispose: () => (record.disposed = true),
       };
     },
@@ -169,7 +183,8 @@ export function fakeViews(
     };
   };
   const activeEditor: ActiveEditor = {
-    note: () => active,
+    note: () => active.uri,
+    pdf: () => active.pdf,
     onNoteChanged(listener) {
       activeListeners.add(listener);
       return () => {
@@ -219,7 +234,13 @@ export function fakeViews(
     },
     /** `viewType` is the active tab's custom editor; none is a text editor. */
     setActive(uri: string | undefined, viewType?: string) {
-      active = uri;
+      active = uri === undefined ? {} : { uri };
+      activeViewType = viewType;
+      activeListeners.forEach((listener) => listener());
+    },
+    /** A PDF is in front, and no note; `viewType` is its custom editor. */
+    setActivePdf(uri: string | undefined, viewType?: string) {
+      active = uri === undefined ? {} : { pdf: uri };
       activeViewType = viewType;
       activeListeners.forEach((listener) => listener());
     },

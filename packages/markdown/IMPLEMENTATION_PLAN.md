@@ -12139,3 +12139,102 @@ and a native run with the follow-up edits remain to be verified.
   away and back. Native specs check the single section's title and text.
   Selected-row and follow assertions for the Outline in a native window are
   not added: K's `outline-follow.spec.ts` covers the note's caret.
+
+## Backlinks follows a PDF, and Backlinks and Forward Links are on by default (2026-12-15, `feat/pdf-backlinks-0158`)
+
+- Owner decision: Backlinks and Forward Links are on by default, as Obsidian's
+  `backlink` and `outgoing-link` core plugins are. This reverses the 0.1.55
+  decision (#1082, "off by default (owner decision)") and the views' placement
+  there: they live in the Lumiere container and have no `when` clause that
+  reads the active editor, so what #1082 did with the views (hide them beside
+  a text editor) is gone with the container (8d55f61a). What remains of it is
+  the status bar count, shown beside a Lumiere note and not beside a text
+  editor of it. Both `defaultEnabled` and the contributed defaults are `true`
+  (`test/unit/contributions.test.ts`, `views/views.test.ts`).
+- One Backlinks view, like the one Outline: `ActiveEditor.pdf()` names the PDF
+  in the active tab (Lumiere PDF's viewer or any editor on a `.pdf`), and
+  `BacklinksTree.setTarget(uri, kind)` follows the note, else the PDF, in
+  front. A PDF's roots are Linked mentions only; each row is a note, and each
+  line leads with the link's page and quoted passage (`p. 3 · “…”`, the
+  passage cut at 60 characters) and keeps the source line as its description,
+  so a narrow side bar does not cut the page off a long line (seen in a real
+  window); a click opens the note at the link. A link with a page only is
+  listed too.
+- Which notes: `index.backlinks(pdf)`, then each note's parsed links are
+  checked again (`plugins/backlinks/pdf-links.ts`), without reading any note.
+  The index resolves a Markdown link in a click's order since 2acada62
+  (`linkCandidatePaths`), but it still falls back to any file of that name
+  when a click finds none. A Markdown link counts when a click opens
+  the PDF (`fileAtLinkLocation`: the first candidate the index holds, by exact
+  path); a Markdown embed counts where the vault resolves it, because the
+  embed loader asks the vault (`NoteResources.locate`); a wikilink as the
+  vault resolves it. The 9-commit branch `feat/pdf-backlinks-view` had to
+  scan every file of the PDF's name for this; the index no longer needs it, so
+  its scan, `linksToPdf`'s list and the `cb6cc189` refactor were not carried
+  over. A row's lines are read when it is first opened (a PDF may be cited by
+  hundreds of notes); a note's rows are read with its group, as before.
+- Reading a link's fragment is Lumiere PDF's job: `readPdfLinkFragment`
+  (`packages/pdf/src/shared/pdf-link-reader.ts`) calls
+  `parsePdfDeepLinkFragment`, the root provides it as `pdfLinkFragments`
+  (Markdown owns the interface, as it does `PdfOutlines`), and the Backlinks
+  plugin injects it optionally. So the view reads a link as the viewer opens it,
+  whatever forms the viewer accepts, and there is no second parser to keep
+  equal. Without it (a host with no Lumiere PDF) a PDF's rows name no page.
+  `test/unit/pdf-backlinks-view.test.ts` runs the real reader with the tree,
+  and a passage link the writer produces (`formatPdfDeepLink`) reads back.
+  After the text-fragment PR (#1098) the view reads both forms, `#page=N:~:text=`
+  (what Copy Link for Notes writes now, `start,end` for a long selection) and
+  the older `#page=N#:~:text=`, each as page plus passage, in the same test.
+- Starting: `backlinks` is a deferred window feature (it starts on the first
+  `editor/ready`), and a PDF opens no Lumiere editor, so a window that only
+  reads PDFs would keep the welcome text for ever. `workbenchFeatures`' new
+  `startForPdf` option starts the named deferred plugins (only `backlinks`)
+  when a PDF is in front or comes to the front; the other deferred plugins
+  still wait for a note. A PDF already in front when the window activates is
+  looked at only after the plugins starting then are up and a turn of the
+  event loop has passed (`startOnPdf`), never inside activation: the first
+  version looked synchronously and added 4 to 5 ms to a window restored with
+  a PDF tab, which the zero-added-startup rule does not allow. Tab changes
+  before that look are left for it.
+- This reverses an invariant of #1092 (`src/pdf-vaults.ts`: a PDF-only
+  window starts no Markdown parser): with Backlinks on by default, a PDF in
+  front makes the vault index and its parser start, in the background, after
+  activation. The PDF's overlays keep working meanwhile with the viewer's own
+  scan: `pdfVaults.sources` no longer waits for a vault that is still being
+  built (`isComplete` and the PDF's file are checked before `settled()`), it
+  answers `undefined`, and the viewer asks again when the vault resolves
+  (`onChange`) and then reads the index. Before this, a vault started by a
+  note was waited for.
+- Judgment call: a PDF's status bar count shows beside any tab of a PDF. A
+  note's count shows only beside Lumiere's editor because the view followed the
+  note in a text editor too, and a PDF has no text editor.
+- Tests: `backlinks/pdf-target.test.ts` ports the branch's cases to the shared
+  index (clicks, same-name PDFs, letter case, embeds against the embed loader,
+  several vaults, stale reads); `backlinks/pdf-host.test.ts` the view and count;
+  `editor/bootstrap.test.ts` the start trigger and that activation reads
+  nothing; `host/active-note.test.ts` `pdf()`.
+- Startup with no PDF in front, measured with `test/vscode/perf.spec.ts` on
+  packaged builds (the `Activated in` line of `Lumiere.log`, one fresh VS Code
+  per run, runs of main and this branch alternated): main 31, 28, 30, 28, 28,
+  28 ms (median 28; an earlier unpaired set of 7 gave 27 to 34, median 28);
+  this branch 28, 28, 29, 27, 28 ms (median 28; unpaired runs gave 28 to 42
+  under load, median 28 to 29). Backlinks and Forward Links start after the
+  first note as before, and the PDF trigger adds one `activePdf()` check and
+  two tab listeners to activation. Left unmeasured: the first-paint timings
+  the spec also prints, which this change does not touch.
+- Startup with a PDF tab already in front (a throwaway harness that passes
+  the PDF to the launch command line, not kept; `Activated in` as above, main
+  and this branch alternated): main 30, 28, 28, 28, 27, 29, 29, 30 ms (median
+  28.5); this branch 30, 30, 29, 28, 26, 30, 31, 29 ms (median 29.5). The
+  first version, which looked at the PDF synchronously, gave 32, 33, 34, 33,
+  32, 30 ms against main's 28, 30, 29, 28, 27, 28; deferring the look past
+  activation removed the difference. In those runs Backlinks listed the
+  citing note once the window had settled.
+- Checked in a real VS Code (a throwaway spec, not kept): with a PDF opened
+  first and no note ever opened, the Lumiere container's Backlinks lists the
+  note that cites it, its three links as `p. 2`, `p. 3 · “Part One”` and the
+  wikilink line, and the status bar says `1 backlink`.
+- `perf.spec.ts` sometimes stalls for 30 s at its palette step on this shared
+  machine, on main as well as here: the extension host blocks in `uv_spawn`
+  because a forked child waits in an exec-audit hook (`iSendCmdArgsToServer`)
+  that cannot write to its server under load. It is not this change.
