@@ -199,6 +199,9 @@ export class OutlineFollower implements vscode.Disposable {
       !opened || opened.some((branch) => !branches.includes(branch));
     // A flat outline has nothing to close (and `branches` is empty).
     if (mustClose && this.provider.nodes.some((node) => node.children.length)) {
+      if (!this.canReveal()) {
+        return;
+      }
       await vscode.commands.executeCommand(
         `workbench.actions.treeView.${VIEW_ID}.collapseAll`,
       );
@@ -208,7 +211,7 @@ export class OutlineFollower implements vscode.Disposable {
         ? branches
         : branches.filter((branch) => !opened.includes(branch));
     for (const branch of toOpen) {
-      if (this.disposed) {
+      if (!this.canReveal()) {
         return;
       }
       await this.view.reveal(branch, {
@@ -217,14 +220,25 @@ export class OutlineFollower implements vscode.Disposable {
         expand: true,
       });
     }
-    this.opened = branches;
-    if (!this.disposed) {
-      await this.view.reveal(item, {
-        select: true,
-        focus: false,
-        expand: false,
-      });
+    // Checked after the last branch, and with no await before the reveal below.
+    if (!this.canReveal()) {
+      return;
     }
+    this.opened = branches;
+    await this.view.reveal(item, {
+      select: true,
+      focus: false,
+      expand: false,
+    });
+  }
+
+  /**
+   * Whether a reveal may run now. VS Code shows a hidden tree view when it
+   * reveals into it, so a view that was hidden (or a follower that was
+   * disposed) during an earlier await must not be revealed into.
+   */
+  private canReveal(): boolean {
+    return !this.disposed && this.view.visible;
   }
 
   /** Whether `item` is still where an outline click put the reader, or on its way. */
