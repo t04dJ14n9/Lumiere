@@ -857,7 +857,7 @@ Lumiere activity-bar container. Turn off
    Switch to another file: the views say what they wait for.
 6. In a window where no note has been opened, open `papers/a.pdf`, which
    `Links.md` links as `[p. 3](papers/a.pdf#page=3)` and
-   `[quote](papers/a.pdf#page=3#:~:text=…)`: **Backlinks** lists `Links`
+   `[quote](papers/a.pdf#page=3:~:text=…)`: **Backlinks** lists `Links`
    with a line for each link, naming `p. 3` and, for the second, the quoted
    passage, and a link with a page only is listed too. The status bar shows the
    count of notes, and there is no **Unlinked mentions** section. Click a

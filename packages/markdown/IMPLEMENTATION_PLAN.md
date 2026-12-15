@@ -12182,6 +12182,9 @@ and a native run with the follow-up edits remain to be verified.
   equal. Without it (a host with no Lumiere PDF) a PDF's rows name no page.
   `test/unit/pdf-backlinks-view.test.ts` runs the real reader with the tree,
   and a passage link the writer produces (`formatPdfDeepLink`) reads back.
+  After the text-fragment PR (#1098) the view reads both forms, `#page=N:~:text=`
+  (what Copy Link for Notes writes now, `start,end` for a long selection) and
+  the older `#page=N#:~:text=`, each as page plus passage, in the same test.
 - Starting: `backlinks` is a deferred window feature (it starts on the first
   `editor/ready`), and a PDF opens no Lumiere editor, so a window that only
   reads PDFs would keep the welcome text for ever. `workbenchFeatures`' new

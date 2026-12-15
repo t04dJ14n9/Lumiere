@@ -38,6 +38,11 @@ test("a PDF's links read as the viewer reads them: page, box and passage", async
         "[e](a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%20attention)",
         "[f](a.pdf#page=3#:~:text=start,end)",
         "[[a.pdf#page=7|seven]]",
+        // The spec form, one `#` before the page and the directive after it.
+        "[g](a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)",
+        "[h](a.pdf#page=3:~:text=start,end)",
+        "[[a.pdf#page=7:~:text=from%20here,to%20there|seven]]",
+        "[i](a.pdf#page=3&viewrect=72,83,134,21:~:text=boxed)",
       ].join("\n"),
     ),
     [
@@ -48,6 +53,10 @@ test("a PDF's links read as the viewer reads them: page, box and passage", async
       "p. 3 · “Scaled dot-product attention”",
       "p. 3 · “start … end”",
       "p. 7",
+      "p. 3 · “Scaled dot-product attention”",
+      "p. 3 · “start … end”",
+      "p. 7 · “from here … to there”",
+      "p. 3 · “boxed”",
     ],
   );
 });
@@ -61,4 +70,15 @@ test("a passage link Lumiere PDF writes gives its page and the passage it quoted
     const link = formatPdfDeepLink("a.pdf", { page: 6, text });
     assert.deepEqual(await rowsFor(`[x](${link})`), [`p. 6 · “${text}”`], text);
   }
+});
+
+test("a long selection's link, written as start and end, reads as the passage from one to the other", async () => {
+  const link = formatPdfDeepLink("a.pdf", {
+    page: 6,
+    text: { textStart: "Scaled dot-product", textEnd: "of the values, 日本語" },
+  });
+  assert.match(link, /#page=6:~:text=/u);
+  assert.deepEqual(await rowsFor(`[x](${link})`), [
+    "p. 6 · “Scaled dot-product … of the values, 日本語”",
+  ]);
 });
