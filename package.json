@@ -3947,7 +3947,7 @@
           },
           "lumiere.markdown.outline.followCursor": {
             "type": "boolean",
-            "default": false,
+            "default": true,
             "description": "%config.lumiere.markdown.outline.followCursor.description%",
             "scope": "resource"
           },

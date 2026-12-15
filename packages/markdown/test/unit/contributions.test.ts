@@ -49,7 +49,7 @@ test("Markdown Outline title actions expose one checked or unchecked Follow Curs
   );
   assert.deepEqual(properties["lumiere.markdown.outline.followCursor"], {
     type: "boolean",
-    default: false,
+    default: true,
     scope: "resource",
     description:
       "Select and reveal the current heading in Markdown Outline as the cursor moves or the note scrolls, without taking focus.",

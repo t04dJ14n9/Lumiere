@@ -17,7 +17,3 @@
   sort item now cycles Obsidian's four orders, most used first, least used
   first, name A to Z and name Z to A (`lumiere.markdown.tags.viewSort` takes
   `frequency`, `frequencyReverse`, `name` and `nameReverse`).
-- Markdown: **Follow Cursor** in Markdown Outline is off by default, as in
-  Obsidian, and with it off every heading starts open. Turn it on in the
-  view's **...** menu, or with `lumiere.markdown.outline.followCursor`, to
-  select the current section as the caret moves.

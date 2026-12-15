@@ -803,13 +803,11 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 3. Use **Collapse All** in Markdown Outline's title bar, then **Expand All**.
    All branches expand, including a note nested from `#` through `######`.
    Expand All preserves the selected item without focusing a heading.
-4. Open the title's **...** menu. **Follow Cursor** starts unchecked and
-   every heading starts open, as in Obsidian. Move the caret between sections
-   and click a heading: the selection does not follow movement, while the
-   click still navigates. Turn it on and confirm the current section is
-   selected immediately, with focus remaining in the note, and only its path
-   stays open once the note is edited or reopened. Reload the window and
-   confirm the setting stays on. Turn it off again.
+4. Open the title's **...** menu. **Follow Cursor** starts checked. Turn it
+   off, move the caret between sections and click a heading: the selection
+   no longer follows movement, while the click still navigates. Reload the
+   window and confirm the setting stays off. Turn it on and confirm the
+   current section is selected immediately, with focus remaining in the note.
 5. With following on, switch notes and switch between two panels of the same
    note with different cursors. Edit or add a heading, hide and show the view,
    and confirm it selects the current panel's section after each change.
@@ -1632,7 +1630,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `lumiere.markdown.obsidianCompat.configFolder` | `".obsidian"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.outgoingLinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.outgoingLinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.outline.followCursor` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `lumiere.markdown.outline.followCursor` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.outline.expandMode` | `"accordion"` | accordion / all; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.properties.display` | `"visible"` | visible / hidden / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `lumiere.markdown.properties.listPreviewCount` | `0` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

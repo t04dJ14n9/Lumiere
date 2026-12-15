@@ -81,7 +81,7 @@ export class OutlineView {
       );
     }
     this.options.source.parentsStartExpanded =
-      this.options.expandMode() === "all" || !this.options.followsCursor();
+      this.options.expandMode() === "all";
     // An edit refreshes the tree after every pause in typing. Where rows stay
     // open across a refresh (VS Code), what the accordion opened is still
     // open: forgetting it would collapse the whole tree, a visible flash,
