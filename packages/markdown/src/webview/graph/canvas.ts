@@ -8,6 +8,7 @@ import {
   type GraphTheme,
   type HoverRef,
 } from "./style";
+import { place } from "./placement";
 import {
   startLayoutWorker,
   stopLayoutWorker,
@@ -243,54 +244,6 @@ function stopWorker(model: CanvasModel): void {
 function readCamera(model: CanvasModel): GraphCamera {
   const state = model.renderer.getCamera().getState();
   return { x: state.x, y: state.y, angle: state.angle, ratio: state.ratio };
-}
-
-function place(
-  nodes: readonly CanvasNode[],
-  edges: readonly CanvasEdge[],
-  saved: ReadonlyMap<string, { x: number; y: number }>,
-  positions: Map<string, { x: number; y: number }>,
-): void {
-  const known = new Map(saved);
-  positions.clear();
-  for (const node of nodes) {
-    positions.set(node.id, known.get(node.id) ?? seed(node.id, edges, known));
-  }
-}
-
-function seed(
-  id: string,
-  edges: readonly CanvasEdge[],
-  saved: ReadonlyMap<string, { x: number; y: number }>,
-): { x: number; y: number } {
-  for (const edge of edges) {
-    const other = otherEnd(edge, id);
-    const point = other ? saved.get(other) : undefined;
-    if (point) {
-      return { x: point.x + 0.08, y: point.y + 0.08 };
-    }
-  }
-  return hashPosition(id);
-}
-
-function otherEnd(edge: CanvasEdge, id: string): string | undefined {
-  if (edge.source === id) {
-    return edge.target;
-  }
-  if (edge.target === id) {
-    return edge.source;
-  }
-  return undefined;
-}
-
-function hashPosition(id: string): { x: number; y: number } {
-  let hash = 0;
-  for (const char of id) {
-    hash = Math.imul(hash, 31) + char.charCodeAt(0);
-  }
-  const angle = (Math.abs(hash) % 628) / 100;
-  const radius = 0.2 + (Math.abs(hash) % 100) / 100;
-  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
 }
 
 function replaceGraph(
