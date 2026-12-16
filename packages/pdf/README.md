@@ -8,7 +8,7 @@ clipboard gets an `@papers/a.pdf#page=3` locator and the quoted text, ready
 to paste into an agent chat. Opening the PDF paints **backlink overlays**
 from vault Markdown links to it (`[label](papers/a.pdf#page=3:~:text=…)`). Right-click
 selected text to **Highlight**, **Underline**, **Strikeout** or **Squiggly** it; the marks
-never change the PDF: they are kept in the workspace's `.lumiere/pdf-annotations/`. Region / box selection
+never change the PDF: they are kept in the workspace's `.wiki/pdf-annotations/`. Region / box selection
 is opt-in (`lumiere.pdf.regions.enabled`, default off).
 
 ## Features
@@ -118,8 +118,8 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   Markdown as plain text. The PDF's own annotations show their notes
   read-only.
 - **Annotations never change the PDF.** Marks are kept in
-  `.lumiere/pdf-annotations/<sha256>.json` in the PDF's workspace folder
-  (`~/.lumiere/…` for a PDF outside every folder), named by the PDF's
+  `.wiki/pdf-annotations/<sha256>.json` in the PDF's workspace folder
+  (`~/.wiki/…` for a PDF outside every folder), named by the PDF's
   SHA-256. `lumiere.pdf.annotations.folder` puts them elsewhere: another
   workspace-relative folder, `~/…`, or an absolute path. The PDF's bytes, and so the hash a vault records for an immutable
   source, stay as they are. The same PDF anywhere (in `inbox/`, then
@@ -263,9 +263,9 @@ bookmarks are yours.
   buttons, so the command palette does not list them.
 
 **Where they are kept.** Beside the PDF's annotation file, as
-`.lumiere/pdf-annotations/<sha256>.bookmarks.json` (the annotation file is
+`.wiki/pdf-annotations/<sha256>.bookmarks.json` (the annotation file is
 `<sha256>.json`), named by the PDF's SHA-256: one folder, so
-`lumiere.pdf.annotations.folder` names where both are kept; changing it does not move existing files, and nothing migrates them, so after a change the old annotations and bookmarks are no longer found. The PDF's bytes never change. A bookmark whose id the file lists twice cannot
+`lumiere.pdf.annotations.folder` names where both are kept; changing it does not move existing files, and nothing migrates them, so after a change the old annotations and bookmarks are no longer found. The one exception is the default folder, which was `.lumiere/pdf-annotations` up to 0.1.59: while the setting names the default, a file found only in the old folder is moved to `.wiki/pdf-annotations` the first time its PDF is read. The PDF's bytes never change. A bookmark whose id the file lists twice cannot
 be renamed or deleted in Lumiere until the file is corrected by hand: removing
 the first copy would bring the second one up in its place.
 The same PDF anywhere shows the same bookmarks, a renamed or moved copy keeps

@@ -53,7 +53,7 @@ export function registerListPdfAnnotations(
       title: "Lumiere's marks on a PDF",
       description:
         "The highlights, underlines, notes and other marks Lumiere keeps for a PDF in the workspace, read from " +
-        "their file (.lumiere/pdf-annotations/<sha256>.json by default) for the PDF's SHA-256, so the PDF need not " +
+        "their file (.wiki/pdf-annotations/<sha256>.json by default) for the PDF's SHA-256, so the PDF need not " +
         "be open; the file is what the viewer last saved. Not the annotations written inside the PDF itself. " +
         "Returns { file, sha256, count, marks: [{ page, kind, color?, text?, note?, created?, link }] } in reading order " +
         "(page, then top to bottom). `kind` is the mark's type (highlight, underline, strikeout, squiggly, text, " +

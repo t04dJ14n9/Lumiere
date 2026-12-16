@@ -71,7 +71,7 @@ test("Add Bookmark keeps a place beside the PDF; the view and Go to Bookmark… 
   const pdfBefore = readFileSync(pdfPath);
   const kept = path.join(
     paths.workspace,
-    ".lumiere",
+    ".wiki",
     "pdf-annotations",
     `${pdfHash}.bookmarks.json`,
   );

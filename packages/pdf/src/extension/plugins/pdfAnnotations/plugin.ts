@@ -130,7 +130,7 @@ async function saveIntoPdf(panel: PdfPanel): Promise<void> {
     const exportCopy = t("Export Annotated Copy…");
     const choice = await vscode.window.showWarningMessage(
       t(
-        "{0} is in a protected folder ({1}), so Lumiere does not write it. Its annotations stay in .lumiere/pdf-annotations.",
+        "{0} is in a protected folder ({1}), so Lumiere does not write it. Its annotations stay in .wiki/pdf-annotations.",
         relative,
         PROTECTED_FOLDERS,
       ),

@@ -8,7 +8,7 @@ import {
 } from "../../src/host/viewer/bookmark-store";
 
 const keyOf = (sha: string) =>
-  `/vault/.lumiere/pdf-annotations/${sha}.bookmarks.json`;
+  `/vault/.wiki/pdf-annotations/${sha}.bookmarks.json`;
 const SHA = "cd".repeat(32);
 const FILE = { uri: "file:///vault/papers/a.pdf", sha256: SHA };
 const KEY = keyOf(SHA);

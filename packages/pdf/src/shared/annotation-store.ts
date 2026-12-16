@@ -21,8 +21,18 @@ import { legacyToBundle, type LegacyAnnotation } from "./annotation-legacy";
 
 export const ANNOTATION_STORE_VERSION = 2;
 
-/** The default folder of the annotation files, relative to the PDF's workspace folder. */
-export const ANNOTATION_STORE_FOLDER = ".lumiere/pdf-annotations";
+/**
+ * The default folder of the annotation files, relative to the PDF's
+ * workspace folder. `.wiki` names the vault, not the app that wrote the file,
+ * so any tool that reads the vault knows where to look.
+ */
+export const ANNOTATION_STORE_FOLDER = ".wiki/pdf-annotations";
+
+/**
+ * Where Lumiere 0.1.59 and earlier kept them by default. A file found only
+ * here is moved to the default folder the first time its PDF is read.
+ */
+export const LEGACY_ANNOTATION_STORE_FOLDER = ".lumiere/pdf-annotations";
 
 /**
  * Where `lumiere.pdf.annotations.folder` puts the annotation files: under
@@ -45,6 +55,23 @@ export function annotationFolder(setting: unknown): AnnotationFolder {
     return { from: "absolute", path: text };
   }
   return { from: "workspace", segments: segments(text) };
+}
+
+/**
+ * The folder an older Lumiere wrote for this setting, when the setting names
+ * the default folder: files there are still read (and moved). A folder the
+ * user chose has no older one.
+ */
+export function legacyAnnotationFolder(
+  setting: unknown,
+): AnnotationFolder | undefined {
+  const folder = annotationFolder(setting);
+  const isDefault =
+    folder.from === "workspace" &&
+    folder.segments.join("/") === ANNOTATION_STORE_FOLDER;
+  return isDefault
+    ? { from: "workspace", segments: segments(LEGACY_ANNOTATION_STORE_FOLDER) }
+    : undefined;
 }
 
 const SHA256 = /^[0-9a-f]{64}$/u;

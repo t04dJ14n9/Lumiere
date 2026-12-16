@@ -5,6 +5,7 @@ import {
   annotationFolder,
   annotationStoreName,
   inProtectedFolder,
+  legacyAnnotationFolder,
   keepOwned,
   parseAnnotations,
   serializeAnnotations,
@@ -126,16 +127,13 @@ test("the annotation folder setting reads as workspace-relative, home or absolut
   });
   assert.deepEqual(
     annotationFolder(undefined),
-    workspace(".lumiere", "pdf-annotations"),
+    workspace(".wiki", "pdf-annotations"),
   );
   assert.deepEqual(
     annotationFolder("  "),
-    workspace(".lumiere", "pdf-annotations"),
+    workspace(".wiki", "pdf-annotations"),
   );
-  assert.deepEqual(
-    annotationFolder(42),
-    workspace(".lumiere", "pdf-annotations"),
-  );
+  assert.deepEqual(annotationFolder(42), workspace(".wiki", "pdf-annotations"));
   assert.deepEqual(annotationFolder("meta/pdf"), workspace("meta", "pdf"));
   assert.deepEqual(annotationFolder("./meta\\pdf/"), workspace("meta", "pdf"));
   assert.deepEqual(annotationFolder("~/annotations"), {
@@ -153,4 +151,18 @@ test("the annotation folder setting reads as workspace-relative, home or absolut
   });
   // "~name" is a folder called that, not someone's home.
   assert.deepEqual(annotationFolder("~name"), workspace("~name"));
+});
+
+test("only the default annotation folder has an older one to read from", () => {
+  const legacy = {
+    from: "workspace",
+    segments: [".lumiere", "pdf-annotations"],
+  };
+  assert.deepEqual(legacyAnnotationFolder(undefined), legacy);
+  assert.deepEqual(legacyAnnotationFolder(".wiki/pdf-annotations"), legacy);
+  assert.deepEqual(legacyAnnotationFolder("./.wiki/pdf-annotations/"), legacy);
+  assert.equal(legacyAnnotationFolder(".lumiere/pdf-annotations"), undefined);
+  assert.equal(legacyAnnotationFolder("meta/pdf"), undefined);
+  assert.equal(legacyAnnotationFolder("~/.wiki/pdf-annotations"), undefined);
+  assert.equal(legacyAnnotationFolder("/srv/annotations"), undefined);
 });

@@ -4231,7 +4231,7 @@
           },
           "lumiere.pdf.annotations.folder": {
             "type": "string",
-            "default": ".lumiere/pdf-annotations",
+            "default": ".wiki/pdf-annotations",
             "scope": "resource",
             "markdownDescription": "%config.lumiere.pdf.annotations.folder.markdownDescription%"
           },
