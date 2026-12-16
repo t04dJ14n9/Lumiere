@@ -237,6 +237,7 @@ test("Explorer renames update links before the first editor opens, without index
   } finally {
     await root.dispose();
   }
+});
 
 // A Local Graph pane restored expanded, or opened from the palette, in a
 // window where no note opens in Lumiere still needs its provider.
