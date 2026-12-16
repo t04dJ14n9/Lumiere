@@ -12,3 +12,11 @@
   provides it, so its title actions can wait for their commands.
 - The vault graph panel no longer starts a debounce timer on vault events
   while it is closed.
+- Graph drawing restyled after Obsidian's (`style.ts`, `look.ts`): size by
+  degree, labels below and cut at 18 characters, zoom label fade, hover
+  neighbourhood, theme colours, no arrowheads, camera padding.
+- Layout runs `d3-force` in the worker (new direct dependency of
+  `@workshop/markdown`), seeded by `placement.ts`: the focus at the origin,
+  neighbours on a ring, a hub's neighbours in a disk. `graph-layout.js` is
+  built on its own without code splitting, since a blob-URL worker cannot
+  load a shared chunk (it grows from about 5 KB to 34 KB).

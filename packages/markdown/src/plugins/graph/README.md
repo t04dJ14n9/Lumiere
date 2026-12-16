@@ -116,8 +116,23 @@ links, note embeds and frontmatter wikilinks. Coloring and filtering by
 Caps are hard: 2000 notes, 20000 aggregated edges and 1.5 MB. A larger graph
 is refused, not sampled. There is no 3D view, saved layout or trust badge,
 and no "only orphans" view (the old `orphans` filter was removed, and a saved
-panel that has it opens with all notes). Layout is a bounded force pass in a
-worker that stops while the panel is hidden and when the panel closes.
+panel that has it opens with all notes). Layout is a bounded `d3-force`
+simulation (link, many-body, collision and centre forces, a tick budget that
+grows with the drawing and then caps) in a worker that stops while the panel
+is hidden and when the panel closes. The worker is built as one file, without
+shared chunks, because a worker started from a blob URL cannot import one.
+The first drawing is the seed placement (the open note at the centre, its
+neighbours spread around it), so nothing waits for the simulation.
+
+The drawing follows Obsidian's look rather than its numbers: dots sized by
+link count, labels centred below their dots and cut at 18 characters (the
+hovered note's is whole), labels that fade in as you zoom (a crowded graph
+names only the open note and the hubs at first), quiet edges with no arrows,
+and hovering a note dims everything but it, its neighbours and their links.
+Obsidian's Display and Forces sliders are not offered. `src/webview/graph/`
+holds the decisions in `style.ts` and `placement.ts` (pure, unit tested),
+the theme and Sigma wiring in `look.ts`, and the simulation in
+`layout-worker.ts`.
 
 The Local Graph pane: tag and unresolved nodes are where a search stops, so
 notes sharing a tag are not reached through it (Obsidian may reach them).

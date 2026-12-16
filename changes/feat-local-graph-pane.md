@@ -9,3 +9,8 @@
 - Markdown: local graph depth now starts at 1 and goes up to 5, as in
   Obsidian (`lumiere.markdown.graph.localDepth`, which was 2, up to 3). The
   Vault Graph panel's local mode uses the same range.
+- Markdown: the graph reads like Obsidian's. Dots grow with their links,
+  names sit under them and fade in as you zoom, edges are thin and have no
+  arrows, and hovering a note dims everything but its neighbours. A local
+  graph settles into one round neighbourhood around the open note instead
+  of clumps, in the Local Graph pane and the Vault Graph panel alike.
