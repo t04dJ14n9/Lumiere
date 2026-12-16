@@ -2,6 +2,8 @@
  * How a graph is drawn: sizes, label fade, and hover, as plain values.
  * Sigma applies them. Nothing here reads the DOM, so the rules can be tested
  * without a canvas. Link count uses a square root so a hub grows, then stops.
+ * Names sit under the dot. A small neighbourhood names every note; a crowded
+ * one keeps the focus and the hubs until the camera moves in.
  */
 
 export interface GraphTheme {
@@ -21,6 +23,11 @@ export interface ThemeInput {
 export interface HoverRef {
   id: string | undefined;
   kept: ReadonlySet<string>;
+  /**
+   * Nodes in the snapshot being drawn. Set before Sigma rebuilds the graph:
+   * it adds nodes one at a time, so `graph.order` mid-build is not the total.
+   */
+  nodeCount: number;
 }
 
 export interface NodeRef {
@@ -45,17 +52,44 @@ export interface EdgeLook {
   zIndex: number;
 }
 
-/** Sigma's label grid. A crowded view keeps the larger names until zoomed in. */
+/**
+ * Sigma's label grid, in screen pixels at camera ratio 1.
+ * The size gate sits above a leaf and below a hub, so a fitted crowded graph
+ * names the focus (forced) and the biggest dots. Zooming in (a smaller ratio)
+ * lets the gate through. Cells stay coarse so those names do not stack.
+ */
 export const LABEL_SETTINGS = {
-  labelDensity: 0.6,
-  labelGridCellSize: 120,
-  labelRenderedSizeThreshold: 4,
+  labelDensity: 0.5,
+  labelGridCellSize: 180,
+  labelRenderedSizeThreshold: 6.5,
 } as const;
 
+/**
+ * A neighbourhood this small still reads as a list of names. Past it, the
+ * size gate above takes over: Sigma cannot tell a spread-out octet from a
+ * leaf in a 200-note graph, because both are drawn at camera ratio 1.
+ */
+export const READABLE_NODE_COUNT = 24;
+
+/**
+ * Characters before a title is cut. 18 keeps a centred 12px name inside a
+ * narrow side bar; the hovered note keeps its full title.
+ */
+export const LABEL_CHAR_LIMIT = 18;
+
+/**
+ * Inset around the fitted dots, in screen pixels. Half of an 18-character
+ * title at 12px is about 60px, so an edge dot's centred name stays in the
+ * pane. Label boxes are not part of the fit: reserving one per note shrinks
+ * a crowded drawing to a knot.
+ */
+export const STAGE_PADDING = 68;
+
 const NODE_RADIUS_MIN = 3;
-const NODE_RADIUS_MAX = 12;
-const RADIUS_GAIN = 1.5;
+const NODE_RADIUS_MAX = 8;
+const RADIUS_GAIN = 0.7;
 const FOCUS_BUMP = 2;
+const LABEL_SIZE = 12;
 const EDGE_THICKNESS = 1;
 const EDGE_THICKNESS_MAX = 1.6;
 const DIM_OPACITY = 0.18;
@@ -131,12 +165,33 @@ export function keptNodeIds(
   return kept;
 }
 
+/** A long title is cut to the character budget and an ellipsis, unless `full`. */
+export function shortenLabel(label: string, full: boolean): string {
+  if (full) {
+    return label;
+  }
+  const chars = Array.from(label);
+  if (chars.length <= LABEL_CHAR_LIMIT) {
+    return label;
+  }
+  const head = chars.slice(0, LABEL_CHAR_LIMIT - 1).join("");
+  return `${head}…`;
+}
+
+export function showsEveryLabel(nodeCount: number): boolean {
+  if (!Number.isFinite(nodeCount)) {
+    return false;
+  }
+  return nodeCount > 0 && nodeCount <= READABLE_NODE_COUNT;
+}
+
 export function nodeLook(node: NodeRef, hover: HoverRef): NodeLook {
+  const readable = showsEveryLabel(hover.nodeCount);
   if (hover.id === undefined) {
-    return idleNode(node.focus);
+    return idleNode(node.focus, readable);
   }
   if (hover.kept.has(node.id)) {
-    return keptNode(node, hover.id);
+    return keptNode(node, hover.id, readable);
   }
   return dimmedNode(node, hover.id);
 }
@@ -163,6 +218,9 @@ export function nodeStyle(theme: GraphTheme) {
     label: { attribute: "label" },
     labelColor: theme.label,
     labelFont: theme.font,
+    labelSize: LABEL_SIZE,
+    // Centred under the dot. The default "right" runs titles off a side bar.
+    labelPosition: "below" as const,
     cursor: "pointer",
     labelCursor: "pointer",
     backdropVisibility: "hidden" as const,
@@ -213,18 +271,23 @@ function addLink(degrees: Map<string, number>, id: string): void {
   degrees.set(id, (degrees.get(id) ?? 0) + 1);
 }
 
-function idleNode(focus: boolean): NodeLook {
+function idleNode(focus: boolean, readable: boolean): NodeLook {
   return {
     opacity: 1,
-    labelVisibility: focus ? "visible" : "auto",
+    labelVisibility: focus || readable ? "visible" : "auto",
     zIndex: focus ? 1 : 0,
   };
 }
 
-function keptNode(node: NodeRef, hoveredId: string): NodeLook {
+function keptNode(
+  node: NodeRef,
+  hoveredId: string,
+  readable: boolean,
+): NodeLook {
+  const named = forcedLabel(node, hoveredId) || readable;
   return {
     opacity: 1,
-    labelVisibility: forcedLabel(node, hoveredId) ? "visible" : "auto",
+    labelVisibility: named ? "visible" : "auto",
     zIndex: 2,
   };
 }
