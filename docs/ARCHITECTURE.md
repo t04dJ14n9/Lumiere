@@ -26,8 +26,8 @@ Deeper documents, by topic:
 
 ## 1. The system in one picture
 
-One extension, "Lumiere: Obsidian-style Notes and PDF Reader", contains two
-products that share one plugin tree:
+One extension, "Lumiere: Obsidian-style Rich Markdown and PDF Reader",
+contains two products that share one plugin tree:
 
 - **Lumiere** is the Markdown editor: a VS Code custom editor
   (`lumiere.markdown.editor`) that shows each note in a CodeMirror 6 webview

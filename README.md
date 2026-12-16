@@ -1,4 +1,4 @@
-# Lumiere: Obsidian-style Notes and PDF Reader
+# Lumiere: Obsidian-style Rich Markdown and PDF Reader
 
 Lumiere is an Obsidian-style Live Preview Markdown editor, plus a fast PDF
 reader, inside VS Code and Cursor. Its aim is a better Markdown editor for
@@ -32,7 +32,7 @@ vault over.
 
 ### Writing
 
-![Typing a note in Live Preview, with the Markdown Outline beside it: headings, bold text, inline math, a wikilink from the link suggestions, a callout and a task render as you type; the outline nests the sections, opens the one the caret is in and folds the one it left; moving the caret back into the paragraph shows its bold markers again.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/markdown-live-preview.gif)
+![Typing a note in Live Preview, with the Outline view in the Lumiere side bar beside it: headings, bold text, inline math, a wikilink from the link suggestions, a callout and a task render as you type; the outline nests the sections, opens the one the caret is in and folds the one it left; moving the caret back into the paragraph shows its bold markers again.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/markdown-live-preview.gif)
 
 - **Live Preview.** Formatting renders in place and its syntax shows only
   around the caret or selection. **Toggle Live Preview/Source Mode** (or the
@@ -65,7 +65,7 @@ vault over.
 
 ### Linking and navigation
 
-![A note with its backlinks in the Explorer: Ctrl-hovering a wikilink previews the linked note, and its Open button opens it, with that note's backlinks.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/markdown-links.gif)
+![A note with its Backlinks and Forward Links in the Lumiere side bar: Ctrl-hovering a wikilink previews the linked note, and its Open button opens it, with that note's links.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/markdown-links.gif)
 
 - **Links like a vault's.** `[[Note]]`, `[[Note|alias]]`, `[[Note#Heading]]`
   and `[[Note#^block]]` resolve by Obsidian's rules (case-insensitive, `.md`
@@ -128,7 +128,7 @@ vault over.
 
 ### PDF
 
-![Reading a paper: scrolling with dark paper, jumping to a section from the PDF Outline view, zooming, switching to two-page spreads and to normal page colours.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/pdf-reader.gif)
+![Reading a paper: scrolling with dark paper, jumping to a section from the Outline view, zooming, switching to two-page spreads and to normal page colours.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/pdf-reader.gif)
 
 The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
 (Peng et al., CC BY 4.0), annotated in the
