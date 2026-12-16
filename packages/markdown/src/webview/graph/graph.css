@@ -62,6 +62,12 @@ header {
 #graph-canvas {
   flex: 1;
   min-height: 160px;
+  /* The WebGL layer stays clear: the pane uses the sidebar, the panel the editor. */
+  background: transparent;
+}
+
+#graph-canvas canvas {
+  background: transparent;
 }
 
 button,

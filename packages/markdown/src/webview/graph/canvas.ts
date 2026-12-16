@@ -1,6 +1,13 @@
 import Graph from "graphology";
 import Sigma from "sigma";
-import { extremityArrow } from "sigma/rendering";
+import { bindHover, readTheme, retargetHover, sigmaOptions } from "./look";
+import {
+  degreeByNode,
+  edgeThickness,
+  nodeRadius,
+  type GraphTheme,
+  type HoverRef,
+} from "./style";
 import {
   startLayoutWorker,
   stopLayoutWorker,
@@ -57,6 +64,8 @@ interface CanvasModel {
   workerUrl: string | undefined;
   nodes: readonly CanvasNode[];
   edges: readonly CanvasEdge[];
+  theme: GraphTheme;
+  hover: HoverRef;
 }
 
 /** Sigma drawing. Layout runs in a worker and stops when the snapshot is replaced. */
@@ -65,18 +74,11 @@ export function mountCanvas(
   workerUrl: string | undefined,
 ): GraphCanvas {
   const graph = new Graph({ type: "directed", multi: false });
-  return bindCanvas({
+  const theme = readTheme(container);
+  const hover: HoverRef = { id: undefined, kept: new Set() };
+  const model: CanvasModel = {
     graph,
-    renderer: new Sigma(graph, container, {
-      // v3 sized nodes/edges in screen pixels; v4 defaults to "positions".
-      settings: { itemSizesReference: "screen" },
-      primitives: {
-        edges: {
-          extremities: [extremityArrow()],
-          defaultHead: "arrow",
-        },
-      },
-    }),
+    renderer: new Sigma(graph, container, sigmaOptions(graph, theme, hover)),
     positions: new Map(),
     previous: new Set(),
     workerSession: undefined,
@@ -84,7 +86,11 @@ export function mountCanvas(
     workerUrl,
     nodes: [],
     edges: [],
-  });
+    theme,
+    hover,
+  };
+  bindHover(model);
+  return bindCanvas(model);
 }
 
 function bindCanvas(model: CanvasModel): GraphCanvas {
@@ -128,7 +134,18 @@ function applySnapshot(
     model.previous.size === 0 && nodes.length > 0 && saved.size === 0;
   stopWorker(model);
   place(nodes, edges, saved, model.positions);
-  replaceGraph(model.graph, nodes, edges, model.positions);
+  // Graph updates schedule a draw with the hover set from before this snapshot.
+  // Retarget, then draw again only while a node is highlighted, so the first
+  // frame is not drawn twice.
+  const wasHovering = model.hover.id !== undefined;
+  replaceGraph(model.graph, nodes, edges, {
+    positions: model.positions,
+    edgeColor: model.theme.edge,
+  });
+  retargetHover(model);
+  if (wasHovering) {
+    model.renderer.refresh({ skipIndexation: true });
+  }
   model.previous = new Set(nodes.map((node) => node.id));
   if (first) {
     startWorker(model);
@@ -280,20 +297,25 @@ function replaceGraph(
   graph: Graph,
   nodes: readonly CanvasNode[],
   edges: readonly CanvasEdge[],
-  positions: Map<string, { x: number; y: number }>,
+  drawing: {
+    positions: Map<string, { x: number; y: number }>;
+    edgeColor: string;
+  },
 ): void {
+  const degrees = degreeByNode(edges);
   graph.clear();
   for (const node of nodes) {
-    const point = positions.get(node.id);
+    const point = drawing.positions.get(node.id);
     if (!point) {
       continue;
     }
     graph.addNode(node.id, {
       x: point.x,
       y: point.y,
-      size: sizeOf(node),
+      size: nodeRadius(degrees.get(node.id) ?? 0, node.focus === true),
       color: node.color,
       label: labelFor(node),
+      focus: node.focus === true,
     });
   }
   for (const edge of edges) {
@@ -301,8 +323,8 @@ function replaceGraph(
       continue;
     }
     graph.addDirectedEdgeWithKey(edge.id, edge.source, edge.target, {
-      size: Math.min(5, Math.max(1, edge.count)),
-      color: "#8a8a8a",
+      size: edgeThickness(edge.count),
+      color: drawing.edgeColor,
     });
   }
 }
@@ -344,13 +366,6 @@ function shiftCount(
     }
   }
   return count;
-}
-
-function sizeOf(node: CanvasNode): number {
-  if (node.focus) {
-    return 8;
-  }
-  return node.indexing ? 4 : 5;
 }
 
 function labelFor(node: CanvasNode): string {
