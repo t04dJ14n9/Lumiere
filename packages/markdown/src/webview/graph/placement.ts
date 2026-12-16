@@ -1,7 +1,8 @@
 /**
- * First positions for a drawing. The open note starts at the origin and each
- * new neighbour takes its own angle on a ring, so the first frame is already
- * spread. A later force pass only has to settle link lengths.
+ * First positions for a drawing. The open note starts at the origin and its
+ * neighbours take a ring around it, so a depth-1 drawing is already spread.
+ * A later hop fills a disk around the note that links it: fanning those notes
+ * away from the parent leaves a hub's neighbours on a semicircle.
  * Saved coordinates are copied as they are: a previous layout is not redrawn.
  */
 
@@ -185,6 +186,11 @@ function seatRing(
   if (pending.length === 0) {
     return;
   }
+  // One child steps outward. A crowd wraps the parent, or the seed is an arc.
+  if (parent && pending.length > 1) {
+    seatDisk(center, parent, pending, positions);
+    return;
+  }
   const spread = ringSpread(pending.length, bearingOf(center, parent));
   const radius = ringRadius(pending.length, spread.step);
   for (let index = 0; index < pending.length; index += 1) {
@@ -216,14 +222,32 @@ function ringSpread(count: number, outward: number | undefined): Spread {
   if (count <= 1) {
     return { step: Math.PI, angles: [outward ?? -Math.PI / 2] };
   }
-  if (outward === undefined) {
-    const step = (2 * Math.PI) / count;
-    return { step, angles: anglesFrom(-Math.PI / 2, count, step) };
+  const step = (2 * Math.PI) / count;
+  return { step, angles: anglesFrom(-Math.PI / 2, count, step) };
+}
+
+function seatDisk(
+  center: Point,
+  parent: Point,
+  pending: readonly string[],
+  positions: Map<string, Point>,
+): void {
+  const outward = bearingOf(center, parent) ?? 0;
+  for (let index = 0; index < pending.length; index += 1) {
+    const id = pending[index];
+    if (!id) {
+      continue;
+    }
+    const angle = outward + index * GOLDEN_ANGLE;
+    claim(positions, id, diskPoint(center, angle, index));
   }
-  // A further hop fans away from the note that linked it, not back through it.
-  const step = Math.min(Math.PI / 3, Math.PI / (count - 1));
-  const span = step * (count - 1);
-  return { step, angles: anglesFrom(outward - span / 2, count, step) };
+}
+
+function diskPoint(center: Point, angle: number, index: number): Point {
+  // sqrt keeps the area per note roughly constant, so the radius grows with
+  // the crowd instead of every note sitting on one stretched ring.
+  const radius = MIN_GAP * Math.sqrt(index + 1);
+  return pointOnRing(center, angle, radius);
 }
 
 function anglesFrom(start: number, count: number, step: number): number[] {
