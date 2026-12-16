@@ -1,22 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  MAX_STEPS,
-  stepLayout,
+  settleLayout,
+  tickBudget,
   type LayoutEdge,
   type LayoutPoint,
 } from "../../../src/webview/graph/layout-worker";
-
-function settle(
-  points: readonly LayoutPoint[],
-  edges: readonly LayoutEdge[],
-): LayoutPoint[] {
-  const copy = points.map((point) => ({ ...point }));
-  for (let step = 1; step <= MAX_STEPS; step += 1) {
-    stepLayout(copy, edges, 1 - step / MAX_STEPS);
-  }
-  return copy;
-}
 
 function star(
   count: number,
@@ -34,6 +23,28 @@ function star(
       : { x: Math.cos(angle), y: Math.sin(angle) };
     points.push({ id: `n${index}`, ...point });
     edges.push({ source: "focus", target: `n${index}` });
+  }
+  return { points, edges };
+}
+
+/** A hub's leaves start on a semicircle, the shape depth 2 used to keep. */
+function fan(leaves: number): {
+  points: LayoutPoint[];
+  edges: LayoutEdge[];
+} {
+  const points: LayoutPoint[] = [
+    { id: "focus", x: 0, y: 0 },
+    { id: "hub", x: 1, y: 0 },
+  ];
+  const edges: LayoutEdge[] = [{ source: "focus", target: "hub" }];
+  for (let index = 0; index < leaves; index += 1) {
+    const angle = -Math.PI / 2 + (Math.PI * index) / (leaves - 1);
+    points.push({
+      id: `n${index}`,
+      x: 1 + Math.cos(angle) * 14,
+      y: Math.sin(angle) * 14,
+    });
+    edges.push({ source: "hub", target: `n${index}` });
   }
   return { points, edges };
 }
@@ -85,43 +96,6 @@ function angleSpread(points: readonly LayoutPoint[]): number {
   return widest / narrowest;
 }
 
-test("a clumped star spreads and stays bounded within the step budget", () => {
-  const { points, edges } = star(8, true);
-  const laid = settle(points, edges);
-  const gap = minGap(laid);
-  const bound = maxAbs(laid);
-  const focus = laid[0];
-  assert.ok(focus);
-  assert.ok(gap > 0.9, `closest nodes are ${gap}`);
-  assert.ok(bound < 20, `furthest coordinate is ${bound}`);
-  assert.ok(
-    Math.hypot(focus.x, focus.y) < 0.3,
-    `focus drifted to ${focus.x},${focus.y}`,
-  );
-  const spread = angleSpread(laid);
-  assert.ok(spread < 1.5, `angular unevenness ${spread}`);
-  const band = radiusBand(laid);
-  assert.ok(band.low > 1, `leaves collapsed to ${band.low}`);
-  assert.ok(band.high - band.low < 0.35, `radii ${band.low}..${band.high}`);
-});
-
-test("forces keep an even ring spread instead of collapsing it", () => {
-  const { points, edges } = star(6, false);
-  const laid = settle(points, edges);
-  const gap = minGap(laid);
-  assert.ok(gap > 0.9, `closest nodes are ${gap}`);
-  assert.ok(maxAbs(laid) < 20);
-  assert.ok(
-    angleSpread(laid) < 1.25,
-    `angular unevenness ${angleSpread(laid)}`,
-  );
-  const focus = laid[0];
-  assert.ok(focus);
-  assert.ok(Math.hypot(focus.x, focus.y) < 0.2);
-  const band = radiusBand(laid);
-  assert.ok(band.high - band.low < 0.2, `radii ${band.low}..${band.high}`);
-});
-
 function radiusBand(points: readonly LayoutPoint[]): {
   low: number;
   high: number;
@@ -137,3 +111,98 @@ function radiusBand(points: readonly LayoutPoint[]): {
   }
   return { low, high };
 }
+
+function centroid(points: readonly LayoutPoint[]): { x: number; y: number } {
+  let x = 0;
+  let y = 0;
+  for (const point of points) {
+    x += point.x;
+    y += point.y;
+  }
+  return { x: x / points.length, y: y / points.length };
+}
+
+function maxAngularGap(points: readonly LayoutPoint[]): number {
+  const center = centroid(points);
+  const angles = points
+    .map((point) => Math.atan2(point.y - center.y, point.x - center.x))
+    .sort((left, right) => left - right);
+  let widest = 0;
+  for (let index = 0; index < angles.length; index += 1) {
+    const current = angles[index] ?? 0;
+    const next = angles[(index + 1) % angles.length] ?? 0;
+    const gap =
+      index === angles.length - 1
+        ? next + Math.PI * 2 - current
+        : next - current;
+    widest = Math.max(widest, gap);
+  }
+  return widest;
+}
+
+test("a clumped star spreads into a ring around the focus", () => {
+  const { points, edges } = star(8, true);
+  const laid = settleLayout(points, edges);
+  const gap = minGap(laid);
+  const focus = laid[0];
+  assert.ok(focus);
+  assert.ok(gap > 12, `closest nodes are ${gap}`);
+  assert.ok(maxAbs(laid) < 80, `furthest coordinate is ${maxAbs(laid)}`);
+  assert.ok(Math.hypot(focus.x, focus.y) < 1e-6, "focus left the origin");
+  const spread = angleSpread(laid);
+  assert.ok(spread < 1.35, `angular unevenness ${spread}`);
+  const band = radiusBand(laid);
+  assert.ok(band.low > 15, `leaves collapsed to ${band.low}`);
+  assert.ok(
+    band.high - band.low < band.low * 0.25,
+    `radii ${band.low}..${band.high}`,
+  );
+});
+
+test("forces keep an even ring spread instead of collapsing it", () => {
+  const { points, edges } = star(6, false);
+  const laid = settleLayout(points, edges);
+  const gap = minGap(laid);
+  assert.ok(gap > 12, `closest nodes are ${gap}`);
+  assert.ok(maxAbs(laid) < 80);
+  assert.ok(
+    angleSpread(laid) < 1.25,
+    `angular unevenness ${angleSpread(laid)}`,
+  );
+  const focus = laid[0];
+  assert.ok(focus);
+  assert.ok(Math.hypot(focus.x, focus.y) < 1e-6);
+  const band = radiusBand(laid);
+  assert.ok(
+    band.high - band.low < band.low * 0.2,
+    `radii ${band.low}..${band.high}`,
+  );
+});
+
+test("a semicircle of leaves settles into one round cloud", () => {
+  const { points, edges } = fan(48);
+  const laid = settleLayout(points, edges);
+  const gap = maxAngularGap(laid);
+  assert.ok(gap < Math.PI / 3, `largest empty angle ${gap}`);
+  assert.ok(minGap(laid) > 12, `closest nodes are ${minGap(laid)}`);
+  const center = centroid(laid);
+  const hub = laid.find((point) => point.id === "hub");
+  const focus = laid.find((point) => point.id === "focus");
+  assert.ok(hub && focus);
+  const hubRadius = Math.hypot(hub.x - center.x, hub.y - center.y);
+  const leafRadii = laid
+    .filter((point) => point.id.startsWith("n"))
+    .map((point) => Math.hypot(point.x - center.x, point.y - center.y));
+  const meanLeaf =
+    leafRadii.reduce((sum, radius) => sum + radius, 0) / leafRadii.length;
+  assert.ok(hubRadius < meanLeaf * 0.7, `hub ${hubRadius} leaf ${meanLeaf}`);
+  assert.ok(Math.hypot(focus.x, focus.y) < 1e-6);
+  assert.deepEqual(settleLayout(points, edges), laid);
+});
+
+test("the tick budget grows with the neighbourhood and then stops", () => {
+  assert.ok(tickBudget(8) < tickBudget(200));
+  assert.equal(tickBudget(8), 90);
+  assert.equal(tickBudget(5000), tickBudget(9000));
+  assert.ok(tickBudget(5000) <= 340);
+});

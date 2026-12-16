@@ -72,6 +72,36 @@ test("neighbours of the focus sit on distinct angles of one ring", () => {
   }
 });
 
+test("a hub's further neighbours fill a disk around it, not a fan", () => {
+  const nodes: PlacementNode[] = [{ id: "focus", focus: true }, { id: "hub" }];
+  const edges: { source: string; target: string }[] = [
+    { source: "focus", target: "hub" },
+  ];
+  for (let index = 0; index < 24; index += 1) {
+    const id = `n${index}`;
+    nodes.push({ id });
+    edges.push({ source: "hub", target: id });
+  }
+  const positions = laid(nodes, edges);
+  const hub = positions.get("hub");
+  assert.ok(hub);
+  const outward = { x: hub.x, y: hub.y };
+  let behind = 0;
+  let furthest = 0;
+  for (let index = 0; index < 24; index += 1) {
+    const point = positions.get(`n${index}`);
+    assert.ok(point);
+    const dx = point.x - hub.x;
+    const dy = point.y - hub.y;
+    furthest = Math.max(furthest, Math.hypot(dx, dy));
+    if (dx * outward.x + dy * outward.y < 0) {
+      behind += 1;
+    }
+  }
+  assert.ok(behind > 4, `only ${behind} notes sit behind the hub`);
+  assert.ok(furthest < 8, `disk radius ${furthest}`);
+});
+
 test("a further neighbour is seeded outward of the note that links it", () => {
   const positions = laid(
     [{ id: "focus", focus: true }, { id: "near" }, { id: "far" }],

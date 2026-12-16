@@ -61,12 +61,12 @@ const builds = [
     entryPoints: { editor: "src/webview/main.ts" },
   },
   { ...webview, entryPoints: { diff: "src/webview/diff/main.ts" } },
+  { ...webview, entryPoints: { graph: "src/webview/graph/main.ts" } },
+  // A blob worker cannot import a sibling chunk, so this file is one script.
   {
     ...webview,
-    entryPoints: {
-      graph: "src/webview/graph/main.ts",
-      "graph-layout": "src/webview/graph/layout-worker.ts",
-    },
+    splitting: false,
+    entryPoints: { "graph-layout": "src/webview/graph/layout-worker.ts" },
   },
   {
     ...shared,
