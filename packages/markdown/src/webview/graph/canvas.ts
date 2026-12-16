@@ -76,7 +76,7 @@ export function mountCanvas(
 ): GraphCanvas {
   const graph = new Graph({ type: "directed", multi: false });
   const theme = readTheme(container);
-  const hover: HoverRef = { id: undefined, kept: new Set() };
+  const hover: HoverRef = { id: undefined, kept: new Set(), nodeCount: 0 };
   const model: CanvasModel = {
     graph,
     renderer: new Sigma(graph, container, sigmaOptions(graph, theme, hover)),
@@ -139,6 +139,9 @@ function applySnapshot(
   // Retarget, then draw again only while a node is highlighted, so the first
   // frame is not drawn twice.
   const wasHovering = model.hover.id !== undefined;
+  // Sigma adds nodes one at a time and runs the reducer then. The count has
+  // to be the finished snapshot, or the first notes would look like a tiny graph.
+  model.hover.nodeCount = nodes.length;
   replaceGraph(model.graph, nodes, edges, {
     positions: model.positions,
     edgeColor: model.theme.edge,

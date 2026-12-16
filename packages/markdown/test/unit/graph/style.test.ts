@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import Graph from "graphology";
 import {
+  LABEL_CHAR_LIMIT,
   LABEL_SETTINGS,
+  READABLE_NODE_COUNT,
+  STAGE_PADDING,
   degreeByNode,
   edgeLook,
   edgeThickness,
@@ -12,8 +16,11 @@ import {
   nodeRadius,
   nodeStyle,
   renderedNodeSize,
+  shortenLabel,
+  showsEveryLabel,
   themeFromCss,
 } from "../../../src/webview/graph/style";
+import { sigmaOptions } from "../../../src/webview/graph/look";
 
 const theme = {
   label: "#eeeeee",
@@ -34,7 +41,9 @@ test("node radius grows with the square root of link count and clamps", () => {
   assert.ok(sixteen - none < (one - none) * 16);
   assert.equal(nodeRadius(-4, false), none);
   assert.equal(nodeRadius(10_000, false), nodeRadius(100_000, false));
-  assert.ok(nodeRadius(10_000, false) < 16);
+  assert.equal(nodeRadius(10_000, false), 8);
+  assert.ok(nodeRadius(0, false) >= 3);
+  assert.ok(nodeRadius(10_000, true) <= 10);
 });
 
 test("the focus node is a modest step larger than the same degree", () => {
@@ -70,26 +79,26 @@ test("labels fade at the fitted zoom and come back as the camera closes in", () 
   const fitted = 1;
   const closed = 0.25;
   assert.ok(labelsPerCell(fitted) < labelsPerCell(closed));
-  const small = nodeRadius(0, false);
+  const leaf = nodeRadius(1, false);
+  const hub = nodeRadius(36, false);
   assert.equal(
-    labelPassesSizeGate(renderedNodeSize(small, fitted), false),
+    labelPassesSizeGate(renderedNodeSize(leaf, fitted), false),
     false,
   );
+  assert.equal(labelPassesSizeGate(renderedNodeSize(hub, fitted), false), true);
   assert.equal(
-    labelPassesSizeGate(renderedNodeSize(small, closed), false),
+    labelPassesSizeGate(renderedNodeSize(leaf, closed), false),
     true,
   );
-  assert.equal(
-    labelPassesSizeGate(renderedNodeSize(small, fitted), true),
-    true,
-  );
-  assert.ok(LABEL_SETTINGS.labelRenderedSizeThreshold > small);
+  assert.equal(labelPassesSizeGate(renderedNodeSize(leaf, fitted), true), true);
+  assert.ok(LABEL_SETTINGS.labelRenderedSizeThreshold > nodeRadius(0, false));
+  assert.ok(LABEL_SETTINGS.labelRenderedSizeThreshold <= hub);
 });
 
 test("hover keeps the neighbourhood and restores when the pointer leaves", () => {
   const kept = keptNodeIds("b", ["a", "c"]);
-  const hover = { id: "b" as string | undefined, kept };
-  const idle = { id: undefined, kept: new Set<string>() };
+  const hover = { id: "b" as string | undefined, kept, nodeCount: 200 };
+  const idle = { id: undefined, kept: new Set<string>(), nodeCount: 200 };
   assert.equal(nodeLook({ id: "b", focus: false }, hover).opacity, 1);
   assert.equal(nodeLook({ id: "a", focus: true }, hover).opacity, 1);
   assert.equal(
@@ -135,12 +144,75 @@ test("hover keeps the neighbourhood and restores when the pointer leaves", () =>
   );
 });
 
-test("node labels use the theme foreground and a pointer, without a hover card", () => {
+test("node labels sit under the dot in the theme colour, without a hover card", () => {
   const style = nodeStyle(theme);
   assert.equal(style.labelColor, theme.label);
   assert.equal(style.labelFont, theme.font);
+  assert.equal(style.labelPosition, "below");
   assert.equal(style.cursor, "pointer");
   assert.equal(style.backdropVisibility, "hidden");
+});
+
+test("long titles end in an ellipsis unless that node is hovered", () => {
+  const title = "LLM Training, RL & Memory MOC";
+  assert.equal(shortenLabel("Wiki Log", false), "Wiki Log");
+  const exact = "a".repeat(LABEL_CHAR_LIMIT);
+  assert.equal(shortenLabel(exact, false), exact);
+  const shortened = shortenLabel(title, false);
+  assert.equal(shortened.endsWith("…"), true);
+  assert.equal(Array.from(shortened).length, LABEL_CHAR_LIMIT);
+  assert.equal(shortenLabel(title, true), title);
+});
+
+test("a small graph names every note and a crowded one leaves them to the fade", () => {
+  const idle = { id: undefined, kept: new Set<string>(), nodeCount: 8 };
+  assert.equal(showsEveryLabel(idle.nodeCount), true);
+  assert.equal(showsEveryLabel(READABLE_NODE_COUNT), true);
+  assert.equal(showsEveryLabel(READABLE_NODE_COUNT + 1), false);
+  assert.equal(
+    nodeLook({ id: "n", focus: false }, idle).labelVisibility,
+    "visible",
+  );
+  const crowd = { id: undefined, kept: new Set<string>(), nodeCount: 200 };
+  assert.equal(
+    nodeLook({ id: "n", focus: false }, crowd).labelVisibility,
+    "auto",
+  );
+  assert.equal(
+    nodeLook({ id: "n", focus: true }, crowd).labelVisibility,
+    "visible",
+  );
+  const kept = keptNodeIds("b", ["a"]);
+  const hover = { id: "b", kept, nodeCount: 8 };
+  assert.equal(
+    nodeLook({ id: "a", focus: false }, hover).labelVisibility,
+    "visible",
+  );
+  assert.equal(
+    nodeLook({ id: "z", focus: false }, hover).labelVisibility,
+    "hidden",
+  );
+});
+
+test("the camera insets the dots and the hovered title is the full string", () => {
+  const graph = new Graph();
+  const hover = { id: "a", kept: new Set(["a"]), nodeCount: 2 };
+  const options = sigmaOptions(graph, theme, hover);
+  assert.equal(options.settings.stagePadding, STAGE_PADDING);
+  assert.equal(options.settings.autoRescaleContent, "nodes");
+  assert.equal(
+    options.settings.labelRenderedSizeThreshold,
+    LABEL_SETTINGS.labelRenderedSizeThreshold,
+  );
+  assert.equal(options.settings.itemSizesReference, "screen");
+  const reduce = options.nodeReducer;
+  assert.ok(reduce);
+  const title = "Conditional Memory via Scalable Lookup";
+  const hovered = reduce("a", { label: title }, { focus: false });
+  const other = reduce("b", { label: title }, { focus: true });
+  assert.equal(hovered.label, title);
+  assert.equal(other.label.endsWith("…"), true);
+  assert.equal(Array.from(other.label).length, LABEL_CHAR_LIMIT);
 });
 
 test("theme colours fall back when the CSS variables are missing", () => {

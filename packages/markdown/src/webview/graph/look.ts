@@ -2,10 +2,12 @@ import type Graph from "graphology";
 import type Sigma from "sigma";
 import {
   LABEL_SETTINGS,
+  STAGE_PADDING,
   edgeLook,
   keptNodeIds,
   nodeLook,
   nodeStyle,
+  shortenLabel,
   themeFromCss,
   type GraphTheme,
   type HoverRef,
@@ -25,6 +27,10 @@ export function sigmaOptions(graph: Graph, theme: GraphTheme, hover: HoverRef) {
       itemSizesReference: "screen" as const,
       // The default floor is 1.7px, which turns a quiet edge into a stroke.
       minEdgeThickness: 1,
+      // Fit the dots, not every title. Titles are centred and truncated; the
+      // inset stops an edge dot from sitting on the pane border.
+      stagePadding: STAGE_PADDING,
+      autoRescaleContent: "nodes" as const,
       ...LABEL_SETTINGS,
     },
     // No arrow primitives: the graph stays directed, the stroke is a plain line.
@@ -32,8 +38,11 @@ export function sigmaOptions(graph: Graph, theme: GraphTheme, hover: HoverRef) {
       nodes: nodeStyle(theme),
       stage: { background: "transparent" },
     },
-    nodeReducer: (key: string, _data: unknown, attrs: { focus?: unknown }) =>
-      nodeLook({ id: key, focus: attrs.focus === true }, hover),
+    nodeReducer: (
+      key: string,
+      data: { label?: string | null },
+      attrs: { focus?: unknown },
+    ) => reduceNode(key, data.label, attrs.focus, hover),
     edgeReducer: (key: string) => reduceEdge(key, graph, hover, theme),
   };
 }
@@ -66,6 +75,18 @@ export function retargetHover(host: HoverHost): void {
     return;
   }
   host.hover.kept = keptNodeIds(id, host.graph.neighbors(id));
+}
+
+function reduceNode(
+  key: string,
+  label: string | null | undefined,
+  focus: unknown,
+  hover: HoverRef,
+) {
+  return {
+    ...nodeLook({ id: key, focus: focus === true }, hover),
+    label: shortenLabel(label ?? "", key === hover.id),
+  };
 }
 
 function reduceEdge(
