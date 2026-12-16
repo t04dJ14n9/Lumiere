@@ -1,0 +1,180 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { place } from "../../../src/webview/graph/placement";
+import type { PlacementNode } from "../../../src/webview/graph/placement";
+
+function laid(
+  nodes: readonly PlacementNode[],
+  edges: readonly { source: string; target: string }[],
+  saved?: ReadonlyMap<string, { x: number; y: number }>,
+) {
+  const positions = new Map<string, { x: number; y: number }>();
+  place(nodes, edges, saved ?? new Map(), positions);
+  return positions;
+}
+
+function star(count: number): {
+  nodes: PlacementNode[];
+  edges: { source: string; target: string }[];
+} {
+  const nodes: PlacementNode[] = [{ id: "focus", focus: true }];
+  const edges: { source: string; target: string }[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const id = `n${index}`;
+    nodes.push({ id });
+    edges.push({ source: "focus", target: id });
+  }
+  return { nodes, edges };
+}
+
+function minGap(
+  positions: ReadonlyMap<string, { x: number; y: number }>,
+): number {
+  const points = [...positions.values()];
+  let best = Infinity;
+  for (let left = 0; left < points.length; left += 1) {
+    for (let right = left + 1; right < points.length; right += 1) {
+      const a = points[left];
+      const b = points[right];
+      if (!a || !b) {
+        continue;
+      }
+      best = Math.min(best, Math.hypot(a.x - b.x, a.y - b.y));
+    }
+  }
+  return best;
+}
+
+test("the focus note is seeded at the origin", () => {
+  const { nodes, edges } = star(4);
+  const positions = laid(nodes, edges);
+  assert.deepEqual(positions.get("focus"), { x: 0, y: 0 });
+});
+
+test("neighbours of the focus sit on distinct angles of one ring", () => {
+  const { nodes, edges } = star(4);
+  const positions = laid(nodes, edges);
+  const leaves = ["n0", "n1", "n2", "n3"].map((id) => positions.get(id));
+  for (const leaf of leaves) {
+    assert.ok(leaf);
+    assert.ok(Math.abs(Math.hypot(leaf.x, leaf.y) - 1) < 1e-9);
+  }
+  const angles = leaves.map((leaf) => Math.atan2(leaf?.y ?? 0, leaf?.x ?? 0));
+  angles.sort((left, right) => left - right);
+  for (let index = 0; index < angles.length; index += 1) {
+    const current = angles[index] ?? 0;
+    const next = angles[(index + 1) % angles.length] ?? 0;
+    const gap =
+      index === angles.length - 1
+        ? next + Math.PI * 2 - current
+        : next - current;
+    assert.ok(Math.abs(gap - Math.PI / 2) < 1e-9, `gap ${gap}`);
+  }
+});
+
+test("a further neighbour is seeded outward of the note that links it", () => {
+  const positions = laid(
+    [{ id: "focus", focus: true }, { id: "near" }, { id: "far" }],
+    [
+      { source: "focus", target: "near" },
+      { source: "near", target: "far" },
+    ],
+  );
+  const near = positions.get("near");
+  const far = positions.get("far");
+  assert.ok(near && far);
+  const nearRadius = Math.hypot(near.x, near.y);
+  const farRadius = Math.hypot(far.x, far.y);
+  assert.ok(farRadius > nearRadius + 0.5, `${farRadius} vs ${nearRadius}`);
+});
+
+test("the same graph seeds the same positions", () => {
+  const nodes: PlacementNode[] = [
+    { id: "focus", focus: true },
+    { id: "a" },
+    { id: "b" },
+    { id: "solo" },
+  ];
+  const edges = [
+    { source: "focus", target: "a" },
+    { source: "a", target: "b" },
+  ];
+  const saved = new Map([["a", { x: 1.5, y: -0.25 }]]);
+  assert.deepEqual(
+    [...laid(nodes, edges, saved)],
+    [...laid(nodes, edges, saved)],
+  );
+});
+
+test("saved positions are kept, including a saved focus", () => {
+  const saved = new Map([
+    ["focus", { x: 5, y: -2 }],
+    ["kept", { x: -4, y: 8 }],
+  ]);
+  const positions = laid(
+    [{ id: "focus", focus: true }, { id: "kept" }, { id: "fresh" }],
+    [
+      { source: "focus", target: "kept" },
+      { source: "focus", target: "fresh" },
+    ],
+    saved,
+  );
+  assert.deepEqual(positions.get("focus"), { x: 5, y: -2 });
+  assert.deepEqual(positions.get("kept"), { x: -4, y: 8 });
+  const fresh = positions.get("fresh");
+  assert.ok(fresh);
+  const offset = Math.hypot(fresh.x - 5, fresh.y + 2);
+  assert.ok(offset > 0.5, `fresh landed ${offset} from the focus`);
+});
+
+test("no two seeded nodes share a position", () => {
+  const nodes: PlacementNode[] = [
+    { id: "note", focus: true },
+    { id: "solo" },
+    { id: "other" },
+  ];
+  const edges: { source: string; target: string }[] = [];
+  for (let index = 0; index < 12; index += 1) {
+    const id = `n${index}`;
+    nodes.push({ id });
+    edges.push({ source: "note", target: id });
+  }
+  nodes.push({ id: "deeper" });
+  edges.push({ source: "n0", target: "deeper" });
+  edges.push({ source: "other", target: "solo" });
+  const positions = laid(nodes, edges);
+  assert.equal(positions.size, nodes.length);
+  assert.ok(minGap(positions) > 0.6, `closest ${minGap(positions)}`);
+  assert.deepEqual(positions.get("note"), { x: 0, y: 0 });
+});
+
+test("neighbours of an already placed note take distinct angles around it", () => {
+  const saved = new Map([["hub", { x: 2, y: 3 }]]);
+  const positions = laid(
+    [{ id: "hub" }, { id: "a" }, { id: "b" }, { id: "c" }],
+    [
+      { source: "hub", target: "a" },
+      { source: "hub", target: "b" },
+      { source: "hub", target: "c" },
+    ],
+    saved,
+  );
+  assert.deepEqual(positions.get("hub"), { x: 2, y: 3 });
+  const leaves = ["a", "b", "c"].map((id) => {
+    const point = positions.get(id);
+    assert.ok(point);
+    return point;
+  });
+  for (const leaf of leaves) {
+    const radius = Math.hypot(leaf.x - 2, leaf.y - 3);
+    assert.ok(Math.abs(radius - 1) < 1e-9, `radius ${radius}`);
+  }
+  assert.ok(minGap(positions) > 0.6);
+});
+
+test("seeding drops positions for notes that left the graph", () => {
+  const positions = new Map([["gone", { x: 1, y: 1 }]]);
+  place([{ id: "focus", focus: true }], [], new Map(), positions);
+  assert.equal(positions.has("gone"), false);
+  assert.deepEqual(positions.get("focus"), { x: 0, y: 0 });
+});
