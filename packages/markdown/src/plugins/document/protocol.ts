@@ -33,6 +33,7 @@ export const protocol = defineProtocol("document", {
         changes: Schema.array(change).max(512),
         group: Schema.string().max(128).optional(),
       }),
+      // Whether the panel may hold its next typing in this group (sync.ts).
       result: Schema.boolean(),
     },
     flush: { params: Schema.object({}), result: Schema.boolean() },

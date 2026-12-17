@@ -58,6 +58,7 @@ export class Session implements DocumentSession {
   private historyAction = false;
   private readonly notice: UnsavedNotice;
   private saveEcho?: string;
+  private saving = false;
   constructor(
     readonly document: HostDocument,
     private readonly host: HostServices,
@@ -67,6 +68,18 @@ export class Session implements DocumentSession {
   }
   markSaved(text: string): void {
     this.saveEcho = text;
+    this.saving = false;
+  }
+  /** A save has begun; until it ends no panel may hold typing. */
+  beginSave(): void {
+    this.saving = true;
+  }
+  /**
+   * A panel may hold typing only while a close would still ask to save it:
+   * the note is dirty, no save is under way, and this is its only tab.
+   */
+  private mayHold(): boolean {
+    return this.document.isDirty && !this.saving && this.document.tabs === 1;
   }
   async save(): Promise<boolean> {
     const ok = await saveDocument(this.document, this.host);
@@ -138,13 +151,13 @@ export class Session implements DocumentSession {
         client.queued.splice(client.queued.indexOf(params.version), 1);
       }
       if (!prepared) {
-        return true;
+        return false;
       }
       const before = this.authority.doc;
       if (prepared.text.eq(this.authority.doc)) {
         this.authority.record(this.document.getText(), prepared);
         this.broadcast();
-        return true;
+        return false;
       }
       const edits = this.hostEdits(prepared);
       this.expected = prepared;
@@ -168,7 +181,7 @@ export class Session implements DocumentSession {
       } finally {
         delete this.expected;
       }
-      return true;
+      return this.mayHold();
     });
     this.queue = request.catch(() => {});
     return request;

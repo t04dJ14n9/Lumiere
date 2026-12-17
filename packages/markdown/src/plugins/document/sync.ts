@@ -9,6 +9,7 @@ import { RpcError, type Endpoint } from "../../shared/rpc/endpoint";
 import type { Cancellation } from "../../shared/rpc/lifecycle";
 import { protocol } from "./protocol";
 import { editGroup } from "./input-annotation";
+import { TypedBurst } from "./typed-burst";
 import { t } from "@workshop/l10n";
 
 /** A function: the text is translated when shown, not when the module loads. */
@@ -76,12 +77,17 @@ export class Synchronizer {
   private unsaved = false;
   private readonly waiting: { resolve(): void; reject(error: Error): void }[] =
     [];
+  private readonly burst = new TypedBurst(() => this.pump());
   constructor(
     private readonly view: EditorView,
     private readonly rpc: Endpoint,
     private readonly status: (message: string) => void,
     private readonly retryDelay: (attempt: number) => number = backoff,
   ) {}
+  /** Vim insert groups still being typed are held back (see TypedBurst). */
+  holdTyping(isTyping: (group: string) => boolean): void {
+    this.burst.isTyping = isTyping;
+  }
   receive(message: UpdatesMessage): void {
     if (this.catchUp) {
       this.catchUp.held.push(message);
@@ -199,14 +205,22 @@ export class Synchronizer {
     if (!updates.length) {
       this.status("");
       this.landed();
+      // A flush may be a save, which leaves the note clean. The next key must
+      // then dirty it at once, not wait in a burst that a close would drop.
+      if (this.waiting.length) {
+        this.burst.markSent(undefined);
+      }
       for (const pending of this.waiting.splice(0)) {
         pending.resolve();
       }
       return;
     }
+    const group = updates[0]!.origin.annotation(editGroup);
+    if (!this.waiting.length && this.burst.holds(updates, group)) {
+      return;
+    }
     this.sending = true;
     this.showSyncing();
-    const group = updates[0]!.origin.annotation(editGroup);
     const end = updates.findIndex(
       (update) => update.origin.annotation(editGroup) !== group,
     );
@@ -221,10 +235,14 @@ export class Synchronizer {
         ...(group === undefined ? {} : { group }),
       })
       .then(
-        () => {
+        (hold) => {
           this.sending = false;
           this.failures = 0;
           this.refusals = 0;
+          // Only a push that landed, and that the host lets hold the typing
+          // after it, marks its group sent: a refused first push is retried at
+          // once, and so is the next key when a close would not ask to save.
+          this.burst.markSent(hold ? group : undefined);
           this.pump();
         },
         (error) => {
@@ -333,6 +351,7 @@ export class Synchronizer {
   dispose(): void {
     clearTimeout(this.retry);
     delete this.retry;
+    this.burst.cancel();
     this.stopped = true;
     this.error = "Document closed";
     for (const pending of this.waiting.splice(0)) {
@@ -345,6 +364,7 @@ export class Synchronizer {
    */
   private fail(error: unknown): void {
     delete this.catchUp;
+    this.burst.cancel();
     this.error = String(error);
     this.sending = false;
     this.status(this.error);

@@ -61,6 +61,7 @@ export class ViewConnection implements ViewDocument {
       view.dom.setAttribute("data-sync-status", message);
       this.report(message);
     });
+    this.sync.holdTyping((group) => this.groups.isTypingInsert(group));
     for (const message of this.queue.splice(0)) {
       this.sync.receive(message);
     }

@@ -72,8 +72,9 @@ test("a queued push keeps its base revision, even when both panels have acknowle
   await settle();
 
   releaseFirst?.();
-  assert.equal(await pushedA, true);
-  assert.equal(await pushedB, true);
+  // Both land: neither push is refused.
+  await pushedA;
+  await pushedB;
   assert.equal(session.text, "Ar63B");
   await a.dispose();
   await b.dispose();
