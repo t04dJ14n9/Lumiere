@@ -5,6 +5,7 @@
  * away from the parent leaves a hub's neighbours on a semicircle.
  * Saved coordinates are copied as they are: a previous layout is not redrawn.
  */
+import { SeedGrid } from "./seed-grid";
 
 export interface PlacementNode {
   id: string;
@@ -34,19 +35,22 @@ export function place(
   saved: ReadonlyMap<string, Point>,
   positions: Map<string, Point>,
 ): void {
-  // Callers pass their live positions as `saved`: copy before clearing.
-  const known = new Map(saved);
+  // Callers pass their live positions as `saved`, so seed into a fresh grid.
+  const seeded = new SeedGrid(MIN_GAP);
+  keepSaved(nodes, saved, seeded);
+  placeFocus(nodes, seeded);
+  placeNeighbourRings(nodes, edges, seeded);
+  placeUnconnected(nodes, seeded);
   positions.clear();
-  keepSaved(nodes, known, positions);
-  placeFocus(nodes, positions);
-  placeNeighbourRings(nodes, edges, positions);
-  placeUnconnected(nodes, positions);
+  for (const [id, point] of seeded) {
+    positions.set(id, point);
+  }
 }
 
 function keepSaved(
   nodes: readonly PlacementNode[],
   saved: ReadonlyMap<string, Point>,
-  positions: Map<string, Point>,
+  positions: SeedGrid,
 ): void {
   for (const node of nodes) {
     const point = saved.get(node.id);
@@ -59,7 +63,7 @@ function keepSaved(
 
 function placeFocus(
   nodes: readonly PlacementNode[],
-  positions: Map<string, Point>,
+  positions: SeedGrid,
 ): void {
   const focus = nodes.find((node) => node.focus);
   if (!focus || positions.has(focus.id)) {
@@ -71,7 +75,7 @@ function placeFocus(
 function placeNeighbourRings(
   nodes: readonly PlacementNode[],
   edges: readonly PlacementEdge[],
-  positions: Map<string, Point>,
+  positions: SeedGrid,
 ): void {
   const links = adjacency(nodes, edges);
   const parentOf = new Map<string, string>();
@@ -102,7 +106,7 @@ function nodesAroundFocus(
 function placeWave(
   nodes: readonly PlacementNode[],
   links: Map<string, string[]>,
-  positions: Map<string, Point>,
+  positions: SeedGrid,
   parentOf: Map<string, string>,
 ): boolean {
   const wave = collectWave(nodes, links, positions);
@@ -115,7 +119,7 @@ function placeWave(
 function collectWave(
   nodes: readonly PlacementNode[],
   links: Map<string, string[]>,
-  positions: Map<string, Point>,
+  positions: SeedGrid,
 ): Map<string, string[]> {
   const claimed = new Set<string>();
   const wave = new Map<string, string[]>();
@@ -138,7 +142,7 @@ function collectWave(
 
 function unplacedNeighbours(
   neighbours: readonly string[],
-  positions: Map<string, Point>,
+  positions: SeedGrid,
   claimed: Set<string>,
 ): string[] {
   const pending: string[] = [];
@@ -155,7 +159,7 @@ function unplacedNeighbours(
 function seatAround(
   centerId: string,
   pending: readonly string[],
-  positions: Map<string, Point>,
+  positions: SeedGrid,
   parentOf: Map<string, string>,
 ): void {
   const center = positions.get(centerId);
@@ -171,7 +175,7 @@ function seatAround(
 
 function placedParent(
   parentId: string | undefined,
-  positions: Map<string, Point>,
+  positions: SeedGrid,
 ): Point | undefined {
   if (!parentId) {
     return undefined;
@@ -183,7 +187,7 @@ function seatRing(
   center: Point,
   parent: Point | undefined,
   pending: readonly string[],
-  positions: Map<string, Point>,
+  positions: SeedGrid,
 ): void {
   if (pending.length === 0) {
     return;
@@ -232,7 +236,7 @@ function seatDisk(
   center: Point,
   parent: Point,
   pending: readonly string[],
-  positions: Map<string, Point>,
+  positions: SeedGrid,
 ): void {
   const outward = bearingOf(center, parent) ?? 0;
   for (let index = 0; index < pending.length; index += 1) {
@@ -278,33 +282,22 @@ function pointOnRing(center: Point, angle: number, radius: number): Point {
   };
 }
 
-function claim(positions: Map<string, Point>, id: string, point: Point): void {
+function claim(positions: SeedGrid, id: string, point: Point): void {
   positions.set(id, freePoint(positions, point));
 }
 
-function freePoint(positions: ReadonlyMap<string, Point>, point: Point): Point {
+function freePoint(positions: SeedGrid, point: Point): Point {
   let next = point;
   let spin = 0;
-  while (closest(positions, next) < MIN_GAP && spin < 48) {
+  while (positions.crowded(next, MIN_GAP) && spin < 48) {
     spin += 1;
     next = nudge(point, spin);
   }
-  while (closest(positions, next) < 1e-4 && spin < 96) {
+  while (positions.crowded(next, 1e-4) && spin < 96) {
     spin += 1;
     next = nudge(point, spin);
   }
   return next;
-}
-
-function closest(positions: ReadonlyMap<string, Point>, point: Point): number {
-  let best = Infinity;
-  for (const existing of positions.values()) {
-    const gap = Math.hypot(existing.x - point.x, existing.y - point.y);
-    if (gap < best) {
-      best = gap;
-    }
-  }
-  return best;
 }
 
 function nudge(point: Point, spin: number): Point {
@@ -318,7 +311,7 @@ function nudge(point: Point, spin: number): Point {
 
 function placeUnconnected(
   nodes: readonly PlacementNode[],
-  positions: Map<string, Point>,
+  positions: SeedGrid,
 ): void {
   for (const node of nodes) {
     if (positions.has(node.id)) {
