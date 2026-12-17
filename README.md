@@ -148,7 +148,7 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   window still has them (**PDF: Toggle Side Panel**).
 - **Annotations.** Select text and right-click for Highlight, Underline,
   Strikeout, Squiggly or a highlight with a note written in Markdown. Marks
-  are kept outside the PDF, under `.lumiere/pdf-annotations/`, and the PDF
+  are kept outside the PDF, under `.wiki/pdf-annotations/`, and the PDF
   changes only if you run **Save Annotations into This PDF**.
 - **Backlinks from notes.** A note's link to `paper.pdf#page=3:~:text=…`
   paints a passage highlight on that page; clicking it opens the note.

@@ -1253,7 +1253,7 @@
       },
       "lumiere.pdf.annotations.folder": {
         "type": "string",
-        "default": ".lumiere/pdf-annotations",
+        "default": ".wiki/pdf-annotations",
         "scope": "resource",
         "markdownDescription": "Where PDF annotations and bookmarks are kept, one file of each per PDF named by its SHA-256 (`<sha256>.json` and `<sha256>.bookmarks.json`), so annotating or bookmarking never changes the PDF. A relative path is inside the PDF's workspace folder (the home folder for a PDF outside every folder); `~/…` is inside the home folder; an absolute path is used as it is. Changing it does not move existing files."
       },

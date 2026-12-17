@@ -44,7 +44,7 @@ const SHOT_DIR = path.join(
   "test-results",
   "host-gui-annotate-context-menu",
 );
-const STORE = path.join(paths.workspace, ".lumiere");
+const STORE = path.join(paths.workspace, ".wiki");
 
 test.setTimeout(180_000);
 

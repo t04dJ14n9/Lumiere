@@ -7,7 +7,7 @@ import { vscodePdfFiles } from "../../src/extension/pdf-files";
 
 const SHA = "ef".repeat(32);
 const PDF = "file:///vault/papers/a.pdf";
-const FOLDER = "/vault/.lumiere/pdf-annotations";
+const FOLDER = "/vault/.wiki/pdf-annotations";
 
 /** The workspace has one folder, `/vault`, and `folder` as the annotations folder setting. */
 async function inVault(run: () => Promise<void> | void, folder?: string) {

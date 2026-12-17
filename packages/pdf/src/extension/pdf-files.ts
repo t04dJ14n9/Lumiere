@@ -14,6 +14,8 @@ import { bookmarkStoreName } from "../shared/bookmarks";
 import {
   annotationFolder,
   annotationStoreName,
+  legacyAnnotationFolder,
+  type AnnotationFolder,
 } from "../shared/annotation-store";
 import { writeAtomicFile } from "../host/atomic-write";
 import { isProtectedPdf, PROTECTED_FOLDERS } from "./protected-folders";
@@ -73,10 +75,7 @@ function sidecarFiles(
   const fileOf = (uri: string, sha256: string) =>
     sidecarFile(vscode.Uri.parse(uri), nameOf(sha256));
   return {
-    read: async (uri, sha256) => {
-      const file = fileOf(uri, sha256);
-      return file ? readText(file) : undefined;
-    },
+    read: (uri, sha256) => readSidecar(vscode.Uri.parse(uri), nameOf(sha256)),
     write: async (uri, sha256, text) => {
       const file = fileOf(uri, sha256);
       if (!file) {
@@ -122,6 +121,19 @@ function sidecarFiles(
       return file ? watchFile(file, onChange) : () => undefined;
     },
   };
+}
+
+/** The file's text, from the old default folder if it is only there. */
+async function readSidecar(
+  pdf: vscode.Uri,
+  name: string,
+): Promise<string | undefined> {
+  const file = sidecarFile(pdf, name);
+  if (!file) {
+    return undefined;
+  }
+  const text = await readText(file);
+  return text ?? adoptLegacyFile(file, legacySidecarFile(pdf, name));
 }
 
 /** Use the provider's no-overwrite rename to publish the lock. */
@@ -170,11 +182,52 @@ function noFolderMessage(kind: "annotations" | "bookmarks"): string {
  * change.
  */
 function sidecarFile(pdf: vscode.Uri, name: string): vscode.Uri | undefined {
-  const folder = annotationFolder(
-    vscode.workspace
-      .getConfiguration("lumiere.pdf.annotations", pdf)
-      .get<unknown>("folder"),
-  );
+  return fileIn(annotationFolder(folderSetting(pdf)), pdf, name);
+}
+
+/** The same file where Lumiere 0.1.59 and earlier kept it by default. */
+function legacySidecarFile(
+  pdf: vscode.Uri,
+  name: string,
+): vscode.Uri | undefined {
+  const folder = legacyAnnotationFolder(folderSetting(pdf));
+  return folder ? fileIn(folder, pdf, name) : undefined;
+}
+
+function folderSetting(pdf: vscode.Uri): unknown {
+  return vscode.workspace
+    .getConfiguration("lumiere.pdf.annotations", pdf)
+    .get<unknown>("folder");
+}
+
+/**
+ * A file kept only in the old default folder moves to the new one, so the
+ * vault holds one copy and later writes, deletes and watches all reach it.
+ * If the move fails (another window moved it first, or the folder cannot be
+ * written), what is on disk is read instead.
+ */
+async function adoptLegacyFile(
+  file: vscode.Uri,
+  legacy: vscode.Uri | undefined,
+): Promise<string | undefined> {
+  const text = legacy ? await readText(legacy) : undefined;
+  if (!legacy || text === undefined) {
+    return undefined;
+  }
+  try {
+    await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(file, ".."));
+    await vscode.workspace.fs.rename(legacy, file, { overwrite: false });
+    return text;
+  } catch {
+    return (await readText(file)) ?? text;
+  }
+}
+
+function fileIn(
+  folder: AnnotationFolder,
+  pdf: vscode.Uri,
+  name: string,
+): vscode.Uri | undefined {
   if (folder.from === "absolute") {
     return vscode.Uri.joinPath(vscode.Uri.file(folder.path), name);
   }

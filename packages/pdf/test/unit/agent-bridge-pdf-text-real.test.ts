@@ -72,7 +72,7 @@ async function setup(t: TestContext) {
   const sha = createHash("sha256").update(bytes).digest("hex");
   const sidecar = path.join(
     workspace.root,
-    ".lumiere",
+    ".wiki",
     "pdf-annotations",
     `${sha}.json`,
   );

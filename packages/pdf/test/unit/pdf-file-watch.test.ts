@@ -90,13 +90,13 @@ test("another window's save of a PDF's annotation file is noticed", () => {
         vscodePdfFiles.annotations!.watch!(uri, sha256, onChange),
     );
     assert.equal(pattern()?.pattern, "*");
-    fire("change", `/vault/.lumiere/pdf-annotations/${sha256}.json`);
-    fire("change", "/vault/.lumiere/pdf-annotations/other.json");
+    fire("change", `/vault/.wiki/pdf-annotations/${sha256}.json`);
+    fire("change", "/vault/.wiki/pdf-annotations/other.json");
     fire("change", "/vault/papers/a.pdf");
     assert.equal(changes(), 1);
     assert.equal(
       vscodePdfFiles.annotations!.key!("file:///vault/papers/a.pdf", sha256),
-      `file:///vault/.lumiere/pdf-annotations/${sha256}.json`,
+      `file:///vault/.wiki/pdf-annotations/${sha256}.json`,
     );
   } finally {
     Object.assign(fake.workspace, { getWorkspaceFolder: original });

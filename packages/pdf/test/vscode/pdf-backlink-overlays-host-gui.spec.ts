@@ -499,7 +499,7 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
     // PDF itself is never written.
     const kept = path.join(
       paths.workspace,
-      ".lumiere",
+      ".wiki",
       "pdf-annotations",
       `${beforeHash}.json`,
     );
