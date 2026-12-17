@@ -110,11 +110,17 @@ UTF-16 offsets. A view must attach before it can flush, and a stale/invalid
 update is checked against native authority rather than overwriting the document.
 
 Typing in a Vim insert is held in the webview after its first key, and the first
-key after each flush (a save, undo or close) is sent at once. A held burst
-reaches the document when the typing pauses for a second, once insert mode ends,
-or at most 1.5 seconds after the last send, under the 2 s autosave delay so a
-long insert is not saved mid-typing. Until then the document, a second panel and
-anything that reads the file do not show it, and a window reload or crash loses it.
+key after each flush (a save, undo or close) is sent at once. The host's answer
+to each push says whether the next keys may wait: only while a close would still
+ask to save them, that is while the note is dirty, no save is under way and the
+note has no other tab. A held burst reaches the document when the typing pauses
+for a second, once insert mode ends, or at most 1.5 seconds after the last send,
+under Lumiere's 2 s autosave delay so a long insert is not saved mid-typing (VS
+Code's own `files.autoSave` keeps its own timer). Until then the document, a
+second panel and anything that reads the file do not show it, a window reload or
+crash loses it, and VS Code's Undo or Save Without Formatting from the Edit menu
+or the Command Palette does not see it (Ctrl/Cmd+Z and Ctrl/Cmd+S in the note
+flush it first).
 
 `document/changed` also carries optional original-source native edits so marker
 providers can preserve ranges between disjoint changes, including CRLF offsets.

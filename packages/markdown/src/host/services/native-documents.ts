@@ -29,6 +29,9 @@ export class NativeDocuments {
         get isUntitled() {
           return document.isUntitled;
         },
+        get tabs() {
+          return tabsShowing(document.uri.toString());
+        },
         get eol() {
           return document.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
         },
@@ -40,4 +43,21 @@ export class NativeDocuments {
     }
     return wrapped;
   }
+}
+
+function tabsShowing(uri: string): number {
+  let count = 0;
+  for (const group of vscode.window.tabGroups.all) {
+    for (const tab of group.tabs) {
+      const input = tab.input;
+      if (
+        (input instanceof vscode.TabInputText ||
+          input instanceof vscode.TabInputCustom) &&
+        input.uri.toString() === uri
+      ) {
+        count++;
+      }
+    }
+  }
+  return count;
 }

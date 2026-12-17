@@ -8,6 +8,11 @@ export interface HostDocument {
   readonly version: number;
   readonly isDirty: boolean;
   readonly isUntitled: boolean;
+  /**
+   * How many editor tabs show the document, in every group and as text or a
+   * custom editor; undefined where the host cannot tell.
+   */
+  readonly tabs?: number;
   readonly eol: "\n" | "\r\n";
   getText(): string;
   save(): Promise<boolean>;

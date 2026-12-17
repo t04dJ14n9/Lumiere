@@ -86,6 +86,7 @@ function registerNativeSaveFlush(
     ctx.hostDocuments.onWillSave(async (document) => {
       const session = sessions.get(document)?.session;
       if (session) {
+        session.beginSave();
         const deadline = flushDeadline();
         await ctx.serial("document/willSave", session, deadline);
         await session.flush(undefined, deadline);

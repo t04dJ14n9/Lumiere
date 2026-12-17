@@ -235,13 +235,14 @@ export class Synchronizer {
         ...(group === undefined ? {} : { group }),
       })
       .then(
-        () => {
+        (hold) => {
           this.sending = false;
           this.failures = 0;
           this.refusals = 0;
-          // Only a push that landed marks its group sent, so a refused first
-          // push is retried at once rather than held as a burst.
-          this.burst.markSent(group);
+          // Only a push that landed, and that the host lets hold the typing
+          // after it, marks its group sent: a refused first push is retried at
+          // once, and so is the next key when a close would not ask to save.
+          this.burst.markSent(hold ? group : undefined);
           this.pump();
         },
         (error) => {

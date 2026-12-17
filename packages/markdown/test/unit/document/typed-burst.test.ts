@@ -49,9 +49,15 @@ function hostNote(initial: string, refusals = 0) {
       },
     },
   });
-  const session = new Session(fakeDocument({ getText: () => text }), host);
+  // A dirty note in one tab, so a close would ask to save held typing.
+  const document = fakeDocument({ getText: () => text, tabs: 1 });
+  const session = new Session(document, host);
   return {
     session,
+    /** Show the note in this many tabs. */
+    showIn(tabs: number) {
+      (document as { tabs?: number }).tabs = tabs;
+    },
     get text() {
       return text;
     },
@@ -234,6 +240,60 @@ test("after a flush such as a save, the next key of the same insert is sent at o
   await settle();
   assert.equal(note.text, "abc");
 
+  typeKey(panel, "d");
+  await settle();
+  assert.equal(note.text, "abc");
+  await panel.pair.dispose();
+});
+
+test("with the note in a second tab, typing is not held", async () => {
+  // Closing one of two tabs does not ask to save, so held typing would be lost.
+  const note = hostNote("");
+  note.showIn(2);
+  const panel = connect(note, () => true);
+
+  for (const key of "abc") {
+    typeKey(panel, key);
+    await settle();
+  }
+  assert.equal(note.pushes, 3);
+  assert.equal(note.text, "abc");
+  await panel.pair.dispose();
+});
+
+test("a first key that changes nothing does not start holding", async () => {
+  // Vim's R over the same character: the host applies no edit, so the note may
+  // still be clean and the next key must dirty it at once.
+  const note = hostNote("a");
+  const panel = connect(note, () => true);
+
+  panel.view.dispatch({
+    changes: { from: 0, to: 1, insert: "a" },
+    annotations: editGroup.of("vim-0"),
+  });
+  panel.sync.pump();
+  await settle();
+  typeKey(panel, "b");
+  await settle();
+  assert.equal(note.text, "ab");
+  await panel.pair.dispose();
+});
+
+test("typing that lands while a save is under way is not held", async () => {
+  // The save may leave the note clean after this key, so the next one is sent.
+  const note = hostNote("");
+  const panel = connect(note, () => true);
+
+  note.session.beginSave();
+  typeKey(panel, "a");
+  await settle();
+  typeKey(panel, "b");
+  await settle();
+  assert.equal(note.text, "ab");
+
+  note.session.markSaved(note.text);
+  typeKey(panel, "c");
+  await settle();
   typeKey(panel, "d");
   await settle();
   assert.equal(note.text, "abc");
