@@ -81,6 +81,15 @@ export class InputGroups {
     delete this.previous;
   }
 
+  /** True while `group` is the Vim insert being typed in this view now. */
+  isTypingInsert(group: string): boolean {
+    return (
+      group === `vim-${this.sequence}` &&
+      this.view !== undefined &&
+      this.vimMode(this.view)?.insertMode === true
+    );
+  }
+
   attach(view: EditorView): void {
     this.view = view;
     const options = { capture: true, signal: this.events.signal };

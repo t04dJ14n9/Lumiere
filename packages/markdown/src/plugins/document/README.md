@@ -84,6 +84,7 @@ if not. It does not queue or order the saves.
 - `webview.ts`: connection service and update/flush registrations.
 - `view-connection.ts`: buffered attachment, strict flush and synchronizer lifetime.
 - `sync.ts`: CodeMirror collaborative send/receive and flush coordination.
+- `typed-burst.ts`: holds a Vim insert's typing back so one burst is one native undo step.
 - `input-annotation.ts`: shared webview edit-group annotation.
 - `input-groups.ts`: plain typing, composition and Vim grouping boundaries.
 - `input-groups.test.ts`: adjacency/timing/selection and explicit/remote boundaries.
@@ -107,6 +108,13 @@ note itself, and a second saver would only race it.
 The TextDocument owns saving, EOL and undo. Wire positions are LF-normalized
 UTF-16 offsets. A view must attach before it can flush, and a stale/invalid
 update is checked against native authority rather than overwriting the document.
+
+Typing in a Vim insert is held in the webview after its first key, and the first
+key after each flush (a save, undo or close) is sent at once. A held burst
+reaches the document when the typing pauses for a second, once insert mode ends,
+or at most 1.5 seconds after the last send, under the 2 s autosave delay so a
+long insert is not saved mid-typing. Until then the document, a second panel and
+anything that reads the file do not show it, and a window reload or crash loses it.
 
 `document/changed` also carries optional original-source native edits so marker
 providers can preserve ranges between disjoint changes, including CRLF offsets.
