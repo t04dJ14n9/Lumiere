@@ -92,6 +92,8 @@ test("a drag on a label in a zoomed diagram selects its text; elsewhere it pans"
     // jsdom has no layout: make the zoomed diagram overflow the area.
     Object.defineProperty(area, "scrollWidth", { value: 2000 });
     Object.defineProperty(area, "clientWidth", { value: 500 });
+    // A dispatched event has no active pointer, so jsdom refuses to capture it.
+    area.setPointerCapture = () => {};
     const pointerDown = (target: Element): boolean =>
       target.dispatchEvent(
         new window.MouseEvent("pointerdown", {
