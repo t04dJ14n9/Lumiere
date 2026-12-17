@@ -101,14 +101,14 @@ importers:
         specifier: 6.43.15
         version: 6.43.15
       '@embedpdf/engine':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/engine-core':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/engine-runtime-wasm32':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@lezer/common':
         specifier: 1.5.7
         version: 1.5.7
@@ -119,20 +119,20 @@ importers:
         specifier: 1.3.9
         version: 1.3.9
       '@lezer/go':
-        specifier: 1.0.1
-        version: 1.0.1
+        specifier: 1.0.3
+        version: 1.0.3
       '@lezer/highlight':
         specifier: 1.2.5
         version: 1.2.5
       '@lezer/html':
-        specifier: 1.3.13
-        version: 1.3.13
+        specifier: 1.3.14
+        version: 1.3.14
       '@lezer/java':
-        specifier: 1.2.1
-        version: 1.2.1
+        specifier: 1.2.4
+        version: 1.2.4
       '@lezer/javascript':
-        specifier: 1.5.7
-        version: 1.5.7
+        specifier: 1.5.8
+        version: 1.5.8
       '@lezer/json':
         specifier: 1.0.3
         version: 1.0.3
@@ -143,8 +143,8 @@ importers:
         specifier: 1.0.6
         version: 1.0.6
       '@lezer/python':
-        specifier: 1.1.20
-        version: 1.1.20
+        specifier: 1.1.22
+        version: 1.1.22
       '@lezer/rust':
         specifier: 1.0.3
         version: 1.0.3
@@ -152,8 +152,8 @@ importers:
         specifier: 1.1.0
         version: 1.1.0
       '@lezer/xml':
-        specifier: 1.0.6
-        version: 1.0.6
+        specifier: 1.0.7
+        version: 1.0.7
       '@lezer/yaml':
         specifier: 1.0.4
         version: 1.0.4
@@ -182,14 +182,14 @@ importers:
         specifier: 3.0.1
         version: 3.0.1
       dompurify:
-        specifier: 3.5.0
-        version: 3.5.0
+        specifier: 3.5.1
+        version: 3.5.1
       graphology:
         specifier: 0.26.0
         version: 0.26.0(graphology-types@0.24.8)
       lucide:
-        specifier: 1.84.0
-        version: 1.84.0
+        specifier: 1.91.0
+        version: 1.91.0
       markdown-it:
         specifier: 15.0.3
         version: 15.0.3
@@ -200,14 +200,14 @@ importers:
         specifier: 4.0.0
         version: 4.0.0
       mermaid:
-        specifier: 12.4.0
-        version: 12.4.0
+        specifier: 12.4.1
+        version: 12.4.1
       prismjs:
         specifier: 1.30.0
         version: 1.30.0
       sigma:
-        specifier: 4.0.6
-        version: 4.0.6(graphology-types@0.24.8)
+        specifier: 4.1.0
+        version: 4.1.0(graphology-types@0.24.8)
       turndown:
         specifier: ^7.2.5
         version: 7.2.5
@@ -235,64 +235,64 @@ importers:
         version: 1.101.0
       jsdom:
         specifier: 31.3.0
-        version: 31.3.0(@noble/hashes@2.4.0)
+        version: 31.3.0(@noble/hashes@2.5.0)
 
   packages/pdf:
     dependencies:
       '@embedpdf/core':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/core-annotation':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/core-stage':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/engine':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/engine-core':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/engine-runtime':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/engine-runtime-wasm32':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/engine-services':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-annotation':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-history':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-interaction':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-link':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-outline':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-render':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-search':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-selection':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/plugin-stage':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@embedpdf/react':
-        specifier: 3.4.0
-        version: 3.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 3.6.0
+        version: 3.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -525,178 +525,178 @@ packages:
   '@codemirror/view@6.43.15':
     resolution: {integrity: sha512-HHsfpqFeHyXLs983pSRe38Xajs0vFWZQ2BuX0m7Ki8w3jZ5iD8cuR3lBz2/5/X53Dhf32SBHKh6rtSTB6tKeGw==}
 
-  '@embedpdf/core-acrojs@3.4.0':
-    resolution: {integrity: sha512-ypKOqV+uchBbHB5IzFyIkRlKeueTRUfvg5iDJf98ZtK6GhHkoHroIpkoH52Vudq1KlPW4Teez3L5N0oh19HmGA==}
+  '@embedpdf/core-acrojs@3.6.0':
+    resolution: {integrity: sha512-hmWuets5mK9dsvUmAHi6qGbH25KOcBxqdPWdr8HIOlbS16sd/uQA/Fro/H0vPmZyzpalxt0yYAQkwwbCvCavlg==}
 
-  '@embedpdf/core-annotation@3.4.0':
-    resolution: {integrity: sha512-hSSWkEkOZ6nox3ltVMFciudx9I45Kx8hed8xpY7uJT2xNTnTBa4BDFQqM+TyJwCvTPgMO0wVt1/UM62rlMnvVw==}
+  '@embedpdf/core-annotation@3.6.0':
+    resolution: {integrity: sha512-W5Abf+Yu3M0tMj6/KxnJio8wVXQGTo2B5fm8BDXFrRf22s/jC3/ZrNlaAj3E7PtOujbEgoATXqMI7gvnNmWk+g==}
 
-  '@embedpdf/core-fonts@3.4.0':
-    resolution: {integrity: sha512-vgyJpFlQBQEXCE40I3IoHfxp7St63dV0xXpAJPDaqYyLhQSanvfEdXYYcp+hy+IGoJUz/jbffojMqA7XERfNzg==}
+  '@embedpdf/core-fonts@3.6.0':
+    resolution: {integrity: sha512-g12n8+wpdaWapI1pIg6H0ljt5t5iqcSZ1PKKNuMD9e/UW2sfaf1rx3XJMMXOKUXrDtXkOpTt/7CCAtZZSOmCMw==}
 
-  '@embedpdf/core-form@3.4.0':
-    resolution: {integrity: sha512-UyhCnNj1vTGd9BtJUJVD8iW9G9tN+/aQKRNTldCDRMncPPr8izgJfQaygz2ZXA4iipy68jAZ7PgvBrSXa5VXPw==}
+  '@embedpdf/core-form@3.6.0':
+    resolution: {integrity: sha512-zbEiLWJ3m0o42oBvy5D+17eHvL1dFrrvHVitZV1WXup7yZS+1HFt4GPzs5V9xX8tkV+7Nzzz5f4hX6xwJ2lImA==}
 
-  '@embedpdf/core-geometry@3.4.0':
-    resolution: {integrity: sha512-jqHDrPuLNjV3ylf2MLUIGA2qacQURY0E6fGBLwcdq61wXrE8kr6zDkkvIa0mH3o6SxUOhJza501U3P5gXGqErA==}
+  '@embedpdf/core-geometry@3.6.0':
+    resolution: {integrity: sha512-mNOrhOPuOCsgFEFBZm+USDrTvjVFf0RGFytHspkR4UJjVXZeM2P7CJkR2LAYDP5xzDmuE1HE9BCtkC81ixv/og==}
 
-  '@embedpdf/core-js-sandbox@3.4.0':
-    resolution: {integrity: sha512-dJn9lFscNIMQg+W4A17cn+mBGkzmzSPIgrvyiLKtJ0ZQvVLugWf/+g/a+/gqcH93ErfYvlcEc7XJvKjZRjUH6A==}
+  '@embedpdf/core-js-sandbox@3.6.0':
+    resolution: {integrity: sha512-VlQg2VGvY9QwwOPzNMV3bz7wSCwq1SN3z0xGrcYa+QPEM5QcZ5iQ19tK9NuxO9gM7fHF9zgOyc6/w7+Zbne6dA==}
 
-  '@embedpdf/core-signature@3.4.0':
-    resolution: {integrity: sha512-ID5I1UYq2UqaJB3TDTq2CvSe5njov1EwvJ4/NMiHUncvms5niMb6qC9DmL6wS+21w7afPRY74zVb6qZmMaoc5w==}
+  '@embedpdf/core-signature@3.6.0':
+    resolution: {integrity: sha512-wqzwncAA/xbfmRb4R+uQjHYRwwpJ+lEm8x4OPcMBYCFHjxRxuRIEe/DbC0PJLNSAD5ywUrY1JSI30Ny0oqv2DQ==}
 
-  '@embedpdf/core-stage@3.4.0':
-    resolution: {integrity: sha512-xm1jqEfQNwHZbUZJnmqcvV/UXlu/rTeQha16aTJgQ+WfeB+5fcc2iJ3ljEEEALBG5d2AiQ1lCC6BfM/P6v+6yw==}
+  '@embedpdf/core-stage@3.6.0':
+    resolution: {integrity: sha512-/1vFKIUiYpCVB/TpgwPHMzbkgXxfIGHt0K055NBvt+JHwVBds1YDU9tglGCVCzon3KoALrEExAR6LS5daKNL+Q==}
 
-  '@embedpdf/core-text@3.4.0':
-    resolution: {integrity: sha512-dFMeHzp3JEQdaydcCZtoyUwJ+XIiyZdctXoCbMYeysO8uJmouvp9T5M+sXWXGLFNfSfENi7EHoZG/wbEd51LIQ==}
+  '@embedpdf/core-text@3.6.0':
+    resolution: {integrity: sha512-qDA4PX0WzkbGobMxVr4KXfZTlGNtzVF2S1F6P+PTsRGwximoRgWv+a8CTlj3hqmTcVpsSzw8QddP6c4+hDrJww==}
 
-  '@embedpdf/core-ui@3.4.0':
-    resolution: {integrity: sha512-pEwezZyIgQl8lt9dyNr2wnLJVSLHuMsvfIxpvPCw4IyY2JAxV8QEXKAuoXK3n6ikWHdIwXykbn9XRmDK4/EY0w==}
+  '@embedpdf/core-ui@3.6.0':
+    resolution: {integrity: sha512-3bKbPnLpQrL/8Ul51kc0+2jCqnfKsCim+jKTOQGdbSVwl0AkYa4ygCLOK/qMVpXwwKYR6VDMYG50uOylkuqUSA==}
 
-  '@embedpdf/core@3.4.0':
-    resolution: {integrity: sha512-+uHNsFBng9hWbQDv0E+07iNQmOa3Opn2R0ZV4yH+6FQKlEVaQ7AogKejBBGIgo+Y7BcNbeiBZNupBhxoWUBDqw==}
+  '@embedpdf/core@3.6.0':
+    resolution: {integrity: sha512-2LEU4iA/oLotrtSi+XAiJhMyzM7IrEPUDbFgjno/DqC8XUkQPcHBikmoVvlMZp7wzufVvsb/G+CskZlf7tr2Xg==}
 
   '@embedpdf/default-fallback-fonts@1.0.1':
     resolution: {integrity: sha512-Z9qeQ2mfjyhjmhLG4+LtTa/78LepJf8uVsE3d2vs741HKOi4/Ki8jyTEcRM/gPdPeCz98d9dXV6428C81A718Q==}
 
-  '@embedpdf/engine-core@3.4.0':
-    resolution: {integrity: sha512-mdhRNkiOku5KLYM5EuGuV2YOYpcry0wpWmHHUxWmX2UHF36j9VP/OvIQso2d8ntemtNC3oFO3ja/q9iHVEuzOQ==}
+  '@embedpdf/engine-core@3.6.0':
+    resolution: {integrity: sha512-1aG6B7I1i+3kkgn5AoaXIodi5a8QHHWh6szM/P60SoOFoQ9ueg4t/6no2fNDsXRr1uenGJzpLjQLKzUn8vN40w==}
 
-  '@embedpdf/engine-runtime-darwin-arm64@3.4.0':
-    resolution: {integrity: sha512-2xUjmYN9ro5b61sMrOCA354sKVfDDJdeOtew4ZLIM/znbLaPT45DeMbZ0G/FOmCB0Lhgi1eFFQxwGiGkvPvEYw==}
+  '@embedpdf/engine-runtime-darwin-arm64@3.6.0':
+    resolution: {integrity: sha512-xQwzejKGrMxXPjsI8BAkwVNyP/wvAe7nv8JVSyj7dS4emv+kyt2QPmVXIo6tERB+YhwZBwS3Bnstk5ghzl0e0w==}
     cpu: [arm64]
     os: [darwin]
 
-  '@embedpdf/engine-runtime-darwin-x64@3.4.0':
-    resolution: {integrity: sha512-NWTlR6kqhIywKm4LRDbuaVeFhTNvTwvw8U8nTMEK7SwYQtlAHpP2WHGXkCJPEBnFy8G3SgAz+VKL5dOK07r0Yw==}
+  '@embedpdf/engine-runtime-darwin-x64@3.6.0':
+    resolution: {integrity: sha512-9I0GbgcBaFiz/4npEQXKt2BrxMjIDILy2KHzOQTd9huw+VKVBjZcullPqzTvsl0+fVIaMJuDQevuYlLtc2Tg4A==}
     cpu: [x64]
     os: [darwin]
 
-  '@embedpdf/engine-runtime-linux-arm64@3.4.0':
-    resolution: {integrity: sha512-bXi6wgg+mnR53PuKmzxZMLY9yREdj2JJI50Mou1bi8ziU8ElbHUDmVlP/C+qjU3Fb4zlEQHGlISNXOwMK/boww==}
+  '@embedpdf/engine-runtime-linux-arm64@3.6.0':
+    resolution: {integrity: sha512-jjqE7tEz4H/nBRwScv7+lAtqLNPN6ybiQDnPnpZ/T9AcKx1opbIDwjqjSZPgo/IGcNt+TawqvWPV0oc6Um5r7A==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@embedpdf/engine-runtime-linux-x64@3.4.0':
-    resolution: {integrity: sha512-Ja5ESLP6+kST8sSWKbfAVxQd3z2Gwhru8evLXv89/8e8kJO0tAOpR1AxH+iDlbsr4h9MJE5yoUSUxT4g5qqa7A==}
+  '@embedpdf/engine-runtime-linux-x64@3.6.0':
+    resolution: {integrity: sha512-2xPLoi1lmXSntUjEH4urPJ/ogmKaXXMT0B6dK7Cqz6IohMPoYVwxxty9+mHUtCLW6o8aihzJ8t/VJiaXhM5DIg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@embedpdf/engine-runtime-linuxmusl-arm64@3.4.0':
-    resolution: {integrity: sha512-GzaP9ldd8bC/2pAuR39hhRM1ujW4QvkyTue/+TjpsVJ99z8IBI3CSB2hDRMPY4rvhBEDK0aWWdUaybm1klanpg==}
+  '@embedpdf/engine-runtime-linuxmusl-arm64@3.6.0':
+    resolution: {integrity: sha512-rFk8nB4bIQauJra3QUOxxF7LLNb0T49jg4bzlxvF00dp5V4ngz9+KYCf7xTU7RpYeLkrFhDVwrKUmdNDRzWrvQ==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@embedpdf/engine-runtime-linuxmusl-x64@3.4.0':
-    resolution: {integrity: sha512-P8OYm95z8fv5mirVfU2MOYXuPxoFnZ2cwCzG1JR/gGECNOHQlp44hF8UrpsD9JZ9KZS4Qfi26qZngV1wuiXdzQ==}
+  '@embedpdf/engine-runtime-linuxmusl-x64@3.6.0':
+    resolution: {integrity: sha512-bZZtZuKF9AUQgnznSbQlTh4I5QfY3MQyf0PnZK/EVCp89CiqqAVcf+2unwOB+QYReaP7ySGRJHzMeRB7cmnRaQ==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@embedpdf/engine-runtime-wasm32@3.4.0':
-    resolution: {integrity: sha512-vTg6WZvyWDS81vtZmsVyiiUQ529y/i3iBlCZIBOkWt9ik/WB1OcfpBEbDQnS7P7uBYoIBNv4f1+x4EM6pG8iTA==}
+  '@embedpdf/engine-runtime-wasm32@3.6.0':
+    resolution: {integrity: sha512-6+odcgwc3VOPOqI4nmFZSA2VlvvoLnmbP6ppcXQ9aNUJsCl/kr6Tsbk+M/w2i4cv06czPLzgweVUNVc0+09NYA==}
 
-  '@embedpdf/engine-runtime-win32-arm64@3.4.0':
-    resolution: {integrity: sha512-PJLUkwYIlhhRx3dIwbKSQJV99/7Vt1MlADeDoafIDQXIqB06EHD+4vC4Qf/78hF8twQc4+303aBmm98+6YTrIA==}
+  '@embedpdf/engine-runtime-win32-arm64@3.6.0':
+    resolution: {integrity: sha512-4pauSlvXqV2ohdlmVi7c6WbjvVksz0dYSdq2N7oh8L+FoJ0IdOTMG5iBdP/8FRcmku9RmY5bNsj7o9JdA97Fhg==}
     cpu: [arm64]
     os: [win32]
 
-  '@embedpdf/engine-runtime-win32-x64@3.4.0':
-    resolution: {integrity: sha512-kKnxGo5kZIWrXYTJCpG5t/sZX5JFZ4S4T3GnpifBnzqDstJltTJMTWpvVF3SCwKMbkB2veNleZIIbJ6tlzu2XA==}
+  '@embedpdf/engine-runtime-win32-x64@3.6.0':
+    resolution: {integrity: sha512-kRPb+pE25UcyyILUUpg67zYbE1IhuksG5C19ev/w+6q7DZ+kiJKxBCTnwFzMsLfy5D6PGYwno5M8YEsayHh9uw==}
     cpu: [x64]
     os: [win32]
 
-  '@embedpdf/engine-runtime@3.4.0':
-    resolution: {integrity: sha512-4XCHhGt3JDQ1mklaC8K8CSYqms02PdQJ711NAWFzhlk1oN/hLxhXLAS/t/ryuycpUT+Zp1wMQfJlZMwAdbPhyA==}
+  '@embedpdf/engine-runtime@3.6.0':
+    resolution: {integrity: sha512-PcqnHCTPDJKpiX2TWkdhKHUU8c4HFA3bYL94oNOu+lpPqPm/mebHKFYukEWcaEVr6sURKg09duR9Q5fp4mU8XQ==}
 
-  '@embedpdf/engine-services@3.4.0':
-    resolution: {integrity: sha512-3lTSLdGFmexxqQSqG6eb4a7z8A0YZWMkCwF3eO0rE6kM0rba7I5xszG0iJT3JCh3toemaydllW1zYKlpPn6d8g==}
+  '@embedpdf/engine-services@3.6.0':
+    resolution: {integrity: sha512-65AcmxA0I0FFfx9cpimrc+pcpaaUeRBIkyoE2jBHOtPdS+jgCULpTxa7g2+zJcx4kpl1TafJ0JvngcTDAJo7oQ==}
 
-  '@embedpdf/engine@3.4.0':
-    resolution: {integrity: sha512-sIL9P92whJMaTLzPUArN258fgbTM0AlY3OSFurlajjqM2M+Qsa+tXK7Au8qS64ag+ib1peL5/T3iyKLiQDHQXw==}
+  '@embedpdf/engine@3.6.0':
+    resolution: {integrity: sha512-iQ47YExAR7w9cHDAgb4EqccoYdYDyJVpxlWX/T8b7GTz+21aCVHFT/mGqvqcdFvHV1QlTf1Z/3OjBVe5tMw8jQ==}
 
-  '@embedpdf/plugin-actions@3.4.0':
-    resolution: {integrity: sha512-xmwZnqD8N804FY/CvluH1LGSPNWVGyaK1Jn521/9Hw5zsuVaBr+Y9PDquh1BQ4BgANAX608iQOihtrDXFegZrg==}
+  '@embedpdf/plugin-actions@3.6.0':
+    resolution: {integrity: sha512-VqgxCEH3tVwDWipxez6WSegoVdEjAiVzorBmHYyzArXjutO5ieIpIevzR1JS8oIUKlroHv3GqcTZ92gI6iBbFg==}
 
-  '@embedpdf/plugin-annotation@3.4.0':
-    resolution: {integrity: sha512-B3mbGUPlM15Hxo/jmt/P91xZ9pR0fmJ3+1QfBl1ThSj+KftjbhBh3NS6/cKXGutCFt+n/6vcQbH+jSjPLqBmpA==}
+  '@embedpdf/plugin-annotation@3.6.0':
+    resolution: {integrity: sha512-6L6XsKUmkwj4QgrPTo7mQ4AT6NheaDSjOgz4o/XIcLx23FMbS0YKbIC5c1vMnct28sblpka7MabgxdBF6HoKng==}
 
-  '@embedpdf/plugin-attachment@3.4.0':
-    resolution: {integrity: sha512-V5gyr+HJE/0PZnHZ3q9opl/dviPQJZPCHh18KvkRjV24xiGVq8M2VOM6Myg3dcTpQSPzGH8xGwLkCb71HfMf4Q==}
+  '@embedpdf/plugin-attachment@3.6.0':
+    resolution: {integrity: sha512-buyF4Bv2vOPM6Ck2VsH0V226v3J6xtDJZ/c3t60Kkd2oTiry2cuvP0nUXS5V43lp7ddFYiU5lbitWdGXxgFnZQ==}
 
-  '@embedpdf/plugin-commands@3.4.0':
-    resolution: {integrity: sha512-UOtvMW1ek5tydpCEcW+9ZJASrDc0UJgSrbTaaK82TSVX0eBpVykQeFrwPbR0AhSd7XmvOSLsp/m/EIg5qjwZFA==}
+  '@embedpdf/plugin-commands@3.6.0':
+    resolution: {integrity: sha512-TIe2UkTo13AMn1yrgyqFlGpWHvg98RZdneh+W+Kdqj+hTAAZI5XFbUGjdGhDKU+zygp9ARWUAXbH9kIVCPYc3w==}
 
-  '@embedpdf/plugin-fonts@3.4.0':
-    resolution: {integrity: sha512-jFjNZroyGOOpqWaHwHDs61s1vKCiF1920ZfzWBdsfK1ONbzo+pX3CX2KE3O4S8wGH7KnI5tqoAhCNmFZT99aOQ==}
+  '@embedpdf/plugin-fonts@3.6.0':
+    resolution: {integrity: sha512-lbzBBCkUDSI/IxfZU5XEgc4UvLAXe38XGQXLl1q+KMKnQk9KOqbV4p6sAy9s27F3n4RoRM++TBd3mYRL2jYpWg==}
 
-  '@embedpdf/plugin-form@3.4.0':
-    resolution: {integrity: sha512-3DY36BKtTGWyChV+aAG+pWqN1zGfGFK/6As3GEmeTi1Dx7CcCujeG7gg0UYvoN/5+xK8st6DeXuzjGBmy/TwDw==}
+  '@embedpdf/plugin-form@3.6.0':
+    resolution: {integrity: sha512-aCOu/T/1L1GMUulGbc3YO7jd7x3HxZjGSxlm1/ScbInBUKwoS3o+dseK/WNvXYWv/C3C++PEZh4CIlP5LmFaiA==}
 
-  '@embedpdf/plugin-history@3.4.0':
-    resolution: {integrity: sha512-oYIbTSx3HCXfyJcJyWCf2bPDKGr1sNLn59YpSO48RqvBOrEQkaZfG0l06AgDaWv6cgFOCRdH5PKVp092jPlwFw==}
+  '@embedpdf/plugin-history@3.6.0':
+    resolution: {integrity: sha512-egs0eo/qrpFUcRxGUnZbWZkgJeMea2T+qNDsP+dPQxjLYitwLYqob1N9YTt6x0TbjZG4NHDg+4hacK/JEWaWmA==}
 
-  '@embedpdf/plugin-i18n@3.4.0':
-    resolution: {integrity: sha512-VXkQNNM88yDBW3wB5NFxy3aGNDiHAHnV6pyUjQ6R0tfbFOx5ywNOD3QcBwr65FpajqSfEccptNXdrAIaq4GnfQ==}
+  '@embedpdf/plugin-i18n@3.6.0':
+    resolution: {integrity: sha512-b6RsX882EDrzt490JJrXuH7JmFq+PQbUt3F4ySWcnM3QByTL5MBa25aZUoRe1eWq5lxwfmAjLoef6c88CBMyqA==}
 
-  '@embedpdf/plugin-interaction@3.4.0':
-    resolution: {integrity: sha512-Pr2DxSo7aL/jx+kaLVgZinS8K0LIo+FkEN/OZ0qvCyTS3U+A/Ak907jhzRBbo7klLE6BaRHwhuo9kEqAiHHUsw==}
+  '@embedpdf/plugin-interaction@3.6.0':
+    resolution: {integrity: sha512-4PZwZAMy0aT28BKbM0b1ejy5XgG0Q3dx4lSws36+LdqbOwpj5k02FTTld5pu0mp/DtuHYNqeFTqPQdRf8JALJg==}
 
-  '@embedpdf/plugin-link@3.4.0':
-    resolution: {integrity: sha512-34ZtugOUKGb1yf1WxVfpYqcacIKGNU1TBedDRfYfdPpcnW/P0ShYhfKlXwW2+m3GkqZNtnN5uct4Uj82sGnsiw==}
+  '@embedpdf/plugin-link@3.6.0':
+    resolution: {integrity: sha512-Zxnc0ymSKMrJQ9G699izylWNR8xn1ObPhggE879XDIWthCs5JVQm0r/7Ut5MNIIzX0EjYmUZOpmSm+TcqiV5uQ==}
 
-  '@embedpdf/plugin-measurement@3.4.0':
-    resolution: {integrity: sha512-k3BDoyqarkCOxfYOp7xtdt7NzLKmXKgXYLVj7P51Mt9VaxhVN7guIE4jfoRZ0dObpMUya1DQ4qyATG/ehJ5puQ==}
+  '@embedpdf/plugin-measurement@3.6.0':
+    resolution: {integrity: sha512-TXhGyzSUsMwt3kfFjPMWaJmIdZRsqHZt1MPR1i6VIGt8hDHnBwihT236ncnuVPTtP0IKQSETSO7qGz2VQT93uA==}
 
-  '@embedpdf/plugin-metadata@3.4.0':
-    resolution: {integrity: sha512-HSAUtbFE420VCAFAulzqqECDFxgEiyLb1107/l1mpO6mA5oDGP7z7pKy72q3PHg7ge/gadIg2OKVc7k8wb101w==}
+  '@embedpdf/plugin-metadata@3.6.0':
+    resolution: {integrity: sha512-21Bhj6QkeneG/mhWqiN4NZZOls3Qah0mVU32WAa2wIba6yw2TIxK4bN9h47lWqNt2Nn9tyGX+w/kjf9PgYebwQ==}
 
-  '@embedpdf/plugin-outline@3.4.0':
-    resolution: {integrity: sha512-y+8IOd2fo+a6lp/7Q3F51O2gl7qWxIUoWlbRZnrz6Mnu7PCvJ2s5bkPrEzAVBwt8Bz2kyvyLrXvp/HxXFWGkOg==}
+  '@embedpdf/plugin-outline@3.6.0':
+    resolution: {integrity: sha512-zs9laGP7UBffoAC6gpjDSe4PCNDnTmEYYGz+Eg88KWjMezn88KVFe9h+LD01bsyXarN1CFxxSckj7QCiSFLUGQ==}
 
-  '@embedpdf/plugin-page-edit@3.4.0':
-    resolution: {integrity: sha512-HcCQdFJAsaaaL2VSedXDNXpKUujTuoZ5iaY06dVO8Ww0QaZeNFq4IJQQjqOcD4gJp4Gr/lDuFKfx7IfAsAuUrQ==}
+  '@embedpdf/plugin-page-edit@3.6.0':
+    resolution: {integrity: sha512-lI8AnMmMZ/NXrXt6FJBoW6Z5hHsKGszYt4iK8uWcVtQXxPURosV46wJidmRO2A/bSwqJE7xtUhWZDBTV3HtJnQ==}
 
-  '@embedpdf/plugin-redaction@3.4.0':
-    resolution: {integrity: sha512-ZSz0YHg0TRvxVRN1dOq2KMsKocYxRguQXtqXWFlMOeo614XVyny9dAEUTNZHMr3DdVJki7FabPA56syqTbfbeg==}
+  '@embedpdf/plugin-redaction@3.6.0':
+    resolution: {integrity: sha512-4a5oGdEWEQDN99A0tzR/4yLOLuCJNLf+ANhAgupj+/T5jidC7BERuN2u2OSQnZdSH/2FavgNPclav4ftmTPxTw==}
 
-  '@embedpdf/plugin-render@3.4.0':
-    resolution: {integrity: sha512-VxZ2CEp+dnu33VSdKeLfdxFPJN2I8LJ7MOHndF1LSlbdDD1s+n5gZ/aH4k84UzJl6gxTs9PIQ1ozhFeEKkBTUA==}
+  '@embedpdf/plugin-render@3.6.0':
+    resolution: {integrity: sha512-lLaiRSz+cZcblEyBM86fz+teT7TTXsndbfSzsjtUJngKIA5zaS9nzRTPZLb1CmOgKp9LbpJlt/IBJi5q0OEPcg==}
 
-  '@embedpdf/plugin-search@3.4.0':
-    resolution: {integrity: sha512-/LV7QZTzCe8Ke28ETQ3eubPYbmcdkvIF/NqxyDPFs3UB2BJjjOMFf/g9uZYy8mb2RCQijTRRskOTdAMLFffXjw==}
+  '@embedpdf/plugin-search@3.6.0':
+    resolution: {integrity: sha512-JRGIimiXUoLwlcoKEaTfqLbQXjp8Q9PODjwhc1MMPwx3nBSLVtUinl30cKvLuFErLmb4yOPb70ioVSQ7Ckc8GQ==}
 
-  '@embedpdf/plugin-selection@3.4.0':
-    resolution: {integrity: sha512-64SaEVouE4GMO1qeMsmSfU1tt02iYfx/C9HxQWWkJMYXTO6YJUMLhMGeR0Odor1nDgHmfgcU8D8aqXQOXFGDxg==}
+  '@embedpdf/plugin-selection@3.6.0':
+    resolution: {integrity: sha512-x2B8sQIbDgwj74YXVbBt6SlJnHGuq37lpJnIBf+1bKVeOpZ9CGpFCtraU0NNA1hnHJGDRQGQtkAfZqeW/EVaDA==}
 
-  '@embedpdf/plugin-shell@3.4.0':
-    resolution: {integrity: sha512-G3PVGUiOZib9I5l6tW7cCCFeMeqmMpygT8L8u0A7di6uPxKG92sWLnLCGZJO0UMp17M/xV4xBDOoI2eObO1/lg==}
+  '@embedpdf/plugin-shell@3.6.0':
+    resolution: {integrity: sha512-/cJNhrokuDJE7VqDP3sswtBOKk7/xs5HqphrsgjBHv7iKIyeQmJeeBB07+e72pKuqsoks0HlpIAyhtmzGPM0lQ==}
 
-  '@embedpdf/plugin-signature@3.4.0':
-    resolution: {integrity: sha512-9d+BTF5X+Ijc/JPxHJ0A1L42P8PcvoxavXbJmsRaYTDwOhgwrPAc9Fo1CaIm4znzdsEfV/2bDYQjx7YZOvd2Rw==}
+  '@embedpdf/plugin-signature@3.6.0':
+    resolution: {integrity: sha512-1REEbmx+DNW5U/KlvwFlcrGxsAfRTRGz1HcywSDn4a8z7m/fL6Sd2aomrN2HyM4c5spvwVpFiojp03bnh0F02w==}
 
-  '@embedpdf/plugin-stage@3.4.0':
-    resolution: {integrity: sha512-CqInPGyEVAo4AqG0dToUSxb7MwrDZm7+bFVQTQLXmOCNte/jrQE8aaNp+xn+O8s6Dt30I5bo09FykHcLcsrg+g==}
+  '@embedpdf/plugin-stage@3.6.0':
+    resolution: {integrity: sha512-WUnZM0Atc/ZFOoIV51fTSu4uCE+YLKLUcO0tMY7hxzKz1AI4WeH7vtUOBl9v0fPIPga8hQHgJAd8dm2GMyGzpw==}
 
-  '@embedpdf/plugin-stamp@3.4.0':
-    resolution: {integrity: sha512-OBnRcpk1y7oPnRErCKE+7WvoOZVMJaVTSqPS/m94KiZw+26WEtjPky68JYD3HifLHqovYKSjGlkitXyYVeOjvA==}
+  '@embedpdf/plugin-stamp@3.6.0':
+    resolution: {integrity: sha512-eJ/nkP6aOohK+8a7s3ZB/Kxm0yBBu2SsrO32PgNuYHkGVswCzBJi8og7I70URLuUC1zQtAWVYo0rpbjWW6I4mA==}
 
-  '@embedpdf/plugin-view-manager@3.4.0':
-    resolution: {integrity: sha512-GzQYqQPM+cCvTy+dFtRSpV9A2gsedPuLeHhDWXf6TDtic4zGlfWf97ltGEJ0ymj51csBFhV908ZoSNSOo28JgA==}
+  '@embedpdf/plugin-view-manager@3.6.0':
+    resolution: {integrity: sha512-amIFAcoNxeSaXPJPbBmWa8kjrqenIyhDJymUwZEq3xmHKBtXABhSnX+yzll5GW8Y1L2Dg+MUcazmzizKHk98Aw==}
 
-  '@embedpdf/react@3.4.0':
-    resolution: {integrity: sha512-XGi3hqvpMevIDLoE1J297weKSOHx2QHWDg5hZAAgiOnpXh17sxVx8CAgSe4t4cfcKdsqgYeqSPf3F9NqEwA9MQ==}
+  '@embedpdf/react@3.6.0':
+    resolution: {integrity: sha512-hlQyZpEbpoMVn6HyeclH8UrB6+T42lswF4E8TDgnvddz8nCxUFxn8cfYamgP6gWH0p/DGiIsLRvJ99nxp2PJkQ==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
 
-  '@embedpdf/web@3.4.0':
-    resolution: {integrity: sha512-5j4YN+mqy4BQodRXlm39KSiiVnk9MdyXVhoG6yhPCvBXb/FhM8+aCXKSy+NfIKFGbkCUT9TWoZVQ/1VkJXbd6A==}
+  '@embedpdf/web@3.6.0':
+    resolution: {integrity: sha512-gsF5D4ij1xoMoKl6wcg8k97SOrSjvLbC86VuBriT/a6dIgK35MfkT+zbn6kUtxcbFfgjFdaNTQsG+7pyRQlzcw==}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -931,8 +931,8 @@ packages:
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
 
-  '@iconify/utils@3.1.7':
-    resolution: {integrity: sha512-JZHlwdID+dy+lTgbYC8NEC4zeugqeYsc6jewvzb4c58kHauJn+X7rNwQjxz5p2qSjqaEeQoLkCIQ9v/H4PK0/w==}
+  '@iconify/utils@3.1.8':
+    resolution: {integrity: sha512-+O6OVI44LJv3GEgH9SLfRiT0lII6WQtIaoUDj3/likUG8+Dc9DR6Q9UXs3d63wi7bYi+ogAlqZ/L2EhDeebHTA==}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -980,20 +980,20 @@ packages:
   '@lezer/css@1.3.9':
     resolution: {integrity: sha512-ZmzgvTOBdJWGIsY/ItAfN7UW8DV802oZG+jeG6E508SwEzz5YhuAajptpWPICvIyqYAD2+VjMdOS40GgGkyEOQ==}
 
-  '@lezer/go@1.0.1':
-    resolution: {integrity: sha512-xToRsYxwsgJNHTgNdStpcvmbVuKxTapV0dM0wey1geMMRc9aggoVyKgzYp41D2/vVOx+Ii4hmE206kvxIXBVXQ==}
+  '@lezer/go@1.0.3':
+    resolution: {integrity: sha512-7AyEJnfruE+WE1oqnU7EmQai9i1IjcdjfZpC3dX3pjJ1N5oLG6kqp7wk2phsdt3TRFmLPl97mdYXq+DGYl2IVg==}
 
   '@lezer/highlight@1.2.5':
     resolution: {integrity: sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==}
 
-  '@lezer/html@1.3.13':
-    resolution: {integrity: sha512-oI7n6NJml729m7pjm9lvLvmXbdoMoi2f+1pwSDJkl9d68zGr7a9Btz8NdHTGQZtW2DA25ybeuv/SyDb9D5tseg==}
+  '@lezer/html@1.3.14':
+    resolution: {integrity: sha512-eX9cwtLgt4q+C+M0ILnAf83PWkoF4OWijkk7sJmmnHhG/hZNKi4CHS1Fsk2xrvL3LkpaBokNuK7awwyL/Hc6kA==}
 
-  '@lezer/java@1.2.1':
-    resolution: {integrity: sha512-1ZswxJHE5h47FDpbcT1e0kfg87oDuYghTBICompiZXlFXjP95KhZ8WrMwdJZhpgGhKWM4oFwnxUgFysaC0mBag==}
+  '@lezer/java@1.2.4':
+    resolution: {integrity: sha512-fzq1gtpgUQG6s+VxTUexrGPyJqCC2zFF348P6NsvUH2p16IB7VpZAll4zRoYzjQR1Paf+HZQwYxYcs71Pdj3bg==}
 
-  '@lezer/javascript@1.5.7':
-    resolution: {integrity: sha512-o3Rn+TzKuN25sdILOZFXi8hz4K/ed4OK0I+QrAi7Zzn3tXRBZmfsQrZpLX47ZYK/rZU8Vu4jLkz4SOSYRzBfjw==}
+  '@lezer/javascript@1.5.8':
+    resolution: {integrity: sha512-iUlrcmNPQNI4oK+a4dQsuswiLrXcUqXH2lWuVSxaRsLyWkQC/sla2qKwQQeiEL/lMDTwGNinQUQwRCvEjkiO8A==}
 
   '@lezer/json@1.0.3':
     resolution: {integrity: sha512-BP9KzdF9Y35PDpv04r0VeSTKDeox5vVr3efE7eBbx3r4s3oNLfunchejZhjArmeieBH+nVOpgIiBJpEAv8ilqQ==}
@@ -1007,8 +1007,8 @@ packages:
   '@lezer/php@1.0.6':
     resolution: {integrity: sha512-QJ2xNXPmsm/Z3IpThq8fnJrEIVpxhsIoj6GZBW0JYEd/l9zxpJZW216X4fzqQY4vgpdGIumypvI4uQjd4tnYtw==}
 
-  '@lezer/python@1.1.20':
-    resolution: {integrity: sha512-pHg8ViehmXZJZnqztg/Qo/4NaSF5/a9IW2tWJctbZYD/CPGK06TNP3iRyyxDGA+qpAeIS9Mc1Zqk4PIBjWrSug==}
+  '@lezer/python@1.1.22':
+    resolution: {integrity: sha512-GWrnkZE2KAHPIcuMXiWlYsqR8yMj/1Nb2zQCeA4KpdmQWoJLPnXAVHRL2sZlJVCsgEfgAuyQF/n2hVmPyn7zEw==}
 
   '@lezer/rust@1.0.3':
     resolution: {integrity: sha512-XxErOjZzQ7yJt1agUT4fu9qQvESZ3acgoxpPaPTPOiUx+duCjaVAtZGFIgphkHxlN05djdVAIOy/wItShMEjqQ==}
@@ -1016,8 +1016,8 @@ packages:
   '@lezer/sass@1.1.0':
     resolution: {integrity: sha512-3mMGdCTUZ/84ArHOuXWQr37pnf7f+Nw9ycPUeKX+wu19b7pSMcZGLbaXwvD2APMBDOGxPmpK/O6S1v1EvLoqgQ==}
 
-  '@lezer/xml@1.0.6':
-    resolution: {integrity: sha512-CdDwirL0OEaStFue/66ZmFSeppuL6Dwjlk8qk153mSQwiSH/Dlri4GNymrNWnUmPl2Um7QfV1FO9KFUyX3Twww==}
+  '@lezer/xml@1.0.7':
+    resolution: {integrity: sha512-hsbTCF0KaRBCdr51nZckW0LWyuv5tD9gvW1wHYHfesCsp7OCR7Y48Vs+tAKW8E2fKU+LcCBoI9eziZkLwOH72w==}
 
   '@lezer/yaml@1.0.4':
     resolution: {integrity: sha512-2lrrHqxalACEbxIbsjhqGpSW8kWpUKuY6RHgnSAFZa6qK62wvnPxA8hGOwOoDbwHcOFs5M4o27mjGu+P7TvBmw==}
@@ -1129,8 +1129,8 @@ packages:
     resolution: {integrity: sha512-WrOw/bcXm0f9qHkumlT1QlArXSTWqaY9sunsDpOk+yCCorCKMxvWT/a3xko4EYHVdeZoh00yI2TydXn6eyICDA==}
     engines: {node: '>= 10'}
 
-  '@noble/hashes@2.4.0':
-    resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
+  '@noble/hashes@2.5.0':
+    resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
     engines: {node: '>= 20.19.0'}
 
   '@peculiar/utils@4.1.1':
@@ -1250,8 +1250,8 @@ packages:
   '@types/d3-scale@4.0.9':
     resolution: {integrity: sha512-dLmtwB8zkAeO/juAMfnV+sItKjlsw2lKdZVVy6LRr0cBmegxSABiLEpGVmSJJ8O08i4+sGR6qQtb6WtuwJdvVw==}
 
-  '@types/d3-selection@3.0.13':
-    resolution: {integrity: sha512-oXz0iHVpWOhurycj7P8KehdevbbwQfdOyYPd6u5TUcrk6ofXeQfY0e4Ow+0/35arZ24gs6ubpjJX0CuZHV5fdw==}
+  '@types/d3-selection@3.0.14':
+    resolution: {integrity: sha512-MNPlh+N6rSlRKvFXYpjof2vI5jplJcKrupkztVPbILLXHGTuP1UruCpAwEFZcfDuV4WBy86dENp6tEhQcfwSEg==}
 
   '@types/d3-shape@3.2.0':
     resolution: {integrity: sha512-kVd74ta9eof3eJOvbNd1vGKS/XERRyQbT26Og63hIsvDO84cjD5gEOhsXf26w3FSoNlPVz84DOFcKv/oou+fMw==}
@@ -1702,8 +1702,8 @@ packages:
     peerDependencies:
       cytoscape: ^3.2.0
 
-  cytoscape@3.35.0:
-    resolution: {integrity: sha512-sMvBIXiGMnhkCaWz2R06FwF/27MNlS+Tqvi17foO9UhnUg3XGZccKjxsvEqQFAQYMSSZmN5SxYzUYlQ0DOJJ3g==}
+  cytoscape@3.35.1:
+    resolution: {integrity: sha512-Eq7vF+RzjDVmUrfm/FpgVHHhnHKEjHLhbLlvbLfsUnDYgQHZ3WoQzMUWPz5F5OCDSBmoobMmL5xGqvrPOmzcAg==}
     engines: {node: '>=0.10'}
 
   d3-array@2.12.1:
@@ -1893,8 +1893,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  dompurify@3.5.0:
-    resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
+  dompurify@3.5.1:
+    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
 
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
@@ -1943,8 +1943,8 @@ packages:
     resolution: {integrity: sha512-HWcBoN6NileqtSydK2FqHbS/LoDd2pqrnQHLyJzBj4kOp/ky2MWMN694xOfkK8/SnUsW2DH7EfyVlydKCsm1Zw==}
     engines: {node: '>= 0.4'}
 
-  es-toolkit@1.53.2:
-    resolution: {integrity: sha512-iUqZ+NlwH4jUgRmXZUxFBsV/9762TQEa1O4IXLFBmDEjVHScBytKuseX23I0+v9ShZ5MYxEx6WKNzm6IPnex8g==}
+  es-toolkit@1.54.0:
+    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
 
   esbuild@0.28.2:
     resolution: {integrity: sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==}
@@ -2418,8 +2418,8 @@ packages:
     resolution: {integrity: sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA==}
     engines: {node: '>=10'}
 
-  lucide@1.84.0:
-    resolution: {integrity: sha512-V3+9TKw/0DkvgvdNgm3pYg1utGXFKdnB5edmZ+y4EajFam5MwxHnZfsOsvm3VXVWKeroLISh3R2mFoFHBNfMvQ==}
+  lucide@1.91.0:
+    resolution: {integrity: sha512-vcZX8qHr3ppmi33Nq7ut+YGtsaFhq2fjMldrOkgpfyt5UAU8v/oqcnCWe4z92y9epDa66DiIHwtt/bJ6OfBNxQ==}
 
   markdown-it-footnote@4.0.0:
     resolution: {integrity: sha512-WYJ7urf+khJYl3DqofQpYfEYkZKbmXmwxQV8c8mO/hGIhgZ1wOe7R4HLFNwqx7TjILbnC98fuyeSsin19JdFcQ==}
@@ -2456,8 +2456,8 @@ packages:
     resolution: {integrity: sha512-Snk314V5ayFLhp3fkUREub6WtjBfPdCPY1Ln8/8munuLuiYhsABgBVWsozAG+MWMbVEvcdcpbi9R7ww22l9Q3g==}
     engines: {node: '>=18'}
 
-  mermaid@12.4.0:
-    resolution: {integrity: sha512-j2gvsGUFeS/53WdYLl9H5G2YtMZX9G/PlCvV3E5Pf4j5XSnK19DwazU6wki7OTcKeYKed7+qujRDLhy8NV2zBg==}
+  mermaid@12.4.1:
+    resolution: {integrity: sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg==}
     engines: {node: '>=22.12.0'}
 
   mhchemparser@4.2.1:
@@ -2809,8 +2809,8 @@ packages:
     resolution: {integrity: sha512-6x6dK6zJdpTzF4sQeNYxwtvBzf6Eg4GtlesS94HOvTudUeyK2WXAaIfmDgsyslYrRBeFIlsi54AYsFGUuhmvrQ==}
     engines: {node: '>= 0.4'}
 
-  sigma@4.0.6:
-    resolution: {integrity: sha512-3yD7On7NLHGMkBcG2fyhIECxkliqZ+lVcTBS1Lfm/qnndQVGMB+Xp2qL1A/co1qUJAM5bKank3cSrNO5L6J9Zw==}
+  sigma@4.1.0:
+    resolution: {integrity: sha512-yfOeUhsQrh8R8TkRUp+tz5z38mqMs+NMmKaqjYIN0C+sjxjrAxy58QkKfek07SRHdg0Zg7qx9Utj9SsEuolb/w==}
 
   signal-exit@3.0.7:
     resolution: {integrity: sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==}
@@ -2855,8 +2855,8 @@ packages:
     resolution: {integrity: sha512-tXJwSr9355kFJI3lbCkPpUH5cP8/M0GGy2xLO34aZCjMXBaK3SoPnZwr/oWmo1FdCnELcs4npdCIOFtq9W3ruQ==}
     engines: {node: '>=4'}
 
-  tinyexec@1.4.0:
-    resolution: {integrity: sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==}
+  tinyexec@1.5.1:
+    resolution: {integrity: sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==}
     engines: {node: '>=18'}
 
   tinyglobby@0.2.17:
@@ -3065,7 +3065,7 @@ snapshots:
   '@antfu/install-pkg@2.1.0':
     dependencies:
       package-manager-detector: 1.10.0
-      tinyexec: 1.4.0
+      tinyexec: 1.5.1
 
   '@azure/abort-controller@2.2.0':
     dependencies:
@@ -3323,7 +3323,7 @@ snapshots:
       '@codemirror/view': 6.43.15
       '@lezer/common': 1.5.7
       '@lezer/css': 1.3.9
-      '@lezer/html': 1.3.13
+      '@lezer/html': 1.3.14
 
   '@codemirror/lang-javascript@6.2.5':
     dependencies:
@@ -3333,7 +3333,7 @@ snapshots:
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.43.15
       '@lezer/common': 1.5.7
-      '@lezer/javascript': 1.5.7
+      '@lezer/javascript': 1.5.8
 
   '@codemirror/lang-markdown@6.5.3':
     dependencies:
@@ -3389,336 +3389,337 @@ snapshots:
       style-mod: 4.1.4
       w3c-keyname: 2.2.8
 
-  '@embedpdf/core-acrojs@3.4.0':
+  '@embedpdf/core-acrojs@3.6.0':
     dependencies:
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/engine-core': 3.6.0
 
-  '@embedpdf/core-annotation@3.4.0':
+  '@embedpdf/core-annotation@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/core-text': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/core-text': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
 
-  '@embedpdf/core-fonts@3.4.0':
+  '@embedpdf/core-fonts@3.6.0':
     dependencies:
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/engine-core': 3.6.0
 
-  '@embedpdf/core-form@3.4.0':
+  '@embedpdf/core-form@3.6.0':
     dependencies:
-      '@embedpdf/core-annotation': 3.4.0
-      '@embedpdf/core-fonts': 3.4.0
-      '@embedpdf/core-text': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/core-annotation': 3.6.0
+      '@embedpdf/core-fonts': 3.6.0
+      '@embedpdf/core-text': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
 
-  '@embedpdf/core-geometry@3.4.0': {}
+  '@embedpdf/core-geometry@3.6.0': {}
 
-  '@embedpdf/core-js-sandbox@3.4.0':
+  '@embedpdf/core-js-sandbox@3.6.0':
     dependencies:
-      '@embedpdf/core-acrojs': 3.4.0
+      '@embedpdf/core-acrojs': 3.6.0
       '@jitl/quickjs-singlefile-browser-release-sync': 0.31.0
       '@jitl/quickjs-wasmfile-release-sync': 0.31.0
       quickjs-emscripten-core: 0.31.0
 
-  '@embedpdf/core-signature@3.4.0':
+  '@embedpdf/core-signature@3.6.0':
     dependencies:
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/engine-core': 3.6.0
       asn1js: 4.1.0
       pkijs: 4.0.1(asn1js@4.1.0)
 
-  '@embedpdf/core-stage@3.4.0':
+  '@embedpdf/core-stage@3.6.0':
     dependencies:
-      '@embedpdf/core-geometry': 3.4.0
+      '@embedpdf/core-geometry': 3.6.0
 
-  '@embedpdf/core-text@3.4.0':
+  '@embedpdf/core-text@3.6.0':
     dependencies:
-      '@embedpdf/core-fonts': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/core-fonts': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
       bidi-js: 1.1.0
 
-  '@embedpdf/core-ui@3.4.0': {}
+  '@embedpdf/core-ui@3.6.0': {}
 
-  '@embedpdf/core@3.4.0':
+  '@embedpdf/core@3.6.0':
     dependencies:
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/engine-core': 3.6.0
 
   '@embedpdf/default-fallback-fonts@1.0.1': {}
 
-  '@embedpdf/engine-core@3.4.0':
+  '@embedpdf/engine-core@3.6.0':
     dependencies:
       zod: 4.6.7
 
-  '@embedpdf/engine-runtime-darwin-arm64@3.4.0':
+  '@embedpdf/engine-runtime-darwin-arm64@3.6.0':
     optional: true
 
-  '@embedpdf/engine-runtime-darwin-x64@3.4.0':
+  '@embedpdf/engine-runtime-darwin-x64@3.6.0':
     optional: true
 
-  '@embedpdf/engine-runtime-linux-arm64@3.4.0':
+  '@embedpdf/engine-runtime-linux-arm64@3.6.0':
     optional: true
 
-  '@embedpdf/engine-runtime-linux-x64@3.4.0':
+  '@embedpdf/engine-runtime-linux-x64@3.6.0':
     optional: true
 
-  '@embedpdf/engine-runtime-linuxmusl-arm64@3.4.0':
+  '@embedpdf/engine-runtime-linuxmusl-arm64@3.6.0':
     optional: true
 
-  '@embedpdf/engine-runtime-linuxmusl-x64@3.4.0':
+  '@embedpdf/engine-runtime-linuxmusl-x64@3.6.0':
     optional: true
 
-  '@embedpdf/engine-runtime-wasm32@3.4.0': {}
+  '@embedpdf/engine-runtime-wasm32@3.6.0': {}
 
-  '@embedpdf/engine-runtime-win32-arm64@3.4.0':
+  '@embedpdf/engine-runtime-win32-arm64@3.6.0':
     optional: true
 
-  '@embedpdf/engine-runtime-win32-x64@3.4.0':
+  '@embedpdf/engine-runtime-win32-x64@3.6.0':
     optional: true
 
-  '@embedpdf/engine-runtime@3.4.0':
+  '@embedpdf/engine-runtime@3.6.0':
     dependencies:
       detect-libc: 2.1.2
     optionalDependencies:
-      '@embedpdf/engine-runtime-darwin-arm64': 3.4.0
-      '@embedpdf/engine-runtime-darwin-x64': 3.4.0
-      '@embedpdf/engine-runtime-linux-arm64': 3.4.0
-      '@embedpdf/engine-runtime-linux-x64': 3.4.0
-      '@embedpdf/engine-runtime-linuxmusl-arm64': 3.4.0
-      '@embedpdf/engine-runtime-linuxmusl-x64': 3.4.0
-      '@embedpdf/engine-runtime-wasm32': 3.4.0
-      '@embedpdf/engine-runtime-win32-arm64': 3.4.0
-      '@embedpdf/engine-runtime-win32-x64': 3.4.0
+      '@embedpdf/engine-runtime-darwin-arm64': 3.6.0
+      '@embedpdf/engine-runtime-darwin-x64': 3.6.0
+      '@embedpdf/engine-runtime-linux-arm64': 3.6.0
+      '@embedpdf/engine-runtime-linux-x64': 3.6.0
+      '@embedpdf/engine-runtime-linuxmusl-arm64': 3.6.0
+      '@embedpdf/engine-runtime-linuxmusl-x64': 3.6.0
+      '@embedpdf/engine-runtime-wasm32': 3.6.0
+      '@embedpdf/engine-runtime-win32-arm64': 3.6.0
+      '@embedpdf/engine-runtime-win32-x64': 3.6.0
 
-  '@embedpdf/engine-services@3.4.0':
+  '@embedpdf/engine-services@3.6.0':
     dependencies:
-      '@embedpdf/core-fonts': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/engine-runtime': 3.4.0
+      '@embedpdf/core-fonts': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/engine-runtime': 3.6.0
 
-  '@embedpdf/engine@3.4.0':
+  '@embedpdf/engine@3.6.0':
     dependencies:
-      '@embedpdf/core-fonts': 3.4.0
+      '@embedpdf/core-fonts': 3.6.0
       '@embedpdf/default-fallback-fonts': 1.0.1
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/engine-runtime': 3.4.0
-      '@embedpdf/engine-runtime-wasm32': 3.4.0
-      '@embedpdf/engine-services': 3.4.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/engine-runtime': 3.6.0
+      '@embedpdf/engine-runtime-wasm32': 3.6.0
+      '@embedpdf/engine-services': 3.6.0
 
-  '@embedpdf/plugin-actions@3.4.0':
+  '@embedpdf/plugin-actions@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-acrojs': 3.4.0
-      '@embedpdf/core-js-sandbox': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-acrojs': 3.6.0
+      '@embedpdf/core-js-sandbox': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
 
-  '@embedpdf/plugin-annotation@3.4.0':
+  '@embedpdf/plugin-annotation@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-acrojs': 3.4.0
-      '@embedpdf/core-annotation': 3.4.0
-      '@embedpdf/core-fonts': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-actions': 3.4.0
-      '@embedpdf/plugin-fonts': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
-      '@embedpdf/plugin-render': 3.4.0
-      '@embedpdf/plugin-selection': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-acrojs': 3.6.0
+      '@embedpdf/core-annotation': 3.6.0
+      '@embedpdf/core-fonts': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-actions': 3.6.0
+      '@embedpdf/plugin-fonts': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
+      '@embedpdf/plugin-render': 3.6.0
+      '@embedpdf/plugin-selection': 3.6.0
 
-  '@embedpdf/plugin-attachment@3.4.0':
+  '@embedpdf/plugin-attachment@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-stage': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-stage': 3.6.0
 
-  '@embedpdf/plugin-commands@3.4.0':
+  '@embedpdf/plugin-commands@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-ui': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-i18n': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
-      '@embedpdf/plugin-render': 3.4.0
-      '@embedpdf/plugin-selection': 3.4.0
-      '@embedpdf/plugin-shell': 3.4.0
-      '@embedpdf/plugin-stage': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-ui': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-i18n': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
+      '@embedpdf/plugin-render': 3.6.0
+      '@embedpdf/plugin-selection': 3.6.0
+      '@embedpdf/plugin-shell': 3.6.0
+      '@embedpdf/plugin-stage': 3.6.0
 
-  '@embedpdf/plugin-fonts@3.4.0':
+  '@embedpdf/plugin-fonts@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-fonts': 3.4.0
-      '@embedpdf/core-text': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-fonts': 3.6.0
+      '@embedpdf/core-text': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
 
-  '@embedpdf/plugin-form@3.4.0':
+  '@embedpdf/plugin-form@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-acrojs': 3.4.0
-      '@embedpdf/core-annotation': 3.4.0
-      '@embedpdf/core-fonts': 3.4.0
-      '@embedpdf/core-form': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/core-js-sandbox': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-actions': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-fonts': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
-      '@embedpdf/plugin-render': 3.4.0
-      '@embedpdf/plugin-stage': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-acrojs': 3.6.0
+      '@embedpdf/core-annotation': 3.6.0
+      '@embedpdf/core-fonts': 3.6.0
+      '@embedpdf/core-form': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/core-js-sandbox': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-actions': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-fonts': 3.6.0
+      '@embedpdf/plugin-i18n': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
+      '@embedpdf/plugin-render': 3.6.0
+      '@embedpdf/plugin-stage': 3.6.0
 
-  '@embedpdf/plugin-history@3.4.0':
+  '@embedpdf/plugin-history@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
 
-  '@embedpdf/plugin-i18n@3.4.0':
+  '@embedpdf/plugin-i18n@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
+      '@embedpdf/core': 3.6.0
 
-  '@embedpdf/plugin-interaction@3.4.0':
+  '@embedpdf/plugin-interaction@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
 
-  '@embedpdf/plugin-link@3.4.0':
+  '@embedpdf/plugin-link@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-annotation': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-actions': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
-      '@embedpdf/plugin-stage': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-annotation': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-actions': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
+      '@embedpdf/plugin-stage': 3.6.0
 
-  '@embedpdf/plugin-measurement@3.4.0':
+  '@embedpdf/plugin-measurement@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
 
-  '@embedpdf/plugin-metadata@3.4.0':
+  '@embedpdf/plugin-metadata@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
+      '@embedpdf/core': 3.6.0
 
-  '@embedpdf/plugin-outline@3.4.0':
+  '@embedpdf/plugin-outline@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-actions': 3.4.0
-      '@embedpdf/plugin-i18n': 3.4.0
-      '@embedpdf/plugin-link': 3.4.0
-      '@embedpdf/plugin-selection': 3.4.0
-      '@embedpdf/plugin-stage': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-actions': 3.6.0
+      '@embedpdf/plugin-i18n': 3.6.0
+      '@embedpdf/plugin-link': 3.6.0
+      '@embedpdf/plugin-selection': 3.6.0
+      '@embedpdf/plugin-stage': 3.6.0
 
-  '@embedpdf/plugin-page-edit@3.4.0':
+  '@embedpdf/plugin-page-edit@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
+      '@embedpdf/core': 3.6.0
 
-  '@embedpdf/plugin-redaction@3.4.0':
+  '@embedpdf/plugin-redaction@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-search': 3.4.0
-      '@embedpdf/plugin-selection': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-search': 3.6.0
+      '@embedpdf/plugin-selection': 3.6.0
 
-  '@embedpdf/plugin-render@3.4.0':
+  '@embedpdf/plugin-render@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
 
-  '@embedpdf/plugin-search@3.4.0':
+  '@embedpdf/plugin-search@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-stage': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-stage': 3.6.0
 
-  '@embedpdf/plugin-selection@3.4.0':
+  '@embedpdf/plugin-selection@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
 
-  '@embedpdf/plugin-shell@3.4.0':
+  '@embedpdf/plugin-shell@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
+      '@embedpdf/core': 3.6.0
 
-  '@embedpdf/plugin-signature@3.4.0':
+  '@embedpdf/plugin-signature@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-signature': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-form': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
-      '@embedpdf/plugin-stamp': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-signature': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-form': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
+      '@embedpdf/plugin-stamp': 3.6.0
 
-  '@embedpdf/plugin-stage@3.4.0':
+  '@embedpdf/plugin-stage@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/core-stage': 3.4.0
-      '@embedpdf/plugin-actions': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/core-stage': 3.6.0
+      '@embedpdf/plugin-actions': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
 
-  '@embedpdf/plugin-stamp@3.4.0':
+  '@embedpdf/plugin-stamp@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-acrojs': 3.4.0
-      '@embedpdf/core-js-sandbox': 3.4.0
-      '@embedpdf/engine-core': 3.4.0
-      '@embedpdf/plugin-actions': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-form': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-acrojs': 3.6.0
+      '@embedpdf/core-js-sandbox': 3.6.0
+      '@embedpdf/engine-core': 3.6.0
+      '@embedpdf/plugin-actions': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-form': 3.6.0
 
-  '@embedpdf/plugin-view-manager@3.4.0':
+  '@embedpdf/plugin-view-manager@3.6.0':
     dependencies:
-      '@embedpdf/core': 3.4.0
+      '@embedpdf/core': 3.6.0
 
-  '@embedpdf/react@3.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@embedpdf/react@3.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@embedpdf/core': 3.4.0
-      '@embedpdf/core-annotation': 3.4.0
-      '@embedpdf/core-geometry': 3.4.0
-      '@embedpdf/core-signature': 3.4.0
-      '@embedpdf/core-stage': 3.4.0
-      '@embedpdf/core-ui': 3.4.0
-      '@embedpdf/plugin-actions': 3.4.0
-      '@embedpdf/plugin-annotation': 3.4.0
-      '@embedpdf/plugin-attachment': 3.4.0
-      '@embedpdf/plugin-commands': 3.4.0
-      '@embedpdf/plugin-fonts': 3.4.0
-      '@embedpdf/plugin-form': 3.4.0
-      '@embedpdf/plugin-history': 3.4.0
-      '@embedpdf/plugin-i18n': 3.4.0
-      '@embedpdf/plugin-interaction': 3.4.0
-      '@embedpdf/plugin-link': 3.4.0
-      '@embedpdf/plugin-measurement': 3.4.0
-      '@embedpdf/plugin-metadata': 3.4.0
-      '@embedpdf/plugin-outline': 3.4.0
-      '@embedpdf/plugin-page-edit': 3.4.0
-      '@embedpdf/plugin-redaction': 3.4.0
-      '@embedpdf/plugin-render': 3.4.0
-      '@embedpdf/plugin-search': 3.4.0
-      '@embedpdf/plugin-selection': 3.4.0
-      '@embedpdf/plugin-shell': 3.4.0
-      '@embedpdf/plugin-signature': 3.4.0
-      '@embedpdf/plugin-stage': 3.4.0
-      '@embedpdf/plugin-stamp': 3.4.0
-      '@embedpdf/plugin-view-manager': 3.4.0
-      '@embedpdf/web': 3.4.0
+      '@embedpdf/core': 3.6.0
+      '@embedpdf/core-annotation': 3.6.0
+      '@embedpdf/core-geometry': 3.6.0
+      '@embedpdf/core-signature': 3.6.0
+      '@embedpdf/core-stage': 3.6.0
+      '@embedpdf/core-ui': 3.6.0
+      '@embedpdf/plugin-actions': 3.6.0
+      '@embedpdf/plugin-annotation': 3.6.0
+      '@embedpdf/plugin-attachment': 3.6.0
+      '@embedpdf/plugin-commands': 3.6.0
+      '@embedpdf/plugin-fonts': 3.6.0
+      '@embedpdf/plugin-form': 3.6.0
+      '@embedpdf/plugin-history': 3.6.0
+      '@embedpdf/plugin-i18n': 3.6.0
+      '@embedpdf/plugin-interaction': 3.6.0
+      '@embedpdf/plugin-link': 3.6.0
+      '@embedpdf/plugin-measurement': 3.6.0
+      '@embedpdf/plugin-metadata': 3.6.0
+      '@embedpdf/plugin-outline': 3.6.0
+      '@embedpdf/plugin-page-edit': 3.6.0
+      '@embedpdf/plugin-redaction': 3.6.0
+      '@embedpdf/plugin-render': 3.6.0
+      '@embedpdf/plugin-search': 3.6.0
+      '@embedpdf/plugin-selection': 3.6.0
+      '@embedpdf/plugin-shell': 3.6.0
+      '@embedpdf/plugin-signature': 3.6.0
+      '@embedpdf/plugin-stage': 3.6.0
+      '@embedpdf/plugin-stamp': 3.6.0
+      '@embedpdf/plugin-view-manager': 3.6.0
+      '@embedpdf/web': 3.6.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@embedpdf/web@3.4.0': {}
+  '@embedpdf/web@3.6.0': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true
@@ -3832,9 +3833,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@exodus/bytes@1.16.0(@noble/hashes@2.4.0)':
+  '@exodus/bytes@1.16.0(@noble/hashes@2.5.0)':
     optionalDependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
 
   '@hono/node-server@2.1.5(hono@4.13.14)':
     dependencies:
@@ -3858,7 +3859,7 @@ snapshots:
 
   '@iconify/types@2.0.0': {}
 
-  '@iconify/utils@3.1.7':
+  '@iconify/utils@3.1.8':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@iconify/types': 2.0.0
@@ -3917,7 +3918,7 @@ snapshots:
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.13
 
-  '@lezer/go@1.0.1':
+  '@lezer/go@1.0.3':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
@@ -3927,19 +3928,19 @@ snapshots:
     dependencies:
       '@lezer/common': 1.5.7
 
-  '@lezer/html@1.3.13':
+  '@lezer/html@1.3.14':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.13
 
-  '@lezer/java@1.2.1':
+  '@lezer/java@1.2.4':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.13
 
-  '@lezer/javascript@1.5.7':
+  '@lezer/javascript@1.5.8':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
@@ -3966,7 +3967,7 @@ snapshots:
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.13
 
-  '@lezer/python@1.1.20':
+  '@lezer/python@1.1.22':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
@@ -3984,7 +3985,7 @@ snapshots:
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.13
 
-  '@lezer/xml@1.0.6':
+  '@lezer/xml@1.0.7':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
@@ -4086,7 +4087,7 @@ snapshots:
       '@napi-rs/keyring-win32-ia32-msvc': 1.3.0
       '@napi-rs/keyring-win32-x64-msvc': 1.3.0
 
-  '@noble/hashes@2.4.0': {}
+  '@noble/hashes@2.5.0': {}
 
   '@peculiar/utils@4.1.1': {}
 
@@ -4135,11 +4136,11 @@ snapshots:
 
   '@types/d3-axis@3.0.6':
     dependencies:
-      '@types/d3-selection': 3.0.13
+      '@types/d3-selection': 3.0.14
 
   '@types/d3-brush@3.0.6':
     dependencies:
-      '@types/d3-selection': 3.0.13
+      '@types/d3-selection': 3.0.14
 
   '@types/d3-chord@3.0.6': {}
 
@@ -4156,7 +4157,7 @@ snapshots:
 
   '@types/d3-drag@3.0.7':
     dependencies:
-      '@types/d3-selection': 3.0.13
+      '@types/d3-selection': 3.0.14
 
   '@types/d3-dsv@3.0.7': {}
 
@@ -4194,7 +4195,7 @@ snapshots:
     dependencies:
       '@types/d3-time': 3.0.4
 
-  '@types/d3-selection@3.0.13': {}
+  '@types/d3-selection@3.0.14': {}
 
   '@types/d3-shape@3.2.0':
     dependencies:
@@ -4208,12 +4209,12 @@ snapshots:
 
   '@types/d3-transition@3.0.9':
     dependencies:
-      '@types/d3-selection': 3.0.13
+      '@types/d3-selection': 3.0.14
 
   '@types/d3-zoom@3.0.9':
     dependencies:
       '@types/d3-interpolate': 3.0.4
-      '@types/d3-selection': 3.0.13
+      '@types/d3-selection': 3.0.14
 
   '@types/d3@7.4.3':
     dependencies:
@@ -4240,7 +4241,7 @@ snapshots:
       '@types/d3-random': 3.0.4
       '@types/d3-scale': 4.0.9
       '@types/d3-scale-chromatic': 3.1.0
-      '@types/d3-selection': 3.0.13
+      '@types/d3-selection': 3.0.14
       '@types/d3-shape': 3.2.0
       '@types/d3-time': 3.0.4
       '@types/d3-time-format': 4.0.3
@@ -4699,17 +4700,17 @@ snapshots:
 
   csstype@3.2.4: {}
 
-  cytoscape-cose-bilkent@4.1.0(cytoscape@3.35.0):
+  cytoscape-cose-bilkent@4.1.0(cytoscape@3.35.1):
     dependencies:
       cose-base: 1.0.3
-      cytoscape: 3.35.0
+      cytoscape: 3.35.1
 
-  cytoscape-fcose@2.2.0(cytoscape@3.35.0):
+  cytoscape-fcose@2.2.0(cytoscape@3.35.1):
     dependencies:
       cose-base: 2.2.0
-      cytoscape: 3.35.0
+      cytoscape: 3.35.1
 
-  cytoscape@3.35.0: {}
+  cytoscape@3.35.1: {}
 
   d3-array@2.12.1:
     dependencies:
@@ -4884,10 +4885,10 @@ snapshots:
       d3: 7.9.2
       lodash-es: 4.18.1
 
-  data-urls@8.0.0(@noble/hashes@2.4.0):
+  data-urls@8.0.0(@noble/hashes@2.5.0):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2(@noble/hashes@2.4.0)
+      whatwg-url: 17.3.2(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -4918,7 +4919,7 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  dompurify@3.5.0:
+  dompurify@3.5.1:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -4958,7 +4959,7 @@ snapshots:
     dependencies:
       es-errors: 1.3.0
 
-  es-toolkit@1.53.2: {}
+  es-toolkit@1.54.0: {}
 
   esbuild@0.28.2:
     optionalDependencies:
@@ -5239,9 +5240,9 @@ snapshots:
     dependencies:
       lru-cache: 6.0.0
 
-  html-encoding-sniffer@7.0.0(@noble/hashes@2.4.0):
+  html-encoding-sniffer@7.0.0(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -5364,15 +5365,15 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  jsdom@31.3.0(@noble/hashes@2.4.0):
+  jsdom@31.3.0(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
       bcp-47: 3.0.1
       bcp-47-match: 3.0.0
       character-entities: 2.0.2
-      data-urls: 8.0.0(@noble/hashes@2.4.0)
+      data-urls: 8.0.0(@noble/hashes@2.5.0)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0(@noble/hashes@2.4.0)
+      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.0)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.6.0
       parse5: 8.1.1
@@ -5383,7 +5384,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2(@noble/hashes@2.4.0)
+      whatwg-url: 17.3.2(@noble/hashes@2.5.0)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -5495,7 +5496,7 @@ snapshots:
     dependencies:
       yallist: 4.0.0
 
-  lucide@1.84.0: {}
+  lucide@1.91.0: {}
 
   markdown-it-footnote@4.0.0: {}
 
@@ -5522,24 +5523,24 @@ snapshots:
 
   merge-descriptors@2.0.0: {}
 
-  mermaid@12.4.0:
+  mermaid@12.4.1:
     dependencies:
       '@braintree/sanitize-url': 7.1.2
-      '@iconify/utils': 3.1.7
+      '@iconify/utils': 3.1.8
       '@mermaid-js/parser': 2.0.1
       '@types/d3': 7.4.3
       '@upsetjs/venn.js': 2.0.0
       chevrotain: 13.2.0
-      cytoscape: 3.35.0
-      cytoscape-cose-bilkent: 4.1.0(cytoscape@3.35.0)
-      cytoscape-fcose: 2.2.0(cytoscape@3.35.0)
+      cytoscape: 3.35.1
+      cytoscape-cose-bilkent: 4.1.0(cytoscape@3.35.1)
+      cytoscape-fcose: 2.2.0(cytoscape@3.35.1)
       d3: 7.9.2
       d3-sankey: 0.12.3
       dagre-d3-es: 7.0.14
       dayjs: 1.11.23
-      dompurify: 3.5.0
+      dompurify: 3.5.1
       elkjs: 0.12.2
-      es-toolkit: 1.53.2
+      es-toolkit: 1.54.0
       katex: 0.18.10
       khroma: 2.1.0
       marked: 16.4.2
@@ -5679,7 +5680,7 @@ snapshots:
 
   pkijs@4.0.1(asn1js@4.1.0):
     dependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@peculiar/utils': 4.1.1
       asn1js: 4.1.0
       bytestreamjs: 3.0.0
@@ -5887,7 +5888,7 @@ snapshots:
       side-channel-map: 1.0.1
       side-channel-weakmap: 1.0.2
 
-  sigma@4.0.6(graphology-types@0.24.8):
+  sigma@4.1.0(graphology-types@0.24.8):
     dependencies:
       events: 3.3.0
       graphology-utils: 2.5.2(graphology-types@0.24.8)
@@ -5934,7 +5935,7 @@ snapshots:
     dependencies:
       editions: 6.22.0
 
-  tinyexec@1.4.0: {}
+  tinyexec@1.5.1: {}
 
   tinyglobby@0.2.17:
     dependencies:
@@ -6045,9 +6046,9 @@ snapshots:
 
   whatwg-mimetype@5.0.0: {}
 
-  whatwg-url@17.3.2(@noble/hashes@2.4.0):
+  whatwg-url@17.3.2(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
