@@ -112,6 +112,9 @@ export async function bootstrap(
 // Explorer renames never activate the extension or open a panel. Keep
 // linkUpdates, settings preparation and commands usable in a cold window.
 // Features that need a panel can wait for editor/ready.
+// Graph starts at once: the Local Graph pane can be restored expanded, or
+// opened, with no Lumiere editor ever opening, and its start only registers
+// (the pane builds when it is shown).
 const DEFERRED_WINDOW_FEATURES = [
   "backlinks",
   "outgoingLinks",
@@ -126,7 +129,6 @@ const DEFERRED_WINDOW_FEATURES = [
   "gitDiffEditor",
   "marp",
   "tags",
-  "graph",
 ];
 
 /**

@@ -15,6 +15,7 @@ gate (AGENTS.md, "Merge gate").
 | First paint, and every feature loaded, for a small note, a 16,000-block note and a note with diagrams | `open.quality.ts` | Slower opening in the webview |
 | Times every block is drawn again while a note opens, with a vault's property types and a collapsed sheet, in a note with and without properties | `open.quality.ts` | The host's answers about property types and the collapsed sheet redrawing every block twice on every open (#937) |
 | The real Markdown host on an in-memory vault of 3,000 and 30,000 files: bytes sent to an open note per vault change, host work per change, and `ready` in the large vault | `large-vault.test.ts` | Work that grows with the vault (megabytes per change and seconds of host time in the CVM's 126,000-file vault, October 2026) |
+| The Local Graph pane on the real host, 3,000 files with 1,000 linked notes: a prose edit in the focused note, through the parse queue, reads no file list and no links and sends nothing; a hidden pane reads nothing on a note switch and a link edit. Activation (pane collapsed and restored expanded) and the first drawing are recorded, not budgeted | `local-graph.test.ts` | A pane that scans the vault on every typing pause, or works while hidden |
 
 The first check looks after a straight wheel. Axis-locked scrolling's listener
 (`src/plugins/scrollAxisLock`) is passive then, and only a locked gesture that

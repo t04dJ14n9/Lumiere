@@ -9,6 +9,7 @@ import type { BuiltFrom } from "./built-from";
 import { resolveScope } from "./choose";
 import type { HeldScope } from "./choose";
 import { collectNotes } from "./collect";
+import { clampDepth } from "./depth";
 import { emptyFilters } from "./filters";
 import type { GraphFilters } from "./filters";
 import { graphPanelHtml } from "./html";
@@ -37,6 +38,8 @@ interface ViewState {
 interface SessionState {
   ctx: Context;
   view: ViewState;
+  /** Settings are read again at the first open: they may change after startup. */
+  opened: boolean;
   scope: HeldScope | undefined;
   panel: LumierePanel | undefined;
   endpoint: Endpoint | undefined;
@@ -74,15 +77,10 @@ const clock: Clock = {
 
 /** One graph panel. Scope stays on the vault chosen at open until the user picks again. */
 export function createGraphSession(ctx: Context): GraphSession {
-  const settings = readGraphSettings(ctx.settings);
   const state: SessionState = {
     ctx,
-    view: {
-      mode: settings.mode,
-      depth: settings.depth,
-      colorBy: settings.colorBy,
-      filters: emptyFilters(),
-    },
+    view: defaultView(ctx),
+    opened: false,
     scope: undefined,
     panel: undefined,
     endpoint: undefined,
@@ -101,6 +99,11 @@ export function createGraphSession(ctx: Context): GraphSession {
     schedule: (options) => schedule(state, options?.force === true),
     dispose: () => dispose(state),
   };
+}
+
+function defaultView(ctx: Context): ViewState {
+  const { mode, depth, colorBy } = readGraphSettings(ctx.settings);
+  return { mode, depth, colorBy, filters: emptyFilters() };
 }
 
 async function openPanel(
@@ -127,6 +130,10 @@ function ensurePanel(state: SessionState, views: WorkbenchViews): void {
   if (state.panel) {
     state.panel.reveal();
     return;
+  }
+  if (!state.opened) {
+    state.view = defaultView(state.ctx);
+    state.opened = true;
   }
   const panel = views.panel(VIEW_TYPE, t("Vault Graph"));
   const endpoint = new Endpoint(
@@ -216,13 +223,6 @@ function applyView(state: SessionState, params: ViewParams): void {
       ? { focusId: state.view.focusId }
       : {}),
   };
-}
-
-function clampDepth(depth: number): number {
-  if (!Number.isFinite(depth)) {
-    return 2;
-  }
-  return Math.min(3, Math.max(1, Math.floor(depth)));
 }
 
 function copyFilters(filters: ViewParams["filters"]): GraphFilters {
@@ -354,6 +354,11 @@ async function openNode(
 }
 
 function schedule(state: SessionState, force: boolean): void {
+  // With no panel open there is nothing to draw, and every typing pause in
+  // the vault calls this.
+  if (!state.endpoint) {
+    return;
+  }
   if (state.timer) {
     clearTimeout(state.timer);
   }

@@ -1,4 +1,5 @@
 import { admit } from "./admission";
+import { clampDepth } from "./depth";
 import { filterGraph, localGraph } from "./filters";
 import type { GraphFilters } from "./filters";
 import type { NoteGraph } from "./project";
@@ -41,6 +42,7 @@ export interface DrawnNode {
   unresolved: number;
   color: string;
   colorKey: string;
+  focus?: boolean;
 }
 
 export interface DrawnGraph {
@@ -66,7 +68,7 @@ export function drawGraph(
       : { graph: filtered, focusExcluded: false };
   const admission = admit(local.graph.nodes, local.graph.edges, request);
   const drawn = admission.accepted
-    ? colorNodes(local.graph, request.colorBy)
+    ? colorNodes(local.graph, request.colorBy, localFocus(request))
     : [];
   return {
     nodes: drawn,
@@ -80,9 +82,14 @@ export function drawGraph(
   };
 }
 
+function localFocus(request: GraphViewRequest): string | undefined {
+  return request.mode === "local" ? request.focusId : undefined;
+}
+
 function colorNodes(
   graph: NoteGraph,
   colorBy: GraphViewRequest["colorBy"],
+  focusId: string | undefined,
 ): DrawnNode[] {
   return graph.nodes.map((node) => {
     const colorKey = keyFor(node, colorBy);
@@ -102,6 +109,7 @@ function colorNodes(
       unresolved: node.unresolved,
       color: colorFor(colorKey),
       colorKey,
+      ...(node.id === focusId ? { focus: true } : {}),
     };
   });
 }
@@ -141,11 +149,4 @@ function colorFor(key: string): string {
     hash = Math.imul(hash, 31) + char.charCodeAt(0);
   }
   return PALETTE[Math.abs(hash) % PALETTE.length] ?? PALETTE[0]!;
-}
-
-function clampDepth(depth: number): number {
-  if (!Number.isFinite(depth)) {
-    return 2;
-  }
-  return Math.min(3, Math.max(1, Math.floor(depth)));
 }

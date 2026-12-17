@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p src/host && tsc -p src/webview && tsc -p src/plugins/tsconfig.host.json && tsc -p src/plugins/tsconfig.webview.json && tsc -p src/workers && tsc -p src/workers/tsconfig.web.json && tsc -p test",
     "test": "node scripts/test.mjs",
     "test:browser": "node scripts/build.mjs && playwright test -c test/browser/playwright.config.ts",
-    "test:quality": "node scripts/build.mjs && playwright test -c test/quality/playwright.config.ts && tsx --test test/quality/large-vault.test.ts",
+    "test:quality": "node scripts/build.mjs && playwright test -c test/quality/playwright.config.ts && tsx --test --test-concurrency=1 test/quality/large-vault.test.ts test/quality/local-graph.test.ts",
     "sample": "node scripts/build-sample.mjs",
     "ledger": "node scripts/test-ledger.mjs",
     "measure:vault": "node scripts/build.mjs && tsx scripts/measure-vault.ts",
@@ -58,6 +58,7 @@
     "@workshop/core": "workspace:*",
     "@workshop/l10n": "workspace:*",
     "@workshop/scroll": "workspace:*",
+    "d3-force": "3.0.1",
     "dompurify": "3.5.0",
     "graphology": "0.26.0",
     "lucide": "1.84.0",
@@ -71,6 +72,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@types/d3-force": "3.0.10",
     "@types/jsdom": "30.0.0",
     "@types/markdown-it-footnote": "3.0.4",
     "@types/prismjs": "1.26.6",

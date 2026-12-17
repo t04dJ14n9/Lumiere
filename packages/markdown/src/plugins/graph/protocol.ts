@@ -15,6 +15,8 @@ const node = Schema.object({
   unresolved: Schema.number(),
   color: Schema.string().max(16),
   colorKey: Schema.string().max(200),
+  /** The note a local drawing is centred on. */
+  focus: Schema.boolean().optional(),
 });
 
 const edge = Schema.object({

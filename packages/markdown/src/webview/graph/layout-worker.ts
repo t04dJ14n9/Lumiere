@@ -1,141 +1,275 @@
-interface Point {
+import {
+  forceCenter,
+  forceCollide,
+  forceLink,
+  forceManyBody,
+  forceSimulation,
+  forceX,
+  forceY,
+  type Simulation,
+  type SimulationNodeDatum,
+} from "d3-force";
+
+export interface LayoutPoint {
   id: string;
   x: number;
   y: number;
 }
 
-interface LayoutEdge {
+export interface LayoutEdge {
   source: string;
   target: string;
 }
 
+interface SimNode extends SimulationNodeDatum {
+  id: string;
+  x: number;
+  y: number;
+}
+
 interface StartMessage {
   type: "start";
-  nodes: Point[];
+  nodes: LayoutPoint[];
   edges: LayoutEdge[];
 }
 
-const scope = self as unknown as {
+interface WorkerHost {
   onmessage:
     ((event: MessageEvent<StartMessage | { type: "stop" }>) => void) | null;
   postMessage(message: unknown): void;
-};
-const MAX_STEPS = 120;
-let stopped = false;
+}
 
-scope.onmessage = (event: MessageEvent<StartMessage | { type: "stop" }>) => {
-  const message = event.data;
-  if (!message || message.type === "stop") {
-    stopped = true;
+/** Rest length. The seed uses a much smaller unit; the view rescales. */
+const LINK_DISTANCE = 30;
+/** Constant, so a hub's many leaves are not given a weaker spring than a bridge. */
+const LINK_STRENGTH = 0.8;
+const CHARGE = -40;
+/** Repulsion fades past this, so a leaf feels its hub and siblings, not the whole vault. */
+const CHARGE_REACH = 220;
+/** Small next to the link length: a floor that stops notes landing on each other. */
+const NODE_RADIUS = 10;
+const COLLIDE_ITERATIONS = 2;
+/** Gentle pull toward the origin, so the neighbourhood stays one round cloud. */
+const GRAVITY = 0.05;
+const ALPHA_MIN = 0.015;
+const VELOCITY_DECAY = 0.35;
+const MIN_TICKS = 90;
+const MAX_TICKS = 340;
+const TICKS_PER_NODE = 1.15;
+
+let scope: WorkerHost | undefined;
+let generation = 0;
+
+boot();
+
+function boot(): void {
+  if (!isDedicatedWorker()) {
     return;
   }
-  stopped = false;
-  run(message.nodes, message.edges);
-};
-
-function run(nodes: readonly Point[], edges: readonly LayoutEdge[]): void {
-  const points = nodes.map((node) => ({ ...node }));
-  const index = new Map(points.map((point, at) => [point.id, at]));
-  let step = 0;
-  const tick = () => {
-    if (stopped) {
+  scope = globalThis as unknown as WorkerHost;
+  scope.onmessage = (event) => {
+    const message = event.data;
+    generation += 1;
+    if (!message || message.type === "stop") {
       return;
     }
-    step += 1;
-    relax(points, edges, index, 1 - step / MAX_STEPS);
-    if (step % 15 === 0 || step === MAX_STEPS) {
-      scope.postMessage({ type: "positions", positions: points });
-    }
-    if (step >= MAX_STEPS) {
-      scope.postMessage({ type: "done" });
-      return;
-    }
-    setTimeout(tick, 0);
+    run(message.nodes, message.edges, generation);
   };
-  tick();
 }
 
-function relax(
-  points: Point[],
+function isDedicatedWorker(): boolean {
+  // Unit tests import the step in Node. Only a dedicated worker should listen.
+  // Read off the global: the worker lib is not in every tsconfig.
+  const marker = (globalThis as { DedicatedWorkerGlobalScope?: unknown })
+    .DedicatedWorkerGlobalScope;
+  if (typeof marker !== "function") {
+    return false;
+  }
+  return globalThis instanceof (marker as new () => object);
+}
+
+/**
+ * How many cooled ticks this drawing gets. A handful of notes are already a
+ * ring; a few hundred need longer, and a vault does not run without a cap.
+ */
+export function tickBudget(count: number): number {
+  const scaled = 50 + Math.round(count * TICKS_PER_NODE);
+  if (scaled < MIN_TICKS) {
+    return MIN_TICKS;
+  }
+  if (scaled > MAX_TICKS) {
+    return MAX_TICKS;
+  }
+  return scaled;
+}
+
+/** Run the whole budget on a copy. The worker posts the same steps in batches. */
+export function settleLayout(
+  points: readonly LayoutPoint[],
   edges: readonly LayoutEdge[],
-  index: Map<string, number>,
-  cooling: number,
-): void {
-  const force = points.map(() => ({ x: 0, y: 0 }));
-  repel(points, force);
-  attract(points, edges, index, force);
-  const scale = 0.05 * Math.max(0, cooling);
-  for (let at = 0; at < points.length; at += 1) {
-    const point = points[at];
-    const push = force[at];
-    if (!point || !push) {
-      continue;
-    }
-    point.x += push.x * scale;
-    point.y += push.y * scale;
+): LayoutPoint[] {
+  const sim = createSimulation(points, edges);
+  if (!sim) {
+    return points.map((point) => ({ ...point }));
   }
+  sim.tick(tickBudget(points.length));
+  return publish(sim.nodes());
 }
 
-function repel(
-  points: readonly Point[],
-  force: { x: number; y: number }[],
+function run(
+  nodes: readonly LayoutPoint[],
+  edges: readonly LayoutEdge[],
+  token: number,
 ): void {
-  for (let at = 0; at < points.length; at += 1) {
-    for (let hop = 1; hop <= 12; hop += 1) {
-      const other = (at * 17 + hop * 13) % points.length;
-      pushApart(points, force, at, other);
-    }
-  }
-}
-
-function pushApart(
-  points: readonly Point[],
-  force: { x: number; y: number }[],
-  left: number,
-  right: number,
-): void {
-  if (left === right) {
+  const sim = createSimulation(nodes, edges);
+  if (!sim) {
+    post(nodes);
+    finish(token);
     return;
   }
-  const a = points[left];
-  const b = points[right];
-  const fa = force[left];
-  const fb = force[right];
-  if (!a || !b || !fa || !fb) {
-    return;
-  }
-  const dx = a.x - b.x || 0.01;
-  const dy = a.y - b.y || 0.01;
-  const distance = Math.hypot(dx, dy) || 0.01;
-  const strength = 0.2 / distance;
-  fa.x += (dx / distance) * strength;
-  fa.y += (dy / distance) * strength;
-  fb.x -= (dx / distance) * strength;
-  fb.y -= (dy / distance) * strength;
+  const budget = tickBudget(nodes.length);
+  const batch = nodes.length > 500 ? 8 : 20;
+  let step = 0;
+  const turn = () => {
+    if (token !== generation) {
+      return;
+    }
+    step = advance(sim, step, Math.min(batch, budget - step));
+    if (token !== generation) {
+      return;
+    }
+    if (step >= budget) {
+      finish(token);
+      return;
+    }
+    setTimeout(turn, 0);
+  };
+  turn();
 }
 
-function attract(
-  points: readonly Point[],
+function advance(
+  sim: Simulation<SimNode, undefined>,
+  step: number,
+  count: number,
+): number {
+  sim.tick(count);
+  post(publish(sim.nodes()));
+  return step + count;
+}
+
+function finish(token: number): void {
+  if (token !== generation) {
+    return;
+  }
+  scope?.postMessage({ type: "done" });
+}
+
+function post(positions: readonly LayoutPoint[]): void {
+  scope?.postMessage({ type: "positions", positions });
+}
+
+function createSimulation(
+  points: readonly LayoutPoint[],
   edges: readonly LayoutEdge[],
-  index: Map<string, number>,
-  force: { x: number; y: number }[],
+): Simulation<SimNode, undefined> | undefined {
+  if (points.length === 0) {
+    return undefined;
+  }
+  const nodes = copyNodes(points);
+  pinSeededOrigin(nodes);
+  const ticks = tickBudget(nodes.length);
+  // d3 starts a timer in the constructor. Stop it: this worker ticks by hand
+  // so a newer start, or a stop, is seen between batches.
+  const sim = forceSimulation(nodes)
+    .stop()
+    .alpha(1)
+    .alphaMin(ALPHA_MIN)
+    .alphaDecay(1 - Math.pow(ALPHA_MIN, 1 / ticks))
+    .velocityDecay(VELOCITY_DECAY);
+  attachForces(sim, linksBetween(edges, nodes));
+  return sim;
+}
+
+function attachForces(
+  sim: Simulation<SimNode, undefined>,
+  links: LayoutEdge[],
 ): void {
+  sim
+    .force("link", linkForce(links))
+    .force("charge", chargeForce())
+    .force("collide", collideForce())
+    .force("center", forceCenter(0, 0))
+    .force("x", forceX(0).strength(GRAVITY))
+    .force("y", forceY(0).strength(GRAVITY));
+}
+
+function linkForce(links: LayoutEdge[]) {
+  return forceLink<SimNode, LayoutEdge>(links)
+    .id((node) => node.id)
+    .distance(LINK_DISTANCE)
+    .strength(LINK_STRENGTH);
+}
+
+function chargeForce() {
+  return forceManyBody<SimNode>()
+    .strength(CHARGE)
+    .distanceMax(CHARGE_REACH)
+    .distanceMin(1);
+}
+
+function collideForce() {
+  return forceCollide<SimNode>()
+    .radius(NODE_RADIUS)
+    .iterations(COLLIDE_ITERATIONS)
+    .strength(0.9);
+}
+
+function copyNodes(points: readonly LayoutPoint[]): SimNode[] {
+  return points.map((point) => ({
+    id: point.id,
+    x: point.x,
+    y: point.y,
+    vx: 0,
+    vy: 0,
+  }));
+}
+
+/**
+ * The open note is seeded at the origin. Holding that one note there keeps
+ * the neighbourhood around it. A vault drawing has no such note.
+ */
+function pinSeededOrigin(nodes: SimNode[]): void {
+  const origin = nodes.filter((node) => node.x === 0 && node.y === 0);
+  const focus = origin.length === 1 ? origin[0] : undefined;
+  if (!focus) {
+    return;
+  }
+  focus.fx = 0;
+  focus.fy = 0;
+}
+
+function linksBetween(
+  edges: readonly LayoutEdge[],
+  nodes: readonly SimNode[],
+): LayoutEdge[] {
+  const ids = new Set(nodes.map((node) => node.id));
+  const links: LayoutEdge[] = [];
   for (const edge of edges) {
-    const source = index.get(edge.source);
-    const target = index.get(edge.target);
-    if (source === undefined || target === undefined) {
+    if (!joins(edge, ids)) {
       continue;
     }
-    const a = points[source];
-    const b = points[target];
-    const fa = force[source];
-    const fb = force[target];
-    if (!a || !b || !fa || !fb) {
-      continue;
-    }
-    fa.x += (b.x - a.x) * 0.05;
-    fa.y += (b.y - a.y) * 0.05;
-    fb.x += (a.x - b.x) * 0.05;
-    fb.y += (a.y - b.y) * 0.05;
+    links.push({ source: edge.source, target: edge.target });
   }
+  return links;
+}
+
+function joins(edge: LayoutEdge, ids: ReadonlySet<string>): boolean {
+  if (edge.source === edge.target) {
+    return false;
+  }
+  return ids.has(edge.source) && ids.has(edge.target);
+}
+
+function publish(nodes: readonly SimNode[]): LayoutPoint[] {
+  return nodes.map((node) => ({ id: node.id, x: node.x, y: node.y }));
 }

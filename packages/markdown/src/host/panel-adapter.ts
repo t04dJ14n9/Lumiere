@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import type { Disposer } from "@workshop/core";
-import type { LumierePanel } from "../shared/host";
+import type { LumierePanel, LumiereWebview } from "../shared/host";
 
 /** One webview panel per view type, independent of any Markdown document. */
 export function createLumierePanel(
@@ -52,24 +52,29 @@ function wrap(
       ),
     onDispose: (listener) => listen(panel.onDidDispose(listener)),
     dispose: () => panel.dispose(),
-    webview: {
-      cspSource: panel.webview.cspSource,
-      asset: (relative) =>
-        panel.webview
-          .asWebviewUri(vscode.Uri.joinPath(dist, relative))
-          .toString(),
-      setHTML: (html) => {
-        panel.webview.html = html;
-      },
-      post: (message) => {
-        void panel.webview.postMessage(message);
-      },
-      onMessage: (listener) =>
-        listen(panel.webview.onDidReceiveMessage(listener)),
-    },
+    webview: lumiereWebview(panel.webview, dist),
   };
 }
 
-function listen(subscription: vscode.Disposable): Disposer {
+/** A panel's or a view's page, with assets served from `dist`. */
+export function lumiereWebview(
+  webview: vscode.Webview,
+  dist: vscode.Uri,
+): LumiereWebview {
+  return {
+    cspSource: webview.cspSource,
+    asset: (relative) =>
+      webview.asWebviewUri(vscode.Uri.joinPath(dist, relative)).toString(),
+    setHTML: (html) => {
+      webview.html = html;
+    },
+    post: (message) => {
+      void webview.postMessage(message);
+    },
+    onMessage: (listener) => listen(webview.onDidReceiveMessage(listener)),
+  };
+}
+
+export function listen(subscription: vscode.Disposable): Disposer {
   return () => subscription.dispose();
 }
