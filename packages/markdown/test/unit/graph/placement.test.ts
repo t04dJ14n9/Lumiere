@@ -208,3 +208,11 @@ test("seeding drops positions for notes that left the graph", () => {
   assert.equal(positions.has("gone"), false);
   assert.deepEqual(positions.get("focus"), { x: 0, y: 0 });
 });
+
+test("saved positions survive when they are the same map as the output", () => {
+  const { nodes, edges } = star(3);
+  const positions = new Map([["n1", { x: 7, y: -3 }]]);
+  place(nodes, edges, positions, positions);
+  assert.deepEqual(positions.get("n1"), { x: 7, y: -3 });
+  assert.equal(positions.size, nodes.length);
+});

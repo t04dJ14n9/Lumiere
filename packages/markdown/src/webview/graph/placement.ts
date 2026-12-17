@@ -34,8 +34,10 @@ export function place(
   saved: ReadonlyMap<string, Point>,
   positions: Map<string, Point>,
 ): void {
+  // Callers pass their live positions as `saved`: copy before clearing.
+  const known = new Map(saved);
   positions.clear();
-  keepSaved(nodes, saved, positions);
+  keepSaved(nodes, known, positions);
   placeFocus(nodes, positions);
   placeNeighbourRings(nodes, edges, positions);
   placeUnconnected(nodes, positions);
