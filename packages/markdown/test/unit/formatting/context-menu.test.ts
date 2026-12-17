@@ -47,17 +47,30 @@ test("the note's menu groups formatting into Format, Highlight and Insert submen
     shortTitles(generated.menus["lumiere.markdown.menu.highlight"] ?? []),
     COLOURS,
   );
-  assert.deepEqual(
-    shortTitles(generated.menus["lumiere.markdown.menu.insert"] ?? []),
-    ["Link"],
+  // Obsidian 1.15's Insert items, after Link; VS Code orders by group.
+  const insert = [...(generated.menus["lumiere.markdown.menu.insert"] ?? [])];
+  insert.sort((left, right) =>
+    (left.group ?? "").localeCompare(right.group ?? "", "en", {
+      numeric: true,
+    }),
   );
+  assert.deepEqual(shortTitles(insert), [
+    "Link",
+    "Footnote",
+    "Table",
+    "Callout",
+    "Horizontal Rule",
+    "Code Block",
+    "Math Block",
+  ]);
 });
 
 test("a submenu's items keep their own clauses, so a submenu hides with its plugin", async () => {
   const generated = await contributions();
   for (const { id } of generated.submenus) {
     for (const item of generated.menus[id] ?? []) {
-      assert.match(item.when, /lumiere\.markdown\.plugin\.formatting/, id);
+      // Each item carries its own plugin's clause (Insert spans plugins).
+      assert.match(item.when, /lumiere\.markdown\.plugin\.[a-zA-Z]+/, id);
       assert.ok(item.when.includes("webviewSection == 'markdownContent'"));
     }
   }

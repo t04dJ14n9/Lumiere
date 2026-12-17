@@ -8,10 +8,20 @@ export default defineManifest({
   surfaces: ["webview"],
   capabilities: ["syntax", "rendering", "commands"],
   contributes: {
+    menus: [
+      {
+        command: "insertCallout",
+        location: "webview/context",
+        submenu: "insert",
+        when: "webviewSection == 'markdownContent'",
+        group: "insert@4",
+      },
+    ],
     commands: [
       {
         id: "insertCallout",
         title: "Insert Callout",
+        shortTitle: "Callout",
         editorCommand: "editor:insert-callout",
       },
     ],

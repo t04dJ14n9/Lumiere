@@ -155,7 +155,8 @@
       {
         "command": "lumiere.markdown.insertCallout",
         "title": "%command.lumiere.markdown.insertCallout.title%",
-        "category": "Lumiere"
+        "category": "Lumiere",
+        "shortTitle": "%command.lumiere.markdown.insertCallout.shortTitle%"
       },
       {
         "command": "lumiere.markdown.save",
@@ -279,7 +280,8 @@
       {
         "command": "lumiere.markdown.insertFootnote",
         "title": "%command.lumiere.markdown.insertFootnote.title%",
-        "category": "Lumiere"
+        "category": "Lumiere",
+        "shortTitle": "%command.lumiere.markdown.insertFootnote.shortTitle%"
       },
       {
         "command": "lumiere.markdown.toggleBold",
@@ -361,12 +363,14 @@
       {
         "command": "lumiere.markdown.insertHorizontalRule",
         "title": "%command.lumiere.markdown.insertHorizontalRule.title%",
-        "category": "Lumiere"
+        "category": "Lumiere",
+        "shortTitle": "%command.lumiere.markdown.insertHorizontalRule.shortTitle%"
       },
       {
         "command": "lumiere.markdown.insertCodeBlock",
         "title": "%command.lumiere.markdown.insertCodeBlock.title%",
-        "category": "Lumiere"
+        "category": "Lumiere",
+        "shortTitle": "%command.lumiere.markdown.insertCodeBlock.shortTitle%"
       },
       {
         "command": "lumiere.markdown.insertTag",
@@ -565,7 +569,8 @@
       {
         "command": "lumiere.markdown.insertMathBlock",
         "title": "%command.lumiere.markdown.insertMathBlock.title%",
-        "category": "Lumiere"
+        "category": "Lumiere",
+        "shortTitle": "%command.lumiere.markdown.insertMathBlock.shortTitle%"
       },
       {
         "command": "lumiere.markdown.outgoingLinks.sortByAlphabetical",
@@ -763,7 +768,8 @@
       {
         "command": "lumiere.markdown.insertTable",
         "title": "%command.lumiere.markdown.insertTable.title%",
-        "category": "Lumiere"
+        "category": "Lumiere",
+        "shortTitle": "%command.lumiere.markdown.insertTable.shortTitle%"
       },
       {
         "command": "lumiere.markdown.tableInsertRowAbove",
@@ -2976,9 +2982,39 @@
       ],
       "lumiere.markdown.menu.insert": [
         {
+          "command": "lumiere.markdown.insertCallout",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.callouts && webviewSection == 'markdownContent'",
+          "group": "insert@4"
+        },
+        {
+          "command": "lumiere.markdown.insertFootnote",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.footnotes && webviewSection == 'markdownContent'",
+          "group": "insert@2"
+        },
+        {
           "command": "lumiere.markdown.insertLink",
           "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.formatting && webviewSection == 'markdownContent'",
           "group": "insert@1"
+        },
+        {
+          "command": "lumiere.markdown.insertHorizontalRule",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.formatting && webviewSection == 'markdownContent'",
+          "group": "insert@5"
+        },
+        {
+          "command": "lumiere.markdown.insertCodeBlock",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.formatting && webviewSection == 'markdownContent'",
+          "group": "insertBlock@1"
+        },
+        {
+          "command": "lumiere.markdown.insertMathBlock",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.math && webviewSection == 'markdownContent'",
+          "group": "insertBlock@2"
+        },
+        {
+          "command": "lumiere.markdown.insertTable",
+          "when": "webviewId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.tables && webviewSection == 'markdownContent'",
+          "group": "insert@3"
         }
       ],
       "view/title": [

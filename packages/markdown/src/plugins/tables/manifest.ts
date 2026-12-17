@@ -27,10 +27,20 @@ export default defineManifest({
   surfaces: ["webview"],
   capabilities: ["rendering", "editing", "commands"],
   contributes: {
+    menus: [
+      {
+        command: "insertTable",
+        location: "webview/context",
+        submenu: "insert",
+        when: "webviewSection == 'markdownContent'",
+        group: "insert@3",
+      },
+    ],
     commands: [
       {
         id: "insertTable",
         title: "Insert Table",
+        shortTitle: "Table",
         editorCommand: "editor:insert-table",
       },
       ...tableCommands.map(([id, title]) => ({

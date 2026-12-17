@@ -33,13 +33,22 @@ export default defineManifest({
           group: `formattingColour@${index + 1}`,
         }),
       ),
-      {
-        command: "insertLink",
-        location: "webview/context",
-        submenu: "insert",
+      // Obsidian 1.15's Insert submenu: Footnote, Table, Callout and
+      // Horizontal Rule, then Code Block and Math Block. Insert Link stays
+      // first. Each plugin adds its own item; the groups set the order.
+      ...(
+        [
+          ["insertLink", "insert@1"],
+          ["insertHorizontalRule", "insert@5"],
+          ["insertCodeBlock", "insertBlock@1"],
+        ] as const
+      ).map(([command, group]) => ({
+        command,
+        location: "webview/context" as const,
+        submenu: "insert" as const,
         when: "webviewSection == 'markdownContent'",
-        group: "insert@1",
-      },
+        group,
+      })),
     ],
     keybindings: [
       {
@@ -112,11 +121,13 @@ export default defineManifest({
       {
         id: "insertHorizontalRule",
         title: "Insert Horizontal Rule",
+        shortTitle: "Horizontal Rule",
         editorCommand: "editor:insert-horizontal-rule",
       },
       {
         id: "insertCodeBlock",
         title: "Insert Code Block",
+        shortTitle: "Code Block",
         editorCommand: "editor:insert-codeblock",
       },
       {
