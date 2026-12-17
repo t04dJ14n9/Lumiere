@@ -42,6 +42,7 @@ export interface DrawnNode {
   unresolved: number;
   color: string;
   colorKey: string;
+  focus?: boolean;
 }
 
 export interface DrawnGraph {
@@ -67,7 +68,7 @@ export function drawGraph(
       : { graph: filtered, focusExcluded: false };
   const admission = admit(local.graph.nodes, local.graph.edges, request);
   const drawn = admission.accepted
-    ? colorNodes(local.graph, request.colorBy)
+    ? colorNodes(local.graph, request.colorBy, localFocus(request))
     : [];
   return {
     nodes: drawn,
@@ -81,9 +82,14 @@ export function drawGraph(
   };
 }
 
+function localFocus(request: GraphViewRequest): string | undefined {
+  return request.mode === "local" ? request.focusId : undefined;
+}
+
 function colorNodes(
   graph: NoteGraph,
   colorBy: GraphViewRequest["colorBy"],
+  focusId: string | undefined,
 ): DrawnNode[] {
   return graph.nodes.map((node) => {
     const colorKey = keyFor(node, colorBy);
@@ -103,6 +109,7 @@ function colorNodes(
       unresolved: node.unresolved,
       color: colorFor(colorKey),
       colorKey,
+      ...(node.id === focusId ? { focus: true } : {}),
     };
   });
 }

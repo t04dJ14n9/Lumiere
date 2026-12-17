@@ -138,6 +138,7 @@ function fittedNode(node: DrawnNode): GraphSnapshot["nodes"] {
       colorKey: clip(node.colorKey, 200),
       ...(description ? { description } : {}),
       ...(type ? { type } : {}),
+      ...(node.focus ? { focus: true } : {}),
     },
   ];
 }
