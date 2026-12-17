@@ -3,6 +3,7 @@ import type Sigma from "sigma";
 import {
   LABEL_SETTINGS,
   STAGE_PADDING,
+  stagePaddingFor,
   edgeLook,
   keptNodeIds,
   nodeLook,
@@ -115,4 +116,17 @@ function leaveHover(host: HoverHost): void {
   host.hover.id = undefined;
   host.hover.kept = new Set();
   host.renderer.refresh({ skipIndexation: true });
+}
+
+/** Keeps the stage inset in step with the pane's size. */
+export function bindStagePadding(renderer: Sigma): void {
+  const fit = () => {
+    const { width, height } = renderer.getDimensions();
+    const padding = stagePaddingFor(width, height);
+    if (renderer.getSetting("stagePadding") !== padding) {
+      renderer.setSetting("stagePadding", padding);
+    }
+  };
+  renderer.on("resize", fit);
+  fit();
 }

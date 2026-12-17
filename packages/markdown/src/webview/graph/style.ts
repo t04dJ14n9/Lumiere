@@ -85,6 +85,15 @@ export const LABEL_CHAR_LIMIT = 18;
  */
 export const STAGE_PADDING = 68;
 
+/**
+ * The inset for a pane of this size. A short side bar keeps half of each side
+ * for the dots: a fixed inset of 68px collapses a 136px pane to one point.
+ */
+export function stagePaddingFor(width: number, height: number): number {
+  const fit = Math.floor(Math.min(width, height) / 4);
+  return Math.max(0, Math.min(STAGE_PADDING, fit));
+}
+
 const NODE_RADIUS_MIN = 3;
 const NODE_RADIUS_MAX = 8;
 const RADIUS_GAIN = 0.7;

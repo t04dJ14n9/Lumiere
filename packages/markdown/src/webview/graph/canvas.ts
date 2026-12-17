@@ -1,6 +1,12 @@
 import Graph from "graphology";
 import Sigma from "sigma";
-import { bindHover, readTheme, retargetHover, sigmaOptions } from "./look";
+import {
+  bindHover,
+  bindStagePadding,
+  readTheme,
+  retargetHover,
+  sigmaOptions,
+} from "./look";
 import {
   degreeByNode,
   edgeThickness,
@@ -91,6 +97,7 @@ export function mountCanvas(
     hover,
   };
   bindHover(model);
+  bindStagePadding(model.renderer);
   return bindCanvas(model);
 }
 

@@ -13,6 +13,7 @@ import {
   labelPassesSizeGate,
   labelsPerCell,
   nodeLook,
+  stagePaddingFor,
   nodeRadius,
   nodeStyle,
   renderedNodeSize,
@@ -236,4 +237,10 @@ test("theme colours fall back when the CSS variables are missing", () => {
   assert.equal(themed.accent, "#7aa2f7");
   assert.equal(themed.edge, "rgba(69, 69, 69, 0.55)");
   assert.equal(themed.font, "Segoe UI, sans-serif");
+});
+
+test("the stage inset shrinks so a short pane keeps room for the dots", () => {
+  assert.equal(stagePaddingFor(320, 600), STAGE_PADDING);
+  assert.equal(stagePaddingFor(320, 136), 34);
+  assert.equal(stagePaddingFor(0, 0), 0);
 });
