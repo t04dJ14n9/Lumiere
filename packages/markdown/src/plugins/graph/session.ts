@@ -38,6 +38,8 @@ interface ViewState {
 interface SessionState {
   ctx: Context;
   view: ViewState;
+  /** Settings are read again at the first open: they may change after startup. */
+  opened: boolean;
   scope: HeldScope | undefined;
   panel: LumierePanel | undefined;
   endpoint: Endpoint | undefined;
@@ -75,15 +77,10 @@ const clock: Clock = {
 
 /** One graph panel. Scope stays on the vault chosen at open until the user picks again. */
 export function createGraphSession(ctx: Context): GraphSession {
-  const settings = readGraphSettings(ctx.settings);
   const state: SessionState = {
     ctx,
-    view: {
-      mode: settings.mode,
-      depth: settings.depth,
-      colorBy: settings.colorBy,
-      filters: emptyFilters(),
-    },
+    view: defaultView(ctx),
+    opened: false,
     scope: undefined,
     panel: undefined,
     endpoint: undefined,
@@ -102,6 +99,11 @@ export function createGraphSession(ctx: Context): GraphSession {
     schedule: (options) => schedule(state, options?.force === true),
     dispose: () => dispose(state),
   };
+}
+
+function defaultView(ctx: Context): ViewState {
+  const { mode, depth, colorBy } = readGraphSettings(ctx.settings);
+  return { mode, depth, colorBy, filters: emptyFilters() };
 }
 
 async function openPanel(
@@ -128,6 +130,10 @@ function ensurePanel(state: SessionState, views: WorkbenchViews): void {
   if (state.panel) {
     state.panel.reveal();
     return;
+  }
+  if (!state.opened) {
+    state.view = defaultView(state.ctx);
+    state.opened = true;
   }
   const panel = views.panel(VIEW_TYPE, t("Vault Graph"));
   const endpoint = new Endpoint(

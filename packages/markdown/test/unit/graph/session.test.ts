@@ -91,3 +91,21 @@ test("a vault change with no graph panel open starts no timer", async (t) => {
   }
   assert.equal(timers, 0);
 });
+
+test("the first panel opens with the settings as they are then, not at startup", async (t) => {
+  const values: Record<string, unknown> = {
+    "graph.defaultMode": "local",
+    "graph.localDepth": 2,
+  };
+  const fixture = await graphFixture(NOTES, undefined, (host) => {
+    const get = host.settings.get;
+    host.settings.get = ((key: string, fallback: unknown) =>
+      key in values ? values[key] : get(key, fallback)) as typeof get;
+  });
+  t.after(() => fixture.root.dispose());
+  values["graph.localDepth"] = 4;
+  const opened = await fixture.open();
+  await opened.page.call(protocol, "ready", { ...VIEW, saved: false });
+  await settle();
+  assert.equal(opened.snapshots.at(-1)?.depth, 4);
+});
