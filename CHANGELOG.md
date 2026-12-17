@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.61 (2026-12-17)
+
+- Markdown: Vim's `u` no longer takes one round trip per typed character
+  after an insert. In Vim's insert mode the first key reaches the document at
+  once and the rest follow when you pause for a second, leave insert mode,
+  save or undo, and at most 1.5 seconds after the last send, so a text editor beside
+  the note sees that typing a moment later.
+- Markdown: the note's right-click Insert submenu now lists what Obsidian's
+  does (Footnote, Table, Callout and Horizontal Rule, then Code Block and
+  Math Block) after Link.
+
 ## 0.1.60 (2026-12-17)
 
 - Markdown: a **Local Graph** pane in the Lumiere side bar draws the note in
