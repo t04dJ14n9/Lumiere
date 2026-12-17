@@ -20,6 +20,15 @@ export default defineManifest({
   capabilities: ["syntax", "rendering", "commands"],
   config,
   contributes: {
+    menus: [
+      {
+        command: "insertMathBlock",
+        location: "webview/context",
+        submenu: "insert",
+        when: "webviewSection == 'markdownContent'",
+        group: "insertBlock@2",
+      },
+    ],
     commands: [
       {
         id: "toggleInlineMath",
@@ -29,6 +38,7 @@ export default defineManifest({
       {
         id: "insertMathBlock",
         title: "Insert Math Block",
+        shortTitle: "Math Block",
         editorCommand: "editor:insert-mathblock",
       },
     ],
