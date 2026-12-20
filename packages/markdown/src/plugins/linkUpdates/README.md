@@ -34,12 +34,15 @@ name follows it: a Markdown link's text equal to the note's name
 equal to the name when the link has folders (`[[f/Old|Old]]`). A rooted link
 (`[x](/folder/Old.md)`, read from the vault root) to a renamed file is
 written in the new-link format like any other, so it loses its leading `/`,
-as in Obsidian. A moved note's own links are rewritten only when they start
-with `./` or `../` and would name another path from the note's new folder (a
-`..` above the vault root is dropped, so `../x` in a root note and in a note
-one folder down name the same file). Its rooted, vault-path (`folder/Old.md`)
-and bare-name links do not depend on its folder and keep their text, as in
-Obsidian. Folder renames cover every file inside. A link whose text
+as in Obsidian. A moved note's own links are rewritten only when their text would name another
+file, or none, from the note's new path: each is read there, in the vault as the
+rename leaves it, with the resolution the index uses (`resolverFor`). So a `./`
+or `../` link that points elsewhere from the new folder is rewritten, and so is
+a folder-qualified or bare-name link that another folder's file now answers (an
+`assets/image.png` link when the new folder has its own `assets/image.png`). A
+rooted, vault-path (`folder/Old.md`) or bare-name link that still names its
+file keeps its text, and so does a `../` link whose `..` above the vault root is
+dropped to the same file, as in Obsidian. Folder renames cover every file inside. A link whose text
 would come out the same (a note moved to another folder and linked by its
 name) is neither counted in the prompt nor edited, so a move that changes no
 link's text does not ask. By default it asks

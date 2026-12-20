@@ -11,6 +11,7 @@ import {
 import type {
   Backlink,
   IndexVersions,
+  LinkResolver,
   VaultChange,
   VaultFile,
   VaultIndex,
@@ -113,6 +114,20 @@ export class MemoryVaultIndex implements VaultIndex {
       sourcePath,
       this.options,
     );
+  }
+
+  resolverFor(paths: readonly string[]): LinkResolver {
+    const table = new FileTable();
+    for (const path of paths) {
+      table.set(vaultFile({ uri: "", path, mtime: 0, size: 0 }));
+    }
+    return (linktext, sourcePath, syntax = "wikilink") =>
+      resolveCandidates(
+        table,
+        { written: linkpathOfText(linktext, syntax), syntax },
+        sourcePath,
+        this.options,
+      )[0];
   }
 
   linkText(target: VaultFile, sourcePath: string): string {

@@ -229,6 +229,21 @@ const resolverOf =
     vault.index.resolveLink(linkpath, source, syntax)?.path;
 
 /**
+ * Resolves links in the vault as the rename leaves it. It is built on first
+ * use, which only a moved note's links need, since it reads every path.
+ */
+function resolverAfterOf(
+  vault: Vault,
+  pathsAfter: readonly string[],
+): RewriteContext["resolveAfter"] {
+  let resolve: ReturnType<Vault["index"]["resolverFor"]> | undefined;
+  return (linkpath, source, syntax) => {
+    resolve ??= vault.index.resolverFor(pathsAfter);
+    return resolve(linkpath, source, syntax)?.path;
+  };
+}
+
+/**
  * The notes a rename can change: the renamed ones, for their own links,
  * those linking to them, and every note the index has not parsed yet (the
  * settle gave up first), whose links only its text can tell. Canvases are
@@ -342,12 +357,14 @@ function rewriteContext(
   { vault, paths }: RenamePlan,
   renames: Renames,
 ): RewriteContext {
+  const pathsAfter = vault.index
+    .files()
+    .map((file) => paths.get(file.path) ?? file.path);
   return {
     renames: paths,
     resolve: resolverOf(vault),
-    pathsAfter: vault.index
-      .files()
-      .map((file) => paths.get(file.path) ?? file.path),
+    resolveAfter: resolverAfterOf(vault, pathsAfter),
+    pathsAfter,
     format: host.settings.get<LinkFormat>(
       "links.newLinkFormat",
       "shortest",

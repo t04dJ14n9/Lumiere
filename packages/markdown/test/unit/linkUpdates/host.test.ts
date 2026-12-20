@@ -542,3 +542,33 @@ test("each file's edits carry the text they were computed from", async () => {
   );
   await root.dispose();
 });
+
+test("a moved note's property links are rewritten only when they would name another file, whether or not the index parsed it", async () => {
+  const note = [
+    "---",
+    'up: "[[./Topic/Old#Part|alias]]"',
+    'see: "[[Topic/Old]]"',
+    "---",
+    "Body [[Old]].",
+  ].join("\n");
+  for (const isParsed of [true, false]) {
+    const { root, fake, index } = await start({}, { "D.md": note });
+    if (!isParsed) {
+      index.setMetadata("D.md", undefined);
+    }
+    fake.answerWith("Update Links");
+    const edits = await fake.rename([
+      { oldUri: uriOf("D.md"), newUri: uriOf("Sub/D.md") },
+    ]);
+    assert.deepEqual(fake.prompts, ["Update links in 1 file?"], `${isParsed}`);
+    assert.deepEqual(
+      edits.map((file) => [
+        file.uri,
+        file.edits.map((edit) => [edit.start.line, edit.text]),
+      ]),
+      [[uriOf("D.md"), [[1, "[[Old#Part|alias]]"]]]],
+      `${isParsed}`,
+    );
+    await root.dispose();
+  }
+});

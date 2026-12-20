@@ -6,7 +6,6 @@ import {
   vaultLinks,
 } from "../../markdown/metadata/linkpaths";
 import type { FileTextEdits } from "../../shared/host";
-import { isExplicitlyRelative } from "../../shared/link-location";
 import { formatLinkSource, linkSource } from "./link-source";
 import { withRenamedLabel } from "./rename-label";
 import { fitsWikilink, wikilinkAsMarkdown } from "./wikilink-fallback";
@@ -14,7 +13,6 @@ import { linkRewriteEdits, pointLocator } from "./yaml-safe-edits";
 import {
   folderOf,
   isMarkdownPath,
-  joinClamped,
   lookupKey,
   nameOf,
   relativeLinkPath,
@@ -29,6 +27,15 @@ export interface RewriteContext {
   renames: ReadonlyMap<string, string>;
   /** Resolve a link path from a note, before the rename. */
   resolve(
+    linkpath: string,
+    sourcePath: string,
+    syntax: LinkSyntax,
+  ): string | undefined;
+  /**
+   * Resolve a link path from a note's new path, in the vault as it is after
+   * the rename: the file the link would name if its text were left as it is.
+   */
+  resolveAfter(
     linkpath: string,
     sourcePath: string,
     syntax: LinkSyntax,
@@ -53,30 +60,35 @@ export interface LinkChange {
 
 /**
  * The links of a note that renaming files changes: those to a renamed file,
- * and, when the note itself moves to another folder, its `./` and `../` links
- * that would name another path from there. A rooted (`/folder/Note.md`) or
- * vault-path (`folder/Note.md`) link does not depend on the note's folder, so
- * moving the note leaves it as written, as in Obsidian 1.15.1. It needs only
- * link resolution, so the index's parsed links answer it as well as a note's
- * text does.
+ * and, when the note itself moves to another folder, those that would name
+ * another file (or none) from its new path with their text as it is. A rooted
+ * (`/folder/Note.md`) or vault-path (`folder/Note.md`) link, and a link by
+ * name, still names its file from any folder and keeps its text, as in
+ * Obsidian 1.15.1; a `./` or `../` link, or a folder-qualified link that
+ * another folder's file now answers, does not. It needs only link resolution,
+ * so the index's parsed links answer it as well as a note's text does.
  */
 export function changedLinks(
   links: readonly LinkMetadata[],
   sourcePath: string,
-  context: Pick<RewriteContext, "renames" | "resolve">,
+  context: Pick<RewriteContext, "renames" | "resolve" | "resolveAfter">,
 ): LinkChange[] {
   const newSource = context.renames.get(sourcePath) ?? sourcePath;
+  const sourceMoved =
+    newSource !== sourcePath && folderOf(newSource) !== folderOf(sourcePath);
   const changes: LinkChange[] = [];
   for (const link of links) {
     const linkpath = linkpathOf(link)!;
-    const target = context.resolve(linkpath, sourcePath, linkSyntax(link));
+    const syntax = linkSyntax(link);
+    const target = context.resolve(linkpath, sourcePath, syntax);
     if (!target) {
       continue;
     }
     const newTarget = context.renames.get(target) ?? target;
     if (
       newTarget !== target ||
-      readsFromAnotherFolder(linkpath, sourcePath, newSource)
+      (sourceMoved &&
+        context.resolveAfter(linkpath, newSource, syntax) !== newTarget)
     ) {
       changes.push({
         link,
@@ -86,26 +98,6 @@ export function changedLinks(
     }
   }
   return changes;
-}
-
-/**
- * Whether a link written from the note's folder (`./x`, `../x`) joins to a
- * different vault path from the folder the note moves to. A `..` above the
- * vault root is dropped, so `../x` in a root note and in a note one folder
- * down both name `x`, and the link keeps its text.
- */
-function readsFromAnotherFolder(
-  linkpath: string,
-  sourcePath: string,
-  newSource: string,
-): boolean {
-  if (!isExplicitlyRelative(linkpath)) {
-    return false;
-  }
-  return (
-    joinClamped(folderOf(sourcePath), linkpath) !==
-    joinClamped(folderOf(newSource), linkpath)
-  );
 }
 
 /**
@@ -130,9 +122,9 @@ export function changesLinkText(
  * **Automatically update internal links**. Each link keeps its form
  * (wikilink or Markdown link), its `#subpath` and its alias; the path is
  * written in the new-link format, without the leading `/` of a rooted link,
- * as Obsidian writes it. A moved note's own `./` and `../` links are also
- * rewritten when they would name another path from its new folder. A link
- * whose text stays the same gets no edit, so a note with none is not touched.
+ * as Obsidian writes it. A moved note's own links are also rewritten when
+ * their text would name another file from its new folder. A link whose text
+ * stays the same gets no edit, so a note with none is not touched.
  */
 export function rewriteLinks(
   text: string,

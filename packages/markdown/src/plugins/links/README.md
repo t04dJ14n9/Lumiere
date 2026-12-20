@@ -118,8 +118,8 @@ Unresolved wikilinks can create notes. Basename Markdown destinations
 (`Note`, `Note.md`) create too; relative Markdown paths stay open-only.
 Making a note is the last resort: a Markdown link first names the file that
 exists, in `shared/link-location.ts`'s order (a bare name beside the note,
-then at the vault root; `./` and `../` from the note's folder; `/` from the
-vault root), the order a preview and an embed look in too, so a click and a
+then at the vault root; `./` and `../` from the note's folder, a `..` above the
+vault root dropped as in Obsidian; `/` from the vault root), the order a preview and an embed look in too, so a click and a
 preview of `[x](.hidden.md)` reach the same file. Unresolved styling applies to wikilinks and Markdown links in Live Preview
 while they are rendered, to wiki / Markdown / embed link source in source
 mode, and to both kinds of link inside embedded notes. Obsidian 1.15.0 dims

@@ -16,11 +16,15 @@ function context(
     Object.fromEntries(paths.map((path) => [path, ""])),
   );
   const map = new Map(Object.entries(renames));
+  const pathsAfter = paths.map((path) => map.get(path) ?? path);
+  const afterRename = index.resolverFor(pathsAfter);
   return {
     renames: map,
     resolve: (linkpath, source, syntax) =>
       index.resolveLink(linkpath, source, syntax)?.path,
-    pathsAfter: paths.map((path) => map.get(path) ?? path),
+    resolveAfter: (linkpath, source, syntax) =>
+      afterRename(linkpath, source, syntax)?.path,
+    pathsAfter,
     format: "shortest",
   };
 }
