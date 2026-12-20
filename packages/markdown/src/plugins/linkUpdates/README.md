@@ -31,8 +31,15 @@ the destination percent-encoded, so no link is left naming another file.
 As in Obsidian, text that only showed the renamed file's
 name follows it: a Markdown link's text equal to the note's name
 (`[Old](Old.md)`) or to its path when that has folders, and a wikilink alias
-equal to the name when the link has folders (`[[f/Old|Old]]`). A moved note's own path-style links are
-rewritten too. Folder renames cover every file inside. A link whose text
+equal to the name when the link has folders (`[[f/Old|Old]]`). A rooted link
+(`[x](/folder/Old.md)`, read from the vault root) to a renamed file is
+written in the new-link format like any other, so it loses its leading `/`,
+as in Obsidian. A moved note's own links are rewritten only when they start
+with `./` or `../` and would name another path from the note's new folder (a
+`..` above the vault root is dropped, so `../x` in a root note and in a note
+one folder down name the same file). Its rooted, vault-path (`folder/Old.md`)
+and bare-name links do not depend on its folder and keep their text, as in
+Obsidian. Folder renames cover every file inside. A link whose text
 would come out the same (a note moved to another folder and linked by its
 name) is neither counted in the prompt nor edited, so a move that changes no
 link's text does not ask. By default it asks
@@ -126,6 +133,10 @@ reach the first heading with that text, as Obsidian's do.
 - Rename Heading asks for the new name in a prompt; Obsidian renames in
   its own prompt too. Nested subpaths (`#Parent#Heading`) are left, as in
   Obsidian.
+- Where the plain path Obsidian writes would read back as another file, Lumiere
+  adds what makes it name the right one: `./` before a name in the relative
+  format when a root note has the same name (`./X`), and a leading `/` in the
+  absolute format when a note of that name sits in the link's own folder.
 - Obsidian writes a Markdown link's new subpath with only spaces encoded,
   so a parenthesis or `%` in the name can break it there; Lumiere encodes
   them. Obsidian accepts a name with nothing left for a link and writes

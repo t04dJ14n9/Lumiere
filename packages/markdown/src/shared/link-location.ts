@@ -20,6 +20,11 @@ export interface LinkLocation {
 /** `./`, `../`, `.` and `..` start from the source note's folder. */
 const EXPLICITLY_RELATIVE = /^\.\.?(?:\/|$)/;
 
+/** Whether a link path starts from the source note's folder, as `./x` and `../x` do. */
+export function isExplicitlyRelative(link: string): boolean {
+  return EXPLICITLY_RELATIVE.test(link);
+}
+
 /**
  * Where the file a link names is looked for, and nothing else: whether a
  * missing file may be made does not change which existing file a link names
