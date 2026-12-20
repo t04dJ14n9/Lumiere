@@ -519,6 +519,17 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    clickable, in a box that keeps 100 by 88 px. Zoom a column-wide image to
    150 %, scroll far away and back: it has the same size. Reopen the note:
    images are at 100 %.
+9. Bases block (in a disposable vault: a note `Hub.md` whose body is a fenced
+   `base` block with `filters:` / `  and:` / `    - file.hasLink(this.file)`
+   and `views:` / `  - type: table` / `    name: Backlinks`, and two notes
+   that link `[[Hub]]`): the block shows a table of the two linking notes,
+   not the YAML, and clicking a name opens that note. Put the caret in the
+   block, or press its Edit button: the YAML shows; move away: the table.
+   Change `table` to `cards`: the block shows cards. Embed `Hub` in another
+   note: its block there still lists Hub's backlinks. Break the YAML (`views:
+   [`): the block says "Invalid base syntax". Open a note with no `base` block
+   and no `.base` embed: the page fetches no Bases chunk (Developer Tools,
+   Network).
 
 ### onlineVideos
 

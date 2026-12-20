@@ -3,7 +3,8 @@
 Transcludes notes, headings and block IDs and displays images, audio and video,
 like Obsidian's embeds. A PDF shows one page inline; a local HTML file appears
 as a card that opens it in VS Code's Integrated Browser; other attachments appear as cards
-that open files.
+that open files. A fenced `base` block is a base written in the note itself, drawn
+as its table, cards or list, as in Obsidian.
 
 ## How it works
 
@@ -15,6 +16,18 @@ stops. Original placeholders are restored and late resource results are ignored.
 A note, base or PDF embed far down a long rendered block loads only when it
 comes near the screen (`near-viewport.ts`), so a block with many of them
 renders the ones the reader can reach first.
+
+A fenced `base` block (`base-block.ts`) holds a base's YAML, the same as a
+`.base` file's, and Obsidian draws it in place of the code with the note that
+holds it as the base's `this` (so `file.hasLink(this.file)` lists the note's
+backlinks). Lumiere draws it through the same renderer as a `.base` embed:
+when CodeMirror mounts the block, `render/fence` hands the fence to
+`mountBaseBlock` (`base-mount.ts`), which loads the Bases runtime and the
+panel's snapshot of the notes (`resources.bases`, with the entry of the note
+the block is in) together, so a note with no base downloads neither. The
+caret in the block, or its Edit button, shows the source. A block inside an
+embedded note names that note as `this`. Leading tabs read as four spaces each,
+as Obsidian reads them, since YAML refuses tab indentation.
 
 A block embed (`![[Note#^id]]`) shows the block as Obsidian scopes it
 (`src/markdown/metadata/block-extract.ts`): an id on a list item shows that
@@ -124,7 +137,8 @@ read past.
 - `html-embed-block.ts`: a fenced `html-embed` block that names a file into the embed placeholder.
 - `base-embed.ts`: renders an embedded `.base` file's selected view (table, cards or list).
 - `base-embed-views.ts`: the cards and list views, cell values and note links for base embeds.
-- `base-mount.ts`: loads the Bases runtime (`base-embed.ts`) with the first base shown, so notes with no base never download it; `base-embed-lazy.test.ts`.
+- `base-mount.ts`: loads the Bases runtime (`base-embed.ts`) with the first base shown, so notes with no base never download it; `base-embed-lazy.test.ts`. Also draws a fenced `base` block, with the vault's notes and its note as `this`.
+- `base-block.ts`: the Live Preview block and `render/fence` listener for fenced `base` blocks; `test/unit/embeds/base-block.test.ts`.
 - `webm.ts`: WebM parsing/recovery exports.
 - `webm-stream.ts`: EBML metadata, streaming boundaries and block time ordering.
 - `media-recovery.ts`: recovery fetch, header identification and streaming lifetime.
@@ -147,7 +161,8 @@ read past.
 ## Services, events and settings
 
 Injects `editor`, `commands`, `livePreview`, `render`, `resources` and `rpc`;
-provides no services. Listens to `render/postProcess`; to
+provides no services. Listens to `render/postProcess`; to `render/fence`,
+for fenced `base` blocks; to
 `resources/changed`, which drops the resources it resolved; and to
 `resources/found`, which loads again, in place, every embed that said its file
 could not be found; and to `resources/modified`, which loads again, in place,
@@ -160,7 +175,15 @@ workspace trust from Render (`render.trusted`, anything else is untrusted), and 
 
 ## Limits and differences from Obsidian
 
-One render tree shares a limit of 256 note and base embeds, including those inside nested notes. Images and other attachments use no slots.
+One render tree shares a limit of 256 note and base embeds, including those inside nested notes. Images and other attachments use no slots; nor do fenced `base` blocks.
+
+A fenced `base` block shows what a `.base` embed shows (views to switch, the
+result count, column sorting), not Obsidian's whole toolbar. Obsidian writes
+a change made in that toolbar back into the block's YAML; Lumiere keeps a
+sort or view switch in the drawn view only, and the block's text is changed
+only by editing it. The block reads the vault's notes as they were when it was
+drawn: it is drawn again when its text changes or the note is drawn again,
+not when another note changes, where Obsidian's updates as the vault does.
 Cycles and ancestry depth of twelve are refused, and the embed says which (“A” embeds
 itself, so it is not shown again.); what Obsidian says is not measured. Local files remain host-contained;
 remote media requires a trusted workspace. A PDF embed draws one page (`#page=`,

@@ -40,6 +40,7 @@ import type { BlockEditing } from "../../webview/ui/markdown-widget";
 import { writtenHeight } from "./image-size";
 import { embedsHtml, htmlEmbedBlockFile } from "./html-embed-source";
 import { convertHtmlEmbedBlocks } from "./html-embed-block";
+import { registerBaseBlocks } from "./base-block";
 import { redrawBlocksDrawnBeforeEmbeds } from "./blocks-drawn-before";
 import { HTML_MEDIA_PATH } from "./html-media";
 export const embedsWebview: Plugin = {
@@ -67,6 +68,7 @@ export const embedsWebview: Plugin = {
     ctx.effect(() =>
       ctx.editor.extend(imageSelection({ resetZoom: content.resetZoom })),
     );
+    registerBaseBlocks(ctx);
     registerInsertion(ctx);
     redrawBlocksDrawnBeforeEmbeds(ctx);
   },

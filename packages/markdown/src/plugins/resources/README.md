@@ -41,6 +41,11 @@ when that is current, only the entries that changed when it is the version
 just before (the same notes in the same order), and every entry otherwise.
 The page keeps its copy (`PageBaseSnapshot`) and hands each base embed the
 whole list, so twenty base embeds in a note cost one snapshot, not twenty.
+A fenced `base` block has no file to load: the `bases` request (the
+service's `bases(source)`) answers from the same snapshot, the same way,
+with the entry of the note at `source` as the base's `this`. The host
+answers only for a note the page showed, as `load` does, and the note's
+blocks share one request while it runs.
 
 A note opened from Git history (a `git:` URI) resolves its links as its file
 does (`noteRevision`). Each image it shows is sent inline, as a `data:` URL
@@ -51,7 +56,7 @@ the working tree's URL.
 
 - `manifest.ts`: core plugin metadata and surfaces.
 - `api.ts`: resource kind and service contracts.
-- `protocol.ts`: load request/result schemas.
+- `protocol.ts`: load and bases request/result schemas.
 - `host.ts`: service and RPC registration.
 - `diff-resources.ts`: independent diff-side resolution and Git revision selection.
 - `revision-image.ts`: an image's bytes at the revision of a note from Git history.

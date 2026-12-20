@@ -34,6 +34,8 @@ const MEDIA_DEFAULT = 180;
 const CARD_DEFAULT = 48;
 /** Embedded Obsidian Base (.base) table/cards/list view. */
 const BASE_DEFAULT = 240;
+/** A fenced `base` block's view, before it is drawn. */
+export const BASE_BLOCK_HEIGHT = BASE_DEFAULT + CHROME;
 /**
  * Note embeds: content unknown until resolve. 360 ≈ 15 body lines — enough
  * that a multi-paragraph remount rarely blanks PageDown before measure, and

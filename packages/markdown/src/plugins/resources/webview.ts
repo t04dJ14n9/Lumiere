@@ -1,7 +1,7 @@
 import type { Context, Plugin } from "@workshop/core";
 import { RecentlyUsed } from "../../shared/recently-used";
 import { splitLinktext, type LinkSyntax } from "../../shared/vault-path";
-import type { Resource } from "./api";
+import type { BaseEntries, Resource } from "./api";
 import { protocol } from "./protocol";
 import { PageBaseSnapshot } from "./page-base-snapshot";
 
@@ -50,6 +50,7 @@ export const resourcesWebview: Plugin = {
     ctx.provide("resources", {
       peek: (target, source, syntax) =>
         cache.get(makeResourceKey(target, source, syntax)),
+      bases: (source) => loads.bases(source),
       load: async (target, source, syntax) => {
         const key = makeResourceKey(target, source, syntax);
         const cached = cache.get(key);
@@ -76,32 +77,65 @@ function sharedLoads(ctx: Context) {
   const running = new Map<string, Promise<Resource>>();
   // Every base embed of this panel shares one copy of the vault snapshot.
   const bases = new PageBaseSnapshot();
+  const baseLoads = new Map<string, Promise<BaseEntries>>();
   return {
     load(target: string, source?: string, syntax?: LinkSyntax) {
       const key = makeResourceKey(splitLinktext(target).path, source, syntax);
-      const shared = running.get(key);
-      if (shared) {
-        return shared;
-      }
-      const snapshot = bases.have;
-      const load = ctx.rpc
-        .call(protocol, "load", {
-          target,
-          ...(source === undefined ? {} : { source }),
-          ...(syntax === undefined ? {} : { syntax }),
-          ...(snapshot === undefined ? {} : { snapshot }),
-        })
-        .then((resource) => bases.take(resource));
-      running.set(key, load);
-      const settle = () => {
-        if (running.get(key) === load) {
-          running.delete(key);
-        }
-      };
-      load.then(settle, settle);
-      return load;
+      return shareWhileRunning(running, key, () => {
+        const snapshot = bases.have;
+        return ctx.rpc
+          .call(protocol, "load", {
+            target,
+            ...(source === undefined ? {} : { source }),
+            ...(syntax === undefined ? {} : { syntax }),
+            ...(snapshot === undefined ? {} : { snapshot }),
+          })
+          .then((resource) => bases.take(resource));
+      });
+    },
+    /**
+     * The snapshot for a note's `base` blocks: its blocks share one request
+     * while it runs, and the page's copy of the snapshot with `.base` embeds.
+     */
+    bases(source?: string): Promise<BaseEntries> {
+      return shareWhileRunning(baseLoads, source ?? "", () => {
+        const snapshot = bases.have;
+        return ctx.rpc
+          .call(protocol, "bases", {
+            ...(source === undefined ? {} : { source }),
+            ...(snapshot === undefined ? {} : { snapshot }),
+          })
+          .then(({ thisEntry, ...reply }) => ({
+            entries: bases.entriesAfter(reply),
+            ...(thisEntry && { thisEntry }),
+          }));
+      });
     },
     /** A file changed: a load already running may answer its old version. */
-    clear: () => running.clear(),
+    clear: () => {
+      running.clear();
+      baseLoads.clear();
+    },
   };
+}
+
+/** The load running for `key`, or a new one `start` begins, kept while it runs. */
+function shareWhileRunning<T>(
+  running: Map<string, Promise<T>>,
+  key: string,
+  start: () => Promise<T>,
+): Promise<T> {
+  const shared = running.get(key);
+  if (shared) {
+    return shared;
+  }
+  const load = start();
+  running.set(key, load);
+  const settle = () => {
+    if (running.get(key) === load) {
+      running.delete(key);
+    }
+  };
+  load.then(settle, settle);
+  return load;
 }
