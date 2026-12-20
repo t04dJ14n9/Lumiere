@@ -572,3 +572,37 @@ test("a moved note's property links are rewritten only when they would name anot
     await root.dispose();
   }
 });
+
+for (const changed of [false, true]) {
+  test(`rename shares one resolver across parsed and unparsed notes, file list changed: ${changed}`, async (t) => {
+    const { root, host, index, fake } = await start(
+      {},
+      { "old/D.md": "[x](./X.md)", "old/E.md": "[x](./X.md)", "old/X.md": "" },
+    );
+    t.after(() => root.dispose());
+    index.setMetadata("old/E.md", undefined);
+    const resolver = t.mock.method(index, "resolverFor");
+    host.dialogs.ask = async () => {
+      if (changed) {
+        index.upsertFile({
+          path: "new/X.md",
+          uri: uriOf("new/X.md"),
+          mtime: 1,
+          size: 1,
+        });
+      }
+      return "Update Links";
+    };
+    const edits = await fake.rename(
+      ["D.md", "E.md"].map((name) => ({
+        oldUri: uriOf("old/" + name),
+        newUri: uriOf("new/" + name),
+      })),
+    );
+    assert.equal(resolver.mock.callCount(), changed ? 2 : 1);
+    assert.deepEqual(
+      edits.map((file) => file.edits[0]?.text),
+      Array(2).fill(changed ? "[x](old/X.md)" : "[x](X.md)"),
+    );
+  });
+}

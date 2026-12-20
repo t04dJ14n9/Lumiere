@@ -38,6 +38,20 @@ export function openedVaultTarget(
   return vault.resolveLink(path, source, "wikilink")?.uri;
 }
 
+/** Navigation checks this indexed match on disk after both direct paths miss. */
+export function markdownFallback(
+  vault: Pick<VaultIndex, "resolveLink">,
+  path: string,
+  source: string,
+  wiki: boolean,
+): { fallbackPath?: string } {
+  if (wiki || !path) {
+    return {};
+  }
+  const match = vault.resolveLink(path, source, "markdown");
+  return match ? { fallbackPath: match.path } : {};
+}
+
 /**
  * Keys the webview can match against `unresolvedKey` for optimistic dimming
  * before the open note is re-indexed, all lower-cased: a note's basename and

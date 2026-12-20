@@ -155,3 +155,14 @@ test("the file a click opens is the first place in order that holds it", () => {
   assert.equal(open("/../a.pdf"), undefined);
   assert.equal(open(""), undefined);
 });
+
+test("clicks try the indexed suffix after direct paths and preserve escape refusals", () => {
+  assert.deepEqual(
+    linkPlaces("assets/image.png", "new/A.md", "old/assets/image.png"),
+    ["assets/image.png", "new/assets/image.png", "old/assets/image.png"],
+  );
+  assert.deepEqual(linkPlaces("sub/../../x.md", "new/A.md", "x.md"), [
+    undefined,
+    "x.md",
+  ]);
+});

@@ -33,8 +33,13 @@ name follows it: a Markdown link's text equal to the note's name
 (`[Old](Old.md)`) or to its path when that has folders, and a wikilink alias
 equal to the name when the link has folders (`[[f/Old|Old]]`). A rooted link
 (`[x](/folder/Old.md)`, read from the vault root) to a renamed file is
-written in the new-link format like any other, so it loses its leading `/`,
-as in Obsidian. A moved note's own links are rewritten only when their text would name another
+written in the new-link format and usually loses its leading `/`,
+as in Obsidian. Lumiere checks the proposed spelling from the new source path
+in every format. If it misses the intended file, Lumiere tries the vault path
+and adds a leading `/` if needed. The prompt and edits share one lazy resolver
+unless the vault's file list changes while the prompt is open.
+
+A moved note's own links are rewritten only when their text would name another
 file, or none, from the note's new path: each is read there, in the vault as the
 rename leaves it, with the resolution the index uses (`resolverFor`). So a `./`
 or `../` link that points elsewhere from the new folder is rewritten, and so is
@@ -42,7 +47,10 @@ a folder-qualified or bare-name link that another folder's file now answers (an
 `assets/image.png` link when the new folder has its own `assets/image.png`). A
 rooted, vault-path (`folder/Old.md`) or bare-name link that still names its
 file keeps its text, and so does a `../` link whose `..` above the vault root is
-dropped to the same file, as in Obsidian. Folder renames cover every file inside. A link whose text
+dropped to the same file, as in Obsidian. A folder-qualified link can still
+reach its file by path suffix after a move. The directory links `.`, `..`, `./`
+and `../` name no file and stay untouched. Folder renames cover every file
+inside. A link whose text
 would come out the same (a note moved to another folder and linked by its
 name) is neither counted in the prompt nor edited, so a move that changes no
 link's text does not ask. By default it asks
@@ -140,6 +148,10 @@ reach the first heading with that text, as Obsidian's do.
   adds what makes it name the right one: `./` before a name in the relative
   format when a root note has the same name (`./X`), and a leading `/` in the
   absolute format when a note of that name sits in the link's own folder.
+- If a moved note gains a neighbour named `X.md` that shadows the root file
+  `X.md`, even the vault path is just `X.md`. Lumiere writes `/X.md` in
+  shortest and absolute formats to keep the link pointing to the root file.
+  This root-shadow case was not measured in Obsidian.
 - Obsidian writes a Markdown link's new subpath with only spaces encoded,
   so a parenthesis or `%` in the name can break it there; Lumiere encodes
   them. Obsidian accepts a name with nothing left for a link and writes

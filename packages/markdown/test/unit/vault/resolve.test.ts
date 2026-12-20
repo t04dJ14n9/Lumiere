@@ -406,3 +406,16 @@ test("resolverFor answers as the vault will once it holds the given paths, and l
   assert.equal(after("../Root.md", "new/A.md", "markdown")?.path, "Root.md");
   assert.equal(after("../../Root.md", "Root.md", "markdown")?.path, "Root.md");
 });
+
+test("bare directory links never name a note sharing the folder name", () => {
+  const index = vault(["old.md", "old/sub.md", "old/sub/A.md"]);
+  for (const path of [".", "..", "./", "../"]) {
+    for (const syntax of ["markdown", "wikilink"] as const) {
+      assert.equal(
+        index.resolveLink(path, "old/sub/A.md", syntax),
+        undefined,
+        path,
+      );
+    }
+  }
+});

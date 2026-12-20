@@ -20,6 +20,11 @@ export interface LinkLocation {
 /** `./`, `../`, `.` and `..` start from the source note's folder. */
 const EXPLICITLY_RELATIVE = /^\.\.?(?:\/|$)/;
 
+/** A link that names a folder (`.`, `..`, `./`, `../`): the index resolves it to no note, even if a note shares the folder's name. */
+export function isDirectoryLink(path: string): boolean {
+  return /^\.\.?\/?$/.test(path);
+}
+
 /**
  * Where the file a link names is looked for, and nothing else: whether a
  * missing file may be made does not change which existing file a link names
@@ -58,6 +63,7 @@ export function linkLocation(link: string): LinkLocation {
 export function linkPlaces(
   link: string,
   sourcePath: string,
+  fallbackPath?: string,
 ): (string | undefined)[] {
   if (!link) {
     return [];
@@ -72,6 +78,10 @@ export function linkPlaces(
       ? joinClamped(from, relative)
       : joinVaultPath(from, relative);
   });
+  // A fallback must never precede a refused join or bypass containment.
+  if (fallbackPath) {
+    places.push(joinVaultPath(fallbackPath));
+  }
   return places.filter((place, at) => places.indexOf(place) === at);
 }
 
@@ -87,10 +97,8 @@ export function linkCandidatePaths(link: string, sourcePath: string): string[] {
 }
 
 /**
- * The indexed file a click on `link` in the note `source` opens: the first of
- * `linkCandidatePaths` that holds a file, and no other. The index itself may
- * resolve the same link to a file elsewhere when the click would find none
- * (a bare name is taken as any file of that name).
+ * The first direct path that holds a file. This excludes the optional
+ * indexed fallback that navigation can try after direct disk lookups.
  */
 export function fileAtLinkLocation<File>(
   files: { file(path: string): File | undefined },

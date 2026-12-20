@@ -204,6 +204,11 @@ export async function settledWithin(
 interface RenamePlan {
   vault: Vault;
   paths: Map<string, string>;
+  snapshot?: {
+    version: number;
+    pathsAfter: readonly string[];
+    resolveAfter: RewriteContext["resolveAfter"];
+  };
 }
 
 /** What a rename touches, once the index has caught up; `undefined` if nothing in a vault. */
@@ -230,7 +235,7 @@ const resolverOf =
 
 /**
  * Resolves links in the vault as the rename leaves it. It is built on first
- * use, which only a moved note's links need, since it reads every path.
+ * use, since it reads every path.
  */
 function resolverAfterOf(
   vault: Vault,
@@ -354,17 +359,27 @@ interface LinkEditResult {
 /** What rewriting links needs to know about this rename. */
 function rewriteContext(
   host: Pick<RenameHost, "settings">,
-  { vault, paths }: RenamePlan,
+  plan: RenamePlan,
   renames: Renames,
 ): RewriteContext {
-  const pathsAfter = vault.index
-    .files()
-    .map((file) => paths.get(file.path) ?? file.path);
+  const { vault, paths } = plan;
+  // Counting and editing share the table unless paths changed during the prompt.
+  const version = vault.index.versions.paths;
+  if (!plan.snapshot || plan.snapshot.version !== version) {
+    const pathsAfter = vault.index
+      .files()
+      .map((file) => paths.get(file.path) ?? file.path);
+    plan.snapshot = {
+      version,
+      pathsAfter,
+      resolveAfter: resolverAfterOf(vault, pathsAfter),
+    };
+  }
   return {
     renames: paths,
     resolve: resolverOf(vault),
-    resolveAfter: resolverAfterOf(vault, pathsAfter),
-    pathsAfter,
+    pathsAfter: plan.snapshot.pathsAfter,
+    resolveAfter: plan.snapshot.resolveAfter,
     format: host.settings.get<LinkFormat>(
       "links.newLinkFormat",
       "shortest",

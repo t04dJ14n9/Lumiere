@@ -1,4 +1,7 @@
-import { linkCandidatePaths } from "../../shared/link-location";
+import {
+  isDirectoryLink,
+  linkCandidatePaths,
+} from "../../shared/link-location";
 import {
   extensionOf,
   folderOf,
@@ -31,6 +34,9 @@ export function resolveCandidates(
   options: ResolveOptions,
 ): readonly VaultFile[] {
   const { written, syntax } = link;
+  if (isDirectoryLink(written)) {
+    return [];
+  }
   const found = resolveWritten(files, written, sourcePath, options);
   if (syntax !== "markdown") {
     return found;

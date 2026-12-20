@@ -1373,9 +1373,40 @@ test("a bare . or .. link in a moved note names no file and is left alone (Obsid
     "[[.]]",
     "[[..]]",
   ].join("\n");
-  const notes = { "sib/A.md": text, "root/seed.md": "" };
+  const notes = { "sib/A.md": text, "sib.md": "", "root/seed.md": "" };
   for (const format of FORMATS) {
     const ctx = context(notes, { "sib/A.md": "root/A.md" }, format);
     assert.deepEqual(rewriteLinks(text, "sib/A.md", ctx), [], format);
   }
+});
+
+test("a moved note still opens a root file shadowed by a new sibling", () => {
+  const text = "[x](X.md)";
+  for (const format of FORMATS) {
+    const ctx = context(
+      { "X.md": "", "old/A.md": text, "new/X.md": "" },
+      { "old/A.md": "new/A.md" },
+      format,
+    );
+    const path = format === "relative" ? "../X.md" : "/X.md";
+    assert.equal(
+      apply(text, rewriteLinks(text, "old/A.md", ctx)),
+      `[x](${path})`,
+      format,
+    );
+    assert.equal(ctx.resolveAfter(path, "new/A.md", "markdown"), "X.md");
+  }
+});
+
+test("relative wikilinks keep the note extension when an attachment shadows the stem", () => {
+  const text = "[[Old]]";
+  const ctx = context(
+    { "folder/A.md": text, "Old.md": "", "folder/B.pdf": "" },
+    { "Old.md": "folder/B.pdf.md" },
+    "relative",
+  );
+  assert.equal(
+    apply(text, rewriteLinks(text, "folder/A.md", ctx)),
+    "[[folder/B.pdf.md]]",
+  );
 });
