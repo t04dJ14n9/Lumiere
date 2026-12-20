@@ -100,10 +100,24 @@ test("a place outside the vault stays in its position, and the candidates leave 
   assert.deepEqual(linkCandidatePaths("sub/../../x.md", "wiki/areas/A.md"), [
     "wiki/x.md",
   ]);
-  assert.deepEqual(linkPlaces("../x.md", "A.md"), [undefined]);
-  assert.deepEqual(linkCandidatePaths("../x.md", "A.md"), []);
   // A source above the vault names nothing beside it.
   assert.deepEqual(linkPlaces("x.md", "../A.md"), [undefined, "x.md"]);
+  assert.deepEqual(linkPlaces("./x.md", "../A.md"), [undefined]);
+  assert.deepEqual(linkPlaces("/../x.md", "A.md"), [undefined]);
+});
+
+test("a ./ or ../ link drops a .. above the vault root, as in Obsidian 1.15.1", () => {
+  // Measured: from a root note, getFirstLinkpathDest("../x.md") is `x.md` and
+  // openLinkText("../x.md") opens it, so a click must not refuse it.
+  assert.deepEqual(linkPlaces("../x.md", "A.md"), ["x.md"]);
+  assert.deepEqual(linkPlaces("../../x.md", "A.md"), ["x.md"]);
+  assert.deepEqual(linkPlaces("../../x.md", "notes/A.md"), ["x.md"]);
+  assert.deepEqual(linkPlaces("../../../x.md", "a/b/A.md"), ["x.md"]);
+  assert.deepEqual(linkPlaces("../x.md", "notes/A.md"), ["x.md"]);
+  assert.deepEqual(linkCandidatePaths("../x.md", "A.md"), ["x.md"]);
+  // A link below the root, or a path that only passes through `..`, is as before.
+  assert.deepEqual(linkPlaces("../x.md", "a/b/A.md"), ["a/x.md"]);
+  assert.deepEqual(linkPlaces("sub/../../x.md", "A.md"), [undefined]);
 });
 
 test("the file a click opens is the first place in order that holds it", () => {
@@ -130,9 +144,14 @@ test("the file a click opens is the first place in order that holds it", () => {
   assert.equal(open("papers/b.pdf"), "papers/b.pdf");
   assert.equal(open("notes/a.pdf", "n.md"), "notes/a.pdf");
   assert.equal(open("notes/a.pdf"), "notes/a.pdf");
-  // Nothing else is searched, and a link that leaves the vault names nothing.
+  // Nothing else is searched.
   assert.equal(open("b.pdf"), undefined);
   assert.equal(open("./c.pdf", "other/n.md"), undefined);
-  assert.equal(open("../../../a.pdf"), undefined);
+  // A `./` or `../` link drops a `..` above the vault root, as Obsidian does.
+  assert.equal(open("../../a.pdf"), "a.pdf");
+  assert.equal(open("../../../a.pdf"), "a.pdf");
+  // Any other path that leaves the vault names nothing.
+  assert.equal(open("sub/../../../a.pdf"), undefined);
+  assert.equal(open("/../a.pdf"), undefined);
   assert.equal(open(""), undefined);
 });

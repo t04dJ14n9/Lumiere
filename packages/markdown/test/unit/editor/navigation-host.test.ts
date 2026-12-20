@@ -907,11 +907,11 @@ test("resolve: a folder URI as the source is its own folder, as the Quick Switch
     // The current folder, with no note open, is the vault.
     assert.equal(await resolve("InFolder", true, "."), href("InFolder.md"));
 
-    // The vault is still the limit.
-    await assert.rejects(
-      () => resolve("../outside.md", false),
-      /escapes the vault/,
-    );
+    // As in Obsidian 1.15.1, a `..` above the vault root is dropped from a
+    // `./` or `../` link, so the vault root's own file is found.
+    assert.equal(await resolve("../Top.md", false), href("Top.md"));
+    assert.equal(await resolve("../outside.md", false), undefined);
+    // The vault is still the limit for a note that would be made outside it.
     await assert.rejects(
       () => resolve("../outside", true),
       /escapes the vault/,
@@ -947,28 +947,30 @@ test("resolve: a place two folders share is asked about once", async (t) => {
   );
 });
 
-test("resolve: a relative path that leaves the vault is still refused", async (t) => {
+test("resolve: a relative path that leaves the vault is dropped to the root when it names a file, and refused when it would make one", async (t) => {
   await withResolveVault(t, async ({ navigation, root, source }) => {
-    for (const path of [
-      "../../../outside.md",
-      "./../../../outside.md",
-      "sub/../../outside.md",
-    ]) {
-      for (const create of [false, true]) {
-        await assert.rejects(
-          () =>
-            navigation.resolve({
-              root,
-              source,
-              path,
-              create,
-              folderNote: "",
-              newNoteFolder: "",
-            }),
-          /escapes the vault/,
-          `${path} (create: ${create})`,
-        );
-      }
+    const resolve = (path: string, create: boolean) =>
+      navigation.resolve({
+        root,
+        source,
+        path,
+        create,
+        folderNote: "",
+        newNoteFolder: "",
+      });
+    // A `./` or `../` link drops a `..` above the vault root, as Obsidian
+    // 1.15.1 does, so it asks about a place inside the vault and finds no file.
+    for (const path of ["../../../outside.md", "./../../../outside.md"]) {
+      assert.equal(await resolve(path, false), undefined, path);
+      await assert.rejects(resolve(path, true), /escapes the vault/, path);
+    }
+    // Any other path that leaves the vault is refused outright.
+    for (const create of [false, true]) {
+      await assert.rejects(
+        resolve("sub/../../outside.md", create),
+        /escapes the vault/,
+        `sub/../../outside.md (create: ${create})`,
+      );
     }
   });
 });

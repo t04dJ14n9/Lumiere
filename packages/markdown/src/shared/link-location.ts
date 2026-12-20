@@ -5,7 +5,7 @@
  * cannot drift apart.
  */
 
-import { folderOf, joinVaultPath } from "./vault-path";
+import { folderOf, joinClamped, joinVaultPath } from "./vault-path";
 
 /** A folder a link path can be joined onto. */
 export type LinkFolder = "vault" | "source";
@@ -53,10 +53,12 @@ export function linkLocation(link: string): LinkLocation {
 /**
  * The vault paths a link may name, in the order a click tries them: each folder
  * `linkLocation` gives, joined to the link (`source` to the note's own folder).
- * A join that would leave the vault stays in its place as `undefined`: a click
- * refuses the link there, while the index has no such file to look for
- * (`linkCandidatePaths`). A path two folders share is listed once; an empty
- * link names no path.
+ * A link that starts with `./` or `../` drops a `..` above the vault root, as
+ * Obsidian and the index do, so `../x.md` in a root note names the root's
+ * `x.md`. Any other join that would leave the vault stays in its place as
+ * `undefined`: a click refuses the link there, while the index has no such
+ * file to look for (`linkCandidatePaths`).
+ * A path two folders share is listed once; an empty link names no path.
  */
 export function linkPlaces(
   link: string,
@@ -67,9 +69,14 @@ export function linkPlaces(
   }
   const { relative, folders } = linkLocation(link);
   const sourceFolder = folderOf(sourcePath);
-  const places = folders.map((folder) =>
-    joinVaultPath(folder === "vault" ? "" : sourceFolder, relative),
-  );
+  const clamped = link.startsWith("./") || link.startsWith("../");
+  const places = folders.map((folder) => {
+    const from = folder === "vault" ? "" : sourceFolder;
+    // A source folder that is itself above the vault names nothing.
+    return clamped && joinVaultPath(from) !== undefined
+      ? joinClamped(from, relative)
+      : joinVaultPath(from, relative);
+  });
   return places.filter((place, at) => places.indexOf(place) === at);
 }
 
