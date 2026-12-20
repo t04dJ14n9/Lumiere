@@ -2,6 +2,7 @@ import { linkCandidatePaths } from "../../shared/link-location";
 import {
   extensionOf,
   folderOf,
+  joinClamped,
   joinVaultPath,
   linkLookupKey,
   type LinkSyntax,
@@ -97,15 +98,7 @@ function relativeToVault(path: string, sourcePath: string): string {
   if (!path.startsWith("./") && !path.startsWith("../")) {
     return path;
   }
-  const segments: string[] = [];
-  for (const segment of `${folderOf(sourcePath)}/${path}`.split("/")) {
-    if (segment === "..") {
-      segments.pop();
-    } else if (segment && segment !== ".") {
-      segments.push(segment);
-    }
-  }
-  return segments.join("/");
+  return joinClamped(folderOf(sourcePath), path);
 }
 
 /** Steps 2 to 5: exact path, unique basename, root path. */
