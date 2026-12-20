@@ -16,6 +16,11 @@ export interface Resource {
   /** A base's entries that changed since the snapshot the page holds. */
   changed?: BaseNoteEntry[];
 }
+/** The vault's notes a base reads, and the note a base's `this` names. */
+export interface BaseEntries {
+  entries: BaseNoteEntry[];
+  thisEntry?: BaseNoteEntry;
+}
 export interface Resources {
   /** Known source-note allowlist (owning doc and nested Markdown notes). */
   authorize?(source: string): Promise<void>;
@@ -31,6 +36,11 @@ export interface Resources {
     syntax?: LinkSyntax,
     snapshot?: number,
   ): Promise<Resource>;
+  /**
+   * The vault's notes for a base written in the note at `source` (a fenced
+   * `base` block), with that note as the base's `this`.
+   */
+  bases?(source?: string): Promise<BaseEntries>;
   peek?(
     target: string,
     source?: string,

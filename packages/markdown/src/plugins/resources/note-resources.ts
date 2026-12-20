@@ -13,7 +13,7 @@ import {
 import type { VaultChange, VaultFile, VaultIndex } from "../vault/api";
 import { RecentlyUsed } from "../../shared/recently-used";
 import type { Resource, Resources } from "./api";
-import { BaseSnapshots } from "./base-snapshot";
+import { BaseSnapshots, type BaseSnapshotReply } from "./base-snapshot";
 import { containedResource, contains } from "./containment";
 
 interface ResourceOptions {
@@ -44,12 +44,12 @@ export class NoteResources implements Resources {
   private readonly missing = new Map<string, ResourceLink>();
   /** The files the page loaded, by vault path: their URIs. */
   private readonly shown = new RecentlyUsed<string, string>(SHOWN_LIMIT);
-  private readonly bases: BaseSnapshots;
+  private readonly snapshots: BaseSnapshots;
   /** The disk check running now, shared by callers (see `takeFoundOnDisk`). */
   private pendingDiskCheck: Promise<boolean> | undefined;
   constructor(private readonly options: ResourceOptions) {
     this.known = new Set([options.source]);
-    this.bases = new BaseSnapshots(options.vault);
+    this.snapshots = new BaseSnapshots(options.vault);
   }
 
   async authorize(source: string): Promise<void> {
@@ -63,7 +63,22 @@ export class NoteResources implements Resources {
 
   /** The vault changed: base embeds need a new snapshot. */
   vaultChanged(): void {
-    this.bases.invalidate();
+    this.snapshots.invalidate();
+  }
+
+  /**
+   * The base snapshot for a `base` block in the note at `source`, which is
+   * the base's `this`, for a page that holds version `snapshot`.
+   */
+  baseSnapshot(
+    source = this.options.source,
+    snapshot?: number,
+  ): BaseSnapshotReply {
+    this.assertKnown(source);
+    return this.snapshots.reply(
+      vaultPath(this.options.vault.root, source),
+      snapshot,
+    );
   }
 
   async load(
@@ -99,7 +114,7 @@ export class NoteResources implements Resources {
     }
     const baseSnapshot =
       kind === "base"
-        ? this.bases.reply(vaultPath(vault.root, source), snapshot)
+        ? this.snapshots.reply(vaultPath(vault.root, source), snapshot)
         : undefined;
     return {
       kind,

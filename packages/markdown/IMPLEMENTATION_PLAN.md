@@ -12379,3 +12379,44 @@ Verification: `pnpm check`.
   (`--test-concurrency=1`).
 
 Verification: `pnpm check`.
+
+## Bases blocks in the note (2026-12-20, `feat/inline-base-blocks`)
+
+A fenced `base` block now draws its base in Live Preview, as in Obsidian,
+rather than staying code. The block holds the same YAML as a `.base` file,
+and its `this` is the note that holds it, so `file.hasLink(this.file)` lists
+the note's backlinks. Obsidian's behaviour comes from its help pages and a
+static read of 1.15.1's `app.js` (PARITY.md, "A fenced `base` block").
+
+- Embeds registers the block (`base-block.ts`: Live Preview block with
+  `editing: "reveal"`, a 256 px reserve, and a `render/fence` listener).
+  `mountBaseBlock` (`base-mount.ts`) loads the Bases runtime and the vault's
+  notes together and draws through the `.base` embed's renderer, which now
+  takes no target and then draws no Open button.
+- Resources adds a `bases` request (`resources.bases(source)`). It answers
+  from the panel's existing base snapshot, with the entry of the note at
+  `source` as `this`, and only for a note the page showed. The page's copy
+  of the snapshot (`PageBaseSnapshot.entriesAfter`) is shared with `.base`
+  embeds, and a note's blocks share one request while it runs
+  (`shareWhileRunning`, extracted first in its own commit).
+- Leading tabs read as four spaces, as Obsidian reads them.
+
+Speed: a note with no `base` block or `.base` embed downloads nothing more.
+Production build against `origin/main` (8b3d64d1), sizes uncompressed:
+`editor.js` 702,164 → 702,811 B (+647, the request and its schema), the
+embeds feature chunk 108,627 → 110,197 B (+1,570, the block registration),
+and the lazy `base-embed` chunk 40,519 → 40,608 B. A unit test checks that
+`base-block.ts` pulls in no `markdown/bases/` module.
+
+Known differences (embeds README): Obsidian's whole toolbar and its writing
+of toolbar changes back into the block, and its redrawing as the vault
+changes, are not matched; a block is drawn again when its text changes or
+the note is drawn again.
+
+Tests: `test/unit/embeds/base-block.test.ts` (fence recognition, `this` in
+the note and in an embedded note, tabs, invalid YAML, a pass that ended,
+no static Bases import) and `test/unit/resources/bases.test.ts` (host and
+page over the RPC pair: one request, a vault change, an unknown note
+refused). Manual scenario: embeds 9.
+
+Verification: `pnpm check`, `pnpm test:browser`, `pnpm test:quality`.

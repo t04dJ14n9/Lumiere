@@ -1,0 +1,212 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { metadata } from "../../../src/markdown/metadata";
+import { isBaseFence } from "../../../src/plugins/embeds/base-block";
+import {
+  leadingTabsAsSpaces,
+  mountBaseBlock,
+} from "../../../src/plugins/embeds/base-mount";
+import { RENDER_PENDING_ATTRIBUTE } from "../../../src/plugins/render/api";
+import type { Resources } from "../../../src/plugins/resources/api";
+import { NoteResources } from "../../../src/plugins/resources/note-resources";
+import { PageBaseSnapshot } from "../../../src/plugins/resources/page-base-snapshot";
+import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
+import { staticInputs } from "../../support/static-inputs";
+import { type DomWindow, withDomAsync } from "../../support/jsdom-globals";
+
+const root = "file:///vault";
+
+/** Obsidian's backlinks pane as a base, the example its Bases syntax page gives. */
+const BACKLINKS = `filters:
+  and:
+    - file.hasLink(this.file)
+views:
+  - type: table
+    name: Backlinks
+    order:
+      - file.name
+`;
+
+function noteResources(notes: Record<string, string>): NoteResources {
+  const vault = new MemoryVaultIndex({
+    root,
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  vault.replaceFiles(
+    Object.keys(notes).map((path) => ({
+      uri: `${root}/${path}`,
+      path,
+      mtime: 1,
+      size: 1,
+    })),
+  );
+  for (const [path, text] of Object.entries(notes)) {
+    vault.setMetadata(path, metadata(text));
+  }
+  return new NoteResources({
+    source: `${root}/Home.md`,
+    vault,
+    host: {} as never,
+    resourceUrl: (uri) => uri,
+  });
+}
+
+/** The page's `resources.bases`, answered by `host` as the RPC would. */
+function pageResources(host: NoteResources): Resources & { calls: number } {
+  const page = new PageBaseSnapshot();
+  const resources = {
+    calls: 0,
+    load: () => Promise.reject(new Error("unused")),
+    bases: async (source?: string) => {
+      resources.calls++;
+      const { thisEntry, ...reply } = host.baseSnapshot(source, page.have);
+      return {
+        entries: page.entriesAfter(reply),
+        ...(thisEntry && { thisEntry }),
+      };
+    },
+  };
+  return resources;
+}
+
+function mount(
+  window: DomWindow,
+  options: { text: string; resources: Resources; source?: string },
+) {
+  const fence = window.document.querySelector<HTMLElement>("pre")!;
+  const drawn = new AbortController();
+  let measured = 0;
+  const done = mountBaseBlock({
+    fence,
+    text: options.text,
+    source: options.source,
+    resources: options.resources,
+    signal: drawn.signal,
+    measure: () => measured++,
+    open() {},
+  });
+  const block = window.document.querySelector<HTMLElement>("main > div")!;
+  return { block, done, drawn, measured: () => measured };
+}
+
+const FENCE = "<main><pre>code</pre></main>";
+
+test("a ```base fence is a Bases block; other languages stay code", () => {
+  assert.equal(isBaseFence("base"), true);
+  assert.equal(isBaseFence(" Base  title"), true);
+  assert.equal(isBaseFence("bases"), false);
+  assert.equal(isBaseFence("yaml"), false);
+  assert.equal(isBaseFence(""), false);
+});
+
+test("in a base block, `this` is the note that holds it", async () => {
+  const host = noteResources({
+    "Home.md": "",
+    "Links home.md": "[[Home]]",
+    "Links away.md": "[[Other]]",
+    "Other.md": "[[Home]]",
+  });
+  await withDomAsync(FENCE, async (window) => {
+    const { block, done, measured } = mount(window, {
+      text: BACKLINKS,
+      resources: pageResources(host),
+    });
+    assert.equal(block.hasAttribute(RENDER_PENDING_ATTRIBUTE), true);
+    await done;
+    const rows = [...block.querySelectorAll<HTMLElement>("tr[data-path]")];
+    assert.deepEqual(
+      rows.map((row) => row.dataset.path),
+      ["Links home.md", "Other.md"],
+    );
+    assert.equal(block.hasAttribute(RENDER_PENDING_ATTRIBUTE), false);
+    assert.equal(measured(), 1);
+    // The block is the base: no file to open, unlike an embedded `.base`.
+    assert.equal(block.querySelector(".open-embed"), null);
+  });
+});
+
+test("a block in a nested note embed names that note as `this`", async () => {
+  const host = noteResources({
+    "Home.md": "",
+    "Other.md": "",
+    "Links home.md": "[[Home]]",
+    "Links other.md": "[[Other]]",
+  });
+  // The embedded note becomes a known source once the page loads it.
+  host["known"].add(`${root}/Other.md`);
+  await withDomAsync(FENCE, async (window) => {
+    const { block, done } = mount(window, {
+      text: BACKLINKS,
+      resources: pageResources(host),
+      source: `${root}/Other.md`,
+    });
+    await done;
+    assert.deepEqual(
+      [...block.querySelectorAll<HTMLElement>("tr[data-path]")].map(
+        (row) => row.dataset.path,
+      ),
+      ["Links other.md"],
+    );
+  });
+});
+
+test("a block indented with tabs reads as Obsidian reads it, a tab as four spaces", async () => {
+  assert.equal(
+    leadingTabsAsSpaces("views:\n\t- type: table\n\t\tname: A\tB\n"),
+    "views:\n    - type: table\n        name: A\tB\n",
+  );
+  const host = noteResources({ "Home.md": "", "Links home.md": "[[Home]]" });
+  await withDomAsync(FENCE, async (window) => {
+    const { block, done } = mount(window, {
+      text: "filters:\n\tand:\n\t\t- file.hasLink(this.file)\nviews:\n\t- type: table\n\t  name: Backlinks\n",
+      resources: pageResources(host),
+    });
+    await done;
+    assert.equal(block.querySelectorAll("tr[data-path]").length, 1);
+  });
+});
+
+test("the host answers only for notes the page showed", () => {
+  const host = noteResources({ "Home.md": "", "Secret.md": "" });
+  assert.equal(host.baseSnapshot(undefined).thisEntry?.path, "Home.md");
+  assert.throws(() => host.baseSnapshot(`${root}/Secret.md`), /Unknown/);
+});
+
+test("a base block's invalid YAML says why, in place of the view", async () => {
+  const host = noteResources({ "Home.md": "" });
+  await withDomAsync(FENCE, async (window) => {
+    const { block, done } = mount(window, {
+      text: "views: [",
+      resources: pageResources(host),
+    });
+    await done;
+    assert.match(
+      block.querySelector(".bases-error")?.textContent ?? "",
+      /Invalid base syntax/,
+    );
+  });
+});
+
+test("a base block whose render pass ended meanwhile draws nothing", async () => {
+  const host = noteResources({ "Home.md": "" });
+  await withDomAsync(FENCE, async (window) => {
+    const { block, done, drawn, measured } = mount(window, {
+      text: BACKLINKS,
+      resources: pageResources(host),
+    });
+    drawn.abort();
+    await done;
+    assert.equal(block.childElementCount, 0);
+    assert.equal(measured(), 0);
+  });
+});
+
+test("a note's base blocks download no Bases runtime until one is shown", async () => {
+  const inputs = await staticInputs("src/plugins/embeds/base-block.ts");
+  assert.ok(inputs.some((file) => file.endsWith("embeds/base-block.ts")));
+  assert.deepEqual(
+    inputs.filter((file) => file.includes("markdown/bases/")),
+    [],
+  );
+});

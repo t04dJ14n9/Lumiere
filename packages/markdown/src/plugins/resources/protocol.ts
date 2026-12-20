@@ -44,6 +44,22 @@ export const protocol = defineProtocol("resources", {
         changed: Schema.array(baseNoteEntrySchema).optional(),
       }),
     },
+    /**
+     * The panel's base snapshot for a `base` block in the note at `source`,
+     * as `load` answers for a `.base` file, without the file.
+     */
+    bases: {
+      params: Schema.object({
+        source: Schema.string().max(8192).optional(),
+        snapshot: Schema.number().optional(),
+      }),
+      result: Schema.object({
+        snapshot: Schema.number(),
+        entries: Schema.array(baseNoteEntrySchema).optional(),
+        changed: Schema.array(baseNoteEntrySchema).optional(),
+        thisEntry: baseNoteEntrySchema.optional(),
+      }),
+    },
   },
   notifications: {
     /**

@@ -29,7 +29,8 @@ import { t } from "@workshop/l10n";
 export type { OpenBaseTarget };
 
 export interface BaseEmbedContext {
-  target: string;
+  /** The embedded `.base` file's link; none for a `base` block in the note. */
+  target?: string;
   wiki: boolean;
   resource: Resource;
   open: OpenBaseTarget;
@@ -63,7 +64,10 @@ export function renderBaseEmbed(
     renderBaseError(embed, t("Invalid base syntax: {0}", message), ctx);
     return;
   }
-  const { subpath } = splitTargetSubpath(ctx.target);
+  const subpath =
+    ctx.target === undefined
+      ? undefined
+      : splitTargetSubpath(ctx.target).subpath;
   const initialView = selectBaseView(definition, subpath);
   if (!initialView) {
     renderBaseError(embed, t('Unknown view "{0}"', subpath ?? ""), ctx);
@@ -99,7 +103,7 @@ function renderBaseError(
   const errEl = doc.createElement("div");
   errEl.className = "bases-error markdown-embed-error";
   errEl.textContent = message;
-  embed.append(errEl, createOpenBaseButton(doc, ctx));
+  embed.append(errEl, ...openBaseButtons(doc, ctx));
 }
 
 function mountInteractiveBase(
@@ -135,7 +139,7 @@ function mountInteractiveBase(
       };
       rerender();
     });
-    embed.append(...warnings, header, viewEl, createOpenBaseButton(doc, ctx));
+    embed.append(...warnings, header, viewEl, ...openBaseButtons(doc, ctx));
   };
 
   rerender();
@@ -391,11 +395,19 @@ function buildTableFoot(
   return tfoot;
 }
 
+/** The button that opens the embedded `.base` file: a `base` block has none. */
+function openBaseButtons(doc: Document, ctx: BaseEmbedContext): HTMLElement[] {
+  return ctx.target === undefined
+    ? []
+    : [createOpenBaseButton(doc, ctx.target, ctx)];
+}
+
 function createOpenBaseButton(
   doc: Document,
+  target: string,
   ctx: BaseEmbedContext,
 ): HTMLElement {
-  const { fileTarget } = splitTargetSubpath(ctx.target);
+  const { fileTarget } = splitTargetSubpath(target);
   const link = doc.createElement("button");
   link.type = "button";
   link.className = "open-embed markdown-embed-link";

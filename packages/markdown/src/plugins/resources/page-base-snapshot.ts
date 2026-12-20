@@ -1,5 +1,12 @@
 import type { BaseNoteEntry, Resource } from "./api";
 
+/** A reply that carries the panel's base snapshot (`BaseSnapshotReply`). */
+interface SnapshotReply {
+  snapshot: number;
+  entries?: BaseNoteEntry[];
+  changed?: BaseNoteEntry[];
+}
+
 /**
  * The page's copy of its panel's base snapshot (`BaseSnapshots` on the
  * host). Each base load says which version it holds; the reply carries the
@@ -19,14 +26,27 @@ export class PageBaseSnapshot {
     if (resource.kind !== "base" || resource.snapshot === undefined) {
       return resource;
     }
-    const { snapshot, changed, ...rest } = resource;
+    const { snapshot, changed, entries, ...rest } = resource;
+    return {
+      ...rest,
+      entries: this.entriesAfter({
+        snapshot,
+        ...(entries && { entries }),
+        ...(changed && { changed }),
+      }),
+    };
+  }
+
+  /** Every entry, once `reply` is applied to the copy the page holds. */
+  entriesAfter(reply: SnapshotReply): BaseNoteEntry[] {
+    const { snapshot, entries, changed } = reply;
     if (this.version !== undefined && snapshot < this.version) {
       // A reply that left before a newer one came: what the page holds is
       // newer than any change it could carry.
-      return { ...rest, entries: this.entries };
+      return this.entries;
     }
-    if (resource.entries) {
-      this.entries = resource.entries;
+    if (entries) {
+      this.entries = entries;
     } else if (changed) {
       const byPath = new Map(changed.map((entry) => [entry.path, entry]));
       this.entries = this.entries.map(
@@ -34,6 +54,6 @@ export class PageBaseSnapshot {
       );
     }
     this.version = snapshot;
-    return { ...rest, entries: this.entries };
+    return this.entries;
   }
 }

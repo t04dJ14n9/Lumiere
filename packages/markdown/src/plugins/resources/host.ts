@@ -32,6 +32,16 @@ export const resourcesHost: Plugin<{ panel: PanelShell }> = {
           : atRevision(resource, note.ref, ctx);
       }),
     );
+    ctx.effect(() =>
+      ctx.rpc.handle(protocol, "bases", (params) =>
+        resources.baseSnapshot(
+          params.source === undefined || params.source === panel.document.uri
+            ? note.source
+            : params.source,
+          params.snapshot,
+        ),
+      ),
+    );
     // Any change can change a base's entries (a note's properties, links
     // or backlinks); the index also resolves again after silent updates.
     const changed = () => resources.vaultChanged();
