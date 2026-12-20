@@ -79,29 +79,40 @@ function sharedLoads(ctx: Context) {
   return {
     load(target: string, source?: string, syntax?: LinkSyntax) {
       const key = makeResourceKey(splitLinktext(target).path, source, syntax);
-      const shared = running.get(key);
-      if (shared) {
-        return shared;
-      }
-      const snapshot = bases.have;
-      const load = ctx.rpc
-        .call(protocol, "load", {
-          target,
-          ...(source === undefined ? {} : { source }),
-          ...(syntax === undefined ? {} : { syntax }),
-          ...(snapshot === undefined ? {} : { snapshot }),
-        })
-        .then((resource) => bases.take(resource));
-      running.set(key, load);
-      const settle = () => {
-        if (running.get(key) === load) {
-          running.delete(key);
-        }
-      };
-      load.then(settle, settle);
-      return load;
+      return shareWhileRunning(running, key, () => {
+        const snapshot = bases.have;
+        return ctx.rpc
+          .call(protocol, "load", {
+            target,
+            ...(source === undefined ? {} : { source }),
+            ...(syntax === undefined ? {} : { syntax }),
+            ...(snapshot === undefined ? {} : { snapshot }),
+          })
+          .then((resource) => bases.take(resource));
+      });
     },
     /** A file changed: a load already running may answer its old version. */
     clear: () => running.clear(),
   };
+}
+
+/** The load running for `key`, or a new one `start` begins, kept while it runs. */
+function shareWhileRunning<T>(
+  running: Map<string, Promise<T>>,
+  key: string,
+  start: () => Promise<T>,
+): Promise<T> {
+  const shared = running.get(key);
+  if (shared) {
+    return shared;
+  }
+  const load = start();
+  running.set(key, load);
+  const settle = () => {
+    if (running.get(key) === load) {
+      running.delete(key);
+    }
+  };
+  load.then(settle, settle);
+  return load;
 }
