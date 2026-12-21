@@ -5,3 +5,5 @@
 - Markdown: Open the resource map, project overviews, maps and logs from
   the Projects sidebar in a compatible vault. Archived projects stay folded.
 - Markdown: Keep the moving caret below pinned headings and scroll before it reaches the bottom edge.
+- Markdown: Moving straight from one link to another now opens the second
+  preview even when the pointer stays still.

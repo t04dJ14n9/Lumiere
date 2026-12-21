@@ -71,10 +71,16 @@ class LinkPreviews {
   }
 
   close(): void {
-    const focused = this.popup?.contains(document.activeElement);
     this.cancelShow();
-    clearTimeout(this.hideTimer);
     this.hovered = null;
+    this.dismissPopup();
+  }
+
+  // The old card's 200 ms grace period can expire while a different link
+  // is still waiting for its 300 ms hover. Keep that link and its timer.
+  private dismissPopup(): void {
+    const focused = this.popup?.contains(document.activeElement);
+    clearTimeout(this.hideTimer);
     // A closed or replaced popup cannot acquire a late resource/render result.
     this.generation++;
     this.shown = null;
@@ -250,14 +256,18 @@ class LinkPreviews {
       this.shown?.contains(node) ||
       document.querySelector(".image-inspector[open]")
     ) {
-      clearTimeout(this.hideTimer);
-      this.cancelShow();
-      this.hovered = null;
+      this.keepPopup();
       return;
     }
     if (!this.hovered?.contains(node)) {
       this.leave();
     }
+  }
+
+  private keepPopup(): void {
+    clearTimeout(this.hideTimer);
+    this.cancelShow();
+    this.hovered = null;
   }
 
   private leave(): void {
@@ -267,7 +277,7 @@ class LinkPreviews {
     // focus until Escape or a focus change, even if the pointer moves.
     if (this.popup && !this.popup.contains(document.activeElement)) {
       clearTimeout(this.hideTimer);
-      this.hideTimer = setTimeout(() => this.close(), 200);
+      this.hideTimer = setTimeout(() => this.dismissPopup(), 200);
     }
   }
 
@@ -325,7 +335,11 @@ class LinkPreviews {
   }
 
   private scheduleShow(link: HTMLElement): void {
-    if (this.showTimer !== undefined || this.shown === link) {
+    if (
+      this.showTimer !== undefined ||
+      this.shown === link ||
+      this.popup?.contains(document.activeElement)
+    ) {
       return;
     }
     this.showTimer = setTimeout(() => {
@@ -345,7 +359,9 @@ class LinkPreviews {
         if (insideImageInspector(event.target)) {
           return;
         }
-        if (this.popup && !this.popup.contains(event.target as Node)) {
+        if (this.popup?.contains(event.target as Node)) {
+          this.keepPopup();
+        } else if (this.popup) {
           this.close();
         }
       },

@@ -12493,3 +12493,10 @@ including the Chinese translation. A link to a folder now opens its
 `index.md` by default. A custom filename, an empty setting and the Explorer
 fallback follow the same rules as the upstream change. The navigation and
 vault resolver tests cover rooted paths, missing notes and overrides.
+
+## Switching link previews · December 2026
+
+The old card's close timer now disposes only that card. A steady hover on
+the next link keeps its own timer. Leaving the next link cancels its timer,
+while entering the first card or focusing its button keeps that card open.
+Unit tests cover switching, late responses, cancellation and keyboard focus.
