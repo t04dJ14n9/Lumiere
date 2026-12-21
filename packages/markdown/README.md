@@ -14,14 +14,14 @@ their own through a versioned API.
 ## Install
 
 VSCodian ships in the **VSCodian — Obsidian-style Markdown Editor & PDF Reader** extension
-([`t04dJ14n9.vscodian`](https://marketplace.visualstudio.com/items?itemName=t04dJ14n9.vscodian)
+([`t04dJ14n9.vscodian-editor`](https://marketplace.visualstudio.com/items?itemName=t04dJ14n9.vscodian-editor)
 on the VS Code Marketplace). Search for **VSCodian** in the Extensions view, or
 install that listing. To build a VSIX yourself, from the repository root:
 
 ```sh
 pnpm install
 pnpm package
-code --install-extension vscodian-0.1.1.vsix
+code --install-extension vscodian-editor-0.2.1.vsix
 ```
 
 To try it without touching your own setup, install it into a throwaway

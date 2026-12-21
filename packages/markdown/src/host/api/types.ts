@@ -3,7 +3,7 @@
  *
  * ```ts
  * const api = await vscode.extensions
- *   .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian")
+ *   .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian-editor")
  *   ?.activate();
  * ```
  *

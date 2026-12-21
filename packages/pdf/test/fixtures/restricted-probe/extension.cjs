@@ -16,7 +16,7 @@ exports.activate = context => {
       const settings = vscode.workspace.getConfiguration('vscodian.pdf');
       const report = {
         trusted: vscode.workspace.isTrusted,
-        extensionActive: vscode.extensions.getExtension('t04dj14n9.vscodian')?.isActive,
+        extensionActive: vscode.extensions.getExtension('t04dj14n9.vscodian-editor')?.isActive,
         bridgeEnabled: settings.get('agentBridge.enabled'),
         target: settings.get('copyLinkForAgent.target'),
         workspaceBridge: settings.inspect('agentBridge.enabled')?.workspaceValue,

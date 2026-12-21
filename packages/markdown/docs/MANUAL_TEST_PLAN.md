@@ -13,7 +13,7 @@ Never install the extension into an existing VS Code or Cursor profile, and
 never open a real vault.
 
 1. Build the VSIX: `pnpm install && pnpm package`. It writes
-   `vscodian-<version>.vsix` in the repository root.
+   `vscodian-editor-<version>.vsix` in the repository root.
 2. Copy the fixture vault:
    `cp -R packages/markdown/test/fixtures/vault /tmp/mdwb-vault`.
 3. Install into a throwaway profile and open the vault:
@@ -21,7 +21,7 @@ never open a real vault.
    ```sh
    code --user-data-dir /tmp/mdwb-manual/user \
         --extensions-dir /tmp/mdwb-manual/extensions \
-        --install-extension vscodian-0.1.0.vsix
+        --install-extension vscodian-editor-0.2.1.vsix
    code --user-data-dir /tmp/mdwb-manual/user \
         --extensions-dir /tmp/mdwb-manual/extensions /tmp/mdwb-vault
    ```
@@ -884,7 +884,7 @@ VSCodian activity-bar container. Turn off
 
 ### settings commands
 
-1. **Open Settings**: Run Open Settings from the palette with no editor open: the Settings UI shows with the search `@ext:t04dj14n9.vscodian`.
+1. **Open Settings**: Run Open Settings from the palette with no editor open: the Settings UI shows with the search `@ext:t04dj14n9.vscodian-editor`.
 2. **Set Note Font Size**: Run it: the box shows the current `vscodian.markdown.editor.fontSize`; type 20 and Enter, the open note's text, headings and line numbers grow at once and the Settings UI shows 20; 7 or `abc` is refused; Escape changes nothing.
 3. **Toggle Line Numbers**: Run it twice: the gutter hides and shows, and `vscodian.markdown.plugins.lineNumbers.enabled` in the Settings UI follows each run.
 4. **Toggle Readable Line Width**: Run it twice: the note's width limit switches, and `vscodian.markdown.editor.readableLineLength` follows.

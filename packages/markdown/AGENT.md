@@ -58,7 +58,7 @@ core contributors only. Copy the **sample external plugin** instead:
 ## 2. Prerequisites
 
 - VSCodian installed (or under development) with **API version 1**.
-- Extension ID to depend on: `t04dj14n9.vscodian`.
+- Extension ID to depend on: `t04dj14n9.vscodian-editor`.
 - Node.js tooling to bundle your extension (`esbuild` / `tsc` as you prefer).
 - For packaging: `@vscode/vsce`.
 - Local editor: VS Code or Cursor with
@@ -79,7 +79,7 @@ Read before coding:
 1. Create a new extension folder (or copy `test/fixtures/sample-plugin/`).
 2. Set `publisher` + `name` → extension ID `publisher.name`.
 3. In `package.json`:
-   - `"extensionDependencies": ["t04dj14n9.vscodian"]`
+   - `"extensionDependencies": ["t04dj14n9.vscodian-editor"]`
    - Activation: at least
      `"onLanguage:markdown"` and
      `"onCustomEditor:vscodian.markdown.editor"`
@@ -92,7 +92,7 @@ Read before coding:
 4. Obtain types from VSCodian `dist/api/` (`types.d.ts`, `plugin-types.d.ts`, …)
    after `pnpm build` in VSCodian, or copy those declarations into your repo.
 5. In `activate`:
-   - `const ext = vscode.extensions.getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian")`
+   - `const ext = vscode.extensions.getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian-editor")`
    - `const api = await ext?.activate()`
    - Abort unless `api?.apiVersion === 1`
    - `context.subscriptions.push(api.plugin(yourDefinition))`

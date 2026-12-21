@@ -24,7 +24,7 @@ Open a folder of Markdown files. As you type, formatting appears in place. Move 
 
 ## Install
 
-Install [VSCodian from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=t04dj14n9.vscodian) or search for `@id:t04dj14n9.vscodian` in VS Code’s Extensions view. To install a downloaded package in VS Code or Cursor, run **Extensions: Install from VSIX…**.
+Install [VSCodian from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=t04dj14n9.vscodian-editor) or search for `@id:t04dj14n9.vscodian-editor` in VS Code’s Extensions view. To install a downloaded package in VS Code or Cursor, run **Extensions: Install from VSIX…**.
 
 **Moving from Lumière?** Disable Lumière before enabling VSCodian. Follow the [migration guide](docs/migration.md) to keep your editor settings and existing PDF annotations.
 

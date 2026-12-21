@@ -19,7 +19,7 @@ test("the activation time comes from the VSCodian output channel's log", (t) => 
     "20261213T164059",
     "window1",
     "exthost",
-    "t04dj14n9.vscodian",
+    "t04dj14n9.vscodian-editor",
   );
   mkdirSync(channel, { recursive: true });
   writeFileSync(

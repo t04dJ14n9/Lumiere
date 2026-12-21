@@ -1,8 +1,8 @@
 {
-  "name": "vscodian",
+  "name": "vscodian-editor",
   "displayName": "VSCodian — Obsidian-style Markdown Editor & PDF Reader",
   "description": "Edit Markdown in Live Preview, follow wikilinks and backlinks, and annotate PDFs in VS Code and Cursor. Share exact passages with your AI agent.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "t04dj14n9",
   "license": "MIT",
   "icon": "media/icon.png",

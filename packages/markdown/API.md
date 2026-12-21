@@ -27,7 +27,7 @@ Depend on the extension, then activate it:
 
 ```jsonc
 // package.json
-"extensionDependencies": ["t04dj14n9.vscodian"],
+"extensionDependencies": ["t04dj14n9.vscodian-editor"],
 "activationEvents": ["onLanguage:markdown", "onCustomEditor:vscodian.markdown.editor"]
 ```
 
@@ -36,7 +36,7 @@ import * as vscode from "vscode";
 import type { MarkdownWorkshopApi } from "./vscodian/types";
 
 const api = await vscode.extensions
-  .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian")
+  .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian-editor")
   ?.activate();
 if (api?.apiVersion !== 1) {
   return; // Not installed, or an API version this code does not know.
@@ -287,7 +287,7 @@ blocks and registers a command. Build it with `pnpm sample`.
   "name": "tickets",
   "publisher": "mwsample",
   "main": "./dist/extension.js",
-  "extensionDependencies": ["t04dj14n9.vscodian"],
+  "extensionDependencies": ["t04dj14n9.vscodian-editor"],
   "activationEvents": ["onLanguage:markdown", "onCustomEditor:vscodian.markdown.editor"],
   "contributes": {
     "commands": [{ "command": "mwsample.tickets.refresh", "title": "Refresh TODO Badges", "category": "Sample Tickets" }],
@@ -309,7 +309,7 @@ import { ticketsPlugin } from "./plugin";
 
 export async function activate(context: vscode.ExtensionContext) {
   const api = await vscode.extensions
-    .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian")
+    .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian-editor")
     ?.activate();
   if (api?.apiVersion !== 1) {
     void vscode.window.showWarningMessage(

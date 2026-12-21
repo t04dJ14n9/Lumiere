@@ -4,7 +4,7 @@ Quick access to the extension's settings from the Command Palette, for people
 who do not want to dig through the Settings UI.
 
 - **VSCodian: Open Settings** opens the Settings UI filtered to this
-  extension (`@ext:t04dj14n9.vscodian`).
+  extension (`@ext:t04dj14n9.vscodian-editor`).
 - **Change Setting…** lists every setting this extension contributes, read
   from the installed package.json (so it cannot drift), grouped by plugin with
   the current value and description, filtered as you type. Picking one edits

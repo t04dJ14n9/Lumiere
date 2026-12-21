@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-22)
+
+- Install VSCodian as `t04dj14n9.vscodian-editor` from the Visual Studio Marketplace.
+
 ## 0.2.0 (2026-12-22)
 
 - Markdown: Scroll to the end of long link previews, see the destination

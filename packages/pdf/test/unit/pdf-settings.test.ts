@@ -5,7 +5,7 @@ import { extensionManifest } from "./support/manifest";
 import { PdfSettings } from "../../src/extension/settings";
 
 const settings = new PdfSettings({
-  id: "t04dj14n9.vscodian",
+  id: "t04dj14n9.vscodian-editor",
   packageJSON: extensionManifest(),
 });
 
@@ -17,7 +17,10 @@ test("the PDF settings commands see only the PDF settings of the merged extensio
     keys.filter((key) => !key.startsWith("vscodian.pdf.")),
     [],
   );
-  assert.equal(settings.searchFilter, "@ext:t04dj14n9.vscodian vscodian.pdf.");
+  assert.equal(
+    settings.searchFilter,
+    "@ext:t04dj14n9.vscodian-editor vscodian.pdf.",
+  );
 });
 
 test("a Markdown setting cannot be written through the PDF settings", async () => {
