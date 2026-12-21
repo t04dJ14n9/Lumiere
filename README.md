@@ -44,6 +44,8 @@ Hold **Ctrl** or **⌘** over a link. The card shows the destination and lets yo
 | Follow a link | **Alt+Enter** or **Ctrl/⌘-click** |
 | See which notes cite the current file | **Backlinks** in the VSCodian sidebar |
 
+Run **View: Show VSCodian** to browse nested headings. The **Outline** shows `### Networking` as **Networking**. [Show this outline in Explorer](docs/guide.md#outline).
+
 Explore further with tags, properties, embeds, the local graph and the quick switcher. [See all Markdown features](packages/markdown/CAPABILITIES.md).
 
 ## PDF annotations

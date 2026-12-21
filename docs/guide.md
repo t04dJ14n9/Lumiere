@@ -72,6 +72,20 @@ The recordings below were made with Lumière, before the extension became VSCodi
   follows the note or the PDF in front: for a PDF it lists the notes that link
   to it, each line naming the link's page and passage.
 
+### Outline
+
+With a note open in VSCodian, run **View: Show VSCodian**. Its **Outline**
+uses indentation for heading levels and keeps literal hashes in the title.
+The heading `### #42 Routing` appears as **#42 Routing**. Toggle the view
+from the editor with **Ctrl+Alt+O** (**Ctrl+Cmd+O** on macOS).
+
+VS Code's built-in Outline in Explorer includes Markdown heading markers.
+To keep the VSCodian tree beside your files, follow these steps.
+
+1. In Explorer, right-click the built-in **Outline** header and choose **Hide 'Outline'**.
+2. Run **View: Move View** and choose **Outline** under **VSCodian**.
+3. Choose **Explorer** as the destination.
+
 ### Embeds
 
 - Notes, headings and block ids (`![[Note#Heading]]`, `![[Note#^id]]`).

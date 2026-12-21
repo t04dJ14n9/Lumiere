@@ -12451,3 +12451,11 @@ can keep annotation files at the existing path.
 The isolated native source-link scenarios now place the caret using the
 same visible link coordinates as modifier-click. A forced DOM click could
 land after Monaco had already replaced the span.
+
+## Outline labels · December 2026
+
+The VSCodian tree already displays parsed heading titles. VS Code 1.148.0
+adds Markdown heading markers in its separate Explorer Outline. Compared
+both trees in an isolated window on the same note and added a unit test
+for nested headings and literal hashes. The user guide covers how to keep
+VSCodian's tree next to the file list.
