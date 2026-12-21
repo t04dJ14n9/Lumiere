@@ -282,8 +282,8 @@ test("links are updated in .markdown and upper-case .MD notes too", async () => 
   await root.dispose();
 });
 
-test("moving a note asks about its own path-style links", async () => {
-  const { root, fake } = await start({}, { "D.md": "From [[Topic/Old]]." });
+test("moving a note asks about its own ./ links (Obsidian 1.15.1)", async () => {
+  const { root, fake } = await start({}, { "D.md": "From [[./Topic/Old]]." });
   fake.answerWith("Update Links");
   const edits = await fake.rename([
     { oldUri: uriOf("D.md"), newUri: uriOf("Sub/D.md") },
@@ -299,7 +299,7 @@ test("moving a note asks about its own path-style links", async () => {
 test("a moved note the index has not parsed still asks about its own links", async () => {
   const { root, fake, index } = await start(
     {},
-    { "D.md": "From [[Topic/Old]]." },
+    { "D.md": "From [[./Topic/Old]]." },
   );
   // The settle timed out before D.md was parsed: the index knows no links
   // for it, but its text does.
@@ -313,6 +313,17 @@ test("a moved note the index has not parsed still asks about its own links", asy
     edits.map((file) => [file.uri, file.edits.map((edit) => edit.text)]),
     [[uriOf("D.md"), ["[[Old]]"]]],
   );
+  await root.dispose();
+});
+
+test("moving a note does not ask about its vault-path links (Obsidian 1.15.1)", async () => {
+  const { root, fake } = await start({}, { "D.md": "From [[Topic/Old]]." });
+  fake.answerWith("Update Links");
+  const edits = await fake.rename([
+    { oldUri: uriOf("D.md"), newUri: uriOf("Sub/D.md") },
+  ]);
+  assert.deepEqual(fake.prompts, []);
+  assert.deepEqual(edits, []);
   await root.dispose();
 });
 
@@ -531,3 +542,67 @@ test("each file's edits carry the text they were computed from", async () => {
   );
   await root.dispose();
 });
+
+test("a moved note's property links are rewritten only when they would name another file, whether or not the index parsed it", async () => {
+  const note = [
+    "---",
+    'up: "[[./Topic/Old#Part|alias]]"',
+    'see: "[[Topic/Old]]"',
+    "---",
+    "Body [[Old]].",
+  ].join("\n");
+  for (const isParsed of [true, false]) {
+    const { root, fake, index } = await start({}, { "D.md": note });
+    if (!isParsed) {
+      index.setMetadata("D.md", undefined);
+    }
+    fake.answerWith("Update Links");
+    const edits = await fake.rename([
+      { oldUri: uriOf("D.md"), newUri: uriOf("Sub/D.md") },
+    ]);
+    assert.deepEqual(fake.prompts, ["Update links in 1 file?"], `${isParsed}`);
+    assert.deepEqual(
+      edits.map((file) => [
+        file.uri,
+        file.edits.map((edit) => [edit.start.line, edit.text]),
+      ]),
+      [[uriOf("D.md"), [[1, "[[Old#Part|alias]]"]]]],
+      `${isParsed}`,
+    );
+    await root.dispose();
+  }
+});
+
+for (const changed of [false, true]) {
+  test(`rename shares one resolver across parsed and unparsed notes, file list changed: ${changed}`, async (t) => {
+    const { root, host, index, fake } = await start(
+      {},
+      { "old/D.md": "[x](./X.md)", "old/E.md": "[x](./X.md)", "old/X.md": "" },
+    );
+    t.after(() => root.dispose());
+    index.setMetadata("old/E.md", undefined);
+    const resolver = t.mock.method(index, "resolverFor");
+    host.dialogs.ask = async () => {
+      if (changed) {
+        index.upsertFile({
+          path: "new/X.md",
+          uri: uriOf("new/X.md"),
+          mtime: 1,
+          size: 1,
+        });
+      }
+      return "Update Links";
+    };
+    const edits = await fake.rename(
+      ["D.md", "E.md"].map((name) => ({
+        oldUri: uriOf("old/" + name),
+        newUri: uriOf("new/" + name),
+      })),
+    );
+    assert.equal(resolver.mock.callCount(), changed ? 2 : 1);
+    assert.deepEqual(
+      edits.map((file) => file.edits[0]?.text),
+      Array(2).fill(changed ? "[x](old/X.md)" : "[x](X.md)"),
+    );
+  });
+}

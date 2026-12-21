@@ -58,6 +58,8 @@ export interface Navigation {
     root: string;
     source: string;
     path: string;
+    /** Indexed vault path to try after direct disk lookups, before creation. */
+    fallbackPath?: string;
     create: boolean;
     folderNote: string;
     newNoteFolder?: string;

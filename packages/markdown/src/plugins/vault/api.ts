@@ -42,6 +42,12 @@ export interface IndexVersions {
   /** A note gained or lost its parsed metadata, or its frontmatter changed. */
   readonly properties: number;
 }
+/** `VaultIndex.resolveLink`, over the vault as another file list. */
+export type LinkResolver = (
+  linktext: string,
+  sourcePath: string,
+  syntax?: LinkSyntax,
+) => VaultFile | undefined;
 export interface VaultIndex {
   /** A listing or subsequent file event omitted files. */
   readonly isPartial: boolean;
@@ -74,6 +80,12 @@ export interface VaultIndex {
     sourcePath: string,
     syntax?: LinkSyntax,
   ): readonly VaultFile[];
+  /**
+   * `resolveLink` as it will answer when the vault holds exactly `paths`, the
+   * files after a rename, so a note's links can be read from its new path
+   * before the rename is done. Building it reads every path once.
+   */
+  resolverFor(paths: readonly string[]): LinkResolver;
   linkText(target: VaultFile, sourcePath: string): string;
   resolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   unresolvedLinks(sourcePath: string): ReadonlyMap<string, number>;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, posix, relative } from "node:path";
+import { dirname, join, posix, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   linkCandidatePaths,
@@ -118,6 +118,39 @@ function isFileWithSlash(place: string): boolean {
   );
 }
 
+/**
+ * The place a link names from the source folder. As in Obsidian (1.15.1:
+ * `getFirstLinkpathDest("../x.md")` from a root note is `x.md`), a link that
+ * starts with `./` or `../` drops a `..` above the vault root; any other join
+ * is as navigation found it before the shared resolver.
+ */
+function sourcePlace(
+  directory: string,
+  sourceFolder: string,
+  link: string,
+  written: string,
+): string {
+  const place = join(sourceFolder, written);
+  const inside = slashed(relative(directory, place));
+  const climbs = link.startsWith("./") || link.startsWith("../");
+  if (!climbs || !(inside === ".." || inside.startsWith("../"))) {
+    return place;
+  }
+  const segments: string[] = [];
+  for (const segment of slashed(relative(directory, sourceFolder))
+    .concat("/", written)
+    .split("/")) {
+    if (segment === "..") {
+      segments.pop();
+    } else if (segment && segment !== ".") {
+      segments.push(segment);
+    }
+  }
+  return segments.length > 0
+    ? join(directory, ...segments)
+    : `${directory}${sep}`;
+}
+
 /** The places a click asks about, and what it opens, as navigation found them before the shared resolver. */
 function clickOutcome(
   directory: string,
@@ -129,7 +162,9 @@ function clickOutcome(
   const { relative: written, folders } = linkLocation(link);
   const places = link
     ? folders.map((folder) =>
-        join(folder === "vault" ? directory : sourceFolder, written),
+        folder === "vault"
+          ? join(directory, written)
+          : sourcePlace(directory, sourceFolder, link, written),
       )
     : [source.folder ? `${sourceFs}/` : sourceFs];
   const asked: string[] = [];
@@ -300,7 +335,11 @@ test("a vault whose paths have a drive letter (Windows) is resolved as POSIX URI
   assert.equal(await resolve("twin.md"), `${vault}/a/twin.md`);
   assert.equal(await resolve("/twin.md"), `${vault}/twin.md`);
   assert.equal(await resolve("../twin.md"), `${vault}/twin.md`);
-  // Leaving the vault is refused, however many folders up the drive it goes.
-  await assert.rejects(resolve("../../twin.md"), /escapes the vault/u);
-  await assert.rejects(resolve("../../../../../x.md"), /escapes the vault/u);
+  // As in Obsidian, a `..` above the vault root is dropped from a `./` or
+  // `../` link, however many folders up the drive it goes.
+  assert.equal(await resolve("../../twin.md"), `${vault}/twin.md`);
+  assert.equal(await resolve("../../../../../x.md"), undefined);
+  // Any other way out of the vault is refused.
+  await assert.rejects(resolve("/../twin.md"), /escapes the vault/u);
+  await assert.rejects(resolve("sub/../../../x.md"), /escapes the vault/u);
 });

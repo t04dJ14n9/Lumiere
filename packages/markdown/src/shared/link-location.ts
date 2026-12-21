@@ -5,7 +5,7 @@
  * cannot drift apart.
  */
 
-import { folderOf, joinVaultPath } from "./vault-path";
+import { folderOf, joinClamped, joinVaultPath } from "./vault-path";
 
 /** A folder a link path can be joined onto. */
 export type LinkFolder = "vault" | "source";
@@ -19,6 +19,11 @@ export interface LinkLocation {
 
 /** `./`, `../`, `.` and `..` start from the source note's folder. */
 const EXPLICITLY_RELATIVE = /^\.\.?(?:\/|$)/;
+
+/** A link that names a folder (`.`, `..`, `./`, `../`): the index resolves it to no note, even if a note shares the folder's name. */
+export function isDirectoryLink(path: string): boolean {
+  return /^\.\.?\/?$/.test(path);
+}
 
 /**
  * Where the file a link names is looked for, and nothing else: whether a
@@ -48,23 +53,35 @@ export function linkLocation(link: string): LinkLocation {
 /**
  * The vault paths a link may name, in the order a click tries them: each folder
  * `linkLocation` gives, joined to the link (`source` to the note's own folder).
- * A join that would leave the vault stays in its place as `undefined`: a click
- * refuses the link there, while the index has no such file to look for
- * (`linkCandidatePaths`). A path two folders share is listed once; an empty
- * link names no path.
+ * A link that starts with `./` or `../` drops a `..` above the vault root, as
+ * Obsidian and the index do, so `../x.md` in a root note names the root's
+ * `x.md`. Any other join that would leave the vault stays in its place as
+ * `undefined`: a click refuses the link there, while the index has no such
+ * file to look for (`linkCandidatePaths`).
+ * A path two folders share is listed once; an empty link names no path.
  */
 export function linkPlaces(
   link: string,
   sourcePath: string,
+  fallbackPath?: string,
 ): (string | undefined)[] {
   if (!link) {
     return [];
   }
   const { relative, folders } = linkLocation(link);
   const sourceFolder = folderOf(sourcePath);
-  const places = folders.map((folder) =>
-    joinVaultPath(folder === "vault" ? "" : sourceFolder, relative),
-  );
+  const clamped = link.startsWith("./") || link.startsWith("../");
+  const places = folders.map((folder) => {
+    const from = folder === "vault" ? "" : sourceFolder;
+    // A source folder that is itself above the vault names nothing.
+    return clamped && joinVaultPath(from) !== undefined
+      ? joinClamped(from, relative)
+      : joinVaultPath(from, relative);
+  });
+  // A fallback must never precede a refused join or bypass containment.
+  if (fallbackPath) {
+    places.push(joinVaultPath(fallbackPath));
+  }
   return places.filter((place, at) => places.indexOf(place) === at);
 }
 
@@ -80,10 +97,8 @@ export function linkCandidatePaths(link: string, sourcePath: string): string[] {
 }
 
 /**
- * The indexed file a click on `link` in the note `source` opens: the first of
- * `linkCandidatePaths` that holds a file, and no other. The index itself may
- * resolve the same link to a file elsewhere when the click would find none
- * (a bare name is taken as any file of that name).
+ * The first direct path that holds a file. This excludes the optional
+ * indexed fallback that navigation can try after direct disk lookups.
  */
 export function fileAtLinkLocation<File>(
   files: { file(path: string): File | undefined },

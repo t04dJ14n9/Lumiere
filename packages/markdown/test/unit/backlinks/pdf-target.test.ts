@@ -214,7 +214,9 @@ test("the notes follow the sort order", async () => {
 // What a click on each link opens, from the editor's rule: a bare name is the
 // note's neighbour, then the vault root's file; a path with folders starts at
 // the vault root, then at the note's folder; `./` and `../` start at the
-// note's folder; a leading `/` is the vault root. Nothing else is searched.
+// note's folder, and a `..` above the vault root is dropped, as in Obsidian
+// 1.15.1 (`far/off.md`); a leading `/` is the vault root. Nothing else is
+// searched.
 test("a Markdown link counts when a click on it opens the PDF", async () => {
   const links: Record<string, string> = {
     "papers/beside.md": "[x](./a.pdf)",
@@ -238,6 +240,7 @@ test("a Markdown link counts when a click on it opens the PDF", async () => {
     "papers/bare.md:1",
     "papers/beside.md:1",
     "notes/from-root.md:1",
+    "far/off.md:1",
     "notes/page.md:1",
     "root-folder.md:1",
     "root-slash.md:1",

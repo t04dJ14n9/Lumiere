@@ -31,6 +31,15 @@ export interface RewriteContext {
     sourcePath: string,
     syntax: LinkSyntax,
   ): string | undefined;
+  /**
+   * Resolve a link path from a note's new path, in the vault as it is after
+   * the rename: the file the link would name if its text were left as it is.
+   */
+  resolveAfter(
+    linkpath: string,
+    sourcePath: string,
+    syntax: LinkSyntax,
+  ): string | undefined;
   /** Every vault path after the rename, to tell whether a name is unique. */
   pathsAfter: readonly string[];
   format: LinkFormat;
@@ -51,14 +60,16 @@ export interface LinkChange {
 
 /**
  * The links of a note that renaming files changes: those to a renamed file,
- * and a renamed note's own path-style links when its folder changes. It
- * needs only link resolution, so the index's parsed links answer it as well
- * as a note's text does.
+ * and, when the note itself moves to another folder, those that would name
+ * another file (or none) from its new path with their text as it is.
+ * Even a bare name can change its target when a nearer file shadows it.
+ * Testing the original spelling needs only link resolution,
+ * so the index's parsed links answer it as well as a note's text does.
  */
 export function changedLinks(
   links: readonly LinkMetadata[],
   sourcePath: string,
-  context: Pick<RewriteContext, "renames" | "resolve">,
+  context: Pick<RewriteContext, "renames" | "resolve" | "resolveAfter">,
 ): LinkChange[] {
   const newSource = context.renames.get(sourcePath) ?? sourcePath;
   const sourceMoved =
@@ -66,13 +77,17 @@ export function changedLinks(
   const changes: LinkChange[] = [];
   for (const link of links) {
     const linkpath = linkpathOf(link)!;
-    const target = context.resolve(linkpath, sourcePath, linkSyntax(link));
+    const syntax = linkSyntax(link);
+    const target = context.resolve(linkpath, sourcePath, syntax);
     if (!target) {
       continue;
     }
     const newTarget = context.renames.get(target) ?? target;
-    const isPathStyle = linkpath.includes("/") || linkpath.startsWith(".");
-    if (newTarget !== target || (sourceMoved && isPathStyle)) {
+    if (
+      newTarget !== target ||
+      (sourceMoved &&
+        context.resolveAfter(linkpath, newSource, syntax) !== newTarget)
+    ) {
       changes.push({
         link,
         newTarget,
@@ -104,9 +119,10 @@ export function changesLinkText(
  * Edits that keep a note's links pointing at renamed files, as Obsidian's
  * **Automatically update internal links**. Each link keeps its form
  * (wikilink or Markdown link), its `#subpath` and its alias; the path is
- * written in the new-link format. A renamed note's own path-style links are
- * also rewritten when its folder changes. A link whose text stays the same
- * gets no edit, so a note with none is not touched.
+ * written in the new-link format, usually without a leading `/`,
+ * as Obsidian writes it. A moved note's own links are also rewritten when
+ * their text would name another file from its new folder. A link whose text
+ * stays the same gets no edit, so a note with none is not touched.
  */
 export function rewriteLinks(
   text: string,
@@ -160,27 +176,29 @@ function targetPath(
   return target;
 }
 
-/** A Markdown destination must reach the file from the source folder or vault root. */
-function markdownDestination(
-  path: string,
+/** A shorter spelling can select a namesake, even when the target is at the root. */
+function verifiedPath(
+  preferred: string,
+  syntax: LinkSyntax,
   target: string,
-  source: string,
-  context: RewriteContext,
+  {
+    source,
+    resolveAfter,
+  }: { source: string; resolveAfter: RewriteContext["resolveAfter"] },
 ): string {
-  if (context.format === "relative" || path.includes("/")) {
-    return path;
-  }
-  const folder = folderOf(source);
-  if (folder === folderOf(target)) {
-    return path;
+  const reachesTarget = (path: string) =>
+    resolveAfter(path, source, syntax) === target;
+  if (reachesTarget(preferred)) {
+    return preferred;
   }
   if (
-    !target.includes("/") &&
-    lowerCasePaths(context.pathsAfter).has(`${folder}/${target}`.toLowerCase())
+    syntax === "wikilink" &&
+    isMarkdownPath(target) &&
+    reachesTarget(withoutNoteExtension(target))
   ) {
-    return `/${target}`;
+    return withoutNoteExtension(target);
   }
-  return target;
+  return reachesTarget(target) ? target : `/${target}`;
 }
 
 const keyCounts = new WeakMap<readonly string[], Map<string, number>>();
@@ -231,22 +249,29 @@ function rewritten(
   }
   const isWikilink = source.opening.endsWith("[[");
   const path = targetPath(target, newSource, context);
-  let newPath = path;
-  if (isWikilink && isMarkdownPath(target)) {
-    newPath = withoutNoteExtension(path);
-  } else if (!isWikilink && context.format === "absolute") {
-    newPath = markdownDestination(path, target, newSource, context);
-  }
-  const labelled =
-    oldPath === undefined ? source : withRenamedLabel(source, oldPath, newPath);
-  // A wikilink cannot spell every name (`a#b`, `a|b`): written there, it
-  // would name another file or none, so such a link becomes a Markdown link.
-  if (isWikilink && !fitsWikilink(newPath)) {
+  const preferred =
+    isWikilink && isMarkdownPath(target) ? withoutNoteExtension(path) : path;
+  const resolution = { source: newSource, resolveAfter: context.resolveAfter };
+  // Names containing wiki delimiters must be checked as Markdown destinations.
+  if (isWikilink && !fitsWikilink(preferred)) {
+    const labelled =
+      oldPath === undefined
+        ? source
+        : withRenamedLabel(source, oldPath, preferred);
+    const destination = context.format === "relative" ? path : target;
     return wikilinkAsMarkdown(
       labelled,
-      markdownDestination(path, target, newSource, context),
-      newPath,
+      verifiedPath(destination, "markdown", target, resolution),
+      preferred,
     );
   }
+  const newPath = verifiedPath(
+    preferred,
+    isWikilink ? "wikilink" : "markdown",
+    target,
+    resolution,
+  );
+  const labelled =
+    oldPath === undefined ? source : withRenamedLabel(source, oldPath, newPath);
   return formatLinkSource(labelled, newPath, source.subpath);
 }

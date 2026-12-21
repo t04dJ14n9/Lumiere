@@ -385,3 +385,37 @@ test("a configured dotted folder note precedes a dotted note suffix match", () =
     "projects/v1.0/_index.md",
   );
 });
+
+test("resolverFor answers as the vault will once it holds the given paths, and leaves the index alone", () => {
+  const index = vault(["old/A.md", "old/B.md", "new/B.md", "Root.md"]);
+  const after = index.resolverFor([
+    "new/A.md",
+    "old/B.md",
+    "new/B.md",
+    "Root.md",
+  ]);
+  // A bare name goes to the nearer note from the note's new path.
+  assert.equal(index.resolveLink("B", "old/A.md")?.path, "old/B.md");
+  assert.equal(after("B", "new/A.md")?.path, "new/B.md");
+  assert.equal(after("B", "old/A.md")?.path, "old/B.md");
+  // The files are the given paths: a renamed note is found, an old path is not.
+  assert.equal(after("A", "Root.md")?.path, "new/A.md");
+  assert.equal(index.resolveLink("A", "Root.md")?.path, "old/A.md");
+  assert.equal(after("old/A.md", "Root.md", "markdown"), undefined);
+  // Links resolve in the order the index uses: a `..` above the root is dropped.
+  assert.equal(after("../Root.md", "new/A.md", "markdown")?.path, "Root.md");
+  assert.equal(after("../../Root.md", "Root.md", "markdown")?.path, "Root.md");
+});
+
+test("bare directory links never name a note sharing the folder name", () => {
+  const index = vault(["old.md", "old/sub.md", "old/sub/A.md"]);
+  for (const path of [".", "..", "./", "../"]) {
+    for (const syntax of ["markdown", "wikilink"] as const) {
+      assert.equal(
+        index.resolveLink(path, "old/sub/A.md", syntax),
+        undefined,
+        path,
+      );
+    }
+  }
+});
