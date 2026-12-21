@@ -21,7 +21,7 @@ import {
   Forward,
   ChevronRight,
   Text,
-  FileQuestion,
+  Braces,
   Plus,
   Star,
   Heart,
@@ -39,7 +39,7 @@ import {
 } from "lucide";
 import {
   inferPropertyKind,
-  type PropertyKind,
+  type DisplayPropertyKind,
 } from "../../markdown/properties/types";
 
 const calloutIcons: Record<string, IconNode> = {
@@ -154,15 +154,10 @@ export function resolveCalloutIcon(rawName: string): string | undefined {
 export function propertyIcon(
   name: string,
   value: unknown,
-  kind: PropertyKind | "unknown" = inferPropertyKind(name, value),
+  kind: DisplayPropertyKind = inferPropertyKind(name, value),
 ): string {
-  if (kind === "unknown") {
-    return iconHTML(FileQuestion, "property-icon").replace(
-      "<svg",
-      `<svg data-lucide="file-question"`,
-    );
-  }
-  const icons: Record<PropertyKind, [IconNode, string]> = {
+  const icons: Record<DisplayPropertyKind, [IconNode, string]> = {
+    json: [Braces, "braces"],
     text: [Text, "text"],
     list: [List, "list"],
     number: [Binary, "binary"],

@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withSheetWindow } from "../../../test/support/sheet-window";
+import { propertyChanges } from "../../markdown/properties";
+import { renderProperties } from "./sheet-html";
+import { sanitize } from "./sanitize";
 import {
   PropertyElement,
   PropertyNativeInput,
@@ -64,5 +68,146 @@ for (const source of ["current", "embedded-note"]) {
     );
     assert.equal(add.hidden, source !== "current");
     close();
+  });
+}
+
+function bindJsonProperty(source: string) {
+  const container = document.body;
+  container.innerHTML = sanitize(renderProperties(source));
+  let result = source;
+  bindPropertyFields(container, source, {
+    source: "current",
+    copy() {},
+    openMenu: () => () => {},
+    propertyEditor: {
+      source: "current",
+      set: (_, key, value, yaml) => {
+        const changes = propertyChanges(source, {
+          type: "set",
+          key,
+          value,
+          yaml,
+        });
+        assert.ok(changes);
+        const change = changes[0]!;
+        result =
+          source.slice(0, change.from) +
+          change.insert +
+          source.slice(change.to);
+        return true;
+      },
+    },
+  });
+  const display = container.querySelector<HTMLElement>(".mod-unknown")!;
+  assert.equal(container.querySelector("textarea"), null);
+  assert.ok(container.querySelector('[data-property-type="json"]'));
+  assert.ok(container.querySelector('[data-property-type][title="JSON"]'));
+  return { display, result: () => result };
+}
+
+test("JSON opens on demand, cancels with Escape and commits on blur", () => {
+  withSheetWindow((window) => {
+    const source = "---\nsources: [{id: a}, {id: b}]\n---\n";
+    const { display, result } = bindJsonProperty(source);
+    display.focus();
+    const field = document.querySelector("textarea")!;
+    assert.equal(document.activeElement, field);
+    assert.equal(field.dataset.propertyKind, "json");
+    assert.equal(field.rows, 8);
+    assert.equal(
+      field.value,
+      JSON.stringify([{ id: "a" }, { id: "b" }], null, 2),
+    );
+    field.value = "{";
+    field.dispatchEvent(new window.Event("input"));
+    field.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    assert.equal(result(), source);
+    assert.equal(display.hidden, false);
+    field.blur();
+    display.click();
+    assert.equal(field.value, display.textContent);
+    field.value = '[{"id":"a"},{"id":"c"}]';
+    field.dispatchEvent(new window.Event("input"));
+    field.blur();
+    assert.equal(result(), "---\nsources:\n  - id: a\n  - id: c\n---\n");
+  });
+});
+
+test("editing a sibling in YAML keeps the exact integer from the source", () => {
+  withSheetWindow((window) => {
+    const source = "---\nmeta:\n  serial: 9007199254740993\n  by: old\n---\n";
+    const { display, result } = bindJsonProperty(source);
+    assert.equal(
+      display.textContent,
+      JSON.stringify({ serial: 9007199254740992, by: "old" }, null, 2),
+    );
+    display.click();
+    const field = document.querySelector("textarea")!;
+    assert.equal(field.dataset.propertyKind, "yaml");
+    assert.equal(field.value, "serial: 9007199254740993\nby: old\n");
+    field.value = field.value.replace("old", "new");
+    field.dispatchEvent(new window.Event("input"));
+    field.blur();
+    assert.equal(result(), source.replace("old", "new"));
+  });
+});
+
+test("deleting a source in YAML keeps the remaining comment with its entry", () => {
+  withSheetWindow((window) => {
+    const source =
+      "---\nsources:\n  - id: a # first\n  - id: b # second\n---\n";
+    const { display, result } = bindJsonProperty(source);
+    assert.equal(
+      display.textContent,
+      JSON.stringify([{ id: "a" }, { id: "b" }], null, 2),
+    );
+    display.click();
+    const field = document.querySelector("textarea")!;
+    assert.equal(field.dataset.propertyKind, "yaml");
+    assert.equal(field.value, "- id: a # first\n- id: b # second\n");
+    field.value = field.value.replace("- id: a # first\n", "");
+    field.dispatchEvent(new window.Event("input"));
+    field.blur();
+    assert.equal(result(), source.replace("  - id: a # first\n", ""));
+  });
+});
+
+for (const value of [
+  "{at: !!timestamp 2026-11-04T10:11:12+08:00}",
+  "{2: second, 1: first}",
+  "{n: 9007199254740992}",
+  "{n: 1e3}",
+  "{n: 0o10}",
+  "{n: 0xff}",
+  "&a {by: old}",
+  "[&a {id: first}, *a]",
+  "&a # generated\n  # leading\n  by: old\n",
+]) {
+  test(`JSON opens the original YAML for ${value.trimEnd()}`, () => {
+    withSheetWindow(() => {
+      const { display } = bindJsonProperty(
+        `---\nmeta: ${value.trimEnd()}\n---\n`,
+      );
+      display.click();
+      const field = document.querySelector("textarea")!;
+      assert.equal(field.dataset.propertyKind, "yaml");
+      assert.equal(field.value, value);
+    });
+  });
+}
+
+for (const body of [
+  "meta: # header\n  by: old",
+  "meta:\n  by: old\n  # keep\n  id: a",
+]) {
+  test(`a comment in ${body} selects YAML editing`, () => {
+    withSheetWindow(() => {
+      const { display } = bindJsonProperty(`---\n${body}\n---\n`);
+      display.click();
+      assert.equal(
+        document.querySelector("textarea")!.dataset.propertyKind,
+        "yaml",
+      );
+    });
   });
 }

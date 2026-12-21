@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { propertiesEstimatedHeight } from "./estimated-height";
+import { frontmatterPlaceholderHeight } from "../../markdown/properties/frontmatter-placeholder";
 
 const estimate = (
   source: string,
@@ -58,7 +59,7 @@ test("a collapsed sheet reserves the heading, not the rows", () => {
 
 test("a multiline text value uses YAML-draft estimate (not one row per source line)", () => {
   // Block scalars are not editableKeys; sheet shows YAML draft (#141), not Unknown.
-  assert.equal(estimate("---\nnote: |\n  one\n  two\n  three\n---\n"), 182);
+  assert.equal(estimate("---\nnote: |\n  one\n  two\n  three\n---\n"), 203);
 });
 
 test("a large sources list reserves every pretty-printed JSON line", () => {
@@ -111,4 +112,19 @@ test("a sources list of strings estimates like any other list", () => {
   const ten = estimate(`---\nsources:\n${sources(10)}\n---\n`);
   assert.ok(ten > three + 100, `${ten} vs ${three}`);
   assert.equal(ten, estimate(`---\nrefs:\n${sources(10)}\n---\n`));
+});
+
+test("the opening reserve matches JSON and tagged YAML rows", () => {
+  for (const row of [
+    "x: !!binary aGk=",
+    "x: &r {self: *r}",
+    "x: [.inf]",
+    "x:\n  - {id: a}\n  - {id: b}",
+    "x: {id: a}",
+    "x: [{id: a}, {id: b}]",
+    "x:\n  - id: a\n  - id: b",
+  ]) {
+    const source = `---\n${row}\n---\nBody`;
+    assert.equal(frontmatterPlaceholderHeight(source), estimate(source), row);
+  }
 });

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   inferPropertyKind,
+  propertyTypes,
   propertyNameAvailable,
   canSetPropertyType,
 } from "../../markdown/properties/types";
@@ -213,4 +214,24 @@ test("menu clipboard paste accepts property mappings and rejects unsafe or inval
   ]) {
     assert.equal(clipboardProperties(text), undefined);
   }
+});
+
+test("JSON is inferred from maps and mixed lists, never assigned by name", () => {
+  assert.equal(inferPropertyKind("data", { id: 1 }), "json");
+  const items = [null, "link", { id: 2 }];
+  assert.equal(inferPropertyKind("data", items, { data: "text" }), "json");
+  assert.equal(inferPropertyKind("data", [null, "link", 2]), "list");
+  assert.equal(propertyTypes({ data: "json" }), false);
+  assert.equal(canSetPropertyType("data", "json"), false);
+  const choices = propertyTypeChoices("data", editor({ data: "list" }), items);
+  assert.deepEqual(
+    choices.filter((item) => item.checked).map((item) => item.label),
+    ["JSON"],
+  );
+  assert.ok(choices.every((item) => item.disabled && !item.run));
+  assert.ok(
+    !propertyTypeChoices("data", editor(), "a").some(
+      (item) => item.label === "JSON",
+    ),
+  );
 });

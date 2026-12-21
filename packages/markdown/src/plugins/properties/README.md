@@ -10,8 +10,7 @@ retaining focused draft inputs. Edits use the pure YAML operations and become on
 outer-document transaction. List and chip drafts resolve the selected occurrence
 against current values before committing, so a stale render cannot replace a
 concurrently edited list. Save participants commit drafts and reject invalid
-input. `sources` is a property like any other, as in Obsidian: a list of links is a List whose links open, a list of maps is Unknown. Lists show every item, as in Obsidian; `properties.listPreviewCount` (default 0, off) caps them behind a disclosure. Unsupported/tagged YAML prefers Source mode. If a settable value's slice cannot
-parse independently, a serialized copy keeps it editable. Blank row/value space
+input. `sources` is a property like any other, as in Obsidian: a list of links is a List whose links open, a list of maps is JSON. Lists show every item, as in Obsidian; `properties.listPreviewCount` (default 0, off) caps them behind a disclosure. JSON is inferred from each value and stays out of the vault type registry. Blank row/value space
 focuses the value editor; native field, pill and link clicks keep their own actions.
 A Text value or List item containing a single `[label](destination)` or `[[wikilink]]` opens from its label.
 The Text pencil and the pill editor show the original link syntax. Copy item copies that syntax.
@@ -70,8 +69,8 @@ note opens.
 - `sheet-html.test.ts`: type, escaping, recursive alias and control-rendering units.
 - `sanitize.ts`: property-specific sanitized HTML policy.
 - `rows.ts`: row reconciliation and focused field retention.
-- `fields.ts`: checkbox and scalar field registrations.
-- `field-draft.ts`: scalar and raw YAML drafts, validation and commit/cancel focus.
+- `fields.ts`: checkbox and scalar field registrations and the on-demand JSON editor.
+- `field-draft.ts`: scalar, JSON and raw YAML drafts, validation and commit/cancel focus.
 - `controls.ts`: structural controls, retained panel bindings and ordering.
 - `control-edits.ts`: structural transactions and focus restoration.
 - `row-name.ts`: quiet name validation and rename-to-value focus.
@@ -155,10 +154,15 @@ Add File Property can temporarily show the sheet when properties are hidden.
 Collapse state is kept in the VS Code workspace's storage, so it is not shared
 with unrelated workspaces. Native picker appearance depends on Chromium, OS and locale. Heading/add markup includes Obsidian class aliases (`metadata-properties-title`, `collapse-indicator collapse-icon`, `metadata-add-button`) and a lucide-plus add control. Unfocused text values clamp to three lines with a 300px max height, as in Obsidian 1.14.4; focus expands them with scroll. The sheet uses 0.875em metadata type, 8px top padding, 2rem bottom margin, 3px row gap, 6px hover/focus rings, and link values (`metadata-link`) padded 4px 8px like Obsidian's `--metadata-input-padding` (VS Code colours). Value inputs use Obsidian `--metadata-input-padding` (4px 8px). List, tags and aliases pills use Obsidian `.multi-select-pill` chrome (transparent fill, 1px border, 2em radius, content/remove `--pill-padding-x`, focus ring via `::after`). Daily
 note links are not provided because the editor has no daily-note capability.
-Lumiere shows objects and lists of objects in full as pretty-printed JSON, unlike Obsidian’s one-line ellipsis. Long lines wrap within the value column. YAML drafts must parse independently; external references use serialized copies,
-which may lose original formatting or precision when committed. Recursive aliases,
-tagged collections (including `!!pairs`, `!!map` and `!!set`), and non-finite floats
-(`.inf`) remain display-only with a Source mode message. Top-level YAML `!!timestamp`
+Lumiere shows objects and lists containing objects in full as pretty-printed
+JSON, where Obsidian shows Unknown. Focus or click the value to edit. Enter
+adds a line, Ctrl/Cmd+Enter commits and Escape cancels. A JSON edit rewrites
+the value as block YAML. Values with comments, anchors, aliases, explicit
+tags, non-string keys or numbers that JSON cannot preserve open in the
+YAML editor.
+Tagged, recursive and other unsupported values show their own YAML source
+when it can be isolated. A replacement draft must parse independently and
+pass the usual YAML checks. Top-level YAML `!!timestamp`
 (and YAML 1.1 date) scalars render as editable Date / Date & time controls, matching
 Obsidian; a commit writes a plain `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm` string (seconds
 kept when non-zero) and drops the tag.

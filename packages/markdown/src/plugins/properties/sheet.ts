@@ -97,9 +97,13 @@ function keepInput(active: Element | null, row: HTMLElement): boolean {
     if (!active.dataset.propertyEditing) {
       return false;
     }
-    const replacement = row.querySelector<HTMLElement>("[data-property-input]");
+    const replacement = row.querySelector<HTMLElement>(
+      "[data-property-input], [data-property-json]",
+    );
     return (
       replacement?.dataset.propertyKind === active.dataset.propertyKind ||
+      (active.tagName === "TEXTAREA" &&
+        replacement?.dataset.propertyJson !== undefined) ||
       !!active.dataset.propertyDirty
     );
   }
@@ -180,6 +184,7 @@ function reconcileRows(options: {
           "button[data-property-type]",
         )!;
         type.innerHTML = nextType.innerHTML;
+        type.title = nextType.title;
         type.setAttribute("aria-label", nextType.getAttribute("aria-label")!);
         renderedRows.set(keep, html);
       }

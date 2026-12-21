@@ -2,8 +2,10 @@ import {
   frontmatter,
   propertyInput,
   propertyYamlInput,
+  settablePropertyValue,
   type PropertyValue,
 } from "../../markdown/properties";
+import { jsonAsYamlDraft } from "../../markdown/properties/yaml-draft";
 import type { PropertyKind } from "../../markdown/properties/types";
 import type { PropertyEditor } from "./control-edits";
 import {
@@ -89,6 +91,14 @@ export class PropertyField {
   private parsedValue(): PropertyValue | undefined {
     const kind = this.input.dataset.propertyKind ?? "text";
     const text = inputText(this.input);
+    if (kind === "json") {
+      try {
+        const value: unknown = JSON.parse(text);
+        return settablePropertyValue(value) ? value : undefined;
+      } catch {
+        return undefined;
+      }
+    }
     if (kind === "yaml") {
       return propertyYamlInput(text);
     }
@@ -118,13 +128,15 @@ export class PropertyField {
   }
 
   private invalidMessage(): string {
+    if (this.input.dataset.propertyKind === "json") {
+      return t("Enter valid JSON for this property.");
+    }
     return this.input.dataset.propertyKind === "yaml"
       ? t("Enter valid YAML for this property.")
       : t("Enter a valid value for this property type.");
   }
 
-  private conflicted(): boolean {
-    const live = frontmatter(this.editor?.currentSource?.() ?? this.source);
+  private conflicted(live: PropertyBaseline | undefined): boolean {
     try {
       return JSON.stringify(live?.values?.[this.key]) !== this.baselineValue;
     } catch {
@@ -136,10 +148,12 @@ export class PropertyField {
     this.input.dataset.propertyCommitting = "true";
     delete this.input.dataset.propertyEditing;
     try {
-      const yaml =
-        this.input.dataset.propertyKind === "yaml"
-          ? inputText(this.input)
-          : undefined;
+      let yaml: string | undefined;
+      if (this.input.dataset.propertyKind === "json") {
+        yaml = jsonAsYamlDraft(value);
+      } else if (this.input.dataset.propertyKind === "yaml") {
+        yaml = inputText(this.input);
+      }
       return this.editor?.set(this.expectedRaw, this.key, value, yaml) ?? false;
     } finally {
       delete this.input.dataset.propertyCommitting;
@@ -156,7 +170,8 @@ export class PropertyField {
     if (value === undefined || invalidNative) {
       return this.reject(this.invalidMessage());
     }
-    if (this.conflicted() || !this.apply(value)) {
+    const live = frontmatter(this.editor?.currentSource?.() ?? this.source);
+    if (this.conflicted(live) || !this.apply(value)) {
       this.input.dataset.propertyEditing = "true";
       return this.reject(t("The property changed. Reopen it and try again."));
     }
@@ -279,11 +294,10 @@ export class PropertyField {
     if (event.key !== "Enter" || event.shiftKey) {
       return false;
     }
-    // Multiline YAML drafts need Enter for newlines; commit with Ctrl/Cmd+Enter.
-    const yamlNewline =
-      this.input.dataset.propertyKind === "yaml" &&
-      !(event.metaKey || event.ctrlKey);
-    if (yamlNewline) {
+    if (
+      this.input.tagName === "TEXTAREA" &&
+      !(event.metaKey || event.ctrlKey)
+    ) {
       return true;
     }
     event.preventDefault();

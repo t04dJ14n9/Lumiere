@@ -131,6 +131,11 @@ export function propertyTypeChoices(
   const preferences = editor?.types?.() ?? {};
   const registered = Object.hasOwn(preferences, key.toLowerCase());
   const current = inferPropertyKind(key, value, preferences);
+  if (current === "json") {
+    return [
+      { label: propertyKindLabel(current), checked: true, disabled: true },
+    ];
+  }
   const automatic: MenuItem[] = reserved
     ? []
     : [

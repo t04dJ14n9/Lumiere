@@ -12420,3 +12420,13 @@ page over the RPC pair: one request, a vault change, an unknown note
 refused). Manual scenario: embeds 9.
 
 Verification: `pnpm check`, `pnpm test:browser`, `pnpm test:quality`.
+
+### 2026-12-21 — Hand editing in Properties
+
+Properties infers JSON from the value and leaves the vault type registry
+unchanged. The sheet creates a textarea on first use and commits valid JSON
+through the YAML draft path. A value that cannot round-trip independently
+shows its own YAML slice for replacement. The opening estimate still uses a
+line scan. Unit tests cover inference, editing, validation and height. The
+owner-approved browser cases cover committing a two-object list and keeping
+an invalid draft until Escape.

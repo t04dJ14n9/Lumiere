@@ -24,7 +24,7 @@ function inlineYamlValue(value: unknown): string {
 
 type Header = NonNullable<ReturnType<typeof headerParts>>;
 
-function anchoredTargets(body: string, node: Node): Map<Node, string> {
+function anchoredTargets(body: string, node: Node): Map<Node, () => string> {
   const originals = new Map<number, Node>();
   loadYaml().visit(node, {
     Node(_key, child) {
@@ -33,7 +33,7 @@ function anchoredTargets(body: string, node: Node): Map<Node, string> {
       }
     },
   });
-  const targets = new Map<Node, string>();
+  const targets = new Map<Node, () => string>();
   if (!originals.size) {
     return targets;
   }
@@ -58,8 +58,7 @@ function anchoredTargets(body: string, node: Node): Map<Node, string> {
       const original =
         child.anchor && child.range && originals.get(child.range[0]);
       if (original) {
-        targets.set(
-          original,
+        targets.set(original, () =>
           inlineYamlValue(child.toJS(exact, { maxAliasCount: 100 })),
         );
       }
@@ -113,7 +112,7 @@ export function aliasPreservationChanges(
       const resolved = alias.resolve(document);
       const insert = resolved && targets.get(resolved);
       if (insert !== undefined) {
-        changes.push(aliasReplacement(source, header, alias.range, insert));
+        changes.push(aliasReplacement(source, header, alias.range, insert()));
       }
     },
   });
@@ -130,14 +129,23 @@ export function setPropertyChanges(options: {
   yaml?: string | undefined;
 }): PropertyChange[] | undefined {
   const { source, header, document, node, value, yaml } = options;
-  if (!settablePropertyNode(node, document)) {
+  if (yaml === undefined && !settablePropertyNode(node, document)) {
     return undefined;
   }
   const change =
     yaml === undefined
       ? setPropertyChange(source, header, node, value)
-      : setPropertyYamlChange(source, header, node, yaml);
-  return change
-    ? [change, ...aliasPreservationChanges(source, header, document, node)]
-    : undefined;
+      : setPropertyYamlChange(source, { ...header, document }, node, yaml);
+  if (!change) {
+    return undefined;
+  }
+  try {
+    return [
+      change,
+      ...aliasPreservationChanges(source, header, document, node),
+    ];
+  } catch {
+    // An external reference to a recursive value cannot be inlined.
+    return undefined;
+  }
 }

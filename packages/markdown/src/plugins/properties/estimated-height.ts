@@ -1,3 +1,4 @@
+import { yamlFieldHeight } from "../../markdown/properties/frontmatter-placeholder";
 import { renderProperties } from "./sheet-html";
 import type { PropertyTypes } from "../../markdown/properties/types";
 
@@ -32,8 +33,6 @@ const ADD_BUTTON = 8 + 8 + LINE;
 const SHEET_PADDING = 8 + 32;
 const SHEET_CHROME = SHEET_PADDING + HEADING + ADD_BUTTON;
 const COLLAPSED = SHEET_PADDING + HEADING;
-/** `textarea` rows=3 at 0.92em of the 0.875em sheet, plus padding/border. */
-const YAML_FIELD = 76;
 /** Flex-wrap chips in the value column (default ~14px sheet width). */
 const LIST_WIDTH = 340;
 const CHIP_GAP = 6;
@@ -102,13 +101,12 @@ function valueColumnHeight(row: string): number {
   if (json !== undefined) {
     return json.split("\n").length * LINE + 8;
   }
-  if (
-    row.includes("metadata-input-yaml") &&
-    !row.includes(
-      '<textarea hidden class="metadata-input-longtext metadata-input-yaml"',
-    )
-  ) {
-    return YAML_FIELD;
+  const yaml =
+    /<textarea class="metadata-input-longtext metadata-input-yaml" rows="(\d+)"/.exec(
+      row,
+    );
+  if (yaml) {
+    return yamlFieldHeight(Number(yaml[1]));
   }
   const list = listHeight(row);
   if (list !== undefined) {
