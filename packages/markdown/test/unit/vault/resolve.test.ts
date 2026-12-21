@@ -168,6 +168,43 @@ test("resolveLink: a folder link opens the configured folder note", () => {
   assert.equal(index.resolveLink("Other", "Home.md")?.path, "Folder/Other.md");
 });
 
+test("resolveLink: folder links name the folder note a click opens", () => {
+  const index = vault(
+    [
+      "index.md",
+      "notes/Source.md",
+      "notes/sub/index.md",
+      "projects/reading/index.md",
+      "projects/Case/Index.md",
+      "projects/empty/Note.md",
+    ],
+    "index.md",
+  );
+  const resolved = (link: string, syntax: "markdown" | "wikilink") =>
+    index.resolveLink(link, "notes/Source.md", syntax)?.path;
+  // Rooted links, which a miss used to end.
+  assert.equal(
+    resolved("/projects/reading/", "markdown"),
+    "projects/reading/index.md",
+  );
+  assert.equal(
+    resolved("/projects/reading", "wikilink"),
+    "projects/reading/index.md",
+  );
+  assert.equal(resolved("/", "markdown"), "index.md");
+  // A bare relative folder beside the note, as a click finds it.
+  assert.equal(resolved("sub/", "markdown"), "notes/sub/index.md");
+  assert.equal(resolved("sub", "wikilink"), "notes/sub/index.md");
+  assert.equal(resolved("./sub/", "markdown"), "notes/sub/index.md");
+  // Case does not matter, as for any other file.
+  assert.equal(
+    resolved("/projects/Case/", "markdown"),
+    "projects/Case/Index.md",
+  );
+  // A folder without one stays unresolved; the click reveals it.
+  assert.equal(resolved("/projects/empty/", "markdown"), undefined);
+});
+
 test("resolveLinkCandidates lists every ambiguous match shortest first", () => {
   assert.deepEqual(
     vault(files)
@@ -287,9 +324,14 @@ test("resolveLink: a Markdown path keeps its #, a wikilink's # starts its subpat
   );
 });
 
-test("resolveLink: rooted miss does not open a folder note", () => {
+test("resolveLink: a rooted folder link opens the folder note, as a click does", () => {
   const index = vault(files, "_index.md");
-  assert.equal(index.resolveLink("/Folder", "Home.md"), undefined);
+  assert.equal(
+    index.resolveLink("/Folder", "Home.md")?.path,
+    "Folder/_index.md",
+  );
+  // A rooted miss is still final: no suffix match.
+  assert.equal(index.resolveLink("/Shared", "notes/Local.md"), undefined);
 });
 
 // Source-folder (and descendant) suffix hits rank ahead of nearer outsiders.

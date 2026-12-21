@@ -16,6 +16,7 @@ import type {
 import { warmMarkdownDocument } from "./document-warm";
 import path from "node:path";
 import { contained, escapesVault } from "./navigation-containment";
+import { folderNoteIn } from "./folder-note";
 import { openExternalLink } from "./external-link";
 import { registerNativeLinks } from "./native-links";
 import { MARKDOWN_EDITOR } from "../shared/editor-provider";
@@ -232,23 +233,21 @@ async function statIfPresent(
   }
 }
 
-/** A folder opens its folder note, or is shown in the Explorer without one. */
+/** A folder opens its folder note if it has one; otherwise it is revealed. */
 async function existingTarget(
   base: vscode.Uri,
-  found: { uri: vscode.Uri; stat: vscode.FileStat },
+  { uri, stat }: { uri: vscode.Uri; stat: vscode.FileStat },
   folderNote: string,
 ): Promise<string | undefined> {
-  const { uri, stat } = found;
   if (!(stat.type & vscode.FileType.Directory)) {
     return uri.toString();
   }
-  if (!folderNote) {
-    await vscode.commands.executeCommand("revealInExplorer", uri);
-    return undefined;
+  const note = await folderNoteIn(base, uri, folderNote);
+  if (note) {
+    return note.toString();
   }
-  const note = vscode.Uri.joinPath(uri, folderNote);
-  await contained(base, note);
-  return note.toString();
+  await vscode.commands.executeCommand("revealInExplorer", uri);
+  return undefined;
 }
 
 async function resolveNavigation({

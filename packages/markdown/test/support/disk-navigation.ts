@@ -1,5 +1,5 @@
 import Module, { createRequire } from "node:module";
-import { access, mkdir, writeFile } from "node:fs/promises";
+import { mkdir, stat as fsStat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type * as HostNavigation from "../../src/host/navigation";
@@ -43,9 +43,18 @@ export function diskNavigation(
     configuration?: Configuration;
     /** Told the path of each file system `stat`, to count the places asked. */
     onStat?: (fsPath: string) => void;
+    /** Told each `vscode.commands.executeCommand` call, such as a reveal in the Explorer. */
+    onCommand?: (command: string, ...args: unknown[]) => void;
+    /** Report folders as folders; without it every path that exists reads as a file. */
+    folders?: boolean;
   } = {},
 ) {
-  const { configuration = defaultSettings, onStat } = options;
+  const {
+    configuration = defaultSettings,
+    onStat,
+    onCommand,
+    folders = false,
+  } = options;
   class FileSystemError extends Error {
     constructor(
       message: string,
@@ -95,8 +104,8 @@ export function diskNavigation(
         async stat(uri: Uri) {
           onStat?.(uri.fsPath);
           try {
-            await access(uri.fsPath);
-            return { type: 1 };
+            const found = await fsStat(uri.fsPath);
+            return { type: folders && found.isDirectory() ? 2 : 1 };
           } catch {
             throw new FileSystemError("missing", "FileNotFound");
           }
@@ -110,7 +119,11 @@ export function diskNavigation(
         return true;
       },
     },
-    commands: { async executeCommand() {} },
+    commands: {
+      async executeCommand(command: string, ...args: unknown[]) {
+        onCommand?.(command, ...args);
+      },
+    },
   });
   return createNavigation(() => [], configuration);
 }
