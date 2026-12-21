@@ -75,8 +75,9 @@ function opensTopLevelEntry(line: string): boolean {
 
 /**
  * Rough expanded Properties height from YAML body lines — no YAML parse.
- * Each top-level key reserves one control; everything else is ignored so
- * multiline values stay a floor, not a guess.
+ * Each top-level key reserves one control, and a nested mapping (shown as
+ * pretty-printed JSON, at least its YAML lines plus the brackets) reserves
+ * those lines; everything else is ignored so values stay a floor, not a guess.
  *
  * It reserves the expanded sheet unless the note's Properties are stored
  * collapsed (`properties/collapse-store`): the host reads that flag from the
@@ -95,9 +96,31 @@ export function frontmatterPlaceholderHeight(
   if (isCollapsed) {
     return COLLAPSED;
   }
-  const rows = header.body.split(/\r?\n/).filter(opensTopLevelEntry).length;
-  if (rows === 0) {
+  const rows = rowHeights(header.body);
+  if (rows.length === 0) {
     return COLLAPSED;
   }
-  return SHEET_CHROME + rows * ROW + (rows - 1) * ROW_GAP;
+  const total = rows.reduce((sum, row) => sum + row, 0);
+  return SHEET_CHROME + total + (rows.length - 1) * ROW_GAP;
+}
+
+/** `  key:` or `- key:` under a row: the row's value is a nested mapping. */
+const NESTED_KEY = /^(?:[ \t]+(?:-[ \t]+)?|-[ \t]+)[^\s#:'"-][^:]*:(?:[ \t]|$)/;
+
+function rowHeights(body: string): number[] {
+  const rows: { lines: number; nested: boolean }[] = [];
+  for (const line of body.split(/\r?\n/)) {
+    if (opensTopLevelEntry(line)) {
+      rows.push({ lines: 0, nested: false });
+      continue;
+    }
+    const row = rows.at(-1);
+    if (row && line.trim() && !/^[ \t]*#/.test(line)) {
+      row.lines += 1;
+      row.nested ||= NESTED_KEY.test(line);
+    }
+  }
+  return rows.map((row) =>
+    row.nested ? Math.max(ROW, (row.lines + 2) * LINE + 8) : ROW,
+  );
 }
