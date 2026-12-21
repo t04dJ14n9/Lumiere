@@ -40,6 +40,7 @@ import {
   selectAll,
 } from "@codemirror/commands";
 import { isVimInsertMode } from "../../shared/vim-hooks";
+import { caretScroll } from "./caret-scroll";
 import { caretExtension } from "./caret-view";
 import { menuSelectionContext } from "./menu-context";
 import { reportWebviewFocus } from "./focus-report";
@@ -222,6 +223,7 @@ function createEditorView(
         sideInset,
         selectionDragScroll,
         caretExtension(),
+        caretScroll(),
         findExtension(),
         EditorView.lineWrapping,
         // VS Code's own Cut, Copy and Paste stay in the menu, as in

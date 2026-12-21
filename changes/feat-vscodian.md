@@ -4,3 +4,4 @@
 - VSCodian takes over Markdown and PDF editing under its own extension ID.
 - Markdown: Open the resource map, project overviews, maps and logs from
   the Projects sidebar in a compatible vault. Archived projects stay folded.
+- Markdown: Keep the moving caret below pinned headings and scroll before it reaches the bottom edge.

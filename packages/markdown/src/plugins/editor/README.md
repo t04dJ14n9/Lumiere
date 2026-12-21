@@ -143,6 +143,7 @@ arrive before the editor's own listener are kept and replayed by
 - `caret.ts`: pure mode/settings mapping to caret dimensions and CSS variables.
 - `caret-settings.ts`: validated native cursor fields and manifest keys.
 - `caret-view.ts`: persistent caret DOM, modal sources and their cleanup.
+- `caret-scroll.ts` keeps up to three lines around the moving caret and leaves room for pinned headings.
 - `caret-geometry.ts`: character/glyph/font measurements relative to the scroller; the caret is the character's font box inside its row (`vscodevim`: the whole row, the line box).
 - `caret.css`: theme colours, cursor shapes, blinking and movement transitions.
 - `caret.test.ts`: native and modal cursor mapping units.

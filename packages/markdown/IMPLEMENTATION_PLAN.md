@@ -12472,3 +12472,16 @@ In an isolated VS Code 1.148.0 window, the packaged extension opened the
 shared map, project overview and project map. Outline showed nested titles
 without heading markers after Expand All. Adding and renaming a project
 updated the tree. The example in the README uses a disposable study vault.
+
+## Caret visibility · December 2026
+
+Ordinary caret reveals now reserve space for the sticky headings at the
+destination and up to three lines of context. Short split panes use less
+space. Explicitly aligned heading jumps and restored positions keep their
+own margins.
+
+In a disposable VS Code 1.148.0 window with three sticky headings, moving
+up through a 240-line note put the caret 81 pixels behind the bar. The
+same key sequence now leaves 90 pixels clear. Downward movement went from
+5 to 90 pixels of space. The Markdown type checks, 5,158 unit tests and 42
+browser cases for jumps, scrolling and Vim caret movement passed.
