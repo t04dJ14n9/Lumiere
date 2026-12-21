@@ -1246,7 +1246,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @embedpdf/core 3.6.0
+## @embedpdf/core 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -1446,7 +1446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-acrojs 3.6.0
+## @embedpdf/core-acrojs 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -1646,7 +1646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-annotation 3.6.0
+## @embedpdf/core-annotation 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -1846,7 +1846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-fonts 3.6.0
+## @embedpdf/core-fonts 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -2046,7 +2046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-geometry 3.6.0
+## @embedpdf/core-geometry 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -2246,7 +2246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-stage 3.6.0
+## @embedpdf/core-stage 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -2446,7 +2446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/core-text 3.6.0
+## @embedpdf/core-text 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -2646,7 +2646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine 3.6.0
+## @embedpdf/engine 3.8.0
 
 License: Apache-2.0  
 Source: https://www.embedpdf.com
@@ -2846,7 +2846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine-core 3.6.0
+## @embedpdf/engine-core 3.8.0
 
 License: Apache-2.0  
 Source: https://www.embedpdf.com
@@ -3046,7 +3046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine-runtime 3.6.0
+## @embedpdf/engine-runtime 3.8.0
 
 License: Apache-2.0  
 Source: https://www.embedpdf.com
@@ -3246,7 +3246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine-runtime-wasm32 3.6.0
+## @embedpdf/engine-runtime-wasm32 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -3446,7 +3446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/engine-services 3.6.0
+## @embedpdf/engine-services 3.8.0
 
 License: Apache-2.0  
 Source: https://www.embedpdf.com
@@ -3646,7 +3646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-actions 3.6.0
+## @embedpdf/plugin-actions 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -3846,7 +3846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-annotation 3.6.0
+## @embedpdf/plugin-annotation 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4046,7 +4046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-fonts 3.6.0
+## @embedpdf/plugin-fonts 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4246,7 +4246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-history 3.6.0
+## @embedpdf/plugin-history 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4446,7 +4446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-i18n 3.6.0
+## @embedpdf/plugin-i18n 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4646,7 +4646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-interaction 3.6.0
+## @embedpdf/plugin-interaction 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -4846,7 +4846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-link 3.6.0
+## @embedpdf/plugin-link 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5046,7 +5046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-outline 3.6.0
+## @embedpdf/plugin-outline 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5246,7 +5246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-render 3.6.0
+## @embedpdf/plugin-render 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5446,7 +5446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-search 3.6.0
+## @embedpdf/plugin-search 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5646,7 +5646,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-selection 3.6.0
+## @embedpdf/plugin-selection 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -5846,7 +5846,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/plugin-stage 3.6.0
+## @embedpdf/plugin-stage 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -6046,7 +6046,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/react 3.6.0
+## @embedpdf/react 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -6246,7 +6246,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @embedpdf/web 3.6.0
+## @embedpdf/web 3.8.0
 
 License: Apache-2.0  
 Source: git+https://github.com/embedpdf/embed-pdf-viewer.git
@@ -6446,7 +6446,7 @@ limitations under the License.
    END OF TERMS AND CONDITIONS
 ```
 
-## @hono/node-server 2.1.5
+## @hono/node-server 2.1.13
 
 License: MIT  
 Source: https://github.com/honojs/node-server
@@ -6765,7 +6765,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @lezer/lr 1.4.13
+## @lezer/lr 1.4.14
 
 License: MIT  
 Source: git+https://code.haverbeke.berlin/lezer/lr.git
@@ -6968,10 +6968,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @lezer/yaml 1.0.4
+## @lezer/yaml 1.1.0
 
 License: MIT  
-Source: https://github.com/lezer-parser/yaml.git
+Source: git+https://code.haverbeke.berlin/lezer/yaml.git
 
 ```text
 MIT License
@@ -7271,7 +7271,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @modelcontextprotocol/sdk 1.32.2
+## @modelcontextprotocol/sdk 1.32.3
 
 License: MIT  
 Source: https://modelcontextprotocol.io
@@ -10148,7 +10148,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## hono 4.13.14
+## hono 4.13.27
 
 License: MIT  
 Source: https://hono.dev
@@ -10343,7 +10343,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## linkify-it 6.1.0
+## linkify-it 6.1.2
 
 License: MIT  
 Source: git+https://github.com/markdown-it/linkify-it.git
@@ -10428,7 +10428,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-## lucide 1.91.0
+## lucide 1.94.0
 
 License: ISC  
 Source: https://lucide.dev
@@ -10479,7 +10479,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## markdown-it 15.0.3
+## markdown-it 15.1.0
 
 License: MIT  
 Source: markdown-it/markdown-it
@@ -10509,7 +10509,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## markdown-it-footnote 4.0.0
+## markdown-it-footnote 4.1.0
 
 License: MIT  
 Source: markdown-it/markdown-it-footnote
@@ -10703,7 +10703,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## pkce-challenge 5.0.1
+## pkce-challenge 5.0.2
 
 License: MIT  
 Source: https://github.com/crouchcd/pkce-challenge#readme
@@ -10884,12 +10884,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## sigma 4.1.0
+## sigma 4.1.2
 
 License: MIT  
 Source: https://www.sigmajs.org
 
-The package ships no license file; its package.json declares the license above.
+```text
+Copyright (C) 2012-2026, Alexis Jacomy, Guillaume Plique, Benoît Simard https://www.sigmajs.org
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+```
 
 ## style-mod 4.1.4
 
