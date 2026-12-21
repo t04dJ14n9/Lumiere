@@ -6,7 +6,6 @@ import {
   type PropertyValue,
 } from "../../markdown/properties";
 import { jsonAsYamlDraft } from "../../markdown/properties/yaml-draft";
-import { propertyNode } from "../../markdown/properties/edits";
 import type { PropertyKind } from "../../markdown/properties/types";
 import type { PropertyEditor } from "./control-edits";
 import {
@@ -145,18 +144,13 @@ export class PropertyField {
     }
   }
 
-  private apply(
-    value: PropertyValue,
-    live: PropertyBaseline | undefined,
-  ): boolean {
+  private apply(value: PropertyValue): boolean {
     this.input.dataset.propertyCommitting = "true";
     delete this.input.dataset.propertyEditing;
     try {
       let yaml: string | undefined;
       if (this.input.dataset.propertyKind === "json") {
-        const previous =
-          live?.yaml && propertyNode(live.yaml.document, this.key);
-        yaml = jsonAsYamlDraft(value, previous);
+        yaml = jsonAsYamlDraft(value);
       } else if (this.input.dataset.propertyKind === "yaml") {
         yaml = inputText(this.input);
       }
@@ -177,7 +171,7 @@ export class PropertyField {
       return this.reject(this.invalidMessage());
     }
     const live = frontmatter(this.editor?.currentSource?.() ?? this.source);
-    if (this.conflicted(live) || !this.apply(value, live)) {
+    if (this.conflicted(live) || !this.apply(value)) {
       this.input.dataset.propertyEditing = "true";
       return this.reject(t("The property changed. Reopen it and try again."));
     }

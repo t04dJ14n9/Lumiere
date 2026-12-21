@@ -1,4 +1,9 @@
 import { frontmatter } from "../../markdown/properties";
+import { propertyNode } from "../../markdown/properties/edits";
+import {
+  canEditAsJson,
+  propertyYamlSource,
+} from "../../markdown/properties/yaml-draft";
 import type { PropertyContext } from "./context";
 import { focusInput } from "./value-input";
 import type { PropertyEditor } from "./control-edits";
@@ -53,19 +58,36 @@ function bindJsonDisplay(
 ): void {
   let input: HTMLTextAreaElement | undefined;
   function open() {
+    if (display.hidden) {
+      return;
+    }
+    const key = display.dataset.propertyJson!;
+    const baseline = frontmatter(editor?.currentSource?.() ?? source);
+    if (!baseline?.yaml) {
+      return;
+    }
+    const { body, document } = baseline.yaml;
+    const node = propertyNode(document, key);
+    const asJson = canEditAsJson(node);
+    const text = asJson
+      ? display.textContent
+      : propertyYamlSource(body, node, document);
+    if (text === undefined) {
+      return;
+    }
     if (!input) {
       input = display.ownerDocument.createElement("textarea");
       input.className = "metadata-input-longtext metadata-input-yaml";
       input.tabIndex = -1;
-      input.dataset.propertyInput = display.dataset.propertyJson!;
-      input.dataset.propertyKind = "json";
-      input.setAttribute("aria-label", input.dataset.propertyInput);
-      input.value = display.textContent ?? "";
-      input.rows = Math.min(12, Math.max(3, input.value.split("\n").length));
+      input.dataset.propertyInput = key;
+      input.setAttribute("aria-label", key);
       display.after(input);
       bound.add(input);
-      new PropertyField({ container, input, source, editor });
+      new PropertyField({ container, input, source, editor, baseline });
     }
+    input.dataset.propertyKind = asJson ? "json" : "yaml";
+    input.value = text;
+    input.rows = Math.min(12, Math.max(3, text.split("\n").length));
     display.hidden = true;
     input.hidden = false;
     focusInput(input, "start");

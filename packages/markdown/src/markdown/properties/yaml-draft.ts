@@ -9,7 +9,7 @@ import {
 } from "./values";
 import { yamlSourceStart } from "./yaml-source-edit";
 
-/** Only independently round-trippable drafts can safely be shown as JSON. */
+/** Only show JSON when the YAML draft can be parsed independently. */
 export function propertyYamlDraft(
   body: string,
   node: unknown,
@@ -90,41 +90,47 @@ function yamlDraftEqual(left: unknown, right: unknown): boolean {
   );
 }
 
-/** The outer comments already sit outside the range the YAML edit replaces. */
-export function jsonAsYamlDraft(
-  value: PropertyValue,
-  previous: unknown,
-): string {
-  const { Document } = loadYaml();
-  const draft = new Document(value);
-  copyComments(previous, draft.contents, true);
-  return draft.toString({ lineWidth: 0, blockQuote: false }).trimEnd();
+export function canEditAsJson(node: unknown): boolean {
+  const { isNode, isScalar, isMap, isSeq } = loadYaml();
+  if (
+    !isNode(node) ||
+    node.comment ||
+    node.commentBefore ||
+    node.anchor ||
+    node.tag
+  ) {
+    return false;
+  }
+  if (isMap(node)) {
+    return node.items.every(
+      ({ key, value }) =>
+        isScalar(key) &&
+        typeof key.value === "string" &&
+        canEditAsJson(key) &&
+        (value === null || canEditAsJson(value)),
+    );
+  }
+  if (isSeq(node)) {
+    return node.items.every(canEditAsJson);
+  }
+  if (!isScalar(node)) {
+    return false;
+  }
+  const { value, source } = node;
+  if (typeof value === "number") {
+    return (
+      (!Number.isInteger(value) || Number.isSafeInteger(value)) &&
+      JSON.stringify(value) === source
+    );
+  }
+  return (
+    value === null || typeof value === "string" || typeof value === "boolean"
+  );
 }
 
-function copyComments(previous: unknown, next: unknown, root = false): void {
-  const { isNode, isMap, isSeq, isScalar } = loadYaml();
-  if (!isNode(previous) || !isNode(next)) {
-    return;
-  }
-  if (!root) {
-    next.comment = previous.comment ?? null;
-    next.commentBefore = previous.commentBefore ?? null;
-  }
-  if (isSeq(previous) && isSeq(next)) {
-    next.items.forEach((item, index) =>
-      copyComments(previous.items[index], item),
-    );
-  }
-  if (isMap(previous) && isMap(next)) {
-    const pairs = new Map(
-      previous.items.map((pair) => [String(pair.key), pair]),
-    );
-    for (const pair of next.items) {
-      const old = pairs.get(String(pair.key));
-      if (old && isScalar(old.key)) {
-        copyComments(old.key, pair.key);
-        copyComments(old.value, pair.value);
-      }
-    }
-  }
+export function jsonAsYamlDraft(value: PropertyValue): string {
+  const { Document } = loadYaml();
+  return new Document(value)
+    .toString({ lineWidth: 0, blockQuote: false })
+    .trimEnd();
 }

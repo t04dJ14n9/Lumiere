@@ -102,7 +102,7 @@ function keepInput(active: Element | null, row: HTMLElement): boolean {
     );
     return (
       replacement?.dataset.propertyKind === active.dataset.propertyKind ||
-      (active.dataset.propertyKind === "json" &&
+      (active.tagName === "TEXTAREA" &&
         replacement?.dataset.propertyJson !== undefined) ||
       !!active.dataset.propertyDirty
     );

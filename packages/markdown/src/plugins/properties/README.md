@@ -157,7 +157,9 @@ note links are not provided because the editor has no daily-note capability.
 Lumiere shows objects and lists containing objects in full as pretty-printed
 JSON, where Obsidian shows Unknown. Focus or click the value to edit. Enter
 adds a line, Ctrl/Cmd+Enter commits and Escape cancels. A JSON edit rewrites
-the value as block YAML. Comments follow mapping keys and list positions.
+the value as block YAML. Values with comments, anchors, aliases, explicit
+tags, non-string keys or numbers that JSON cannot preserve open in the
+YAML editor.
 Tagged, recursive and other unsupported values show their own YAML source
 when it can be isolated. A replacement draft must parse independently and
 pass the usual YAML checks. Top-level YAML `!!timestamp`

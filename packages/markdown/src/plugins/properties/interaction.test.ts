@@ -730,7 +730,7 @@ test("JSON fields keep invalid text and commit valid edits as block YAML", (t) =
   const field = new PropertyTextarea(document);
   field.dataset = { propertyInput: "sources", propertyKind: "json" };
   const original =
-    "---\n# keep\nsources:\n  - id: a # first\n  - id: b # second\ntitle: 'Note' # unchanged\n---\nBody";
+    "---\n# keep\nsources:\n  - id: a\n  - id: b\ntitle: 'Note' # unchanged\n---\nBody";
   let source = original;
   new PropertyField({
     container: html(new PropertyElement(document)),
