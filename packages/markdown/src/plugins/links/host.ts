@@ -207,7 +207,7 @@ async function openInternal(
       ),
       folderNote: String(
         ctx.settings.forNote(panel.document).features?.links?.config
-          .folderNote ?? "",
+          .folderNote ?? "index.md",
       ),
     });
   }

@@ -100,7 +100,7 @@ function vaultSettings(
   root: string,
 ): VaultSettings {
   return {
-    folderNote: configuration.get("links.folderNote", "", root),
+    folderNote: configuration.get("links.folderNote", "index.md", root),
     linkFormat: configuration.get("links.newLinkFormat", "shortest", root),
     excludedFiles: configuration.get<string[]>("vault.excludedFiles", [], root),
     excludedFilesAllowGlobs: hasExplicitSetting(

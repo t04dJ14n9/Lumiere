@@ -3821,7 +3821,7 @@
           },
           "lumiere.markdown.links.folderNote": {
             "type": "string",
-            "default": "",
+            "default": "index.md",
             "description": "%config.lumiere.markdown.links.folderNote.description%",
             "scope": "resource"
           },

@@ -287,7 +287,7 @@
   "config.lumiere.markdown.graph.maxNodes.description": "仓库关系图谱中绘制的笔记数的硬性上限。",
   "config.lumiere.markdown.linkUpdates.mode.description": "Obsidian 的“自动更新内部链接”：`prompt`（默认值，对应 `alwaysUpdateLinks: false`）会在文件被重命名或移动时，先询问再改写其他笔记中的链接；其中的“始终更新”按钮会为该笔记所在的工作区文件夹将此项设为 `always`，`always` 不询问直接改写，`never` 则保持链接不变。",
   "config.lumiere.markdown.links.focusNewTab.description": "Obsidian 的“始终聚焦新标签页”：链接在新标签页或侧边打开时，新标签页获得键盘焦点。关闭则焦点保持原处（VS Code 的 preserveFocus）；PDF 总是获得焦点。",
-  "config.lumiere.markdown.links.folderNote.description": "链接到文件夹时打开的文件夹内笔记，例如 index.md。留空时，该链接会在资源管理器中显示此文件夹。",
+  "config.lumiere.markdown.links.folderNote.description": "链接到文件夹时，若文件夹内有此笔记则打开它，默认 index.md。没有该笔记或此项留空时，该链接会在资源管理器中显示此文件夹。",
   "config.lumiere.markdown.links.newLinkFormat.description": "新链接中路径的形式：shortest（不产生歧义的最短路径）、relative（相对于笔记所在文件夹）或 absolute（相对于仓库根目录），与 Obsidian 的“新链接格式”一致。若未在 VS Code 中设置此项且已启用 Obsidian 兼容，则由仓库 app.json 中的 newLinkFormat 键设置。",
   "config.lumiere.markdown.links.useWikilinks.description": "新链接使用维基链接 [[笔记]] 而不是 Markdown 链接，与 Obsidian 的“使用 [[维基链接]]”一致。若未在 VS Code 中设置此项且已启用 Obsidian 兼容，则由仓库 app.json 中的 useMarkdownLinks 键设置（取反）。",
   "config.lumiere.markdown.marp.open.description": "Marp 幻灯片的打开位置。textEditor 会将其发送到 VS Code 的文本编辑器，由 Marp 自带的预览和导出在其中运行。“在 Lumiere 中保留 Marp 幻灯片”会记住某个幻灯片。",

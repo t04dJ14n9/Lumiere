@@ -1071,3 +1071,56 @@ test("a jump whose editor cannot be found, or that a newer one cancels, is logge
     ["debug", "Reveal cancelled by a newer navigation"],
   ]);
 });
+
+test("resolve: a folder link opens the folder's index.md, else reveals the folder", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "mw-navigation-folder-note-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await mkdir(join(directory, "projects", "reading"), { recursive: true });
+  await mkdir(join(directory, "projects", "empty"), { recursive: true });
+  await mkdir(join(directory, "notes"), { recursive: true });
+  await writeFile(join(directory, "projects", "reading", "index.md"), "index");
+  await writeFile(join(directory, "projects", "reading", "_index.md"), "other");
+  const sourcePath = join(directory, "notes", "Source.md");
+  await writeFile(sourcePath, "source");
+  const revealed: string[] = [];
+  const navigation = diskNavigation({
+    folders: true,
+    onCommand: (command, uri) => {
+      if (command === "revealInExplorer") {
+        revealed.push((uri as { fsPath: string }).fsPath);
+      }
+    },
+  });
+  const resolve = (path: string, folderNote: string) =>
+    navigation.resolve({
+      root: pathToFileURL(directory).href,
+      source: pathToFileURL(sourcePath).href,
+      path,
+      create: false,
+      folderNote,
+      newNoteFolder: "",
+    });
+  const href = (...parts: string[]) =>
+    pathToFileURL(join(directory, ...parts)).href;
+
+  // The default opens index.md, with no setting.
+  assert.equal(
+    await resolve("/projects/reading", "index.md"),
+    href("projects", "reading", "index.md"),
+  );
+  assert.deepEqual(revealed, []);
+  // A folder without one is shown in the Explorer instead of opening a missing note.
+  assert.equal(await resolve("/projects/empty", "index.md"), undefined);
+  assert.deepEqual(revealed, [join(directory, "projects", "empty")]);
+  // The setting still names another note.
+  assert.equal(
+    await resolve("/projects/reading", "_index.md"),
+    href("projects", "reading", "_index.md"),
+  );
+  // Empty always reveals the folder.
+  assert.equal(await resolve("/projects/reading", ""), undefined);
+  assert.deepEqual(revealed, [
+    join(directory, "projects", "empty"),
+    join(directory, "projects", "reading"),
+  ]);
+});

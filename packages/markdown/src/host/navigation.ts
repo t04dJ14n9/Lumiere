@@ -232,23 +232,24 @@ async function statIfPresent(
   }
 }
 
-/** A folder opens its folder note, or is shown in the Explorer without one. */
+/** A folder opens its folder note if it has one; otherwise it is revealed. */
 async function existingTarget(
   base: vscode.Uri,
-  found: { uri: vscode.Uri; stat: vscode.FileStat },
+  { uri, stat }: { uri: vscode.Uri; stat: vscode.FileStat },
   folderNote: string,
 ): Promise<string | undefined> {
-  const { uri, stat } = found;
   if (!(stat.type & vscode.FileType.Directory)) {
     return uri.toString();
   }
-  if (!folderNote) {
-    await vscode.commands.executeCommand("revealInExplorer", uri);
-    return undefined;
+  if (folderNote) {
+    const note = vscode.Uri.joinPath(uri, folderNote);
+    await contained(base, note);
+    if (((await statIfPresent(note))?.type ?? 0) & vscode.FileType.File) {
+      return note.toString();
+    }
   }
-  const note = vscode.Uri.joinPath(uri, folderNote);
-  await contained(base, note);
-  return note.toString();
+  await vscode.commands.executeCommand("revealInExplorer", uri);
+  return undefined;
 }
 
 async function resolveNavigation({

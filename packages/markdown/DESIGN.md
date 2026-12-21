@@ -1002,8 +1002,9 @@ appended. Steps 2 to 6 above apply only when no such place holds one. The
 index, navigation, rename and deletion therefore name the same file.
 
 A folder link resolves to `lumiere.markdown.links.folderNote` inside it when
-that setting is set (default empty; LLM Wiki uses `_index.md`), and otherwise
-reveals the folder in the Explorer.
+the folder has that note (default `index.md`; LLM Wiki uses `_index.md`), and
+otherwise reveals the folder in the Explorer. An empty setting always reveals
+the folder.
 
 `linkText(target, source)` implements the new-link format: `shortest`
 (basename when unique, else path), `relative` or `absolute`, as in Obsidian's
@@ -1279,7 +1280,7 @@ default (§25).
 | Show all file types | `lumiere.markdown.vault.showUnsupportedFiles` (on: the quick switcher also finds files Obsidian cannot open; the Explorer is VS Code's and link suggestions list every file already) | `false` |
 | Always focus new tabs | `lumiere.markdown.links.focusNewTab` (off: a link opened in a new tab or beside keeps the keyboard focus, VS Code's `preserveFocus`) | `true` |
 | (no equivalent) | `lumiere.markdown.vault.rootMarkers` | `[".obsidian"]` |
-| (no equivalent) | `lumiere.markdown.links.folderNote` | `""` |
+| (no equivalent) | `lumiere.markdown.links.folderNote` | `"index.md"` |
 
 The defaults in §15.1 and §15.2 were checked against 1.15.0's shipped defaults
 and Settings tabs (static read, 2026-11-21; `docs/PARITY.md` has the rows).
