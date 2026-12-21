@@ -116,11 +116,17 @@ colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
 wikilink is not percent-decoded when deciding whether it is dimmed.
 Unresolved wikilinks can create notes. Basename Markdown destinations
 (`Note`, `Note.md`) create too; relative Markdown paths stay open-only.
-Making a note is the last resort: a Markdown link first names the file that
-exists, in `shared/link-location.ts`'s order (a bare name beside the note,
-then at the vault root; `./` and `../` from the note's folder; `/` from the
-vault root), the order a preview and an embed look in too, so a click and a
-preview of `[x](.hidden.md)` reach the same file. Unresolved styling applies to wikilinks and Markdown links in Live Preview
+Markdown clicks try a bare name beside the note first, then at the vault
+root. A path like `assets/image.png` tries the vault root first, then the
+note's folder. If the direct paths miss, navigation checks the index's match
+on disk before creating anything. This lets a path suffix still open
+`old/assets/image.png` after a note moves to `new/`. The same vault containment
+checks apply to every candidate. A leading `/` starts at the vault root.
+Paths beginning with `./` or `../` start beside the note and drop any `..`
+above the root. On their own, `.`, `..`, `./` and `../` name a folder, never a
+note: the index resolves them to no file, and a click treats them as a folder.
+
+Unresolved styling applies to wikilinks and Markdown links in Live Preview
 while they are rendered, to wiki / Markdown / embed link source in source
 mode, and to both kinds of link inside embedded notes. Obsidian 1.15.0 dims
 only wikilinks in Live Preview (its embeds and Reading view dim both), so

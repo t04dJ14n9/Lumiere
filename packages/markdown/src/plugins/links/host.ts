@@ -18,6 +18,7 @@ import {
   externalScheme,
   knownNoteKeys,
   linkParts,
+  markdownFallback,
   mayCreateNote,
   openedVaultTarget,
 } from "./target";
@@ -194,6 +195,7 @@ async function openInternal(
   let uri = openedVaultTarget(ctx.vault, path, source, request.wiki);
   if (!uri) {
     uri = await navigation.resolve({
+      ...markdownFallback(ctx.vault, path, source, request.wiki),
       root,
       ...(intent ? { intent } : {}),
       source: sourceUri,

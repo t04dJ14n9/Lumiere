@@ -34,11 +34,17 @@ function context(
 ): RewriteContext {
   const { index } = memoryVaults(notes);
   const map = new Map(Object.entries(renames));
+  const pathsAfter = index
+    .files()
+    .map((file) => map.get(file.path) ?? file.path);
+  const afterRename = index.resolverFor(pathsAfter);
   return {
     renames: map,
     resolve: (linkpath, source, syntax) =>
       index.resolveLink(linkpath, source, syntax)?.path,
-    pathsAfter: index.files().map((file) => map.get(file.path) ?? file.path),
+    resolveAfter: (linkpath, source, syntax) =>
+      afterRename(linkpath, source, syntax)?.path,
+    pathsAfter,
     format,
   };
 }
@@ -109,7 +115,7 @@ test("a name that becomes ambiguous is written as a path", () => {
   );
 });
 
-test("a moved note rewrites its own path-style links, not bare names", () => {
+test("a moved note rewrites its own ./ links, not vault-path links or bare names (Obsidian 1.15.1)", () => {
   const text = "[[./Other]] [[sub/Deep]] [[Other]]";
   const ctx = context(
     { ...vault, "A.md": text },
@@ -118,7 +124,7 @@ test("a moved note rewrites its own path-style links, not bare names", () => {
   );
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", ctx)),
-    "[[../Other]] [[Deep]] [[Other]]",
+    "[[../Other]] [[sub/Deep]] [[Other]]",
   );
 });
 
@@ -435,7 +441,7 @@ test("a rename reads the vault's file list once, not once per link", () => {
 });
 
 test("a moved note's own links keep their text", () => {
-  const text = "[sub/Deep](sub/Deep.md)";
+  const text = "[sub/Deep](./sub/Deep.md)";
   const ctx = context(
     { ...vault, "A.md": text },
     { "A.md": "notes/A.md" },
@@ -768,5 +774,639 @@ test("shortest keeps the vault path when a renamed neighbor has a namesake", () 
   assert.equal(
     apply(text, rewriteLinks(text, "proj/Index.md", ctx)),
     "[Plan](proj/Plan.md)",
+  );
+});
+
+// The expected texts below were measured in Obsidian 1.15.1 (Automatically
+// update internal links on, Use Markdown links on): the files were renamed
+// with `fileManager.renameFile` in a disposable vault, once for each New link
+// format, and the notes read back.
+type Expected = Record<RewriteContext["format"], string[]>;
+const FORMATS = ["shortest", "relative", "absolute"] as const;
+
+const ROOTED_LINKS = [
+  "[a](/folder/note.md)",
+  "[b](/folder/note.md#Heading)",
+  "[c](folder/note.md)",
+  "[[folder/note]]",
+  '[d](/folder/note.md "title")',
+  "[e](/folder/note)",
+  "[note](/folder/note.md)",
+].join("\n");
+
+test("a rooted link to a renamed note is written in the link format, without its slash (Obsidian 1.15.1)", () => {
+  const base = {
+    "folder/note.md": "# Heading\n",
+    "folder/sub.md": "",
+    "other/seed.md": "",
+    "deep/dir/seed.md": "",
+  };
+  const cases: [string, Record<string, string>, Expected][] = [
+    [
+      "src.md",
+      { "folder/note.md": "other/note.md" },
+      {
+        shortest: [
+          "[a](note.md)",
+          "[b](note.md#Heading)",
+          "[c](note.md)",
+          "[[note]]",
+          '[d](note.md "title")',
+          "[e](note.md)",
+          "[note](note.md)",
+        ],
+        relative: [
+          "[a](other/note.md)",
+          "[b](other/note.md#Heading)",
+          "[c](other/note.md)",
+          "[[other/note]]",
+          '[d](other/note.md "title")',
+          "[e](other/note.md)",
+          "[note](other/note.md)",
+        ],
+        absolute: [
+          "[a](other/note.md)",
+          "[b](other/note.md#Heading)",
+          "[c](other/note.md)",
+          "[[other/note]]",
+          '[d](other/note.md "title")',
+          "[e](other/note.md)",
+          "[note](other/note.md)",
+        ],
+      },
+    ],
+    [
+      "deep/dir/src.md",
+      { "folder/note.md": "other/Renamed Note.md" },
+      {
+        shortest: [
+          "[a](Renamed%20Note.md)",
+          "[b](Renamed%20Note.md#Heading)",
+          "[c](Renamed%20Note.md)",
+          "[[Renamed Note]]",
+          '[d](Renamed%20Note.md "title")',
+          "[e](Renamed%20Note.md)",
+          "[Renamed Note](Renamed%20Note.md)",
+        ],
+        relative: [
+          "[a](../../other/Renamed%20Note.md)",
+          "[b](../../other/Renamed%20Note.md#Heading)",
+          "[c](../../other/Renamed%20Note.md)",
+          "[[../../other/Renamed Note]]",
+          '[d](../../other/Renamed%20Note.md "title")',
+          "[e](../../other/Renamed%20Note.md)",
+          "[Renamed Note](../../other/Renamed%20Note.md)",
+        ],
+        absolute: [
+          "[a](other/Renamed%20Note.md)",
+          "[b](other/Renamed%20Note.md#Heading)",
+          "[c](other/Renamed%20Note.md)",
+          "[[other/Renamed Note]]",
+          '[d](other/Renamed%20Note.md "title")',
+          "[e](other/Renamed%20Note.md)",
+          "[Renamed Note](other/Renamed%20Note.md)",
+        ],
+      },
+    ],
+    [
+      "deep/dir/src.md",
+      { "folder/note.md": "folder/note2.md" },
+      {
+        shortest: [
+          "[a](note2.md)",
+          "[b](note2.md#Heading)",
+          "[c](note2.md)",
+          "[[note2]]",
+          '[d](note2.md "title")',
+          "[e](note2.md)",
+          "[note2](note2.md)",
+        ],
+        relative: [
+          "[a](../../folder/note2.md)",
+          "[b](../../folder/note2.md#Heading)",
+          "[c](../../folder/note2.md)",
+          "[[../../folder/note2]]",
+          '[d](../../folder/note2.md "title")',
+          "[e](../../folder/note2.md)",
+          "[note2](../../folder/note2.md)",
+        ],
+        absolute: [
+          "[a](folder/note2.md)",
+          "[b](folder/note2.md#Heading)",
+          "[c](folder/note2.md)",
+          "[[folder/note2]]",
+          '[d](folder/note2.md "title")',
+          "[e](folder/note2.md)",
+          "[note2](folder/note2.md)",
+        ],
+      },
+    ],
+    [
+      "src.md",
+      {
+        "folder/note.md": "dest/folder/note.md",
+        "folder/sub.md": "dest/folder/sub.md",
+      },
+      {
+        shortest: [
+          "[a](note.md)",
+          "[b](note.md#Heading)",
+          "[c](note.md)",
+          "[[note]]",
+          '[d](note.md "title")',
+          "[e](note.md)",
+          "[note](note.md)",
+        ],
+        relative: [
+          "[a](dest/folder/note.md)",
+          "[b](dest/folder/note.md#Heading)",
+          "[c](dest/folder/note.md)",
+          "[[dest/folder/note]]",
+          '[d](dest/folder/note.md "title")',
+          "[e](dest/folder/note.md)",
+          "[note](dest/folder/note.md)",
+        ],
+        absolute: [
+          "[a](dest/folder/note.md)",
+          "[b](dest/folder/note.md#Heading)",
+          "[c](dest/folder/note.md)",
+          "[[dest/folder/note]]",
+          '[d](dest/folder/note.md "title")',
+          "[e](dest/folder/note.md)",
+          "[note](dest/folder/note.md)",
+        ],
+      },
+    ],
+  ];
+  for (const [source, renames, expected] of cases) {
+    const notes = { ...base, [source]: ROOTED_LINKS };
+    for (const format of FORMATS) {
+      assert.equal(
+        apply(
+          ROOTED_LINKS,
+          rewriteLinks(ROOTED_LINKS, source, context(notes, renames, format)),
+        ),
+        expected[format].join("\n"),
+        `${format}: ${source}, ${Object.values(renames)[0]}`,
+      );
+    }
+  }
+});
+
+test("a moved note keeps its rooted, vault-path and wikilink links as written (Obsidian 1.15.1)", () => {
+  const text = [
+    "[w](/folder/note.md)",
+    "[p](folder/note.md)",
+    "[[folder/note]]",
+    "[s](/deep/z.md)",
+    // Above the vault root a `..` is dropped, so from a folder one level down
+    // this names the same note as it does from the root.
+    "[u](../folder/note.md)",
+  ].join("\n");
+  const notes = {
+    "folder/note.md": "",
+    "deep/z.md": "",
+    "other/seed.md": "",
+    "dest/seed.md": "",
+    "src.md": text,
+  };
+  for (const destination of ["other/src.md", "deep/src.md", "dest/src.md"]) {
+    for (const format of FORMATS) {
+      const ctx = context(notes, { "src.md": destination }, format);
+      assert.deepEqual(
+        rewriteLinks(text, "src.md", ctx),
+        [],
+        `${format}: ${destination}`,
+      );
+    }
+  }
+});
+
+test("a moved note keeps a link to a note in the folder it moves to (Obsidian 1.15.1)", () => {
+  const text = "[[folder/note|alias]] [w](/folder/note.md) [[folder/note]]";
+  const notes = { "folder/note.md": "", "src.md": text };
+  for (const format of FORMATS) {
+    const ctx = context(notes, { "src.md": "folder/src.md" }, format);
+    assert.deepEqual(rewriteLinks(text, "src.md", ctx), [], format);
+  }
+});
+
+test("a moved note's ./ and ../ links are rewritten when they would name another path (Obsidian 1.15.1)", () => {
+  const text = [
+    "[1](../x.md)",
+    "[2](../../x.md)",
+    "[3](./x.md)",
+    "[4](../../../x.md)",
+    "[5](../../../../x.md)",
+    "[[../x]]",
+  ].join("\n");
+  const notes = {
+    "a/b/x.md": "",
+    "a/z/x.md": "",
+    "a/b/c/x.md": "",
+    "a/x.md": "",
+    "x.md": "",
+    "a/b/d/x.md": "",
+    "a/b/d/e/seed.md": "",
+    "a/b/c2/x.md": "",
+    "a/z/c/seed.md": "",
+    "a/b/c/src.md": text,
+  };
+  // From a/b/c, `../x.md` names a/b/x.md, `../../x.md` names a/x.md and
+  // `../../../x.md` names x.md; a fourth `..` above the root is dropped.
+  // Moved to a/b/c2, a sibling, `../` and `../../` still name those notes and
+  // keep their text, while `./x.md` would now name a/b/c2/x.md and does not.
+  const moves: [string, Expected][] = [
+    // Obsidian writes `x.md` and `[[x]]` for the first and last link in the relative
+    // format, which read back as the root note x.md; Lumiere keeps their `./`.
+    [
+      "a/b/src.md",
+      {
+        shortest: [
+          "[1](a/b/x.md)",
+          "[2](a/x.md)",
+          "[3](a/b/c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[a/b/x]]",
+        ],
+        relative: [
+          "[1](./x.md)",
+          "[2](../x.md)",
+          "[3](c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[./x]]",
+        ],
+        absolute: [
+          "[1](a/b/x.md)",
+          "[2](a/x.md)",
+          "[3](a/b/c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[a/b/x]]",
+        ],
+      },
+    ],
+    [
+      "a/b/c2/src.md",
+      {
+        shortest: [
+          "[1](../x.md)",
+          "[2](../../x.md)",
+          "[3](a/b/c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[../x]]",
+        ],
+        relative: [
+          "[1](../x.md)",
+          "[2](../../x.md)",
+          "[3](../c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[../x]]",
+        ],
+        absolute: [
+          "[1](../x.md)",
+          "[2](../../x.md)",
+          "[3](a/b/c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[../x]]",
+        ],
+      },
+    ],
+    [
+      "a/b/d/e/src.md",
+      {
+        shortest: [
+          "[1](a/b/x.md)",
+          "[2](a/x.md)",
+          "[3](a/b/c/x.md)",
+          "[4](x.md)",
+          "[5](../../../../x.md)",
+          "[[a/b/x]]",
+        ],
+        relative: [
+          "[1](../../x.md)",
+          "[2](../../../x.md)",
+          "[3](../../c/x.md)",
+          "[4](../../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[../../x]]",
+        ],
+        absolute: [
+          "[1](a/b/x.md)",
+          "[2](a/x.md)",
+          "[3](a/b/c/x.md)",
+          "[4](x.md)",
+          "[5](../../../../x.md)",
+          "[[a/b/x]]",
+        ],
+      },
+    ],
+    [
+      "a/z/c/src.md",
+      {
+        shortest: [
+          "[1](a/b/x.md)",
+          "[2](../../x.md)",
+          "[3](a/b/c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[a/b/x]]",
+        ],
+        relative: [
+          "[1](../../b/x.md)",
+          "[2](../../x.md)",
+          "[3](../../b/c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[../../b/x]]",
+        ],
+        absolute: [
+          "[1](a/b/x.md)",
+          "[2](../../x.md)",
+          "[3](a/b/c/x.md)",
+          "[4](../../../x.md)",
+          "[5](../../../../x.md)",
+          "[[a/b/x]]",
+        ],
+      },
+    ],
+  ];
+  for (const [destination, expected] of moves) {
+    for (const format of FORMATS) {
+      const ctx = context(notes, { "a/b/c/src.md": destination }, format);
+      assert.equal(
+        apply(text, rewriteLinks(text, "a/b/c/src.md", ctx)),
+        expected[format].join("\n"),
+        `${format}: ${destination}`,
+      );
+    }
+  }
+});
+
+test("moving a folder rewrites links between its notes and to them, not a rooted link out of it (Obsidian 1.15.1)", () => {
+  const inside = [
+    "[sib](/proj/A/tasks.md)",
+    "[sib2](tasks.md)",
+    "[sib3](./tasks.md)",
+    "[[tasks]]",
+    "[out](/areas/X.md)",
+    "[out2](../../areas/X.md)",
+    "[[X]]",
+  ].join("\n");
+  const outside = [
+    "[a](/proj/A/overview.md)",
+    "[b](/proj/A/tasks.md#H)",
+    "[c](proj/A/tasks.md)",
+  ].join("\n");
+  const notes = {
+    "proj/A/overview.md": inside,
+    "proj/A/tasks.md": "# H\n",
+    "areas/X.md": "",
+    "areas/Index.md": outside,
+    "arch/seed.md": "",
+  };
+  const renames = {
+    "proj/A/overview.md": "arch/A/overview.md",
+    "proj/A/tasks.md": "arch/A/tasks.md",
+  };
+  const insideExpected: Expected = {
+    shortest: [
+      "[sib](tasks.md)",
+      "[sib2](tasks.md)",
+      "[sib3](tasks.md)",
+      "[[tasks]]",
+      "[out](/areas/X.md)",
+      "[out2](../../areas/X.md)",
+      "[[X]]",
+    ],
+    relative: [
+      "[sib](tasks.md)",
+      "[sib2](tasks.md)",
+      "[sib3](tasks.md)",
+      "[[tasks]]",
+      "[out](/areas/X.md)",
+      "[out2](../../areas/X.md)",
+      "[[X]]",
+    ],
+    absolute: [
+      "[sib](arch/A/tasks.md)",
+      "[sib2](arch/A/tasks.md)",
+      "[sib3](arch/A/tasks.md)",
+      "[[arch/A/tasks]]",
+      "[out](/areas/X.md)",
+      "[out2](../../areas/X.md)",
+      "[[X]]",
+    ],
+  };
+  const outsideExpected: Expected = {
+    shortest: ["[a](overview.md)", "[b](tasks.md#H)", "[c](tasks.md)"],
+    relative: [
+      "[a](../arch/A/overview.md)",
+      "[b](../arch/A/tasks.md#H)",
+      "[c](../arch/A/tasks.md)",
+    ],
+    absolute: [
+      "[a](arch/A/overview.md)",
+      "[b](arch/A/tasks.md#H)",
+      "[c](arch/A/tasks.md)",
+    ],
+  };
+  for (const format of FORMATS) {
+    const ctx = context(notes, renames, format);
+    assert.equal(
+      apply(inside, rewriteLinks(inside, "proj/A/overview.md", ctx)),
+      insideExpected[format].join("\n"),
+      `${format}: inside`,
+    );
+    assert.equal(
+      apply(outside, rewriteLinks(outside, "areas/Index.md", ctx)),
+      outsideExpected[format].join("\n"),
+      `${format}: outside`,
+    );
+  }
+});
+
+test("a moved note's ../ link above the vault root keeps its text; a ./ link that now names another note does not (Obsidian 1.15.1)", () => {
+  // `../X.md` and `[[../X]]` in a root note name the root's X.md after the
+  // note moves up out of `notes/`, so they stay. `./Y.md` named notes/Y.md and
+  // would now name the root's Y.md, so it is written for notes/Y.md.
+  const text = "[X](../X.md)\n[[../X]]\n[Y](./Y.md)";
+  const notes = {
+    "X.md": "",
+    "Y.md": "",
+    "notes/Y.md": "",
+    "notes/A.md": text,
+  };
+  const expected: Expected = {
+    shortest: ["[X](../X.md)", "[[../X]]", "[Y](notes/Y.md)"],
+    relative: ["[X](../X.md)", "[[../X]]", "[Y](notes/Y.md)"],
+    absolute: ["[X](../X.md)", "[[../X]]", "[Y](notes/Y.md)"],
+  };
+  for (const format of FORMATS) {
+    const ctx = context(notes, { "notes/A.md": "A.md" }, format);
+    assert.equal(
+      apply(text, rewriteLinks(text, "notes/A.md", ctx)),
+      expected[format].join("\n"),
+      format,
+    );
+  }
+});
+
+test("a moved note's ../ link that no longer resolves is rewritten (Obsidian 1.15.1)", () => {
+  const text = "[u](../folder/note.md)\n[[../folder/note]]";
+  const notes = {
+    "folder/note.md": "",
+    "deep/dir/seed.md": "",
+    "src.md": text,
+  };
+  const expected: Expected = {
+    shortest: ["[u](note.md)", "[[note]]"],
+    relative: ["[u](../../folder/note.md)", "[[../../folder/note]]"],
+    absolute: ["[u](folder/note.md)", "[[folder/note]]"],
+  };
+  for (const format of FORMATS) {
+    const ctx = context(notes, { "src.md": "deep/dir/src.md" }, format);
+    assert.equal(
+      apply(text, rewriteLinks(text, "src.md", ctx)),
+      expected[format].join("\n"),
+      format,
+    );
+  }
+});
+
+test("a moved note's folder-qualified link is rewritten when the new folder holds a file at the same path (Obsidian 1.15.1)", () => {
+  const text = [
+    "![i](assets/image.png)",
+    "![[assets/image.png]]",
+    "[l](assets/image.png)",
+  ].join("\n");
+  const notes = {
+    "old/assets/image.png": "",
+    "new/assets/image.png": "",
+    "old/A.md": text,
+  };
+  const expected: Expected = {
+    shortest: [
+      "![i](old/assets/image.png)",
+      "![[old/assets/image.png]]",
+      "[l](old/assets/image.png)",
+    ],
+    relative: [
+      "![i](../old/assets/image.png)",
+      "![[../old/assets/image.png]]",
+      "[l](../old/assets/image.png)",
+    ],
+    absolute: [
+      "![i](old/assets/image.png)",
+      "![[old/assets/image.png]]",
+      "[l](old/assets/image.png)",
+    ],
+  };
+  for (const format of FORMATS) {
+    const ctx = context(notes, { "old/A.md": "new/A.md" }, format);
+    assert.equal(
+      apply(text, rewriteLinks(text, "old/A.md", ctx)),
+      expected[format].join("\n"),
+      format,
+    );
+  }
+});
+
+test("a moved note's folder-qualified link keeps its text when the new folder holds no file at that path (Obsidian 1.15.1)", () => {
+  const text = "![i](assets/image.png)\n![[assets/image.png]]";
+  const notes = {
+    "old/assets/image.png": "",
+    "old/A.md": text,
+    "new/seed.md": "",
+  };
+  for (const format of FORMATS) {
+    const ctx = context(notes, { "old/A.md": "new/A.md" }, format);
+    assert.deepEqual(rewriteLinks(text, "old/A.md", ctx), [], format);
+  }
+});
+
+test("a moved note's link by name or by folder and name is rewritten when a nearer file of that name answers it (Obsidian 1.15.1)", () => {
+  const cases: [Record<string, string>, string, Expected][] = [
+    [
+      { "old/B.md": "", "new/B.md": "" },
+      "[[B]]\n[b](B.md)",
+      {
+        shortest: ["[[old/B]]", "[b](old/B.md)"],
+        relative: ["[[../old/B]]", "[b](../old/B.md)"],
+        absolute: ["[[old/B]]", "[b](old/B.md)"],
+      },
+    ],
+    [
+      { "old/sub/N.md": "", "new/sub/N.md": "" },
+      "[[sub/N]]\n[n](sub/N.md)",
+      {
+        shortest: ["[[old/sub/N]]", "[n](old/sub/N.md)"],
+        relative: ["[[../old/sub/N]]", "[n](../old/sub/N.md)"],
+        absolute: ["[[old/sub/N]]", "[n](old/sub/N.md)"],
+      },
+    ],
+  ];
+  for (const [files, text, expected] of cases) {
+    const notes = { ...files, "old/A.md": text };
+    for (const format of FORMATS) {
+      const ctx = context(notes, { "old/A.md": "new/A.md" }, format);
+      assert.equal(
+        apply(text, rewriteLinks(text, "old/A.md", ctx)),
+        expected[format].join("\n"),
+        format,
+      );
+    }
+  }
+});
+
+test("a bare . or .. link in a moved note names no file and is left alone (Obsidian 1.15.1)", () => {
+  const text = [
+    "[here](.)",
+    "[up](..)",
+    "[here2](./)",
+    "[up2](../)",
+    "[[.]]",
+    "[[..]]",
+  ].join("\n");
+  const notes = { "sib/A.md": text, "sib.md": "", "root/seed.md": "" };
+  for (const format of FORMATS) {
+    const ctx = context(notes, { "sib/A.md": "root/A.md" }, format);
+    assert.deepEqual(rewriteLinks(text, "sib/A.md", ctx), [], format);
+  }
+});
+
+test("a moved note still opens a root file shadowed by a new sibling", () => {
+  const text = "[x](X.md)";
+  for (const format of FORMATS) {
+    const ctx = context(
+      { "X.md": "", "old/A.md": text, "new/X.md": "" },
+      { "old/A.md": "new/A.md" },
+      format,
+    );
+    const path = format === "relative" ? "../X.md" : "/X.md";
+    assert.equal(
+      apply(text, rewriteLinks(text, "old/A.md", ctx)),
+      `[x](${path})`,
+      format,
+    );
+    assert.equal(ctx.resolveAfter(path, "new/A.md", "markdown"), "X.md");
+  }
+});
+
+test("relative wikilinks keep the note extension when an attachment shadows the stem", () => {
+  const text = "[[Old]]";
+  const ctx = context(
+    { "folder/A.md": text, "Old.md": "", "folder/B.pdf": "" },
+    { "Old.md": "folder/B.pdf.md" },
+    "relative",
+  );
+  assert.equal(
+    apply(text, rewriteLinks(text, "folder/A.md", ctx)),
+    "[[folder/B.pdf.md]]",
   );
 });

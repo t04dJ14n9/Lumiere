@@ -91,6 +91,23 @@ export function joinVaultPath(...parts: string[]): string | undefined {
   return segments.join("/");
 }
 
+/**
+ * `relative`, a `./` or `../` link path, joined onto `folder` as Obsidian
+ * reads it: a `..` above the vault root is dropped instead of leaving the
+ * vault, so the result is always a vault path.
+ */
+export function joinClamped(folder: string, relative: string): string {
+  const segments: string[] = [];
+  for (const segment of `${folder}/${relative}`.split("/")) {
+    if (segment === "..") {
+      segments.pop();
+    } else if (segment && segment !== ".") {
+      segments.push(segment);
+    }
+  }
+  return segments.join("/");
+}
+
 /** The path of `target` relative to `folder`, using `../` where needed. */
 export function relativeVaultPath(folder: string, target: string): string {
   const from = folder ? folder.split("/") : [];

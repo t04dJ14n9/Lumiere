@@ -204,6 +204,11 @@ export async function settledWithin(
 interface RenamePlan {
   vault: Vault;
   paths: Map<string, string>;
+  snapshot?: {
+    version: number;
+    pathsAfter: readonly string[];
+    resolveAfter: RewriteContext["resolveAfter"];
+  };
 }
 
 /** What a rename touches, once the index has caught up; `undefined` if nothing in a vault. */
@@ -227,6 +232,21 @@ const resolverOf =
   (vault: Vault): RewriteContext["resolve"] =>
   (linkpath, source, syntax) =>
     vault.index.resolveLink(linkpath, source, syntax)?.path;
+
+/**
+ * Resolves links in the vault as the rename leaves it. It is built on first
+ * use, since it reads every path.
+ */
+function resolverAfterOf(
+  vault: Vault,
+  pathsAfter: readonly string[],
+): RewriteContext["resolveAfter"] {
+  let resolve: ReturnType<Vault["index"]["resolverFor"]> | undefined;
+  return (linkpath, source, syntax) => {
+    resolve ??= vault.index.resolverFor(pathsAfter);
+    return resolve(linkpath, source, syntax)?.path;
+  };
+}
 
 /**
  * The notes a rename can change: the renamed ones, for their own links,
@@ -339,15 +359,27 @@ interface LinkEditResult {
 /** What rewriting links needs to know about this rename. */
 function rewriteContext(
   host: Pick<RenameHost, "settings">,
-  { vault, paths }: RenamePlan,
+  plan: RenamePlan,
   renames: Renames,
 ): RewriteContext {
+  const { vault, paths } = plan;
+  // Counting and editing share the table unless paths changed during the prompt.
+  const version = vault.index.versions.paths;
+  if (!plan.snapshot || plan.snapshot.version !== version) {
+    const pathsAfter = vault.index
+      .files()
+      .map((file) => paths.get(file.path) ?? file.path);
+    plan.snapshot = {
+      version,
+      pathsAfter,
+      resolveAfter: resolverAfterOf(vault, pathsAfter),
+    };
+  }
   return {
     renames: paths,
     resolve: resolverOf(vault),
-    pathsAfter: vault.index
-      .files()
-      .map((file) => paths.get(file.path) ?? file.path),
+    pathsAfter: plan.snapshot.pathsAfter,
+    resolveAfter: plan.snapshot.resolveAfter,
     format: host.settings.get<LinkFormat>(
       "links.newLinkFormat",
       "shortest",

@@ -204,12 +204,14 @@ function linkCandidates(
   link: string,
   base: vscode.Uri,
   sourceUri: vscode.Uri,
+  fallbackPath?: string,
 ): (vscode.Uri | undefined)[] {
   if (!link) {
     return [sourceUri];
   }
   const slash = link.endsWith("/") && link !== "/" ? "/" : "";
-  return linkPlaces(link, vaultPathOf(base, sourceUri)).map((place) =>
+  const source = vaultPathOf(base, sourceUri);
+  return linkPlaces(link, source, fallbackPath).map((place) =>
     place === undefined ? undefined : vscode.Uri.joinPath(base, place + slash),
   );
 }
@@ -253,6 +255,7 @@ async function resolveNavigation({
   root,
   source,
   path: link,
+  fallbackPath,
   create,
   folderNote,
   newNoteFolder,
@@ -262,7 +265,7 @@ async function resolveNavigation({
   const sourceUri = vscode.Uri.parse(source);
   // Which existing file the link names does not depend on `create`; only a
   // link that names none may make a note.
-  for (const uri of linkCandidates(link, base, sourceUri)) {
+  for (const uri of linkCandidates(link, base, sourceUri, fallbackPath)) {
     if (!uri) {
       throw escapesVault();
     }
