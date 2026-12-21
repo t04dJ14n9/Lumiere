@@ -24,13 +24,15 @@ Open a folder of Markdown files. As you type, formatting appears in place. Move 
 
 ## Install
 
-**Local preview build** · Run **Extensions: Install from VSIX…** in VS Code or Cursor and select the VSCodian package. The new extension ID is `t04dj14n9.vscodian`. This build is awaiting Marketplace release.
+Install [VSCodian from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=t04dj14n9.vscodian) or search for `@id:t04dj14n9.vscodian` in VS Code’s Extensions view. To install a downloaded package in VS Code or Cursor, run **Extensions: Install from VSIX…**.
+
+**Moving from Lumière?** Disable Lumière before enabling VSCodian. Follow the [migration guide](docs/migration.md) to keep your editor settings and existing PDF annotations.
 
 1. Open a folder or an existing Obsidian vault in the desktop editor.
 2. Open a `.md` file. Use **Reopen Editor With…** to switch editors if you already have a file association.
 3. Open a paper beside it with **Open With… → VSCodian PDF**.
 
-[Build from source](#develop) or [import existing settings and annotations](docs/migration.md). Remote SSH and Dev Containers work with a Node extension host.
+[Build from source](#develop). Remote SSH and Dev Containers work with a Node extension host.
 
 ## Projects
 

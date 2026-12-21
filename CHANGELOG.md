@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 (2026-12-22)
+
+- Markdown: Scroll to the end of long link previews, see the destination
+  above the text, and optionally preview without holding Ctrl or Cmd.
+  Escape cancels pending previews and cards open away from the link.
+- VSCodian takes over Markdown and PDF editing under its own extension ID.
+- Markdown: Open the resource map, project overviews, maps and logs from
+  the Projects sidebar in a compatible vault. Archived projects stay folded.
+- Markdown: Keep the moving caret below pinned headings and scroll before it reaches the bottom edge.
+- Markdown: Moving straight from one link to another now opens the second
+  preview even when the pointer stays still.
+- Markdown: Projects updates immediately when an exclusion hides or restores
+  a project or the shared map.
+- Markdown: Folder links open the folder’s `index.md` by default. Set
+  `vscodian.markdown.links.folderNote` to another filename to open that note.
+  An empty setting or a missing note reveals the folder in Explorer.
+
 ## 0.1.64 (2026-12-21)
 
 - Markdown: Properties now recognizes objects and lists containing objects
