@@ -59,9 +59,6 @@ function loadWriter(protectedDir: string) {
       "../shared/annotation-store": {
         annotationStoreName: (sha256: string) => sha256,
       },
-      "../shared/bookmarks": {
-        bookmarkStoreName: (sha256: string) => sha256,
-      },
       "./protected-folders": {
         PROTECTED_FOLDERS: "lumiere.pdf.annotations.protectedFolders",
         isProtectedPdf: (uri: Uri) => path.dirname(uri.fsPath) === protectedDir,

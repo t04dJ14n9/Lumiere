@@ -35,8 +35,6 @@ export interface TreeProps<Row extends TreeNode> {
   className?: string;
   /** Scroll this row into view; a new object asks again. */
   reveal?: { id: string } | undefined;
-  /** A key the list's owner handles itself (Delete on a bookmark): true when it did. */
-  onKey?: (event: React.KeyboardEvent, row: Row | undefined) => boolean;
 }
 
 /**
@@ -127,22 +125,17 @@ function rowDomId(label: string, id: string): string {
   return `sp-${label.replace(/\W+/gu, "-")}-${id}`;
 }
 
-/** The keys of the tree: moves, folds, opening, and the caller's own. */
+/** The keys of the tree: moves, folds and opening. */
 function useTreeKeys<Row extends TreeNode>(
   props: TreeProps<Row> & {
     focus: string | undefined;
     setFocus: (id: string) => void;
   },
 ) {
-  const { rows, focus, setFocus, onOpen, onToggle, onKey } = props;
+  const { rows, focus, setFocus, onOpen, onToggle } = props;
   return useCallback(
     (event: React.KeyboardEvent, pageItems: number): void => {
       if (event.altKey || event.ctrlKey || event.metaKey) {
-        return;
-      }
-      const row = rows.find((candidate) => candidate.id === focus);
-      if (onKey?.(event, row)) {
-        event.preventDefault();
         return;
       }
       const action = treeKeyAction(event.key, rows, focus, pageItems);
@@ -162,7 +155,7 @@ function useTreeKeys<Row extends TreeNode>(
         onToggle?.(action.id, action.kind === "expand");
       }
     },
-    [rows, focus, setFocus, onOpen, onToggle, onKey],
+    [rows, focus, setFocus, onOpen, onToggle],
   );
 }
 

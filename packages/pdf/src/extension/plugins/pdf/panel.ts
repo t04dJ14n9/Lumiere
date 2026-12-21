@@ -36,9 +36,6 @@ export class PdfPanel extends PdfViewerPanel implements vscode.Disposable {
     );
   }
 
-  /** A save into the PDF rewrote it: what its bookmarks were keyed by is replaced by the new bytes. */
-  readonly onAnnotationRewritten = this.annotations.rewritten.event;
-
   /** Hold reloads and bind the affirmative answer to the PDF on screen. */
   openSaveConfirmation(): () => void {
     return this.annotations.openSaveConfirmation();

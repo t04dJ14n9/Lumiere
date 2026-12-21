@@ -17,7 +17,6 @@ export type PluginMessage = Extract<
       | "zen"
       | "historyJump"
       | "historyTraverse"
-      | "bookmarkAction"
       | "openBacklinkNote"
       | "panelControl";
   }

@@ -1,10 +1,9 @@
 import type { HostMessage } from "../../shared/messages";
-import { rememberBookmarks } from "./bookmarks-state";
 import { rememberSidePanel } from "./state";
 
 /**
  * What the extension tells the side panel: its state (a command opened or
- * closed it) and the PDF's bookmarks. True when the message was one of these.
+ * closed it). True when the message was one of these.
  */
 export function handleSidePanelMessage(
   message: Exclude<HostMessage, { type: "load" }>,
@@ -12,9 +11,6 @@ export function handleSidePanelMessage(
   switch (message.type) {
     case "sidePanel":
       rememberSidePanel(message.state);
-      return true;
-    case "bookmarks":
-      rememberBookmarks(message.items, message.problem);
       return true;
     default:
       return false;

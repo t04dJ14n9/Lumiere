@@ -1041,29 +1041,6 @@
         "icon": "$(check)"
       },
       {
-        "command": "lumiere.pdf.addBookmark",
-        "title": "%command.lumiere.pdf.addBookmark.title%",
-        "category": "PDF",
-        "icon": "$(add)"
-      },
-      {
-        "command": "lumiere.pdf.goToBookmark",
-        "title": "%command.lumiere.pdf.goToBookmark.title%",
-        "category": "PDF"
-      },
-      {
-        "command": "lumiere.pdf.renameBookmark",
-        "title": "%command.lumiere.pdf.renameBookmark.title%",
-        "category": "PDF",
-        "icon": "$(edit)"
-      },
-      {
-        "command": "lumiere.pdf.deleteBookmark",
-        "title": "%command.lumiere.pdf.deleteBookmark.title%",
-        "category": "PDF",
-        "icon": "$(trash)"
-      },
-      {
         "command": "lumiere.pdf.toggleSidePanel",
         "title": "%command.lumiere.pdf.toggleSidePanel.title%",
         "category": "PDF",
@@ -1668,12 +1645,6 @@
         "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
       },
       {
-        "command": "lumiere.pdf.addBookmark",
-        "key": "ctrl+d",
-        "mac": "cmd+d",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
-      },
-      {
         "command": "lumiere.pdf.zoomIn",
         "key": "ctrl+=",
         "mac": "cmd+=",
@@ -1810,11 +1781,6 @@
           "name": "%view.lumiere.markdown.tags.name%",
           "when": "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.tags.enabled",
           "visibility": "collapsed"
-        },
-        {
-          "id": "lumiere.pdf.bookmarks",
-          "name": "%view.lumiere.pdf.bookmarks.name%",
-          "visibility": "visible"
         }
       ]
     },
@@ -1838,16 +1804,6 @@
         "view": "lumiere.markdown.tags",
         "contents": "%viewsWelcome.lumiere.markdown.tags.0.contents%",
         "when": "!lumiere.markdown.tags.ready"
-      },
-      {
-        "view": "lumiere.pdf.bookmarks",
-        "contents": "%viewsWelcome.lumiere.pdf.bookmarks.0.contents%",
-        "when": "lumiere.pdf.pdfActive"
-      },
-      {
-        "view": "lumiere.pdf.bookmarks",
-        "contents": "%viewsWelcome.lumiere.pdf.bookmarks.1.contents%",
-        "when": "!lumiere.pdf.pdfActive"
       }
     ],
     "viewsContainers": {
@@ -2517,22 +2473,6 @@
           "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
         },
         {
-          "command": "lumiere.pdf.addBookmark",
-          "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
-        },
-        {
-          "command": "lumiere.pdf.goToBookmark",
-          "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
-        },
-        {
-          "command": "lumiere.pdf.renameBookmark",
-          "when": "false"
-        },
-        {
-          "command": "lumiere.pdf.deleteBookmark",
-          "when": "false"
-        },
-        {
           "command": "lumiere.pdf.toggleSidePanel",
           "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
         },
@@ -3139,11 +3079,6 @@
           "group": "navigation@1"
         },
         {
-          "command": "lumiere.pdf.addBookmark",
-          "when": "view == lumiere.pdf.bookmarks",
-          "group": "navigation@1"
-        },
-        {
           "command": "lumiere.pdf.enableOutlineFollowCursor",
           "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf && !lumiere.pdf.outlineFollowCursor",
           "group": "1_outline@1"
@@ -3209,16 +3144,6 @@
           "command": "lumiere.pdf.goToPage",
           "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
           "group": "1_pdfPage@3"
-        },
-        {
-          "command": "lumiere.pdf.addBookmark",
-          "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
-          "group": "1_pdfPage@4"
-        },
-        {
-          "command": "lumiere.pdf.goToBookmark",
-          "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
-          "group": "1_pdfPage@5"
         },
         {
           "command": "lumiere.pdf.zoomIn",
@@ -3324,28 +3249,6 @@
           "command": "lumiere.pdf.historyForward",
           "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
           "group": "1_pdfPage@0.5"
-        }
-      ],
-      "view/item/context": [
-        {
-          "command": "lumiere.pdf.renameBookmark",
-          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
-          "group": "inline@1"
-        },
-        {
-          "command": "lumiere.pdf.deleteBookmark",
-          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
-          "group": "inline@2"
-        },
-        {
-          "command": "lumiere.pdf.renameBookmark",
-          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
-          "group": "1_modification@1"
-        },
-        {
-          "command": "lumiere.pdf.deleteBookmark",
-          "when": "view == lumiere.pdf.bookmarks && viewItem == lumiere.pdf.bookmark",
-          "group": "1_modification@2"
         }
       ],
       "lumiere.pdf.annotationColor": [

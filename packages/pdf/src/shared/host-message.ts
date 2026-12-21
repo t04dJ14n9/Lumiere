@@ -7,8 +7,8 @@
  * What a bad field does follows what the viewer did with it before:
  *
  * - A field the viewer reads with a default keeps that default (the toolbar,
- *   the view settings, the side panel, the page colours, the bookmarks and the
- *   backlinks), because the same normalisers run here.
+ *   the view settings, the side panel, the page colours and the backlinks),
+ *   because the same normalisers run here.
  * - A box or an offset in a `goTo` that is unusable is dropped: the page still
  *   opens.
  * - Anything else, which has no default (a number that names a request, a

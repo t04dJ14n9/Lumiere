@@ -12,7 +12,6 @@
 export const SIDE_PANEL_TABS = [
   "thumbnails",
   "outline",
-  "bookmarks",
   "annotations",
 ] as const;
 

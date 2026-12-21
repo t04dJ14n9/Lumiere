@@ -85,6 +85,13 @@ test("drawings go with the stamps that name them", async () => {
 test("operations refuse a file they cannot read", () => {
   assert.throws(() => edits("not json", file(B)));
   assert.throws(() =>
+    edits(
+      JSON.stringify({ version: 2, bundle: JSON.parse(file(A)!) }),
+      file(B),
+    ),
+  );
+  assert.throws(() => edits('{"version":1,"annotations":[]}', file(B)));
+  assert.throws(() =>
     applyAnnotationOps(file(A), { text: "bad", upsert: [], remove: [] }),
   );
 });

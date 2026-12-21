@@ -10,7 +10,6 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { t } from "@workshop/l10n";
 import type { PdfAnnotationFiles, PdfFiles } from "../shared/host";
-import { bookmarkStoreName } from "../shared/bookmarks";
 import {
   annotationFolder,
   annotationStoreName,
@@ -58,20 +57,16 @@ export const vscodePdfFiles: VscodePdfFiles = {
     }
     return writeAtomicFile(parsed.fsPath, bytes, sha256);
   },
-  annotations: sidecarFiles(annotationStoreName, "annotations"),
-  bookmarks: sidecarFiles(bookmarkStoreName, "bookmarks"),
+  annotations: annotationFiles(),
 };
 
 /**
- * The files Lumiere keeps about a PDF outside it: one per content hash in
- * the annotations folder, named by `nameOf`. Writes are whole and atomic.
+ * One annotation file per PDF content hash in the annotations folder.
+ * Writes are whole and atomic.
  */
-function sidecarFiles(
-  nameOf: (sha256: string) => string,
-  kind: "annotations" | "bookmarks",
-): PdfAnnotationFiles {
+function annotationFiles(): PdfAnnotationFiles {
   const fileOf = (uri: string, sha256: string) =>
-    sidecarFile(vscode.Uri.parse(uri), nameOf(sha256));
+    annotationFile(vscode.Uri.parse(uri), annotationStoreName(sha256));
   return {
     read: async (uri, sha256) => {
       const file = fileOf(uri, sha256);
@@ -80,7 +75,7 @@ function sidecarFiles(
     write: async (uri, sha256, text) => {
       const file = fileOf(uri, sha256);
       if (!file) {
-        throw new Error(noFolderMessage(kind));
+        throw new Error(noFolderMessage());
       }
       if (text === undefined) {
         await vscode.workspace.fs
@@ -108,7 +103,7 @@ function sidecarFiles(
     replace: async (uri, sha256, change) => {
       const file = fileOf(uri, sha256);
       if (!file) {
-        throw new Error(noFolderMessage(kind));
+        throw new Error(noFolderMessage());
       }
       return file.scheme === "file"
         ? replaceLocalAnnotations(file.fsPath, change)
@@ -156,20 +151,17 @@ function replaceRemoteAnnotations(
   );
 }
 
-function noFolderMessage(kind: "annotations" | "bookmarks"): string {
-  return kind === "annotations"
-    ? t("There is no folder to keep this PDF's annotations in")
-    : t("There is no folder to keep this PDF's bookmarks in");
+function noFolderMessage(): string {
+  return t("There is no folder to keep this PDF's annotations in");
 }
 
 /**
- * Where the file `name` about a PDF is kept (its annotations, its
- * bookmarks), as `lumiere.pdf.annotations.folder` says: by default under the
- * PDF's workspace folder, else (a local file outside every folder) the home
- * folder. Never beside the PDF, which may sit among sources that must not
- * change.
+ * Where the annotation file lives, as
+ * `lumiere.pdf.annotations.folder` says: by default under the PDF's workspace
+ * folder, else (a local file outside every folder) the home folder. Never
+ * beside the PDF, which may sit among sources that must not change.
  */
-function sidecarFile(pdf: vscode.Uri, name: string): vscode.Uri | undefined {
+function annotationFile(pdf: vscode.Uri, name: string): vscode.Uri | undefined {
   const folder = annotationFolder(
     vscode.workspace
       .getConfiguration("lumiere.pdf.annotations", pdf)

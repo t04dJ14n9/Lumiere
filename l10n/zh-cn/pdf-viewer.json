@@ -1,6 +1,5 @@
 {
   "The annotation file exceeds the {0} character limit.": "批注文件超出了 {0} 个字符的限制。",
-  "A title has at most {0} characters.": "标题最多 {0} 个字符。",
   "Actual size (100%)": "实际大小 (100%)",
   "Agent Bridge": "代理桥接",
   "Annotations saved in another editor of this PDF could not be shown here ({0}).": "在此 PDF 的另一个编辑器中保存的批注无法在此处显示（{0}）。",
@@ -22,7 +21,6 @@
   "Enter a number": "请输入数字",
   "Enter a number of at least {0}": "请输入不小于 {0} 的数字",
   "Enter a number of at most {0}": "请输入不大于 {0} 的数字",
-  "Enter a title for the bookmark.": "请输入书签标题。",
   "Find": "查找",
   "Find in PDF": "在 PDF 中查找",
   "Fit Page ({0}%)": "适应页面 ({0}%)",

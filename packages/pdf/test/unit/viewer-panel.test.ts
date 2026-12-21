@@ -190,7 +190,7 @@ test("a change on disk reloads once the writes settle, with the next load number
   assert.deepEqual(loads, [1, 2]);
 });
 
-test("the panel's hash is that of the bytes the viewer was given, for the bookmark file they name", async () => {
+test("the panel's hash is that of the bytes the viewer was given", async () => {
   const { panel, receive } = open();
   assert.equal(panel.sha256, undefined);
   await receive({ type: "ready", mac: false });

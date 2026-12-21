@@ -53,9 +53,9 @@ async function keptNotes(page: Page): Promise<(string | undefined)[]> {
   return typeof text === "string"
     ? (
         JSON.parse(text) as {
-          bundle: { items: { data: { contents?: string } }[] };
+          items: { data: { contents?: string } }[];
         }
-      ).bundle.items.map((item) => item.data.contents)
+      ).items.map((item) => item.data.contents)
     : [];
 }
 

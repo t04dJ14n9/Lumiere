@@ -39,9 +39,7 @@ type KeptItem = {
 async function keptMarks(page: Page): Promise<KeptItem[]> {
   const saves = await sent(page, "annotationStoreSave");
   const last = saves.at(-1)?.text;
-  return last
-    ? (JSON.parse(last) as { bundle: { items: KeptItem[] } }).bundle.items
-    : [];
+  return last ? (JSON.parse(last) as { items: KeptItem[] }).items : [];
 }
 
 /** The keys VS Code's webview context menu would get, read as the menu opens. */
@@ -105,8 +103,8 @@ test("Highlight marks the selected text and keeps it beside the PDF", async ({
     .toContain("highlight");
   const kept = JSON.parse(
     (await sent(page, "annotationStoreSave")).at(-1)!.text!,
-  ) as { version: number };
-  expect(kept.version).toBe(2);
+  ) as { format: string };
+  expect(kept.format).toBe("embedpdf/annotations");
   expect(await sent(page, "annotationSave")).toHaveLength(0);
 });
 

@@ -3,7 +3,6 @@ import type { PdfAnnotationFiles, PdfFiles } from "../../shared/host";
 import type { ViewerMessage } from "../../shared/messages";
 import {
   applyAnnotationOps,
-  annotationEntries,
   sameAnnotations,
 } from "../../shared/annotation-merge";
 import {
@@ -60,7 +59,6 @@ function sharedFiles(files: PdfAnnotationFiles): SharedFiles {
  */
 export class AnnotationStore {
   private toldUnsupported = false;
-  private readonly legacy = new Map<string, string>();
   private readonly shared: SharedFiles | undefined;
   private revision = 0;
   /** The file of the bytes the viewer was last given, watched for other windows' saves. */
@@ -93,17 +91,13 @@ export class AnnotationStore {
     const key = this.keyOf(sha256);
     try {
       // After the saves before it: the viewer gets the file they wrote.
-      const text = await queueOn(files.queues, key, async () => {
+      return await queueOn(files.queues, key, async () => {
         const found = await store.read(this.fileUri, sha256);
         if (store.watch) {
           files.known.set(key, found);
         }
         return found;
       });
-      if (text && isLegacy(text)) {
-        this.legacy.set(sha256, text);
-      }
-      return text;
     } catch (error) {
       this.deps.error(
         t(
@@ -172,7 +166,7 @@ export class AnnotationStore {
     try {
       for (let attempt = 0; attempt < 16; attempt++) {
         const disk = await store.read(this.fileUri, sha256);
-        const next = this.applyEdits(disk, message);
+        const next = applyAnnotationOps(disk, message);
         const changed = !sameAnnotations(disk, next);
         const written = changed ? next : disk;
         if (
@@ -192,7 +186,6 @@ export class AnnotationStore {
           text: written,
           save,
         });
-        this.legacy.delete(sha256);
         return;
       }
       throw new Error(
@@ -204,26 +197,6 @@ export class AnnotationStore {
       this.deps.failed(text);
       this.deps.refused(message);
     }
-  }
-
-  private applyEdits(
-    disk: string | undefined,
-    message: Save,
-  ): string | undefined {
-    // The engine resolves legacy placeholder pages when it imports the file.
-    // Only its first write, against the exact legacy text it read, may migrate it.
-    if (
-      message.migrate &&
-      disk !== undefined &&
-      this.legacy.get(message.sha256) === disk
-    ) {
-      const migrated = message.text ?? undefined;
-      const entries = annotationEntries(migrated);
-      if (entries && message.upsert.every((id) => entries.has(id))) {
-        return migrated;
-      }
-    }
-    return applyAnnotationOps(disk, message);
   }
 
   private notifyPeers(
@@ -264,7 +237,7 @@ export class AnnotationStore {
     const stop = store.watch(this.fileUri, sha256, () => {
       void this.changedOnDisk(store, sha256, key);
     });
-    this.watched.hold(key, undefined, stop);
+    this.watched.hold(key, stop);
   }
 
   private unwatch(): void {
@@ -325,14 +298,5 @@ export class AnnotationStore {
         ),
       );
     }
-  }
-}
-
-function isLegacy(text: string): boolean {
-  try {
-    const value = JSON.parse(text);
-    return value?.version === 1 && Array.isArray(value.annotations);
-  } catch {
-    return false;
   }
 }

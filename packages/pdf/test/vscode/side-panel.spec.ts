@@ -176,8 +176,6 @@ test("a PDF in a floating window has no side bar, and the viewer's side panel st
     ).toBeVisible();
     await pages.getByRole("option", { name: "Page 4" }).click();
     await expect.poll(() => pageAtTop(moved, 4)).toBe(true);
-    await moved.getByRole("tab", { name: "Bookmarks", exact: true }).click();
-    await expect(moved.getByRole("tabpanel")).toContainText("Bookmarks");
     await moved.getByRole("tab", { name: "Annotations", exact: true }).click();
     await expect(moved.getByRole("tabpanel")).toContainText("Annotations");
 

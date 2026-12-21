@@ -11,7 +11,7 @@ import { act, lastView, openView, send } from "./view-controls-support";
 
 /**
  * The side panel inside the viewer (#867): hidden until the extension says
- * it is open, then Thumbnails, Outline, Bookmarks and Annotations, each of
+ * it is open, then Thumbnails, Outline and Annotations, each of
  * which takes the viewer to a place. The harness stands in for the extension:
  * `?sidePanel=` is the state it sends with the load, and `send` is a message
  * it sends later. outline.pdf has Part One (page 1) with Section 1.1 (2) and
@@ -351,10 +351,12 @@ test("the tabs are a tablist the arrow keys move along, each with its own panel"
   await outlineTab.focus();
   await page.keyboard.press("ArrowRight");
   await expect(
-    page.getByRole("tab", { name: "Bookmarks", exact: true }),
+    page.getByRole("tab", { name: "Annotations", exact: true }),
   ).toBeFocused();
   const panel = page.getByRole("tabpanel");
-  await expect(panel).toHaveAttribute("aria-labelledby", "sp-tab-bookmarks");
+  await expect(panel).toHaveAttribute("aria-labelledby", "sp-tab-annotations");
+  await page.keyboard.press("ArrowLeft");
+  await expect(outlineTab).toBeFocused();
   await page.keyboard.press("End");
   await expect(panel).toHaveAttribute("aria-labelledby", "sp-tab-annotations");
   await page.keyboard.press("Home");
@@ -381,7 +383,7 @@ test("a modified arrow on a tab is not the tab strip's: Alt+Left and Ctrl+Right 
   }
   await page.keyboard.press("ArrowRight");
   await expect(
-    page.getByRole("tab", { name: "Bookmarks", exact: true }),
+    page.getByRole("tab", { name: "Annotations", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
 });
 
@@ -529,62 +531,6 @@ test("thumbnails of a long PDF are drawn only where the list is, and again where
   await expect.poll(async () => (await lastView(page))!.page).toBe(600);
 });
 
-test("the Bookmarks tab lists what the extension sends, goes to one, and asks the extension to add, rename and delete", async ({
-  page,
-}) => {
-  await openPanel(page, { tab: "bookmarks" });
-  await expect(
-    page.getByText("You have not added any bookmarks"),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Add Bookmark" }).first().click();
-  expect(await sent(page, "bookmarkAction")).toEqual([
-    { type: "bookmarkAction", action: "add" },
-  ]);
-  await send(page, {
-    type: "bookmarks",
-    items: [
-      bookmark("a", "The abstract", 1, 0),
-      bookmark("b", "Where the proof starts", 5, 130),
-    ],
-  });
-  const list = tree(page, "Bookmarks");
-  await expect(list.getByRole("option")).toHaveText([
-    /The abstract/u,
-    /Where the proof starts/u,
-  ]);
-  // The extension sends them in page order; the panel lists them as sent.
-  await list.getByRole("option", { name: /^Where the proof starts/u }).click();
-  await expect.poll(() => reading(page)).toMatchObject({ page: 5 });
-  expect((await reading(page)).top).toBeCloseTo(130, 0);
-  await list.focus();
-  await page.keyboard.press("F2");
-  await page.keyboard.press("Delete");
-  expect((await sent(page, "bookmarkAction")).slice(1)).toEqual([
-    { type: "bookmarkAction", action: "rename", id: "b" },
-    { type: "bookmarkAction", action: "delete", id: "b" },
-  ]);
-  const abstract = list.getByRole("option", { name: /^The abstract/u });
-  await abstract.hover();
-  await abstract.getByRole("button", { name: "Rename Bookmark" }).click();
-  expect((await sent(page, "bookmarkAction")).at(-1)).toEqual({
-    type: "bookmarkAction",
-    action: "rename",
-    id: "a",
-  });
-});
-
-test("a bookmark list the extension could not read says why", async ({
-  page,
-}) => {
-  await openPanel(page, { tab: "bookmarks" });
-  await send(page, {
-    type: "bookmarks",
-    items: [],
-    problem: "Cannot use the file. It was written by a newer version.",
-  });
-  await expect(page.getByText("written by a newer version")).toBeVisible();
-});
-
 test("the Annotations tab lists every mark in reading order, and a click goes to the mark", async ({
   page,
 }) => {
@@ -667,10 +613,10 @@ test("a viewer made anew for a changed file keeps the panel as the reader left i
   page,
 }) => {
   await openPanel(page);
-  await chooseTab(page, "Bookmarks");
+  await chooseTab(page, "Annotations");
   await send(page, {
     type: "sidePanel",
-    state: { ...OPEN, width: 300, tab: "bookmarks" },
+    state: { ...OPEN, width: 300, tab: "annotations" },
   });
   await page.evaluate(async () => {
     const bytes = await (await fetch("/fixtures/outline.pdf")).arrayBuffer();
@@ -687,16 +633,6 @@ test("a viewer made anew for a changed file keeps the panel as the reader left i
   await expect(page.locator(".side-panel")).toBeVisible();
   expect(await widthOf(page.locator(".side-panel"))).toBe(300);
   await expect(
-    page.getByRole("tab", { name: "Bookmarks", exact: true }),
+    page.getByRole("tab", { name: "Annotations", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
 });
-
-function bookmark(id: string, title: string, page: number, top: number) {
-  return {
-    id,
-    title,
-    page,
-    position: { top, left: 0 },
-    created: "2026-11-23T08:00:00.000Z",
-  };
-}

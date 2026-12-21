@@ -144,8 +144,7 @@ test("toggle: a plugin can be turned off and on again without leaving a registra
   const trees = vscode
     .outstanding()
     .filter((kind) => kind.startsWith("treeView:"));
-  // Each tree view goes with its own plugin: the outline's, not the bookmarks'.
-  assert.deepEqual(trees, ["treeView:lumiere.pdf.bookmarks"]);
+  assert.deepEqual(trees, []);
   root.plugin(plugins.find((plugin) => plugin.name === "pdfOutline")!);
   await root.settled();
   assert.deepEqual(vscode.outstanding().sort(), [...all].sort());

@@ -21,7 +21,6 @@ export type Restored =
   | { kind: "unreadable" }
   | {
       kind: "restored";
-      legacy: boolean;
       annotations: readonly Annotation[];
       refMap: Awaited<ReturnType<AnnotationCapability["import"]>>["refMap"];
       /** Annotations, or parts of them, the file held that could not be restored. */
@@ -43,7 +42,7 @@ export async function restoreStoredAnnotations(
     return { kind: "unreadable" };
   }
   const result = await annotation.import(stored.bundle, {
-    pages: stored.pages,
+    pages: "same",
     history: false,
     opId,
   });
@@ -53,10 +52,9 @@ export async function restoreStoredAnnotations(
   );
   return {
     kind: "restored",
-    legacy: stored.pages === "by-position",
     annotations: result.annotations,
     refMap: result.refMap,
-    lost: stored.skipped + dropped.length,
+    lost: dropped.length,
   };
 }
 

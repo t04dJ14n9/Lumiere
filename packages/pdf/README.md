@@ -124,10 +124,9 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   workspace-relative folder, `~/…`, or an absolute path. The PDF's bytes, and so the hash a vault records for an immutable
   source, stay as they are. The same PDF anywhere (in `inbox/`, then
   captured into `.raw/`) shows the same annotations, and a renamed or moved
-  copy keeps them. The file is Lumiere's own format
-  (`{"version": 2, "bundle": …}`, EmbedPDF 3's annotation transfer); files
-  from earlier versions are converted when read and saved in the new format on
-  the next change, after which earlier versions cannot read them.
+  copy keeps them. The file is an EmbedPDF annotation bundle
+  (`embedpdf/annotations`). Lumiere leaves annotation files written by
+  Lumiere 0.1.61 or earlier untouched and no longer reads them.
   - **The same PDF in two panes or windows.** Each pane sends the host the marks it
     added, changed or deleted. The host applies those edits to the latest
     annotation file and sends the result to all panes showing the PDF.
@@ -142,16 +141,12 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
     extension writes the PDF only for a save this command (or its Retry)
     asked the viewer for, and checks the protected folders again just
     before writing, for the path and for the file a symbolic link leads to.
-    The save also copies the PDF's bookmarks to the new
-    bytes; the bookmark file for the old bytes stays.
   - **PDF: Export Annotated Copy…** writes a new PDF with them, for sharing.
     It never replaces a file: a destination that already exists (a symbolic
     link to one included) or lies in a protected folder is refused, so choose
     a new name.
   - Annotations a PDF already holds show as usual; a change to one is kept
     only by saving into the PDF, and Lumiere says so the first time.
-  - Bookmarks are kept the same way, in `<sha256>.bookmarks.json` beside the
-    annotation file (see [Bookmarks](#bookmarks)).
 - **The Outline in the Lumiere side bar.** The PDF's bookmarks are the rows of the
   one Outline view that shows the note's headings or the PDF's bookmarks, whichever
   is in front; click an entry to open its page. The title bar offers **Expand All**
@@ -168,12 +163,8 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   separate PDF Outline view. Opening or leaving a PDF never changes which side bar is shown
   (from Search or Quick Open, Search stays) and never touches the Explorer or
   VS Code's native **Outline**.
-- **Bookmarks.** Your own named places in a PDF, such as where you stopped
-  in a book or a chapter to revisit: **PDF: Add Bookmark**, **PDF: Go to
-  Bookmark…** and a **PDF Bookmarks** view in the Lumiere side bar. They are not the
-  PDF's outline. See [Bookmarks](#bookmarks).
 - **Side panel.** A panel inside the viewer, hidden until you turn it on,
-  with Thumbnails, Outline, Bookmarks and Annotations, for a PDF in a floating
+  with Thumbnails, Outline and Annotations, for a PDF in a floating
   window, which has no side bar. See [Side panel](#side-panel).
 - **Section links from notes.** In a Markdown note in Lumiere, typing
   `[[paper.pdf#` lists the PDF's bookmarks; typing more filters them, and
@@ -230,87 +221,6 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   opens that page with the box highlighted, or scrolls to and flashes the
   passage its `#page=N:~:text=…` names.
 
-## Bookmarks
-
-Bookmarks are your own named places in a PDF: where you stopped in a book, a
-chapter to revisit. They are not the PDF's outline, its table of contents,
-which some tools also call its bookmarks: the outline comes with the file,
-bookmarks are yours.
-
-- **PDF: Add Bookmark** (⌘D, Ctrl+D on Windows and Linux; also in the editor's
-  **…** menu and the PDF Bookmarks view's title bar) saves the page you are
-  reading and the point on it, the same place the viewer keeps when it
-  remembers where you were. VS Code's Input Box asks for a title, filled in
-  with the outline section that place is in (the deepest one reached, as
-  Follow Cursor picks it), or `Page N` when the PDF has no outline. Enter
-  keeps the title, Escape cancels, and an empty title is refused. A bookmark
-  has a title only.
-- **PDF: Go to Bookmark…** is a Quick Pick of this PDF's bookmarks in page
-  order, each with its title and, beside it, `Page N` and the outline section
-  it is in; typing filters by any of them. Enter goes to the bookmark, at the
-  zoom you have now. The pencil button renames it (the Quick Pick comes back
-  afterwards) and the trash button deletes it at once. Going to a bookmark is
-  a deliberate jump like the outline's: **PDF: Back to Previous Location**
-  returns from it. It has no default key: bind `lumiere.pdf.goToBookmark` in
-  Keyboard Shortcuts. **Add Bookmark**'s ⌘D / Ctrl+D follows
-  `lumiere.pdf.keyboardShortcuts` and can be rebound or removed there too.
-- **PDF Bookmarks** in the Lumiere side bar, below the Outline, is a native tree
-  view of the same bookmarks; with no PDF active it says to open one. A click goes to
-  the bookmark. Each row has Rename and Delete buttons, which are also in its
-  right-click menu, and the view's title bar has Add Bookmark. With no
-  bookmarks it says so and offers **Add Bookmark**. **PDF: Rename Bookmark…**
-  and **PDF: Delete Bookmark** are for these rows and the Quick Pick's
-  buttons, so the command palette does not list them.
-
-**Where they are kept.** Beside the PDF's annotation file, as
-`.lumiere/pdf-annotations/<sha256>.bookmarks.json` (the annotation file is
-`<sha256>.json`), named by the PDF's SHA-256: one folder, so
-`lumiere.pdf.annotations.folder` names where both are kept; changing it does not move existing files, and nothing migrates them, so after a change the old annotations and bookmarks are no longer found. The PDF's bytes never change. A bookmark whose id the file lists twice cannot
-be renamed or deleted in Lumiere until the file is corrected by hand: removing
-the first copy would bring the second one up in its place.
-The same PDF anywhere shows the same bookmarks, a renamed or moved copy keeps
-them, and a PDF whose bytes change (a rebuilt paper) starts with none while
-the old file stays for the old version. **Save Annotations into This PDF**
-changes the bytes, so it copies the bookmarks to the new ones, and the old
-file stays. The file is versioned JSON, written
-whole and atomically (a temporary file renamed over the old one), and removed
-when the last bookmark is deleted, unless it still holds an entry this version
-cannot read, which is kept as it was written:
-
-```json
-{
-  "version": 1,
-  "bookmarks": [
-    {
-      "id": "6f1d…",
-      "title": "Methods",
-      "page": 12,
-      "position": { "top": 340, "left": 0 },
-      "created": "2026-11-22T08:15:00.000Z"
-    }
-  ]
-}
-```
-
-`position` is the offset on the page, in points from its top-left, that the
-reading position memory keeps, so a bookmark returns to the same spot at any
-zoom. Bookmarks are a sidecar like the annotations: Lumiere never writes the PDF
-to keep one, so they work for a PDF in a protected folder (`.raw/` by default),
-where only **Save Annotations into This PDF** is refused. An entry in the file
-that is not a bookmark is skipped; a file that is not a bookmark file, or comes
-from a newer Lumiere, is never overwritten: the change fails and says which
-file.
-
-**Panes and windows.** Each change (add, rename, delete) is applied by the
-bookmark's id to the file as it is on disk, one after another, so a change in
-one pane is never undone by another's. The side bar view and an open Quick
-Pick show a change at once; another VS Code window watches the file and
-shows the change when it lands on disk (a local file only: on a remote or
-virtual workspace it shows the next time you switch to the PDF, as with
-annotations, and a PDF outside every folder that is not a local file has
-nowhere to keep bookmarks). Two windows changing a PDF's bookmarks at the same instant can
-keep only one of the changes.
-
 ## Side panel
 
 A PDF moved into a floating window (**View: Move Editor into New Window**) has
@@ -357,12 +267,6 @@ with the PDF wherever it is.
   double-click's second click does not land on another row, and a heading the
   jump cannot bring to the top of the page, or one that only groups others, stays
   selected); a click on a branch with a page also opens it.
-- **Bookmarks.** Your own bookmarks, from the same file as the **PDF Bookmarks**
-  view and **Go to Bookmark…** (see [Bookmarks](#bookmarks)): a click goes to
-  one; Add Bookmark (header button), Rename (F2, or the pencil on a row) and
-  Delete (the Delete key, or the trash on a row) ask the extension, which
-  shows the same input boxes and writes the file, so the extension stays the
-  only writer. A change made in another window shows here when it lands.
 - **Annotations.** Every mark of the PDF, yours and the file's own, in reading
   order: its icon, its colour, the text it marks (read from the page, for the
   rows in view), its note, and its page. A click goes to the mark and flashes its box.
@@ -386,7 +290,7 @@ with the PDF wherever it is.
 - **Looks like VS Code.** It uses only VS Code's theme variables (`sideBar.*`,
   `sideBarSectionHeader.*`, `list.*`, `tree.indentGuidesStroke`, `focusBorder`,
   `sash.hoverBorder`, `panelTitle.*`, `badge.*`) and its fonts, with codicons for
-  every icon. The tabs are icons (four names do not fit a narrow panel; each has
+  every icon. The tabs are icons (three names do not fit a narrow panel; each has
   a tooltip and an accessible name) styled as the Panel's title tabs; rows are 22
   px with twisties and indent guides; a 4 px sash on the right edge resizes the
   panel (160 px up to 60 % of the viewer; double-click, or Enter on the sash,
@@ -440,7 +344,6 @@ editor has focus (not in a text field, the side bar or the panel):
 | Fit page               | Ctrl+Alt+0                | ⌥⌘0                 |
 | Find in PDF            | Ctrl+F                    | ⌘F                  |
 | Go to outline item…    | Ctrl+Shift+O              | ⌘⇧O                 |
-| Add Bookmark           | Ctrl+D                    | ⌘D                  |
 | Toggle the Outline | Ctrl+Alt+O                | ⌃⌘O                 |
 | Select Text tool       | Ctrl+Alt+T                | ⌃⌘T                 |
 | Select Region tool (when regions enabled) | Ctrl+Alt+R                | ⌃⌘R                 |
@@ -755,8 +658,6 @@ src/
 │       │                       selections, navigation, view commands, page HTML
 │       ├── pdfToolbar/         where the controls go; status bar entries
 │       ├── pdfOutline/         the PDF rows of the Outline view
-│       ├── pdfBookmarks/       Add and Go to Bookmark, the side bar view, and the
-│       │                       side panel's Bookmarks (panel-feed.ts)
 │       ├── pdfRegions/         region snapshots saved for agents (size-capped)
 │       └── agentBridge/        AgentHandoff (Copy Link for Agents), the agent
 │                               chat, and the opt-in MCP bridge (mcp/), whose

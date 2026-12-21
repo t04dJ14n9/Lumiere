@@ -1836,7 +1836,7 @@ of `dist/` outputs and the docs.
    profile as product defaults.
 4. **Outline.** **Native view only**, or also keep the in-editor panel.
 5. **Where Backlinks, Outgoing links and Tags appear.** **A Lumiere
-   activity-bar container (decided; so are PDF Outline and PDF Bookmarks)**, or
+   activity-bar container (decided; so is PDF Outline)**, or
    Explorer sections.
 6. **Link updates on rename.** **`prompt`** (Obsidian's `alwaysUpdateLinks:
    false`), `always`, or `never`.

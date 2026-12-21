@@ -32,7 +32,6 @@ test("Lumiere's views live in its own activity-bar container, and none is in the
     "lumiere.markdown.outgoingLinks",
     "lumiere.markdown.outline",
     "lumiere.markdown.tags",
-    "lumiere.pdf.bookmarks",
   ]) {
     assert.ok(
       lumiereViews.some((view) => view.id === id),

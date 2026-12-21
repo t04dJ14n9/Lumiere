@@ -72,7 +72,7 @@ async function openFirstPage(page: Page): Promise<Frame> {
 }
 
 type Kept = {
-  bundle: { items: { data: { subtype: string; contents?: string } }[] };
+  items: { data: { subtype: string; contents?: string } }[];
 };
 
 test("Highlight from the context menu keeps a highlight beside the PDF, and the mark's menu deletes it", async ({
@@ -113,7 +113,7 @@ test("Highlight from the context menu keeps a highlight beside the PDF, and the 
     await expect
       .poll(
         () =>
-          (JSON.parse(readFileSync(kept, "utf8")) as Kept).bundle.items.map(
+          (JSON.parse(readFileSync(kept, "utf8")) as Kept).items.map(
             (item) => item.data.subtype,
           ),
         { timeout: 20_000 },

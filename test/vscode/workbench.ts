@@ -238,7 +238,7 @@ export function markdownOutlinePane(page: Page): Locator {
  */
 export async function showMarkdownOutline(page: Page): Promise<void> {
   await command(page, "View: Show Lumiere");
-  for (const name of ["Backlinks", "Forward Links", "Tags", "PDF Bookmarks"]) {
+  for (const name of ["Backlinks", "Forward Links", "Tags"]) {
     const header = page.getByRole("button", { name: `${name} Section` });
     if (
       (await header.count()) > 0 &&

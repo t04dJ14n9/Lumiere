@@ -24,7 +24,7 @@ export function rememberedChoices(): ViewChoices {
 export function withHistory(navigation: Navigation, history: JumpHistory) {
   return {
     ...navigation,
-    /** A deliberate move to a place on a page (a panel row, a bookmark). */
+    /** A deliberate move to a place on a page (a panel row). */
     jumpTo: (location: PdfLocation, top?: number, left?: number) =>
       history.jump(() => navigation.show(location, top, left)),
     goToPage: (page: number, top?: number) =>

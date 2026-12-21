@@ -1,15 +1,7 @@
 /**
- * Lumiere's own annotations on a PDF, kept outside the PDF so its bytes (and
- * so its SHA-256, which vaults record for immutable sources) never change.
- * One JSON file per PDF content hash: the same PDF in `inbox/` and in
- * `.raw/` shows the same annotations, and a moved or renamed copy keeps them.
- *
- * The file holds an EmbedPDF annotation bundle (`annotation.export()` gives
- * it, `annotation.import()` takes it), as `AnnotationTransfer` writes it:
- * one JSON document with each stamp's drawing in base64. Version 2 wraps it,
- * `{ version: 2, bundle }`, so the file says which generation of Lumiere wrote
- * it and a later bundle format does not collide with version 1, which held
- * EmbedPDF 2's transfer items (`annotation-legacy`, still read).
+ * Lumiere's annotations on a PDF, kept outside it so its bytes never change:
+ * one EmbedPDF annotation bundle per PDF SHA-256, so every copy of a PDF,
+ * moved or renamed, shows the same annotations.
  */
 import { AnnotationTransfer } from "@embedpdf/engine-core/public";
 import type {
@@ -17,9 +9,6 @@ import type {
   AnnotationBundle,
   AnnotationRef,
 } from "@embedpdf/engine-core/public";
-import { legacyToBundle, type LegacyAnnotation } from "./annotation-legacy";
-
-export const ANNOTATION_STORE_VERSION = 2;
 
 /** The default folder of the annotation files, relative to the PDF's workspace folder. */
 export const ANNOTATION_STORE_FOLDER = ".lumiere/pdf-annotations";
@@ -64,23 +53,12 @@ export function serializeAnnotations(
   if (bundle.items.length === 0) {
     return undefined;
   }
-  const file = {
-    version: ANNOTATION_STORE_VERSION,
-    bundle: JSON.parse(AnnotationTransfer.stringify(bundle)) as unknown,
-  };
+  const file: unknown = JSON.parse(AnnotationTransfer.stringify(bundle));
   return `${JSON.stringify(file, null, 2)}\n`;
 }
 
-/** What a file holds, and how the import maps its pages onto the PDF's. */
 export interface StoredAnnotations {
   bundle: AnnotationBundle;
-  /**
-   * `same`: the bundle names the PDF's own pages (the file is keyed by the
-   * PDF's hash). `by-position`: an old file, which knew only page numbers.
-   */
-  pages: "same" | "by-position";
-  /** Annotations of an old file that could not be converted. */
-  skipped: number;
 }
 
 /**
@@ -97,30 +75,10 @@ export async function parseAnnotations(
   } catch {
     return undefined;
   }
-  if (!isRecord(file)) {
+  if (!isRecord(file) || file.format !== "embedpdf/annotations") {
     return undefined;
   }
-  if (file.version === ANNOTATION_STORE_VERSION && isRecord(file.bundle)) {
-    const bundle = await AnnotationTransfer.parse(JSON.stringify(file.bundle));
-    return { bundle, pages: "same", skipped: 0 };
-  }
-  if (file.version === 1 && Array.isArray(file.annotations)) {
-    return parseLegacyAnnotations(text);
-  }
-  return undefined;
-}
-
-async function parseLegacyAnnotations(
-  text: string,
-): Promise<StoredAnnotations | undefined> {
-  const file = JSON.parse(text, (_key, value: unknown) => revive(value)) as {
-    annotations: unknown[];
-  };
-  if (!file.annotations.every(isLegacyAnnotation)) {
-    return undefined;
-  }
-  const { bundle, skipped } = await legacyToBundle(file.annotations);
-  return { bundle, pages: "by-position", skipped };
+  return { bundle: await AnnotationTransfer.parse(text) };
 }
 
 /** Popups and replies inherit ownership from their parent. */
@@ -180,45 +138,6 @@ function segments(path: string): string[] {
     .filter((part) => part !== "" && part !== ".");
 }
 
-/** An old file tagged its dates and bytes, which JSON has no types for. */
-function revive(value: unknown): unknown {
-  if (typeof value !== "object" || value === null) {
-    return value;
-  }
-  const tagged = value as { $date?: unknown; $bytes?: unknown };
-  const keys = Object.keys(value);
-  if (keys.length === 1 && typeof tagged.$date === "string") {
-    const date = new Date(tagged.$date);
-    return Number.isNaN(date.getTime()) ? value : date;
-  }
-  if (keys.length === 1 && typeof tagged.$bytes === "string") {
-    return fromBase64(tagged.$bytes).buffer;
-  }
-  return value;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isLegacyAnnotation(item: unknown): item is LegacyAnnotation {
-  const annotation = (item as { annotation?: unknown } | null)?.annotation as
-    { id?: unknown; pageIndex?: unknown; type?: unknown } | undefined;
-  return (
-    typeof annotation === "object" &&
-    annotation !== null &&
-    typeof annotation.id === "string" &&
-    Number.isInteger(annotation.pageIndex) &&
-    (annotation.pageIndex as number) >= 0 &&
-    typeof annotation.type === "number"
-  );
-}
-
-function fromBase64(text: string): Uint8Array {
-  const binary = atob(text);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
 }

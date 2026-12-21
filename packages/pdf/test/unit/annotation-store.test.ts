@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { AnnotationTransfer } from "@embedpdf/engine-core/public";
 import {
-  ANNOTATION_STORE_VERSION,
   annotationFolder,
   annotationStoreName,
   inProtectedFolder,
@@ -11,20 +11,19 @@ import {
 } from "../../src/shared/annotation-store";
 import { bundle, refOn } from "./support/bundle";
 
-test("annotations round-trip as a bundle inside a version 2 file, with a stamp's drawing", async () => {
+test("annotations round-trip as an EmbedPDF bundle, with a stamp's drawing", async () => {
   const drawing = new Uint8Array([0, 1, 254, 255]);
   const kept = bundle([
     { ref: refOn(7), contents: "hello", createdAt: "2026-11-08T10:00:00.000Z" },
     { ref: refOn(8), subtype: "stamp", drawing },
   ]);
   const text = serializeAnnotations(kept)!;
-  assert.equal(ANNOTATION_STORE_VERSION, 2);
-  assert.equal(JSON.parse(text).version, 2);
-  assert.equal(JSON.parse(text).bundle.format, "embedpdf/annotations");
-  assert.ok(text.endsWith("}\n"));
+  assert.equal(
+    text,
+    JSON.stringify(JSON.parse(AnnotationTransfer.stringify(kept)), null, 2) +
+      "\n",
+  );
   const stored = (await parseAnnotations(text))!;
-  assert.equal(stored.pages, "same");
-  assert.equal(stored.skipped, 0);
   assert.deepEqual(stored.bundle, kept);
   assert.ok(Object.values(stored.bundle.resources)[0] instanceof Uint8Array);
 });
@@ -43,18 +42,15 @@ test("a file that is not an annotation store is rejected, not half-read", async 
     "",
     "not json",
     "[]",
-    '{"version":3,"bundle":{}}',
-    '{"version":2}',
-    '{"version":2,"bundle":[]}',
-    '{"version":1}',
-    '{"version":1,"annotations":[{"annotation":{"id":"x","pageIndex":-1,"type":9}}]}',
-    '{"version":1,"annotations":[{"annotation":{"pageIndex":0,"type":9}}]}',
-    '{"version":1,"annotations":[{"annotation":{"id":"x","pageIndex":0,"type":9}},5]}',
+    '{"format":"other"}',
+    '{"version":1,"annotations":[]}',
+    JSON.stringify({
+      version: 2,
+      bundle: JSON.parse(serializeAnnotations(bundle([{ ref: refOn(7) }]))!),
+    }),
   ]) {
     assert.equal(await parseAnnotations(text), undefined, text);
   }
-  const empty = await parseAnnotations('{"version":1,"annotations":[]}');
-  assert.equal(empty?.bundle.items.length, 0);
 });
 
 test("a damaged bundle is an error the viewer can report, not an empty file", async () => {
@@ -62,13 +58,10 @@ test("a damaged bundle is an error the viewer can report, not an empty file", as
     bundle([{ ref: refOn(8), subtype: "stamp", drawing: new Uint8Array([1]) }]),
   )!;
   const damaged = JSON.parse(text);
-  for (const id of Object.keys(damaged.bundle.resources)) {
-    damaged.bundle.resources[id] = "AAAA";
+  for (const id of Object.keys(damaged.resources)) {
+    damaged.resources[id] = "AAAA";
   }
   await assert.rejects(parseAnnotations(JSON.stringify(damaged)), /match/u);
-  await assert.rejects(
-    parseAnnotations('{"version":2,"bundle":{"format":"other"}}'),
-  );
 });
 
 test("keepOwned keeps Lumiere's annotations, what belongs to them, and only the drawings they name", () => {

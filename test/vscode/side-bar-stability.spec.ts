@@ -27,13 +27,7 @@ const CODE = "code.ts";
 const FOUND = "Found by Search.md";
 const SEARCH_TEXT = "needle in the haystack";
 /** Lumiere's views as the side bar titles them. */
-const LUMIERE_VIEWS = [
-  "Outline",
-  "Backlinks",
-  "Forward Links",
-  "Tags",
-  "PDF Bookmarks",
-];
+const LUMIERE_VIEWS = ["Outline", "Backlinks", "Forward Links", "Tags"];
 /** How long a state is watched: the longest delay Lumiere once put before a side bar change is 120 ms. */
 const WATCH_MS = 1000;
 
@@ -215,11 +209,6 @@ async function expectSectionShows(
 /** Every Lumiere section is either filled or says what it waits for; none is blank. */
 async function expectSectionsNotBlank(page: Page, tab: string): Promise<void> {
   const noPdf = tab !== "PDF";
-  await expectSectionShows(
-    page,
-    "PDF Bookmarks",
-    noPdf ? "Open a PDF to see its bookmarks." : "No bookmarks yet.",
-  );
   // One Outline section: a note's headings, a PDF's bookmarks, or what it waits for.
   const isNote = tab === "note" || tab === "note again";
   const outlineText = isNote
@@ -298,7 +287,7 @@ test.describe("the side bar stays where the reader put it", () => {
       const page = workbenchPage(browser);
       await openWorkbench(page);
       await command(page, "View: Show Lumiere");
-      const sections = ["Outline", "PDF Bookmarks"];
+      const sections = ["Outline"];
       // Wait for the headers before checking which sections a previous spec collapsed.
       for (const title of sections) {
         await expect(

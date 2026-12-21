@@ -129,7 +129,7 @@ test("a file in a form this viewer cannot compare is shown and deleted nothing, 
   const result = await showStoreFile(
     one.annotation,
     one.ownership,
-    { protects: () => false, next: '{"version":1,"annotations":[]}' },
+    { protects: () => false, next: "not json" },
     "op",
   );
   assert.equal(result, undefined);

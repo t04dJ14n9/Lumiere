@@ -87,7 +87,6 @@
 
 .sp-tab:focus-visible,
 .sp-action:focus-visible,
-.sp-button:focus-visible,
 .sp-control:focus-visible,
 .sp-sash:focus-visible {
   outline: 1px solid var(--vscode-focusBorder, #007fd4);
@@ -418,29 +417,6 @@
   font-size: 0.9em;
 }
 
-/* A row's own buttons show while the pointer or the keyboard is on it. */
-.sp-row-actions {
-  position: absolute;
-  top: 0;
-  right: 2px;
-  display: none;
-  height: 22px;
-  background: inherit;
-}
-
-.sp-row:hover .sp-row-actions,
-.sp-row.focused .sp-row-actions {
-  display: flex;
-}
-
-.sp-scroll:not(:focus) .sp-row.focused .sp-row-actions {
-  display: none;
-}
-
-.sp-scroll:not(:focus) .sp-row:hover .sp-row-actions {
-  display: flex;
-}
-
 /* Thumbnails: a page's picture over its number, the page being read selected. */
 .sp-thumbnails .sp-row {
   flex-direction: column;
@@ -491,23 +467,6 @@
 
 .sp-empty p {
   margin: 0 0 8px;
-}
-
-.sp-button {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 260px;
-  padding: 4px 12px;
-  border: 1px solid
-    var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
-  border-radius: 2px;
-  color: var(--vscode-button-foreground, #fff);
-  background: var(--vscode-button-background, #0e639c);
-  cursor: pointer;
-}
-
-.sp-button:hover {
-  background: var(--vscode-button-hoverBackground, #1177bb);
 }
 
 /* The sash on the panel's edge: four pixels that light up under the pointer. */

@@ -129,7 +129,7 @@ async function storedMarks(
     // Damaged: said below, as for a file of another kind.
   }
   throw new ToolError(
-    `The file of Lumiere's marks for ${file} could not be read (damaged, or written by a newer Lumiere).`,
+    `The file of Lumiere's marks for ${file} could not be read (damaged, or not an EmbedPDF annotation bundle, such as a file written by Lumiere 0.1.61 or earlier).`,
   );
 }
 
