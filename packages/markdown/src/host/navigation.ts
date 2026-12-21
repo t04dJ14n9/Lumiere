@@ -16,6 +16,7 @@ import type {
 import { warmMarkdownDocument } from "./document-warm";
 import path from "node:path";
 import { contained, escapesVault } from "./navigation-containment";
+import { folderNoteIn } from "./folder-note";
 import { openExternalLink } from "./external-link";
 import { registerNativeLinks } from "./native-links";
 import { MARKDOWN_EDITOR } from "../shared/editor-provider";
@@ -241,12 +242,9 @@ async function existingTarget(
   if (!(stat.type & vscode.FileType.Directory)) {
     return uri.toString();
   }
-  if (folderNote) {
-    const note = vscode.Uri.joinPath(uri, folderNote);
-    await contained(base, note);
-    if (((await statIfPresent(note))?.type ?? 0) & vscode.FileType.File) {
-      return note.toString();
-    }
+  const note = await folderNoteIn(base, uri, folderNote);
+  if (note) {
+    return note.toString();
   }
   await vscode.commands.executeCommand("revealInExplorer", uri);
   return undefined;

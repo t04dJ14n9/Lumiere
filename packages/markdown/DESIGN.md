@@ -1004,7 +1004,13 @@ index, navigation, rename and deletion therefore name the same file.
 A folder link resolves to `lumiere.markdown.links.folderNote` inside it when
 the folder has that note (default `index.md`; LLM Wiki uses `_index.md`), and
 otherwise reveals the folder in the Explorer. An empty setting always reveals
-the folder.
+the folder. The index looks for the folder note in the places a click tries
+(`linkCandidatePaths`), rooted links and `/` included, and ignores case as for
+any file, so a click, backlinks and link updates name the same note. Two
+splits remain: a sibling `reading.md` beside a `reading/` folder (a click
+opens the folder's note, the index the sibling), and on a case-sensitive
+disk a folder holding `Index.md` (the index names it, a click reveals the
+folder, since only the vault's file system adapter lists folders).
 
 `linkText(target, source)` implements the new-link format: `shortest`
 (basename when unique, else path), `relative` or `absolute`, as in Obsidian's

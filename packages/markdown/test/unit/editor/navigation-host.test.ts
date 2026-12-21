@@ -1124,3 +1124,81 @@ test("resolve: a folder link opens the folder's index.md, else reveals the folde
     join(directory, "projects", "reading"),
   ]);
 });
+
+test("resolve: folder links of every form open the folder note a click finds", async (t) => {
+  const directory = await mkdtemp(
+    join(tmpdir(), "mw-navigation-folder-forms-"),
+  );
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const files = {
+    "index.md": "root",
+    "notes/Source.md": "source",
+    "notes/sub/index.md": "sub",
+    "projects/reading/index.md": "reading",
+    "projects/reading.md": "sibling",
+    "projects/Case/Index.md": "case",
+  };
+  for (const [path, text] of Object.entries(files)) {
+    await mkdir(join(directory, path, ".."), { recursive: true });
+    await writeFile(join(directory, path), text);
+  }
+  // `index.md` that is itself a folder is no folder note.
+  await mkdir(join(directory, "projects", "odd", "index.md"), {
+    recursive: true,
+  });
+  const revealed: string[] = [];
+  const navigation = diskNavigation({
+    folders: true,
+    onCommand: (command, uri) => {
+      if (command === "revealInExplorer") {
+        revealed.push(
+          (uri as { fsPath: string }).fsPath.replace(/[\\/]+$/, ""),
+        );
+      }
+    },
+  });
+  const source = pathToFileURL(join(directory, "notes", "Source.md")).href;
+  const resolve = (path: string) =>
+    navigation.resolve({
+      root: pathToFileURL(directory).href,
+      source,
+      path,
+      create: false,
+      folderNote: "index.md",
+      newNoteFolder: "",
+    });
+  const href = (...parts: string[]) =>
+    pathToFileURL(join(directory, ...parts)).href;
+
+  assert.equal(await resolve("/"), href("index.md"));
+  assert.equal(await resolve("sub/"), href("notes", "sub", "index.md"));
+  assert.equal(await resolve("sub"), href("notes", "sub", "index.md"));
+  assert.equal(
+    await resolve("../projects/reading/"),
+    href("projects", "reading", "index.md"),
+  );
+  // The folder wins over a sibling note of the same name, as before; the
+  // note itself is reached by its own name.
+  assert.equal(
+    await resolve("/projects/reading"),
+    href("projects", "reading", "index.md"),
+  );
+  assert.equal(
+    await resolve("/projects/reading.md"),
+    href("projects", "reading.md"),
+  );
+  // `Index.md` is the folder note only where the disk ignores case; the index
+  // ignores case everywhere (the one recorded split besides a sibling note).
+  const caseless = await stat(join(directory, "projects", "Case", "index.md"))
+    .then(() => true)
+    .catch(() => false);
+  assert.equal(
+    (await resolve("/projects/Case/"))?.toLowerCase(),
+    caseless ? href("projects", "Case", "index.md").toLowerCase() : undefined,
+  );
+  assert.equal(await resolve("/projects/odd/"), undefined);
+  assert.deepEqual(revealed, [
+    ...(caseless ? [] : [join(directory, "projects", "Case")]),
+    join(directory, "projects", "odd"),
+  ]);
+});

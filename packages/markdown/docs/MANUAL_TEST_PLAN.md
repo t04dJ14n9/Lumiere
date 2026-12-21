@@ -441,7 +441,9 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    unresolved (an alias is not a file name), as in Obsidian.
 5. HTTPS and mail links open externally; `obsidian://` asks first.
 6. **Insert Wikilink** wraps the selection; undo restores it.
-7. `lumiere.markdown.links.folderNote` sets the note a folder link opens.
+7. `lumiere.markdown.links.folderNote` sets the note a folder link opens
+   (`index.md` by default); a folder without that note is revealed in the
+   Explorer, and an empty value always reveals the folder.
    `lumiere.markdown.links.newLinkFormat` and
    `lumiere.markdown.links.useWikilinks` shape links inserted by
    suggestions and link updates. With
