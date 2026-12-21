@@ -329,6 +329,7 @@
   "config.lumiere.markdown.plugins.onlineVideos.enabled.description": "与 Obsidian 一样，嵌入以图片形式书写的推文（![](link)）。在不受信任的工作区中，它们会显示链接卡片。",
   "config.lumiere.markdown.plugins.outgoingLinks.enabled.description": "正向链接视图：活动笔记链接到的笔记和文件，以及尚未创建的链接。",
   "config.lumiere.markdown.plugins.outline.enabled.description": "Markdown 大纲，带有展开操作和可选的光标跟随。“转到标题”（Ctrl+Shift+O）会搜索活动 Lumiere 笔记的标题。",
+  "config.lumiere.markdown.pagePreview.hoverWithoutModifier.description": "悬停在内部链接上时直接预览，无需按住 Ctrl 或 Cmd。",
   "config.lumiere.markdown.plugins.pagePreview.enabled.description": "按住修饰键悬停或使用命令来预览内部链接。",
   "config.lumiere.markdown.plugins.pasteHtml.enabled.description": "在笔记和表格单元格中，将剪贴板中的富文本 HTML 转换为 Markdown。",
   "config.lumiere.markdown.plugins.properties.enabled.description": "将 YAML 属性作为带类型的字段、列表和有序行进行编辑。",

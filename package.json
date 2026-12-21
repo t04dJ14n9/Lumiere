@@ -3900,6 +3900,12 @@
             "description": "%config.lumiere.markdown.outline.expandMode.description%",
             "scope": "resource"
           },
+          "lumiere.markdown.pagePreview.hoverWithoutModifier": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.lumiere.markdown.pagePreview.hoverWithoutModifier.description%",
+            "scope": "resource"
+          },
           "lumiere.markdown.properties.display": {
             "enum": [
               "visible",

@@ -12430,3 +12430,12 @@ shows its own YAML slice for replacement. The opening estimate still uses a
 line scan. Unit tests cover inference, editing, validation and height. The
 owner-approved browser cases cover committing a two-object list and keeping
 an invalid draft until Escape.
+
+## Link previews · December 2026
+
+Hover previews show the target name and grow away from the source link.
+The opening delay survives pointer jitter. Escape cancels queued work.
+The first pass of a long note is bounded where possible. Scrolling toward
+the end renders the complete target, including a fence at the old cutoff.
+The optional plain-hover setting and target label draw on
+[Vsidian’s preview design](https://github.com/ONEGAYI/vsidian/blob/main/docs/features.md).

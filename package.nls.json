@@ -297,6 +297,7 @@
   "config.lumiere.markdown.outgoingLinks.sortOrder.description": "Order of Links, Not created yet, and Unlinked mentions in the Forward links view (Obsidian sortOrder). Created-time sorts are omitted: the vault index has mtime only.",
   "config.lumiere.markdown.outline.expandMode.description": "How the Outline expands a note's headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
   "config.lumiere.markdown.outline.followCursor.description": "Select and reveal the current heading in the Outline as the cursor moves or the note scrolls, without taking focus.",
+  "config.lumiere.markdown.pagePreview.hoverWithoutModifier.description": "Preview internal links on hover without holding Ctrl or Cmd.",
   "config.lumiere.markdown.plugins.agentBridge.enabled.description": "Copy selected text with a link to its saved source lines, for an agent.",
   "config.lumiere.markdown.plugins.attachments.enabled.description": "Save dropped, pasted, and HTML-paste images into the vault attachment folder with Obsidian-style embeds.",
   "config.lumiere.markdown.plugins.autoPair.enabled.description": "Auto pair in the Markdown editor.",

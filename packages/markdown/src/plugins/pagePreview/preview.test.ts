@@ -50,25 +50,29 @@ test("note previews retain source offsets and disable embedded task edits", asyn
   );
 });
 
-test("a preview of a long note renders a bounded beginning, never cut inside a code block", async () => {
-  const { notePreview, PREVIEW_LIMIT } = await import("./content");
-  const paragraph = "Some prose that goes on for a while. ".repeat(10) + "\n\n";
-  const fence = "```js\n" + "let x = 1;\n".repeat(400) + "```\n\n";
-  const long = paragraph.repeat(30) + fence + paragraph.repeat(400);
-  const preview = notePreview(long, "Note", "file:///vault/Note.md");
-  assert.ok(
-    preview.text.length <= PREVIEW_LIMIT + 10,
-    `${preview.text.length}`,
+test("scrolling can reach the end of a long note or heading, even across a fence", async () => {
+  const { notePreview, firstScreen, PREVIEW_LIMIT } = await import("./content");
+  const intro = "An introduction.\n\n".repeat(400);
+  const fence = "~~~js\n" + "let x = 1;\n\n".repeat(600) + "~~~\n";
+  const long = intro + fence + "\nFinal paragraph 漢字.";
+  const preview = notePreview(long, "Note", "Note");
+  assert.equal(preview.text, long);
+  assert.equal(firstScreen(long), intro);
+  assert.ok(firstScreen(long).length < PREVIEW_LIMIT);
+  const section = notePreview(
+    "# Start\n" + long + "\n\n# Next\nUnrelated",
+    "Note#Start",
+    "Note",
   );
-  assert.ok(preview.text.endsWith("\n\n…"));
-  assert.ok(long.startsWith(preview.text.slice(0, -3)));
-  // The cut fell inside the code block: it comes before the block instead.
-  assert.ok(!preview.text.includes("```"));
-  // A heading's section is bounded the same way; a short one is whole.
-  const section = notePreview(`# Big\n${long}`, "Note#Big", "Note");
-  assert.ok(section.text.length <= PREVIEW_LIMIT + 10);
-  const short = "# A\ntext\n";
-  assert.equal(notePreview(short, "Note", "Note").text, short);
+  assert.ok(section.text.trimEnd().endsWith("Final paragraph 漢字."));
+  assert.equal(section.context.readOnly, true);
+  for (const block of [
+    "$$\n" + "x\n\n".repeat(6000) + "$$",
+    "中".repeat(16000),
+    fence + "more".repeat(3000),
+  ]) {
+    assert.equal(firstScreen(block), block);
+  }
 });
 
 test("preview labels decode valid escapes and preserve malformed targets", async () => {
