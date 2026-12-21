@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 (2026-12-22)
+
+- Use the quartz logo at 512 pixels for the Marketplace listing.
+
 ## 0.2.1 (2026-12-22)
 
 - Install VSCodian as `t04dj14n9.vscodian-editor` from the Visual Studio Marketplace.
