@@ -1,6 +1,7 @@
 import type { Context, Disposer, Plugin } from "@workshop/core";
 import type { TreeHandle } from "../../shared/host";
 import { workspaceFolderOf } from "../../shared/workspace-path";
+import type { VaultIndex } from "../vault/api";
 import { OPEN_COMMAND, VIEW_ID } from "./manifest";
 import { ProjectsTree } from "./tree";
 
@@ -26,8 +27,15 @@ export const projectsHost: Plugin = {
 
 function connectView(ctx: Context, source: ProjectsTree) {
   let tree: TreeHandle | undefined;
-  ctx.effect(() => () => tree?.dispose());
-  return () => {
+  const listeners = new Map<VaultIndex, Disposer>();
+  ctx.effect(() => () => {
+    for (const stop of listeners.values()) {
+      void stop();
+    }
+    listeners.clear();
+    tree?.dispose();
+  });
+  return function refresh() {
     const folders = ctx.workspace.folders();
     const indexes = ctx.vaults
       .all()
@@ -38,6 +46,19 @@ function connectView(ctx: Context, source: ProjectsTree) {
       );
     if (!source.update(indexes)) {
       return;
+    }
+    // The window event discovers new vaults. Exclusions only notify the
+    // index itself, even when an exclusion hides the last row.
+    for (const [index, stop] of listeners) {
+      if (!indexes.includes(index)) {
+        listeners.delete(index);
+        void stop();
+      }
+    }
+    for (const index of indexes) {
+      if (!listeners.has(index)) {
+        listeners.set(index, index.onDidResolve(refresh));
+      }
     }
     if (!source.roots().length) {
       tree?.dispose();

@@ -12500,3 +12500,11 @@ The old card's close timer now disposes only that card. A steady hover on
 the next link keeps its own timer. Leaving the next link cancels its timer,
 while entering the first card or focusing its button keeps that card open.
 Unit tests cover switching, late responses, cancellation and keyboard focus.
+
+## Project visibility · December 2026
+
+The Projects view now listens to each workspace vault index for changes
+to excluded files. Keeping that subscription while every row is hidden
+lets the view reappear immediately. Unit tests exercise exclusion and
+restoration without a file edit, replacement of the active vault index,
+workspace folder removal and disposal.

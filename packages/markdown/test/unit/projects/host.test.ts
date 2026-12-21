@@ -138,3 +138,82 @@ test("an unrelated workspace stays unindexed until a resource map appears", asyn
     "Resources",
   ]);
 });
+
+test("changing exclusions updates the tree and can bring back its last row without a file event", async (t) => {
+  const fake = fakeViews();
+  fake.host.workspace.folders = () => [ROOT];
+  const { vaults, index } = memoryVaults({
+    [MAP]: "",
+    "projects/Sky/overview.md": "",
+  });
+  const files = index.files();
+  const exclude = (...paths: string[]) => {
+    index.replaceFiles(
+      files.map((file) => ({ ...file, excluded: paths.includes(file.path) })),
+    );
+    index.notifyResolved();
+  };
+  await start(t, vaults, fake);
+  const view = fake.trees.get(VIEW_ID)!;
+  exclude(MAP);
+  assert.deepEqual(await render(view.source), [["Sky", ["Overview"]]]);
+  exclude(MAP, "projects/Sky/overview.md");
+  assert.equal(view.disposed, true);
+  exclude("projects/Sky/overview.md");
+  const restored = fake.trees.get(VIEW_ID)!;
+  assert.equal(restored.disposed, false);
+  assert.deepEqual(await render(restored.source), ["Resources"]);
+});
+
+function trackedVault() {
+  const { vaults, index } = memoryVaults({});
+  const subscribe = index.onDidResolve.bind(index);
+  const counts = { active: 0, total: 0 };
+  index.onDidResolve = (listener) => {
+    const stop = subscribe(listener);
+    counts.active++;
+    counts.total++;
+    return () => {
+      counts.active--;
+      return stop();
+    };
+  };
+  return { vaults, index, counts };
+}
+
+test("an empty index is observed once and released on replacement, folder removal and shutdown", async (t) => {
+  const fake = fakeViews();
+  let folders = [ROOT];
+  let changed = () => {};
+  fake.host.workspace.folders = () => folders;
+  fake.host.workspace.onDidChangeFolders = (listener) => {
+    changed = listener;
+    return () => {};
+  };
+  const first = trackedVault();
+  const next = trackedVault();
+  let current = first;
+  const vaults = { ...first.vaults, all: () => current.vaults.all() };
+  const root = await start(t, vaults, fake);
+  assert.equal(fake.trees.has(VIEW_ID), false);
+  first.index.addFiles([{ path: MAP, uri: uriOf(MAP), mtime: 1, size: 0 }]);
+  first.index.notifyResolved();
+  assert.deepEqual(await render(fake.trees.get(VIEW_ID)!.source), [
+    "Resources",
+  ]);
+  root.emit("vault/resolved", ROOT);
+  assert.deepEqual(first.counts, { active: 1, total: 1 });
+
+  current = next;
+  root.emit("vault/resolved", ROOT);
+  assert.equal(first.counts.active, 0);
+  assert.equal(next.counts.active, 1);
+  folders = [];
+  changed();
+  assert.equal(next.counts.active, 0);
+  folders = [ROOT];
+  changed();
+  assert.equal(next.counts.active, 1);
+  await root.dispose();
+  assert.equal(next.counts.active, 0);
+});

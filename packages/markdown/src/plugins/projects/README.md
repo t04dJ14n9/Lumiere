@@ -21,9 +21,10 @@ vault index before opening the file. Edits to note text leave the tree alone.
 ## Services and settings
 
 The host injects `workspace`, `vaults`, `views` and `hostCommands`. It listens
-to `vault/resolved` and workspace folder changes. It publishes no services or
-events. The setting `vscodian.markdown.plugins.projects.enabled` controls
-the view.
+to `vault/resolved` and workspace folder changes to discover vaults. Each
+workspace index also signals exclusion changes through `onDidResolve`, even
+while all rows are hidden. The host publishes no services or events. The
+setting `vscodian.markdown.plugins.projects.enabled` controls the view.
 
 ## Scope
 

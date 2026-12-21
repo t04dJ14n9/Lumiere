@@ -7,3 +7,5 @@
 - Markdown: Keep the moving caret below pinned headings and scroll before it reaches the bottom edge.
 - Markdown: Moving straight from one link to another now opens the second
   preview even when the pointer stays still.
+- Markdown: Projects updates immediately when an exclusion hides or restores
+  a project or the shared map.
