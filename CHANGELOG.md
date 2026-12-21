@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.62 (2026-12-21)
+
+- PDF: **Breaking change.** Reader bookmarks have been removed. Use highlights,
+  **Copy Link for Notes**, and the remembered reading position instead.
+- PDF: **Breaking change.** Annotation files now contain plain EmbedPDF bundles
+  (`embedpdf/annotations`), named by the PDF's SHA-256. Lumiere no longer reads
+  annotation files written by Lumiere 0.1.61 or earlier and leaves them untouched;
+  new annotations on such a PDF are not saved until its old file is removed.
+- Markdown: a fenced `base` block now shows its base (table, cards or list)
+  in the note, as in Obsidian, with the note that holds it as the base's
+  `this`, instead of plain code. A note without one loads nothing more.
+- Markdown: moving a note keeps links that still reach the same file.
+  If a link would break or open another file, Lumiere checks the replacement
+  in the selected link format and uses the vault path when needed. A link
+  to a root file can use `/X.md` to distinguish it from a new neighbour.
+- Markdown: clicking `assets/image.png` now tries the vault root, the note's
+  folder and then the indexed path suffix, so the link can still open
+  `old/assets/image.png` after the note moves. Relative paths drop any
+  `..` above the vault root. The folder links `.`, `..`, `./` and `../`
+  name no note, so moving a note leaves them unchanged even when a note
+  shares the folder's name.
+
 ## 0.1.61 (2026-12-17)
 
 - Markdown: Vim's `u` no longer takes one round trip per typed character
