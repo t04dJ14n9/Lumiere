@@ -98,9 +98,9 @@ function propertyRowHeight(row: string): number {
 }
 
 function valueColumnHeight(row: string): number {
-  // Unknown JSON is one value line.
-  if (row.includes("mod-unknown")) {
-    return VALUE_MIN;
+  const json = /<span [^>]*\bmod-unknown"[^>]*>([^<]*)<\/span>/.exec(row)?.[1];
+  if (json !== undefined) {
+    return json.split("\n").length * LINE + 8;
   }
   if (
     row.includes("metadata-input-yaml") &&

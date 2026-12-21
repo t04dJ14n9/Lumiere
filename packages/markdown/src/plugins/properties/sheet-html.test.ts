@@ -15,7 +15,7 @@ test("property sheet distinguishes editable scalars, list chips and Obsidian unk
   assert.match(html, /mod-unknown/);
   assert.match(html, /data-property-type="unknown"/);
   assert.match(html, /data-lucide="file-question"/);
-  assert.match(html, /&lt;b&gt;/);
+  assert.ok(html.includes("{\n  &quot;child&quot;: &quot;&lt;b&gt;&quot;\n}"));
   assert.doesNotMatch(html, /data-property-kind="yaml"/);
   assert.doesNotMatch(html, /<script>|<b>/);
 });
@@ -32,10 +32,30 @@ test("generated and a sources list of maps are Obsidian Unknown JSON", () => {
   );
   assert.match(sources, /data-property-type="unknown"/);
   assert.match(sources, /mod-unknown/);
-  assert.match(sources, /&quot;resource&quot;:&quot;\.\.\/raw\/a\.pdf&quot;/);
+  assert.ok(
+    sources.includes("\n    &quot;resource&quot;: &quot;../raw/a.pdf&quot;,"),
+  );
   assert.doesNotMatch(
     html,
     /data-property-input="sources"|mod-scroll|data-property-kind="yaml"/,
+  );
+});
+
+test("a list preview limit leaves both sources visible as pretty-printed JSON", () => {
+  const html = renderProperties(
+    "---\nsources:\n  - id: first\n  - id: last\n---\n",
+    {},
+    { listPreviewCount: 1 },
+  );
+  assert.ok(
+    html.includes(`[
+  {
+    &quot;id&quot;: &quot;first&quot;
+  },
+  {
+    &quot;id&quot;: &quot;last&quot;
+  }
+]`),
   );
 });
 

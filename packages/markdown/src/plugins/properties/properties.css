@@ -262,10 +262,10 @@
   position: relative;
   max-width: calc(100% - 6px - 1ch);
   margin: 0;
-  padding: 0.25em 0; /* --pill-padding-y */
+  padding: 0;
   border: 1px solid var(--vscode-widget-border, var(--line));
   border-radius: 2em; /* --pill-radius */
-  line-height: 1;
+  line-height: 1.5;
   color: var(--muted); /* --pill-color */
   background: transparent; /* --pill-background */
   box-sizing: border-box;
@@ -429,8 +429,7 @@
   color: inherit;
   padding: 4px 8px; /* match --metadata-input-padding */
 }
-/* Obsidian unknown nested maps: JSON.stringify, single-line ellipsis;
- * padding matches --metadata-input-padding (REA app.css). */
+/* Lumiere shows pretty-printed JSON in full. Obsidian uses a one-line ellipsis. */
 .metadata-property-value .mod-unknown {
   display: block;
   box-sizing: border-box;
@@ -440,10 +439,9 @@
   );
   padding: 4px 8px;
   font-size: inherit;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
   min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .property-list [data-property-list-more] {

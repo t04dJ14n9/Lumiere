@@ -175,7 +175,8 @@ test("the placeholder floors the height only for a skeleton that may differ from
   assert.equal(exact.minHeight, 0);
   const nested = frontmatterPlaceholder("---\ntitle: A\nn:\n  a: 1\n---\n");
   assert.equal(nested.isExact, false);
-  assert.equal(nested.minHeight, 166);
+  // n's JSON shows as three lines: {, "a": 1, }.
+  assert.equal(nested.minHeight, 208.5);
 });
 
 test("the skeleton never reaches the YAML runtime", () => {
@@ -249,4 +250,19 @@ test("a collapsed placeholder reserves no more than its heading, and an expanded
   const expanded = frontmatterPlaceholder(source);
   assert.equal(expanded.minHeight, frontmatterPlaceholderHeight(source));
   assert.ok(expanded.minHeight > 69);
+});
+
+test("a nested mapping reserves its pretty-printed JSON lines; plain lists keep one row", () => {
+  const scalar = frontmatterPlaceholderHeight(
+    "---\ntitle: A\nsources: x\n---\n",
+  );
+  const nested = frontmatterPlaceholderHeight(
+    "---\ntitle: A\nsources:\n  - id: a\n    title: B\n  - id: c\n    title: D\n---\n",
+  );
+  // Four YAML lines plus the brackets, at 21px a line and 8px padding, in place of one 28.5px row.
+  assert.equal(nested - scalar, (4 + 2) * 21 + 8 - 28.5);
+  const plain = frontmatterPlaceholderHeight(
+    '---\ntitle: A\nsources:\n  - "RFC 9293: TCP"\n  - https://example.test/a\n---\n',
+  );
+  assert.equal(plain, scalar);
 });

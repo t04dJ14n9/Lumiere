@@ -208,5 +208,55 @@ test("sources is a property like any other: its wikilinks are links, a list of m
   // A list of maps is Obsidian's Unknown, under sources as under any key.
   await expect(
     page.locator('[data-property-row="generated"] .mod-unknown'),
-  ).toContainText('"resource":"https://example.com/a"');
+  ).toContainText('"resource": "https://example.com/a"');
+});
+
+test("nested Properties JSON is readable through the final source", async ({
+  page,
+}) => {
+  await open(
+    page,
+    `---
+sources:
+  - id: rfc9293
+    title: "RFC 9293: Transmission Control Protocol (TCP)"
+    resource: https://www.rfc-editor.org/rfc/rfc9293
+    author: IETF
+  - id: kernel-docs
+    title: Linux kernel networking documentation
+    resource: https://docs.kernel.org/networking/index.html
+    author: Linux kernel contributors
+---
+Body`,
+  );
+  const json = page.locator('[data-property-row="sources"] .mod-unknown');
+  expect(await json.textContent()).toContain(`  {
+    "id": "kernel-docs",
+    "title": "Linux kernel networking documentation",
+    "resource": "https://docs.kernel.org/networking/index.html",
+    "author": "Linux kernel contributors"
+  }`);
+  expect(
+    await json.evaluate(
+      (element) =>
+        element.scrollWidth <= element.clientWidth &&
+        element.scrollHeight <= element.clientHeight,
+    ),
+  ).toBe(true);
+});
+
+test("tag and list pill labels have room for descenders", async ({ page }) => {
+  await open(page, "---\ntags: [gypqj]\nlist: [gypqj]\n---\nBody");
+  const labels = page.locator("[data-property-row] .multi-select-pill-content");
+  await expect(labels).toHaveCount(2);
+  for (const label of await labels.all()) {
+    const fits = await label.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const text = range.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return text.top >= box.top && text.bottom <= box.bottom;
+    });
+    expect(fits).toBe(true);
+  }
 });
