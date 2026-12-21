@@ -61,16 +61,15 @@ test("a multiline text value uses YAML-draft estimate (not one row per source li
   assert.equal(estimate("---\nnote: |\n  one\n  two\n  three\n---\n"), 182);
 });
 
-test("a large sources list of maps estimates as one Unknown JSON line, not stacked articles", () => {
+test("a large sources list reserves every pretty-printed JSON line", () => {
   const entries = Array.from(
     { length: 108 },
     (_, index) =>
       `  - title: Source ${index}\n    resource: https://example.com/${index}\n    id: id-${index}`,
   ).join("\n");
   const height = estimate(`---\nsources:\n${entries}\n---\n`);
-  // Obsidian types a list of maps as Unknown: one value line, however long.
-  assert.equal(height, estimate("---\ngenerated:\n  by: agent\n---\n"));
-  assert.equal(height, estimate("---\nfield: value\n---\n"));
+  const lines = 2 + 108 * 5;
+  assert.equal(height, 106 + lines * 21 + 8);
 });
 
 test("an unreadable frontmatter reserves the source it shows", () => {

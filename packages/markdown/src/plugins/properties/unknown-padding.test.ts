@@ -10,10 +10,11 @@ const css = readFileSync(
   "utf8",
 ).replace(/\s+/g, " ");
 
-test("mod-unknown uses Obsidian metadata-input-padding 4px 8px", () => {
+test("nested JSON preserves indentation and wraps long values", () => {
   const rule =
     /\.metadata-property-value \.mod-unknown \{([^}]*)\}/.exec(css)?.[1] ?? "";
   assert.match(rule, /padding:\s*4px 8px;/);
   assert.match(rule, /box-sizing:\s*border-box;/);
-  assert.match(rule, /white-space:\s*nowrap;/);
+  assert.match(rule, /white-space:\s*pre-wrap;/);
+  assert.match(rule, /overflow-wrap:\s*anywhere;/);
 });

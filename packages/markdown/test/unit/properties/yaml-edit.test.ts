@@ -84,7 +84,7 @@ for (const eol of ["\n", "\r\n"]) {
   });
 }
 
-test("sources list-of-maps renders as Obsidian Unknown JSON; a YAML set still preserves comments", () => {
+test("sources render as pretty-printed JSON and YAML edits preserve comments", () => {
   const source =
     "---\nsources:\n  - resource: ../raw/old.pdf\n    # stable id\n    id: '01'\nkeep: yes\n---\n";
   const html = renderProperties(source);
@@ -93,7 +93,9 @@ test("sources list-of-maps renders as Obsidian Unknown JSON; a YAML set still pr
     html.indexOf('data-property-row="keep"'),
   );
   assert.match(row, /data-property-type="unknown"[\s\S]*mod-unknown/);
-  assert.match(row, /&quot;resource&quot;:&quot;\.\.\/raw\/old\.pdf&quot;/);
+  assert.ok(
+    row.includes("\n    &quot;resource&quot;: &quot;../raw/old.pdf&quot;"),
+  );
   assert.doesNotMatch(
     html,
     /data-property-input="sources"|source-row|data-property-type="sources"|data-property-kind="yaml"/,

@@ -99,7 +99,6 @@ function propertyBody(
   if (options.editable) {
     return editableValue(key, value, options);
   }
-  // Nested maps and collections: Obsidian Unknown + JSON.
   if (options.draft !== undefined && isUnknownPropertyValue(value)) {
     return unknownPropertyValue(value);
   }
@@ -257,9 +256,8 @@ function isUnknownPropertyValue(value: unknown): boolean {
   return value !== null && typeof value === "object";
 }
 
-/** Obsidian REA: `metadata-property-value-item mod-unknown` + JSON.stringify. */
 function unknownPropertyValue(value: unknown): string {
-  return `<span class="metadata-property-value-item mod-unknown" tabindex="0">${escape(JSON.stringify(value))}</span>`;
+  return `<span class="metadata-property-value-item mod-unknown" tabindex="0">${escape(JSON.stringify(value, null, 2))}</span>`;
 }
 
 /** A YAML draft for a value the sheet has no control for. */

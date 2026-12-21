@@ -10,14 +10,14 @@ const css = readFileSync(
   "utf8",
 ).replace(/\s+/g, " ");
 
-test("multi-select-pill matches Obsidian REA pill chrome", () => {
+test("pill labels use the full 1.5em inside the border", () => {
   const rule =
     /\.property-list \.multi-select-pill \{([^}]*)\}/.exec(css)?.[1] ?? "";
   assert.match(rule, /border:\s*1px solid/);
   assert.match(rule, /border-radius:\s*2em;/);
-  assert.match(rule, /padding:\s*0\.25em 0;/);
+  assert.match(rule, /padding:\s*0;/);
   assert.match(rule, /background:\s*transparent;/);
-  assert.match(rule, /line-height:\s*1;/);
+  assert.match(rule, /line-height:\s*1\.5;/);
 });
 
 test("pill content and remove use Obsidian --pill-padding-x margins", () => {
