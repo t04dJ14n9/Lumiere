@@ -38,7 +38,10 @@ function parseDefinitionSet(
 ): Env | null {
   const parsed: Env = {};
   md.parse(set.text, parsed);
-  return Object.keys(parsed).every((key) => key === "references")
+  // markdown-it 15.1 resets referenceBudget at the start of every parse.
+  return Object.keys(parsed).every(
+    (key) => key === "references" || key === "referenceBudget",
+  )
     ? parsed
     : null;
 }
