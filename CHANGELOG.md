@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.64 (2026-12-21)
+
+- Markdown: Properties now recognizes objects and lists containing objects
+  as JSON. Click a value to edit it as JSON and save it as YAML. Tagged
+  and recursive values can be replaced directly in the YAML editor.
+
 ## 0.1.63 (2026-12-21)
 
 - Markdown: Properties shows objects and lists of objects in full as
