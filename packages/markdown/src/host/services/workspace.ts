@@ -15,6 +15,11 @@ export function createHostWorkspace(): HostWorkspace {
       (vscode.workspace.workspaceFolders ?? []).map((folder) =>
         folder.uri.toString(),
       ),
+    onDidChangeFolders(listener) {
+      const subscription =
+        vscode.workspace.onDidChangeWorkspaceFolders(listener);
+      return () => subscription.dispose();
+    },
     isTrusted: () => vscode.workspace.isTrusted,
     onDidGrantTrust: (listener) => {
       const subscription = vscode.workspace.onDidGrantWorkspaceTrust(listener);

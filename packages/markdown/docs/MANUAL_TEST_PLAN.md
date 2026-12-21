@@ -1625,6 +1625,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.plugins.onlineVideos.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.outgoingLinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.outline.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.projects.enabled` | `true` | Open a vault with `resources/moc.md` and `projects/demo/overview.md`. In Projects, open both files. Add `projects/demo/moc.md` and check that Map appears. Add `projects/demo/notes/detail.md` and check that it stays out of the tree. Disable Projects, verify that the view disappears, then reset the setting. |
 | `vscodian.markdown.plugins.pagePreview.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.pagePreview.hoverWithoutModifier` | `false` | Enable and hover a note link without Mod. Disable and repeat. Only Mod-hover should open it again. |
 | `vscodian.markdown.plugins.pasteHtml.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

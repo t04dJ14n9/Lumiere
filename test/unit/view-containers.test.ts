@@ -31,6 +31,7 @@ test("VSCodian's views live in its own activity-bar container, and none is in th
     "vscodian.markdown.backlinks",
     "vscodian.markdown.outgoingLinks",
     "vscodian.markdown.outline",
+    "vscodian.markdown.projects",
     "vscodian.markdown.tags",
   ]) {
     assert.ok(

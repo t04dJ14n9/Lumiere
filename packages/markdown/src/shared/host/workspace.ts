@@ -5,6 +5,7 @@ import type { WorkspaceFiles } from "../workspace-files";
 /** The workspace: its folders, trust and files. Plugins pass URIs; the host checks them. */
 export interface HostWorkspace {
   folders(): readonly string[];
+  onDidChangeFolders?(listener: () => void): Disposer;
   isTrusted(): boolean;
   /**
    * The reader trusted the workspace (VS Code's Restricted Mode ended).

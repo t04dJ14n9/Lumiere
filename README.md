@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="#install">Install</a> &nbsp; · &nbsp;
+  <a href="#projects">Projects</a> &nbsp; · &nbsp;
   <a href="#link-previews">Link previews</a> &nbsp; · &nbsp;
   <a href="#pdf-annotations">PDF annotations</a> &nbsp; · &nbsp;
   <a href="#agents">Agents</a> &nbsp; · &nbsp;
@@ -30,6 +31,14 @@ Open a folder of Markdown files. As you type, formatting appears in place. Move 
 3. Open a paper beside it with **Open With… → VSCodian PDF**.
 
 [Build from source](#develop) or [import existing settings and annotations](docs/migration.md). Remote SSH and Dev Containers work with a Node extension host.
+
+## Projects
+
+![The Study plan map in VSCodian, with Projects and Outline open beside it](docs/media/projects.png)
+
+Open **View: Show VSCodian** and expand **Projects**. Pick a project to check its overview, jump to its map, or open its tasks, decisions and facts. **Resources** opens the shared map. Individual notes stay inside the maps, so the sidebar stays short as the vault grows.
+
+The view recognizes the [llm-wiki-para](https://github.com/t04dJ14n9/llm-wiki-para) folder layout. [See the expected paths](docs/guide.md#projects).
 
 ## Link previews
 

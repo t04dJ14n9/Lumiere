@@ -1777,6 +1777,12 @@
           "visibility": "visible"
         },
         {
+          "id": "vscodian.markdown.projects",
+          "name": "%view.vscodian.markdown.projects.name%",
+          "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.projects.enabled && vscodian.markdown.projects.ready",
+          "visibility": "visible"
+        },
+        {
           "id": "vscodian.markdown.tags",
           "name": "%view.vscodian.markdown.tags.name%",
           "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.tags.enabled",
@@ -3479,6 +3485,12 @@
             "default": true,
             "scope": "resource",
             "description": "%config.vscodian.markdown.plugins.pasteHtml.enabled.description%"
+          },
+          "vscodian.markdown.plugins.projects.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.projects.enabled.description%"
           },
           "vscodian.markdown.plugins.properties.enabled": {
             "type": "boolean",

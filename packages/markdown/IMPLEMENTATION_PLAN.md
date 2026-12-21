@@ -12459,3 +12459,16 @@ adds Markdown heading markers in its separate Explorer Outline. Compared
 both trees in an isolated window on the same note and added a unit test
 for nested headings and literal hashes. The user guide covers how to keep
 VSCodian's tree next to the file list.
+
+## Project navigation · December 2026
+
+The Projects view reads the vault index and shows one shared resource map,
+active projects and a collapsed Archives group. Each project exposes the
+overview, map and existing logs. Individual notes remain reachable from
+their maps. The tree updates on path changes and resolves a row’s target
+against the current index when clicked.
+
+In an isolated VS Code 1.148.0 window, the packaged extension opened the
+shared map, project overview and project map. Outline showed nested titles
+without heading markers after Expand All. Adding and renaming a project
+updated the tree. The example in the README uses a disposable study vault.

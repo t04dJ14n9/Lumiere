@@ -1,4 +1,10 @@
 {
+  "Archives": "归档",
+  "Decisions": "决定",
+  "Facts": "事实",
+  "Map": "知识地图",
+  "Overview": "概览",
+  "Resources": "通用知识",
   "Show full preview": "显示完整预览",
   "#{0} — {1} note": "#{0} — {1} 篇笔记",
   "#{0} — {1} notes": "#{0} — {1} 篇笔记",
@@ -33,6 +39,7 @@
   "Links": "链接",
   "Loading…": "正在加载…",
   "Local": "局部",
+  "Tasks": "任务",
   "VSCodian could not give the block an ID in {0}, because {1}. The link goes to the note.": "VSCodian 无法为 {0} 中的块添加 ID，原因是{1}。链接将指向该笔记。",
   "The Outline jumps to headings through the Links plugin, which is off for this note.": "大纲通过“链接”插件跳转到标题，而该插件在此笔记中已关闭。",
   "Mode": "模式",

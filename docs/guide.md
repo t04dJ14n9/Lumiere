@@ -72,6 +72,29 @@ The recordings below were made with Lumière, before the extension became VSCodi
   follows the note or the PDF in front: for a PDF it lists the notes that link
   to it, each line naming the link's page and passage.
 
+### Projects
+
+Open your vault folder in VS Code or Cursor, then run **View: Show VSCodian**.
+The **Projects** view gives you a short list of starting points. Use **Resources**
+for a topic that spans projects, or expand a project to see its own files.
+
+| Choose | Opens |
+| --- | --- |
+| Resources | `resources/moc.md` |
+| Overview | `projects/<name>/overview.md` |
+| Map | `projects/<name>/moc.md` |
+| Tasks, Decisions, Facts | The corresponding `tasks.md`, `decisions.md` or `facts.md` in that project |
+
+**Archives** groups projects under `archives/<name>/`. Only files that exist
+appear. The tree leaves out generated indexes and the contents of `notes/`.
+For example, open a project’s **Map**, pick **Networking** in [Outline](#outline),
+then follow a link to the full note. To search across files, use Quick Switcher.
+
+[VSCodian reads the same layout as llm-wiki-para](https://github.com/t04dJ14n9/llm-wiki-para).
+The tree works from local vault paths. You can use it without installing an
+agent or running a script. Turn off `vscodian.markdown.plugins.projects.enabled`
+to hide the view.
+
 ### Outline
 
 With a note open in VSCodian, run **View: Show VSCodian**. Its **Outline**

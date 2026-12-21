@@ -2,3 +2,5 @@
   above the text, and optionally preview without holding Ctrl or Cmd.
   Escape cancels pending previews and cards open away from the link.
 - VSCodian takes over Markdown and PDF editing under its own extension ID.
+- Markdown: Open the resource map, project overviews, maps and logs from
+  the Projects sidebar in a compatible vault. Archived projects stay folded.

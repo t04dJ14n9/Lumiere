@@ -191,6 +191,7 @@ const CONTAINER_VIEWS = [
   "vscodian.markdown.localGraph",
   "vscodian.markdown.outgoingLinks",
   "vscodian.markdown.outline",
+  "vscodian.markdown.projects",
   "vscodian.markdown.tags",
 ];
 
@@ -220,12 +221,30 @@ test("the VSCodian container holds the vault views and the Explorer keeps the re
   );
 });
 
-test("every container view's visibility depends only on settings, so the activity-bar icon never flickers", async () => {
+test("container views depend only on settings and the presence of a project vault", async () => {
   const { views } = await contributions();
   for (const view of views.vscodian) {
     // The one Outline view is shown whatever the plugin's switch says: it serves VSCodian PDF too.
     if (view.id === "vscodian.markdown.outline") {
       assert.equal(view.when, undefined, "the Outline view is always shown");
+      continue;
+    }
+    if (view.id === "vscodian.markdown.projects") {
+      const visible = (ready: boolean, enabled: boolean, preset: string) =>
+        evaluateWhen(
+          view.when ?? "",
+          (key) =>
+            ({
+              [viewReadyContext(view.id)]: ready,
+              "config.vscodian.markdown.preset": preset,
+              "config.vscodian.markdown.plugins.projects.enabled": enabled,
+            })[key],
+        );
+      assert.equal(view.visibility, "visible");
+      assert.equal(visible(false, true, "obsidian"), false);
+      assert.equal(visible(true, true, "obsidian"), true);
+      assert.equal(visible(true, false, "obsidian"), false);
+      assert.equal(visible(true, true, "minimal"), false);
       continue;
     }
     const keys =
@@ -274,6 +293,10 @@ test("a container tree view says what it waits for until its plugin has register
     const own: { contents: string; when: string }[] = viewsWelcome.filter(
       (entry) => entry.view === view.id,
     );
+    if (view.id === "vscodian.markdown.projects") {
+      assert.equal(own.length, 0, "Projects stays hidden until populated");
+      continue;
+    }
     assert.equal(own.length, 1, `${view.id} has one welcome text`);
     const [welcome] = own;
     assert.match(welcome!.contents, /^Open a note/u);
@@ -296,6 +319,14 @@ test("a container view's title actions appear only once its plugin has registere
     const actions = menus["view/title"].filter((action) =>
       action.when.includes(`view == ${view.id}`),
     );
+    if (view.id === "vscodian.markdown.projects") {
+      assert.equal(
+        actions.length,
+        0,
+        "Projects uses only the native Collapse All action",
+      );
+      continue;
+    }
     assert.ok(actions.length > 0, `${view.id} has title actions`);
     const context = (action: { when: string }, isReady: boolean) => {
       const negated = new Set(
