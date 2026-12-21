@@ -34,7 +34,7 @@ export default defineManifest({
   id: "outline",
   title: "Outline",
   description:
-    "Markdown Outline with expansion actions and optional cursor following. Go to Heading (Ctrl+Shift+O) searches the active Lumiere note's headings.",
+    "Markdown Outline with expansion actions and optional cursor following. Go to Heading (Ctrl+Shift+O) searches the active VSCodian note's headings.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host", "webview"],
@@ -79,8 +79,8 @@ export default defineManifest({
       {
         id: "outline.toggle",
         key: "ctrl+alt+o",
-        // Match Lumiere PDF: Control+Command+O on macOS.
-        // Editor-scoped so the same keys do not steal Lumiere PDF's outline toggle.
+        // Match VSCodian PDF: Control+Command+O on macOS.
+        // Editor-scoped so the same keys do not steal VSCodian PDF's outline toggle.
         mac: "ctrl+cmd+o",
       },
     ],
@@ -109,10 +109,10 @@ export default defineManifest({
         id: "outline",
         name: "Outline",
         scope: "workbench",
-        container: "lumiere",
+        container: "vscodian",
         visibility: "visible",
         alwaysShown: true,
-        welcome: "Open a note or PDF in Lumiere to see its outline.",
+        welcome: "Open a note or PDF in VSCodian to see its outline.",
       },
     ],
   },

@@ -1,6 +1,6 @@
 # Agent handoff format
 
-Lumiere and Lumiere PDF both hand a selection to an agent with
+VSCodian and VSCodian PDF both hand a selection to an agent with
 **Copy Link for Agents**, and agents (and skills written for them) should read
 one format. This file and `test/fixtures/agent-handoff-format.json` define it
 once, for both products; each product's unit tests check its formatter
@@ -37,13 +37,13 @@ on a line of its own.
 - After a blank line comes the selection, every line quoted with `> `
   (an empty line is a bare `>`), line endings normalised to `\n` and
   trailing newlines dropped; the text ends with one `\n` (`⏎` above).
-- Lumiere saves the note first, so the lines are those on disk.
-  Lumiere PDF's MCP tool `get_current_note_selection` returns the same text for a
-  note open in Lumiere; for an unsaved note, which has no stable
+- VSCodian saves the note first, so the lines are those on disk.
+  VSCodian PDF's MCP tool `get_current_note_selection` returns the same text for a
+  note open in VSCodian; for an unsaved note, which has no stable
   line numbers, its reference reads `notes/a.md (unsaved, lines 12-18)` (a path with a
   space quoted the same way).
 
-## PDF selections (Lumiere PDF)
+## PDF selections (VSCodian PDF)
 
 ```text
 @papers/attention.pdf#page=3
@@ -76,7 +76,7 @@ anything to an agent chat. Both products quote as above (an empty line is a
 bare `>`, no trailing newline; `blockquote` in `src/handoff.ts` for notes,
 the same function in the PDF's `agent-text.ts`) and share the shape: the
 quote, a blank line, the link, then one `\n`. The link's path is `/` plus the file's path in
-its own workspace folder, each segment percent-encoded, so Lumiere reads it
+its own workspace folder, each segment percent-encoded, so VSCodian reads it
 back from the vault root.
 
 A note:

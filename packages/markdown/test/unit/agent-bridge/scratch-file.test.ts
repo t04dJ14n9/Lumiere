@@ -34,7 +34,7 @@ function loadAgents(): typeof AgentsService {
 
 test("a passage copied in one window keeps its file when another window copies one with the same name", async (t) => {
   // The system temp folder of this test only: os.tmpdir() reads TMPDIR.
-  const temp = await mkdtemp(path.join(tmpdir(), "lumiere-scratch-"));
+  const temp = await mkdtemp(path.join(tmpdir(), "vscodian-scratch-"));
   const previous = process.env.TMPDIR;
   process.env.TMPDIR = temp;
   t.after(async () => {

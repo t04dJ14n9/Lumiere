@@ -77,7 +77,7 @@ async function providerWorkspace(
       }
     },
   });
-  const parent = join(root, ".lumiere/pdf-annotations");
+  const parent = join(root, ".vscodian/pdf-annotations");
   const file = join(parent, hash + ".json");
   await fs.mkdir(parent, { recursive: true });
   const replace = (disk: string | undefined, written: string | undefined) =>
@@ -122,7 +122,7 @@ for (const written of ["paused write", undefined]) {
     const isFile = (path: string) =>
       path
         .replaceAll("\\", "/")
-        .endsWith(`/.lumiere/pdf-annotations/${hash}.json`);
+        .endsWith(`/.vscodian/pdf-annotations/${hash}.json`);
     const { file, replace } = await providerWorkspace(t, async (from, to) => {
       if (first && (isFile(from) || isFile(to))) {
         first = false;

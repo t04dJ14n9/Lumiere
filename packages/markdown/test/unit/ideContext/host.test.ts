@@ -44,7 +44,7 @@ async function fixture(capture: Selections["capture"]) {
     written,
     executed,
     host,
-    run: (id: string) => handlers.get("lumiere.markdown." + id)!(),
+    run: (id: string) => handlers.get("vscodian.markdown." + id)!(),
   };
 }
 const selected = {

@@ -22,6 +22,9 @@ their render passes. Preview task controls cannot edit the source.
 - `caret.test.ts`: which link the caret is in or beside.
 - `popup.ts`: popup controls, label decoding and viewport placement.
 - `content.ts`: note fragment context, progressive rendering of long notes, and attachment rendering.
+- `hover.test.ts` covers opening delays, cancellation and placement.
+- `full-preview.test.ts` checks the transition from the initial excerpt to the full note.
+- `popup.test.ts` checks the title, buttons and empty state.
 - `preview.test.ts`: internal-target policy, fragment context and label unit tests.
 - `pagePreview.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
 
@@ -29,10 +32,10 @@ their render passes. Preview task controls cannot edit the source.
 
 Injects `editor`, `resources`, `render`, `rpc` and `commands`; provides no
 service. Registers `page-preview:preview-link`, the VS Code command
-`lumiere.markdown.previewLink` (Preview Link at Caret), with no key. Opens
+`vscodian.markdown.previewLink` (Preview Link at Caret), with no key. Opens
 through the validated `links.open` RPC. Document changes close the popup.
 No kernel events are registered. The feature switch is
-`lumiere.markdown.plugins.pagePreview.enabled`; enable `lumiere.markdown.pagePreview.hoverWithoutModifier` for plain hover.
+`vscodian.markdown.plugins.pagePreview.enabled`; enable `vscodian.markdown.pagePreview.hoverWithoutModifier` for plain hover.
 
 ## Limits and differences from Obsidian
 
@@ -50,6 +53,6 @@ look like schemes stay un-previewed. Missing notes, resolve errors and unsupport
 attachments use Obsidian `.mod-empty` centred chrome. Previews use this
 extension's renderers and VS Code theme.
 Obsidian 1.15.0's Page preview has no command; Preview Link at Caret is
-Lumiere's own, and has no key: Alt+Enter, which previewed the link at the
+VSCodian's own, and has no key: Alt+Enter, which previewed the link at the
 caret until 2026-11-21, is Follow Link's, as in Obsidian (owner decision).
 All timers, listeners, popup DOM and render passes stop with the view/plugin.

@@ -7,7 +7,7 @@
  * and `xvfb-run`'s default screen is 640 by 480 (a note's line wraps, a
  * picker shows five rows, the Settings editor drops to its narrow layout).
  * A private display also keeps the test window off the owner's desktop.
- * LUMIERE_VSCODE_DISPLAY=inherit keeps the caller's display instead, to
+ * VSCODIAN_VSCODE_DISPLAY=inherit keeps the caller's display instead, to
  * watch the window; without Xvfb installed the caller's display is used.
  *
  * On a Mac with several screens, `placeWindowOnBuiltInScreen` opens the test
@@ -36,7 +36,7 @@ export async function startPrivateDisplay(
 ): Promise<string | undefined> {
   if (
     process.platform !== "linux" ||
-    process.env.LUMIERE_VSCODE_DISPLAY === "inherit"
+    process.env.VSCODIAN_VSCODE_DISPLAY === "inherit"
   ) {
     return undefined;
   }

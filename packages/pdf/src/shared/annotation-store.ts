@@ -1,5 +1,5 @@
 /**
- * Lumiere's annotations on a PDF, kept outside it so its bytes never change:
+ * VSCodian's annotations on a PDF, kept outside it so its bytes never change:
  * one EmbedPDF annotation bundle per PDF SHA-256, so every copy of a PDF,
  * moved or renamed, shows the same annotations.
  */
@@ -11,10 +11,10 @@ import type {
 } from "@embedpdf/engine-core/public";
 
 /** The default folder of the annotation files, relative to the PDF's workspace folder. */
-export const ANNOTATION_STORE_FOLDER = ".lumiere/pdf-annotations";
+export const ANNOTATION_STORE_FOLDER = ".vscodian/pdf-annotations";
 
 /**
- * Where `lumiere.pdf.annotations.folder` puts the annotation files: under
+ * Where `vscodian.pdf.annotations.folder` puts the annotation files: under
  * the PDF's workspace folder (a relative path), under the home folder
  * (`~/…`), or at an absolute path. Empty or not a string: the default.
  */
@@ -92,7 +92,7 @@ export function isOwnedAnnotation(
 }
 
 /**
- * The bundle with only the annotations Lumiere owns: what the file keeps.
+ * The bundle with only the annotations VSCodian owns: what the file keeps.
  * A reply or popup goes with the annotation it belongs to, and the drawings
  * no kept annotation names are left out (a bundle that names none is refused).
  */

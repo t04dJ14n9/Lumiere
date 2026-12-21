@@ -12,7 +12,7 @@ type LineBlock = { from: number; top: number; bottom: number };
 /**
  * Stub EditorView for readingOffset: document-relative line blocks and a
  * viewport rect. Heights are document Y (same space as lineBlockAtHeight).
- * `inset` is the embedder's `--lumiere-inset-top`; `sticky` the sticky
+ * `inset` is the embedder's `--vscodian-inset-top`; `sticky` the sticky
  * overlay, whose `bottom` is document Y too.
  */
 function viewStub(options: {

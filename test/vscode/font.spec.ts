@@ -47,7 +47,7 @@ async function textEditorFont(page: Page): Promise<Font> {
   });
 }
 
-/** The note's body line and its code line in Lumiere. */
+/** The note's body line and its code line in VSCodian. */
 async function workbenchFont(frame: Frame): Promise<Font & { code: string }> {
   return frame.evaluate(() => {
     const lines = [...document.querySelectorAll<HTMLElement>(".cm-line")];
@@ -76,7 +76,7 @@ async function editorFrame(page: Page): Promise<Frame> {
       return frame;
     }
   }
-  throw new Error("No Lumiere frame");
+  throw new Error("No VSCodian frame");
 }
 
 // The built-in text editor honours [markdown] font overrides; the note follows
@@ -92,8 +92,8 @@ test("note text uses the same font settings as the built-in text editor for Mark
     JSON.stringify({
       ...(JSON.parse(original) as object),
       "editor.fontSize": 13,
-      "lumiere.markdown.editor.fontSize": 18,
-      "lumiere.markdown.editor.lineHeight": 1.8,
+      "vscodian.markdown.editor.fontSize": 18,
+      "vscodian.markdown.editor.lineHeight": 1.8,
       "[markdown]": {
         "editor.fontFamily": "DejaVu Sans Mono",
         // The built-in editor uses this; the note ignores it.
@@ -175,7 +175,7 @@ async function workbenchLines(frame: Frame) {
   });
 }
 
-// The note's line height is lumiere.markdown.editor.lineHeight times its own
+// The note's line height is vscodian.markdown.editor.lineHeight times its own
 // font size (Obsidian's 1.5 by default), whatever editor.lineHeight says.
 test("the note's lines are the line height setting times the size (1.5 by default), and line numbers stay level", async () => {
   const settingsFile = path.join(paths.userData, "User", "settings.json");
@@ -202,9 +202,9 @@ test("the note's lines are the line height setting times the size (1.5 by defaul
           ...(JSON.parse(original) as object),
           // Ignored: the note has its own line height.
           "editor.lineHeight": 40,
-          "lumiere.markdown.editor.fontSize": size,
+          "vscodian.markdown.editor.fontSize": size,
           ...(multiple
-            ? { "lumiere.markdown.editor.lineHeight": multiple }
+            ? { "vscodian.markdown.editor.lineHeight": multiple }
             : {}),
         }),
       );

@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 const src = new URL("../../../src/", import.meta.url);
 const linksCss = readFileSync(new URL("plugins/links/links.css", src), "utf8");
 
-/** Every custom property a Lumiere stylesheet under `src` declares. */
+/** Every custom property a VSCodian stylesheet under `src` declares. */
 function declaredProperties(): Set<string> {
   const names = new Set<string>();
   for (const path of readdirSync(src, { recursive: true })) {
@@ -19,7 +19,7 @@ function declaredProperties(): Set<string> {
   return names;
 }
 
-test("the link-target flash paints a background Lumiere defines", () => {
+test("the link-target flash paints a background VSCodian defines", () => {
   const start = linksCss.indexOf(".cm-editor .is-flashing {");
   assert.ok(start >= 0, "the flash is styled");
   const block = linksCss.slice(start, linksCss.indexOf("}", start));

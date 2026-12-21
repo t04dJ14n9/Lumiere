@@ -1,9 +1,9 @@
 import type { IdeContextHostApis } from "./gather";
 import type { DiagnosticItem } from "./types";
 
-export const KNOWN_LUMIERE_VIEW_TYPES = [
-  "lumiere.markdown.editor",
-  "lumiere.pdf.viewer",
+export const KNOWN_VSCODIAN_VIEW_TYPES = [
+  "vscodian.markdown.editor",
+  "vscodian.pdf.viewer",
 ] as const;
 
 interface UriLike {
@@ -67,7 +67,7 @@ export function enumerateTabUris(
   customViewTypes: readonly string[] = [],
 ): { visible: string[]; open: string[] } {
   const allowed = new Set<string>([
-    ...KNOWN_LUMIERE_VIEW_TYPES,
+    ...KNOWN_VSCODIAN_VIEW_TYPES,
     ...customViewTypes,
   ]);
   const open = new Set<string>();

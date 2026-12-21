@@ -108,7 +108,7 @@ function outlineCommands(parts: OutlineParts): vscode.Disposable[] {
       vscode.commands.executeCommand(
         hub.shown
           ? "workbench.action.closeSidebar"
-          : "lumiere.markdown.outline.focus",
+          : "vscodian.markdown.outline.focus",
       ),
     ),
     vscode.commands.registerCommand(

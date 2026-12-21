@@ -109,7 +109,7 @@ test("Add to Note closes the image tab and inserts it, as an Explorer drop did",
     {
       resourceUri: "file:///v/shot.png",
       column: 1,
-      lumiereUri: "file:///v/note.md",
+      vscodianUri: "file:///v/note.md",
     },
   ]);
 });

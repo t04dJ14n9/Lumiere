@@ -6,12 +6,12 @@ import { LOOK_UP_COMMAND_IDS } from "../../../shared/command-ids";
 import type { PdfPanel } from "../pdf/panel";
 import manifest from "./manifest";
 
-const SETTING = "lumiere.pdf.lookUp.enabled";
+const SETTING = "vscodian.pdf.lookUp.enabled";
 
 /**
  * macOS Look Up for PDFs (a force click on a word, or Look Up in the context
  * menu). The viewer finds the word; this plugin opens it in the Dictionary
- * app. It does nothing with `lumiere.pdf.lookUp.enabled` off, or when neither
+ * app. It does nothing with `vscodian.pdf.lookUp.enabled` off, or when neither
  * the viewer nor the extension host runs on macOS (see `lookUpEnabled`: in a
  * remote window the viewer is on the Mac and the host is not), and stopping
  * the plugin turns the viewers' side off again.

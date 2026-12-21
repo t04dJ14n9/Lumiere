@@ -49,7 +49,7 @@ export const vscodePdfFiles: VscodePdfFiles = {
     if (isProtectedPdf(parsed) || isProtectedPdf(vscode.Uri.file(target))) {
       throw new Error(
         t(
-          "{0} is in a protected folder ({1}), so Lumiere does not write it",
+          "{0} is in a protected folder ({1}), so VSCodian does not write it",
           displayPath(parsed),
           PROTECTED_FOLDERS,
         ),
@@ -157,14 +157,14 @@ function noFolderMessage(): string {
 
 /**
  * Where the annotation file lives, as
- * `lumiere.pdf.annotations.folder` says: by default under the PDF's workspace
+ * `vscodian.pdf.annotations.folder` says: by default under the PDF's workspace
  * folder, else (a local file outside every folder) the home folder. Never
  * beside the PDF, which may sit among sources that must not change.
  */
 function annotationFile(pdf: vscode.Uri, name: string): vscode.Uri | undefined {
   const folder = annotationFolder(
     vscode.workspace
-      .getConfiguration("lumiere.pdf.annotations", pdf)
+      .getConfiguration("vscodian.pdf.annotations", pdf)
       .get<unknown>("folder"),
   );
   if (folder.from === "absolute") {

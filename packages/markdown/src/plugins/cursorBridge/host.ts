@@ -236,7 +236,7 @@ async function runEdit(
       return;
     }
     // Use the focused editor and selection from show. overrideUri forces a
-    // reload through editorAssociations, which can reopen Lumiere instead.
+    // reload through editorAssociations, which can reopen VSCodian instead.
     const edited = await openCursorEdit(hostCommands.execute, commands);
     if (edited) {
       if (ctx.isLive) {
@@ -255,7 +255,7 @@ async function runEdit(
 function showDismissStatus(session: BridgeSession, uri: string): void {
   session.dismissStatusUri = uri;
   session.dismissStatus.show(
-    t("$(markdown) Return to Lumiere"),
+    t("$(markdown) Return to VSCodian"),
     t("Close the Edit mirror and return to Live Preview"),
     DISMISS_EDIT_MIRROR,
   );

@@ -7,7 +7,7 @@ column beside it; the add strip's new last column has no alignment. Sort by
 column, in the cell menu and the column grip's menu as in Obsidian, compares
 the text each cell shows (its rendering, so `[[Note|Zed]]` sorts as "Zed"),
 with Obsidian's numeric, case-insensitive collator; the palette's **Table:
-Sort Ascending** and **Sort Descending** are Lumiere's own entry points.
+Sort Ascending** and **Sort Descending** are VSCodian's own entry points.
 
 ## How it works
 
@@ -63,7 +63,7 @@ text, or in the next cell at the start). While dragging, every other column
 keeps its width. Widths stay with the open table (across edits, added rows
 and columns, and scrolling away and back) and are never written to the note:
 Obsidian has no column resizing for Markdown tables and keeps no widths, and
-GFM has no syntax for them. A `<!-- lumiere-col-widths: … -->` line left by
+GFM has no syntax for them. A `<!-- vscodian-col-widths: … -->` line left by
 an earlier version is an ordinary comment now.
 Every rewrite of the table (a paste, Delete, an added row or column, a moved
 column) goes through `TableGrid.replace`, which, for a table in a list item,
@@ -205,7 +205,7 @@ Provides no service. Listens to
 ones are dropped);
 emits `editor/scrollInput` for vertical table wheel input and sends the validated
 editor `selectionChanged` notification. The feature switch
-is `lumiere.markdown.plugins.tables.enabled`; it has no separate configuration.
+is `vscodian.markdown.plugins.tables.enabled`; it has no separate configuration.
 
 ## Limits and differences from Obsidian
 

@@ -3,7 +3,7 @@
 In Cursor, **Cmd/Ctrl+L** opens Cursor Chat and **Cmd/Ctrl+K** opens Cursor
 Edit on the Live Preview selection, using Cursor’s native Accept/Reject. Plain
 VS Code is unchanged. Obsidian has no built-in equivalent; this is Cursor muscle
-memory on Lumiere’s custom editor.
+memory on VSCodian’s custom editor.
 
 ## How it works
 
@@ -31,12 +31,12 @@ Edit, and `openCursorEdit` preserves that id. If override-only fails, the host
 mirrors into a focused native tab and retries Edit without overrides, using
 that editor and its selection. Passing
 `overrideUri` again would force a reload through `workbench.editorAssociations`,
-which can reopen Lumiere instead of a text editor. If that still fails (or Edit
+which can reopen VSCodian instead of a text editor. If that still fails (or Edit
 is missing/throws), it releases the lease, dismisses any native mirror, and
 falls back to Chat so no orphan Plain Text tab remains. Each handoff acquires a
 pending lease token and promotes it after verified Edit (or Chat’s native
 confirmation). Verified Edit success arms one-shot mirror cleanup and shows a
-left status-bar action (**Return to Lumiere**). Clicking it releases that
+left status-bar action (**Return to VSCodian**). Clicking it releases that
 handoff's token and dismisses the text mirror so Live Preview can return.
 Hard backups still abandon when the Edit's text tab closes or the active
 tab/editor leaves it. An optional Explorer when-probe may also end
@@ -61,16 +61,16 @@ model. Dirty notes are allowed without autosave.
 - `handoff.ts`: Lease + version-safe native editor mirror.
 - `host.ts`: Context keys, command registration, status-bar dismiss and one-shot Edit mirror cleanup.
 - `edit-prompt-probe.ts`: optional empty Explorer tree and ownership of the armed context.
-- `../../host/cursor-handoff.ts`: native handoff surface and mirror dismissal (reopens Lumiere when no Live Preview sibling remains).
+- `../../host/cursor-handoff.ts`: native handoff surface and mirror dismissal (reopens VSCodian when no Live Preview sibling remains).
 - `../../host/handoff-mirror.ts`: the claim that tells the handoff's text tab from the reader's.
 - `../../host/cursor-edit-end.ts`: optional when-probe visibility and tab/editor departure hard backup.
 
 ## Services, events and settings
 
 The window half injects `editors`, `selections` and the host services `hostCommands`, `clipboard`, `dialogs`, `settings`, `agentHost` and `views`; provides no service. Sets
-`lumiere.markdown.isCursorHost` and `lumiere.markdown.editPromptArmed`. Registers
-the empty `lumiere.markdown.cursorBridge.editPromptProbe` Explorer tree and a
-left status-bar entry bound to `lumiere.markdown.cursorBridge.dismissEditMirror`.
+`vscodian.markdown.isCursorHost` and `vscodian.markdown.editPromptArmed`. Registers
+the empty `vscodian.markdown.cursorBridge.editPromptProbe` Explorer tree and a
+left status-bar entry bound to `vscodian.markdown.cursorBridge.dismissEditMirror`.
 The panel half injects `rpc`, `agentHost`
 and `hostCommands`; the webview half `editor` and `rpc`. Uses `handoffLease` from the host reclaim
 module. `plugins.cursorBridge.enabled` defaults to true. Host keybindings for
@@ -89,8 +89,8 @@ not closing, and extensions cannot read arbitrary context keys. Host GUI on
 Cursor Edit Selection showed that X/Esc alone often leave the native Markdown
 mirror open: `activeTextEditor` stays on the mirror, and the Explorer when-probe
 (`(editcontextbarcursor || editorHasPromptBar) &&
-lumiere.markdown.editPromptArmed`) may never become visibly true. The reliable
-dismiss path is therefore a left status-bar action (**Return to Lumiere**)
+vscodian.markdown.editPromptArmed`) may never become visibly true. The reliable
+dismiss path is therefore a left status-bar action (**Return to VSCodian**)
 armed on verified Edit success; its click runs the same abandon path (release
 lease + dismiss mirror). Tab/editor departure remains a hard auto backup
 (500 ms opening grace, 250 ms poll). The when-probe stays as an optional weak
@@ -102,7 +102,7 @@ window's armed probe context until their last owner releases it; the status
 bar tracks the most recently armed URI. Focus-return and visible-range capacity
 heuristics are no longer used. Closing the mirror reveals a Live Preview
 sibling when one is open; if only the mirror tab remained, dismiss reopens
-Lumiere via `vscode.openWith` in the mirror's group, in the background when
+VSCodian via `vscode.openWith` in the mirror's group, in the background when
 the reader had moved to another tab. A mirror the reader closed (Cmd+W, Close
 All) is not reopened: the Edit-end watcher reports `restore: false` when
 the Edit's tab is in the closed-tab event (or disappears during the

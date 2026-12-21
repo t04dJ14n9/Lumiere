@@ -41,7 +41,7 @@ Host injects `rpc`, `vault`, `vaults` and the host service `extensions`;
 webview injects `editor`, `rpc`, `render` and `livePreview`. Provides no
 service. Listens to `render/fence` and the index's resolution subscription.
 The `search/changed` RPC notification refreshes active queries.
-`lumiere.markdown.plugins.search.enabled` defaults to true. No commands.
+`vscodian.markdown.plugins.search.enabled` defaults to true. No commands.
 
 ## Limits and differences from Obsidian
 

@@ -36,7 +36,7 @@ caret is in.
 `[[paper.pdf#` offers the PDF's bookmarks, as Obsidian offers a note's
 headings. Picking one writes the page and its title:
 `[[paper.pdf#page=5|Methods]]`, or `[Methods](paper.pdf#page=5)` with
-`links.useWikilinks` off. Lumiere and Lumiere PDF already open `paper.pdf#page=5`
+`links.useWikilinks` off. VSCodian and VSCodian PDF already open `paper.pdf#page=5`
 at that page. The bookmarks come from the injected `pdfOutlines` service;
 before a bookmark list is ranked, `prepare()` asks for it, as it reads a note
 for `[[Note#^`.
@@ -129,11 +129,11 @@ Provides `suggest.register`; webview injects `editor` and `rpc`, host injects
 `rpc`, `vault` and the host service `settings`, and optionally `vaults`,
 `hostDocuments`, `dialogs` (the message when a block id is not written) and
 `pdfOutlines` (`src/shared/pdf-outlines.ts`: the extension's root provides it
-from Lumiere PDF; the editor host hands it to each panel). The window half injects `vaults`, the host services `settings` and
+from VSCodian PDF; the editor host hands it to each panel). The window half injects `vaults`, the host services `settings` and
 `hostDocuments`, and optionally `pdfOutlines`, and does nothing where
 `hostDocuments` has no `registerCompletions`. Emits the
 `suggest/trigger` bail event; Links and
-Tags listen independently. `lumiere.markdown.plugins.suggest.enabled` defaults
+Tags listen independently. `vscodian.markdown.plugins.suggest.enabled` defaults
 to true. No palette commands or assigned verify shortcuts.
 
 ## Limits and differences from Obsidian
@@ -149,13 +149,13 @@ panel that reads notes, about 5 KB a note; notes that leave the vault leave the
 store. The text editor's provider reads none and offers only the blocks that
 have an id. Obsidian 1.15.0 has no Copy link to block
 command (it makes block ids only from link suggestions, Bookmark block and a
-canvas card's Narrow to block), so neither does Lumiere.
+canvas card's Narrow to block), so neither does VSCodian.
 
 PDF bookmarks are listed flat, in document order, without their nesting, and
 only those that open a page of the PDF itself. They exist only where a PDF
-engine does: in VS Code and Cursor, through Lumiere PDF's `pdfOutlines`;
+engine does: in VS Code and Cursor, through VSCodian PDF's `pdfOutlines`;
 without it `[[paper.pdf#` offers nothing. Obsidian offers no PDF bookmarks; the
-`#page=N|title` form is Lumiere's.
+`#page=N|title` form is VSCodian's.
 
 With `links.useWikilinks` off, accepting a link/head/block completion replaces
 the entire partial wiki token with a Markdown link. Existing `]]` are consumed.
@@ -178,10 +178,10 @@ those regions.
 In VS Code's text editor only links are suggested (no tags or highlight
 colours), and a block without an id is not offered, since picking it would
 write an id into another file. It reads only the line before the caret, so
-unlike the Lumiere editor it does not skip `[[` or `[text](` inside code or
+unlike the VSCodian editor it does not skip `[[` or `[text](` inside code or
 frontmatter. Notes
 outside a workspace folder get nothing, and the Links and Suggestions switches
-apply as in the Lumiere editor. VS Code closes its list when nothing matches and
+apply as in the VSCodian editor. VS Code closes its list when nothing matches and
 opens it again at the next separator (`[`, `#`, `^`, `|`, a space, …) or on
 Ctrl+Space. Tab accepts like Enter, which finishes the link with `]]`, taking a
 `]]` after the caret, or the `]` of it.

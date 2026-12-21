@@ -19,13 +19,13 @@ import { t } from "@workshop/l10n";
 
 /**
  * Watch tab opens and convert matching pinned media tabs into attachments on
- * the prior Lumiere note in that column.
+ * the prior VSCodian note in that column.
  */
 export function registerAttachmentsExplorerReclaim(
   handlers: ExplorerAttachmentReclaimHandlers,
 ): Disposer {
-  /** viewColumn → Lumiere note URI last known active in that column. */
-  const priorLumiere = new Map<number, string>();
+  /** viewColumn → VSCodian note URI last known active in that column. */
+  const priorVSCodian = new Map<number, string>();
   const syncPrior = () => {
     const groups = vscode.window?.tabGroups?.all;
     if (!groups) {
@@ -37,16 +37,16 @@ export function registerAttachmentsExplorerReclaim(
         continue;
       }
       const active = group.activeTab;
-      if (active && isLumiereTab(active)) {
+      if (active && isVSCodianTab(active)) {
         const uri = tabUri(active)?.toString();
         if (uri) {
-          priorLumiere.set(column, uri);
+          priorVSCodian.set(column, uri);
           continue;
         }
       }
       // Clear when another editor is active so a later media open is not
       // mistaken for a drop onto this note.
-      priorLumiere.delete(column);
+      priorVSCodian.delete(column);
     }
   };
   syncPrior();
@@ -54,7 +54,7 @@ export function registerAttachmentsExplorerReclaim(
     // Decide with the priors from before these opens, which have already
     // taken the active tab; the question does not hold up the next opens.
     for (const tab of event.opened) {
-      const offer = reclaimOffer(tab, priorLumiere);
+      const offer = reclaimOffer(tab, priorVSCodian);
       if (offer) {
         void offerAttachment(handlers, tab, offer);
       }
@@ -67,33 +67,33 @@ export function registerAttachmentsExplorerReclaim(
 interface ReclaimOffer {
   resource: vscode.Uri;
   column: number;
-  lumiereUri: string;
+  vscodianUri: string;
 }
 
 function reclaimOffer(
   tab: vscode.Tab,
-  priorLumiere: ReadonlyMap<number, string>,
+  priorVSCodian: ReadonlyMap<number, string>,
 ): ReclaimOffer | undefined {
   const resource = tabUri(tab);
   const column = tab.group.viewColumn;
   if (!resource || column === undefined) {
     return undefined;
   }
-  const priorNote = priorLumiere.get(column);
-  const lumiereTab = tab.group.tabs.find(isLumiereTab);
-  const lumiereUri = lumiereTab ? tabUri(lumiereTab)?.toString() : undefined;
+  const priorNote = priorVSCodian.get(column);
+  const vscodianTab = tab.group.tabs.find(isVSCodianTab);
+  const vscodianUri = vscodianTab ? tabUri(vscodianTab)?.toString() : undefined;
   if (
-    !lumiereUri ||
+    !vscodianUri ||
     !shouldReclaimExplorerOpen({
       openedPath: resource.fsPath || resource.path,
       isPreview: tab.isPreview,
-      groupHadLumiereNote: true,
-      priorActiveWasLumiere: priorNote === lumiereUri,
+      groupHadVSCodianNote: true,
+      priorActiveWasVSCodian: priorNote === vscodianUri,
     })
   ) {
     return undefined;
   }
-  return { resource, column, lumiereUri };
+  return { resource, column, vscodianUri };
 }
 
 /** The English text of the button, the key of its translation (`t` below). */
@@ -110,7 +110,7 @@ async function offerAttachment(
     t(
       "Add {0} to {1} as an attachment?",
       baseName(offer.resource),
-      baseName(vscode.Uri.parse(offer.lumiereUri)),
+      baseName(vscode.Uri.parse(offer.vscodianUri)),
     ),
     add,
   );
@@ -126,7 +126,7 @@ async function offerAttachment(
   await handlers.reclaim({
     resourceUri: offer.resource.toString(),
     column: offer.column,
-    lumiereUri: offer.lumiereUri,
+    vscodianUri: offer.vscodianUri,
   });
 }
 
@@ -134,7 +134,7 @@ function baseName(uri: vscode.Uri): string {
   return uri.path.split("/").pop() || uri.path;
 }
 
-function isLumiereTab(tab: vscode.Tab): boolean {
+function isVSCodianTab(tab: vscode.Tab): boolean {
   const input = tab.input;
   return (
     typeof vscode.TabInputCustom === "function" &&

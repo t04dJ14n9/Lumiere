@@ -1,15 +1,15 @@
-# Lumiere PDF
+# VSCodian PDF
 
 [![CI](https://github.com/t04dJ14n9/vscode-embedPDF/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/vscode-embedPDF/actions/workflows/ci.yml)
 
-A Lumiere PDF viewer for VS Code and Cursor, built on [EmbedPDF](https://www.embedpdf.com/)
+A VSCodian PDF viewer for VS Code and Cursor, built on [EmbedPDF](https://www.embedpdf.com/)
 3 and its PDFium engine. Select text and choose **Copy Link for Agents**: the
 clipboard gets an `@papers/a.pdf#page=3` locator and the quoted text, ready
 to paste into an agent chat. Opening the PDF paints **backlink overlays**
 from vault Markdown links to it (`[label](papers/a.pdf#page=3:~:text=…)`). Right-click
 selected text to **Highlight**, **Underline**, **Strikeout** or **Squiggly** it; the marks
-never change the PDF: they are kept in the workspace's `.lumiere/pdf-annotations/`. Region / box selection
-is opt-in (`lumiere.pdf.regions.enabled`, default off).
+never change the PDF: they are kept in the workspace's `.vscodian/pdf-annotations/`. Region / box selection
+is opt-in (`vscodian.pdf.regions.enabled`, default off).
 
 ## Features
 
@@ -21,10 +21,10 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   When the file changes on disk (a rebuilt paper), the viewer reloads at the
   same page and zoom; a touch or sync that leaves its bytes as they were
   reloads nothing. The file is read and hashed once per change for every
-  pane that shows it. A PDF over 512 MB is not opened, and Lumiere says so
+  pane that shows it. A PDF over 512 MB is not opened, and VSCodian says so
   ([Large PDFs](docs/large-pdfs.md)). Annotations made while it reloads are kept with the
   version they were made on. A PDF deleted on disk keeps showing as it was,
-  and Lumiere says it can no longer read it.
+  and VSCodian says it can no longer read it.
   A password-protected PDF asks for its password in the viewer; the password
   stays in the viewer and is never kept, so each open asks again. A damaged
   file, or one that is not a PDF, says so at once. If the PDF engine stops
@@ -51,7 +51,7 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   to go to a page, or the zoom to pick one (or type one, such as `140`). See
   [Toolbar and shortcuts](#toolbar-and-shortcuts) for the other layouts.
 - **Select Region tool (opt-in).** Off by default. Turn on
-  `lumiere.pdf.regions.enabled` to draw a region even over text (a paragraph
+  `vscodian.pdf.regions.enabled` to draw a region even over text (a paragraph
   with its equation, a table with its caption); Escape puts the tool down.
   When off, empty-page drag pans the view in continuous scrolling. In
   page-by-page scrolling, a mouse or pen blank-page drag that travels 60 CSS
@@ -90,7 +90,7 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   **backlink overlays** from those links (hover preview, click opens the
   note; Del ignores overlays). **Copy Link for Notes** writes such a link for
   a selection. The notes that link to the PDF in front, page-only links
-  included, are listed by Lumiere's **Backlinks** view (in the Lumiere side
+  included, are listed by VSCodian's **Backlinks** view (in the VSCodian side
   bar, on by default; its status bar count follows the PDF tab too).
   **Copy Link for Agents** copies an `@` locator for agents, not such a link.
   See [CAPABILITIES.md](CAPABILITIES.md).
@@ -118,15 +118,15 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   Markdown as plain text. The PDF's own annotations show their notes
   read-only.
 - **Annotations never change the PDF.** Marks are kept in
-  `.lumiere/pdf-annotations/<sha256>.json` in the PDF's workspace folder
-  (`~/.lumiere/…` for a PDF outside every folder), named by the PDF's
-  SHA-256. `lumiere.pdf.annotations.folder` puts them elsewhere: another
+  `.vscodian/pdf-annotations/<sha256>.json` in the PDF's workspace folder
+  (`~/.vscodian/…` for a PDF outside every folder), named by the PDF's
+  SHA-256. `vscodian.pdf.annotations.folder` puts them elsewhere: another
   workspace-relative folder, `~/…`, or an absolute path. The PDF's bytes, and so the hash a vault records for an immutable
   source, stay as they are. The same PDF anywhere (in `inbox/`, then
   captured into `.raw/`) shows the same annotations, and a renamed or moved
   copy keeps them. The file is an EmbedPDF annotation bundle
-  (`embedpdf/annotations`). Lumiere leaves annotation files written by
-  Lumiere 0.1.61 or earlier untouched and no longer reads them.
+  (`embedpdf/annotations`). VSCodian leaves annotation files written by
+  VSCodian 0.1.61 or earlier untouched and no longer reads them.
   - **The same PDF in two panes or windows.** Each pane sends the host the marks it
     added, changed or deleted. The host applies those edits to the latest
     annotation file and sends the result to all panes showing the PDF.
@@ -137,7 +137,7 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
     two panes at once keeps the last save's version.
   - **PDF: Save Annotations into This PDF** writes them into the file after
     you confirm (its SHA-256 changes). It refuses PDFs in
-    `lumiere.pdf.annotations.protectedFolders` (default `[".raw"]`). The
+    `vscodian.pdf.annotations.protectedFolders` (default `[".raw"]`). The
     extension writes the PDF only for a save this command (or its Retry)
     asked the viewer for, and checks the protected folders again just
     before writing, for the path and for the file a symbolic link leads to.
@@ -146,8 +146,8 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
     link to one included) or lies in a protected folder is refused, so choose
     a new name.
   - Annotations a PDF already holds show as usual; a change to one is kept
-    only by saving into the PDF, and Lumiere says so the first time.
-- **The Outline in the Lumiere side bar.** The PDF's bookmarks are the rows of the
+    only by saving into the PDF, and VSCodian says so the first time.
+- **The Outline in the VSCodian side bar.** The PDF's bookmarks are the rows of the
   one Outline view that shows the note's headings or the PDF's bookmarks, whichever
   is in front; click an entry to open its page. The title bar offers **Expand All**
   and **Collapse All**. **Follow Cursor** (on by default; toggle it in the **…**
@@ -156,8 +156,8 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   bookmark's parents and its own sub-bookmarks are open and every other
   branch is closed. A click on a bookmark leaves the tree as it is, so a
   double-click's second click hits the same row. This choice is saved as
-  `lumiere.pdf.outline.followCursor`.
-  The Outline is a view of the Lumiere activity-bar container, which is always
+  `vscodian.pdf.outline.followCursor`.
+  The Outline is a view of the VSCodian activity-bar container, which is always
   there: it shows the PDF in front and, with a code file in front, says what it
   waits for. It is the one Outline the Markdown side also uses, so there is no
   separate PDF Outline view. Opening or leaving a PDF never changes which side bar is shown
@@ -166,7 +166,7 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
 - **Side panel.** A panel inside the viewer, hidden until you turn it on,
   with Thumbnails, Outline and Annotations, for a PDF in a floating
   window, which has no side bar. See [Side panel](#side-panel).
-- **Section links from notes.** In a Markdown note in Lumiere, typing
+- **Section links from notes.** In a Markdown note in VSCodian, typing
   `[[paper.pdf#` lists the PDF's bookmarks; typing more filters them, and
   picking one inserts `[[paper.pdf#page=5|Methods]]` (or
   `[Methods](paper.pdf#page=5)` with wikilinks off). The extension reads the
@@ -186,10 +186,10 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   `@papers/paper.pdf#page=N`. Clipboard only — it does
   **not** open agent chat. ⌘C / Ctrl+C still copies plain selected text,
   with its line and paragraph breaks.
-  `lumiere.pdf.copyLinkForAgent.target` only chooses where **Send IDE
+  `vscodian.pdf.copyLinkForAgent.target` only chooses where **Send IDE
   Context to Agent…** goes (`cursor` and `chat` remain for older settings and
   only copy). Region `viewrect=` locators appear only when
-  `lumiere.pdf.regions.enabled` is on. Contract:
+  `vscodian.pdf.regions.enabled` is on. Contract:
   `packages/agents/docs/agent-handoff-format.md`.
 
 - **Copy Link for Notes.** The right-click menu's next item, for writing
@@ -208,13 +208,13 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
   (the link names the passage: `#page=3:~:text=…`, see below). With nothing selected, it copies the
   reading page's link alone. Clipboard only: it never opens an agent chat, and it has no setting
   of its own. The path is the PDF's path in its vault behind a leading `/`,
-  which Lumiere's Markdown resolves from the vault root. The vault is the
+  which VSCodian's Markdown resolves from the vault root. The vault is the
   nearest folder, from the PDF's own up to its workspace folder, that holds a
   `.obsidian` folder; with none, it is the workspace folder, so a vault nested
   below the workspace folder gets a link that opens. The PDF must be inside a
   workspace folder (outside one, it says so and copies nothing). Only the
   default `.obsidian` marker is looked for, not a changed
-  `lumiere.markdown.vault.rootMarkers`, and nothing checks that the note you
+  `vscodian.markdown.vault.rootMarkers`, and nothing checks that the note you
   paste into is in the same vault.
 
 - **Open Location.** **PDF: Open Location…** takes a link an agent printed and
@@ -225,7 +225,7 @@ is opt-in (`lumiere.pdf.regions.enabled`, default off).
 
 A PDF moved into a floating window (**View: Move Editor into New Window**) has
 no side bar: VS Code gives such a window only editors, a title bar and a status
-bar. The PDF Outline in the Lumiere side bar is then out of reach, because reaching it
+bar. The PDF Outline in the VSCodian side bar is then out of reach, because reaching it
 means clicking the main window, which makes that window's note the active
 editor, and the Outline shows only the active PDF's bookmarks. That is as it
 should be, and it is unchanged. The fix is a panel inside the viewer, which goes
@@ -237,9 +237,9 @@ with the PDF wherever it is.
   it, as VS Code's own side bar toggles; a floating window has the title bar
   button too). It is hidden at first, and manual: nothing detects a floating
   window. It takes no default key (the free ones are VS Code's, or are taken
-  by the viewer); bind `lumiere.pdf.toggleSidePanel` in Keyboard Shortcuts, with
+  by the viewer); bind `vscodian.pdf.toggleSidePanel` in Keyboard Shortcuts, with
   the `when` of the other viewer keys if you like
-  (`activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus`).
+  (`activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus`).
   The panel never takes the keyboard from the pages: it has it only after you
   click into it or Tab to it.
 - **Remembered.** The extension keeps the panel's state, open or not, its width
@@ -259,7 +259,7 @@ with the PDF wherever it is.
 - **Outline.** The PDF's own outline as a tree: a click goes to the bookmark's page
   and place; the twisty, and the Left and Right keys, close and open a branch.
   Expand All and Collapse All are in its header. **Follow Cursor**, the Explorer
-  view's setting (`lumiere.pdf.outline.followCursor`, on by default), keeps the
+  view's setting (`vscodian.pdf.outline.followCursor`, on by default), keeps the
   bookmark of your reading position selected, with its parents and its own
   sub-bookmarks open and every other branch closed (the same rule as the
   Explorer's: `findActiveOutlineItem`). A click selects its row at once and
@@ -285,7 +285,7 @@ with the PDF wherever it is.
   the zoom picker and View open as from the status bar. In a narrow panel the
   strip wraps, keeping a label with its buttons, and cuts text that does not
   fit short (the tooltip has it whole). It is shown while the panel is open
-  and `lumiere.pdf.toolbar.mode` is not `none`; it ignores
+  and `vscodian.pdf.toolbar.mode` is not `none`; it ignores
   `statusBarButtons`, and zen mode does not hide it.
 - **Looks like VS Code.** It uses only VS Code's theme variables (`sideBar.*`,
   `sideBarSectionHeader.*`, `list.*`, `tree.indentGuidesStroke`, `focusBorder`,
@@ -319,7 +319,7 @@ the setting at the next move after it changes.
 
 ![The viewer with its controls in the editor title bar and the status bar](docs/images/toolbar-chrome-dark.png)
 
-`lumiere.pdf.toolbar.mode` is `chrome` (status bar) or `none`. **PDF: Choose
+`vscodian.pdf.toolbar.mode` is `chrome` (status bar) or `none`. **PDF: Choose
 Toolbar Location…** (also in the editor's **…** menu) switches it, and every
 open PDF follows at once.
 
@@ -350,18 +350,18 @@ editor has focus (not in a text field, the side bar or the panel):
 
 ⌥Arrow on macOS is what Preview does to turn pages keeping the zoom (confirmed by the user, not by Apple documentation). Plain Alt+←/→ stay VS Code's Go Back / Forward, which is why Windows and Linux use Ctrl+Alt+Arrow.
 
-By default (`lumiere.pdf.view.arrowsKeepPlace`) plain ←/→ turn the page keeping the zoom and the place in it, and ⌥←/→ (Ctrl+Alt+←/→ on Windows and Linux) take the arrows' other meaning: pan a zoomed page and turn it at its edge, to the top of the next page. Turn the setting off to swap them back. ↑/↓ always pan, and ⌥↑/↓ always keep the place.
+By default (`vscodian.pdf.view.arrowsKeepPlace`) plain ←/→ turn the page keeping the zoom and the place in it, and ⌥←/→ (Ctrl+Alt+←/→ on Windows and Linux) take the arrows' other meaning: pan a zoomed page and turn it at its edge, to the top of the next page. Turn the setting off to swap them back. ↑/↓ always pan, and ⌥↑/↓ always keep the place.
 
 While a PDF has focus, these take over the editor-wide meanings of the same
 keys (Ctrl+G is Go to Line elsewhere, Ctrl+0 focuses the side bar, Ctrl+= zooms
-the window). Set `lumiere.pdf.keyboardShortcuts` to `false` to leave every key
+the window). Set `vscodian.pdf.keyboardShortcuts` to `false` to leave every key
 to VS Code (the **PDF:** commands remain, unbound, for **Keyboard Shortcuts**).
 Some desktops keep Ctrl+Alt+T for opening a terminal; rebind it there if so.
 
 The editor title bar keeps the viewer's actions in its **…** menu (the menu
 lists every action, grouped), so the status bar also shows history back and
 forward, previous and next page, zoom out and in, and find buttons. Set
-`lumiere.pdf.toolbar.statusBarButtons` to `never` to leave only the page,
+`vscodian.pdf.toolbar.statusBarButtons` to `never` to leave only the page,
 zoom and View.
 
 ![Cursor: page, zoom and find in the status bar](docs/images/toolbar-cursor.png)
@@ -383,7 +383,7 @@ On macOS, press hard on a word (or tap it with three fingers) for the system's
 Dictionary popover, as in Preview, or right-click a word and choose **Look Up**
 to open it in the Dictionary app. It follows the OS the viewer runs on, so it
 is also switched on in a Remote SSH or dev container window from a Mac. Turn
-it off with `lumiere.pdf.lookUp.enabled`. See [docs/look-up.md](docs/look-up.md) for how the
+it off with `vscodian.pdf.lookUp.enabled`. See [docs/look-up.md](docs/look-up.md) for how the
 viewer gives the system a word to find, and what needs a Mac to verify.
 
 ## What Copy Link for Agents puts on the clipboard
@@ -483,7 +483,7 @@ unchanged: an `@` locator, no directive.
 ## Agent bridge (MCP, experimental, off by default)
 
 Instead of pasting, an agent can ask the viewer for what you have selected.
-Turn on `lumiere.pdf.agentBridge.enabled` (or run **PDF: Copy MCP Setup
+Turn on `vscodian.pdf.agentBridge.enabled` (or run **PDF: Copy MCP Setup
 for Claude Code / Codex…**, which offers to) and the extension starts a local
 [MCP](https://modelcontextprotocol.io/) server with these tools. In a folder
 that is not trusted the server does not run, and Copy MCP Setup says so; it
@@ -492,15 +492,15 @@ starts when the folder is trusted.
 | Tool                         | What it does                                                                                                                                                                                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `get_current_pdf_selection`  | The text or region selected in the PDF you last looked at: the same text Copy Link for Agents copies, and for a region its PNG snapshot.                                                                                                                                                           |
-| `get_current_note_selection` | The selection in Lumiere (the same extension), as `@path#lines` and the quoted text (the same text as its Copy Link for Agents; see `packages/agents/docs/agent-handoff-format.md`).                                                                                                              |
-| `get_ide_context`            | Where you are in Lumiere's notes and PDFs, as JSON (below). Also the resource `lumiere://ide-context`, for agents that can @-mention MCP resources.                                                                                                                                              |
+| `get_current_note_selection` | The selection in VSCodian (the same extension), as `@path#lines` and the quoted text (the same text as its Copy Link for Agents; see `packages/agents/docs/agent-handoff-format.md`).                                                                                                              |
+| `get_ide_context`            | Where you are in VSCodian's notes and PDFs, as JSON (below). Also the resource `vscodian://ide-context`, for agents that can @-mention MCP resources.                                                                                                                                              |
 | `open_pdf_location`          | Opens a `path#page=N&viewrect=…` or `path#page=N:~:text=…` link in the viewer, at the box or the passage, and says which page it opened. A PDF that is already open is shown where it is (no new tab); otherwise it opens beside the editor you are in. The keyboard focus, the active group and the editor in front do not change. The PDF must be in the workspace.                                                                                                                                        |
-| `get_pdf_info`               | A PDF's page count, the page and zoom you are at, its bookmarks (title, page and depth; the first 200), its SHA-256, and whether it is in `lumiere.pdf.annotations.protectedFolders`. `path` is optional: the last PDF you viewed. Page count, position, bookmarks and hash are those of the **open** viewer; a PDF that is not open reports only that. Document metadata is not read yet. |
+| `get_pdf_info`               | A PDF's page count, the page and zoom you are at, its bookmarks (title, page and depth; the first 200), its SHA-256, and whether it is in `vscodian.pdf.annotations.protectedFolders`. `path` is optional: the last PDF you viewed. Page count, position, bookmarks and hash are those of the **open** viewer; a PDF that is not open reports only that. Document metadata is not read yet. |
 | `find_notes_citing_pdf`      | The Markdown notes that link to a PDF (`[p. 3](papers/paper.pdf#page=3)`), each with the page, the quoted passage and the region the link names (the first 100). `path` is optional: the last PDF you viewed. Notes are indexed in the background once a PDF is open in the window.            |
 | `get_pdf_page_text`          | The text of pages of a PDF (`firstPage`, optional `lastPage`; 1-based), as PDFium extracts it, line breaks as `\n`. At most 20 pages and about 50,000 characters a call: `truncated` and `nextPage` say where to carry on. |
 | `find_in_pdf`                | Where a text occurs in a PDF: case and whitespace (line breaks included) do not matter. The total `count`, and the first `maxResults` (default 20, at most 50) as page, a one-line snippet of about 160 characters and a link that opens the page at the match. Plain text, no patterns. |
 | `locate_pdf_quote`           | Which page holds a quoted passage (`quote`, optional `prefix`, `suffix` and `page`), matched like a browser's text fragment, with a link to it. One match per page (the first place on it), at most 10 pages; `ambiguous` is true when more than one page matches, and nothing found is `found: false`, not an error. |
-| `list_pdf_annotations`       | Lumiere's own marks on a PDF, read from their file (`.lumiere/pdf-annotations/<sha256>.json`; not the annotations inside the PDF): page, kind, colour, the text a text mark covers (read from the PDF, up to 120 characters), the start of its note, when it was made and a link, in reading order. The first 500; none when there is no file. |
+| `list_pdf_annotations`       | VSCodian's own marks on a PDF, read from their file (`.vscodian/pdf-annotations/<sha256>.json`; not the annotations inside the PDF): page, kind, colour, the text a text mark covers (read from the PDF, up to 120 characters), the start of its note, when it was made and a link, in reading order. The first 500; none when there is no file. |
 
 The four text tools read the PDF **from its file** with the extension host's
 own PDFium (the second one, `dist/pdf/outline-engine.js`, started on the first
@@ -533,11 +533,11 @@ characters of selected text) and answers with:
   `sha256`, the selected passage with its pages or the selected region as a
   `viewrect`, and a `locator` (`path#page=3:~:text=…`, or
   `path#page=2&viewrect=…`);
-- `tabs`: Lumiere's open tabs (notes and PDFs of the workspace) with `visible`
+- `tabs`: VSCodian's open tabs (notes and PDFs of the workspace) with `visible`
   (shown by its editor group), `active` (the one you are in) and `dirty`;
   `focus` says whether that is a note or a PDF.
 
-What Lumiere's API does not report is left out: a note's caret (a selection
+What VSCodian's API does not report is left out: a note's caret (a selection
 comes as its lines and text; a caret with line and column comes only from a
 text editor showing the same note), and the lines a note shows.
 
@@ -581,17 +581,17 @@ automated test against a running Cursor (it was checked by hand in Cursor
 
 Other extensions can ask for the current PDF selection as data, without the
 clipboard. `vscodeEmbedPdf.bridge.envelope` returns a Workbench v1 envelope
-(`producer` `"pdf"`) for the PDF you last looked at: the same shape Lumiere's `parseBridgeEnvelope` already consumes (`capturedAt`,
+(`producer` `"pdf"`) for the PDF you last looked at: the same shape VSCodian's `parseBridgeEnvelope` already consumes (`capturedAt`,
 `source.identity` / `kind` / `media`, `locator`, `view`, `selection`,
-`revision`). Lumiere is the aggregator and may call this command;
-this command does not call Lumiere back. Copy Link for Agents still copies
+`revision`). VSCodian is the aggregator and may call this command;
+this command does not call VSCodian back. Copy Link for Agents still copies
 the same source-link text. See [docs/bridge-envelope.md](docs/bridge-envelope.md).
 
 ## Opening a location from another extension
 
 ```ts
 await vscode.commands.executeCommand(
-  "lumiere.pdf.openLocation",
+  "vscodian.pdf.openLocation",
   vscode.Uri.file("/path/to/paper.pdf"),
   { page: 3, viewRect: { left: 72, top: 83, width: 134, height: 21 } },
 );
@@ -638,7 +638,7 @@ src/
 ├── bridge-stdio/  the stdio shim Claude Code and Codex run to reach the bridge
 ├── extension/   the VS Code side
 │   ├── extension.ts            activation: builds the plugin runtime, nothing else
-│   ├── outlines/               the bookmarks of PDFs, for `[[paper.pdf#` in Lumiere:
+│   ├── outlines/               the bookmarks of PDFs, for `[[paper.pdf#` in VSCodian:
 │   │                           a cached reader, inside-folders.ts, which reads no
 │   │                           PDF whose real path leaves the workspace, and
 │   │                           engine.ts, a separate lazily loaded bundle
@@ -747,7 +747,7 @@ with Playwright. It never touches your own VS Code settings or extensions. Set
 `VSCODE_EXECUTABLE` to test another build, or Cursor (its `cursor` executable,
 for example `…/usr/share/cursor/cursor` in an extracted AppImage). On Linux
 it opens the window on a private 1920×1080 Xvfb display of its own;
-`LUMIERE_VSCODE_DISPLAY=inherit` keeps your display instead.
+`VSCODIAN_VSCODE_DISPLAY=inherit` keeps your display instead.
 
 Set `VSCODE_TEST_USE_SOURCE=1` to load the built extension and test fixtures
 through VS Code's extension development paths without installing any VSIX.
@@ -768,7 +768,7 @@ enabled and proves that the viewer renders while workspace settings cannot
 override the user's disabled bridge and clipboard-only agent target. The other
 PDF specs disable workspace trust, so they cannot establish this. (The
 Cmd-click spec does not run there: VS Code asks the reader to trust the
-folder before it runs a `command:` link, and Lumiere's links to a PDF in a
+folder before it runs a `command:` link, and VSCodian's links to a PDF in a
 note are such links.) Run the native suites sequentially; they use the same
 throwaway test directory.
 

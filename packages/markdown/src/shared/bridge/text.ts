@@ -1,6 +1,6 @@
 /**
  * Clipboard text for a bridge envelope. Markdown matches the LLM Wiki
- * `@path#start-end` wording; PDF matches Lumiere PDF's `@path#page=N`
+ * `@path#start-end` wording; PDF matches VSCodian PDF's `@path#page=N`
  * locator and quote. The structured envelope is separate and is not
  * appended here.
  */
@@ -22,7 +22,7 @@ export interface PdfHandoffInput {
   readonly text: string;
 }
 
-/** One page's `@path#page=N` locator, a blank line, the quote, a newline: what Lumiere PDF copies. */
+/** One page's `@path#page=N` locator, a blank line, the quote, a newline: what VSCodian PDF copies. */
 export function pdfHandoffText(input: PdfHandoffInput): string {
   const body = input.text.replace(/\r\n?/gu, "\n").replace(/\n+$/u, "");
   if (!body) {

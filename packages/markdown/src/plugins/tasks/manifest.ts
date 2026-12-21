@@ -15,7 +15,7 @@ export default defineManifest({
         id: "toggleChecklist",
         key: "ctrl+l",
         mac: "cmd+l",
-        when: "!lumiere.markdown.isCursorHost",
+        when: "!vscodian.markdown.isCursorHost",
       },
     ],
     commands: [

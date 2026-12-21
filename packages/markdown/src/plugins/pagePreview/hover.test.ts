@@ -28,9 +28,15 @@ test("a steady hover tolerates pointer jitter and Escape cancels a pending card"
   let opened = 0;
   // Count the instant a preview is requested, before building any DOM.
   const root = link as unknown as HTMLElement;
-  const controller = linkPreviews(root, () => {
-    throw new Error("unexpected render");
-  });
+  let plain = false;
+  const controller = linkPreviews(
+    root,
+    () => {
+      throw new Error("unexpected render");
+    },
+    undefined,
+    () => plain,
+  );
   t.after(() => controller.dispose());
   Object.defineProperty(link.dataset, "href", {
     get: () => {
@@ -61,6 +67,13 @@ test("a steady hover tolerates pointer jitter and Escape cancels a pending card"
   win.dispatchEvent(new Event("blur"));
   t.mock.timers.tick(400);
   assert.equal(opened, 1);
+  link.dispatchEvent(new Event("mousemove"));
+  t.mock.timers.tick(300);
+  assert.equal(opened, 1);
+  plain = true;
+  link.dispatchEvent(new Event("mousemove"));
+  t.mock.timers.tick(300);
+  assert.equal(opened, 2);
 });
 
 test("previews grow away from their link, including in a short editor", () => {

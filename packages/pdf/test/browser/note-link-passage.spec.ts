@@ -65,7 +65,7 @@ async function reportEndingWith(page: Page, tail: string) {
   return (await lastReport(page))!;
 }
 
-/** The link a note holds, read as Lumiere's note readers read it. */
+/** The link a note holds, read as VSCodian's note readers read it. */
 function readLink(markdown: string) {
   const [link] = nativeLinks(markdown).filter(({ href }) =>
     href.includes(".pdf#"),

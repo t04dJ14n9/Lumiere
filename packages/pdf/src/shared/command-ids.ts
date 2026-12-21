@@ -8,97 +8,97 @@ import { PDF_BRIDGE_ENVELOPE_COMMAND } from "./bridge-envelope";
  */
 
 export const VIEW_COMMAND_IDS = {
-  previousPage: "lumiere.pdf.previousPage",
-  nextPage: "lumiere.pdf.nextPage",
-  previousPageKeepingPlace: "lumiere.pdf.previousPageKeepingPlace",
-  nextPageKeepingPlace: "lumiere.pdf.nextPageKeepingPlace",
-  zoomIn: "lumiere.pdf.zoomIn",
-  zoomOut: "lumiere.pdf.zoomOut",
-  fitWidth: "lumiere.pdf.fitWidth",
-  fitPage: "lumiere.pdf.fitPage",
-  find: "lumiere.pdf.find",
-  selectTextTool: "lumiere.pdf.selectTextTool",
-  selectRegionTool: "lumiere.pdf.selectRegionTool",
-  editAnnotationNote: "lumiere.pdf.editAnnotationNote",
-  highlightWithNote: "lumiere.pdf.highlightWithNote",
-  annotationUndo: "lumiere.pdf.annotationUndo",
-  annotationRedo: "lumiere.pdf.annotationRedo",
-  annotationRetrySave: "lumiere.pdf.annotationRetrySave",
-  saveAnnotationsIntoPdf: "lumiere.pdf.saveAnnotationsIntoPdf",
-  exportAnnotatedCopy: "lumiere.pdf.exportAnnotatedCopy",
-  deleteAnnotation: "lumiere.pdf.deleteAnnotation",
-  goToPage: "lumiere.pdf.goToPage",
-  selectZoom: "lumiere.pdf.selectZoom",
+  previousPage: "vscodian.pdf.previousPage",
+  nextPage: "vscodian.pdf.nextPage",
+  previousPageKeepingPlace: "vscodian.pdf.previousPageKeepingPlace",
+  nextPageKeepingPlace: "vscodian.pdf.nextPageKeepingPlace",
+  zoomIn: "vscodian.pdf.zoomIn",
+  zoomOut: "vscodian.pdf.zoomOut",
+  fitWidth: "vscodian.pdf.fitWidth",
+  fitPage: "vscodian.pdf.fitPage",
+  find: "vscodian.pdf.find",
+  selectTextTool: "vscodian.pdf.selectTextTool",
+  selectRegionTool: "vscodian.pdf.selectRegionTool",
+  editAnnotationNote: "vscodian.pdf.editAnnotationNote",
+  highlightWithNote: "vscodian.pdf.highlightWithNote",
+  annotationUndo: "vscodian.pdf.annotationUndo",
+  annotationRedo: "vscodian.pdf.annotationRedo",
+  annotationRetrySave: "vscodian.pdf.annotationRetrySave",
+  saveAnnotationsIntoPdf: "vscodian.pdf.saveAnnotationsIntoPdf",
+  exportAnnotatedCopy: "vscodian.pdf.exportAnnotatedCopy",
+  deleteAnnotation: "vscodian.pdf.deleteAnnotation",
+  goToPage: "vscodian.pdf.goToPage",
+  selectZoom: "vscodian.pdf.selectZoom",
 } as const;
 
 /** Mark the selected text: the context menu's Highlight, Underline, Strikeout and Squiggly. */
 export const MARK_COMMAND_IDS: Readonly<Record<MarkToolId, string>> = {
-  highlight: "lumiere.pdf.highlightSelection",
-  underline: "lumiere.pdf.underlineSelection",
-  strikeout: "lumiere.pdf.strikeoutSelection",
-  squiggly: "lumiere.pdf.squigglySelection",
+  highlight: "vscodian.pdf.highlightSelection",
+  underline: "vscodian.pdf.underlineSelection",
+  strikeout: "vscodian.pdf.strikeoutSelection",
+  squiggly: "vscodian.pdf.squigglySelection",
 };
 
-/** The Change Color submenu: one command per colour, `lumiere.pdf.annotationColor.yellow`. */
+/** The Change Color submenu: one command per colour, `vscodian.pdf.annotationColor.yellow`. */
 export const ANNOTATION_COLOR_COMMAND_IDS: readonly {
   readonly id: string;
   readonly color: (typeof ANNOTATION_COLORS)[number];
 }[] = ANNOTATION_COLORS.map((color) => ({
-  id: `lumiere.pdf.annotationColor.${color.id}`,
+  id: `vscodian.pdf.annotationColor.${color.id}`,
   color,
 }));
 
 /** Layout, scrolling and the View picker. Suffixes in `view-options.ts` stay short; the full id is only this map. */
 export const VIEW_CONTROL_COMMAND_IDS = {
-  actualSize: "lumiere.pdf.actualSize",
-  singlePage: "lumiere.pdf.singlePage",
-  twoPageSpread: "lumiere.pdf.twoPageSpread",
-  twoPageCover: "lumiere.pdf.twoPageCover",
-  continuousScroll: "lumiere.pdf.continuousScroll",
-  pageByPage: "lumiere.pdf.pageByPage",
-  verticalScroll: "lumiere.pdf.verticalScroll",
-  horizontalScroll: "lumiere.pdf.horizontalScroll",
-  selectView: "lumiere.pdf.selectView",
+  actualSize: "vscodian.pdf.actualSize",
+  singlePage: "vscodian.pdf.singlePage",
+  twoPageSpread: "vscodian.pdf.twoPageSpread",
+  twoPageCover: "vscodian.pdf.twoPageCover",
+  continuousScroll: "vscodian.pdf.continuousScroll",
+  pageByPage: "vscodian.pdf.pageByPage",
+  verticalScroll: "vscodian.pdf.verticalScroll",
+  horizontalScroll: "vscodian.pdf.horizontalScroll",
+  selectView: "vscodian.pdf.selectView",
 } as const;
 
-export const OPEN_NATIVE_LINK_COMMAND_ID = "lumiere.pdf.openNativeLink";
-export const OPEN_LOCATION_COMMAND_ID = "lumiere.pdf.openLocation";
+export const OPEN_NATIVE_LINK_COMMAND_ID = "vscodian.pdf.openNativeLink";
+export const OPEN_LOCATION_COMMAND_ID = "vscodian.pdf.openLocation";
 
 export const SETTINGS_COMMAND_IDS = {
-  openSettings: "lumiere.pdf.openSettings",
-  changeSetting: "lumiere.pdf.changeSetting",
-  toggleSmoothScrolling: "lumiere.pdf.toggleSmoothScrolling",
-  toggleKeyboardShortcuts: "lumiere.pdf.toggleKeyboardShortcuts",
-  setDefaultZoom: "lumiere.pdf.setDefaultZoom",
-  setDefaultPageLayout: "lumiere.pdf.setDefaultPageLayout",
-  setDefaultScrollMode: "lumiere.pdf.setDefaultScrollMode",
+  openSettings: "vscodian.pdf.openSettings",
+  changeSetting: "vscodian.pdf.changeSetting",
+  toggleSmoothScrolling: "vscodian.pdf.toggleSmoothScrolling",
+  toggleKeyboardShortcuts: "vscodian.pdf.toggleKeyboardShortcuts",
+  setDefaultZoom: "vscodian.pdf.setDefaultZoom",
+  setDefaultPageLayout: "vscodian.pdf.setDefaultPageLayout",
+  setDefaultScrollMode: "vscodian.pdf.setDefaultScrollMode",
 } as const;
 
 export const ZEN_COMMAND_IDS = {
-  enterZen: "lumiere.pdf.enterZen",
-  exitZen: "lumiere.pdf.exitZen",
+  enterZen: "vscodian.pdf.enterZen",
+  exitZen: "vscodian.pdf.exitZen",
 } as const;
 
 export const HISTORY_COMMAND_IDS = {
-  historyBack: "lumiere.pdf.historyBack",
-  historyForward: "lumiere.pdf.historyForward",
+  historyBack: "vscodian.pdf.historyBack",
+  historyForward: "vscodian.pdf.historyForward",
 } as const;
 
 export const TOOLBAR_COMMAND_IDS = {
-  selectToolbarMode: "lumiere.pdf.selectToolbarMode",
-  cyclePageColors: "lumiere.pdf.cyclePageColors",
+  selectToolbarMode: "vscodian.pdf.selectToolbarMode",
+  cyclePageColors: "vscodian.pdf.cyclePageColors",
 } as const;
 
 export const LOOK_UP_COMMAND_IDS = {
-  lookUp: "lumiere.pdf.lookUp",
+  lookUp: "vscodian.pdf.lookUp",
 } as const;
 
 export const OUTLINE_COMMAND_IDS = {
-  expandOutline: "lumiere.pdf.expandOutline",
-  enableOutlineFollowCursor: "lumiere.pdf.enableOutlineFollowCursor",
-  disableOutlineFollowCursor: "lumiere.pdf.disableOutlineFollowCursor",
-  toggleOutline: "lumiere.pdf.toggleOutline",
-  goToOutlineItem: "lumiere.pdf.goToOutlineItem",
+  expandOutline: "vscodian.pdf.expandOutline",
+  enableOutlineFollowCursor: "vscodian.pdf.enableOutlineFollowCursor",
+  disableOutlineFollowCursor: "vscodian.pdf.disableOutlineFollowCursor",
+  toggleOutline: "vscodian.pdf.toggleOutline",
+  goToOutlineItem: "vscodian.pdf.goToOutlineItem",
 } as const;
 
 /**
@@ -107,25 +107,25 @@ export const OUTLINE_COMMAND_IDS = {
  * Toggle.
  */
 export const SIDE_PANEL_COMMAND_IDS = {
-  toggleSidePanel: "lumiere.pdf.toggleSidePanel",
-  showSidePanel: "lumiere.pdf.showSidePanel",
-  hideSidePanel: "lumiere.pdf.hideSidePanel",
+  toggleSidePanel: "vscodian.pdf.toggleSidePanel",
+  showSidePanel: "vscodian.pdf.showSidePanel",
+  hideSidePanel: "vscodian.pdf.hideSidePanel",
 } as const;
 
 export const IDE_CONTEXT_COMMAND_IDS = {
-  copy: "lumiere.pdf.ideContext.copy",
-  send: "lumiere.pdf.ideContext.send",
+  copy: "vscodian.pdf.ideContext.copy",
+  send: "vscodian.pdf.ideContext.send",
 } as const;
 
 export const AGENT_BRIDGE_COMMAND_IDS = {
-  copyLinkForAgent: "lumiere.pdf.copyLinkForAgent",
-  copyMcpSetup: "lumiere.pdf.copyMcpSetup",
+  copyLinkForAgent: "vscodian.pdf.copyLinkForAgent",
+  copyMcpSetup: "vscodian.pdf.copyMcpSetup",
   envelope: PDF_BRIDGE_ENVELOPE_COMMAND,
 } as const;
 
 /** Copy Link for Notes: Markdown a note can follow. Not an agent command, so not in `AGENT_BRIDGE_COMMAND_IDS`. */
 export const NOTE_LINK_COMMAND_IDS = {
-  copyLinkForNotes: "lumiere.pdf.copyLinkForNotes",
+  copyLinkForNotes: "vscodian.pdf.copyLinkForNotes",
 } as const;
 
 export const RUNTIME_COMMAND_IDS: readonly string[] = [

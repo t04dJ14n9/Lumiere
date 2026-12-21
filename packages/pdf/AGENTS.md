@@ -1,6 +1,6 @@
-# Agent instructions: Lumiere PDF
+# Agent instructions: VSCodian PDF
 
-Lumiere PDF is one half of the "Lumiere: Markdown Editor and PDF Reader" extension: a
+VSCodian PDF is one half of the "VSCodian — Obsidian-style Markdown Editor & PDF Reader" extension: a
 PDF viewer built on EmbedPDF 3 that copies selections with exact page-and-box
 locations. The repository's [AGENTS.md](../../AGENTS.md) applies; these rules
 are specific to the PDF code. Read README.md for the layout and CAPABILITIES.md for the plugin table.
@@ -18,7 +18,7 @@ are specific to the PDF code. Read README.md for the layout and CAPABILITIES.md 
   locator. UI entry is webview context menu (enabled whenever the PDF is
   active). The structured selection envelope is a separate contract
   (`docs/bridge-envelope.md`, command `vscodeEmbedPdf.bridge.envelope`).
-- Copy Link for Notes (`lumiere.pdf.copyLinkForNotes`, `shared/note-link-text.ts`
+- Copy Link for Notes (`vscodian.pdf.copyLinkForNotes`, `shared/note-link-text.ts`
   and `extension/plugins/pdf/note-link.ts`) is the viewer's, not the agent
   bridge's: a quote, a blank line and `[p. N](/path.pdf#page=N:~:text=…)` links
   a note can follow (the text directive names each page's part of the passage;
@@ -35,19 +35,19 @@ are specific to the PDF code. Read README.md for the layout and CAPABILITIES.md 
   there is no scroll element to read `scrollTop` from. Move and read the view
   with Stage verbs (`goToPage`, `reveal`, `scrollTo`, `zoomTo`, reached with
   `useStageApi()`), never by DOM scrolling; page layers read their page with
-  `usePage()`. Lumiere's shared types keep 1-based page numbers; convert to
+  `usePage()`. VSCodian's shared types keep 1-based page numbers; convert to
   EmbedPDF's 0-based indexes and `PageRef`s only inside the webview.
 - Keep annotations outside the PDF as a plain EmbedPDF annotation bundle
   (`embedpdf/annotations`, `shared/annotation-store.ts`), named by the PDF’s SHA-256.
 - Dark paper is drawn by the engine, never by CSS invert: the viewer runs
-  EmbedPDF's host with Lumiere's page reader (`src/engine-worker`, bundled by
+  EmbedPDF's host with VSCodian's page reader (`src/engine-worker`, bundled by
   `scripts/engine-worker.mjs`; `docs/embedpdf-page-colors-patch.md`).
   `PAGE_COLORS_ENGINE_AVAILABLE` is its one switch. An EmbedPDF bump must pass
   `test/unit/dark-page-engine.test.ts`, which reads private members of
   EmbedPDF's `WorkerHost`.
 - The viewer bundle stubs EmbedPDF's bundled fallback fonts, its
   `import.meta.url` wasm path, its worker source and its in-thread transport
-  (`scripts/embedpdf-stubs.mjs`; Lumiere starts its own); a new EmbedPDF import
+  (`scripts/embedpdf-stubs.mjs`; VSCodian starts its own); a new EmbedPDF import
   that reaches those must still build under that plugin.
 
 Run the checks from the repository root (`pnpm check`, then

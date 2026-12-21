@@ -70,9 +70,9 @@ test("a URL is fetched and its body opened", async () => {
     urls.push(url);
     return bytes(3);
   });
-  receive(load(1, { url: "/lumiere/pdf/bytes?panel=p&load=1" }));
+  receive(load(1, { url: "/vscodian/pdf/bytes?panel=p&load=1" }));
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(urls, ["/lumiere/pdf/bytes?panel=p&load=1"]);
+  assert.deepEqual(urls, ["/vscodian/pdf/bytes?panel=p&load=1"]);
   assert.deepEqual(opened, [3]);
 });
 

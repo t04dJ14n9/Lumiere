@@ -94,7 +94,7 @@ async function addBlockId(ctx: Context, request: BlockId): Promise<boolean> {
       t("that note");
     ctx.dialogs?.inform(
       t(
-        "Lumiere could not give the block an ID in {0}, because {1}. The link goes to the note.",
+        "VSCodian could not give the block an ID in {0}, because {1}. The link goes to the note.",
         note,
         problem,
       ),
@@ -118,7 +118,7 @@ async function blockIdProblem(
   try {
     await ctx.resources?.authorizeTarget?.(request.uri);
   } catch {
-    return t("it is outside the folders Lumiere may edit");
+    return t("it is outside the folders VSCodian may edit");
   }
   const { uri, at, before, insert } = request;
   if (!Number.isInteger(at)) {

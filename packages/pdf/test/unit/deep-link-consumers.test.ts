@@ -165,7 +165,7 @@ function loadNativeLinks() {
           delivered.push(location);
         },
       },
-      "./panels": { VIEW_TYPE: "lumiere.pdf.viewer" },
+      "./panels": { VIEW_TYPE: "vscodian.pdf.viewer" },
       "../../../shared/command-ids": { OPEN_NATIVE_LINK_COMMAND_ID },
     },
   );

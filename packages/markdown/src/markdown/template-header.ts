@@ -8,7 +8,7 @@ type Expand = (text: string) => string;
  * Stands for a variable while the template's YAML is parsed. Letters and
  * digits only, so it reads as plain text wherever the variable was written.
  */
-const PLACEHOLDER = /LumiereTemplateVariable(\d+)End/g;
+const PLACEHOLDER = /VSCodianTemplateVariable(\d+)End/g;
 
 /**
  * A template's text with its variables filled in. The properties block is
@@ -63,7 +63,7 @@ function quotedValues(
   const written: string[] = [];
   const marked = yaml.replace(variables, (variable) => {
     written.push(variable);
-    return `LumiereTemplateVariable${written.length - 1}End`;
+    return `VSCodianTemplateVariable${written.length - 1}End`;
   });
   const fill = (text: string) =>
     text.replace(PLACEHOLDER, (_match, index: string) =>

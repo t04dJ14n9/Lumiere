@@ -1,5 +1,5 @@
 /**
- * PDF page colors (setting `lumiere.pdf.pageColors`): Follow the editor
+ * PDF page colors (setting `vscodian.pdf.pageColors`): Follow the editor
  * theme kind, or force Normal (white paper) / Dark (dark paper + recolored
  * text and vectors). Images stay as-is under Dark; see EmbedPDF #679.
  */

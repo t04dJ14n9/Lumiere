@@ -31,7 +31,7 @@ const file = (marks: Array<Mark & { number?: number }>) =>
   );
 
 /**
- * A viewer showing `marks` (all Lumiere's), with the parts of EmbedPDF the
+ * A viewer showing `marks` (all VSCodian's), with the parts of EmbedPDF the
  * sync uses: an import drops a name the page already has, as EmbedPDF does.
  */
 function viewer(marks: Mark[]) {
@@ -72,7 +72,7 @@ function viewer(marks: Mark[]) {
 const A: Mark = { nm: "uuid-a", contents: "A" };
 const B: Mark = { nm: "uuid-b", contents: "B" };
 
-test("a mark another pane made is shown, and kept as Lumiere's", async () => {
+test("a mark another pane made is shown, and kept as VSCodian's", async () => {
   const { annotation, ownership, shown } = viewer([]);
   await showStoreFile(
     annotation,

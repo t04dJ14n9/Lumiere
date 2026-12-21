@@ -287,9 +287,9 @@ test("Vim carets match the built-in editor's block, line and underline in the re
     "editor.lineHeight": 24,
     "editor.cursorBlinking": "solid",
     "editor.cursorSmoothCaretAnimation": "off",
-    "lumiere.markdown.plugins.vim.enabled": true,
+    "vscodian.markdown.plugins.vim.enabled": true,
     // Measured against VS Code's own caret, not the default Obsidian one (#138).
-    "lumiere.markdown.vim.caretStyle": "vscodevim",
+    "vscodian.markdown.vim.caretStyle": "vscodevim",
   };
   const style = (cursorStyle: string) =>
     writeFileSync(
@@ -333,7 +333,7 @@ test("Vim carets match the built-in editor's block, line and underline in the re
       );
     }
 
-    await reopenWith(page, "Lumiere");
+    await reopenWith(page, "VSCodian");
     const frame = await workbenchFrame(page);
     const editor = frame.getByRole("textbox", { name: "Markdown content" });
     await editor.click();

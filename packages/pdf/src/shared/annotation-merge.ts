@@ -1,5 +1,5 @@
 /**
- * An annotation is told apart by its `/NM` on its page (Lumiere's get a
+ * An annotation is told apart by its `/NM` on its page (VSCodian's get a
  * fresh UUID when made), not by its `ref`: refs are object numbers each
  * viewer's engine hands out, so two panes give different annotations the
  * same one. Refs in the merged file are made unique again, and popups and

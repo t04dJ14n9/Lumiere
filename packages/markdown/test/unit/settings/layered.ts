@@ -19,7 +19,7 @@ export const contributed: readonly ContributedSetting[] = Object.entries(
 ).map(([key, schema]) => ({ key, schema }));
 
 export const contributedSetting = (key: string) =>
-  contributed.find((setting) => setting.key === `lumiere.markdown.${key}`)!;
+  contributed.find((setting) => setting.key === `vscodian.markdown.${key}`)!;
 
 /**
  * Layered settings, the workspace over the user's as in VS Code. `update` is
@@ -30,7 +30,7 @@ export function layered(
   list: readonly ContributedSetting[] = contributed,
   defaults: Record<string, unknown> = Object.fromEntries(
     list.map((setting) => [
-      setting.key.replace("lumiere.markdown.", ""),
+      setting.key.replace("vscodian.markdown.", ""),
       setting.schema?.default,
     ]),
   ),
@@ -54,7 +54,7 @@ export function layered(
       (target === "workspace" ? workspace : user).set(key, value);
       return target;
     },
-    searchFilter: "@ext:test.lumiere",
+    searchFilter: "@ext:test.vscodian",
     contributed: () => list,
     async openUi(query) {
       opened.push(query);

@@ -1,6 +1,6 @@
 import type { Context, Disposer, Infer } from "@workshop/core";
 import { t } from "@workshop/l10n";
-import type { LumiereWebviewView } from "../../shared/host";
+import type { VSCodianWebviewView } from "../../shared/host";
 import { Endpoint } from "../../shared/rpc/endpoint";
 import type { Clock } from "../../shared/rpc/endpoint";
 import { contributionId } from "../../shared/setting-schema";
@@ -38,7 +38,7 @@ interface PaneState {
   ctx: Context;
   /** The pane's Filters for this window; unset until a page first asks. */
   options: LocalGraphOptions | undefined;
-  view: LumiereWebviewView | undefined;
+  view: VSCodianWebviewView | undefined;
   endpoint: Endpoint | undefined;
   release: (() => void) | undefined;
   /**
@@ -104,7 +104,7 @@ export function registerLocalGraph(ctx: Context): void {
   );
 }
 
-function attach(state: PaneState, view: LumiereWebviewView): void {
+function attach(state: PaneState, view: VSCodianWebviewView): void {
   detach(state, state.endpoint);
   const endpoint = new Endpoint(
     {
@@ -140,7 +140,7 @@ function attach(state: PaneState, view: LumiereWebviewView): void {
 
 function listen(
   state: PaneState,
-  view: LumiereWebviewView,
+  view: VSCodianWebviewView,
   endpoint: Endpoint,
 ): Disposer[] {
   return [

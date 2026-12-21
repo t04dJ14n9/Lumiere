@@ -6,7 +6,7 @@ export function createConfiguration(): EffectiveConfiguration {
   const sections = watchedSections();
   const scoped = (resource?: string) =>
     vscode.workspace.getConfiguration(
-      "lumiere.markdown",
+      "vscodian.markdown",
       resource
         ? { uri: vscode.Uri.parse(resource), languageId: "markdown" }
         : undefined,

@@ -36,7 +36,7 @@ test("other X and Twitter pages, and bad tweet IDs, are not embedded", () => {
   for (const link of [
     "https://twitter.com/jack",
     "https://twitter.com/jack/likes",
-    "https://twitter.com/search?q=lumiere",
+    "https://twitter.com/search?q=vscodian",
     "https://twitter.com/jack/lists/12",
     `https://twitter.com/jack/status/${TWEET}/likes`,
     `https://twitter.com/jack/status/${TWEET}/photo/x`,

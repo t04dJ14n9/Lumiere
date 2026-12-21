@@ -60,7 +60,7 @@ function open(
   const viewerOpens = viewerOpensEachLoad((message) => receive?.(message));
   const webview: PdfWebview = {
     cspSource: "'self'",
-    asset: (name) => `/lumiere/pdf/viewer/${name}`,
+    asset: (name) => `/vscodian/pdf/viewer/${name}`,
     setHTML: () => undefined,
     post: (message) => {
       posted.push(message);
@@ -75,7 +75,7 @@ function open(
       };
     },
     deliver: (bytes, load) => ({
-      url: `/lumiere/pdf/bytes?panel=p&load=${load}`,
+      url: `/vscodian/pdf/bytes?panel=p&load=${load}`,
     }),
   };
   let disk = INITIAL;

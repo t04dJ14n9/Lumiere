@@ -1,12 +1,12 @@
 /**
- * The agent targets the `lumiere.pdf.copyLinkForAgent.target` setting can
+ * The agent targets the `vscodian.pdf.copyLinkForAgent.target` setting can
  * name. Send IDE Context reads it (see packages/agents/src/ide-context); Copy
  * Link for Agents only copies, so it never opens one of these.
  */
 export type AgentTarget =
   "cursor" | "chat" | "claudeCode" | "codex" | "clipboard";
 
-/** The `lumiere.pdf.copyLinkForAgent.target` setting: `auto` or one target. */
+/** The `vscodian.pdf.copyLinkForAgent.target` setting: `auto` or one target. */
 export type AgentTargetSetting = "auto" | AgentTarget;
 
 export const AGENT_COMMANDS = {

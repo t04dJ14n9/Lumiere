@@ -50,7 +50,7 @@ function page(html: string) {
 test("a page carries the bundle in an escaped meta element, and a webview reads it back", () => {
   configureL10n({ 'a"</meta>': "b&</script>" }, "zh-cn");
   const html = l10nMeta();
-  assert.match(html, /^<meta name="lumiere-l10n" content="[^"<>]*">$/u);
+  assert.match(html, /^<meta name="vscodian-l10n" content="[^"<>]*">$/u);
   configureL10n(undefined);
   readL10n(page(html));
   assert.equal(t('a"</meta>'), "b&</script>");

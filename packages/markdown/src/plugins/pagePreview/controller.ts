@@ -36,7 +36,7 @@ export function linkPreviews(
   root: HTMLElement,
   context: () => PreviewContext,
   restoreFocus?: () => void,
-  plainHover = false,
+  plainHover = () => false,
 ): {
   dispose(): void;
   refresh(): void;
@@ -63,7 +63,7 @@ class LinkPreviews {
     private readonly root: HTMLElement,
     private readonly context: () => PreviewContext,
     private readonly restoreFocus?: () => void,
-    private readonly plainHover = false,
+    private readonly plainHover = () => false,
   ) {
     this.registerHover();
     this.registerKeyboard();
@@ -236,7 +236,7 @@ class LinkPreviews {
       this.cancelShow();
       this.hovered = link;
     }
-    if (link && (this.plainHover || isPreviewHover(event))) {
+    if (link && (this.plainHover() || isPreviewHover(event))) {
       this.scheduleShow(link);
     } else {
       this.cancelShow();
@@ -286,7 +286,7 @@ class LinkPreviews {
       (event) => {
         if (
           (event.key === "Control" || event.key === "Meta") &&
-          !this.plainHover &&
+          !this.plainHover() &&
           !isPreviewHover(event)
         ) {
           this.cancelShow();

@@ -103,7 +103,7 @@ async function showPluginStatus(
 ): Promise<void> {
   const editor = api.getActiveEditor();
   if (!editor) {
-    ctx.dialogs.inform(t("Open a note in Lumiere to see its plugin states."));
+    ctx.dialogs.inform(t("Open a note in VSCodian to see its plugin states."));
     return;
   }
   const items = pluginStatusItems(

@@ -11,7 +11,7 @@ import { templateFiles, templateFolder, templatePickItems } from "./list";
 import { t } from "@workshop/l10n";
 
 /**
- * **Lumiere: Templates**: insert a template note, or the current date or
+ * **VSCodian: Templates**: insert a template note, or the current date or
  * time, at the caret.
  */
 export const templatesHost: Plugin = {
@@ -59,8 +59,8 @@ async function insertNow(ctx: Context, kind: "date" | "time"): Promise<void> {
   if (!panel) {
     ctx.dialogs.error(
       kind === "date"
-        ? t("Open a note in Lumiere to insert the date.")
-        : t("Open a note in Lumiere to insert the time."),
+        ? t("Open a note in VSCodian to insert the date.")
+        : t("Open a note in VSCodian to insert the time."),
     );
     return;
   }
@@ -82,11 +82,11 @@ async function insertNow(ctx: Context, kind: "date" | "time"): Promise<void> {
     ctx.dialogs.error(
       kind === "date"
         ? t(
-            "The date format uses {0}, which Lumiere cannot format yet; it was inserted as written.",
+            "The date format uses {0}, which VSCodian cannot format yet; it was inserted as written.",
             formats,
           )
         : t(
-            "The time format uses {0}, which Lumiere cannot format yet; it was inserted as written.",
+            "The time format uses {0}, which VSCodian cannot format yet; it was inserted as written.",
             formats,
           ),
     );
@@ -96,7 +96,7 @@ async function insertNow(ctx: Context, kind: "date" | "time"): Promise<void> {
 async function insert(ctx: Context): Promise<void> {
   const panel = ctx.editors.active();
   if (!panel) {
-    ctx.dialogs.error(t("Open a note in Lumiere to insert a template."));
+    ctx.dialogs.error(t("Open a note in VSCodian to insert a template."));
     return;
   }
   const uri = panel.document.uri;
@@ -114,7 +114,7 @@ async function insert(ctx: Context): Promise<void> {
   if (!folder) {
     ctx.dialogs.error(
       t(
-        "Set lumiere.markdown.templates.folder to your templates folder first.",
+        "Set vscodian.markdown.templates.folder to your templates folder first.",
       ),
     );
     return;
@@ -170,11 +170,11 @@ export function insertionMessages(outcome: {
     messages.push(
       unsupported.length === 1
         ? t(
-            "The template's date format uses {0}, which Lumiere cannot format yet; it was inserted as written.",
+            "The template's date format uses {0}, which VSCodian cannot format yet; it was inserted as written.",
             formats,
           )
         : t(
-            "The template's date format uses {0}, which Lumiere cannot format yet; they were inserted as written.",
+            "The template's date format uses {0}, which VSCodian cannot format yet; they were inserted as written.",
             formats,
           ),
     );

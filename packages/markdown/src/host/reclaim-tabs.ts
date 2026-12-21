@@ -24,8 +24,8 @@ export function uriOf(tab: vscode.Tab): string | undefined {
   return input?.uri?.toString();
 }
 
-/** An existing Lumiere panel that openWith will reuse in this native tab's group. */
-export function hasLumiereTabInGroup(tab: vscode.Tab, uri: string): boolean {
+/** An existing VSCodian panel that openWith will reuse in this native tab's group. */
+export function hasVSCodianTabInGroup(tab: vscode.Tab, uri: string): boolean {
   return tab.group.tabs.some(
     (other) => kindOf(other) === "workbench" && uriOf(other) === uri,
   );

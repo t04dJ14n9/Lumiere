@@ -41,7 +41,7 @@ test("a load delivered at a URL is accepted", () => {
       load: 2,
       settings,
       sha256: SHA,
-      url: "/lumiere/pdf/bytes?panel=p&load=2",
+      url: "/vscodian/pdf/bytes?panel=p&load=2",
     }),
   );
 });

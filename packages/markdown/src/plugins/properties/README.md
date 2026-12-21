@@ -18,12 +18,12 @@ Replaced anchors materialize their external aliases with exact integers.
 Types are a vault-wide registry keyed by
 property name, scoped by the injected vault root (`vault-types.ts`): the
 vault's `.obsidian/types.json`, as Obsidian keeps it (`multitext` is List),
-with types chosen in Lumiere on top. Types are only read from
-`types.json`: a type changed in Lumiere is stored in Lumiere's workspace
+with types chosen in VSCodian on top. Types are only read from
+`types.json`: a type changed in VSCodian is stored in VSCodian's workspace
 storage, and Obsidian does not see it. (`vault-types.ts` asks
 `obsidianCompat` to write the registry when the vault has one, but every
 host refuses that write, having no atomic conditional write, so the change
-always lands in Lumiere's storage.) No `.obsidian` folder is ever created. Changing a type changes no YAML; a mismatched value
+always lands in VSCodian's storage.) No `.obsidian` folder is ever created. Changing a type changes no YAML; a mismatched value
 retains its warning until edited. Collapse is remembered per note and
 shared by that note's panels. New rows remain drafts until their names are
 accepted.
@@ -45,7 +45,7 @@ note opens.
 - `protocol.ts`: validated type, vault-name and disclosure RPC.
 - `host.ts`: shared stores and per-panel RPC registrations.
 - `type-store.ts`: vault/name preferences and shared subscriptions.
-- `vault-types.ts`: `types.json` types with Lumiere's preferences on top.
+- `vault-types.ts`: `types.json` types with VSCodian's preferences on top.
 - `collapse-store.ts`: per-note disclosure persistence (as in Obsidian) and same-note subscriptions.
 - `collapse-store.test.ts`: disclosure propagation, rendering and reopen checks.
 - `folding.ts`: Toggle Fold Properties, and collapsing the sheet on Fold All
@@ -130,8 +130,8 @@ sheet of a note with front matter, as in Obsidian, where neither expands it.
 Add property and Add alias refuse a note whose properties are not valid YAML;
 the webview tells the host (`invalidYaml`), which shows an error message, so
 the refusal is visible in Source mode and with the sheet hidden too.
-Settings are `lumiere.markdown.properties.display`
-(`visible`, `hidden`, `source`) and `lumiere.markdown.plugins.properties.enabled`.
+Settings are `vscodian.markdown.properties.display`
+(`visible`, `hidden`, `source`) and `vscodian.markdown.plugins.properties.enabled`.
 
 ## Limits and differences from Obsidian
 
@@ -154,7 +154,7 @@ Add File Property can temporarily show the sheet when properties are hidden.
 Collapse state is kept in the VS Code workspace's storage, so it is not shared
 with unrelated workspaces. Native picker appearance depends on Chromium, OS and locale. Heading/add markup includes Obsidian class aliases (`metadata-properties-title`, `collapse-indicator collapse-icon`, `metadata-add-button`) and a lucide-plus add control. Unfocused text values clamp to three lines with a 300px max height, as in Obsidian 1.14.4; focus expands them with scroll. The sheet uses 0.875em metadata type, 8px top padding, 2rem bottom margin, 3px row gap, 6px hover/focus rings, and link values (`metadata-link`) padded 4px 8px like Obsidian's `--metadata-input-padding` (VS Code colours). Value inputs use Obsidian `--metadata-input-padding` (4px 8px). List, tags and aliases pills use Obsidian `.multi-select-pill` chrome (transparent fill, 1px border, 2em radius, content/remove `--pill-padding-x`, focus ring via `::after`). Daily
 note links are not provided because the editor has no daily-note capability.
-Lumiere shows objects and lists containing objects in full as pretty-printed
+VSCodian shows objects and lists containing objects in full as pretty-printed
 JSON, where Obsidian shows Unknown. Focus or click the value to edit. Enter
 adds a line, Ctrl/Cmd+Enter commits and Escape cancels. A JSON edit rewrites
 the value as block YAML. Values with comments, anchors, aliases, explicit

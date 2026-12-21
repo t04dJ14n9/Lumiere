@@ -175,7 +175,7 @@ test("trusted HTML flowchart labels show the full hostname without clipping", as
 }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
-      "lumiere.mermaid-vault-trust:note:file:///fixture/Note.md",
+      "vscodian.mermaid-vault-trust:note:file:///fixture/Note.md",
       "1",
     );
   });

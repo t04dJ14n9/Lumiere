@@ -9,8 +9,8 @@ import {
 } from "@workshop/markdown/host";
 import { OutlineHubImpl } from "./hub";
 
-const MARKDOWN_VIEW_TYPE = "lumiere.markdown.editor";
-const PDF_VIEW_TYPE = "lumiere.pdf.viewer";
+const MARKDOWN_VIEW_TYPE = "vscodian.markdown.editor";
+const PDF_VIEW_TYPE = "vscodian.pdf.viewer";
 
 /** The product whose editor is the active tab, if either. */
 export function sideOfTab(input: unknown): OutlineSide | undefined {
@@ -23,7 +23,7 @@ export function sideOfTab(input: unknown): OutlineSide | undefined {
   return input.viewType === PDF_VIEW_TYPE ? "pdf" : undefined;
 }
 
-/** Creates the Outline view of the Lumiere container, synchronously at activation. */
+/** Creates the Outline view of the VSCodian container, synchronously at activation. */
 export function createOutlineHub(): OutlineHub & { dispose(): void } {
   const groups = vscode.window.tabGroups;
   return new OutlineHubImpl({
@@ -51,6 +51,6 @@ export function createOutlineHub(): OutlineHub & { dispose(): void } {
     },
     execute: (command) => vscode.commands.executeCommand(command),
     waitingMessage: () =>
-      t("Open a note or PDF in Lumiere to see its outline."),
+      t("Open a note or PDF in VSCodian to see its outline."),
   });
 }

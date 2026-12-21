@@ -149,7 +149,7 @@ test("caret settings come from native Markdown configuration and survive setting
   assert.equal(updated.facet(editorSettings).cursorBlinking, "expand");
   const generated = await contributions();
   for (const key of Object.keys(generated.configuration.properties)) {
-    assert.ok(!key.startsWith("lumiere.markdown.editor.cursor"), key);
+    assert.ok(!key.startsWith("vscodian.markdown.editor.cursor"), key);
   }
 });
 test("autosave is our setting; files.autoSave is VS Code's, read for Markdown and not contributed again", async () => {
@@ -172,7 +172,7 @@ test("autosave is our setting; files.autoSave is VS Code's, read for Markdown an
   );
   const generated = await contributions();
   const properties = Object.keys(generated.configuration.properties);
-  assert.ok(properties.includes("lumiere.markdown.editor.autosave"));
+  assert.ok(properties.includes("vscodian.markdown.editor.autosave"));
   assert.ok(!properties.some((key) => key.endsWith("filesAutoSave")));
 });
 test("resource settings use manifest aliases and validate all editor fields", () => {
@@ -235,8 +235,8 @@ test("required settings, title actions, native context menus and unbound verify 
   })) {
     assert.deepEqual(
       [
-        properties[`lumiere.markdown.${key}`]?.default,
-        properties[`lumiere.markdown.${key}`]?.scope,
+        properties[`vscodian.markdown.${key}`]?.default,
+        properties[`vscodian.markdown.${key}`]?.scope,
       ],
       [value, "resource"],
       key,
@@ -245,22 +245,22 @@ test("required settings, title actions, native context menus and unbound verify 
   assert.deepEqual(
     generated.menus["editor/title"].map((menu) => menu.command).sort(),
     [
-      "lumiere.markdown.addProperty",
-      "lumiere.markdown.jumpBack",
-      "lumiere.markdown.jumpForward",
-      "lumiere.markdown.openAsText",
-      "lumiere.markdown.titleActions",
+      "vscodian.markdown.addProperty",
+      "vscodian.markdown.jumpBack",
+      "vscodian.markdown.jumpForward",
+      "vscodian.markdown.openAsText",
+      "vscodian.markdown.titleActions",
     ],
   );
   assert.ok(
     generated.menus["webview/context"].some(
-      (menu) => menu.submenu === "lumiere.markdown.menu.format",
+      (menu) => menu.submenu === "vscodian.markdown.menu.format",
     ),
   );
   assert.ok(
-    generated.menus["lumiere.markdown.menu.format"]?.some(
+    generated.menus["vscodian.markdown.menu.format"]?.some(
       (menu) =>
-        menu.command === "lumiere.markdown.toggleBold" &&
+        menu.command === "vscodian.markdown.toggleBold" &&
         menu.when.includes("markdownContent"),
     ),
   );
@@ -273,7 +273,7 @@ test("required settings, title actions, native context menus and unbound verify 
   ]) {
     assert.ok(
       !generated.keybindings.some(
-        (binding) => binding.command === `lumiere.markdown.${id}`,
+        (binding) => binding.command === `vscodian.markdown.${id}`,
       ),
       id,
     );
@@ -284,9 +284,9 @@ test("Obsidian 1.15.0's default editor keys are bound where VS Code and Cursor l
   const { keybindings } = await contributions();
   const keysOf = (id: string) =>
     keybindings
-      .filter((binding) => binding.command === `lumiere.markdown.${id}`)
+      .filter((binding) => binding.command === `vscodian.markdown.${id}`)
       .map((binding) => [binding.key, binding.mac, binding.when]);
-  const note = "activeCustomEditorId == 'lumiere.markdown.editor'";
+  const note = "activeCustomEditorId == 'vscodian.markdown.editor'";
   for (const [id, key, mac, plugin] of [
     ["toggleComment", "ctrl+/", "cmd+/", "formatting"],
     // Follow Link, Open Link in New Tab and Open Link to Side (owner
@@ -301,7 +301,7 @@ test("Obsidian 1.15.0's default editor keys are bound where VS Code and Cursor l
         [
           key,
           mac,
-          `${note} && lumiere.markdown.plugin.${plugin} && lumiere.markdown.editorFocus`,
+          `${note} && vscodian.markdown.plugin.${plugin} && vscodian.markdown.editorFocus`,
         ],
       ],
       id,
@@ -312,11 +312,11 @@ test("Obsidian 1.15.0's default editor keys are bound where VS Code and Cursor l
     [
       "ctrl+l",
       "cmd+l",
-      `${note} && lumiere.markdown.plugin.tasks && !lumiere.markdown.isCursorHost && lumiere.markdown.editorFocus`,
+      `${note} && vscodian.markdown.plugin.tasks && !vscodian.markdown.isCursorHost && vscodian.markdown.editorFocus`,
     ],
   ]);
   // Clashes left unbound (CAPABILITIES.md, "Hotkeys"): Mod+O is VS Code's
-  // Open File, Mod+D its Add Selection to Next Find Match, Mod+E Lumiere's
+  // Open File, Mod+D its Add Selection to Next Find Match, Mod+E VSCodian's
   // Toggle Text Editor. Page Preview has no key: Alt+Enter is Follow Link's.
   for (const id of [
     "quickSwitcher",
@@ -331,7 +331,7 @@ test("Obsidian 1.15.0's default editor keys are bound where VS Code and Cursor l
       !keybindings.some(
         (binding) =>
           binding.key === chord &&
-          binding.command.startsWith("lumiere.markdown.") &&
+          binding.command.startsWith("vscodian.markdown.") &&
           // Vim's Control keys, which the vim plugin consumes on purpose.
           !/Vim/.test(binding.command) &&
           // The quick switcher's own keys, live only inside its quick pick.
@@ -341,7 +341,7 @@ test("Obsidian 1.15.0's default editor keys are bound where VS Code and Cursor l
     );
   }
   // Obsidian's switcher keys: Mod+Enter, Mod+Alt+Enter, Shift+Enter and
-  // Mod+Shift+Enter, only while Lumiere's quick switcher is open.
+  // Mod+Shift+Enter, only while VSCodian's quick switcher is open.
   for (const [id, key] of [
     ["quickSwitcher.openInNewTab", "ctrl+enter"],
     ["quickSwitcher.openToSide", "ctrl+alt+enter"],
@@ -352,7 +352,7 @@ test("Obsidian 1.15.0's default editor keys are bound where VS Code and Cursor l
     assert.equal(binding?.[0], key, id);
     assert.ok(
       binding?.[2]?.endsWith(
-        "inQuickOpen && lumiere.markdown.quickSwitcherOpen",
+        "inQuickOpen && vscodian.markdown.quickSwitcherOpen",
       ),
       id,
     );
@@ -374,7 +374,7 @@ test("manual and parity inventories include every generated command, submenu and
   }
   assert.equal(
     generated.menus.commandPalette.find(
-      (menu) => menu.command === "lumiere.markdown.consumeVimHostShortcut",
+      (menu) => menu.command === "vscodian.markdown.consumeVimHostShortcut",
     )?.when,
     "false",
   );
@@ -396,7 +396,7 @@ test("line numbers follow the native editor.lineNumbers setting, which is not co
   const generated = await contributions();
   assert.ok(
     !Object.keys(generated.configuration.properties).some((key) =>
-      key.startsWith("lumiere.markdown.lineNumbers."),
+      key.startsWith("vscodian.markdown.lineNumbers."),
     ),
   );
 });
@@ -404,15 +404,15 @@ test("line numbers follow the native editor.lineNumbers setting, which is not co
 test("agent commands copy a reference or open a reference the user already copied", async () => {
   const generated = await contributions();
   const settings = Object.keys(generated.configuration.properties);
-  assert.ok(settings.includes("lumiere.markdown.plugins.agentBridge.enabled"));
+  assert.ok(settings.includes("vscodian.markdown.plugins.agentBridge.enabled"));
   assert.equal(
     settings.some((key) => key.includes("copyForAgent")),
     false,
   );
   const commands = generated.commands.map((command) => command.command);
-  assert.ok(commands.includes("lumiere.markdown.copyLinkForAgent"));
+  assert.ok(commands.includes("vscodian.markdown.copyLinkForAgent"));
   // A bare copyForAgent command would look like it starts an agent.
-  assert.equal(commands.includes("lumiere.markdown.copyForAgent"), false);
+  assert.equal(commands.includes("vscodian.markdown.copyForAgent"), false);
   assert.deepEqual(
     generated.commands
       .filter((command) => /agent/i.test(command.command))
@@ -437,7 +437,7 @@ test("agent commands copy a reference or open a reference the user already copie
   }
 });
 
-test("note text follows the native editor font settings for Markdown files (not its size, which is lumiere.markdown.editor.fontSize)", async () => {
+test("note text follows the native editor font settings for Markdown files (not its size, which is vscodian.markdown.editor.fontSize)", async () => {
   // What VS Code returns for a Markdown file, [markdown] overrides included.
   const markdown: Record<string, unknown> = {
     "editor.fontFamily": "Fira Code",
@@ -507,11 +507,14 @@ test("note text follows the native editor font settings for Markdown files (not 
     Object.keys(generated).filter((key) =>
       /\.(font|lineHeight|letterSpacing)/.test(key),
     ),
-    ["lumiere.markdown.editor.fontSize", "lumiere.markdown.editor.lineHeight"],
+    [
+      "vscodian.markdown.editor.fontSize",
+      "vscodian.markdown.editor.lineHeight",
+    ],
   );
   assert.deepEqual(
     {
-      ...(generated["lumiere.markdown.editor.fontSize"] as object),
+      ...(generated["vscodian.markdown.editor.fontSize"] as object),
       description: undefined,
     },
     {
@@ -525,7 +528,7 @@ test("note text follows the native editor font settings for Markdown files (not 
   );
   assert.deepEqual(
     {
-      ...(generated["lumiere.markdown.editor.lineHeight"] as object),
+      ...(generated["vscodian.markdown.editor.lineHeight"] as object),
       description: undefined,
     },
     {

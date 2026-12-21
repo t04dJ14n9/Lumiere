@@ -24,7 +24,7 @@ const IDS = SIDE_PANEL_COMMAND_IDS;
 test("Toggle Side Panel is a PDF command, and Show and Hide are the title button's two states", () => {
   const command = (id: string) =>
     contributes.commands.find((entry) => entry.command === id);
-  assert.equal(IDS.toggleSidePanel, "lumiere.pdf.toggleSidePanel");
+  assert.equal(IDS.toggleSidePanel, "vscodian.pdf.toggleSidePanel");
   assert.deepEqual(
     [
       command(IDS.toggleSidePanel)?.category,
@@ -37,7 +37,7 @@ test("Toggle Side Panel is a PDF command, and Show and Hide are the title button
   assert.equal(command(IDS.hideSidePanel)?.icon, "$(layout-sidebar-left)");
   for (const id of Object.values(IDS)) {
     assert.ok(RUNTIME_COMMAND_IDS.includes(id), id);
-    assert.equal(command(id)?.enablement, "lumiere.pdf.pdfActive", id);
+    assert.equal(command(id)?.enablement, "vscodian.pdf.pdfActive", id);
   }
 });
 
@@ -50,11 +50,11 @@ test("the editor title shows a button for the viewer: Show while the panel is cl
   assert.match(hide?.group ?? "", /^navigation(@|$)/u);
   assert.equal(
     show?.when,
-    "activeCustomEditorId == 'lumiere.pdf.viewer' && !lumiere.pdf.sidePanelOpen",
+    "activeCustomEditorId == 'vscodian.pdf.viewer' && !vscodian.pdf.sidePanelOpen",
   );
   assert.equal(
     hide?.when,
-    "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.sidePanelOpen",
+    "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.sidePanelOpen",
   );
   assert.equal(
     title.some((entry) => entry.command === IDS.toggleSidePanel),
@@ -68,7 +68,7 @@ test("the palette offers Toggle for a PDF, and keeps Show and Hide to the button
     palette.find((entry) => entry.command === id)?.when;
   assert.equal(
     when(IDS.toggleSidePanel),
-    "activeCustomEditorId == 'lumiere.pdf.viewer'",
+    "activeCustomEditorId == 'vscodian.pdf.viewer'",
   );
   assert.equal(when(IDS.showSidePanel), "false");
   assert.equal(when(IDS.hideSidePanel), "false");
@@ -77,7 +77,7 @@ test("the palette offers Toggle for a PDF, and keeps Show and Hide to the button
 test("the viewer's right-click menu offers Toggle, first among the view items, in every PDF", () => {
   const context = contributes.menus["webview/context"]!;
   const toggle = context.find((entry) => entry.command === IDS.toggleSidePanel);
-  assert.equal(toggle?.when, "webviewId == 'lumiere.pdf.viewer'");
+  assert.equal(toggle?.when, "webviewId == 'vscodian.pdf.viewer'");
   assert.equal(toggle?.group, "1_pdfView@0");
   for (const id of [IDS.showSidePanel, IDS.hideSidePanel]) {
     assert.equal(

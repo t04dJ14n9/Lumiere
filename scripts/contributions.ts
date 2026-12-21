@@ -1,7 +1,7 @@
 /**
  * Writes (or with --check, verifies) the extension's `contributes` in
- * package.json: Lumiere's, generated from its plugin manifests,
- * followed by Lumiere PDF's, kept in packages/pdf/contributes.json.
+ * package.json: VSCodian's, generated from its plugin manifests,
+ * followed by VSCodian PDF's, kept in packages/pdf/contributes.json.
  * Each product keeps its own settings section.
  */
 import { readFileSync, writeFileSync } from "node:fs";

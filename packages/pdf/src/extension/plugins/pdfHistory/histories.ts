@@ -116,11 +116,11 @@ export class PdfHistories {
     const state = active?.view ? this.states.get(active) : undefined;
     const ready = Boolean(state && !state.busy);
     this.setContext(
-      "lumiere.pdf.historyBack",
+      "vscodian.pdf.historyBack",
       ready && Boolean(state?.history.canGoBack),
     );
     this.setContext(
-      "lumiere.pdf.historyForward",
+      "vscodian.pdf.historyForward",
       ready && Boolean(state?.history.canGoForward),
     );
   }

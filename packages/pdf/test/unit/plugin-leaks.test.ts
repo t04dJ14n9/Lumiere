@@ -127,10 +127,10 @@ for (const plugin of plugins) {
 test("catalog: the whole catalog starts and stops without leaving a registration", async () => {
   const registered = await startAndStop(plugins);
   for (const kind of [
-    "customEditor:lumiere.pdf.viewer",
-    "command:lumiere.pdf.copyLinkForAgent",
+    "customEditor:vscodian.pdf.viewer",
+    "command:vscodian.pdf.copyLinkForAgent",
     "command:vscodeEmbedPdf.bridge.envelope",
-    "command:lumiere.pdf.copyMcpSetup",
+    "command:vscodian.pdf.copyMcpSetup",
   ]) {
     assert.ok(registered.includes(kind), kind);
   }

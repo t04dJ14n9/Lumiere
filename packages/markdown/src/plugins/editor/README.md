@@ -20,7 +20,7 @@ transfers flush first and reject a moving document version. A checkpoint
 pagehide) saves the view with its geometric anchors, so no keypress captures
 or measures it. Settings update a
 separate compartment so user state survives reconfiguration.
-Text-selection edge scrolling uses `lumiere.markdown.editor.dragScrollSpeed`,
+Text-selection edge scrolling uses `vscodian.markdown.editor.dragScrollSpeed`,
 a multiplier from 1 to 10 (default 4; 1 restores CodeMirror's original speed).
 A selection-style observer starts the shared `EdgeScroll` helper with only
 the additional velocity; CodeMirror's own timer continues extending the
@@ -46,13 +46,13 @@ Shift+Enter (or F3, Ctrl/Cmd+G) move between matches, Aa toggles case,
 Ctrl/Cmd+H (on macOS, where Cmd+H hides the application, Cmd+Option+F,
 Obsidian's and VS Code's key there) or the ⇄ button shows the replace row (Enter replaces one,
 Ctrl/Cmd+Enter or Replace all replaces all), and Escape closes it.
-The note has its own size, `lumiere.markdown.editor.fontSize` (8 to 48, default
+The note has its own size, `vscodian.markdown.editor.fontSize` (8 to 48, default
 16: Obsidian 1.14.4's body size, measured in
 `docs/obsidian-measurements/font-size.mjs`), and its own line height,
-`lumiere.markdown.editor.lineHeight` (a multiple of the size, 1 to 3, default
+`vscodian.markdown.editor.lineHeight` (a multiple of the size, 1 to 3, default
 1.5: Obsidian's 24px at 16px). They replace `editor.fontSize` and
 `editor.lineHeight` for notes, which have no effect on them. Nor is
-`editor.mouseWheelZoom` read: Lumiere adds no Ctrl/Cmd+scroll zoom, so use
+`editor.mouseWheelZoom` read: VSCodian adds no Ctrl/Cmd+scroll zoom, so use
 **Set Note Font Size** (DESIGN §15.3). The line height is
 a unitless ratio, so every line scales with the size; headings keep Obsidian's
 own ratios (1.2, 1.2, 1.3, 1.4, 1.5 and 1.5). Headings are 1.618, 1.462, 1.318,
@@ -87,10 +87,10 @@ editor and VSCodeVim (`docs/vim-caret.md`). As in Obsidian, a caret is as tall
 as the character's font box and centred in its row (2.5 px in from a 24 px
 row's edges), so it sits inside the selection tint, which fills the row's
 whole line-height box; with Vim off the native caret always follows this. The
-Vim plugin's `lumiere.markdown.vim.caretStyle: vscodevim` keeps VS Code's
+Vim plugin's `vscodian.markdown.vim.caretStyle: vscodevim` keeps VS Code's
 carets instead: they fill the whole line box, and the tint leaves the character
 under Vim's visual block to it. A modal source that names no `profile` keeps
-those VSCodeVim shapes; only Lumiere's own Vim-off source asks for Obsidian's.
+those VSCodeVim shapes; only VSCodian's own Vim-off source asks for Obsidian's.
 
 The page's first HTML carries the note's first screen (`snapshot.ts`), so its
 text is painted before the editor's script has loaded, as in Obsidian. The host
@@ -114,7 +114,7 @@ nothing waits for the fade; the swap moves nothing (`test/browser/first-paint-sn
 compares every line). The host builds it before a vault's own settings are
 known, so the snapshot carries a layout key (`snapshot-layout.ts`) and the
 editor drops it at once when its own settings, a search match or a saved view
-say the note will not look as drawn. `lumiere.markdown.editor.firstPaintSnapshot`
+say the note will not look as drawn. `vscodian.markdown.editor.firstPaintSnapshot`
 (default on) turns it off; Source mode, a centred page, right-to-left text, an
 inline title and notes without the line-number, change-bar and fold gutters
 never get one. Without a snapshot (a restored view, a search match, Source
@@ -162,8 +162,8 @@ arrive before the editor's own listener are kept and replayed by
 - `host.ts`: panel registry, editor service and active-context registrations.
 - `panel.ts`: per-panel context, session connection and RPC lifetimes.
 - `logging.ts`: webview log forwarding over RPC and its host-side receiver.
-- `associations.ts`: **Use Lumiere for Markdown in This Workspace**.
-- `toggle-text-editor.ts`: **Toggle Text Editor** (Ctrl/Cmd+E) between Lumiere
+- `associations.ts`: **Use VSCodian for Markdown in This Workspace**.
+- `toggle-text-editor.ts`: **Toggle Text Editor** (Ctrl/Cmd+E) between VSCodian
   and the host default text editor. Capture-phase Mod+E ownership (BH-003) lives
   in `commands/toggle-text-editor-keys.ts`.
 - `webview-html.ts`: CSP, scripts and native webview HTML, with
@@ -192,11 +192,11 @@ arrive before the editor's own listener are kept and replayed by
   which CodeMirror never sees; otherwise they act on CodeMirror's selection.
   `copy-selection.test.ts` covers the choice.
 - `focus-report.ts`: reports the webview's focus for
-  `lumiere.markdown.editorFocus`, which every note keybinding requires.
+  `vscodian.markdown.editorFocus`, which every note keybinding requires.
 - `menu-context.ts`: gives the native context menu the selection as it is
   when the menu opens, so a macOS secondary click that selects a word shows
   the selection items, and whether it starts on a heading line
-  (`lumiere.markdown.selectionOnHeading`, for Rename Heading…).
+  (`vscodian.markdown.selectionOnHeading`, for Rename Heading…).
 - `webview.ts`: view creation and named service/settings/RPC registrations.
 - `service.ts`: shared editor facade with caller-bound extension ownership.
 - `extensions.ts`: deterministic ordered extension registry.
@@ -226,28 +226,28 @@ Host injects the host services `hostDocuments`, `hostCommands`, `clipboard`, `di
 pending saved-position restore), calls `editor/projectSelection`, and emits
 `editor/clearProjection` and `editor/modeRestored`. Selection and focus changes notify the
 host through the editor channel; the host keeps the
-`lumiere.markdown.hasSelection` and `lumiere.markdown.editorFocus` context
+`vscodian.markdown.hasSelection` and `vscodian.markdown.editorFocus` context
 keys for the active panel. Core settings include `editor.useTabs` (true),
 `editor.tabSize` (4, integer 1–16), `editor.dragScrollSpeed` (4, number 1–10)
 and `editor.autosave` (true; read by the document plugin), under
-`lumiere.markdown`.
+`vscodian.markdown`.
 
 Each panel kernel logs through the window's logger, tagged with the panel ID,
-to the **Lumiere** output channel. The webview forwards its logs over
+to the **VSCodian** output channel. The webview forwards its logs over
 the editor channel (`log`) at warn and above, and at debug too while
-`lumiere.markdown.debug.logging` (default false) is on; the host re-checks that
+`vscodian.markdown.debug.logging` (default false) is on; the host re-checks that
 setting before writing a forwarded debug line.
 
-Lumiere is the default editor for Markdown (DESIGN §25.2), so notes open in
+VSCodian is the default editor for Markdown (DESIGN §25.2), so notes open in
 it unless `workbench.editorAssociations` says `"*.md": "default"`, which keeps
-VS Code's text editor and is never overridden. **Use Lumiere for Markdown in
+VS Code's text editor and is never overridden. **Use VSCodian for Markdown in
 This Workspace** writes `*.md` and `*.markdown` into the workspace's
 associations, keeping its other entries: a workspace that should open notes
-in Lumiere although the user settings keep text.
+in VSCodian although the user settings keep text.
 
-The first time Lumiere starts in a workspace (`lumiere.markdown.firstActivationReopened`
+The first time VSCodian starts in a workspace (`vscodian.markdown.firstActivationReopened`
 in workspace state), notes already open in the text editor move into it in
-place: a Codespace or a restored window may open one before Lumiere has
+place: a Codespace or a restored window may open one before VSCodian has
 installed or started, and reclaim only judges tab changes after activation.
 Only clean text tabs of Markdown files on disk that no association keeps as
 text and nobody opened as text on purpose move; the active one stays in front
@@ -268,17 +268,17 @@ until its last text tab closes; the kept notes are saved in workspace state,
 so a reload keeps them too. With the in-place option on, a first Reopen With
 Text without bypass may reclaim (Open as Text / Toggle remain the supported
 stay-native paths).
-**Toggle Text Editor** (Ctrl/Cmd+E) switches the active note between Lumiere
+**Toggle Text Editor** (Ctrl/Cmd+E) switches the active note between VSCodian
 and the host's default text editor via `vscode.openWith` (`default` ↔
-`lumiere.markdown.editor`). Opening as text sets the reclaim bypass, and the
+`vscodian.markdown.editor`). Opening as text sets the reclaim bypass, and the
 text tab it opens is then kept as the reader's. After `openWith`, the previous
 view's tab for the same URI is closed in the active group (clean tabs only),
-so the toggle leaves one tab rather than Lumiere + Text Editor side by side
+so the toggle leaves one tab rather than VSCodian + Text Editor side by side
 (BH-011 / BH-003). This is **not** Obsidian's Ctrl/Cmd+E (Live Preview ↔
 Source). In VS Code and Cursor the unbound **Toggle Live Preview/Source
 Mode** command runs this toggle too, so Source mode there is the host's text
-editor; a note already in Lumiere's Source mode goes back to Live Preview,
-and hosts without a text editor keep Lumiere's Source mode. Selection and
+editor; a note already in VSCodian's Source mode goes back to Live Preview,
+and hosts without a text editor keep VSCodian's Source mode. Selection and
 caret are not restored across the switch (`vscode.openWith` carries no
 range). In a text editor the key is bound only where the toggle acts, a `.md`
 file's own editor: a diff editor, an untitled buffer or a notebook cell keeps
@@ -297,7 +297,7 @@ the initial selection even while `openWith` is in flight. Delivery waits for tha
 link-navigation readiness and uses its existing focus, centered scroll and
 caret path. A newer navigation or provider disposal cancels pending delivery;
 Cursor Edit handoff leases and explicit text bypasses suppress the bridge.
-A direct custom-editor open (the `*.md` association is Lumiere itself) has no text
+A direct custom-editor open (the `*.md` association is VSCodian itself) has no text
 tab to transfer from. VS Code 1.144 still calls `resolveCustomTextEditorNavigation`
 for a Search result about 100 ms after `resolveCustomTextEditor`, and its
 `revealRange` reaches the panel through the same reveal path (`navigation.revealPanel`,
@@ -316,7 +316,7 @@ custom-editor handoff assertion before `resolveCustomTextEditor` runs.
 
 ## Limits and differences from Obsidian
 
-Ctrl/Cmd+E toggles Lumiere ↔ the host text editor, not Live Preview ↔ Source
+Ctrl/Cmd+E toggles VSCodian ↔ the host text editor, not Live Preview ↔ Source
 (an intentional diverge from Obsidian for host integration). Caret and
 selection are not preserved across that switch.
 
@@ -364,7 +364,7 @@ its entries and revokes retained service handles. There are no default shortcuts
 Host provides `editorActions`; webview listens to `editor/selectionMenu` and the
 action-registry notifications. Callbacks remain in the extension host.
 
-The note's keybindings need `lumiere.markdown.editorFocus`, which the
+The note's keybindings need `vscodian.markdown.editorFocus`, which the
 webview reports through the extension host: a key pressed within a few
 milliseconds of focusing the note can still reach VS Code's own binding.
 

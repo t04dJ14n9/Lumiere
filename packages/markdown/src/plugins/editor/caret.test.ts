@@ -326,7 +326,7 @@ test("a modal source that gives no profile keeps VSCodeVim's full-line shapes", 
   );
 });
 
-test("Lumiere's own native caret (Vim off) is Obsidian's: it does not fill the line", () => {
+test("VSCodian's own native caret (Vim off) is Obsidian's: it does not fill the line", () => {
   // No source is provided, so the facet's built-in one answers.
   const state = EditorState.create({ extensions: caretExtension() });
   assert.equal(caretFillsLine({ state } as unknown as EditorView), false);

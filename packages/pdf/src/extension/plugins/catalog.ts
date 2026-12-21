@@ -6,7 +6,7 @@
  *   pdfBacklinks derived vault index of Markdown PDF deep links → viewer overlays
  *   pdfAnnotations conflict Reload/Keep mine and Retry for direct-to-PDF annotations
  *   pdfToolbar   where the controls are: status bar entries, the mode setting
- *   pdfOutline   the PDF Outline view in the Lumiere side bar
+ *   pdfOutline   the PDF Outline view in the VSCodian side bar
  *   pdfLookUp    macOS Look Up: a force click or the context menu opens the Dictionary
  *   pdfSettings  PDF: Open Settings and the commands that change the common settings
  *   pdfZen       zen mode: core Zen Mode, and a floating bar with Exit zen in the viewer

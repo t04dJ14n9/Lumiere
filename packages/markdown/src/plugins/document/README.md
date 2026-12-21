@@ -97,7 +97,7 @@ provides `document`. Host listens to `document/willSave`, emits
 `document/changed` and serially dispatches `document/willSave` for native saves.
 Webview emits `document/syncStatus` and sends the `unsaved` notification. This core plugin has no enablement switch
 and no settings of its own; it reads two through `settings.forNote`:
-`lumiere.markdown.editor.autosave` (default `true`; declared with the editor
+`vscodian.markdown.editor.autosave` (default `true`; declared with the editor
 plugin's settings and shown only where there is a workbench) and VS Code's
 `files.autoSave` for Markdown files. Autosave runs only when the first is on and
 the second is `off`; any other `files.autoSave` mode means VS Code saves the
@@ -115,7 +115,7 @@ to each push says whether the next keys may wait: only while a close would still
 ask to save them, that is while the note is dirty, no save is under way and the
 note has no other tab. A held burst reaches the document when the typing pauses
 for a second, once insert mode ends, or at most 1.5 seconds after the last send,
-under Lumiere's 2 s autosave delay so a long insert is not saved mid-typing (VS
+under VSCodian's 2 s autosave delay so a long insert is not saved mid-typing (VS
 Code's own `files.autoSave` keeps its own timer). Until then the document, a
 second panel and anything that reads the file do not show it, a window reload or
 crash loses it, and VS Code's Undo or Save Without Formatting from the Edit menu

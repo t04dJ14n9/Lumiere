@@ -24,16 +24,16 @@ const problem = (key: unknown, value: unknown) =>
   writeProblem(properties, key, value);
 
 test("a settings write passes only for a contributed key and a value that fits its schema", () => {
-  assert.equal(problem("lumiere.pdf.keyboardShortcuts", false), undefined);
-  assert.equal(problem("lumiere.pdf.view.smoothScrolling", null), undefined);
-  assert.equal(problem("lumiere.pdf.view.defaultZoom", "fitPage"), undefined);
-  assert.equal(problem("lumiere.pdf.view.defaultZoom", 250), undefined);
+  assert.equal(problem("vscodian.pdf.keyboardShortcuts", false), undefined);
+  assert.equal(problem("vscodian.pdf.view.smoothScrolling", null), undefined);
+  assert.equal(problem("vscodian.pdf.view.defaultZoom", "fitPage"), undefined);
+  assert.equal(problem("vscodian.pdf.view.defaultZoom", 250), undefined);
   assert.equal(
-    problem("lumiere.pdf.view.pageLayout", "spreadCover"),
+    problem("vscodian.pdf.view.pageLayout", "spreadCover"),
     undefined,
   );
   assert.equal(
-    problem("lumiere.pdf.regionImageCache.maxSizeMB", 50),
+    problem("vscodian.pdf.regionImageCache.maxSizeMB", 50),
     undefined,
   );
 });
@@ -42,10 +42,10 @@ test("keys outside the extension, unknown keys and inherited names are refused",
   for (const key of [
     "editor.fontSize",
     "markdownWorkbench.editor.fontSize",
-    "lumiere.pdf.nope",
-    "lumiere.pdf.",
-    "lumiere.pdf.constructor",
-    "lumiere.pdf.__proto__",
+    "vscodian.pdf.nope",
+    "vscodian.pdf.",
+    "vscodian.pdf.constructor",
+    "vscodian.pdf.__proto__",
     "files.autoSave",
     "",
     undefined,
@@ -61,21 +61,21 @@ test("keys outside the extension, unknown keys and inherited names are refused",
 });
 
 test("values of the wrong type, outside the enum or outside minimum and maximum are refused", () => {
-  assert.ok(problem("lumiere.pdf.keyboardShortcuts", "yes"));
-  assert.ok(problem("lumiere.pdf.keyboardShortcuts", null));
-  assert.ok(problem("lumiere.pdf.view.smoothScrolling", "banana"));
-  assert.ok(problem("lumiere.pdf.view.pageLayout", "triple"));
-  assert.ok(problem("lumiere.pdf.view.pageLayout", 1));
-  assert.ok(problem("lumiere.pdf.view.defaultZoom", "huge"));
-  assert.ok(problem("lumiere.pdf.view.defaultZoom", 24));
-  assert.ok(problem("lumiere.pdf.view.defaultZoom", 401));
-  assert.ok(problem("lumiere.pdf.view.defaultZoom", Number.NaN));
-  assert.ok(problem("lumiere.pdf.view.defaultZoom", Infinity));
-  assert.ok(problem("lumiere.pdf.view.defaultZoom", { a: 1 }));
-  assert.ok(problem("lumiere.pdf.regionImageCache.maxSizeMB", 0));
-  assert.ok(problem("lumiere.pdf.regionImageCache.maxSizeMB", "100"));
-  assert.ok(problem("lumiere.pdf.toolbar.mode", ["chrome"]));
-  assert.ok(problem("lumiere.pdf.toolbar.mode", undefined));
+  assert.ok(problem("vscodian.pdf.keyboardShortcuts", "yes"));
+  assert.ok(problem("vscodian.pdf.keyboardShortcuts", null));
+  assert.ok(problem("vscodian.pdf.view.smoothScrolling", "banana"));
+  assert.ok(problem("vscodian.pdf.view.pageLayout", "triple"));
+  assert.ok(problem("vscodian.pdf.view.pageLayout", 1));
+  assert.ok(problem("vscodian.pdf.view.defaultZoom", "huge"));
+  assert.ok(problem("vscodian.pdf.view.defaultZoom", 24));
+  assert.ok(problem("vscodian.pdf.view.defaultZoom", 401));
+  assert.ok(problem("vscodian.pdf.view.defaultZoom", Number.NaN));
+  assert.ok(problem("vscodian.pdf.view.defaultZoom", Infinity));
+  assert.ok(problem("vscodian.pdf.view.defaultZoom", { a: 1 }));
+  assert.ok(problem("vscodian.pdf.regionImageCache.maxSizeMB", 0));
+  assert.ok(problem("vscodian.pdf.regionImageCache.maxSizeMB", "100"));
+  assert.ok(problem("vscodian.pdf.toolbar.mode", ["chrome"]));
+  assert.ok(problem("vscodian.pdf.toolbar.mode", undefined));
 });
 
 test("every contributed setting accepts its own default", () => {
@@ -89,7 +89,7 @@ test("every contributed setting accepts its own default", () => {
 });
 
 test("a list setting takes a list whose items fit, and nothing else", () => {
-  const key = "lumiere.pdf.annotations.protectedFolders";
+  const key = "vscodian.pdf.annotations.protectedFolders";
   assert.equal(problem(key, []), undefined);
   assert.equal(problem(key, [".raw", "sources/archive"]), undefined);
   assert.ok(problem(key, ".raw"));

@@ -44,7 +44,7 @@ export default defineManifest({
         id: "tags.find",
         title: "Find Tag…",
         icon: "$(search)",
-        // The view half starts with the first Lumiere editor (bootstrap's
+        // The view half starts with the first VSCodian editor (bootstrap's
         // deferred window features), so the palette offers it only then.
         scope: "editor",
       },
@@ -128,9 +128,9 @@ export default defineManifest({
         id: "tags",
         name: "Tags",
         scope: "workbench",
-        container: "lumiere",
+        container: "vscodian",
         visibility: "collapsed",
-        welcome: "Open a note in Lumiere to see the tags in its vault.",
+        welcome: "Open a note in VSCodian to see the tags in its vault.",
       },
     ],
   },

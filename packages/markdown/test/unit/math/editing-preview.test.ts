@@ -32,7 +32,7 @@ test("a display formula's preview goes below it when its $$ have their lines to 
     ["$$\nx\n$$", "block"],
     ["$$x^2$$", "block"],
     ["  $$\n  x\n  $$  ", "block"],
-    // Lumiere renders quoted display math as a block.
+    // VSCodian renders quoted display math as a block.
     ["> $$\n> x\n> $$", "block"],
     ["$$\nx\n$$ is famous", "inline"],
     ["- $$\n  x\n  $$", "inline"],

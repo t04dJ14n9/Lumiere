@@ -107,7 +107,7 @@ function registerVaultPreparation(ctx: Context, configs: VaultConfigs): void {
 /**
  * How long after start the active note's vault is prepared. The active tab can
  * be a Markdown file in VS Code's own text editor, restored at startup with no
- * Lumiere editor open, and resolving its vault starts the parser worker and
+ * VSCodian editor open, and resolving its vault starts the parser worker and
  * indexes the workspace. That work waits until the window has settled, and
  * covers only a note whose vault has a root marker (see `registerWarmUp`).
  */
@@ -116,14 +116,14 @@ export const WARM_UP_DELAY_MS = 3_000;
 /**
  * Once the delay has passed, prepare the note that was active at start and the
  * one active now, and follow the active tab from then on, so a vault is warm by
- * the time a text tab is switched to Lumiere or `[[` is typed in it. Both are
- * needed: a Lumiere panel opened in another vault in the meantime would
+ * the time a text tab is switched to VSCodian or `[[` is typed in it. Both are
+ * needed: a VSCodian panel opened in another vault in the meantime would
  * otherwise leave the restored tab's vault never opened. Stopping the plugin
  * cancels the wait.
  *
  * Only a note whose vault has a root marker is warmed. Without one, its vault
  * is the whole workspace folder, and warming would index that folder for a tab
- * Lumiere never showed. A Lumiere panel still prepares such a note when it
+ * VSCodian never showed. A VSCodian panel still prepares such a note when it
  * opens (`registerVaultPreparation`).
  */
 function registerWarmUp(

@@ -8,7 +8,7 @@ import {
 import { readPdfLinkFragment } from "../../packages/pdf/src/shared/pdf-link-reader";
 import { formatPdfDeepLink } from "../../packages/pdf/src/shared/text-fragment";
 
-// Lumiere's Backlinks view lists the links of a PDF with Lumiere PDF's own
+// VSCodian's Backlinks view lists the links of a PDF with VSCodian PDF's own
 // reader, which the extension's composition root provides: a row names the
 // page and passage the viewer would open.
 
@@ -61,7 +61,7 @@ test("a PDF's links read as the viewer reads them: page, box and passage", async
   );
 });
 
-test("a passage link Lumiere PDF writes gives its page and the passage it quoted", async () => {
+test("a passage link VSCodian PDF writes gives its page and the passage it quoted", async () => {
   for (const text of [
     "Scaled dot-product attention",
     "one, two (three) 'four' *five* !six",

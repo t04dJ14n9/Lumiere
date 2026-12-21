@@ -49,7 +49,7 @@ that one event).
 ## Services, events and settings
 
 Injects `editor`; provides no service and listens to and emits no kernel
-events. `lumiere.markdown.plugins.scrollAxisLock.enabled` defaults to true;
+events. `vscodian.markdown.plugins.scrollAxisLock.enabled` defaults to true;
 `editor.scrollPredominantAxis` (VS Code's setting) switches the locking.
 No commands or keybindings. Other wheel code in the note cooperates through
 the event itself: a wheel the plugin has taken is `defaultPrevented`, and the

@@ -1,5 +1,5 @@
 // Unit tests of every package, each run from its own directory: the core,
-// the agent formats, the scroll gestures, then Lumiere and Lumiere PDF.
+// the agent formats, the scroll gestures, then VSCodian and VSCodian PDF.
 // Root scripts are tested too.
 import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";

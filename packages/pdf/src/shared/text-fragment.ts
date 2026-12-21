@@ -12,7 +12,7 @@ import type { TextFragmentQuery } from "./pdf-backlink-resolve";
  * `&` (the directive's own markers: its parts are `prefix-`, `start`, `end`
  * and `-suffix` between commas, and a directive ends at `&`), `~` (so no text spells `:~:`, which starts a
  * directive), whitespace and control characters, and what a Markdown link
- * destination or Lumiere's link readers take as syntax: `#`, `(` `)`, `<` `>`,
+ * destination or VSCodian's link readers take as syntax: `#`, `(` `)`, `<` `>`,
  * `|` (cuts a link at its alias) and `\` (an escape). A backtick is kept out
  * too: in CommonMark a code span ends a link that holds one. Format
  * characters (a zero-width joiner, a bidi mark) are escaped so a link cannot
@@ -66,7 +66,7 @@ const PARENTHESES: Record<string, string> = { "(": "%28", ")": "%29" };
  * angle brackets, packages/agents/docs/agent-handoff-format.md). A space ends
  * a CommonMark destination, and `(`/`)` end it for readers that stop at the
  * first `)`; `#` would start the fragment. `%` is encoded so that the one
- * decode every Lumiere link reader does gives the path back; `<`, `>` and `|`
+ * decode every VSCodian link reader does gives the path back; `<`, `>` and `|`
  * are syntax to the Markdown editor's link parser.
  */
 export function encodeLinkPath(path: string): string {

@@ -7,7 +7,7 @@ For every case the caret was moved to every character offset (`editor.setCursor`
 
 **Obsidian does not reveal the whole line. It reveals only the element the caret touches, with a few line-level and block-level exceptions.**
 
-1. **Inline elements** (bold, italic, strike, highlight, inline code, links, wikilinks, embeds, math, inline HTML, autolinks): the raw syntax of an element shows when the caret or selection is inside it **or touching its first or last character** (inclusive on both ends). Other elements on the same line stay rendered. **Images** (embedded or Markdown, inline or alone on a line) are the exception since Obsidian 1.13: they stay rendered whatever the caret or selection does, and show their source only after Enter or Tab on a selected image, until the caret leaves it (measured on 1.14.4). Obsidian 1.12 and earlier revealed an image like any other element, the image kept after its source. **Lumiere follows 1.12 here** (owner request 2026-11-21, a deliberate difference from 1.13+; see "Intentional divergence: images" below).
+1. **Inline elements** (bold, italic, strike, highlight, inline code, links, wikilinks, embeds, math, inline HTML, autolinks): the raw syntax of an element shows when the caret or selection is inside it **or touching its first or last character** (inclusive on both ends). Other elements on the same line stay rendered. **Images** (embedded or Markdown, inline or alone on a line) are the exception since Obsidian 1.13: they stay rendered whatever the caret or selection does, and show their source only after Enter or Tab on a selected image, until the caret leaves it (measured on 1.14.4). Obsidian 1.12 and earlier revealed an image like any other element, the image kept after its source. **VSCodian follows 1.12 here** (owner request 2026-11-21, a deliberate difference from 1.13+; see "Intentional divergence: images" below).
 2. **Elements that directly abut each other** (zero characters between them, e.g. `**a**~~b~~` or `[x](y)[[z]]**c**`) are revealed **together as a chain**. One character or a space between them breaks the chain.
 3. **Nested elements** (e.g. `**b _i_ b**`, `[t **b** t](u)`, `==h `c` h==`): touching the **outermost** element reveals the outer *and every inner* element, even if the caret is not inside the inner one.
 4. **Selections** (non-empty): every element the selected range overlaps or touches is revealed. With multiple cursors, each cursor reveals the elements it touches.
@@ -19,18 +19,18 @@ For every case the caret was moved to every character offset (`editor.setCursor`
 6. **Block-level exceptions** (revealed when the caret is anywhere in the block):
    - fenced code: the opening fence line (with language) and the closing fence are both shown; the body is always raw;
    - callouts: a rendered widget until the caret enters it; then every line becomes source (`> [!note] title`), with `>` shown only on the caret's line and inline elements still per-element;
-   - display math `$$ … $$`: widget until the caret is inside, then the whole source, with the rendered formula kept below it (measured 2026-10-17: same height as before, under the closing `$$`). Obsidian 1.15.0's code (read 2026-11-21, lines 142550–142592) does the same only while the editor has focus; the preview is a block under the closing `$$` when the `$$` stand on their own lines, and inline after the closing `$$` when text shares their line; it is typeset again as the TeX changes. Lumiere does the same since #698 item 23 (owner decision 2026-11-21, reversing #269's source-only reveal, BH-009 / BH-004), inline `$$…$$` in a paragraph included; an unclosed `$$` and inline `$…$` get no preview, and `$…$` still reveals without focus. One difference: `$$` after quote markers count as standing on their own line, so quoted display math, which Lumiere renders as a block, keeps a block preview (Obsidian renders it, and so previews it, inline in the quote);
+   - display math `$$ … $$`: widget until the caret is inside, then the whole source, with the rendered formula kept below it (measured 2026-10-17: same height as before, under the closing `$$`). Obsidian 1.15.0's code (read 2026-11-21, lines 142550–142592) does the same only while the editor has focus; the preview is a block under the closing `$$` when the `$$` stand on their own lines, and inline after the closing `$$` when text shares their line; it is typeset again as the TeX changes. VSCodian does the same since #698 item 23 (owner decision 2026-11-21, reversing #269's source-only reveal, BH-009 / BH-004), inline `$$…$$` in a paragraph included; an unclosed `$$` and inline `$…$` get no preview, and `$…$` still reveals without focus. One difference: `$$` after quote markers count as standing on their own line, so quoted display math, which VSCodian renders as a block, keeps a block preview (Obsidian renders it, and so previews it, inline in the quote);
    - HTML blocks: widget until the caret is inside, then the whole source.
 7. **Task items**: `- [ ]` is revealed only when the caret touches that range (columns 0 to 5 inclusive, so not after the space); the item text never changes.
 8. **Footnote definitions** `[^1]: text`: the `[^1]:` marker is revealed when the caret is on the line (a rendered number otherwise); inline elements in it follow rule 1.
-9. **Never hidden** (raw always visible): list bullets and numbers (drawn by CSS), tags `#tag`, comments `%%…%%` (the `%%` stay visible), footnote references `[^1]` and `^[inline]` (Obsidian shows them raw; Lumiere does not, see the intentional divergence below).
+9. **Never hidden** (raw always visible): list bullets and numbers (drawn by CSS), tags `#tag`, comments `%%…%%` (the `%%` stay visible), footnote references `[^1]` and `^[inline]` (Obsidian shows them raw; VSCodian does not, see the intentional divergence below).
 10. **Never raw in Live Preview**: tables (a widget; the caret reveals the raw text of the *cell* it is in only) and frontmatter (Properties widget; raw only in Source mode or `propertiesInDocument: source`).
 
 11. **Clicking a rendered block** (measured 2026-10-17 in a throwaway vault, by mouse clicks over the DevTools protocol): display math and callouts reveal on a click, which selects the formula (without the `$$` lines) or the whole callout, with the selection's head at its start. Inline math selects the formula without its `$`. Mermaid and other rendered code blocks stay rendered on a click or double-click; their "Edit this block" button reveals them with the code between the fences selected. The button does the same for math (the formula) and callouts (the whole block).
 
-12. **Clicking links, tags, embeds, images and rules** (measured 2026-10-17 in a throwaway vault, 74 click cases, by clicking the same rendered element in Obsidian and in Lumiere's editor and comparing the selection, the note and what was opened):
+12. **Clicking links, tags, embeds, images and rules** (measured 2026-10-17 in a throwaway vault, 74 click cases, by clicking the same rendered element in Obsidian and in VSCodian's editor and comparing the selection, the note and what was opened):
     - Obsidian (measured 2026-10-17): a plain click on a rendered link, wikilink, bare URL or autolink opens it and leaves the caret where it was; Cmd-click opens a note in a new tab, Cmd+Alt-click in a split; Alt-click places the caret in the link's source and Shift-click extends the selection there, without opening;
-    - **Lumiere (BH-020 / user 2026-10-22):** plain click reveals the link source and places the caret (does not navigate); Ctrl/Cmd-click opens a new tab (since 2026-11-21, owner decision, as Obsidian 1.15.0's code does; it followed in the same editor before) and so does a middle click; Ctrl/Cmd+Alt-click opens beside; Shift-click extends without following;
+    - **VSCodian (BH-020 / user 2026-10-22):** plain click reveals the link source and places the caret (does not navigate); Ctrl/Cmd-click opens a new tab (since 2026-11-21, owner decision, as Obsidian 1.15.0's code does; it followed in the same editor before) and so does a middle click; Ctrl/Cmd+Alt-click opens beside; Shift-click extends without following;
     - an unresolved wikilink opens (Obsidian creates the note);
     - a click on a tag places the caret where it was clicked and searches for `tag:#name`;
     - a click on an embedded note's content selects the whole embed source, the head at its start; a link inside the embedded note opens instead;
@@ -41,14 +41,14 @@ For every case the caret was moved to every character offset (`editor.setCursor`
       resize it in steps of 25 px
       (up to the text's width), `0` removes the size, Enter selects the file
       name, Tab goes where the size is written, Backspace or Delete removes
-      the embed, and Escape or moving the caret lets it go. Lumiere keeps the
+      the embed, and Escape or moving the caret lets it go. VSCodian keeps the
       click and its keys but shows the image's source while it is selected,
       and its arrow keys move through that source (see "Intentional
       divergence: images");
     - a click on a drawn horizontal rule selects its source, the head at its start;
     - checkboxes toggle on a click, in lists, nested lists and callouts.
 
-    Obsidian's Live Preview does not render a list inside a plain quote (`> - [ ] task` stays text), so there is no checkbox there to click. Lumiere renders and toggles it, as Obsidian's reading view does: a deliberate difference.
+    Obsidian's Live Preview does not render a list inside a plain quote (`> - [ ] task` stays text), so there is no checkbox there to click. VSCodian renders and toggles it, as Obsidian's reading view does: a deliberate difference.
 
 Decision for our editor: follow all of this, **except** footnote references (ours render as numbered superscripts, with the raw text revealed when the caret is inside), **rendered link clicks** (plain reveals / Mod opens a new tab — BH-020; the user's preference, diverging from the 2026-10-17 Obsidian measurement above) and **images** (their source shows at the caret, as in Obsidian 1.12; owner request 2026-11-21).
 
@@ -66,7 +66,7 @@ Offsets are relative to the element's start; "touch" means `caret >= from && car
 | wikilink `[[A]]`, `[[A|alias]]`, `[[A#H]]`, `[[A^b]]` | | element only | same |
 | autolink `<https://…>` | | element only | "links" |
 | bare URL | `https://z.io` | nothing to hide | "links" |
-| embeds `![[x]]`, `![alt](x)`, `![[x|100]]` | | element only (images: 1.13+ never; Lumiere: element only, image kept after the source) | "embeds" |
+| embeds `![[x]]`, `![alt](x)`, `![[x|100]]` | | element only (images: 1.13+ never; VSCodian: element only, image kept after the source) | "embeds" |
 | math `$x$`, `$$x$$` inline | | element only | "math" |
 | inline HTML `<b>x</b>`, `<span>` | | element only | "misc" |
 | escapes `\*` `\[` | | **whole line** | "escapes" |
@@ -85,9 +85,9 @@ Offsets are relative to the element's start; "touch" means `caret >= from && car
 | footnote definition | `[^1]: text` | `[^1]:` on the caret line | fn.md |
 | `$$` block | | whole block when the caret is inside | mix.md |
 | HTML block `<div>` | | whole block when the caret is inside | mix.md |
-| `%% … %%` comment block | | `%%` always visible; inner formatting per element (Lumiere: the block, blank lines included, is one dimmed comment and its inner Markdown is not formatted, so a heading inside is not a heading) | mix.md |
+| `%% … %%` comment block | | `%%` always visible; inner formatting per element (VSCodian: the block, blank lines included, is one dimmed comment and its inner Markdown is not formatted, so a heading inside is not a heading) | mix.md |
 
-How Lumiere bounds a `%%` comment block, in the editor and the reading view
+How VSCodian bounds a `%%` comment block, in the editor and the reading view
 alike (`dialect/comments.ts`, `html/comments.ts`): a line starting with `%%`
 (indented less than code, counted from its quote or list item) that does not
 close on it opens the block, and ends a paragraph above it unless that
@@ -97,7 +97,7 @@ block, so its links, tags and `^id`s count. **Unmeasured:** a `%%` that
 nothing closes runs to the end of the note, or of the quote or list item it
 is in. mix.md and b3.md close every comment, so how Obsidian ends an
 unclosed one has not been measured. Also unmeasured, and different in
-Lumiere: a `%%` opened mid-line in a paragraph stays open only within that
+VSCodian: a `%%` opened mid-line in a paragraph stays open only within that
 paragraph, while Obsidian is believed to carry it over blank lines to the
 next `%%`.
 
@@ -133,7 +133,7 @@ reveal tests for footnotes pin our rule, not Obsidian's.
 
 Obsidian 1.13 and later keep an image rendered under the caret (rule 1)
 and show its source only after Enter or Tab on a selected image. At the
-owner's request (2026-11-21) Lumiere shows an image's source as Obsidian
+owner's request (2026-11-21) VSCodian shows an image's source as Obsidian
 1.12 and earlier did, keeping the image after it, the way display math
 keeps its formula (rule 6). The rules, which the tests pin:
 
@@ -150,14 +150,14 @@ keeps its formula (rule 6). The rules, which the tests pin:
    again under them and close the inspector it had just opened. The find
    bar's current match is a selection, so it shows the source too.
 3. **Placement.** While its source shows, the image stays drawn just
-   after it, where Lumiere draws it when the source is hidden. As a block
+   after it, where VSCodian draws it when the source is hidden. As a block
    below the source line when the embed is alone on its line, also after a
    list or quote marker (`- ![[a.png]]`, `1. ![[a.png]]`, `> ![[a.png]]`);
    a caret on that line's trailing spaces reveals it too. Inline right
    after the source otherwise: in a sentence, in a task item
    (`- [ ] ![[a.png]]`, whose image stays in its line), in a revealed
    callout. Where Obsidian 1.12 put the image of a list item that holds
-   only an image was not measured; Lumiere keeps it where it was, so
+   only an image was not measured; VSCodian keeps it where it was, so
    revealing never moves it from block to line.
 4. **Click.** A click on the image selects it as rule 12 describes
    (outline, `+`/`=`/`-` resize, `0`, Space opens the inspector, Enter

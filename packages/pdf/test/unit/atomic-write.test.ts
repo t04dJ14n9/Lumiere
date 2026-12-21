@@ -19,7 +19,7 @@ const digestOf = (bytes: string | Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
 
 test("writeAtomicFile replaces target and returns the digest it is given", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-pdf-atomic-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-pdf-atomic-"));
   const target = path.join(dir, "doc.pdf");
   await writeFile(target, Buffer.from("%PDF-old"));
   const next = Buffer.from("%PDF-annotated-bytes");
@@ -42,7 +42,7 @@ test("writeAtomicFile rejects when directory is missing", async () => {
 const POSIX = process.platform !== "win32";
 
 async function newDir(): Promise<string> {
-  return mkdtemp(path.join(tmpdir(), "lumiere-pdf-atomic-"));
+  return mkdtemp(path.join(tmpdir(), "vscodian-pdf-atomic-"));
 }
 
 async function modeOf(file: string): Promise<number> {

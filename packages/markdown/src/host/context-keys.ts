@@ -2,7 +2,7 @@
  * The `setContext` values VS Code already holds. The plugins set their keys
  * on every settings change, panel switch and selection, mostly to the value
  * they already have; each call is a round trip through the workbench, so an
- * unchanged one is not sent again. Only Lumiere sets its keys, so the last
+ * unchanged one is not sent again. Only VSCodian sets its keys, so the last
  * value sent is the value VS Code has.
  */
 export class ContextKeys {

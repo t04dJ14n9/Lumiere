@@ -7,7 +7,7 @@ test("the Settings editor opens through runCommands, so its result never crosses
   await openSettingsEditor(async (...call: unknown[]) => {
     calls.push(call);
     return undefined;
-  }, "lumiere.pdf.view.defaultZoom");
+  }, "vscodian.pdf.view.defaultZoom");
   assert.deepEqual(calls, [
     [
       "runCommands",
@@ -15,7 +15,7 @@ test("the Settings editor opens through runCommands, so its result never crosses
         commands: [
           {
             command: "workbench.action.openSettings",
-            args: "lumiere.pdf.view.defaultZoom",
+            args: "vscodian.pdf.view.defaultZoom",
           },
         ],
       },

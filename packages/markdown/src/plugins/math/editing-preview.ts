@@ -20,7 +20,7 @@ import { markMathSource } from "./source-marks";
  * line; otherwise inline, just after the closing `$$`.
  *
  * Quote markers before the opening `$$` count as the start of the line:
- * Lumiere renders quoted display math as a block (Obsidian renders it
+ * VSCodian renders quoted display math as a block (Obsidian renders it
  * inline in the quote, and so places its preview inline too).
  */
 export type PreviewPlacement = "block" | "inline" | "none";

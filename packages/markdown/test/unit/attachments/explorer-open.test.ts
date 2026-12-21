@@ -15,15 +15,15 @@ test("isAttachableExplorerPath accepts common media and rejects notes/code", () 
   assert.equal(isAttachableExplorerPath("/vault/readme"), false);
 });
 
-test("shouldReclaimExplorerOpen requires pinned media over a prior Lumiere note", () => {
+test("shouldReclaimExplorerOpen requires pinned media over a prior VSCodian note", () => {
   // Workbench EditorDropTarget opens Explorer tree drops with pinned:true
   // (isPreview false). Single-click Explorer opens are preview tabs.
   assert.equal(
     shouldReclaimExplorerOpen({
       openedPath: "/vault/a.png",
       isPreview: false,
-      groupHadLumiereNote: true,
-      priorActiveWasLumiere: true,
+      groupHadVSCodianNote: true,
+      priorActiveWasVSCodian: true,
     }),
     true,
     "Explorer drop-without-Shift opens a pinned media tab",
@@ -32,8 +32,8 @@ test("shouldReclaimExplorerOpen requires pinned media over a prior Lumiere note"
     shouldReclaimExplorerOpen({
       openedPath: "/vault/a.png",
       isPreview: true,
-      groupHadLumiereNote: true,
-      priorActiveWasLumiere: true,
+      groupHadVSCodianNote: true,
+      priorActiveWasVSCodian: true,
     }),
     false,
     "single-click preview opens stay as tabs (not drop-on-note)",
@@ -42,18 +42,18 @@ test("shouldReclaimExplorerOpen requires pinned media over a prior Lumiere note"
     shouldReclaimExplorerOpen({
       openedPath: "/vault/a.png",
       isPreview: false,
-      groupHadLumiereNote: true,
-      priorActiveWasLumiere: false,
+      groupHadVSCodianNote: true,
+      priorActiveWasVSCodian: false,
     }),
     false,
-    "do not steal opens when Lumiere was not the prior active editor",
+    "do not steal opens when VSCodian was not the prior active editor",
   );
   assert.equal(
     shouldReclaimExplorerOpen({
       openedPath: "/vault/a.png",
       isPreview: false,
-      groupHadLumiereNote: false,
-      priorActiveWasLumiere: true,
+      groupHadVSCodianNote: false,
+      priorActiveWasVSCodian: true,
     }),
     false,
   );
@@ -61,8 +61,8 @@ test("shouldReclaimExplorerOpen requires pinned media over a prior Lumiere note"
     shouldReclaimExplorerOpen({
       openedPath: "/vault/note.md",
       isPreview: false,
-      groupHadLumiereNote: true,
-      priorActiveWasLumiere: true,
+      groupHadVSCodianNote: true,
+      priorActiveWasVSCodian: true,
     }),
     false,
   );

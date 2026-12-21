@@ -68,14 +68,14 @@ test("plugin status lists problems first, says what a plugin waits for, and link
   assert.deepEqual(
     items.map((item) => item.value),
     [
-      { id: "acme.badges", setting: "lumiere.markdown.plugins.external" },
-      { id: "tables", setting: "lumiere.markdown.plugins.tables.enabled" },
+      { id: "acme.badges", setting: "vscodian.markdown.plugins.external" },
+      { id: "tables", setting: "vscodian.markdown.plugins.tables.enabled" },
       { id: "editor" },
       {
         id: "backlinks",
-        setting: "lumiere.markdown.plugins.backlinks.enabled",
+        setting: "vscodian.markdown.plugins.backlinks.enabled",
       },
-      { id: "vim", setting: "lumiere.markdown.plugins.vim.enabled" },
+      { id: "vim", setting: "vscodian.markdown.plugins.vim.enabled" },
     ],
   );
 });
@@ -124,7 +124,7 @@ test("Show Plugin Status picks from the active editor's states and opens the cho
   );
   assert.deepEqual(
     opened.map(([resource, setting]) => [String(resource), setting]),
-    [[f.panel.document.uri, "lumiere.markdown.plugins.tags.enabled"]],
+    [[f.panel.document.uri, "vscodian.markdown.plugins.tags.enabled"]],
   );
   await f.dispose();
 });

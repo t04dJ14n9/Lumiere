@@ -17,13 +17,13 @@ const pluginsDirectory = fileURLToPath(
   new URL("../src/plugins", import.meta.url),
 );
 
-/** The activity-bar container for Lumiere's vault views; VS Code rejects dots in a container id. */
-export const LUMIERE_CONTAINER = "lumiere";
+/** The activity-bar container for VSCodian's vault views; VS Code rejects dots in a container id. */
+export const VSCODIAN_CONTAINER = "vscodian";
 /** Monochrome, 24x24; the activity bar paints it as a mask. */
-export const LUMIERE_CONTAINER_ICON = "media/lumiere-activity-bar.svg";
+export const VSCODIAN_CONTAINER_ICON = "media/vscodian-activity-bar.svg";
 
 /**
- * Lumiere's `contributes`, generated from its plugin manifests and `extra`
+ * VSCodian's `contributes`, generated from its plugin manifests and `extra`
  * (a test's own manifests).
  */
 export async function contributions(extra: readonly Manifest[] = []) {
@@ -45,7 +45,7 @@ export async function contributions(extra: readonly Manifest[] = []) {
     (manifest.contributes?.commands ?? []).map((command) => ({
       command: contributionId(command.id),
       title: command.title,
-      category: "Lumiere",
+      category: "VSCodian",
       ...(command.icon ? { icon: command.icon } : {}),
       ...(command.shortTitle ? { shortTitle: command.shortTitle } : {}),
     })),
@@ -111,14 +111,14 @@ export async function contributions(extra: readonly Manifest[] = []) {
     ),
     views,
     ...(viewsWelcome.length > 0 ? { viewsWelcome } : {}),
-    ...(views.lumiere.length > 0
+    ...(views.vscodian.length > 0
       ? {
           viewsContainers: {
             activitybar: [
               {
-                id: LUMIERE_CONTAINER,
-                title: "Lumiere",
-                icon: LUMIERE_CONTAINER_ICON,
+                id: VSCODIAN_CONTAINER,
+                title: "VSCodian",
+                icon: VSCODIAN_CONTAINER_ICON,
               },
             ],
           },
@@ -139,7 +139,7 @@ export async function contributions(extra: readonly Manifest[] = []) {
       ],
     },
     configuration: {
-      title: "Lumiere",
+      title: "VSCodian",
       properties: {
         ...Object.fromEntries(
           manifests
@@ -193,7 +193,7 @@ export async function contributions(extra: readonly Manifest[] = []) {
           default: false,
           scope: "window",
           description:
-            "Log plugin load/stop timings and debug messages in the Lumiere output channel.",
+            "Log plugin load/stop timings and debug messages in the VSCodian output channel.",
         },
         [contributionId("plugins.external")]: {
           type: "object",
@@ -234,7 +234,7 @@ function whenOf(clauses: readonly (string | undefined)[]): { when?: string } {
 function viewsByContainer(manifests: readonly Manifest[]) {
   const views: Record<ViewContainer, ContributedView[]> = {
     explorer: [],
-    lumiere: [],
+    vscodian: [],
   };
   for (const manifest of manifests) {
     for (const view of manifest.contributes?.views ?? []) {
@@ -256,7 +256,7 @@ function viewsByContainer(manifests: readonly Manifest[]) {
 
 /**
  * The when-clause for a plugin's command or view. In the editor, the editor
- * host keeps `lumiere.markdown.plugin.<id>` current for the active panel.
+ * host keeps `vscodian.markdown.plugin.<id>` current for the active panel.
  * Elsewhere, the plugin's setting decides.
  */
 /** Adds a `when` clause unless the contribution applies everywhere. */

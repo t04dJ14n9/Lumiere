@@ -5,7 +5,11 @@ import { mergeEditorAssociations } from "../../../src/host/editor-association-me
 test("editor associations merge user, workspace, then folder", () => {
   assert.deepEqual(
     mergeEditorAssociations([
-      { "*.md": "lumiere.markdown.editor", "*.pdf": "pdf.preview", "*.txt": 3 },
+      {
+        "*.md": "vscodian.markdown.editor",
+        "*.pdf": "pdf.preview",
+        "*.txt": 3,
+      },
       { "*.md": "default" },
       undefined,
     ]),

@@ -196,7 +196,7 @@ test("export refuses an untrusted workspace and a missing Marp extension", async
   assert.deepEqual(missing.calls, ["ask:Install Marp for VS Code"]);
 });
 
-test("keepDeck records the uri and reopens it in Lumiere", async () => {
+test("keepDeck records the uri and reopens it in VSCodian", async () => {
   const { actions, calls } = recorder();
   const kept: string[] = [];
   const storage = {
@@ -227,8 +227,8 @@ test("keepDeck records the uri and reopens it in Lumiere", async () => {
   assert.equal(isKept(recorded.storage, uri), true);
   assert.deepEqual(calls, [
     `vscode.openWith ${uri} ${MARKDOWN_EDITOR.viewType}`,
-    `close:${uri}:lumiere`,
-    "inform:This deck stays in Lumiere.",
+    `close:${uri}:vscodian`,
+    "inform:This deck stays in VSCodian.",
   ]);
 });
 
@@ -249,7 +249,7 @@ test("Keep waits for openWith before closing siblings and reporting success", as
   assert.ok(opened);
   opened();
   await pending;
-  assert.deepEqual(calls, ["close:file:///proj/deck.md:lumiere", "informed"]);
+  assert.deepEqual(calls, ["close:file:///proj/deck.md:vscodian", "informed"]);
 });
 
 test("Keep leaves siblings alone when openWith fails", async () => {

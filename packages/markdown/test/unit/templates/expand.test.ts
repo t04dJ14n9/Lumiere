@@ -130,7 +130,7 @@ test("Moment's common tokens are written as Moment writes them", () => {
   );
 });
 
-test("tokens Lumiere cannot write are reported and written as they are", () => {
+test("tokens VSCodian cannot write are reported and written as they are", () => {
   for (const format of ["gggg-[W]ww", "YYYYYY", "N", "zz"]) {
     assert.notDeepEqual(unsupportedMomentTokens(format), [], format);
   }
@@ -243,7 +243,7 @@ test("ISO weeks and day of year are right for years 0 to 99", () => {
   assert.equal(formatMoment(utcFields(date.getTime()), "DDD").text, "365");
 });
 
-test("a base's format() calls name the tokens Lumiere cannot write", async () => {
+test("a base's format() calls name the tokens VSCodian cannot write", async () => {
   const { parseBaseYaml, unsupportedBaseDateTokens } =
     await import("../../../src/markdown/bases");
   const base = parseBaseYaml(

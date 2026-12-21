@@ -32,7 +32,7 @@ async function main() {
     return `| \`${submenu.id}\` — ${escape(submenu.label)} | ${escape(items)} | ${escape(action)} |`;
   });
   const settingProcedure = (key: string, values: string) => {
-    if (key === "lumiere.markdown.plugins.attachments.enabled") {
+    if (key === "vscodian.markdown.plugins.attachments.enabled") {
       return "boolean; drop/paste an image into a note, confirm a timestamp file under `files.attachmentFolder` and its embed; turn off and confirm drop/paste leave the vault unchanged; then reset.";
     }
     return `${values}; change at workspace-folder scope, verify the owning plugin scenario, then reset the override.`;
@@ -167,7 +167,7 @@ function writeParity(generated: Awaited<ReturnType<typeof contributions>>) {
       "",
       "Reference: Obsidian 1.15.0, to be compared by the owner in a disposable vault. Never use the owner's vault. Record date, method, observed result and any issue link in each row. Automated checks do not establish visual or behavioral parity. All rows start not observed.",
       "",
-      "| Action or behavior (DESIGN §13–§15) | Obsidian observation: date and method | Lumiere result | How checked | Status |",
+      "| Action or behavior (DESIGN §13–§15) | Obsidian observation: date and method | VSCodian result | How checked | Status |",
       "| --- | --- | --- | --- | --- |",
       ...rows,
       "",

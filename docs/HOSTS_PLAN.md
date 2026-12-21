@@ -1,4 +1,4 @@
-# Lumière outside VS Code: moved off `main`
+# VSCodian outside VS Code: moved off `main`
 
 On 2026-11-21 the owner decided that `main` is the VS Code and Cursor
 extension only. Every host outside VS Code left `main` and lives, frozen, on
@@ -13,8 +13,8 @@ On that branch:
 | --- | --- |
 | The plugins' host outside VS Code (services, editor routes, tree views) | `packages/host-node` |
 | The same host in a browser, on a browser's or the iPad's folders | `packages/host-web` |
-| Lumière in DeepSeek Harness | `packages/dsh` |
-| Lumière's own server and Typora-like window | `packages/app` |
+| VSCodian in DeepSeek Harness | `packages/dsh` |
+| VSCodian's own server and Typora-like window | `packages/app` |
 | The Tauri desktop app, the static web app, the iPad app | `apps/desktop`, `apps/web`, `apps/ipad` |
 | This plan in full: layers, contracts, milestones, deferred limits | `docs/HOSTS_PLAN.md` |
 | The iPad plan (local vaults, sync, Apple Pencil) | `docs/IPAD_PLAN.md` |

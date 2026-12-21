@@ -324,33 +324,33 @@ function vimExtensions(ctx: Context, isNote: boolean) {
   ];
 }
 
-/** BH-046: map za/zc/zo/zM/zR onto Lumiere fold commands (gutter/Toggle Fold already work). */
+/** BH-046: map za/zc/zo/zM/zR onto VSCodian fold commands (gutter/Toggle Fold already work). */
 function installVimFoldKeys(ctx: Context): void {
   ctx.effect(() => {
     const run = (id: string) => {
       void ctx.commands.run(id);
     };
-    Vim.defineAction("lumiereToggleFold", () => {
+    Vim.defineAction("vscodianToggleFold", () => {
       run("editor:toggle-fold");
     });
-    Vim.defineAction("lumiereFoldMore", () => {
+    Vim.defineAction("vscodianFoldMore", () => {
       run("editor:fold-more");
     });
-    Vim.defineAction("lumiereFoldLess", () => {
+    Vim.defineAction("vscodianFoldLess", () => {
       run("editor:fold-less");
     });
-    Vim.defineAction("lumiereFoldAll", () => {
+    Vim.defineAction("vscodianFoldAll", () => {
       run("editor:fold-all");
     });
-    Vim.defineAction("lumiereUnfoldAll", () => {
+    Vim.defineAction("vscodianUnfoldAll", () => {
       run("editor:unfold-all");
     });
     const maps: readonly (readonly [string, string])[] = [
-      ["za", "lumiereToggleFold"],
-      ["zc", "lumiereFoldMore"],
-      ["zo", "lumiereFoldLess"],
-      ["zM", "lumiereFoldAll"],
-      ["zR", "lumiereUnfoldAll"],
+      ["za", "vscodianToggleFold"],
+      ["zc", "vscodianFoldMore"],
+      ["zo", "vscodianFoldLess"],
+      ["zM", "vscodianFoldAll"],
+      ["zR", "vscodianUnfoldAll"],
     ];
     for (const [keys, name] of maps) {
       Vim.mapCommand(keys, "action", name, {}, {});

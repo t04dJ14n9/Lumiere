@@ -87,7 +87,7 @@ async function paper(engine: LocalEngine): Promise<readonly number[]> {
 
 test("the worker answers ready once it has the WASM, and draws the page colours the viewer posted before that", async () => {
   const worker = workerThread();
-  worker.post({ kind: "lumiere.pageColors", mode: "dark" });
+  worker.post({ kind: "vscodian.pageColors", mode: "dark" });
   worker.post({
     kind: "init",
     wasmBinary: wasm.buffer.slice(
@@ -100,9 +100,9 @@ test("the worker answers ready once it has the WASM, and draws the page colours 
   const engine = LocalEngine.fromTransport({ transport: worker.transport });
   try {
     assert.deepEqual(await paper(engine), DARK_PALETTE.background);
-    worker.post({ kind: "lumiere.pageColors", mode: "normal" });
+    worker.post({ kind: "vscodian.pageColors", mode: "normal" });
     assert.deepEqual(await paper(engine), [255, 255, 255]);
-    worker.post({ kind: "lumiere.pageColors", mode: "dark" });
+    worker.post({ kind: "vscodian.pageColors", mode: "dark" });
     assert.deepEqual(await paper(engine), DARK_PALETTE.background);
   } finally {
     await engine.destroy();

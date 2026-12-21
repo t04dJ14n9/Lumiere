@@ -16,7 +16,7 @@ test("Forward links view title exposes Obsidian sort order cycle", async () => {
     actions
       .filter((action) =>
         String(action.command).startsWith(
-          "lumiere.markdown.outgoingLinks.sortBy",
+          "vscodian.markdown.outgoingLinks.sortBy",
         ),
       )
       .map((action) => [action.command, action]),
@@ -24,22 +24,22 @@ test("Forward links view title exposes Obsidian sort order cycle", async () => {
   assert.equal(Object.keys(byCommand).length, 4);
   assert.ok(
     byCommand[
-      "lumiere.markdown.outgoingLinks.sortByAlphabetical"
+      "vscodian.markdown.outgoingLinks.sortByAlphabetical"
     ]?.when.includes(SORT_ALPHABETICAL_CONTEXT),
   );
   assert.ok(
     byCommand[
-      "lumiere.markdown.outgoingLinks.sortByAlphabeticalReverse"
+      "vscodian.markdown.outgoingLinks.sortByAlphabeticalReverse"
     ]?.when.includes(SORT_ALPHABETICAL_REVERSE_CONTEXT),
   );
   assert.ok(
     byCommand[
-      "lumiere.markdown.outgoingLinks.sortByModifiedTime"
+      "vscodian.markdown.outgoingLinks.sortByModifiedTime"
     ]?.when.includes(SORT_MODIFIED_CONTEXT),
   );
   assert.ok(
     byCommand[
-      "lumiere.markdown.outgoingLinks.sortByModifiedTimeReverse"
+      "vscodian.markdown.outgoingLinks.sortByModifiedTimeReverse"
     ]?.when.includes(SORT_MODIFIED_REVERSE_CONTEXT),
   );
   for (const action of Object.values(byCommand)) {

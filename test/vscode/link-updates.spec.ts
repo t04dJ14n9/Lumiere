@@ -15,7 +15,7 @@ import {
 const userFile = path.join(paths.userData, "User", "settings.json");
 const inWorkspace = (name: string) => path.join(paths.workspace, name);
 const folderFile = inWorkspace(path.join(".vscode", "settings.json"));
-const MODE = "lumiere.markdown.linkUpdates.mode";
+const MODE = "vscodian.markdown.linkUpdates.mode";
 
 /** A settings file's value for the link update mode, if the file has one. */
 function modeIn(file: string): unknown {
@@ -102,7 +102,7 @@ function board(file: string): string {
 
 /**
  * VS Code's own prompt for edits an extension makes with a file move; it
- * follows Lumiere's question and is not Lumiere's.
+ * follows VSCodian's question and is not VSCodian's.
  */
 async function acceptRefactoring(page: Page) {
   const prompt = page
@@ -117,9 +117,9 @@ test("Always Update in the rename dialog updates the links, saves the mode for t
   const settings = JSON.parse(originalUserSettings) as Record<string, unknown>;
   // The unset contribution default is prompt, as in Obsidian when
   // alwaysUpdateLinks is false. Fail clearly if setup already pinned the key.
-  if ("lumiere.markdown.linkUpdates.mode" in settings) {
+  if ("vscodian.markdown.linkUpdates.mode" in settings) {
     throw new Error(
-      "lumiere.markdown.linkUpdates.mode is already set in User/settings.json; this spec tests the unset contribution default and must run without that key.",
+      "vscodian.markdown.linkUpdates.mode is already set in User/settings.json; this spec tests the unset contribution default and must run without that key.",
     );
   }
   const originalFolderSettings = existsSync(folderFile)
@@ -168,7 +168,7 @@ test("Always Update in the rename dialog updates the links, saves the mode for t
     await expect.poll(() => modeIn(folderFile)).toBe("always");
     expect(modeIn(userFile)).toBeUndefined();
 
-    // VS Code's prompt is the first dialog this rename shows: Lumiere did not ask.
+    // VS Code's prompt is the first dialog this rename shows: VSCodian did not ask.
     await renameInExplorer(page, "Rename Goal.md", "Rename Target.md");
     await acceptRefactoring(page);
     await expect(dialog.filter({ hasText: "Update links in" })).toHaveCount(0);

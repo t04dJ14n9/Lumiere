@@ -26,7 +26,7 @@ export const RAIL_RATIO = 0.5;
  * A pause this long (ms) between wheel events ends a gesture. A trackpad
  * sends an event every frame, and its momentum (the coasting after the
  * fingers lift) does too, so a pause is a new gesture. It matches the
- * pause Lumiere PDF uses to tell a notch of a mouse wheel from a swipe.
+ * pause VSCodian PDF uses to tell a notch of a mouse wheel from a swipe.
  */
 export const GESTURE_GAP_MS = 150;
 

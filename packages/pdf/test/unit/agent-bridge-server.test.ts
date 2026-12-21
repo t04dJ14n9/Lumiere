@@ -402,7 +402,7 @@ test("a failing cleanup step is logged and does not stop the others; dispose sti
 });
 
 test("the controller disposed while the server starts leaves no listener, file or registration once dispose resolves", async () => {
-  vscode.configuration.set("lumiere.pdf.agentBridge.enabled", true);
+  vscode.configuration.set("vscodian.pdf.agentBridge.enabled", true);
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
     globalStorageUri: vscode.Uri.file(folder) as never,
@@ -428,7 +428,7 @@ test("the controller disposed while the server starts leaves no listener, file o
 
 test("Copy MCP Setup in an untrusted folder says so, and offers and copies nothing", async () => {
   vscode.setWorkspaceTrusted(false);
-  vscode.configuration.set("lumiere.pdf.agentBridge.enabled", false);
+  vscode.configuration.set("vscodian.pdf.agentBridge.enabled", false);
   const registerCommand = vscode.commands.registerCommand;
   const showInformationMessage = vscode.window.showInformationMessage;
   const showQuickPick = vscode.window.showQuickPick;
@@ -438,7 +438,7 @@ test("Copy MCP Setup in an untrusted folder says so, and offers and copies nothi
   const copied: string[] = [];
   let offered = false;
   vscode.commands.registerCommand = ((id: string, cb: () => Promise<void>) => {
-    if (id === "lumiere.pdf.copyMcpSetup") {
+    if (id === "vscodian.pdf.copyMcpSetup") {
       runCommand = cb;
     }
     return registerCommand(id);
@@ -471,7 +471,7 @@ test("Copy MCP Setup in an untrusted folder says so, and offers and copies nothi
     assert.deepEqual(copied, []);
     assert.equal(
       vscode.workspace
-        .getConfiguration("lumiere.pdf")
+        .getConfiguration("vscodian.pdf")
         .get("agentBridge.enabled", false),
       false,
     );
@@ -487,7 +487,7 @@ test("Copy MCP Setup in an untrusted folder says so, and offers and copies nothi
 
 test("an untrusted folder runs no bridge, and granting trust starts it", async () => {
   vscode.setWorkspaceTrusted(false);
-  vscode.configuration.set("lumiere.pdf.agentBridge.enabled", true);
+  vscode.configuration.set("vscodian.pdf.agentBridge.enabled", true);
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
     globalStorageUri: vscode.Uri.file(folder) as never,
@@ -523,7 +523,7 @@ test("an untrusted folder runs no bridge, and granting trust starts it", async (
 });
 
 test("the controller disposed while the bridge runs waits for it to stop", async () => {
-  vscode.configuration.set("lumiere.pdf.agentBridge.enabled", true);
+  vscode.configuration.set("vscodian.pdf.agentBridge.enabled", true);
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
     globalStorageUri: vscode.Uri.file(folder) as never,
@@ -583,13 +583,13 @@ test("a registration error quoting the token is scrubbed from the startup error 
 });
 
 test("copyMcpSetup quotes a globalStorage path containing spaces", async () => {
-  vscode.configuration.set("lumiere.pdf.agentBridge.enabled", true);
+  vscode.configuration.set("vscodian.pdf.agentBridge.enabled", true);
   const registerCommand = vscode.commands.registerCommand;
   const showQuickPick = vscode.window.showQuickPick;
   let runCommand: (() => Promise<void>) | undefined;
   let pickedOptions: { label: string; detail: string }[] = [];
   vscode.commands.registerCommand = ((id: string, cb: () => Promise<void>) => {
-    if (id === "lumiere.pdf.copyMcpSetup") {
+    if (id === "vscodian.pdf.copyMcpSetup") {
       runCommand = cb;
     }
     return registerCommand(id);
@@ -601,7 +601,7 @@ test("copyMcpSetup quotes a globalStorage path containing spaces", async () => {
     return undefined;
   }) as never;
   const storage =
-    "/Users/alice/Library/Application Support/Code/User/globalStorage/t04dj14n9.lumiere";
+    "/Users/alice/Library/Application Support/Code/User/globalStorage/t04dj14n9.vscodian";
   const controller = registerAgentBridge({
     extensionUri: vscode.Uri.file("/nonexistent-extension") as never,
     globalStorageUri: vscode.Uri.file(storage) as never,
@@ -629,7 +629,7 @@ test("copyMcpSetup quotes a globalStorage path containing spaces", async () => {
 
 test("MCP setup snippets quote paths with spaces or apostrophes for POSIX shells", () => {
   const macShim =
-    "/Users/alice/Library/Application Support/Code/User/globalStorage/t04dj14n9.lumiere/bridge-stdio.js";
+    "/Users/alice/Library/Application Support/Code/User/globalStorage/t04dj14n9.vscodian/bridge-stdio.js";
   const byLabel = new Map(
     mcpSetupOptions(macShim, "darwin").map((item) => [item.label, item.detail]),
   );
@@ -658,7 +658,7 @@ test("MCP setup snippets quote paths with spaces or apostrophes for POSIX shells
 
 test("MCP setup snippets quote Windows paths for each shell and escape backslashes in TOML", () => {
   const winShim =
-    "C:\\Users\\Alice Smith\\AppData\\Roaming\\Code\\User\\globalStorage\\t04dj14n9.lumiere\\bridge-stdio.js";
+    "C:\\Users\\Alice Smith\\AppData\\Roaming\\Code\\User\\globalStorage\\t04dj14n9.vscodian\\bridge-stdio.js";
   const byLabel = new Map(
     mcpSetupOptions(winShim, "win32").map((item) => [item.label, item.detail]),
   );
@@ -814,6 +814,6 @@ test("outside Cursor, or with a Cursor API that cannot register, VS Code's provi
   t.after(() => bridge.dispose());
   assert.deepEqual(
     vscode.outstanding().filter((kind) => kind.startsWith("mcpProvider:")),
-    ["mcpProvider:lumiere.pdf.agentBridge"],
+    ["mcpProvider:vscodian.pdf.agentBridge"],
   );
 });

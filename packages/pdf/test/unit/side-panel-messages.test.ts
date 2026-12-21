@@ -42,7 +42,7 @@ test("a control of the strip is accepted by its id, and the message carries noth
 
 test("a control that is not one of the eleven is refused: a command id, an inherited name, anything but a string", () => {
   for (const control of [
-    "lumiere.pdf.find",
+    "vscodian.pdf.find",
     "workbench.action.quit",
     "constructor",
     "__proto__",

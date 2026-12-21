@@ -1,14 +1,14 @@
 # Dark paper and EmbedPDF 3
 
-Dark paper (`lumiere.pdf.pageColors` dark, or Follow on a dark theme) is drawn
+Dark paper (`vscodian.pdf.pageColors` dark, or Follow on a dark theme) is drawn
 by the PDF engine, as it was on EmbedPDF 2.15.1. The file keeps its old name,
 but nothing is patched any more: EmbedPDF 3 has no page colour-scheme option,
-so Lumiere runs the engine's host with its own page reader
+so VSCodian runs the engine's host with its own page reader
 (`src/engine-worker`) and leaves `node_modules` alone.
 
 ## How a dark page is drawn
 
-Lumiere renders each dark page twice, at the same size, and
+VSCodian renders each dark page twice, at the same size, and
 `darkenPage` (`src/shared/dark-page.ts`, pure) turns the two into one picture:
 
 - **As authored**: EmbedPDF's own `PageRenderReader`, on white paper.
@@ -28,7 +28,7 @@ would vanish; the two renders are why it does not.
 ```
 viewer (page)                         engine worker (blob worker)
 -------------                         ---------------------------
-rememberPageColors(mode)  --post-->   worker-boot.ts   { kind: "lumiere.pageColors", mode }
+rememberPageColors(mode)  --post-->   worker-boot.ts   { kind: "vscodian.pageColors", mode }
 render.invalidate()                   dark-host.ts     host.handlePagesRender
  RenderLayer asks for pictures  -->     mode normal: EmbedPDF's handler, unchanged
                                         mode dark:   that, then the colour-scheme render,
@@ -42,7 +42,7 @@ render.invalidate()                   dark-host.ts     host.handlePagesRender
 - `dark-host.ts` creates EmbedPDF's `WorkerHost` and replaces its
   `handlePagesRender` (every page and tile the render plugin asks for goes
   through it). The mode is the host's state, set by the viewer's
-  `{ kind: "lumiere.pageColors", mode }` message: EmbedPDF's render plugin
+  `{ kind: "vscodian.pageColors", mode }` message: EmbedPDF's render plugin
   forwards no option it does not know, so it cannot be a field of the request.
   In normal mode the answer is EmbedPDF's, untouched.
 - `color-scheme-runtime.ts` is the colour-scheme render. It gives a second
@@ -65,12 +65,12 @@ render.invalidate()                   dark-host.ts     host.handlePagesRender
 
 ## Build
 
-`scripts/engine-worker.mjs` is an esbuild plugin: `import "lumiere:engine-worker"`
+`scripts/engine-worker.mjs` is an esbuild plugin: `import "vscodian:engine-worker"`
 is `worker-entry.ts` built as an IIFE (the recipe of EmbedPDF's
 `scripts/build-workers.mjs`: ES2020, `import.meta.url` as `self.location.href`)
 and exported as a string, which `browser-render-environment.ts` starts as a
 blob worker. `scripts/viewer.mjs` (so the extension) uses it, and stubs EmbedPDF's own worker and in-thread transport
-(`scripts/embedpdf-stubs.mjs`), which Lumiere no longer starts.
+(`scripts/embedpdf-stubs.mjs`), which VSCodian no longer starts.
 
 The main-thread fallback (a worker that cannot start) runs the same host:
 `inline-transport.ts` is the transport of an engine in the page's own thread,

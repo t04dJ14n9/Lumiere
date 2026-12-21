@@ -200,7 +200,7 @@ test("a PDF over the size limit is refused before it is read, and says why", asy
   assert.equal(pdf.counts.reads, 0);
   assert.match(
     failures[0] ?? "",
-    /paper\.pdf is larger than 512 MB, the most Lumiere PDF opens/u,
+    /paper\.pdf is larger than 512 MB, the most VSCodian PDF opens/u,
   );
   sources[0]!.dispose();
 });

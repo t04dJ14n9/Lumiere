@@ -3,7 +3,7 @@ import { decodeLinkPath, isExternalLink } from "../shared/vault-path";
 /**
  * What the text typed after `[[`, or inside the parentheses of a Markdown
  * link (`[text](`), asks the suggestion list for: notes, a note's headings,
- * or its blocks. Pure, so the Lumiere editor (a CodeMirror line) and VS
+ * or its blocks. Pure, so the VSCodian editor (a CodeMirror line) and VS
  * Code's text editor (a line of the document) read a trigger the same way.
  */
 export interface LinkTrigger {

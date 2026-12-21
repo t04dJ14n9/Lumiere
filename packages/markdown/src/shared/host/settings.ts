@@ -15,7 +15,7 @@ export interface NoteSettings {
     rightToLeft?: boolean;
     dragScrollSpeed?: number;
     defaultMode?: "livePreview" | "source";
-    /** Save the note 2 s after its last edit (`lumiere.markdown.editor.autosave`). */
+    /** Save the note 2 s after its last edit (`vscodian.markdown.editor.autosave`). */
     autosave?: boolean;
     /** VS Code's `files.autoSave` for Markdown files; only "off" leaves saving to us. */
     filesAutoSave?: "off" | "afterDelay" | "onFocusChange" | "onWindowChange";
@@ -49,7 +49,7 @@ export type SettingTarget = "workspaceFolder" | "workspace" | "user";
 
 /** One setting of the extension's `contributes.configuration`, as VS Code lists it. */
 export interface ContributedSetting {
-  /** The full key, such as `lumiere.markdown.editor.fontSize`. */
+  /** The full key, such as `vscodian.markdown.editor.fontSize`. */
   key: string;
   schema: {
     type?: string | readonly string[];
@@ -65,7 +65,7 @@ export interface ContributedSetting {
 
 /** The Settings UI's own keys and scopes, for commands that change settings. */
 export interface SettingsAccess {
-  /** A `lumiere.markdown.` key as it is now, and where a write to it goes. */
+  /** A `vscodian.markdown.` key as it is now, and where a write to it goes. */
   inspect(
     key: string,
     resource?: string,
@@ -101,9 +101,9 @@ export interface EditorAssociations {
   write(associations: Readonly<Record<string, string>>): Promise<void>;
 }
 
-/** `lumiere.markdown.*` settings: reading, watching and changing them. */
+/** `vscodian.markdown.*` settings: reading, watching and changing them. */
 export interface HostSettings {
-  /** A window-level setting under `lumiere.markdown.`. */
+  /** A window-level setting under `vscodian.markdown.`. */
   get<T>(key: string, fallback: T, resource?: string): T;
   /** The settings that apply to a note. */
   forNote(document: HostDocument): NoteSettings;

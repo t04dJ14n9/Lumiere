@@ -22,7 +22,7 @@ export const OVERRIDE_KEYS = [
  * The phase-one policies, then the editor booleans whose Obsidian setting
  * the help documents as per-vault (`Settings.md`). Absent or invalid values
  * contribute nothing. Not mapped: `tabSize` (the help names no tab-width
- * setting), `spellcheck` and `showIndentGuide` (their Lumiere switches are
+ * setting), `spellcheck` and `showIndentGuide` (their VSCodian switches are
  * read from the raw configuration by `when` clauses, which overrides do not
  * reach), and the display keys the owner chose to leave out.
  */

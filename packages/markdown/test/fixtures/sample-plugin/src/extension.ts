@@ -1,4 +1,4 @@
-// Activation: get Lumiere's API and run the plugin through it.
+// Activation: get VSCodian's API and run the plugin through it.
 // The plugin is in plugin.ts and receives `vscode` as a parameter, so unit
 // tests can run it against the real API facade.
 import * as vscode from "vscode";
@@ -7,11 +7,11 @@ import { ticketsPlugin } from "./plugin";
 
 export async function activate(context: vscode.ExtensionContext) {
   const api = await vscode.extensions
-    .getExtension<MarkdownWorkshopApi>("t04dj14n9.lumiere")
+    .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian")
     ?.activate();
   if (api?.apiVersion !== 1) {
     void vscode.window.showWarningMessage(
-      "Sample Tickets needs Lumiere with API version 1.",
+      "Sample Tickets needs VSCodian with API version 1.",
     );
     return;
   }

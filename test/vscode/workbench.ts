@@ -101,7 +101,7 @@ async function reportOpenEditors(page: Page) {
   }
 }
 /**
- * Opens a note (Note.md by default) in Lumiere and returns its
+ * Opens a note (Note.md by default) in VSCodian and returns its
  * editable content. `timing` receives the clock at the choice of the editor
  * and when its content is on screen, for load-time measurements.
  */
@@ -159,11 +159,11 @@ export async function openWorkbench(
   await page
     .locator(".quick-input-widget")
     .locator(".monaco-list-row")
-    .filter({ hasText: "Lumiere" })
+    .filter({ hasText: "VSCodian" })
     .first()
     .click();
   timing.start = Date.now();
-  console.log("Native: waiting for Lumiere webview");
+  console.log("Native: waiting for VSCodian webview");
   let frame: Frame | undefined;
   await expect
     .poll(() => {
@@ -222,7 +222,7 @@ export function workbenchPage(browser: Browser): Page {
   return page;
 }
 /**
- * The Outline section of the Lumiere activity-bar container. Backlinks
+ * The Outline section of the VSCodian activity-bar container. Backlinks
  * and Forward Links sit beside it in the same container, so a row is looked
  * for in this section only.
  */
@@ -231,13 +231,13 @@ export function markdownOutlinePane(page: Page): Locator {
   return page.locator(".pane").filter({ has: header });
 }
 /**
- * Shows the Lumiere container with the sections beside the Outline
+ * Shows the VSCodian container with the sections beside the Outline
  * collapsed: the list renders only the rows in view, and beside them the
  * Outline is too short for a note's later headings. A section that is not in
  * the container (one whose plugin is switched off) is skipped.
  */
 export async function showMarkdownOutline(page: Page): Promise<void> {
-  await command(page, "View: Show Lumiere");
+  await command(page, "View: Show VSCodian");
   for (const name of ["Backlinks", "Forward Links", "Tags"]) {
     const header = page.getByRole("button", { name: `${name} Section` });
     if (
@@ -264,7 +264,7 @@ export function readNote(): string {
  * VS Code records the file's new version (modified time and size) as the one
  * it holds. A program that writes the file in that gap has its write taken for
  * the save's own, and VS Code never reloads it, in its text editor as much as
- * in Lumiere. Wait for this before a spec edits the file from outside.
+ * in VSCodian. Wait for this before a spec edits the file from outside.
  */
 export async function expectSavedInVsCode(page: Page): Promise<void> {
   await expect(page.locator(".tabs-container .tab.dirty")).toHaveCount(0);

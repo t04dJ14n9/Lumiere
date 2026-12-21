@@ -38,7 +38,7 @@ While it runs it sets the `smartListsOn` editor facet
 (`src/markdown/smart-lists.ts`), which makes the formatting plugin's Swap
 Line Up and Down move list items whole, as Obsidian's Smart lists setting
 does.
-`lumiere.markdown.plugins.smartLists.enabled` defaults to true. Enter and
+`vscodian.markdown.plugins.smartLists.enabled` defaults to true. Enter and
 Shift+Enter are the only bindings; no palette commands. In a read-only editor
 they do not continue a list.
 

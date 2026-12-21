@@ -7,9 +7,9 @@ this page picks the checks that matter most and says how to run them here.
 
 ## Grok Bot's current work — 2026-10-22
 
-Testing and fixing Lumière in DeepSeek Harness and the new desktop app:
+Testing and fixing VSCodian in DeepSeek Harness and the new desktop app:
 see [HOSTS_PLAN.md](HOSTS_PLAN.md), section 6, on branch
-`claude/lumiere-desktop` (stacked on PR #265). The Cursor notes below still
+`claude/vscodian-desktop` (stacked on PR #265). The Cursor notes below still
 hold for the extension.
 
 ## Handoff to Grok Bot — 2026-10-18, 06:10 PDT
@@ -45,17 +45,17 @@ GitHub is where the two meet:
 - Grok Bot keeps the Vim and editing bugs from its Cursor pass (image zoom
   `0`, footnote insert, Ctrl+B markers, Ctrl+L/K with Vim, callout fold under
   Vim). Claude has taken: merging `claude/math-fixes`, the code rename to
-  Lumière, reviewing `claude/web-extension`, the full local test pass (VS
+  VSCodian, reviewing `claude/web-extension`, the full local test pass (VS
   Code and Cursor) and reinstalling on the owner's Mac and CVM.
 - **The rename changes every `markdownWorkshop.` and `pdfWorkshop.` key and
   command ID.** Claude will say here and in the PR when it starts and when it
   lands; push what you have before it starts, and pull right after it lands.
 - **Rename status: landed in `96b526e2` (2026-10-18, 11:50 PDT), on top of
   `d99a1028`. Pull before anything else.** A commit made before it is brought over with
-  `python3 scripts/rename-to-lumiere.py .` (idempotent; it skips history and
+  `python3 scripts/rename-to-vscodian.py .` (idempotent; it skips history and
   this file), then `pnpm contributions` and `pnpm format`. Settings, commands
-  and views become `lumiere.markdown.*` and `lumiere.pdf.*`; the extension ID
-  becomes `t04dj14n9.lumiere` and the VSIX `lumiere-0.1.0.vsix`, so uninstall
+  and views become `vscodian.markdown.*` and `vscodian.pdf.*`; the extension ID
+  becomes `t04dj14n9.vscodian` and the VSIX `vscodian-0.1.0.vsix`, so uninstall
   `t04dj14n9.vscode-workshop` wherever you install the new one.
 - PR #84 (the cancelled Cursor cloud agent's Copy Link redesign) is closed;
   its Markdown formatter was taken into `cbd3054b`.
@@ -90,7 +90,7 @@ specific cases yet. Vim is on in the owner's Cursor (user setting
 
 - Branch `claude/cordis-core-and-parity` in
   `~/Code/vscode-workshop/vscode-markdown-workshop`, pushed to `origin`, now
-  `t04dJ14n9/lumiere` (the owner renamed the GitHub repository; draft PR
+  `t04dJ14n9/vscodian` (the owner renamed the GitHub repository; draft PR
   #83).
 - Grok Bot's Cursor Edit (Cmd+K) mirror cleanup and highlight-wrap fixes
   (`666286f8` … `58c7ab03`) checked by Claude on the Mac, 2026-10-19: on
@@ -111,7 +111,7 @@ specific cases yet. Vim is on in the owner's Cursor (user setting
   one at a time; blame drawn as an overlay above the text; a glow (not a fill) on the
   table cell being edited; PDF page and zoom kept in Cursor's status bar;
   tags follow Obsidian 1.14.4's grammar; a note's tab closes after Cursor's
-  Preview | Markdown switch; the README for Lumière; the record in
+  Preview | Markdown switch; the README for VSCodian; the record in
   `packages/markdown/IMPLEMENTATION_PLAN.md`; the vault worker found in
   `dist/markdown/workers`; cached vaults parsed again after the tag change
   (`SNAPSHOT_VERSION` 4, pinned by `snapshot-version.test.ts`).
@@ -128,18 +128,18 @@ specific cases yet. Vim is on in the owner's Cursor (user setting
 ### What is installed now
 
 - Mac Cursor and the owner's CVM (`ssh cvm_dev_machine`, vault `~/WorkVault`
-  through Remote-SSH) both run **`t04dj14n9.lumiere` 0.1.0 built from
+  through Remote-SSH) both run **`t04dj14n9.vscodian` 0.1.0 built from
   `de007cbf`** (2026-10-19, 00:30 PDT: `main` with Grok Bot's Cmd+K mirror
   cleanup and the dismissal fix);
   `t04dj14n9.vscode-workshop` is
   uninstalled on both. Each window needs **Developer: Reload Window**.
 - The owner's settings moved to the new keys, each file backed up beside
-  itself as `settings.json.pre-lumiere`: Mac user settings (Vim on, blame
-  on, `*.md` → `lumiere.markdown.editor`), the CVM's
+  itself as `settings.json.pre-vscodian`: Mac user settings (Vim on, blame
+  on, `*.md` → `vscodian.markdown.editor`), the CVM's
   `~/.cursor-server/data/Machine/settings.json` (`*.md` association, blame
   off) and the test vault's `.vscode/settings.json`.
 - Reinstall: `pnpm package`, then on the Mac
-  `/Applications/Cursor.app/Contents/Resources/app/bin/cursor --install-extension lumiere-0.1.0.vsix --force`;
+  `/Applications/Cursor.app/Contents/Resources/app/bin/cursor --install-extension vscodian-0.1.0.vsix --force`;
   on the CVM copy the VSIX over and run
   `~/.cursor-server/bin/linux-x64/<commit>/bin/cursor-server --install-extension <vsix> --force`.
   Remote windows use the CVM's copy, not the Mac's.
@@ -171,13 +171,13 @@ specific cases yet. Vim is on in the owner's Cursor (user setting
 
 ### Owner's settings to know about
 
-- Mac user settings: Vim on, blame on, `*.md` → `lumiere.markdown.editor`.
+- Mac user settings: Vim on, blame on, `*.md` → `vscodian.markdown.editor`.
   The CVM's machine settings: the same association, blame off.
 - The test vault `~/Code/vscode-workshop/workshop-test-vault` is now a git
   repository (two commits, author Workshop-Test) so blame has history. Its
   `.vscode/settings.json` maps `*.md` to Workshop, turns on debug logging and
   turns blame on. `Tag probe.md` and `Blame probe.md` are probes from today.
-- Lumière's log: Cursor's logs folder, `window*/exthost/t04dj14n9.lumiere/Lumière.log`.
+- VSCodian's log: Cursor's logs folder, `window*/exthost/t04dj14n9.vscodian/VSCodian.log`.
 
 ### To do
 
@@ -192,16 +192,16 @@ specific cases yet. Vim is on in the owner's Cursor (user setting
       (`packages/pdf/test/vscode/native-menu.ts`, `97dbaf0c`). Use
       `contextMenu` / `contextMenuLabels` from `workbench.ts`; they work in
       both editors.
-- [x] **Rename the code to Lumière** (`96b526e2`; installed, settings moved): display name "Lumière: Markdown Editor
+- [x] **Rename the code to VSCodian** (`96b526e2`; installed, settings moved): display name "VSCodian: Markdown Editor
       and PDF Reader"; description "Obsidian-style Live Preview for Markdown
       and a PDF reader, in VS Code and Cursor, with links your AI agent can
       follow."; keywords (markdown, pdf, obsidian, live preview, notes,
       wikilinks, markdown editor, pdf viewer, pdf reader, vscode, cursor, ai,
-      agent); extension ID `t04dj14n9.lumiere`; setting prefixes
-      `lumiere.markdown.*` and `lumiere.pdf.*` (each product keeps its own);
-      command titles and categories; editor names ("Lumière PDF"); the VSIX
+      agent); extension ID `t04dj14n9.vscodian`; setting prefixes
+      `vscodian.markdown.*` and `vscodian.pdf.*` (each product keeps its own);
+      command titles and categories; editor names ("VSCodian PDF"); the VSIX
       name; the repository URL in `package.json`
-      (`https://github.com/t04dJ14n9/lumiere`). Then move the owner's
+      (`https://github.com/t04dJ14n9/vscodian`). Then move the owner's
       settings to the new keys and reinstall on the Mac and the CVM.
 - [x] **Review and merge `claude/math-fixes`** (merged, `7308506e`) (blank list-item math and
       `\mathbb` in Live Preview).
@@ -209,11 +209,11 @@ specific cases yet. Vim is on in the owner's Cursor (user setting
       demo). Its worktree still has uncommitted changes (`.gitignore`,
       `eslint.config.mjs`, `demo/`); its Code-OSS source build failed in
       `npm ci` with `ECONNRESET`; its session is paused for the owner.
-- [ ] **Demo**: `t04dJ14n9/lumiere-demo` (Codespaces) works and stays
+- [ ] **Demo**: `t04dJ14n9/vscodian-demo` (Codespaces) works and stays
       private until the math fixes and a renamed VSIX are in it.
 - [ ] **Keyboard checks** 4 (keys), 6–12 and 14 in the plan below.
 - [ ] **Cmd+K in real Cursor** on the `de007cbf` build: Edit opens on the
-      selection; **Return to Lumière** shows on the left of the status bar
+      selection; **Return to VSCodian** shows on the left of the status bar
       and brings Live Preview back; clicking another tab closes the mirror
       without taking focus back; Close All leaves the note closed. Needs
       typing, so Grok Bot or the owner.
@@ -235,7 +235,7 @@ specific cases yet. Vim is on in the owner's Cursor (user setting
       bullet (`Links.md` line 14): it now hangs under the item's text.
 - [x] **Ask the owner** about blame and the stale `*.md` association: the
       owner turned blame back on and pointed `*.md` at the editor themself;
-      both moved to the Lumière keys.
+      both moved to the VSCodian keys.
 - [x] **Fix** Copy Link for Agent missing from the PDF's right-click menu
       when the menu opened right after a selection (`7bf26369`). Checked in
       real Cursor's native menu: there with a selection, absent without.

@@ -59,7 +59,7 @@ test("types.json drives the property types; multitext is a list", async () => {
   });
 });
 
-test("a type chosen in Lumiere is written to types.json and read back from it", async () => {
+test("a type chosen in VSCodian is written to types.json and read back from it", async () => {
   const local = memoryStore();
   await local.set(ROOT, "code", "number");
   const { compat, writes } = fakeCompat({ Code: "number", due: "date" });
@@ -69,13 +69,13 @@ test("a type chosen in Lumiere is written to types.json and read back from it", 
     due: "date",
   });
   assert.deepEqual(writes, [["Code", "text"]]);
-  // The Lumiere-only choice no longer masks the registry.
+  // The VSCodian-only choice no longer masks the registry.
   assert.deepEqual(local.read(ROOT), {});
   await types.set("links", "list");
   assert.deepEqual(writes.at(-1), ["links", "multitext"]);
 });
 
-test("without a registry, or when it cannot be written, Lumiere keeps the type", async () => {
+test("without a registry, or when it cannot be written, VSCodian keeps the type", async () => {
   const empty = fakeCompat({});
   const types = new VaultPropertyTypes(ROOT, memoryStore(), empty.compat);
   assert.deepEqual(await types.set("due", "date"), { due: "date" });

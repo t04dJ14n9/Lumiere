@@ -112,7 +112,7 @@ function attach(panel: PdfPanel): vscode.Disposable {
       const save = t("Save into This PDF");
       const choice = await vscode.window.showInformationMessage(
         t(
-          "That annotation is part of the PDF file. Lumiere keeps changes to it only if you save them into the PDF.",
+          "That annotation is part of the PDF file. VSCodian keeps changes to it only if you save them into the PDF.",
         ),
         save,
       );
@@ -130,7 +130,7 @@ async function saveIntoPdf(panel: PdfPanel): Promise<void> {
     const exportCopy = t("Export Annotated Copy…");
     const choice = await vscode.window.showWarningMessage(
       t(
-        "{0} is in a protected folder ({1}), so Lumiere does not write it. Its annotations stay in .lumiere/pdf-annotations.",
+        "{0} is in a protected folder ({1}), so VSCodian does not write it. Its annotations stay in .vscodian/pdf-annotations.",
         relative,
         PROTECTED_FOLDERS,
       ),
@@ -197,7 +197,7 @@ async function exportCopy(
   if (refusal === "protected") {
     void vscode.window.showErrorMessage(
       t(
-        "{0} is in a protected folder ({1}), so Lumiere does not write it",
+        "{0} is in a protected folder ({1}), so VSCodian does not write it",
         relative,
         PROTECTED_FOLDERS,
       ),
@@ -211,7 +211,7 @@ async function exportCopy(
     if ((error as NodeJS.ErrnoException).code === "EEXIST") {
       void vscode.window.showErrorMessage(
         t(
-          "{0} already exists, so Lumiere does not replace it. Choose another name.",
+          "{0} already exists, so VSCodian does not replace it. Choose another name.",
           relative,
         ),
       );

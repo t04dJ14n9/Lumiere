@@ -1,6 +1,6 @@
 import type { IdeContextHostApis, TempFs } from "@workshop/agents/ide-context";
 
-/** The `lumiere.markdown.copyLinkForAgent.target` setting. */
+/** The `vscodian.markdown.copyLinkForAgent.target` setting. */
 export type CopyLinkTarget =
   "auto" | "cursor" | "chat" | "claudeCode" | "codex" | "clipboard";
 

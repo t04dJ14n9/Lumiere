@@ -37,20 +37,20 @@ export default defineManifest({
         // The editor host sets no plugin key for a window feature, so only
         // the setting and the open editor decide.
         scope: "workbench",
-        when: "activeCustomEditorId == 'lumiere.markdown.editor'",
+        when: "activeCustomEditorId == 'vscodian.markdown.editor'",
       },
       // Obsidian's Insert current date and time: no default keys there.
       {
         id: "templates.insertCurrentDate",
         title: "Insert Current Date",
         scope: "workbench",
-        when: "activeCustomEditorId == 'lumiere.markdown.editor'",
+        when: "activeCustomEditorId == 'vscodian.markdown.editor'",
       },
       {
         id: "templates.insertCurrentTime",
         title: "Insert Current Time",
         scope: "workbench",
-        when: "activeCustomEditorId == 'lumiere.markdown.editor'",
+        when: "activeCustomEditorId == 'vscodian.markdown.editor'",
       },
     ],
   },

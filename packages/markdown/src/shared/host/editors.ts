@@ -81,7 +81,7 @@ export interface ExplorerAttachmentReclaimHandlers {
   reclaim(args: {
     resourceUri: string;
     column: number;
-    lumiereUri: string;
+    vscodianUri: string;
   }): Promise<void>;
 }
 

@@ -1,31 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-<defs>
-  <radialGradient id="bg" cx="38%" cy="70%" r="85%">
-    <stop offset="0" stop-color="#2b2f6e"/><stop offset="0.55" stop-color="#161a45"/><stop offset="1" stop-color="#0a0b1f"/>
-  </radialGradient>
-  <radialGradient id="halo" cx="50%" cy="50%" r="50%">
-    <stop offset="0" stop-color="#fff6d8" stop-opacity="0.95"/>
-    <stop offset="0.25" stop-color="#ffd27a" stop-opacity="0.6"/>
-    <stop offset="0.6" stop-color="#ff9e4a" stop-opacity="0.18"/>
-    <stop offset="1" stop-color="#ff9e4a" stop-opacity="0"/>
-  </radialGradient>
-  <linearGradient id="down" x1="0" y1="40" x2="0" y2="176" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#7d8cff" stop-opacity="0.32"/><stop offset="0.7" stop-color="#a9b4ff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffe2a0"/>
-  </linearGradient>
-  <linearGradient id="out" x1="88" y1="0" x2="222" y2="0" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#ffe2a0"/><stop offset="0.3" stop-color="#a9b4ff" stop-opacity="0.85"/><stop offset="1" stop-color="#7d8cff" stop-opacity="0.28"/>
-  </linearGradient>
-  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd98a"/>
-  </linearGradient>
-</defs>
-<rect width="256" height="256" rx="56" fill="url(#bg)"/>
-<g transform="translate(-10 13)">
-<path d="M58 44 L118 44 L118 52 Q 104 52 102 60 L102 160 L190 160 Q 204 160 210 140 L218 140 L214 186 L58 186 L58 178 Q 72 178 74 170 L74 60 Q 72 52 58 52 Z"
-      fill="url(#down)" opacity="0.95"/>
-<path d="M88 56 L88 172 L200 172" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="88" cy="172" r="74" fill="url(#halo)"/>
-<path d="M88.00,112.00 L91.67,163.13 L105.82,154.18 L96.87,168.33 L148.00,172.00 L96.87,175.67 L105.82,189.82 L91.67,180.87 L88.00,232.00 L84.33,180.87 L70.18,189.82 L79.13,175.67 L28.00,172.00 L79.13,168.33 L70.18,154.18 L84.33,163.13 Z" fill="url(#gold)"/>
-<circle cx="88" cy="172" r="10" fill="#ffffff"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="VSCodian white quartz">
+  <defs>
+    <linearGradient id="light" x2=".9" y2=".8"><stop stop-color="#fff"/><stop offset=".65" stop-color="#e0e9f9"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="ice" x2="1" y2="1"><stop stop-color="#9ab1df"/><stop offset="1" stop-color="#eff5ff"/></linearGradient>
+    <linearGradient id="shade" x2=".9" y2=".9"><stop stop-color="#aac0e4"/><stop offset="1" stop-color="#354b73"/></linearGradient>
+  </defs>
+  <path fill="url(#shade)" d="M36 140L49 123L94 89L120 54L202 7L224 79L179 210L113 245L67 249L37 202Z"/>
+  <path fill="url(#ice)" d="M36 140L49 123L94 89L120 54L202 7L218 79L176 207L89 225L37 202Z"/>
+  <path fill="url(#light)" d="M49 123L94 89L120 54L202 7L218 79L179 65L103 217Z"/>
+  <path fill="#fff" d="M130 58L202 7L179 65Z"/>
+  <path fill="#f2edff" d="M49 123L94 89L103 217Z"/>
+  <path fill="#d5d9fb" d="M36 140L49 123L68 158L37 202Z"/>
+  <path fill="#94abd0" d="M37 202L89 225L67 249Z"/>
 </svg>

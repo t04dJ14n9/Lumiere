@@ -38,13 +38,13 @@ test("without a browser selection in the content, CodeMirror's selection decides
 test("the menu context shadows the global selection key", () => {
   assert.deepEqual(JSON.parse(menuContext(true)), {
     webviewSection: "markdownContent",
-    "lumiere.markdown.hasSelection": true,
-    "lumiere.markdown.selectionOnHeading": false,
+    "vscodian.markdown.hasSelection": true,
+    "vscodian.markdown.selectionOnHeading": false,
   });
   assert.deepEqual(JSON.parse(menuContext(false, true)), {
     webviewSection: "markdownContent",
-    "lumiere.markdown.hasSelection": false,
-    "lumiere.markdown.selectionOnHeading": true,
+    "vscodian.markdown.hasSelection": false,
+    "vscodian.markdown.selectionOnHeading": true,
   });
 });
 

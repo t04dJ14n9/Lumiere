@@ -24,7 +24,7 @@ function facade() {
               tab("vscode-terminal:/1"),
               tab("file:///unknown", "unknown"),
               {
-                input: { viewType: "lumiere.markdown.editor" },
+                input: { viewType: "vscodian.markdown.editor" },
                 isActive: false,
               },
               { input: { terminal: {} }, isActive: false },
@@ -41,8 +41,8 @@ function facade() {
             isActive: true,
             tabs: [
               tab("file:///text", undefined, true),
-              tab("file:///md", "lumiere.markdown.editor"),
-              tab("file:///pdf", "lumiere.pdf.viewer"),
+              tab("file:///md", "vscodian.markdown.editor"),
+              tab("file:///pdf", "vscodian.pdf.viewer"),
               tab("file:///text"),
             ],
           },
@@ -77,7 +77,7 @@ function facade() {
     workspace: { name: "notes", workspaceFolders: [{}] },
   };
 }
-test("tabs include Lumiere inputs, dedupe and put active group first", () => {
+test("tabs include VSCodian inputs, dedupe and put active group first", () => {
   const tabs = createVsCodeIdeContextHost(facade()).listTabs();
   assert.deepEqual(tabs.open, [
     "file:///other",

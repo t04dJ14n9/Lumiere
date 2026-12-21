@@ -157,7 +157,7 @@ test("the arrows turn pages in page-by-page single, two-page and cover layouts, 
   await expect.poll(() => shown(viewer)).toEqual([1, 2]);
 
   // The status bar's View picker takes the focus; the keys work once it closes.
-  await page.locator('.part.statusbar [id$="lumiere.pdf.view"]').click();
+  await page.locator('.part.statusbar [id$="vscodian.pdf.view"]').click();
   await expect(quickInputTitled(page, /^PDF View$/u)).toBeVisible();
   await page
     .locator(".quick-input-list .monaco-list-row")
@@ -220,7 +220,7 @@ test("zoomed in, the arrows pan; wheel and two-finger flicks travel across pages
   await waitForScrollToStop(viewer);
   const edge = await pageLeft(viewer, 0);
   // Plain Left/Right turn the page keeping the place by default
-  // (lumiere.pdf.view.arrowsKeepPlace); ⌥Left/Right, Ctrl+Alt off macOS, pan.
+  // (vscodian.pdf.view.arrowsKeepPlace); ⌥Left/Right, Ctrl+Alt off macOS, pan.
   // VS Code's own ⌥Left/Right keybindings step aside so the viewer gets them.
   // The pages move the other way by the 40 pixels the view pans.
   const alt = process.platform === "darwin" ? "Alt" : "Control+Alt";

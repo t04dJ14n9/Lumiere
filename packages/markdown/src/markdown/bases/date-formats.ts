@@ -4,7 +4,7 @@ import type { BaseDefinition, BaseFilter } from "./types";
 import { t } from "@workshop/l10n";
 
 /**
- * The Moment tokens a base's `format("…")` calls use that Lumiere cannot
+ * The Moment tokens a base's `format("…")` calls use that VSCodian cannot
  * write, as Insert Template reports them for a template's dates. Only
  * patterns written as text in the base are checked; one computed from a
  * property is known only per note.
@@ -89,11 +89,11 @@ export function unsupportedDateTokensMessage(
   const formats = tokens.join(", ");
   return tokens.length === 1
     ? t(
-        "This base's date format uses {0}, which Lumiere cannot format yet; it is shown as written.",
+        "This base's date format uses {0}, which VSCodian cannot format yet; it is shown as written.",
         formats,
       )
     : t(
-        "This base's date format uses {0}, which Lumiere cannot format yet; they are shown as written.",
+        "This base's date format uses {0}, which VSCodian cannot format yet; they are shown as written.",
         formats,
       );
 }

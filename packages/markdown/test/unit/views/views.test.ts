@@ -213,7 +213,7 @@ test("Backlinks and Forward Links stay off when turned off", async () => {
   });
   assert.equal(fake.trees.has(backlinksViewId), false);
   assert.equal(fake.trees.has(outgoingLinksViewId), false);
-  assert.equal(fake.statuses.has("lumiere.markdown.backlinks"), false);
+  assert.equal(fake.statuses.has("vscodian.markdown.backlinks"), false);
   await root.dispose();
 });
 
@@ -238,7 +238,7 @@ test("view plugins follow the active note and their setting, and clean up when t
   ]);
   await root.settled();
   await wait();
-  const status = fake.statuses.get("lumiere.markdown.backlinks")!;
+  const status = fake.statuses.get("vscodian.markdown.backlinks")!;
   const view = fake.trees.get(backlinksViewId)!;
   assert.equal(view.message, "Open a note or PDF to see its backlinks.");
   assert.equal(
@@ -252,7 +252,7 @@ test("view plugins follow the active note and their setting, and clean up when t
   assert.equal(view.message, undefined);
   assert.equal(status.text, "2 backlinks");
 
-  // The view shows only beside a Lumiere note, so its count does too.
+  // The view shows only beside a VSCodian note, so its count does too.
   fake.setActive(uriOf("Target.md"));
   await wait(400);
   assert.equal(status.text, undefined);

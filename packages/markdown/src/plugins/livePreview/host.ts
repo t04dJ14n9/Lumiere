@@ -18,7 +18,7 @@ export const livePreviewHost: Plugin = {
           const panel = ctx.editors.active();
           // Where the host has its own text editor (VS Code), Source mode is
           // that editor: the same switch as Toggle Text Editor. A note already
-          // in Lumiere's Source mode (the default mode setting) goes back to
+          // in VSCodian's Source mode (the default mode setting) goes back to
           // Live Preview.
           if (
             ctx.activeEditor.hasTextEditor &&

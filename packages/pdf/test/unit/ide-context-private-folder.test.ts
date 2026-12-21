@@ -8,7 +8,7 @@ import { makePrivateFolder } from "../../src/extension/plugins/ideContext/privat
 const posix = process.platform !== "win32";
 
 async function scratch(t: test.TestContext): Promise<string> {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-pdf-private-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-pdf-private-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }

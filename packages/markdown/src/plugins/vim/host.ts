@@ -19,7 +19,7 @@ export const vimPanelHost: Plugin<{ panel: PanelShell }> = {
   },
 };
 
-/** Vim's mode for the active Lumiere editor, in the window's status bar. */
+/** Vim's mode for the active VSCodian editor, in the window's status bar. */
 export const vimHost: Plugin = {
   name: "vim",
   inject: { required: ["views", "editors"] },
@@ -27,7 +27,7 @@ export const vimHost: Plugin = {
     if (!ctx.views.statusBar) {
       return;
     }
-    const status = ctx.views.status("lumiere.markdown.vim", 100, {
+    const status = ctx.views.status("vscodian.markdown.vim", 100, {
       alignment: "left",
     });
     ctx.effect(() => () => status.dispose());

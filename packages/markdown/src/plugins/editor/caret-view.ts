@@ -15,7 +15,7 @@ interface CaretSource extends CaretModeSource {
 }
 
 /**
- * Vim off: the native caret is drawn as Obsidian's. `lumiere.markdown.vim.caretStyle`
+ * Vim off: the native caret is drawn as Obsidian's. `vscodian.markdown.vim.caretStyle`
  * belongs to the Vim plugin and is not read without it.
  */
 const nativeSource: CaretSource = {
@@ -92,7 +92,7 @@ class CaretView {
   /**
    * Whether the settings or the source's profile are not what the appearance
    * was drawn with. The profile is a setting the source reads on demand (Vim's
-   * `lumiere.markdown.vim.caretStyle`), so a change reaches the view only as an
+   * `vscodian.markdown.vim.caretStyle`), so a change reaches the view only as an
    * update that carries nothing else.
    */
   private isAppearanceStale(update: ViewUpdate): boolean {

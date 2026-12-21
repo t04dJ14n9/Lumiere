@@ -4,7 +4,7 @@ Creates temporary notes in a scratch folder. Nothing is filed or ingested on its
 
 ## How it works
 
-New Scratch Note asks for a title and writes `YYYY-MM-DD-title.md`, dated by the local day, in `lumiere.markdown.scratch.folder` inside the first workspace folder. The folder is created then. The note has `title` and `captured` frontmatter. A path that leaves the project or follows a symbolic link is refused.
+New Scratch Note asks for a title and writes `YYYY-MM-DD-title.md`, dated by the local day, in `vscodian.markdown.scratch.folder` inside the first workspace folder. The folder is created then. The note has `title` and `captured` frontmatter. A path that leaves the project or follows a symbolic link is refused.
 
 ## Files
 
@@ -18,8 +18,8 @@ New Scratch Note asks for a title and writes `YYYY-MM-DD-title.md`, dated by the
 
 - Requires the host services `hostCommands`, `dialogs`, `settings` and `workspace`.
 - Does not provide a service.
-- Setting: `lumiere.markdown.scratch.folder` (default `scratch`).
-- Setting: `lumiere.markdown.plugins.scratch.enabled`.
+- Setting: `vscodian.markdown.scratch.folder` (default `scratch`).
+- Setting: `vscodian.markdown.plugins.scratch.enabled`.
 
 ## Limits and differences from Obsidian
 

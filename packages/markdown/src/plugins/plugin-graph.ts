@@ -20,10 +20,10 @@ const ROOT_SERVICES: readonly ServiceName[] = [
   "vaultSystem",
   "rpc",
   "pluginStates",
-  // Only the extension has a PDF engine (Lumiere PDF's, provided by its root).
+  // Only the extension has a PDF engine (VSCodian PDF's, provided by its root).
   "pdfOutlines",
   "pdfLinkFragments",
-  // The composition root's Outline view, which Lumiere and Lumiere PDF share.
+  // The composition root's Outline view, which VSCodian and VSCodian PDF share.
   "outlineHub",
 ];
 

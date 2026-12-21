@@ -219,7 +219,7 @@ export class VaultRegistry implements Vaults {
       onPartial: () =>
         this.system.warn(
           t(
-            "This vault has more than 50,000 notes or 50,000 other files. Lumiere indexes the first 50,000 of each.",
+            "This vault has more than 50,000 notes or 50,000 other files. VSCodian indexes the first 50,000 of each.",
           ),
         ),
       onError: (message, error) => this.events.error(message, error),

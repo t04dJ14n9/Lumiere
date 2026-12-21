@@ -5,7 +5,7 @@ import { parseMarkdown } from "./dialect/parser";
 /**
  * Whether `pos` lies within a parsed Markdown table. Obsidian's
  * `inTableCell` check leaves list, quote, callout, checklist and code-block
- * commands unavailable while a projected cell editor is active. Lumiere keeps
+ * commands unavailable while a projected cell editor is active. VSCodian keeps
  * one document, so any position in a `Table` node (a cell, its pipes or its
  * separator row) approximates that check for those commands.
  */

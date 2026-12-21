@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 
-const KEY = "lumiere.reclaim.readerText";
+const KEY = "vscodian.reclaim.readerText";
 
 /**
  * Notes the reader keeps in the text editor: a text tab that arrived and was

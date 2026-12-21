@@ -22,7 +22,7 @@ let watchingRevokes = false;
  * next paint. A fast machine loads it within the frame; a slow one (CI's
  * runners, a busy laptop) shows a frame or more of a page that had its
  * picture without one (test/browser/page-bitmaps.spec.ts). EmbedPDF offers no
- * option for this, and Lumiere leaves `node_modules` alone, so the element's
+ * option for this, and VSCodian leaves `node_modules` alone, so the element's
  * own `src` is wrapped: a new picture is decoded off screen first, and then
  * given to the element, which takes it from the memory cache at once.
  *

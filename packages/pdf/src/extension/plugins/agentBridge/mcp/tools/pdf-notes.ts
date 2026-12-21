@@ -26,7 +26,7 @@ export function registerNotesCitingPdf(
       description:
         "The Markdown notes in the workspace that link to a PDF with a page (`[p. 3](papers/paper.pdf#page=3)`), " +
         "each with the page, the quoted passage when the link carries one, and the region when it names a box. " +
-        "Use it to see what the user already wrote about a paper. Lumiere indexes the notes in the background " +
+        "Use it to see what the user already wrote about a paper. VSCodian indexes the notes in the background " +
         "once a PDF is open in the window, so a list can be incomplete right after startup. Omit `path` for " +
         "the PDF the user viewed last.",
       inputSchema: {

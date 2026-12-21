@@ -53,7 +53,7 @@ export const ideContextHost: Plugin = {
 async function gatherInput(ctx: Context) {
   const panel = ctx.editors.active();
   if (!panel) {
-    ctx.dialogs.inform(t("Open a Lumiere note first"));
+    ctx.dialogs.inform(t("Open a VSCodian note first"));
     return undefined;
   }
   const host = ctx.agentHost.ideContextHost?.();

@@ -7,7 +7,7 @@
  */
 import { EditorView } from "@codemirror/view";
 
-export const CHROME_INSET_VARIABLE = "--lumiere-inset-top";
+export const CHROME_INSET_VARIABLE = "--vscodian-inset-top";
 
 /** The inset in CSS pixels, as the page's root has it. */
 export function chromeInsetTop(

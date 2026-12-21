@@ -390,7 +390,7 @@ const blockTookCharacter = new WeakMap<EditorView, boolean>();
 
 /**
  * Whether the selection is drawn again. The caret's profile is a setting its
- * source reads on demand (`lumiere.markdown.vim.caretStyle`) and the mode a
+ * source reads on demand (`vscodian.markdown.vim.caretStyle`) and the mode a
  * state it reports, so a change of either, which decides whether the tint
  * leaves the cursor's character, arrives as an update with nothing else in it.
  */

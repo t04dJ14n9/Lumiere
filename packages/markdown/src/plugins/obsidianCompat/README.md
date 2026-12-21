@@ -1,7 +1,7 @@
 # Obsidian Compatibility
 
 Uses a vault's Obsidian property types, fifteen Files, Links and editor policies and
-its Templates options in Lumiere, like Obsidian's vault configuration. This is a host-only
+its Templates options in VSCodian, like Obsidian's vault configuration. This is a host-only
 feature, enabled by default in the Obsidian preset.
 
 ## How it works
@@ -16,21 +16,21 @@ Explicit VS Code values at **any** applicable user/local/remote/workspace/folder
 or language layer win over Obsidian candidates, which win over package defaults.
 Inspection uses the originating resource and Markdown language scope. No VS Code
 settings are written. Watcher changes and plugin teardown notify those consumers.
-A vault's configuration is read at once when a Lumiere editor opens a note in
+A vault's configuration is read at once when a VSCodian editor opens a note in
 it, when the vault resolves, and at start for vaults already open and for the
-notes of Lumiere panels already open (the plugin can start after them, when a
+notes of VSCodian panels already open (the plugin can start after them, when a
 setting turns it on). The active tab waits: its note may be a Markdown file in
-VS Code's own text editor, restored at startup with no Lumiere editor open, and
+VS Code's own text editor, restored at startup with no VSCodian editor open, and
 resolving its vault starts the parser worker and indexes the workspace. A few
 seconds after start (`WARM_UP_DELAY_MS`) the plugin prepares the note that was
 active at start and the one active then, when that note's vault has a root marker
-(a Lumiere panel opened in another vault meanwhile must not leave a marked vault
+(a VSCodian panel opened in another vault meanwhile must not leave a marked vault
 unopened, which Choose Vault for Graph would then omit), skipping any note it
 already prepared, and follows the active tab from then on, so the vault is warm
-by the time a text tab is switched to Lumiere. This moves the work out of startup. Only a note whose
+by the time a text tab is switched to VSCodian. This moves the work out of startup. Only a note whose
 vault has a root marker (`vault.rootMarkers`, `.obsidian` by default) is warmed:
 a note in a folder without one would index the whole workspace folder, so it
-waits for a Lumiere panel to open it. A note outside every workspace folder has
+waits for a VSCodian panel to open it. A note outside every workspace folder has
 no marker and is never warmed. Its marker check runs once per note.
 
 ## Files
@@ -61,11 +61,11 @@ conditionally; the registry is read-only.
 their context. Listens to `editor/opened`, `vault/resolved`, configuration
 changes and, after the warm-up delay, active-note changes; emits `obsidianCompat/changed` with `{vaultRoot}`.
 
-Settings: `lumiere.markdown.plugins.obsidianCompat.enabled` (true) and
-`lumiere.markdown.obsidianCompat.configFolder` (`.obsidian`). Core plugins keep
+Settings: `vscodian.markdown.plugins.obsidianCompat.enabled` (true) and
+`vscodian.markdown.obsidianCompat.configFolder` (`.obsidian`). Core plugins keep
 owning their settings. Supported `app.json` mappings, in rank order:
 
-| Obsidian | Lumiere |
+| Obsidian | VSCodian |
 | --- | --- |
 | `useMarkdownLinks` | `links.useWikilinks` (inverse) |
 | `newLinkFormat` | `links.newLinkFormat` |
@@ -83,20 +83,20 @@ owning their settings. Supported `app.json` mappings, in rank order:
 
 Each mapping applies only to its own vault, and an explicit VS Code value for the same setting wins. Booleans only: a
 value of another type contributes nothing. Not mapped: `tabSize` (the help documents no tab-width setting),
-`spellcheck` and `showIndentGuide` (their Lumiere switches are read from the raw configuration by `when` clauses, which
+`spellcheck` and `showIndentGuide` (their VSCodian switches are read from the raw configuration by `when` clauses, which
 overrides do not reach), and the display keys left out by owner decision.
 
 `templates.json` seeds the Templates plugin's settings the same way. A date format is carried over only when it
-uses Lumiere's tokens (`YYYY MM DD HH mm ss`); empty strings contribute nothing.
+uses VSCodian's tokens (`YYYY MM DD HH mm ss`); empty strings contribute nothing.
 
-| Obsidian | Lumiere |
+| Obsidian | VSCodian |
 | --- | --- |
 | `templates.json` `folder`, `dateFormat`, `timeFormat` | `templates.folder`, `templates.dateFormat`, `templates.timeFormat` |
 
 ## Limits and differences from Obsidian
 
 The properties plugin reads `types.json` through this service
-(`properties/vault-types.ts`); types chosen in Lumiere that the registry does not
+(`properties/vault-types.ts`); types chosen in VSCodian that the registry does not
 take stay in its workspace storage. Wire types
 are `text`, `number`, `checkbox`, `date`, `datetime`, `multitext`, `tags`, `aliases`.
 `multitext` maps to the `list` editor; `aliases` and `tags` keep their distinct
@@ -114,7 +114,7 @@ rejects without writing; a last-minute content comparison alone is insufficient.
 The registry still detects stale bases with `TypesRegistryConflict` and keeps
 its snapshot when an adapter rejects. Profile changes join the previous queue
 before replacing watchers. Filename selection is scoped to the vault, not notes.
-Ignored-file prefixes and globs use Lumiere's existing exclusion semantics; Obsidian
+Ignored-file prefixes and globs use VSCodian's existing exclusion semantics; Obsidian
 regular-expression filters are not translated. Changes to `editor.defaultMode`
 affect new editor views, preserving an existing view's current mode.
 

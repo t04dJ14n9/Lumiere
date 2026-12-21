@@ -74,7 +74,7 @@ export default defineManifest({
         name: "Local Graph",
         type: "webview",
         scope: "workbench",
-        container: "lumiere",
+        container: "vscodian",
         visibility: "collapsed",
       },
     ],

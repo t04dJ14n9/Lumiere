@@ -133,7 +133,7 @@ function wireTagViewMenus(ctx: TagsViewCtx, schedule: () => void) {
 }
 
 /**
- * The window half of `tags`: the Lumiere side bar's Tags view for the active note's
+ * The window half of `tags`: the VSCodian side bar's Tags view for the active note's
  * vault (or the workspace's when no note is open). The editor half in
  * `host.ts` runs per panel; both follow the same enabled setting.
  */

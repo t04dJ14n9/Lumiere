@@ -1,10 +1,10 @@
 /**
- * Versioned selection envelope shared with Lumiere.
+ * Versioned selection envelope shared with VSCodian.
  *
  * The clipboard text of Copy Link for Agent is unchanged (see
  * `packages/agents/docs/agent-handoff-format.md`). This object is what
  * `vscodeEmbedPdf.bridge.envelope` returns. It matches the Workbench v1
- * `BridgeEnvelope` contract that Lumiere's `parseBridgeEnvelope`
+ * `BridgeEnvelope` contract that VSCodian's `parseBridgeEnvelope`
  * already consumes (see that extension's `docs/bridge-envelope.md`):
  *
  * - `source.identity` / `kind` / `media` name the file. `revision.sourceSha256`
@@ -18,10 +18,10 @@
  * - `selection.sha256` hashes the selection alone (`selectionCanonical`), not
  *   the file.
  *
- * `producer` is `"pdf"`. Lumiere uses the same version and
- * `producer: "markdown"`. Lumiere is the aggregator: it returns a Markdown
+ * `producer` is `"pdf"`. VSCodian uses the same version and
+ * `producer: "markdown"`. VSCodian is the aggregator: it returns a Markdown
  * selection when it has one, otherwise it calls this command. This command
- * does not call Lumiere back, so the two cannot recurse. See
+ * does not call VSCodian back, so the two cannot recurse. See
  * `docs/bridge-envelope.md`.
  */
 import { boundingRect, toViewRect } from "./geometry";
@@ -34,9 +34,9 @@ export const PDF_BRIDGE_PRODUCER = "pdf" as const;
 
 export const PDF_BRIDGE_ENVELOPE_COMMAND = "vscodeEmbedPdf.bridge.envelope";
 
-/** Soft peer command. Renamed with Lumiere; absent when it is not installed. */
+/** Soft peer command. Renamed with VSCodian; absent when it is not installed. */
 export const MARKDOWN_BRIDGE_ENVELOPE_COMMAND =
-  "lumiere.markdown.bridge.envelope";
+  "vscodian.markdown.bridge.envelope";
 
 /** Workbench v1 view rectangle: corner and size in PDF points. */
 export interface BridgeViewRect {
@@ -48,7 +48,7 @@ export interface BridgeViewRect {
 
 /**
  * Workbench v1 bridge envelope (`producer: "pdf"`). Field names must stay
- * aligned with Lumiere's `parseBridgeEnvelope`.
+ * aligned with VSCodian's `parseBridgeEnvelope`.
  */
 export interface PdfBridgeEnvelope {
   readonly version: typeof BRIDGE_ENVELOPE_VERSION;

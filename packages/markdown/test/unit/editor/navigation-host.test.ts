@@ -92,7 +92,7 @@ test("navigation superseded during document warming does not open the old note",
   ]);
 });
 
-test("a link to a PDF opens it in Lumiere PDF at its page, beside when asked", async (t) => {
+test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "mw-navigation-unit-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const root = pathToFileURL(directory).href;
@@ -124,7 +124,7 @@ test("a link to a PDF opens it in Lumiere PDF at its page, beside when asked", a
   await navigation.open(root, pdf, "page=5&viewrect=1,2,3,4", "side");
   // Not a PDF location (a heading, say): open the PDF where it was left.
   await navigation.open(root, pdf, "Introduction", "here");
-  // Lumiere PDF's Copy link: `paper.pdf#page=3:~:text=…` (a Chrome text fragment).
+  // VSCodian PDF's Copy link: `paper.pdf#page=3:~:text=…` (a Chrome text fragment).
   await navigation.open(
     root,
     pdf,
@@ -1055,7 +1055,7 @@ test("a jump whose editor cannot be found, or that a newer one cancels, is logge
   });
   const navigation = createNavigation(() => [], undefined, logger);
 
-  // A native editor handed over to Lumiere, with no Lumiere panel for it.
+  // A native editor handed over to VSCodian, with no VSCodian panel for it.
   await navigation.revealOpened(note, 1, 12, navigation.begin());
   assert.deepEqual(logged, [
     ["warn", "No single editor of the opened note to reveal in"],

@@ -1,7 +1,7 @@
 /**
  * The engine's host in the page's own thread, for when no worker can start.
  * EmbedPDF's own in-thread transport (`createLocalEngine`) runs its stock
- * host, which cannot draw dark paper; this one runs Lumiere's (dark-host.ts),
+ * host, which cannot draw dark paper; this one runs VSCodian's (dark-host.ts),
  * so the fallback draws pages as the worker does.
  */
 import type { Transport } from "@embedpdf/engine";

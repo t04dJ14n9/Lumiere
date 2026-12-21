@@ -115,7 +115,7 @@ export function localFragment(
 
 /**
  * VS Code line/column fragments (`#L19`, `#L19-L21`, `#20:2-30:4`).
- * Lumiere owns markdown `#L` clicks so the range can select in the custom
+ * VSCodian owns markdown `#L` clicks so the range can select in the custom
  * editor; Search and other host opens still use the text→reclaim route.
  */
 export function nativeLineFragment(fragment: string): boolean {
@@ -128,7 +128,7 @@ export interface NativeLineRange {
 }
 
 /**
- * The line range a note's `#fragment` selects when followed in Lumiere, or
+ * The line range a note's `#fragment` selects when followed in VSCodian, or
  * undefined when it names a heading or block. Only the `L` forms of VS Code
  * and Cursor (`#L19`, `#L19-L21`) are lines here: bare digits (`#3`) can name
  * a heading (`## 3`), which Obsidian links to as `#3`. Text Editor opens

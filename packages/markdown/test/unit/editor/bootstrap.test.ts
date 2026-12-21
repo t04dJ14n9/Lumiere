@@ -114,9 +114,9 @@ test("the editor provider registers once, so an editor opened during activation 
 });
 
 // VS Code runs a contributed command by activating the extension, so a
-// command whose handler waits for the first Lumiere panel (editor/ready) is
+// command whose handler waits for the first VSCodian panel (editor/ready) is
 // "not found" in a window where no note has been opened yet.
-test("the settings commands work before any Lumiere editor opens", async () => {
+test("the settings commands work before any VSCodian editor opens", async () => {
   const commands = new Set<string>();
   const host = fakeHost({
     hostCommands: {
@@ -137,7 +137,7 @@ test("the settings commands work before any Lumiere editor opens", async () => {
   await root.dispose();
 });
 
-test("only the Cursor probe registers a tree during activation, even with all Lumiere views enabled", async (t) => {
+test("only the Cursor probe registers a tree during activation, even with all VSCodian views enabled", async (t) => {
   const fake = fakeViews({
     "plugins.backlinks.enabled": true,
     "plugins.outgoingLinks.enabled": true,
@@ -183,7 +183,7 @@ test("a PDF in front starts the Backlinks view alone, with the vault read only t
   assert.ok(view, "the Backlinks view is registered");
   assert.equal(view.message, undefined);
   assert.equal(
-    fake.statuses.get("lumiere.markdown.backlinks")?.text,
+    fake.statuses.get("vscodian.markdown.backlinks")?.text,
     "1 backlink",
   );
   assert.deepEqual(
@@ -240,8 +240,8 @@ test("Explorer renames update links before the first editor opens, without index
 });
 
 // A Local Graph pane restored expanded, or opened from the palette, in a
-// window where no note opens in Lumiere still needs its provider.
-test("the Local Graph pane is provided before any Lumiere editor opens", async () => {
+// window where no note opens in VSCodian still needs its provider.
+test("the Local Graph pane is provided before any VSCodian editor opens", async () => {
   const commands = new Set<string>();
   const host = fakeHost({
     hostCommands: {

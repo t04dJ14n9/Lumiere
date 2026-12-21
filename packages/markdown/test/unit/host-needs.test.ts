@@ -18,34 +18,34 @@ const contributed = new Set(
 test("outside VS Code and Cursor, their settings are not offered", () => {
   const hidden = settingsUnavailableIn([]);
   for (const key of [
-    "lumiere.markdown.plugins.cursorBridge.enabled",
-    "lumiere.markdown.plugins.ideContext.enabled",
-    "lumiere.markdown.plugins.bridge.enabled",
-    "lumiere.markdown.plugins.marp.enabled",
-    "lumiere.markdown.marp.open",
-    "lumiere.markdown.editor.reclaimTextEditor",
-    "lumiere.markdown.editor.reclaimInPlaceTextEditor",
-    "lumiere.markdown.editor.warmTextDocument",
+    "vscodian.markdown.plugins.cursorBridge.enabled",
+    "vscodian.markdown.plugins.ideContext.enabled",
+    "vscodian.markdown.plugins.bridge.enabled",
+    "vscodian.markdown.plugins.marp.enabled",
+    "vscodian.markdown.marp.open",
+    "vscodian.markdown.editor.reclaimTextEditor",
+    "vscodian.markdown.editor.reclaimInPlaceTextEditor",
+    "vscodian.markdown.editor.warmTextDocument",
     // Outside VS Code the host saves notes itself.
-    "lumiere.markdown.editor.autosave",
-    "lumiere.markdown.links.focusNewTab",
-    "lumiere.markdown.attachments.deleteUnlinkedAttachments",
-    "lumiere.markdown.copyLinkForAgent.target",
-    "lumiere.markdown.plugins.external",
-    "lumiere.markdown.plugins.gitGutter.enabled",
-    "lumiere.markdown.gitGutter.compareTo",
-    "lumiere.markdown.gitDiffEditor.diffEditor",
-    "lumiere.markdown.plugins.graph.enabled",
-    "lumiere.markdown.graph.maxNodes",
+    "vscodian.markdown.editor.autosave",
+    "vscodian.markdown.links.focusNewTab",
+    "vscodian.markdown.attachments.deleteUnlinkedAttachments",
+    "vscodian.markdown.copyLinkForAgent.target",
+    "vscodian.markdown.plugins.external",
+    "vscodian.markdown.plugins.gitGutter.enabled",
+    "vscodian.markdown.gitGutter.compareTo",
+    "vscodian.markdown.gitDiffEditor.diffEditor",
+    "vscodian.markdown.plugins.graph.enabled",
+    "vscodian.markdown.graph.maxNodes",
   ]) {
     assert.ok(hidden.has(key), key);
   }
   for (const key of [
-    "lumiere.markdown.plugins.agentBridge.enabled",
-    "lumiere.markdown.editor.fontSize",
-    "lumiere.markdown.editor.readableLineLength",
-    "lumiere.markdown.outline.followCursor",
-    "lumiere.markdown.plugins.vim.enabled",
+    "vscodian.markdown.plugins.agentBridge.enabled",
+    "vscodian.markdown.editor.fontSize",
+    "vscodian.markdown.editor.readableLineLength",
+    "vscodian.markdown.outline.followCursor",
+    "vscodian.markdown.plugins.vim.enabled",
   ]) {
     assert.ok(!hidden.has(key), key);
   }
@@ -54,9 +54,9 @@ test("outside VS Code and Cursor, their settings are not offered", () => {
 test("a host that offers what they need shows them again", () => {
   assert.equal(settingsUnavailableIn(["workbench", "git", "panels"]).size, 0);
   const withGit = settingsUnavailableIn(["git"]);
-  assert.ok(!withGit.has("lumiere.markdown.plugins.gitGutter.enabled"));
+  assert.ok(!withGit.has("vscodian.markdown.plugins.gitGutter.enabled"));
   // The rendered diff opens from VS Code's Source Control: Git alone is not enough.
-  assert.ok(withGit.has("lumiere.markdown.plugins.gitDiffEditor.enabled"));
+  assert.ok(withGit.has("vscodian.markdown.plugins.gitDiffEditor.enabled"));
 });
 
 test("every setting with needs is one package.json contributes, so none escapes by a typo", () => {
@@ -79,15 +79,15 @@ test("a plugin whose needs a host cannot meet stays off there, with nothing else
     "ideContext",
     "marp",
   ]) {
-    const key = `lumiere.markdown.plugins.${id}.enabled`;
+    const key = `vscodian.markdown.plugins.${id}.enabled`;
     assert.ok(off.has(key), key);
     assert.ok(contributed.has(key), `${key} is a real setting`);
   }
   for (const id of ["outline", "backlinks", "formatting", "tables"]) {
-    assert.ok(!off.has(`lumiere.markdown.plugins.${id}.enabled`), id);
+    assert.ok(!off.has(`vscodian.markdown.plugins.${id}.enabled`), id);
   }
   // A host with Git keeps its Git plugins, not the ones needing more.
   const withGit = switchesUnavailableIn(["git"]);
-  assert.ok(!withGit.has("lumiere.markdown.plugins.gitBlame.enabled"));
-  assert.ok(withGit.has("lumiere.markdown.plugins.gitDiffEditor.enabled"));
+  assert.ok(!withGit.has("vscodian.markdown.plugins.gitBlame.enabled"));
+  assert.ok(withGit.has("vscodian.markdown.plugins.gitDiffEditor.enabled"));
 });

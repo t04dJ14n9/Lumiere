@@ -1,6 +1,6 @@
 export interface ExclusionOptions {
   /**
-   * Lumiere's own extension, for filters written in VS Code's settings: a
+   * VSCodian's own extension, for filters written in VS Code's settings: a
    * plain entry holding `*`, `?` or `{a,b}` is a glob over the vault path,
    * where `**` crosses folders. Off for filters read from `.obsidian`, where
    * those characters mean nothing, as in Obsidian.
@@ -11,7 +11,7 @@ export interface ExclusionOptions {
 }
 
 /**
- * `lumiere.markdown.vault.excludedFiles`, Obsidian's **Excluded files**
+ * `vscodian.markdown.vault.excludedFiles`, Obsidian's **Excluded files**
  * (`userIgnoreFilters`), matched as Obsidian 1.15.1 does against a file's
  * vault path: each entry is trimmed and empty ones are ignored; `/…/` with
  * more than two characters is a regular expression (flag `i`, tested

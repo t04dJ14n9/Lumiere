@@ -347,7 +347,7 @@ test("get_pdf_info says when a PDF is not open, or the viewer is still loading i
     file: "papers/a.pdf",
     open: false,
     protectedFolder: false,
-    note: "Not open in Lumiere: page count, position, bookmarks and hash are known only for an open PDF (open_pdf_location opens it).",
+    note: "Not open in VSCodian: page count, position, bookmarks and hash are known only for an open PDF (open_pdf_location opens it).",
   });
   const loading = fakePanel("papers/a.pdf", {
     view: undefined,
@@ -369,7 +369,7 @@ test("get_pdf_info and find_notes_citing_pdf say when no PDF has been viewed, an
   for (const name of ["get_pdf_info", "find_notes_citing_pdf"]) {
     const none = await callTool(fakeDeps(), name);
     assert.equal(none.isError, true, name);
-    assert.match(none.text, /No PDF has been viewed in Lumiere/u);
+    assert.match(none.text, /No PDF has been viewed in VSCodian/u);
     const outside = await callTool(fakeDeps(), name, {
       path: workspace.outside,
     });

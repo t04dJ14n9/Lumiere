@@ -55,12 +55,12 @@ test("Forward links view title exposes Show More Context toggle", async () => {
   assert.equal(Object.keys(byCommand).length, 2);
   assert.ok(
     byCommand[
-      "lumiere.markdown.outgoingLinks.enableExtraContext"
+      "vscodian.markdown.outgoingLinks.enableExtraContext"
     ]?.when.includes(`!${EXTRA_CONTEXT_CONTEXT}`),
   );
   assert.ok(
     byCommand[
-      "lumiere.markdown.outgoingLinks.disableExtraContext"
+      "vscodian.markdown.outgoingLinks.disableExtraContext"
     ]?.when.includes(EXTRA_CONTEXT_CONTEXT),
   );
   for (const action of Object.values(byCommand)) {

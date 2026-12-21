@@ -160,7 +160,7 @@ function isWikiLink(link: HTMLElement): boolean {
  * Where a click follows a link, as Obsidian 1.15.0's Live Preview places it
  * (`Keymap.isModEvent`): Ctrl/Cmd opens a new tab, Ctrl/Cmd+Alt the side, a
  * middle click a new tab. Obsidian's Ctrl/Cmd+Alt+Shift, a new window, opens
- * the side here: Lumiere opens no windows. A plain click on a rendered HTML
+ * the side here: VSCodian opens no windows. A plain click on a rendered HTML
  * link (table cells, callouts, embeds) follows here.
  */
 export function placeOfClick(

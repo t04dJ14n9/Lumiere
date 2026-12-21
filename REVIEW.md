@@ -10,11 +10,11 @@ Failure modes that matter in this repo (not style nits):
 - **Merge-gate cheat** — weakened tests, raised quality budgets, or new eslint exceptions without owner approval + list update.
 - **Editor/host breakage** — vscode/webview/contribution changes without Host GUI or `pnpm test:vscode` evidence when required.
 
-- **Missing `.md` open (2026-11-04 lock)** — reclaim must **skip** absent `file:` Markdown (leave built-in Text Editor); must not untitled-bridge or `openWith` Lumiere for missing paths. Existing `.md` still reclaim to Lumiere.
+- **Missing `.md` open (2026-11-04 lock)** — reclaim must **skip** absent `file:` Markdown (leave built-in Text Editor); must not untitled-bridge or `openWith` VSCodian for missing paths. Existing `.md` still reclaim to VSCodian.
 
 Caps: prefer Important findings with file+line evidence. Cap nits. Skip generated lockfile noise unless the change is the lockfile.
 
-Risk tiers (also in Grok Bot skill lumiere-pr-review):
+Risk tiers (also in Grok Bot skill vscodian-pr-review):
 - Low: docs/copy → CI + clean review
 - Medium: product/UI → CI + review + screenshots; Host GUI if UI
 - High: trust/CI/installer/schema → CI + review + Host GUI + user reads evidence

@@ -1,7 +1,7 @@
 # Look Up (plugin id `lookUp`; command Look Up)
 
 On macOS, **Look Up** in a note's right-click menu opens the word you
-right-clicked in the Dictionary app, as the same item does in Lumiere PDF.
+right-clicked in the Dictionary app, as the same item does in VSCodian PDF.
 In Obsidian, as in other Chromium-based apps, the equivalent is macOS's own
 gesture (a force click or a three-finger tap on a word), which this plugin
 does not replace.
@@ -9,7 +9,7 @@ does not replace.
 ## How it works
 
 macOS's gesture never reaches the page: Chromium reads the word under the
-pointer from the DOM itself, so all Lumiere can do for it is keep notes'
+pointer from the DOM itself, so all VSCodian can do for it is keep notes'
 text real, uncovered and selectable (`test/browser/look-up.spec.ts` guards
 that). The menu item is the path that does not depend on the system setting
 or on VS Code. When the menu opens, the webview half records the word: the
@@ -50,8 +50,8 @@ checked word.
 The webview half injects `editor`, `commands` and `rpc`; the host half, one
 per note, injects `rpc` and the host service `navigation`. Neither provides
 a service or listens to or emits kernel events. The webview command is
-`editor:look-up`, behind `lumiere.markdown.lookUp` (context menu only; not in
-the palette). `lumiere.markdown.plugins.lookUp.enabled` defaults to true. The
+`editor:look-up`, behind `vscodian.markdown.lookUp` (context menu only; not in
+the palette). `vscodian.markdown.plugins.lookUp.enabled` defaults to true. The
 plugin needs VS Code's window (`needs: ["workbench"]`): its menu item
 depends on VS Code's `isMac` context key, so a host without that window
 keeps the plugin off.

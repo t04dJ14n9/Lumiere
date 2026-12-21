@@ -8,11 +8,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
 /** What is left of the annotation commands in the palette: no mode, no pickers. */
 const PALETTE_COMMANDS = [
-  "lumiere.pdf.highlightSelection",
-  "lumiere.pdf.underlineSelection",
-  "lumiere.pdf.annotationUndo",
-  "lumiere.pdf.annotationRedo",
-  "lumiere.pdf.annotationRetrySave",
+  "vscodian.pdf.highlightSelection",
+  "vscodian.pdf.underlineSelection",
+  "vscodian.pdf.annotationUndo",
+  "vscodian.pdf.annotationRedo",
+  "vscodian.pdf.annotationRetrySave",
 ] as const;
 
 function source(relativePath: string): string {
@@ -78,9 +78,9 @@ test("annotations have no status bar entry; the palette and a shortcut mark sele
       .map((entry) => [entry.command, [entry.key, entry.mac]]),
   );
   assert.deepEqual(keys, {
-    "lumiere.pdf.highlightSelection": ["ctrl+alt+h", "ctrl+cmd+h"],
-    "lumiere.pdf.underlineSelection": ["ctrl+alt+u", "ctrl+cmd+u"],
-    "lumiere.pdf.strikeoutSelection": ["ctrl+alt+s", "ctrl+cmd+s"],
+    "vscodian.pdf.highlightSelection": ["ctrl+alt+h", "ctrl+cmd+h"],
+    "vscodian.pdf.underlineSelection": ["ctrl+alt+u", "ctrl+cmd+u"],
+    "vscodian.pdf.strikeoutSelection": ["ctrl+alt+s", "ctrl+cmd+s"],
   });
   assert.equal(
     contributes.keybindings.some(
@@ -92,7 +92,7 @@ test("annotations have no status bar entry; the palette and a shortcut mark sele
     contributes.keybindings.some(
       (entry) =>
         (entry.key === "ctrl+z" || entry.mac === "cmd+z") &&
-        entry.command.startsWith("lumiere.pdf.annotation"),
+        entry.command.startsWith("vscodian.pdf.annotation"),
     ),
     false,
   );

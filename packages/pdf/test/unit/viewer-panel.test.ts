@@ -20,7 +20,7 @@ function open(
   let refocused = 0;
   const webview: PdfWebview = {
     cspSource: "'self'",
-    asset: (name) => `/lumiere/pdf/viewer/${name}`,
+    asset: (name) => `/vscodian/pdf/viewer/${name}`,
     setHTML: (value) => {
       html = value;
     },
@@ -33,7 +33,7 @@ function open(
     },
     deliver: (bytes, load) => {
       delivered.push({ size: bytes.byteLength, load });
-      return { url: `/lumiere/pdf/bytes?panel=p&load=${load}` };
+      return { url: `/vscodian/pdf/bytes?panel=p&load=${load}` };
     },
   };
   const panel = new PdfViewerPanel(
@@ -74,10 +74,10 @@ function open(
 
 test("the page's files come from the host's asset URLs", () => {
   const { html } = open();
-  assert.match(html(), /src="\/lumiere\/pdf\/viewer\/viewer\.js"/);
+  assert.match(html(), /src="\/vscodian\/pdf\/viewer\/viewer\.js"/);
   assert.match(
     html(),
-    /data-pdfium-wasm="\/lumiere\/pdf\/viewer\/embedpdf\.wasm"/,
+    /data-pdfium-wasm="\/vscodian\/pdf\/viewer\/embedpdf\.wasm"/,
   );
   assert.match(html(), /data-toolbar="chrome"/);
 });
@@ -87,7 +87,7 @@ test("a load carries the bytes the way the host delivers them", async () => {
   await receive({ type: "ready", mac: false });
   const load = posted.find((message) => message.type === "load");
   assert.ok(load && "url" in load);
-  assert.equal(load.url, "/lumiere/pdf/bytes?panel=p&load=1");
+  assert.equal(load.url, "/vscodian/pdf/bytes?panel=p&load=1");
   assert.equal("data" in load, false);
   assert.deepEqual(delivered, [{ size: 4, load: 1 }]);
 });

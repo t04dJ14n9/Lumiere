@@ -15,9 +15,9 @@ import { registerSettingsStatus } from "./status";
 import { t } from "@workshop/l10n";
 
 /**
- * **Lumiere: Open Settings**, **Change Setting…** and the commands
+ * **VSCodian: Open Settings**, **Change Setting…** and the commands
  * for the common settings. Each one reads and writes the same
- * `lumiere.markdown.*` key as the Settings UI, in the workspace when the
+ * `vscodian.markdown.*` key as the Settings UI, in the workspace when the
  * workspace sets it and in the user settings otherwise. They hold no state:
  * every run reads the setting as it is now, and the editors follow the
  * configuration change as they do for an edit in the Settings UI or
@@ -91,11 +91,11 @@ async function changeSetting(
   if (argument === undefined) {
     const all = editing.settings.contributed();
     if (all.length === 0) {
-      editing.error(t("The Lumiere settings are not available."));
+      editing.error(t("The VSCodian settings are not available."));
       return;
     }
     const picked = await editing.dialogs.pick({
-      placeholder: t("Change a Lumiere setting…"),
+      placeholder: t("Change a VSCodian setting…"),
       items: (query) =>
         settingRows(
           all,
@@ -108,7 +108,7 @@ async function changeSetting(
     // A key from a keybinding or another extension: only ours is accepted.
     chosen = ownSetting(editing, argument);
     if (!chosen) {
-      editing.error(t("That is not a Lumiere setting."));
+      editing.error(t("That is not a VSCodian setting."));
       return;
     }
   }

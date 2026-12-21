@@ -14,14 +14,14 @@ an agent because an envelope was built.
 
 | Command | Who publishes it | When it is absent |
 | --- | --- | --- |
-| `lumiere.markdown.bridge.envelope` | Markdown bridge, hidden from the palette | The Markdown bridge is disabled |
+| `vscodian.markdown.bridge.envelope` | Markdown bridge, hidden from the palette | The Markdown bridge is disabled |
 | `vscodeEmbedPdf.bridge.envelope` | PDF agent bridge | The Markdown bridge returns `undefined` if it needs the PDF fallback |
 
-`lumiere.markdown.bridge.envelope` returns one envelope for the active
+`vscodian.markdown.bridge.envelope` returns one envelope for the active
 Markdown selection, or asks the PDF command when this editor has no
 selection. It takes no argument. The command does not open a chat.
 
-Lumiere calls `vscodeEmbedPdf.bridge.envelope` unless the available command list
+VSCodian calls `vscodeEmbedPdf.bridge.envelope` unless the available command list
 excludes it. If neither editor provides a selection or the PDF command
 is unavailable, the result is `undefined`.
 
@@ -58,7 +58,7 @@ is unavailable, the result is `undefined`.
 
 Unknown `version` values fail closed (`unsupported-version`). Unknown
 top-level fields are kept on `extra` so either extension can round-trip
-them. Unknown nested fields are dropped. Earlier versions of Lumiere could
+them. Unknown nested fields are dropped. Earlier versions of VSCodian could
 add a top-level `wiki` object; it is now an unknown field like any other.
 
 ## What is not the same thing

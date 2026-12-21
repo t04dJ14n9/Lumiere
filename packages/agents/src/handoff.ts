@@ -1,7 +1,7 @@
 /**
  * The text Copy Link for Agents writes for a note selection, as
- * docs/agent-handoff-format.md defines it: Lumiere writes it, and
- * Lumiere PDF's agent bridge returns it for the note selection.
+ * docs/agent-handoff-format.md defines it: VSCodian writes it, and
+ * VSCodian PDF's agent bridge returns it for the note selection.
  */
 
 /**

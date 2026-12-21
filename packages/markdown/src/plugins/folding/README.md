@@ -65,7 +65,7 @@ The host half injects `rpc` and the host service `storage`. The Fold All
 and Unfold All commands emit `folding/allCommand` first (the `fold`
 service's methods do not), and Properties collapses the note's sheet on
 it, as Obsidian 1.15.0 does on both commands. Contributes `folded` view state. `plugins.folding.enabled`, `folding.heading` and
-`folding.indent` under `lumiere.markdown` default to true. Commands: Fold All,
+`folding.indent` under `vscodian.markdown` default to true. Commands: Fold All,
 Unfold All, Toggle Fold, Fold More and Fold Less (`commands.ts`), as in
 Obsidian, measured against it: Fold All folds nested sections too; Toggle Fold
 acts only on a section that starts on the caret's line; Fold More folds the

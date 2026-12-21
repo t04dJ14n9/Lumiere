@@ -1,6 +1,7 @@
 import { copyFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
+  plainClick,
   modifierClick,
   settledCaret,
 } from "../../../../test/vscode/source-links";
@@ -29,7 +30,7 @@ test("built-in Cmd-click delivers PDF page and region and native Back restores s
     await expect(link).toHaveCount(1);
     await page.keyboard.up("Meta");
     await page.keyboard.up("Control");
-    await link.click({ force: true });
+    await plainClick(page, link);
     await expect(status).toContainText(target === 9 ? "Ln 1," : "Ln 3,");
     const beforeClick = await settledCaret(status);
     await modifierClick(page, link);

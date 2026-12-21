@@ -45,7 +45,7 @@ export class RegionSnapshots {
       if (error instanceof RegionTooLargeError) {
         void vscode.window.showWarningMessage(
           t(
-            "The region snapshot is {0}, more than the {1} snapshot limit (lumiere.pdf.regionImageCache.maxSizeMB), so it was not attached. Raise the limit to attach large regions.",
+            "The region snapshot is {0}, more than the {1} snapshot limit (vscodian.pdf.regionImageCache.maxSizeMB), so it was not attached. Raise the limit to attach large regions.",
             megabytes(error.bytes),
             megabytes(error.maxBytes),
           ),

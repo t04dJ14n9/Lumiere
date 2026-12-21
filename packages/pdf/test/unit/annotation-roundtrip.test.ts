@@ -54,14 +54,14 @@ async function withEngine<T>(
 ): Promise<T> {
   // PDFium as WebAssembly, as the viewer and every other host run it. In Node
   // the runtime would otherwise load its native addon for this platform,
-  // which no part of Lumiere ships and which crashed the Windows runner
+  // which no part of VSCodian ships and which crashed the Windows runner
   // (0xE0000008) before any test reported.
   const engine = localEngine({ runtime: { prefer: "wasm", wasmBinary: wasm } });
   try {
     return await run((bytes) =>
       engine.open(
         { kind: "bytes", bytes },
-        { identity: { displayName: "Lumiere" } },
+        { identity: { displayName: "VSCodian" } },
       ),
     );
   } finally {
@@ -85,7 +85,7 @@ test("highlight annotation survives download → atomic write → reopen", async
     const saved = await doc.download();
     await doc.close();
 
-    const dir = await mkdtemp(path.join(tmpdir(), "lumiere-ann-rt-"));
+    const dir = await mkdtemp(path.join(tmpdir(), "vscodian-ann-rt-"));
     const target = path.join(dir, "annotated.pdf");
     await writeAtomicFile(
       target,
@@ -104,7 +104,7 @@ test("highlight annotation survives download → atomic write → reopen", async
   });
 });
 
-test("Lumiere's annotation file brings a highlight back on the same PDF, once, without touching its bytes", async () => {
+test("VSCodian's annotation file brings a highlight back on the same PDF, once, without touching its bytes", async () => {
   const bytes = await shortPdf();
   await withEngine(async (open) => {
     const doc = await open(bytes);
@@ -133,7 +133,7 @@ test("Lumiere's annotation file brings a highlight back on the same PDF, once, w
     const [restored] = annotations;
     assert.equal(restored?.subtype, "highlight");
     assert.equal(restored?.contents, "kept outside");
-    assert.equal(restored?.author, "Lumiere");
+    assert.equal(restored?.author, "VSCodian");
     assert.deepEqual((restored as { quadPoints: unknown }).quadPoints, [line]);
 
     // Importing again changes nothing: the names are taken.

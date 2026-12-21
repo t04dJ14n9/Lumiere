@@ -1,5 +1,5 @@
 /** Legacy global Allow and the prefix for scoped choices in trusted workspaces. */
-export const MERMAID_TRUST_KEY = "lumiere.mermaid-vault-trust";
+export const MERMAID_TRUST_KEY = "vscodian.mermaid-vault-trust";
 
 export interface MermaidTrust {
   isTrusted(): boolean;

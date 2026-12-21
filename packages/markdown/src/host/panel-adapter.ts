@@ -1,11 +1,11 @@
 import * as vscode from "vscode";
 import type { Disposer } from "@workshop/core";
-import type { LumierePanel, LumiereWebview } from "../shared/host";
+import type { VSCodianPanel, VSCodianWebview } from "../shared/host";
 
 /** One webview panel per view type, independent of any Markdown document. */
-export function createLumierePanel(
+export function createVSCodianPanel(
   extensionUri: vscode.Uri,
-): (viewType: string, title: string) => LumierePanel {
+): (viewType: string, title: string) => VSCodianPanel {
   const open = new Map<string, vscode.WebviewPanel>();
   return (viewType, title) => {
     const existing = open.get(viewType);
@@ -34,7 +34,7 @@ export function createLumierePanel(
 function wrap(
   panel: vscode.WebviewPanel,
   extensionUri: vscode.Uri,
-): LumierePanel {
+): VSCodianPanel {
   const dist = vscode.Uri.joinPath(extensionUri, "dist", "markdown");
   return {
     reveal: () => panel.reveal(vscode.ViewColumn.Active),
@@ -52,15 +52,15 @@ function wrap(
       ),
     onDispose: (listener) => listen(panel.onDidDispose(listener)),
     dispose: () => panel.dispose(),
-    webview: lumiereWebview(panel.webview, dist),
+    webview: vscodianWebview(panel.webview, dist),
   };
 }
 
 /** A panel's or a view's page, with assets served from `dist`. */
-export function lumiereWebview(
+export function vscodianWebview(
   webview: vscode.Webview,
   dist: vscode.Uri,
-): LumiereWebview {
+): VSCodianWebview {
   return {
     cspSource: webview.cspSource,
     asset: (relative) =>

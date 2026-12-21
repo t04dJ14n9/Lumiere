@@ -44,7 +44,7 @@ function vscodeWarmHost(): DocumentWarmHost {
     appName: vscode.env.appName,
     warmMode(resourceUri) {
       return vscode.workspace
-        .getConfiguration("lumiere.markdown", vscode.Uri.parse(resourceUri))
+        .getConfiguration("vscodian.markdown", vscode.Uri.parse(resourceUri))
         .get<"auto" | "on" | "off">("editor.warmTextDocument", "auto");
     },
     openTextDocument(uri) {
@@ -62,7 +62,7 @@ function vscodeWarmHost(): DocumentWarmHost {
   };
 }
 
-const WARM_SETTING = "lumiere.markdown";
+const WARM_SETTING = "vscodian.markdown";
 
 /**
  * Cursor: keep Markdown TextDocuments materialized so a custom editor open

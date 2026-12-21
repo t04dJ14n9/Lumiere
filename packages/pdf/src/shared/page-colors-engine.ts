@@ -3,7 +3,7 @@ import type { EffectivePageColors } from "./page-colors";
 /**
  * Whether the viewer's engine can draw a page on dark paper. It can: EmbedPDF
  * 3 has no page colour-scheme option of its own, so the viewer runs the
- * engine's host with Lumiere's page reader (src/engine-worker), which draws a
+ * engine's host with VSCodian's page reader (src/engine-worker), which draws a
  * dark page as `darkenPage` (shared/dark-page.ts) makes it from PDFium's two
  * renders. See packages/pdf/docs/embedpdf-page-colors-patch.md.
  * Flip this to false to fall back to white pages whatever the Page colours
@@ -27,7 +27,7 @@ export function renderablePageColors(
  * EmbedPDF's render plugin does not forward options it does not know.
  */
 export interface PageColorsMessage {
-  readonly kind: "lumiere.pageColors";
+  readonly kind: "vscodian.pageColors";
   readonly mode: EffectivePageColors;
 }
 
@@ -39,7 +39,7 @@ export function parsePageColorsMessage(
     return undefined;
   }
   const { kind, mode } = data as { kind?: unknown; mode?: unknown };
-  if (kind !== "lumiere.pageColors") {
+  if (kind !== "vscodian.pageColors") {
     return undefined;
   }
   return mode === "dark" || mode === "normal" ? mode : undefined;

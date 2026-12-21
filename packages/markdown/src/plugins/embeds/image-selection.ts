@@ -236,7 +236,7 @@ function remove(view: EditorView): boolean {
 
 /**
  * The inspect control Obsidian opens with Space on a selected image (REA
- * showSelectedImage → lightbox). Lumiere's frosted-bar ⤢ / inspector is the
+ * showSelectedImage → lightbox). VSCodian's frosted-bar ⤢ / inspector is the
  * host equivalent.
  */
 export function inspectButtonBesideImage(

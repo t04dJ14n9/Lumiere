@@ -87,7 +87,7 @@ test("bold and the other markers wrap each selected line on its own, and unwrap 
 // Read from Obsidian 1.15.0's toggleMarkdownFormatting (not measured): the
 // line's quote, list, task and heading markers and the selection's edge
 // spaces stay outside the markers; table, code and math lines are skipped.
-// Obsidian's selection keeps a selected leading marker; Lumiere's ends on
+// Obsidian's selection keeps a selected leading marker; VSCodian's ends on
 // the formatted text.
 test("inline formats wrap a line's text after its markers, edge spaces outside", () => {
   assert.equal(wrap("‹- item›", "**"), "- **‹item›**");
@@ -167,7 +167,7 @@ test("a list marker replaces another list's, checkbox and all, and a second pres
 });
 
 // Obsidian 1.15.0's Toggle Numbered List writes the literal "1. " on every
-// selected line; the renderer numbers them. Lumiere used to renumber 1, 2, 3.
+// selected line; the renderer numbers them. VSCodian used to renumber 1, 2, 3.
 test("Toggle Numbered List writes '1. ' on every line, not 1, 2, 3", () => {
   assert.equal(
     edit("‹one\ntwo\nthree›", (s) => lineEdit(s, "1. ")),
@@ -363,7 +363,7 @@ test("several tasks are checked together while any is open, then opened together
 });
 
 test("lines without a box catch up with the selection's tasks, which keep theirs", () => {
-  // Obsidian drops the tasks' boxes here; Lumiere keeps them.
+  // Obsidian drops the tasks' boxes here; VSCodian keeps them.
   assert.equal(
     edit("‹a\n- [x] b›", (s) => checklistEdit(s, false)),
     "- [ ] ‹a\n- [x] b›",

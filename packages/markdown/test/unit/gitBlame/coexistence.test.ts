@@ -34,7 +34,7 @@ test("gitBlame is registered after gutter/inline, chrome only, and default-off",
   assert.deepEqual(manifest.surfaces, ["host", "webview"]);
   const properties = contributedProperties<{ default: unknown }>();
   assert.equal(
-    properties["lumiere.markdown.plugins.gitBlame.enabled"]?.default,
+    properties["vscodian.markdown.plugins.gitBlame.enabled"]?.default,
     false,
   );
   assert.equal(

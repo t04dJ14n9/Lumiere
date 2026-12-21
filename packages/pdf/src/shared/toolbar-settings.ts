@@ -1,5 +1,5 @@
 /**
- * Where the viewer's controls are (setting `lumiere.pdf.toolbar.mode`):
+ * Where the viewer's controls are (setting `vscodian.pdf.toolbar.mode`):
  *   chrome  VS Code status bar (and Settings / command palette)
  *   none    no status-bar PDF entries; keyboard, menus and commands only
  *   slim    in-page slim bar, for a stand-alone host with no VS Code status
@@ -81,7 +81,7 @@ export function parseToolbarSettings(value: unknown): ToolbarSettings {
 
 /**
  * Whether the status bar shows history, page, zoom and find buttons besides
- * the page and zoom (setting `lumiere.pdf.toolbar.statusBarButtons`). The
+ * the page and zoom (setting `vscodian.pdf.toolbar.statusBarButtons`). The
  * editor title bar keeps every PDF action in its "…" menu, in VS Code as in
  * Cursor, so the status bar is the only place the buttons are in view:
  * `auto` shows them.

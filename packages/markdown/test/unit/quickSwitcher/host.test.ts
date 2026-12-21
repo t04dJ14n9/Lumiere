@@ -21,7 +21,7 @@ async function offered(value: boolean | undefined, query: string) {
   root.provide("vaults", vaults);
   root.plugin(quickSwitcherHost);
   await root.settled();
-  await fake.commands.get("lumiere.markdown.quickSwitcher")!();
+  await fake.commands.get("vscodian.markdown.quickSwitcher")!();
   const labels = items!(query).map((item) => item.label);
   await root.dispose();
   return labels;
@@ -74,7 +74,7 @@ async function accept(key: string | undefined, query: string, label?: string) {
   root.provide("vaults", vaults);
   root.plugin(quickSwitcherHost);
   await root.settled();
-  await fake.commands.get("lumiere.markdown.quickSwitcher")!();
+  await fake.commands.get("vscodian.markdown.quickSwitcher")!();
   await root.dispose();
   return { opened, contexts, executed };
 }
@@ -85,7 +85,7 @@ test("Obsidian's modifier keys open the choice in a new tab or to the side, or c
     { uri: note, options: {} },
   ]);
   const tab = await accept(
-    "lumiere.markdown.quickSwitcher.openInNewTab",
+    "vscodian.markdown.quickSwitcher.openInNewTab",
     "note",
     "Note",
   );
@@ -95,24 +95,24 @@ test("Obsidian's modifier keys open the choice in a new tab or to the side, or c
     tab.executed.includes("workbench.action.acceptSelectedQuickOpenItem"),
   );
   assert.deepEqual(tab.contexts, [
-    ["lumiere.markdown.quickSwitcherOpen", true],
-    ["lumiere.markdown.quickSwitcherOpen", false],
+    ["vscodian.markdown.quickSwitcherOpen", true],
+    ["vscodian.markdown.quickSwitcherOpen", false],
   ]);
   assert.deepEqual(
-    (await accept("lumiere.markdown.quickSwitcher.openToSide", "note", "Note"))
+    (await accept("vscodian.markdown.quickSwitcher.openToSide", "note", "Note"))
       .opened,
     [{ uri: note, options: { side: true } }],
   );
   // Shift+Enter creates the typed name even though "Note" is selected.
   assert.deepEqual(
-    (await accept("lumiere.markdown.quickSwitcher.create", "No", "Note"))
+    (await accept("vscodian.markdown.quickSwitcher.create", "No", "Note"))
       .opened,
     [{ uri: "memory:///vault/No.md", options: {} }],
   );
   assert.deepEqual(
     (
       await accept(
-        "lumiere.markdown.quickSwitcher.createInNewTab",
+        "vscodian.markdown.quickSwitcher.createInNewTab",
         "No",
         "Note",
       )

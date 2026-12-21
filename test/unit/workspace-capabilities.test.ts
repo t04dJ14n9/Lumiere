@@ -16,11 +16,11 @@ test("settings that send content or choose where files are written are restricte
   const restricted =
     manifest.capabilities.untrustedWorkspaces.restrictedConfigurations;
   for (const key of [
-    "lumiere.markdown.copyLinkForAgent.target",
-    "lumiere.pdf.agentBridge.enabled",
-    "lumiere.pdf.copyLinkForAgent.target",
-    "lumiere.pdf.annotations.folder",
-    "lumiere.pdf.annotations.protectedFolders",
+    "vscodian.markdown.copyLinkForAgent.target",
+    "vscodian.pdf.agentBridge.enabled",
+    "vscodian.pdf.copyLinkForAgent.target",
+    "vscodian.pdf.annotations.folder",
+    "vscodian.pdf.annotations.protectedFolders",
   ]) {
     assert.ok(restricted.includes(key), `${key} is restricted`);
   }

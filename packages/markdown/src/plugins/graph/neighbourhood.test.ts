@@ -53,7 +53,7 @@ function drawn(
   };
 }
 
-// The triangle A → B → C → A, drawn around A. Obsidian's rule as Lumiere
+// The triangle A → B → C → A, drawn around A. Obsidian's rule as VSCodian
 // reads it (PARITY.md, unverified): a hop follows the enabled directions from
 // the nodes the last hop reached, and draws the links it followed; Neighbor
 // links adds every other link among the nodes reached.

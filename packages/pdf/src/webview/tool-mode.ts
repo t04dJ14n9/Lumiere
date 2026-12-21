@@ -14,7 +14,7 @@ import { currentViewSettings } from "./reading-position";
 
 /**
  * The current tool and a way to change it. The tool is the interaction hub's
- * active one, so nothing here keeps a copy of it: reading is the `lumiere.read`
+ * active one, so nothing here keeps a copy of it: reading is the `vscodian.read`
  * tool (annotation-mode.ts registers it) and Select Region is this file's.
  */
 export function useToolMode(
@@ -54,7 +54,7 @@ export function useToolMode(
 
 /**
  * Have the Select Region tool and the empty-space drag only while
- * `lumiere.pdf.regions.enabled` is on, and put the tool down when it goes
+ * `vscodian.pdf.regions.enabled` is on, and put the tool down when it goes
  * off. A tool removed while active stays active as an inert one, so the
  * reader is put back on the reading tool.
  */

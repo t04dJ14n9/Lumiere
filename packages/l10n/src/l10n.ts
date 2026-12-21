@@ -1,7 +1,7 @@
 /**
- * Lumiere's translated text. Every user-facing string goes through `t`, with
+ * VSCodian's translated text. Every user-facing string goes through `t`, with
  * the English text as its key, as VS Code's own `l10n.t` does: with no
- * bundle (English, or a language Lumiere has no translation for) the text
+ * bundle (English, or a language VSCodian has no translation for) the text
  * is the English one, and a bundle maps it to the reader's language.
  *
  * The language is VS Code's display language (`vscode.env.language`): the
@@ -59,7 +59,7 @@ export function t(message: string, ...args: L10nArg[]): string {
 }
 
 /** The name of the page's `<meta>` element that carries the bundle. */
-const META_NAME = "lumiere-l10n";
+const META_NAME = "vscodian-l10n";
 
 function escapeAttribute(text: string): string {
   return text

@@ -22,17 +22,17 @@ test("every view choice has a PDF command, scoped menus and a contributed defaul
     ),
   ];
   for (const name of names) {
-    const command = `lumiere.pdf.${name}`;
+    const command = `vscodian.pdf.${name}`;
     assert.equal(
       contributes.commands.find((item) => item.command === command)?.enablement,
-      "lumiere.pdf.pdfActive",
+      "vscodian.pdf.pdfActive",
     );
     for (const menu of ["commandPalette", "editor/title", "webview/context"]) {
       assert.ok(
         contributes.menus[menu]?.some(
           (item) =>
             item.command === command &&
-            item.when?.includes("lumiere.pdf.viewer"),
+            item.when?.includes("vscodian.pdf.viewer"),
         ),
         `${menu}: ${command}`,
       );
@@ -47,7 +47,8 @@ test("every view choice has a PDF command, scoped menus and a contributed defaul
     arrowsKeepPlace: true,
   })) {
     assert.equal(
-      contributes.configuration.properties[`lumiere.pdf.view.${name}`]?.default,
+      contributes.configuration.properties[`vscodian.pdf.view.${name}`]
+        ?.default,
       value,
     );
   }

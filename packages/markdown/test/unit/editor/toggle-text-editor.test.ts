@@ -14,7 +14,7 @@ import { fakeDocument, fakeHost } from "../../support/vscode-fake";
 
 function panelHarness(uri = "file:///note.md") {
   const calls: unknown[][] = [];
-  const closed: [string, "text" | "lumiere"][] = [];
+  const closed: [string, "text" | "vscodian"][] = [];
   let focused = true;
   const document = fakeDocument({ uri, id: uri });
   const panel = {
@@ -64,14 +64,14 @@ function panelHarness(uri = "file:///note.md") {
   };
 }
 
-test("from Lumiere, Ctrl/Cmd+E opens the same URI with the default text editor", async () => {
+test("from VSCodian, Ctrl/Cmd+E opens the same URI with the default text editor", async () => {
   const h = panelHarness("file:///a.md");
   await toggleTextEditor(h.host);
   assert.deepEqual(h.calls, [["vscode.openWith", "file:///a.md", "default"]]);
   assert.deepEqual(h.closed, [["file:///a.md", "text"]]);
 });
 
-test("from Lumiere, losing focus before openWith fails like Open as Text", async () => {
+test("from VSCodian, losing focus before openWith fails like Open as Text", async () => {
   const h = panelHarness();
   h.blur();
   await assert.rejects(
@@ -82,9 +82,9 @@ test("from Lumiere, losing focus before openWith fails like Open as Text", async
   assert.deepEqual(h.closed, []);
 });
 
-test("from the built-in text editor, Ctrl/Cmd+E opens Lumiere for that URI", async () => {
+test("from the built-in text editor, Ctrl/Cmd+E opens VSCodian for that URI", async () => {
   const calls: unknown[][] = [];
-  const closed: [string, "text" | "lumiere"][] = [];
+  const closed: [string, "text" | "vscodian"][] = [];
   const host = fakeHost({
     activeEditor: {
       note: () => "file:///b.md",
@@ -119,10 +119,10 @@ test("from the built-in text editor, Ctrl/Cmd+E opens Lumiere for that URI", asy
   assert.deepEqual(calls, [
     ["vscode.openWith", "file:///b.md", MARKDOWN_EDITOR.viewType],
   ]);
-  assert.deepEqual(closed, [["file:///b.md", "lumiere"]]);
+  assert.deepEqual(closed, [["file:///b.md", "vscodian"]]);
 });
 
-test("with no Lumiere panel and no text editor for the note, the toggle is a no-op", async () => {
+test("with no VSCodian panel and no text editor for the note, the toggle is a no-op", async () => {
   const calls: unknown[][] = [];
   const host = fakeHost({
     activeEditor: {
@@ -201,7 +201,7 @@ test("the editor host's Ctrl/Cmd+E command can read the editors service it provi
       },
       hostCommands: {
         register: (id, command) => {
-          if (id === "lumiere.markdown.toggleTextEditor") {
+          if (id === "vscodian.markdown.toggleTextEditor") {
             toggle = async () => {
               await command();
             };
@@ -249,7 +249,7 @@ test("toggleTextEditor with unbound Context.serial fails like Host GUI", async (
   await root.dispose();
 });
 
-test("registerToggleTextEditor keeps serial bound through the Lumiere panel path", async () => {
+test("registerToggleTextEditor keeps serial bound through the VSCodian panel path", async () => {
   let toggle: (() => Promise<void>) | undefined;
   const calls: unknown[][] = [];
   const root = createRoot();
@@ -274,13 +274,13 @@ test("registerToggleTextEditor keeps serial bound through the Lumiere panel path
     },
     restore: async () => {},
   };
-  const closed: [string, "text" | "lumiere"][] = [];
+  const closed: [string, "text" | "vscodian"][] = [];
   provideHostServices(
     root,
     fakeHost({
       hostCommands: {
         register: (id, command) => {
-          if (id === "lumiere.markdown.toggleTextEditor") {
+          if (id === "vscodian.markdown.toggleTextEditor") {
             toggle = async () => {
               await command();
             };

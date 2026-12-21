@@ -192,7 +192,7 @@ export async function pdfSubject(
     const panel = lastPdf.panel;
     if (!panel) {
       throw new ToolError(
-        "No PDF has been viewed in Lumiere in this window yet. Pass `path`, or ask the user to open one.",
+        "No PDF has been viewed in VSCodian in this window yet. Pass `path`, or ask the user to open one.",
       );
     }
     return { uri: panel.uri, panel };

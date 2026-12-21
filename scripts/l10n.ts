@@ -1,5 +1,5 @@
 /**
- * Lumiere's translations: verifies them (--check) or writes the files VS
+ * VSCodian's translations: verifies them (--check) or writes the files VS
  * Code loads for each language (the build runs it; the files are not
  * committed, so area PRs never conflict over them), from the translators'
  * files under l10n/<language>/:

@@ -18,7 +18,7 @@ import {
  * The side bar belongs to the reader: switching between a note, a PDF and a
  * code file, or opening a note from Search, never changes which container is
  * shown, and the Explorer's sections never come and go with the tab in front.
- * Lumiere's views live in the Lumiere container, which is always there.
+ * VSCodian's views live in the VSCodian container, which is always there.
  */
 
 const PDF = "outline.pdf";
@@ -26,9 +26,9 @@ const CODE = "code.ts";
 /** A note only Search finds, so its first match is the note it opens. */
 const FOUND = "Found by Search.md";
 const SEARCH_TEXT = "needle in the haystack";
-/** Lumiere's views as the side bar titles them. */
-const LUMIERE_VIEWS = ["Outline", "Backlinks", "Forward Links", "Tags"];
-/** How long a state is watched: the longest delay Lumiere once put before a side bar change is 120 ms. */
+/** VSCodian's views as the side bar titles them. */
+const VSCODIAN_VIEWS = ["Outline", "Backlinks", "Forward Links", "Tags"];
+/** How long a state is watched: the longest delay VSCodian once put before a side bar change is 120 ms. */
 const WATCH_MS = 1000;
 
 interface SideBar {
@@ -194,7 +194,7 @@ async function expandSections(page: Page, views: string[]): Promise<void> {
   }
 }
 
-/** What a Lumiere section of the side bar says: its rows, or what it waits for. */
+/** What a VSCodian section of the side bar says: its rows, or what it waits for. */
 async function expectSectionShows(
   page: Page,
   title: string,
@@ -206,7 +206,7 @@ async function expectSectionShows(
   await expect(section).toContainText(text);
 }
 
-/** Every Lumiere section is either filled or says what it waits for; none is blank. */
+/** Every VSCodian section is either filled or says what it waits for; none is blank. */
 async function expectSectionsNotBlank(page: Page, tab: string): Promise<void> {
   const noPdf = tab !== "PDF";
   // One Outline section: a note's headings, a PDF's bookmarks, or what it waits for.
@@ -214,7 +214,7 @@ async function expectSectionsNotBlank(page: Page, tab: string): Promise<void> {
   const outlineText = isNote
     ? "Native Markdown"
     : noPdf
-      ? "Open a note or PDF in Lumiere to see its outline."
+      ? "Open a note or PDF in VSCodian to see its outline."
       : "Part One";
   await expectSectionShows(page, "Outline", outlineText);
 }
@@ -242,10 +242,10 @@ test.describe("the side bar stays where the reader put it", () => {
         "note again": [first],
       });
       expect(first?.container).toBe("Explorer");
-      // Lumiere adds none, and VS Code's own Outline is never taken away. The
-      // Lumiere Outline shares its title with that native view, so it is not
+      // VSCodian adds none, and VS Code's own Outline is never taken away. The
+      // VSCodian Outline shares its title with that native view, so it is not
       // checked here: the native Outline is the one the Explorer lists.
-      for (const view of LUMIERE_VIEWS.filter((name) => name !== "Outline")) {
+      for (const view of VSCODIAN_VIEWS.filter((name) => name !== "Outline")) {
         expect(first?.sections).not.toContain(view);
       }
       expect(first?.sections).toContain("Outline");
@@ -270,7 +270,7 @@ test.describe("the side bar stays where the reader put it", () => {
       // Search: leaving the PDF must not bring the Explorer back over it.
       await command(page, "View: Show Explorer");
       await quickOpen(page, PDF);
-      await expandSections(page, LUMIERE_VIEWS);
+      await expandSections(page, VSCODIAN_VIEWS);
       await command(page, "View: Show Search");
       await quickOpen(page, CODE);
       expect(await watchContainers(page)).toEqual(["Search"]);
@@ -281,12 +281,12 @@ test.describe("the side bar stays where the reader put it", () => {
     }
   });
 
-  test("the Lumiere container holds Lumiere's views whichever tab is in front", async () => {
+  test("the VSCodian container holds VSCodian's views whichever tab is in front", async () => {
     const browser = await chromium.connectOverCDP(readState().webSocket);
     try {
       const page = workbenchPage(browser);
       await openWorkbench(page);
-      await command(page, "View: Show Lumiere");
+      await command(page, "View: Show VSCodian");
       const sections = ["Outline"];
       // Wait for the headers before checking which sections a previous spec collapsed.
       for (const title of sections) {
@@ -309,7 +309,7 @@ test.describe("the side bar stays where the reader put it", () => {
         "code file": [first],
         "note again": [first],
       });
-      expect(first?.container).toBe("Lumiere");
+      expect(first?.container).toBe("VSCodian");
       for (const view of sections) {
         expect(first?.sections).toContain(view);
       }

@@ -19,7 +19,7 @@ export type { OutlineHub, OutlineSide } from "../shared/outline-hub";
 export type { TreeHandle, TreeNode, TreeSource } from "../shared/host";
 
 /**
- * Start Lumiere in the extension's plugin tree and return its
+ * Start VSCodian in the extension's plugin tree and return its
  * public API. The tree's owner stops it on deactivation.
  */
 export async function startMarkdown(

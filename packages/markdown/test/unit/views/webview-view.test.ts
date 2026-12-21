@@ -79,19 +79,19 @@ test("a detached handle hears nothing more", () => {
 test("the fake host resolves a registered webview view on demand", () => {
   const fake = fakeViews();
   const resolved: string[] = [];
-  const stop = fake.views.webviewView("lumiere.markdown.pane", {
+  const stop = fake.views.webviewView("vscodian.markdown.pane", {
     resolve(view) {
       view.webview.setHTML(`<p>${view.webview.cspSource}</p>`);
       view.webview.onMessage((message) => resolved.push(String(message)));
     },
   });
   assert.deepEqual(resolved, []);
-  const shown = fake.resolveWebviewView("lumiere.markdown.pane");
+  const shown = fake.resolveWebviewView("vscodian.markdown.pane");
   shown.send("ready");
   assert.equal(shown.page.html, "<p>csp://webview</p>");
   assert.deepEqual(resolved, ["ready"]);
   void stop();
   shown.send("view");
   assert.deepEqual(resolved, ["ready"]);
-  assert.throws(() => fake.resolveWebviewView("lumiere.markdown.pane"));
+  assert.throws(() => fake.resolveWebviewView("vscodian.markdown.pane"));
 });

@@ -156,12 +156,12 @@ export function sharedPdfFile(files: PdfFiles, uri: string): SharedPdfFile {
 function tooLarge(name: string, limit: number): string {
   return limit % 2 ** 20 === 0
     ? t(
-        "{0} is larger than {1} MB, the most Lumiere PDF opens.",
+        "{0} is larger than {1} MB, the most VSCodian PDF opens.",
         name,
         limit / 2 ** 20,
       )
     : t(
-        "{0} is larger than {1} bytes, the most Lumiere PDF opens.",
+        "{0} is larger than {1} bytes, the most VSCodian PDF opens.",
         name,
         limit,
       );

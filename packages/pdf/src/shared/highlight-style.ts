@@ -2,7 +2,7 @@ import type { EffectivePageColors } from "./page-colors";
 
 /**
  * Annotate highlight appearance (EmbedPDF tool defaults). Defaults depend on
- * effective paper (`lumiere.pdf.pageColors` → normal | dark). Opaque hex +
+ * effective paper (`vscodian.pdf.pageColors` → normal | dark). Opaque hex +
  * separate opacity only — never bake alpha into the hex.
  *
  * Light paper (normal): translucent classic highlighter, multiplied into the

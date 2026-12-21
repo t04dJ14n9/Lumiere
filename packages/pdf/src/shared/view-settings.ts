@@ -16,12 +16,12 @@ export interface ViewSettings extends ViewChoices {
   defaultZoom: ZoomChoice;
   /** null follows editor.smoothScrolling; the host resolves it before sending. */
   smoothScrolling: boolean | null;
-  /** Empty-page / Select Region; owned by pdfRegions (`lumiere.pdf.regions.enabled`). */
+  /** Empty-page / Select Region; owned by pdfRegions (`vscodian.pdf.regions.enabled`). */
   regionsEnabled: boolean;
   /** Plain Left/Right turn the page keeping the place; ⌥ gives them their usual meaning. */
   arrowsKeepPlace: boolean;
   /**
-   * The viewer's default shortcuts (`lumiere.pdf.keyboardShortcuts`); off
+   * The viewer's default shortcuts (`vscodian.pdf.keyboardShortcuts`); off
    * leaves every key to VS Code. Optional so hosts without the setting
    * need not name it: missing is on.
    */
@@ -34,7 +34,7 @@ export interface ViewSettings extends ViewChoices {
   predominantAxis?: boolean;
   /**
    * The side panel's outline keeps the reading position's bookmark selected,
-   * as the Explorer's does (`lumiere.pdf.outline.followCursor`). Optional so
+   * as the Explorer's does (`vscodian.pdf.outline.followCursor`). Optional so
    * hosts without the setting need not name it: missing is on.
    */
   outlineFollowCursor?: boolean;

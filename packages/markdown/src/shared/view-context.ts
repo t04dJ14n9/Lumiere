@@ -1,7 +1,7 @@
 /**
  * The context key that is true while a native view's plugin has registered
  * the view's provider and its commands. Window plugins start after the first
- * editor is ready, but a view in the Lumiere container can be opened before:
+ * editor is ready, but a view in the VSCodian container can be opened before:
  * until then VS Code shows the view's welcome text, and its title actions
  * would call commands nobody has registered.
  */

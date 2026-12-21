@@ -130,7 +130,7 @@ async function toggleActive(ctx: Context): Promise<void> {
 async function keepActive(ctx: Context): Promise<void> {
   const note = await resolveActiveNote(ctx);
   if (!note) {
-    ctx.dialogs.error(t("Open a Marp deck to keep it in Lumiere."));
+    ctx.dialogs.error(t("Open a Marp deck to keep it in VSCodian."));
     return;
   }
   await keepDeck(actions(ctx), note.uri);
@@ -169,9 +169,9 @@ interface OpenMarpNote {
 }
 
 /**
- * The note in the active Lumiere panel, or the active tab when that tab is
+ * The note in the active VSCodian panel, or the active tab when that tab is
  * VS Code's text editor. Keep has to work in the latter: `marp.open` =
- * `textEditor` sends a deck there before a Lumiere panel can stay open.
+ * `textEditor` sends a deck there before a VSCodian panel can stay open.
  */
 async function resolveActiveNote(
   ctx: Context,

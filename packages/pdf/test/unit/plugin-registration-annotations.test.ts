@@ -31,7 +31,7 @@ test("viewerPlugins registers every plugin the viewer is built from", () => {
       "history",
       "interaction",
       "link",
-      "lumiere-text",
+      "vscodian-text",
       "outline",
       "render",
       "search",

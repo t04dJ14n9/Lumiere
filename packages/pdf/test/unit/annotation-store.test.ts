@@ -64,7 +64,7 @@ test("a damaged bundle is an error the viewer can report, not an empty file", as
   await assert.rejects(parseAnnotations(JSON.stringify(damaged)), /match/u);
 });
 
-test("keepOwned keeps Lumiere's annotations, what belongs to them, and only the drawings they name", () => {
+test("keepOwned keeps VSCodian's annotations, what belongs to them, and only the drawings they name", () => {
   const drawing = new Uint8Array([9, 9]);
   const other = new Uint8Array([8]);
   const all = bundle([
@@ -119,15 +119,15 @@ test("the annotation folder setting reads as workspace-relative, home or absolut
   });
   assert.deepEqual(
     annotationFolder(undefined),
-    workspace(".lumiere", "pdf-annotations"),
+    workspace(".vscodian", "pdf-annotations"),
   );
   assert.deepEqual(
     annotationFolder("  "),
-    workspace(".lumiere", "pdf-annotations"),
+    workspace(".vscodian", "pdf-annotations"),
   );
   assert.deepEqual(
     annotationFolder(42),
-    workspace(".lumiere", "pdf-annotations"),
+    workspace(".vscodian", "pdf-annotations"),
   );
   assert.deepEqual(annotationFolder("meta/pdf"), workspace("meta", "pdf"));
   assert.deepEqual(annotationFolder("./meta\\pdf/"), workspace("meta", "pdf"));

@@ -73,7 +73,7 @@ export function pagedDragHandler(options: {
     }
   };
   return {
-    id: "lumiere-paged-drag",
+    id: "vscodian-paged-drag",
     priority: PAGED_DRAG_PRIORITY,
     enabledFor: (tool) => options.isPaged() && tool.enables.has("scroll"),
     onPointerDown: (sample) => {

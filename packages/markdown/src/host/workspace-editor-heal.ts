@@ -7,8 +7,8 @@ import {
 const NATIVE_TEXT_EDITOR = "default";
 
 /**
- * Whether this workspace uses Lumiere's earlier text-first route (#458): only
- * one where the old Use Lumiere for Markdown command recorded it. Lumiere is
+ * Whether this workspace uses VSCodian's earlier text-first route (#458): only
+ * one where the old Use VSCodian for Markdown command recorded it. VSCodian is
  * now Markdown's default editor, so `"*.md": "default"` on its own is how
  * someone keeps VS Code's text editor; it is never healed into that route.
  */
@@ -20,8 +20,8 @@ export function usesTextFirstRoute(
 
 /**
  * Whether Markdown still opens in the text editor first, to be reclaimed. Use
- * Lumiere for Markdown now associates Lumiere directly, and then a text tab is one
- * someone chose, not a note on its way to Lumiere.
+ * VSCodian for Markdown now associates VSCodian directly, and then a text tab is one
+ * someone chose, not a note on its way to VSCodian.
  */
 export function routesMarkdownThroughText(
   associations: unknown = workbenchAssociations(),

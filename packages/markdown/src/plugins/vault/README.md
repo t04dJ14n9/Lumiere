@@ -77,9 +77,9 @@ The VS Code adapter is `src/host/vault-system.ts`; the worker is
   (panel) and optionally the host service `git` (panel). Provides `vaults`
   and `vault`.
 - Emits `vault/changed (root, change)` and `vault/resolved (root)`.
-- Settings: `lumiere.markdown.vault.rootMarkers` (default `[".obsidian"]`),
-  `lumiere.markdown.vault.excludedFiles`,
-  `lumiere.markdown.vault.showUnsupportedFiles` (default `false`; the vault
+- Settings: `vscodian.markdown.vault.rootMarkers` (default `[".obsidian"]`),
+  `vscodian.markdown.vault.excludedFiles`,
+  `vscodian.markdown.vault.showUnsupportedFiles` (default `false`; the vault
   indexes every file either way, and only the quick switcher reads it), and
   from `links`: `folderNote` and `newLinkFormat`.
 
@@ -95,7 +95,7 @@ The VS Code adapter is `src/host/vault-system.ts`; the worker is
   `excluded` for the features that leave them out. Entries match as in
   Obsidian 1.15.1: a case-insensitive path prefix (`Daily` also matches
   `Dailyish.md`), or `/regex/` (flag `i`, anywhere in the path; an invalid one
-  is skipped and logged once). Globs (`**/*.canvas`) are Lumiere's extension
+  is skipped and logged once). Globs (`**/*.canvas`) are VSCodian's extension
   and apply only to filters written in VS Code's settings, not to
   `.obsidian/app.json`.
 - Hidden folders and `node_modules` are never indexed. Symbolic links to

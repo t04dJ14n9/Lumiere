@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   contributions,
-  LUMIERE_CONTAINER,
-  LUMIERE_CONTAINER_ICON,
+  VSCODIAN_CONTAINER,
+  VSCODIAN_CONTAINER_ICON,
 } from "../../scripts/contributions";
 import { features } from "../../src/plugins/catalog";
 import { inspectorMenuContext } from "../../src/shared/menu-context";
@@ -18,8 +18,8 @@ import {
 test("Outline title actions expose one checked or unchecked Follow Cursor item, for a note", async () => {
   const generated = await contributions();
   assert.equal(
-    generated.views.lumiere.find(
-      (view) => view.id === "lumiere.markdown.outline",
+    generated.views.vscodian.find(
+      (view) => view.id === "vscodian.markdown.outline",
     )?.name,
     "Outline",
   );
@@ -47,14 +47,14 @@ test("Outline title actions expose one checked or unchecked Follow Cursor item, 
       ?.title,
     "✓ Follow Cursor",
   );
-  assert.deepEqual(properties["lumiere.markdown.outline.followCursor"], {
+  assert.deepEqual(properties["vscodian.markdown.outline.followCursor"], {
     type: "boolean",
     default: true,
     scope: "resource",
     description:
       "Select and reveal the current heading in the Outline as the cursor moves or the note scrolls, without taking focus.",
   });
-  assert.deepEqual(properties["lumiere.markdown.outline.expandMode"], {
+  assert.deepEqual(properties["vscodian.markdown.outline.expandMode"], {
     enum: ["accordion", "all"],
     default: "accordion",
     scope: "resource",
@@ -109,16 +109,16 @@ test("manifest surfaces match the host and webview registries", async () => {
 test("macOS Vim consumes Control keys while preserving Command editor shortcuts", async () => {
   const { keybindings } = await contributions();
   const vim = keybindings.filter(
-    (binding) => binding.command === "lumiere.markdown.consumeVimHostShortcut",
+    (binding) => binding.command === "vscodian.markdown.consumeVimHostShortcut",
   );
   assert.ok(vim.some((binding) => binding.mac === "ctrl+o"));
   assert.ok(vim.some((binding) => binding.mac === "ctrl+i"));
   for (const binding of vim) {
     assert.equal(binding.mac, binding.key);
-    assert.match(binding.when ?? "", /lumiere\.markdown\.plugin\.vim/);
+    assert.match(binding.when ?? "", /vscodian\.markdown\.plugin\.vim/);
     assert.match(
       binding.when ?? "",
-      /activeCustomEditorId == 'lumiere\.markdown\.editor'/,
+      /activeCustomEditorId == 'vscodian\.markdown\.editor'/,
     );
     assert.ok(!binding.mac?.includes("cmd"));
   }
@@ -126,13 +126,16 @@ test("macOS Vim consumes Control keys while preserving Command editor shortcuts"
   for (const chord of ["ctrl+b", "ctrl+i"]) {
     const binding = vim.find((item) => item.key === chord);
     assert.ok(binding, chord);
-    assert.match(binding!.when ?? "", /!lumiere\.markdown\.plugin\.formatting/);
+    assert.match(
+      binding!.when ?? "",
+      /!vscodian\.markdown\.plugin\.formatting/,
+    );
   }
   // BH-034: Ctrl+N owned by handleVimCtrlN (blocks Untitled; replays <C-n>).
   assert.ok(
     keybindings.some(
       (binding) =>
-        binding.command === "lumiere.markdown.handleVimCtrlN" &&
+        binding.command === "vscodian.markdown.handleVimCtrlN" &&
         binding.key === "ctrl+n" &&
         binding.mac === "ctrl+n",
     ),
@@ -166,7 +169,7 @@ test("macOS Vim consumes Control keys while preserving Command editor shortcuts"
     assert.ok(
       keybindings.some(
         (binding) =>
-          binding.command === `lumiere.markdown.setHeading${level}` &&
+          binding.command === `vscodian.markdown.setHeading${level}` &&
           binding.key === chord &&
           binding.mac === `cmd+alt+${level}`,
       ),
@@ -176,42 +179,42 @@ test("macOS Vim consumes Control keys while preserving Command editor shortcuts"
   assert.ok(
     keybindings.some(
       (binding) =>
-        binding.command === "lumiere.markdown.toggleItalics" &&
+        binding.command === "vscodian.markdown.toggleItalics" &&
         binding.mac === "cmd+i",
     ),
   );
 });
 
-/** The vault views the Lumiere container holds, in the order it lists them. */
+/** The vault views the VSCodian container holds, in the order it lists them. */
 const CONTAINER_VIEWS = [
-  "lumiere.markdown.backlinks",
-  "lumiere.markdown.localGraph",
-  "lumiere.markdown.outgoingLinks",
-  "lumiere.markdown.outline",
-  "lumiere.markdown.tags",
+  "vscodian.markdown.backlinks",
+  "vscodian.markdown.localGraph",
+  "vscodian.markdown.outgoingLinks",
+  "vscodian.markdown.outline",
+  "vscodian.markdown.tags",
 ];
 
-test("the Lumiere container holds the vault views and the Explorer keeps the rest", async () => {
+test("the VSCodian container holds the vault views and the Explorer keeps the rest", async () => {
   const { views, viewsContainers } = await contributions();
   assert.deepEqual(
-    views.lumiere.map((view) => view.id),
+    views.vscodian.map((view) => view.id),
     CONTAINER_VIEWS,
   );
   assert.deepEqual(
     views.explorer.map((view) => view.id),
-    ["lumiere.markdown.cursorBridge.editPromptProbe"],
+    ["vscodian.markdown.cursorBridge.editPromptProbe"],
   );
   assert.deepEqual(viewsContainers, {
     activitybar: [
       {
-        id: LUMIERE_CONTAINER,
-        title: "Lumiere",
-        icon: LUMIERE_CONTAINER_ICON,
+        id: VSCODIAN_CONTAINER,
+        title: "VSCodian",
+        icon: VSCODIAN_CONTAINER_ICON,
       },
     ],
   });
   assert.doesNotMatch(
-    LUMIERE_CONTAINER,
+    VSCODIAN_CONTAINER,
     /\./u,
     "VS Code rejects dots in a container id",
   );
@@ -219,9 +222,9 @@ test("the Lumiere container holds the vault views and the Explorer keeps the res
 
 test("every container view's visibility depends only on settings, so the activity-bar icon never flickers", async () => {
   const { views } = await contributions();
-  for (const view of views.lumiere) {
-    // The one Outline view is shown whatever the plugin's switch says: it serves Lumiere PDF too.
-    if (view.id === "lumiere.markdown.outline") {
+  for (const view of views.vscodian) {
+    // The one Outline view is shown whatever the plugin's switch says: it serves VSCodian PDF too.
+    if (view.id === "vscodian.markdown.outline") {
       assert.equal(view.when, undefined, "the Outline view is always shown");
       continue;
     }
@@ -238,9 +241,9 @@ test("every container view's visibility depends only on settings, so the activit
     }
     const visible = (preset: string, enabled: boolean) =>
       evaluateWhen(view.when ?? "", (key) =>
-        key === "config.lumiere.markdown.preset"
+        key === "config.vscodian.markdown.preset"
           ? preset
-          : key.startsWith("config.lumiere.markdown.plugins.")
+          : key.startsWith("config.vscodian.markdown.plugins.")
             ? enabled
             : undefined,
       );
@@ -267,7 +270,7 @@ test("every container view's visibility depends only on settings, so the activit
 test("a container tree view says what it waits for until its plugin has registered it", async () => {
   const { views, viewsWelcome } = await contributions();
   assert.ok(viewsWelcome);
-  for (const view of views.lumiere.filter((item) => item.type !== "webview")) {
+  for (const view of views.vscodian.filter((item) => item.type !== "webview")) {
     const own: { contents: string; when: string }[] = viewsWelcome.filter(
       (entry) => entry.view === view.id,
     );
@@ -289,7 +292,7 @@ test("a container tree view says what it waits for until its plugin has register
 
 test("a container view's title actions appear only once its plugin has registered their commands", async () => {
   const { views, menus } = await contributions();
-  for (const view of views.lumiere) {
+  for (const view of views.vscodian) {
     const actions = menus["view/title"].filter((action) =>
       action.when.includes(`view == ${view.id}`),
     );
@@ -303,12 +306,12 @@ test("a container view's title actions appear only once its plugin has registere
           return view.id;
         }
         if (key.startsWith("config.")) {
-          return key === "config.lumiere.markdown.preset" ? "obsidian" : true;
+          return key === "config.vscodian.markdown.preset" ? "obsidian" : true;
         }
         // The Outline's title actions wait for their commands (the plugin's key), not the view's.
         const handlerKey = [
           viewReadyContext(view.id),
-          "lumiere.markdown.plugin.outline",
+          "vscodian.markdown.plugin.outline",
         ];
         return handlerKey.includes(key) ? isReady : !negated.has(key);
       };
@@ -339,8 +342,8 @@ test("Tags nest nothing and sort most used first until the reader chooses, as Ob
     string,
     { default?: unknown; enum?: unknown[] }
   >;
-  assert.equal(properties["lumiere.markdown.tags.viewNested"]?.default, false);
-  const sort = properties["lumiere.markdown.tags.viewSort"];
+  assert.equal(properties["vscodian.markdown.tags.viewNested"]?.default, false);
+  const sort = properties["vscodian.markdown.tags.viewSort"];
   assert.equal(sort?.default, "frequency");
   assert.deepEqual(sort?.enum, [
     "frequency",
@@ -358,7 +361,7 @@ test("Backlinks and Forward Links are on by default, as Obsidian's core plugins 
   >;
   for (const plugin of ["backlinks", "outgoingLinks"]) {
     assert.equal(
-      properties[`lumiere.markdown.plugins.${plugin}.enabled`]?.default,
+      properties[`vscodian.markdown.plugins.${plugin}.enabled`]?.default,
       true,
     );
   }
@@ -367,20 +370,20 @@ test("Backlinks and Forward Links are on by default, as Obsidian's core plugins 
 test("the container's Backlinks, Forward Links and Outline start expanded, Tags collapsed, and Backlinks gets the most room", async () => {
   const { views } = await contributions();
   const byId = Object.fromEntries(
-    views.lumiere.map((view) => [view.id, view] as const),
+    views.vscodian.map((view) => [view.id, view] as const),
   );
   for (const id of [
-    "lumiere.markdown.backlinks",
-    "lumiere.markdown.outgoingLinks",
-    "lumiere.markdown.outline",
+    "vscodian.markdown.backlinks",
+    "vscodian.markdown.outgoingLinks",
+    "vscodian.markdown.outline",
   ]) {
     assert.equal(byId[id]?.visibility, "visible", `${id} starts expanded`);
   }
-  assert.equal(byId["lumiere.markdown.tags"]?.visibility, "collapsed");
-  const weights = views.lumiere.map((view) => view.initialSize ?? 20);
+  assert.equal(byId["vscodian.markdown.tags"]?.visibility, "collapsed");
+  const weights = views.vscodian.map((view) => view.initialSize ?? 20);
   assert.equal(
     Math.max(...weights),
-    byId["lumiere.markdown.backlinks"]?.initialSize,
+    byId["vscodian.markdown.backlinks"]?.initialSize,
     "VS Code weighs a view without initialSize as 20",
   );
   assert.equal(weights.filter((weight) => weight > 20).length, 1);
@@ -393,7 +396,7 @@ test("the cursor edit-prompt probe stays collapsed in the Explorer", async () =>
 
 test("the container's icon is a 24x24 single-colour SVG the extension package ships", () => {
   const icon = readFileSync(
-    new URL(`../../../../${LUMIERE_CONTAINER_ICON}`, import.meta.url),
+    new URL(`../../../../${VSCODIAN_CONTAINER_ICON}`, import.meta.url),
     "utf8",
   );
   assert.match(icon, /viewBox="0 0 24 24"/u);
@@ -410,7 +413,7 @@ test("the container's icon is a 24x24 single-colour SVG the extension package sh
     "utf8",
   );
   assert.ok(
-    ignore.split("\n").includes(`!${LUMIERE_CONTAINER_ICON}`),
+    ignore.split("\n").includes(`!${VSCODIAN_CONTAINER_ICON}`),
     "an allowlist entry in .vscodeignore, or the packaged extension has no icon",
   );
 });
@@ -418,31 +421,31 @@ test("the container's icon is a 24x24 single-colour SVG the extension package sh
 test("Toggle Outline is workbench-scoped in the palette and editor-scoped on Ctrl+Alt+O", async () => {
   const { keybindings, commands, menus } = await contributions();
   const command = commands.find(
-    (entry) => entry.command === "lumiere.markdown.outline.toggle",
+    (entry) => entry.command === "vscodian.markdown.outline.toggle",
   );
   assert.equal(command?.title, "Toggle Outline");
-  assert.equal(command?.category, "Lumiere");
+  assert.equal(command?.category, "VSCodian");
   const paletteWhen =
-    "config.lumiere.markdown.preset != 'minimal' && config.lumiere.markdown.plugins.outline.enabled";
+    "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.outline.enabled";
   assert.equal(
     menus.commandPalette.find(
-      (item) => item.command === "lumiere.markdown.outline.toggle",
+      (item) => item.command === "vscodian.markdown.outline.toggle",
     )?.when,
     paletteWhen,
   );
   const toggle = keybindings.find(
-    (binding) => binding.command === "lumiere.markdown.outline.toggle",
+    (binding) => binding.command === "vscodian.markdown.outline.toggle",
   );
   assert.ok(toggle);
   assert.equal(toggle.key, "ctrl+alt+o");
   assert.equal(toggle.mac, "ctrl+cmd+o");
   assert.equal(
     toggle.when,
-    "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.outline && lumiere.markdown.editorFocus",
+    "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.outline && vscodian.markdown.editorFocus",
   );
 });
 
-test("Go to Heading overrides the symbol shortcut only for enabled Lumiere panels", async () => {
+test("Go to Heading overrides the symbol shortcut only for enabled VSCodian panels", async () => {
   const { commands, keybindings, menus } = await contributions();
   assert.equal(
     commands.find((command) => command.command === GO_TO_HEADING_COMMAND)
@@ -456,20 +459,20 @@ test("Go to Heading overrides the symbol shortcut only for enabled Lumiere panel
   assert.equal(binding.mac, "cmd+shift+o");
   assert.equal(
     binding.when,
-    "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.outline && lumiere.markdown.editorFocus",
+    "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.outline && vscodian.markdown.editorFocus",
   );
   // Palette stays without editorFocus — Go to Heading is offered whenever the
   // panel is active and the outline plugin is on.
   assert.equal(
     menus.commandPalette.find((item) => item.command === GO_TO_HEADING_COMMAND)
       ?.when,
-    "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.outline",
+    "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.outline",
   );
 });
 
-test("Go to Line owns Ctrl+G for Lumiere panels (BH-033)", async () => {
+test("Go to Line owns Ctrl+G for VSCodian panels (BH-033)", async () => {
   const { commands, keybindings, menus } = await contributions();
-  const commandId = "lumiere.markdown.goToLine";
+  const commandId = "vscodian.markdown.goToLine";
   assert.equal(
     commands.find((command) => command.command === commandId)?.title,
     "Go to Line…",
@@ -479,18 +482,18 @@ test("Go to Line owns Ctrl+G for Lumiere panels (BH-033)", async () => {
   assert.equal(binding.mac, "ctrl+g");
   assert.equal(
     binding.when,
-    "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor && lumiere.markdown.editorFocus",
+    "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.editor && vscodian.markdown.editorFocus",
   );
   assert.equal(
     menus.commandPalette.find((item) => item.command === commandId)?.when,
-    "activeCustomEditorId == 'lumiere.markdown.editor' && lumiere.markdown.plugin.editor",
+    "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.editor",
   );
 });
 
 test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on the editor plugin so it outlives the agent bridge", async () => {
   const { commands, keybindings, menus, configuration } = await contributions();
-  const notes = "lumiere.markdown.copyLinkForNotes";
-  const agent = "lumiere.markdown.copyLinkForAgent";
+  const notes = "vscodian.markdown.copyLinkForNotes";
+  const agent = "vscodian.markdown.copyLinkForAgent";
   const title = (id: string) =>
     commands.find((command) => command.command === id)?.title;
   assert.equal(title(notes), "Copy Link for Notes");
@@ -509,11 +512,13 @@ test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on th
   const base = (when: string) =>
     clauses(when).filter((clause) => !clause.includes(".plugin."));
   assert.deepEqual(base(notesItem.when), base(agentItem.when));
-  assert.ok(base(notesItem.when).includes("lumiere.markdown.hasSelection"));
+  assert.ok(base(notesItem.when).includes("vscodian.markdown.hasSelection"));
   assert.ok(
-    clauses(agentItem.when).includes("lumiere.markdown.plugin.agentBridge"),
+    clauses(agentItem.when).includes("vscodian.markdown.plugin.agentBridge"),
   );
-  assert.ok(clauses(notesItem.when).includes("lumiere.markdown.plugin.editor"));
+  assert.ok(
+    clauses(notesItem.when).includes("vscodian.markdown.plugin.editor"),
+  );
   assert.ok(!notesItem.when.includes("agentBridge"));
   // The palette mirrors the agent item, with the same plugin swap.
   const palette = (id: string) =>
@@ -536,7 +541,9 @@ test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on th
   // Look Up and Selection Actions keep their order after it.
   const group = (id: string) => menu[at(id)]?.group;
   assert.deepEqual(
-    ["lumiere.markdown.selectionActions", "lumiere.markdown.lookUp"].map(group),
+    ["vscodian.markdown.selectionActions", "vscodian.markdown.lookUp"].map(
+      group,
+    ),
     ["0_agent@3", "0_agent@4"],
   );
 });
@@ -555,16 +562,16 @@ async function offeredCommands(
   const { menus, submenus } = await contributions();
   const stamped = JSON.parse(inspectorMenuContext());
   const values: Record<string, string | boolean> = {
-    webviewId: "lumiere.markdown.editor",
-    "config.lumiere.markdown.preset": "obsidian",
+    webviewId: "vscodian.markdown.editor",
+    "config.vscodian.markdown.preset": "obsidian",
     isMac,
     ...stamped,
     webviewSection: context.webviewSection,
-    "lumiere.markdown.hasSelection": context.hasSelection,
+    "vscodian.markdown.hasSelection": context.hasSelection,
   };
   const read = (key: string) =>
     values[key] ??
-    (key.startsWith("lumiere.") || key.startsWith("config.lumiere.")
+    (key.startsWith("vscodian.") || key.startsWith("config.vscodian.")
       ? true
       : undefined);
   const holds = (when: string) => evaluateWhen(when, read);
@@ -592,8 +599,8 @@ async function offeredCommands(
 
 test("the diagram lightbox's menu offers exactly Copy Link for Agents and for Notes", async () => {
   const copyLinks = [
-    "lumiere.markdown.copyLinkForAgent",
-    "lumiere.markdown.copyLinkForNotes",
+    "vscodian.markdown.copyLinkForAgent",
+    "vscodian.markdown.copyLinkForNotes",
   ];
   for (const isMac of [true, false]) {
     const inspector = { webviewSection: "diagramInspector" };
@@ -609,7 +616,7 @@ test("the diagram lightbox's menu offers exactly Copy Link for Agents and for No
     );
   }
   assert.equal(
-    JSON.parse(inspectorMenuContext())["lumiere.markdown.hasSelection"],
+    JSON.parse(inspectorMenuContext())["vscodian.markdown.hasSelection"],
     true,
   );
   // The evaluator is not vacuous: the note's own menu offers its editing
@@ -619,8 +626,8 @@ test("the diagram lightbox's menu offers exactly Copy Link for Agents and for No
     true,
   );
   assert.ok(copyLinks.every((command) => inNote.includes(command)));
-  assert.ok(inNote.includes("lumiere.markdown.toggleBold"));
-  assert.ok(inNote.includes("lumiere.markdown.lookUp"));
+  assert.ok(inNote.includes("vscodian.markdown.toggleBold"));
+  assert.ok(inNote.includes("vscodian.markdown.lookUp"));
 });
 
 test("a note's keybindings need the note to have focus, not only to be active", async () => {
@@ -638,46 +645,46 @@ test("a note's keybindings need the note to have focus, not only to be active", 
     }
     assert.match(
       binding.when ?? "",
-      /&& lumiere\.markdown\.editorFocus$/,
+      /&& vscodian\.markdown\.editorFocus$/,
       binding.command,
     );
   }
 });
 
-test("Ctrl/Cmd+E toggles Lumiere and the host text editor, not Source mode", async () => {
+test("Ctrl/Cmd+E toggles VSCodian and the host text editor, not Source mode", async () => {
   const { keybindings, commands } = await contributions();
   assert.ok(
     commands.some(
-      (command) => command.command === "lumiere.markdown.toggleTextEditor",
+      (command) => command.command === "vscodian.markdown.toggleTextEditor",
     ),
   );
   assert.ok(
     !keybindings.some(
       (binding) =>
-        binding.command === "lumiere.markdown.toggleSourceMode" &&
+        binding.command === "vscodian.markdown.toggleSourceMode" &&
         (/\bctrl\+e\b/i.test(binding.key ?? "") ||
           (binding.mac !== undefined && /\bcmd\+e\b/i.test(binding.mac))),
     ),
     "toggleSourceMode must stay unbound from Ctrl/Cmd+E",
   );
   const bindings = keybindings.filter(
-    (binding) => binding.command === "lumiere.markdown.toggleTextEditor",
+    (binding) => binding.command === "vscodian.markdown.toggleTextEditor",
   );
   assert.equal(bindings.length, 2);
   for (const binding of bindings) {
     assert.equal(binding.key, "ctrl+e");
     assert.equal(binding.mac, "cmd+e");
   }
-  const inLumiere = bindings.find((binding) =>
-    /activeCustomEditorId == 'lumiere\.markdown\.editor'/.test(
+  const inVSCodian = bindings.find((binding) =>
+    /activeCustomEditorId == 'vscodian\.markdown\.editor'/.test(
       binding.when ?? "",
     ),
   );
   const inText = bindings.find((binding) =>
     /editorLangId == 'markdown'/.test(binding.when ?? ""),
   );
-  assert.ok(inLumiere, "one binding for Lumiere focus");
-  assert.match(inLumiere!.when ?? "", /&& lumiere\.markdown\.editorFocus$/);
+  assert.ok(inVSCodian, "one binding for VSCodian focus");
+  assert.match(inVSCodian!.when ?? "", /&& vscodian\.markdown\.editorFocus$/);
   assert.ok(inText, "one binding for the built-in Markdown text editor");
   assert.match(inText!.when ?? "", /editorTextFocus && !activeCustomEditorId/);
   // Only a note's own text editor (.md or .markdown): elsewhere the toggle does nothing and
@@ -689,11 +696,11 @@ test("Ctrl/Cmd+E toggles Lumiere and the host text editor, not Source mode", asy
   );
   assert.doesNotMatch(
     inText!.when ?? "",
-    /activeCustomEditorId == 'lumiere\.markdown\.editor'/,
+    /activeCustomEditorId == 'vscodian\.markdown\.editor'/,
   );
 });
 
-// The editor host sets `lumiere.markdown.plugin.<id>` for the editor features
+// The editor host sets `vscodian.markdown.plugin.<id>` for the editor features
 // and the three core ones; outline and ideContext set their own. A window
 // feature (templates, scratch, ...) has no such key, so a command that
 // waits for it is never in the palette: use scope "workbench" for those.
@@ -709,7 +716,7 @@ test("no contribution waits for a plugin context key that nothing sets", async (
   const used = new Set(
     [
       ...JSON.stringify(await contributions()).matchAll(
-        /lumiere\.markdown\.plugin\.(\w+)/g,
+        /vscodian\.markdown\.plugin\.(\w+)/g,
       ),
     ].map((match) => match[1]!),
   );
@@ -719,7 +726,7 @@ test("no contribution waits for a plugin context key that nothing sets", async (
   );
 });
 
-test("every setting Lumiere contributes has a description, which Settings shows under its name", async () => {
+test("every setting VSCodian contributes has a description, which Settings shows under its name", async () => {
   const generated = await contributions();
   const properties = generated.configuration.properties as Record<
     string,

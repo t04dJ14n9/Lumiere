@@ -117,8 +117,8 @@ export function validateValue(
   }
 }
 
-/** The `lumiere.markdown.` prefix of every key this extension contributes. */
-export const SETTING_PREFIX = "lumiere.markdown.";
+/** The `vscodian.markdown.` prefix of every key this extension contributes. */
+export const SETTING_PREFIX = "vscodian.markdown.";
 
 /** Full contributed command / view / context id from a local suffix. */
 export function contributionId(localId: string): string {
@@ -139,7 +139,7 @@ export function checkWrite(
   const full = typeof key === "string" ? `${SETTING_PREFIX}${key}` : "";
   const setting = contributed.find((item) => item.key === full);
   if (!setting) {
-    return { problem: `${String(key)} is not a Lumiere setting.` };
+    return { problem: `${String(key)} is not a VSCodian setting.` };
   }
   const problem = validateValue(setting.schema, value);
   return problem ? { problem } : { setting };

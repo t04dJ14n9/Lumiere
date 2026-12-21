@@ -8,8 +8,8 @@ import type {
 } from "@workshop/markdown/host";
 import { OutlineHubImpl } from "../../src/outline/hub";
 
-const VIEW_ID = "lumiere.markdown.outline";
-const WAITING = "Open a note or PDF in Lumiere to see its outline.";
+const VIEW_ID = "vscodian.markdown.outline";
+const WAITING = "Open a note or PDF in VSCodian to see its outline.";
 
 /** The one native view: what the hub told it, and what the sides asked of it. */
 function fakeTree() {

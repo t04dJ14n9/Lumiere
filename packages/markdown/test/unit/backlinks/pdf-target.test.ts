@@ -10,7 +10,7 @@ import type { PdfLinkFragments } from "../../../src/shared/pdf-link-fragments";
 import { memoryVaults, render, ROOT, uriOf } from "../views/fakes";
 
 /**
- * Lumiere PDF's reader, as the extension provides it, here a table of what it
+ * VSCodian PDF's reader, as the extension provides it, here a table of what it
  * answers: a fragment it does not know names nothing. The reader itself is
  * tested where both products are present (test/unit/pdf-backlinks-view.test.ts).
  */
@@ -127,7 +127,7 @@ test("a passage is shortened to its first 60 characters", async () => {
   assert.equal(line!.description, "[x](a.pdf#page=1#:~:text=long)");
 });
 
-test("without Lumiere PDF's reader a PDF's rows name no page", async () => {
+test("without VSCodian PDF's reader a PDF's rows name no page", async () => {
   const { vaults } = memoryVaults({
     "a.pdf": "",
     "N.md": "[x](a.pdf#page=3)",

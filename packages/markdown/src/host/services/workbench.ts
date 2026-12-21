@@ -10,7 +10,7 @@ import type {
 } from "../../shared/host";
 import { isMarkdownPath } from "../../shared/vault-path";
 import { viewReadyContext } from "../../shared/view-context";
-import { createLumierePanel } from "../panel-adapter";
+import { createVSCodianPanel } from "../panel-adapter";
 import { createWebviewViews } from "../webview-view-adapter";
 import { toDisposer } from "./documents";
 import { closeToggleSiblingTabs } from "../toggle-sibling-tabs";
@@ -56,7 +56,7 @@ export function createWorkbenchViews(extensionUri: vscode.Uri): WorkbenchViews {
     tree: createTree,
     statusBar: true,
     status: createStatus,
-    panel: createLumierePanel(extensionUri),
+    panel: createVSCodianPanel(extensionUri),
     webviewView: createWebviewViews(extensionUri),
   };
 }
@@ -110,7 +110,7 @@ function activeNote(): string | undefined {
   return uri && isMarkdownPath(uri.path) ? uri.toString() : undefined;
 }
 
-/** The PDF in the active tab, whether Lumiere PDF's viewer or another editor. */
+/** The PDF in the active tab, whether VSCodian PDF's viewer or another editor. */
 function activePdf(): string | undefined {
   const uri = activeFile();
   return uri && /\.pdf$/i.test(uri.path) ? uri.toString() : undefined;

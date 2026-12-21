@@ -4,7 +4,7 @@ Shows the active note's headings beside this editor, with Collapse All,
 Expand All and an optional Follow Cursor toggle. Clicking a heading jumps to
 its section, and dragging it moves the section, like Obsidian's **Outline**
 core plugin. **Go to Heading…** searches these headings in a native Quick
-Pick while the Lumiere editor is active.
+Pick while the VSCodian editor is active.
 
 ## How it works
 
@@ -15,7 +15,7 @@ When enabled, cursor movement, scrolling, panel changes and view visibility
 reveal and select the current section without taking focus. A scroll follows
 where the reader is (`reading-position.ts`, the plugin's webview half): the
 first line visible at the top of the editor viewport, below the sticky
-headings and the embedder's controls (`--lumiere-inset-top`), so a heading a
+headings and the embedder's controls (`--vscodian-inset-top`), so a heading a
 jump put right under the pins is the one read. Caret moves still follow via
 `followCaret`, and the caret wins: a scroll the caret caused (an arrow past
 the bottom, Page Down, Ctrl+End, find next) is not reported, so the caret's
@@ -81,29 +81,29 @@ target row is of an older revision moves nothing and gives the same message,
 so another writer's edit during the drag cannot turn a row's id into another
 heading. A refresh that finds the text unchanged keeps the revision.
 
-Ctrl+Shift+O (Command+Shift+O on macOS), or **Lumiere: Go to
+Ctrl+Shift+O (Command+Shift+O on macOS), or **VSCodian: Go to
 Heading…** in the command palette, opens a searchable heading picker. It reads
 the active panel's authoritative text, shows heading levels and parent titles,
 and navigates through the same path as the tree. Dismissed or stale picks
 (edited document, changed panel or stopped plugin) do not navigate.
 
-Ctrl+Alt+O (Control+Command+O on macOS) toggles Markdown Outline while the Lumiere
-editor is active (editor-scoped keybinding, so Lumiere PDF keeps the same keys).
+Ctrl+Alt+O (Control+Command+O on macOS) toggles Markdown Outline while the VSCodian
+editor is active (editor-scoped keybinding, so VSCodian PDF keeps the same keys).
 The command palette entry is workbench/config-gated like Quick Switcher. Hiding
 targets the view itself, including after moving it to another container or the
 panel; showing restores and focuses it in its current location.
 
-The Outline is one view of the Lumiere activity-bar container, beside
+The Outline is one view of the VSCodian activity-bar container, beside
 Backlinks, Forward Links and Tags. The composition root creates it
-(`src/outline/hub.ts`) and Lumiere PDF's bookmarks are its other source: it
+(`src/outline/hub.ts`) and VSCodian PDF's bookmarks are its other source: it
 shows the active note's headings while a note is in front and the active PDF's
 bookmarks while a PDF is, and a code file in front says what it waits for. This
 plugin attaches its rows through the `outlineHub` service and acts only while a
 note is in front, so the PDF's rows, messages and reveals never reach it. It
 no longer replaces VS Code's native **Outline**, which stays in the Explorer.
 Its title actions wait for the plugin, through the
-`lumiere.markdown.outline.ready` context key, and show only for a note
-(`lumiere.outline.side == markdown`).
+`vscodian.markdown.outline.ready` context key, and show only for a note
+(`vscodian.outline.side == markdown`).
 
 ## Files
 
@@ -146,19 +146,19 @@ Its title actions wait for the plugin, through the
   configuration and tree visibility changes. The webview half injects
   `editor` and `rpc`. Emits no events and
   provides no services.
-- Maintains `lumiere.markdown.plugin.outline` while the window plugin is
+- Maintains `vscodian.markdown.plugin.outline` while the window plugin is
   running, so editor-scoped shortcuts (Go to Heading, Ctrl+Alt+O) reflect its
   lifetime. The Toggle Outline palette entry uses workbench/config gating.
-- Settings: `lumiere.markdown.plugins.outline.enabled`,
-  `lumiere.markdown.outline.followCursor` (default `true`, resource-scoped),
-  and `lumiere.markdown.outline.expandMode` (default `accordion`,
+- Settings: `vscodian.markdown.plugins.outline.enabled`,
+  `vscodian.markdown.outline.followCursor` (default `true`, resource-scoped),
+  and `vscodian.markdown.outline.expandMode` (default `accordion`,
   resource-scoped; `all` expands every parent).
-- Commands: `lumiere.markdown.outline.expandAll`,
-  `lumiere.markdown.outline.enableFollowCursor`,
-  `lumiere.markdown.outline.disableFollowCursor` and
-  `lumiere.markdown.outline.toggle` and `lumiere.markdown.outline.goToHeading`;
+- Commands: `vscodian.markdown.outline.expandAll`,
+  `vscodian.markdown.outline.enableFollowCursor`,
+  `vscodian.markdown.outline.disableFollowCursor` and
+  `vscodian.markdown.outline.toggle` and `vscodian.markdown.outline.goToHeading`;
   internal navigation uses
-  `lumiere.markdown.outline.open`.
+  `vscodian.markdown.outline.open`.
 
 ## Limits and differences from Obsidian
 
@@ -171,9 +171,9 @@ Its title actions wait for the plugin, through the
   after a row. Obsidian's drop at the very top of a note adds blank lines
   before the section; here it starts the note.
 - This plugin registers no symbol provider, so split editors cannot cache
-  duplicate headings from Lumiere. VS Code's native Outline, breadcrumbs and
+  duplicate headings from VSCodian. VS Code's native Outline, breadcrumbs and
   Go to Symbol read a note through VS Code's built-in Markdown symbols, in the
-  plain text editor and, from VS Code 1.142, in the Lumiere editor too
+  plain text editor and, from VS Code 1.142, in the VSCodian editor too
   (`resolveCustomTextEditorNavigation`, a proposed API,
   `src/host/custom-editor-navigation.ts`). Older VS Code and Cursor have only
   Markdown Outline and Go to Heading there. With this plugin off, Ctrl+Shift+O

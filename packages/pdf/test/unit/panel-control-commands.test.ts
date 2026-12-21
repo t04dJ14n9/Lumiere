@@ -295,7 +295,7 @@ test("the View picker marks the named editor's choices and acts on it; Custom pe
     },
   });
   const named = await target(b);
-  await h.run("lumiere.pdf.selectView", named);
+  await h.run("vscodian.pdf.selectView", named);
   assert.deepEqual(
     items
       .filter((item) => item.description === "current")
@@ -307,7 +307,7 @@ test("the View picker marks the named editor's choices and acts on it; Custom pe
   choose = "Custom percentage…";
   const picker = quickPick();
   Object.assign(fake.window, { createQuickPick: () => picker });
-  const done = h.run("lumiere.pdf.selectView", named);
+  const done = h.run("vscodian.pdf.selectView", named);
   await tick();
   await tick();
   // The zoom picker was opened by the command, for the same editor.

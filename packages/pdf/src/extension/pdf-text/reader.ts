@@ -17,11 +17,11 @@ export type PdfReading<T> =
 /** What an agent is told about a PDF it asked for, after the file's name. */
 export const REFUSAL_MESSAGES: Readonly<Record<PdfRefusal, string>> = {
   missing:
-    "is missing, or is not inside this window's workspace folders (Lumiere reads the text of workspace PDFs only).",
-  "too-large": `is larger than ${MAX_TEXT_PDF_BYTES / 2 ** 20} MB, which is more than Lumiere reads text from.`,
+    "is missing, or is not inside this window's workspace folders (VSCodian reads the text of workspace PDFs only).",
+  "too-large": `is larger than ${MAX_TEXT_PDF_BYTES / 2 ** 20} MB, which is more than VSCodian reads text from.`,
   locked: "needs a password, which the agent tools cannot enter.",
   "copy-forbidden":
-    "forbids copying its text in its permissions, so Lumiere does not hand its text to an agent.",
+    "forbids copying its text in its permissions, so VSCodian does not hand its text to an agent.",
   unreadable: "could not be read by PDFium (damaged, or not a PDF).",
 };
 

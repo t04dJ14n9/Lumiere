@@ -26,7 +26,7 @@ export function nativePlatform(extensionId: string): ApiPlatform {
     installed: (id) => !!vscode.extensions.getExtension(id),
     external: (resource) =>
       vscode.workspace
-        .getConfiguration("lumiere.markdown", resource)
+        .getConfiguration("vscodian.markdown", resource)
         .get("plugins.external", {}),
     write: writeSetting,
     async settings(resource, query) {
@@ -45,7 +45,7 @@ async function writeSetting(
 ): Promise<void> {
   const target = configurationTarget(scope);
   const configuration = vscode.workspace.getConfiguration(
-    "lumiere.markdown",
+    "vscodian.markdown",
     scope.resource,
   );
   if (!external) {

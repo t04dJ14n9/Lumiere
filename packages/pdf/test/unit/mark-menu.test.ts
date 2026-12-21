@@ -124,7 +124,7 @@ function setUp() {
 
 const rightClick = { clientX: 300, clientY: 200 };
 
-test("a right-click on one of Lumiere's marks makes it the menu's mark, with its note", () => {
+test("a right-click on one of VSCodian's marks makes it the menu's mark, with its note", () => {
   const view = setUp();
   assert.equal(view.menu().openAt(rightClick), true);
   assert.deepEqual(view.calls[0], ["getAt", "page-1", { x: 40, y: 25 }]);
@@ -166,7 +166,7 @@ test("the PDF's own annotations, and empty page, are not marks the menu acts on"
   assert.deepEqual(view.edits, [], "no note card opens to edit");
 });
 
-test("a mark just made, still waiting for the engine, is Lumiere's", () => {
+test("a mark just made, still waiting for the engine, is VSCodian's", () => {
   const view = setUp();
   view.pointAt({ ...own, ref: { id: "pending" } });
   assert.equal(view.menu().openAt(rightClick), true);

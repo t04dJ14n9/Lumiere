@@ -24,7 +24,7 @@ export default defineManifest({
         location: "webview/context",
         // Obsidian's editor menu offers Rename heading on a heading line;
         // the editor stamps the key when the menu opens (menu-context.ts).
-        when: "webviewSection == 'markdownContent' && lumiere.markdown.selectionOnHeading",
+        when: "webviewSection == 'markdownContent' && vscodian.markdown.selectionOnHeading",
         group: "1_heading@1",
       },
     ],

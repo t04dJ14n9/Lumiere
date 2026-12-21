@@ -9,18 +9,24 @@ import { protocol as links } from "../links/protocol";
 import { linkPreviews } from "./controller";
 import { linkAtCaret } from "./caret";
 import { config } from "./manifest";
+const hoverModes = new WeakMap<Context, boolean>();
 export const pagePreviewWebview: Plugin<Infer<typeof config>> = {
   config,
   name: "pagePreview",
   inject: { required: ["editor", "resources", "render", "rpc", "commands"] },
+  reconfigure(ctx, options) {
+    hoverModes.set(ctx, options.hoverWithoutModifier);
+    return true;
+  },
   apply(ctx, options) {
-    registerPreviewController(ctx, options.hoverWithoutModifier);
+    hoverModes.set(ctx, options.hoverWithoutModifier);
+    registerPreviewController(ctx);
   },
 };
 
-function registerPreviewController(ctx: Context, plainHover: boolean): void {
+function registerPreviewController(ctx: Context): void {
   let previews: ReturnType<typeof linkPreviews> | undefined;
-  // Lumiere's own command, with no key: Alt+Enter is Follow Link's, as in
+  // VSCodian's own command, with no key: Alt+Enter is Follow Link's, as in
   // Obsidian, whose Page Preview has no command.
   ctx.effect(() =>
     ctx.commands.register("page-preview:preview-link", () => {
@@ -57,7 +63,7 @@ function registerPreviewController(ctx: Context, plainHover: boolean): void {
                 },
               }),
               () => view.focus(),
-              plainHover,
+              () => hoverModes.get(ctx) === true,
             );
             previews = this.controller;
           }

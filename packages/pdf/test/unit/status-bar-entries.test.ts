@@ -55,7 +55,7 @@ async function bar(options: {
       },
       dispose: () => undefined,
     });
-    entries.set(id.replace("lumiere.pdf.", ""), entry);
+    entries.set(id.replace("vscodian.pdf.", ""), entry);
     return entry;
   };
   Object.assign(fake.window, { createStatusBarItem: create });
@@ -89,11 +89,11 @@ async function bar(options: {
 /**
  * The page colors setting as the fake returns it to either way of asking: a
  * section's keys are joined to it with a dot, so the whole key under the
- * empty section is `.lumiere.pdf.pageColors`.
+ * empty section is `.vscodian.pdf.pageColors`.
  */
 const pageColors = (value: string) => ({
-  "lumiere.pdf.pageColors": value,
-  ".lumiere.pdf.pageColors": value,
+  "vscodian.pdf.pageColors": value,
+  ".vscodian.pdf.pageColors": value,
 });
 
 const text = (entries: Map<string, Entry>) =>
@@ -134,17 +134,17 @@ test("each entry runs its command; a turn or a step with nowhere to go runs none
   const h = await bar({ view: VIEW, history: { back: true, forward: false } });
   const commands = [...h.entries].map(([id, entry]) => [id, entry.command]);
   assert.deepEqual(commands, [
-    ["historyBack", "lumiere.pdf.historyBack"],
+    ["historyBack", "vscodian.pdf.historyBack"],
     ["historyForward", undefined],
-    ["find", "lumiere.pdf.find"],
-    ["view", "lumiere.pdf.selectView"],
-    ["pageColors", "lumiere.pdf.cyclePageColors"],
-    ["page", "lumiere.pdf.goToPage"],
-    ["previousPage", "lumiere.pdf.previousPage"],
+    ["find", "vscodian.pdf.find"],
+    ["view", "vscodian.pdf.selectView"],
+    ["pageColors", "vscodian.pdf.cyclePageColors"],
+    ["page", "vscodian.pdf.goToPage"],
+    ["previousPage", "vscodian.pdf.previousPage"],
     ["nextPage", undefined],
-    ["zoom", "lumiere.pdf.selectZoom"],
-    ["zoomOut", "lumiere.pdf.zoomOut"],
-    ["zoomIn", "lumiere.pdf.zoomIn"],
+    ["zoom", "vscodian.pdf.selectZoom"],
+    ["zoomOut", "vscodian.pdf.zoomOut"],
+    ["zoomIn", "vscodian.pdf.zoomIn"],
   ]);
   h.restore();
 });
@@ -165,7 +165,7 @@ test("page colors set by hand show as chosen", async () => {
 test("statusBarButtons never leaves the View, page colors, page and zoom; none hides every entry; no PDF hides them too", async () => {
   const never = await bar({
     view: VIEW,
-    settings: { "lumiere.pdf.toolbar.statusBarButtons": "never" },
+    settings: { "vscodian.pdf.toolbar.statusBarButtons": "never" },
   });
   assert.deepEqual(
     [...never.entries].filter(([, entry]) => entry.shown).map(([id]) => id),
@@ -174,7 +174,7 @@ test("statusBarButtons never leaves the View, page colors, page and zoom; none h
   never.restore();
   const none = await bar({
     view: VIEW,
-    settings: { "lumiere.pdf.toolbar.mode": "none" },
+    settings: { "vscodian.pdf.toolbar.mode": "none" },
   });
   assert.deepEqual(
     [...none.entries].filter(([, entry]) => entry.shown),

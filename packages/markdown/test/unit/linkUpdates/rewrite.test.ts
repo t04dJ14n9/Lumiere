@@ -1018,7 +1018,7 @@ test("a moved note's ./ and ../ links are rewritten when they would name another
   // keep their text, while `./x.md` would now name a/b/c2/x.md and does not.
   const moves: [string, Expected][] = [
     // Obsidian writes `x.md` and `[[x]]` for the first and last link in the relative
-    // format, which read back as the root note x.md; Lumiere keeps their `./`.
+    // format, which read back as the root note x.md; VSCodian keeps their `./`.
     [
       "a/b/src.md",
       {

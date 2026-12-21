@@ -11,7 +11,7 @@ import {
 import { externalize } from "../../scripts/manifest-nls";
 
 function source(text: string): string {
-  const dir = mkdtempSync(join(tmpdir(), "lumiere-l10n-"));
+  const dir = mkdtempSync(join(tmpdir(), "vscodian-l10n-"));
   const file = join(dir, "a.ts");
   writeFileSync(file, text);
   return file;
@@ -62,11 +62,11 @@ test("a translation must cover every message, keep its placeholders, and drop un
 test("the manifest's text becomes %key% placeholders, its English in package.nls.json", () => {
   const { contributes, nls } = externalize({
     commands: [
-      { command: "x.open", title: "Open", category: "Lumiere", icon: "$(go)" },
+      { command: "x.open", title: "Open", category: "VSCodian", icon: "$(go)" },
     ],
     configuration: [
       {
-        title: "Lumiere",
+        title: "VSCodian",
         properties: {
           "x.mode": {
             type: "string",
@@ -87,7 +87,7 @@ test("the manifest's text becomes %key% placeholders, its English in package.nls
     {
       command: "x.open",
       title: "%command.x.open.title%",
-      category: "Lumiere",
+      category: "VSCodian",
       icon: "$(go)",
     },
   ]);

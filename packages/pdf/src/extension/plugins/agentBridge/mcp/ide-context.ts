@@ -1,12 +1,12 @@
 /**
  * The IDE context an agent asks for with `get_ide_context` and the
- * `lumiere://ide-context` resource: where the user is in Lumiere's notes and
+ * `vscodian://ide-context` resource: where the user is in VSCodian's notes and
  * PDFs, which a text-editor integration (Claude Code's) cannot see because
  * they are custom editors.
  *
  * The facts come from the IDE context packet (`@workshop/agents/ide-context`:
  * gather, scrub, then truncate to its caps), as Copy IDE Context builds it,
- * so an agent is never handed more than the packet allows. What Lumiere's
+ * so an agent is never handed more than the packet allows. What VSCodian's
  * public API does not report is left out rather than guessed: a note's
  * caret when nothing is selected, and its visible lines.
  */
@@ -30,7 +30,7 @@ import { displayPath } from "../../../workspace-files";
 import type { PdfPanel } from "../../pdf/panel";
 import type { ActiveNote } from "../note-selections";
 import type { BridgeDeps } from "./deps";
-import { listLumiereTabs, type LumiereTab } from "./ide-context-tabs";
+import { listVSCodianTabs, type VSCodianTab } from "./ide-context-tabs";
 
 /** How much of a selected passage goes into a locator: its start finds it. */
 const LOCATOR_QUOTE_CHARS = 120;
@@ -39,13 +39,13 @@ export interface IdeContext {
   version: 1;
   collectedAt: string;
   workspace?: { name?: string; folderCount: number };
-  /** The kind of Lumiere editor in front, when one is. */
+  /** The kind of VSCodian editor in front, when one is. */
   focus?: "note" | "pdf";
   /** The active note, else the first open one. */
   note?: NoteContext;
   /** The PDF the user viewed last. */
   pdf?: PdfContext;
-  tabs: LumiereTab[];
+  tabs: VSCodianTab[];
   warnings: string[];
 }
 
@@ -87,7 +87,7 @@ export async function collectIdeContext(deps: BridgeDeps): Promise<IdeContext> {
   const warnings: string[] = [];
   const note = await noteContext(deps, host, warnings);
   const pdf = pdfContext(deps.lastPdf.panel, host, warnings);
-  const { tabs, focus, outside, cut } = listLumiereTabs(
+  const { tabs, focus, outside, cut } = listVSCodianTabs(
     DEFAULT_CAPS.maxTabUris,
   );
   if (outside > 0) {
@@ -99,7 +99,7 @@ export async function collectIdeContext(deps: BridgeDeps): Promise<IdeContext> {
     warnings.push(`${cut} more open tab(s) are not listed`);
   }
   if (!note && !pdf) {
-    warnings.push("No Lumiere note or PDF is open.");
+    warnings.push("No VSCodian note or PDF is open.");
   }
   return {
     version: 1,
@@ -115,11 +115,11 @@ export async function collectIdeContext(deps: BridgeDeps): Promise<IdeContext> {
 }
 
 /**
- * The host the packet is gathered from, for the Lumiere editor at `uri`. The
+ * The host the packet is gathered from, for the VSCodian editor at `uri`. The
  * text editor in focus is the packet's only when it shows `uri` (a note open
  * in both editors gives its caret); any other makes the packet warn that it
  * left the editor out, which is no news to an agent. The packet's own tabs
- * and diagnostics are not used here (the tabs come from `listLumiereTabs`),
+ * and diagnostics are not used here (the tabs come from `listVSCodianTabs`),
  * so they are not gathered, and cannot warn.
  */
 function packetHost(host: IdeContextHostApis, uri: string): IdeContextHostApis {

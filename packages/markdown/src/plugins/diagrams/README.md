@@ -63,8 +63,8 @@ Pass and plugin disposal restore the source and prevent late results from writin
 
 Injects `editor`, `livePreview` and `render`, and optionally `rpc`; provides no services. Listens to `render/fence`
 and answers `editor/projectDiagramSelection` for a selection inside a rendered diagram, or for the open inspector;
-emits `render/changed` when the editor palette changes. `lumiere.markdown.plugins.diagrams.enabled` defaults to true.
-`lumiere.markdown.diagrams.zoom` (percent, 25 to 400, default 100) is the zoom a diagram starts at; it applies
+emits `render/changed` when the editor palette changes. `vscodian.markdown.plugins.diagrams.enabled` defaults to true.
+`vscodian.markdown.diagrams.zoom` (percent, 25 to 400, default 100) is the zoom a diagram starts at; it applies
 immediately, to every diagram that has not been zoomed since the note opened. Images have no such setting: they start at 100 %.
 No commands or default keybindings.
 
@@ -83,7 +83,7 @@ nodes, color scales) cycle the editor's own chart colors (`--vscode-charts-*`),
 eased toward the background so the editor's text stays readable on them.
 Authored `classDef`, `style` and `linkStyle` colors are left to Mermaid; no SVG
 inversion changes them. Only the look is Obsidian's reference: no Obsidian
-code, CSS or palette is used, and Lumiere's frame and its Inspect, Copy and
+code, CSS or palette is used, and VSCodian's frame and its Inspect, Copy and
 Edit buttons differ from Obsidian's bordered frame and `</>` button.
 The inspector clones the same sanitized SVG. A theme change refreshes inline
 renders and closes an open inspector; reopen it for the refreshed palette.
@@ -116,7 +116,7 @@ cleaned-input limit. The complete initialization/preparation/render/restore
 transaction is serialized across plugin lifetimes, so a disposed renderer cannot
 reset its replacement’s theme or trust configuration.
 `--font-mermaid` follows the note text font (`--text-font`, Obsidian `--font-text`). A failed render uses Obsidian's
-`mermaid-wrapper.is-guarded` chrome (title, error, Allow, source). Allow retries with `htmlLabels: true`, and the renderer sanitizes the resulting SVG. In trusted workspaces, new choices are stored by workspace folder or standalone document URI. An existing global Allow applies to all notes. Restricted Mode reads and writes the original global key (`lumiere.mermaid-vault-trust`).
+`mermaid-wrapper.is-guarded` chrome (title, error, Allow, source). Allow retries with `htmlLabels: true`, and the renderer sanitizes the resulting SVG. In trusted workspaces, new choices are stored by workspace folder or standalone document URI. An existing global Allow applies to all notes. Restricted Mode reads and writes the original global key (`vscodian.mermaid-vault-trust`).
 `<` and `>` typed inside a double-quoted label keep their text, with HTML labels on or off: `"sigma(<h_t, k_t>/sqrt(d))"`,
 `"k >= 1"` and `"residual -> Attention"` read as written. Mermaid itself drops `<h_t, k_t>` as an unknown tag, and until Allow
 a lone `>` (`k >= 1` reads `k = 1`). Before drawing, the diagram's source (never the note) has each such bracket written as
@@ -135,7 +135,7 @@ The sanitizer removes event handlers, unsafe URLs, `maction`, `annotation-xml`, 
 attributes inside math.
 
 Mermaid 12.4's flowchart database sanitizes label text before typesetting, so KaTeX can receive
-`a &lt; b` and fail at the ampersand. In double-quoted labels on affected paths, Lumiere writes the
+`a &lt; b` and fail at the ampersand. In double-quoted labels on affected paths, VSCodian writes the
 math operators as `\lt` and `\gt` in the render copy. Sequence and ER accept bare angles directly.
 Before Allow, and for types that display the formula as text, math spans go to Mermaid as typed.
 In unquoted labels on affected paths, write the TeX commands yourself or quote the label.
@@ -164,7 +164,7 @@ never written to the file or to VS Code's state. It survives CodeMirror unmounti
 and mounting the block again, and a theme change that draws the diagram again. It
 belongs to the diagram's source text, so two diagrams with identical source zoom
 together, and editing the source gives a different diagram that starts at the default
-zoom again. Changing `lumiere.markdown.diagrams.zoom` moves only the diagrams that were not zoomed
+zoom again. Changing `vscodian.markdown.diagrams.zoom` moves only the diagrams that were not zoomed
 (including one whose zoom button was clicked to reset it). The Vault Graph panel and
 the inspector keep their own zoom.
 
@@ -201,7 +201,7 @@ The Obsidian behaviour above is 1.14.4's, which drew diagrams with Mermaid
 with its own Pele 1.8.0 (`lib/pele.min.js`), without the guarded-render
 chrome, the vault trust prompt or the dark-theme invert filter, and colours
 diagrams from new `--mermaid-*` theme variables (static read, 2026-11-21).
-Lumiere still renders with Mermaid as described here; its output has not been
+VSCodian still renders with Mermaid as described here; its output has not been
 compared with 1.15.0's.
 
 Live-reference visual parity remains for the owner's manual comparison.

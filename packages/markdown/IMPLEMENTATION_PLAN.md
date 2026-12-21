@@ -12439,3 +12439,15 @@ The first pass of a long note is bounded where possible. Scrolling toward
 the end renders the complete target, including a fence at the old cutoff.
 The optional plain-hover setting and target label draw on
 [Vsidian’s preview design](https://github.com/ONEGAYI/vsidian/blob/main/docs/features.md).
+
+## VSCodian · December 2026
+
+The successor extension has its own Marketplace identity, editor IDs,
+command prefix, settings and default annotation folder. Historical releases
+and live repository URLs still point to Lumiere. Disable Lumière before
+enabling VSCodian. The offline settings helper writes a separate copy and
+can keep annotation files at the existing path.
+
+The isolated native source-link scenarios now place the caret using the
+same visible link coordinates as modifier-click. A forced DOM click could
+land after Monaco had already replaced the span.

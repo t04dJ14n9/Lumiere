@@ -4,7 +4,7 @@ Renders and follows wikilinks and Markdown links, with local heading/block
 navigation and side opens, like Obsidian's internal links. Wikilinks to notes
 that do not exist yet are dimmed with a dotted underline. Links to PDFs
 (`[[paper.pdf#page=3]]`, `[text](paper.pdf#page=3&viewrect=…)`) open in PDF
-Lumiere at that page and box, through its Open Location command. As in
+VSCodian at that page and box, through its Open Location command. As in
 Obsidian 1.15.0, Alt+Enter follows the link at the caret, Mod+Enter opens it
 in a new tab and Mod+Alt+Enter to the side; Mod-click and a middle click open
 a new tab, Mod+Alt-click the side.
@@ -86,7 +86,7 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
 - `test/unit/links/unresolved.test.ts`: unresolved keys, styled decorations and
   the host's set updates.
 - `links.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
-- `test/unit/links/flash-css.test.ts`: the target flash paints a colour Lumiere defines.
+- `test/unit/links/flash-css.test.ts`: the target flash paints a colour VSCodian defines.
 
 ## Services, events and settings
 
@@ -130,7 +130,7 @@ Unresolved styling applies to wikilinks and Markdown links in Live Preview
 while they are rendered, to wiki / Markdown / embed link source in source
 mode, and to both kinds of link inside embedded notes. Obsidian 1.15.0 dims
 only wikilinks in Live Preview (its embeds and Reading view dim both), so
-the dimmed Markdown links in Live Preview are Lumiere's own. A link typed just
+the dimmed Markdown links in Live Preview are VSCodian's own. A link typed just
 now is dimmed optimistically when its last segment names no file in the vault
 (a note's basename or alias, or another file's name with its extension;
 excluded files count, since links to them resolve); the open-note overlay
@@ -150,7 +150,7 @@ VS Code's `preserveFocus`, and a heading or block it names is scrolled to
 without moving the focus either. The tab is not opened in the background (a
 heading it names needs its page to exist), so it still becomes the visible one
 in its group, unlike Obsidian, where the old tab stays in front; a PDF always takes the focus
-(Lumiere PDF's Open Location command has no such option), and hosts with no tabs
+(VSCodian PDF's Open Location command has no such option), and hosts with no tabs
 of their own ignore the setting.
 
 A reused side-open destination must be unambiguous among same-note panes;

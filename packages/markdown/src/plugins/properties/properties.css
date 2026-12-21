@@ -429,7 +429,7 @@
   color: inherit;
   padding: 4px 8px; /* match --metadata-input-padding */
 }
-/* Lumiere shows pretty-printed JSON in full. Obsidian uses a one-line ellipsis. */
+/* VSCodian shows pretty-printed JSON in full. Obsidian uses a one-line ellipsis. */
 .metadata-property-value .mod-unknown {
   display: block;
   box-sizing: border-box;

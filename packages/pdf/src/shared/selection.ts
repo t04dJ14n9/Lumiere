@@ -23,7 +23,7 @@ export interface RegionSelection {
   text?: string;
   /**
    * True when this region is a mark the context menu was opened on (one of
-   * Lumiere's annotations). Edit Note, Change Color and Delete Annotation act
+   * VSCodian's annotations). Edit Note, Change Color and Delete Annotation act
    * on it; a plain text or marquee selection never enables them.
    */
   mark?: boolean;

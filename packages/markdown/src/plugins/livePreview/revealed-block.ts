@@ -6,7 +6,7 @@ import { findMatchTouches } from "./find-match";
 import { revealed } from "./registry";
 
 /**
- * Obsidian's reveal rule, which Lumiere applies to display math: a
+ * Obsidian's reveal rule, which VSCodian applies to display math: a
  * selection touches `from`–`to` while the editor has focus, or the find
  * bar's current match does (the find field has the focus then).
  */

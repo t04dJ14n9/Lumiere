@@ -128,7 +128,7 @@ test("the context menu carries the viewer's selection as it is when the menu ope
       hasTextSelection: true,
       hasAnnotationSelection: false,
     }),
-    '{"lumiere.pdf.hasSelection":true,"lumiere.pdf.hasTextSelection":true,"lumiere.pdf.hasAnnotationSelection":false}',
+    '{"vscodian.pdf.hasSelection":true,"vscodian.pdf.hasTextSelection":true,"vscodian.pdf.hasAnnotationSelection":false}',
   );
   const attributes: Record<string, string> = {};
   const listeners: { type: string; listener: () => void; capture: unknown }[] =
@@ -166,7 +166,7 @@ test("the context menu carries the viewer's selection as it is when the menu ope
   listeners[0]!.listener();
   assert.equal(
     attributes["data-vscode-context"],
-    '{"lumiere.pdf.hasSelection":true,"lumiere.pdf.hasTextSelection":true,"lumiere.pdf.hasAnnotationSelection":false}',
+    '{"vscodian.pdf.hasSelection":true,"vscodian.pdf.hasTextSelection":true,"vscodian.pdf.hasAnnotationSelection":false}',
   );
   state = {
     hasSelection: false,
@@ -176,7 +176,7 @@ test("the context menu carries the viewer's selection as it is when the menu ope
   listeners[0]!.listener();
   assert.equal(
     attributes["data-vscode-context"],
-    '{"lumiere.pdf.hasSelection":false,"lumiere.pdf.hasTextSelection":false,"lumiere.pdf.hasAnnotationSelection":false}',
+    '{"vscodian.pdf.hasSelection":false,"vscodian.pdf.hasTextSelection":false,"vscodian.pdf.hasAnnotationSelection":false}',
   );
   stop();
   assert.equal(listeners.length, 0);

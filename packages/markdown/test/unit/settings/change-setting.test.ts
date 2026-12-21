@@ -16,14 +16,14 @@ test("every contributed setting is listed, and each type gets its editor", () =>
   const kinds = new Map(
     contributed.map((setting) => [setting.key, editKind(setting.schema)]),
   );
-  assert.equal(kinds.get("lumiere.markdown.plugins.vim.enabled"), "boolean");
-  assert.equal(kinds.get("lumiere.markdown.editor.defaultMode"), "enum");
-  assert.equal(kinds.get("lumiere.markdown.preset"), "enum");
-  assert.equal(kinds.get("lumiere.markdown.editor.fontSize"), "number");
-  assert.equal(kinds.get("lumiere.markdown.editor.tabSize"), "integer");
-  assert.equal(kinds.get("lumiere.markdown.links.folderNote"), "string");
-  assert.equal(kinds.get("lumiere.markdown.vault.excludedFiles"), "external");
-  assert.equal(kinds.get("lumiere.markdown.plugins.external"), "external");
+  assert.equal(kinds.get("vscodian.markdown.plugins.vim.enabled"), "boolean");
+  assert.equal(kinds.get("vscodian.markdown.editor.defaultMode"), "enum");
+  assert.equal(kinds.get("vscodian.markdown.preset"), "enum");
+  assert.equal(kinds.get("vscodian.markdown.editor.fontSize"), "number");
+  assert.equal(kinds.get("vscodian.markdown.editor.tabSize"), "integer");
+  assert.equal(kinds.get("vscodian.markdown.links.folderNote"), "string");
+  assert.equal(kinds.get("vscodian.markdown.vault.excludedFiles"), "external");
+  assert.equal(kinds.get("vscodian.markdown.plugins.external"), "external");
   assert.deepEqual([...new Set(kinds.values())].sort(), [
     "boolean",
     "enum",
@@ -35,15 +35,15 @@ test("every contributed setting is listed, and each type gets its editor", () =>
 });
 
 test("settings are grouped by plugin, the plugin's switch beside its other settings", () => {
-  assert.deepEqual(placement("lumiere.markdown.plugins.lineNumbers.enabled"), {
+  assert.deepEqual(placement("vscodian.markdown.plugins.lineNumbers.enabled"), {
     group: "Line numbers",
     name: "Enabled",
   });
-  assert.deepEqual(placement("lumiere.markdown.autoPair.brackets"), {
+  assert.deepEqual(placement("vscodian.markdown.autoPair.brackets"), {
     group: "Auto pair",
     name: "Brackets",
   });
-  assert.equal(placement("lumiere.markdown.preset").group, "General");
+  assert.equal(placement("vscodian.markdown.preset").group, "General");
   const rows = settingRows(contributed, () => undefined, "");
   const groups = rows.map((row) => row.group!);
   assert.deepEqual(
@@ -64,11 +64,11 @@ test("rows show the current value and the description, and a query ranks matches
     (key) => (key === "editor.fontSize" ? 20 : undefined),
     "font size",
   );
-  assert.equal(rows[0]!.value.key, "lumiere.markdown.editor.fontSize");
+  assert.equal(rows[0]!.value.key, "vscodian.markdown.editor.fontSize");
   assert.equal(rows[0]!.description, "20");
   assert.match(rows[0]!.detail!, /Font size of the note text/);
   const unset = settingRows(contributed, () => 16, "").find(
-    (row) => row.value.key === "lumiere.markdown.editor.fontSize",
+    (row) => row.value.key === "vscodian.markdown.editor.fontSize",
   )!;
   assert.equal(unset.description, "16 (default)");
   assert.equal(settingRows(contributed, () => 1, "zzzzqqqq").length, 0);
@@ -94,7 +94,7 @@ test("Change Setting edits each type through its own prompt, with the Settings U
   const pickKey = (name: string) => (items: readonly PickItem<unknown>[]) =>
     items.find(
       (item) =>
-        (item.value as ContributedSetting).key === `lumiere.markdown.${name}`,
+        (item.value as ContributedSetting).key === `vscodian.markdown.${name}`,
     )?.value;
   const change = async (
     answers: Parameters<typeof run>[1],
@@ -149,11 +149,11 @@ test("Change Setting edits each type through its own prompt, with the Settings U
 
   // Arrays and objects open in the Settings UI on that key.
   await change({ pick: pickKey("vault.excludedFiles") });
-  assert.deepEqual(store.opened, ["@id:lumiere.markdown.vault.excludedFiles"]);
+  assert.deepEqual(store.opened, ["@id:vscodian.markdown.vault.excludedFiles"]);
   assert.equal(store.user.has("vault.excludedFiles"), false);
 
   // A key given as the argument skips the list.
-  session = await change({ input: "30" }, "lumiere.markdown.editor.fontSize");
+  session = await change({ input: "30" }, "vscodian.markdown.editor.fontSize");
   assert.equal(store.user.get("editor.fontSize"), 30);
   assert.equal(session.picks.length, 0);
 });

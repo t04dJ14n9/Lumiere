@@ -69,7 +69,7 @@ import {
 import { fakeDocument, fakeHost, withHost } from "../../support/vscode-fake";
 import { extensionManifest } from "../../support/manifest";
 
-/** Lumiere's own entries in the shipped manifest (Lumiere PDF's sit beside them). */
+/** VSCodian's own entries in the shipped manifest (VSCodian PDF's sit beside them). */
 const manifest = extensionManifest();
 const isMarkdownOwned = (id: string) => id.startsWith(SETTING_PREFIX);
 const pkg = {
@@ -96,9 +96,9 @@ test("customEditors viewType matches MARKDOWN_EDITOR (runtime registration id)",
   assert.equal(MARKDOWN_EDITOR.viewType, contributionId("editor"));
 });
 
-test("every contributed command id equals contributionId(local) and uses Lumiere prefix", () => {
+test("every contributed command id equals contributionId(local) and uses VSCodian prefix", () => {
   for (const command of contributes.commands) {
-    assert.match(command.command, /^lumiere\.markdown\./);
+    assert.match(command.command, /^vscodian\.markdown\./);
     assert.doesNotMatch(command.command, /markdownWorkbench/);
     const local = command.command.slice(SETTING_PREFIX.length);
     assert.equal(command.command, contributionId(local));
@@ -143,7 +143,7 @@ test("tree hosts register open and search commands outside contributes", async (
     .sort();
   assert.deepEqual(capturedOutside, [...outsideContributes].sort());
   for (const id of capturedOutside) {
-    assert.match(id, /^lumiere\.markdown\./);
+    assert.match(id, /^vscodian\.markdown\./);
     assert.doesNotMatch(id, /markdownWorkbench/);
   }
   const alsoContributed = [...captured.ids].filter(

@@ -9,11 +9,11 @@ the PDF with nothing else on screen. It is VS Code's own Zen Mode, with the part
   settings, and puts everything back when it ends. The extension does not close or reopen anything itself.
 - The status bar is hidden in zen, so PDF controls are **command palette / keyboard only** until zen ends, unless the
   viewer's side panel is open: the strip at its foot has the status bar's controls, and zen does not hide it.
-  Slim and floating viewer bars were removed; `lumiere.pdf.toolbar.mode` is never changed for zen.
+  Slim and floating viewer bars were removed; `vscodian.pdf.toolbar.mode` is never changed for zen.
 - **Exit**: `Ctrl+Alt+Z` again (`Ctrl+Cmd+Z`), **PDF: Exit Zen Mode**, Escape Escape, or VS Code's own `Ctrl+K Z`
   (`Cmd+K Z` on macOS). VS Code binds Escape Escape to leave zen as well.
 
-All of the PDF shortcuts are turned off by `lumiere.pdf.keyboardShortcuts`, these too.
+All of the PDF shortcuts are turned off by `vscodian.pdf.keyboardShortcuts`, these too.
 
 ## Settings that matter
 

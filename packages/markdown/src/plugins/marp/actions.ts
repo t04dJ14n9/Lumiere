@@ -83,8 +83,8 @@ export async function keepDeck(
 ): Promise<void> {
   await rememberDeck(actions.storage, uri);
   await actions.execute("vscode.openWith", uri, MARKDOWN_EDITOR.viewType);
-  await actions.closeSiblingTabs(uri, "lumiere");
-  actions.inform(t("This deck stays in Lumiere."));
+  await actions.closeSiblingTabs(uri, "vscodian");
+  actions.inform(t("This deck stays in VSCodian."));
 }
 
 export function redirectToTextEditor(input: {

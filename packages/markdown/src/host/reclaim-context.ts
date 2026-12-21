@@ -17,7 +17,7 @@ export function reclaimContext(
   after: TabKind = "text",
 ) {
   const target = vscode.Uri.parse(uri);
-  const editor = vscode.workspace.getConfiguration("lumiere.markdown", target);
+  const editor = vscode.workspace.getConfiguration("vscodian.markdown", target);
   return {
     enabled: reclaimEnabled(
       {

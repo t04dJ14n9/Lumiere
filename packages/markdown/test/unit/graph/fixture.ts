@@ -4,7 +4,7 @@ import { graphHost } from "../../../src/plugins/graph/host";
 import { protocol } from "../../../src/plugins/graph/protocol";
 import type { GraphSnapshot } from "../../../src/plugins/graph/snapshot";
 import { provideHostServices } from "../../../src/shared/host";
-import type { HostServices, LumierePanel } from "../../../src/shared/host";
+import type { HostServices, VSCodianPanel } from "../../../src/shared/host";
 import { contributionId } from "../../../src/shared/setting-schema";
 import { Endpoint } from "../../../src/shared/rpc/endpoint";
 import type { Clock, Transport } from "../../../src/shared/rpc/endpoint";
@@ -49,7 +49,7 @@ export function fakeGraphPanel() {
       }
     });
   let disposed = false;
-  const panel: LumierePanel = {
+  const panel: VSCodianPanel = {
     reveal() {},
     setTitle() {},
     visible: true,

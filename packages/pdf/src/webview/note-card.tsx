@@ -26,8 +26,8 @@ type Shown = { key: string | undefined; editing: boolean };
  * A mark's note, shown in a card beside the mark when the pointer rests on
  * it, as VS Code shows a hover (`note-hover.ts` decides when). The note is
  * Markdown (`mark-note.ts`); its links open through the extension. Both
- * Lumiere's marks and the PDF's own annotations show theirs; only
- * Lumiere's can be written, from the card's Edit button or Edit Note… in
+ * VSCodian's marks and the PDF's own annotations show theirs; only
+ * VSCodian's can be written, from the card's Edit button or Edit Note… in
  * the context menu, in the same card (`note-editor.tsx`).
  *
  * Mounted once, in the Stage's overlay: `Anchored` keeps the card beside the
@@ -36,7 +36,7 @@ type Shown = { key: string | undefined; editing: boolean };
 export function NoteCard({
   isOwn,
 }: {
-  /** Whether a mark is Lumiere's own, kept in its annotation file. */
+  /** Whether a mark is VSCodian's own, kept in its annotation file. */
   isOwn: (ref: AnnotationRef) => boolean;
 }): React.JSX.Element | null {
   const annotation = useOptionalCapability(AnnotationToken);
@@ -112,7 +112,7 @@ function keepWheelInCard(card: HTMLDivElement | null): (() => void) | void {
   return () => card.removeEventListener("wheel", keep);
 }
 
-/** The note as Markdown, and the Edit button on Lumiere's own marks. */
+/** The note as Markdown, and the Edit button on VSCodian's own marks. */
 function NoteBody({
   html,
   onEdit,

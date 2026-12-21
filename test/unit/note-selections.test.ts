@@ -87,7 +87,7 @@ test("the active note comes with its selection and the headings above it", async
   });
 });
 
-test("a note with nothing selected has no selection and no headings; none open, or Lumiere not started, is none", async () => {
+test("a note with nothing selected has no selection and no headings; none open, or VSCodian not started, is none", async () => {
   const idle = markdownNoteSelections(() =>
     fakeApi([
       { editorId: "1", uri: "file:///a.md", isActive: false, isDirty: false },

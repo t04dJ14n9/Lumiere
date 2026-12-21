@@ -15,29 +15,29 @@ test("Backlinks view title exposes Obsidian sort order cycle", async () => {
   const byCommand = Object.fromEntries(
     actions
       .filter((action) =>
-        String(action.command).startsWith("lumiere.markdown.backlinks.sortBy"),
+        String(action.command).startsWith("vscodian.markdown.backlinks.sortBy"),
       )
       .map((action) => [action.command, action]),
   );
   assert.equal(Object.keys(byCommand).length, 4);
   assert.ok(
-    byCommand["lumiere.markdown.backlinks.sortByAlphabetical"]?.when.includes(
+    byCommand["vscodian.markdown.backlinks.sortByAlphabetical"]?.when.includes(
       SORT_ALPHABETICAL_CONTEXT,
     ),
   );
   assert.ok(
     byCommand[
-      "lumiere.markdown.backlinks.sortByAlphabeticalReverse"
+      "vscodian.markdown.backlinks.sortByAlphabeticalReverse"
     ]?.when.includes(SORT_ALPHABETICAL_REVERSE_CONTEXT),
   );
   assert.ok(
-    byCommand["lumiere.markdown.backlinks.sortByModifiedTime"]?.when.includes(
+    byCommand["vscodian.markdown.backlinks.sortByModifiedTime"]?.when.includes(
       SORT_MODIFIED_CONTEXT,
     ),
   );
   assert.ok(
     byCommand[
-      "lumiere.markdown.backlinks.sortByModifiedTimeReverse"
+      "vscodian.markdown.backlinks.sortByModifiedTimeReverse"
     ]?.when.includes(SORT_MODIFIED_REVERSE_CONTEXT),
   );
   for (const action of Object.values(byCommand)) {
@@ -46,24 +46,24 @@ test("Backlinks view title exposes Obsidian sort order cycle", async () => {
   const titles = new Map(
     (generated.commands as { command: string; title: string }[])
       .filter((command) =>
-        command.command.startsWith("lumiere.markdown.backlinks.sortBy"),
+        command.command.startsWith("vscodian.markdown.backlinks.sortBy"),
       )
       .map((command) => [command.command, command.title]),
   );
   assert.equal(
-    titles.get("lumiere.markdown.backlinks.sortByAlphabetical"),
+    titles.get("vscodian.markdown.backlinks.sortByAlphabetical"),
     "✓ File name (A to Z)",
   );
   assert.equal(
-    titles.get("lumiere.markdown.backlinks.sortByAlphabeticalReverse"),
+    titles.get("vscodian.markdown.backlinks.sortByAlphabeticalReverse"),
     "✓ File name (Z to A)",
   );
   assert.equal(
-    titles.get("lumiere.markdown.backlinks.sortByModifiedTime"),
+    titles.get("vscodian.markdown.backlinks.sortByModifiedTime"),
     "✓ Modified time (new to old)",
   );
   assert.equal(
-    titles.get("lumiere.markdown.backlinks.sortByModifiedTimeReverse"),
+    titles.get("vscodian.markdown.backlinks.sortByModifiedTimeReverse"),
     "✓ Modified time (old to new)",
   );
 });

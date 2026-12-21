@@ -43,8 +43,8 @@ scrolling (`scrollAxisLock`) has already taken is not scrolled again.
 Injects `editor`; provides no services and listens to/emits no kernel events.
 Uses the editor's extension registration and navigation history.
 
-- `lumiere.markdown.plugins.stickyScroll.enabled`: **true** by default.
-- `lumiere.markdown.stickyScroll.maxLines`: **5**, range 1–6, rounded down.
+- `vscodian.markdown.plugins.stickyScroll.enabled`: **true** by default.
+- `vscodian.markdown.stickyScroll.maxLines`: **5**, range 1–6, rounded down.
 
 Settings apply immediately, per resource, through the existing plugin settings
 flow. The `minimal` preset does not load feature plugins.

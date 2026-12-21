@@ -19,7 +19,7 @@ import { vscodePdfFiles } from "../../src/extension/pdf-files";
 
 let vault: string;
 before(async () => {
-  vault = await mkdtemp(path.join(os.tmpdir(), "lumiere-protected-"));
+  vault = await mkdtemp(path.join(os.tmpdir(), "vscodian-protected-"));
   // The fake has no workspace folders: the vault is the one folder here.
   Object.assign(fake.workspace, {
     getWorkspaceFolder: () => ({ uri: fake.Uri.file(vault) }),
@@ -53,8 +53,8 @@ test("the host refuses to write a PDF in a protected folder, whoever asks", asyn
   );
 });
 
-test("the protected folders come from lumiere.pdf.annotations.protectedFolders", async () => {
-  const key = ".lumiere.pdf.annotations.protectedFolders";
+test("the protected folders come from vscodian.pdf.annotations.protectedFolders", async () => {
+  const key = ".vscodian.pdf.annotations.protectedFolders";
   fake.configuration.set(key, ["sources"]);
   try {
     const inbox = await pdfAt("inbox/paper.pdf");
@@ -74,7 +74,7 @@ test("the protected folders come from lumiere.pdf.annotations.protectedFolders",
 });
 
 test("a matching workspace name or ancestor leaves ordinary PDFs writable", async () => {
-  const key = ".lumiere.pdf.annotations.protectedFolders";
+  const key = ".vscodian.pdf.annotations.protectedFolders";
   fake.configuration.set(key, ["src"]);
   const original = {
     getWorkspaceFolder: fake.workspace.getWorkspaceFolder,

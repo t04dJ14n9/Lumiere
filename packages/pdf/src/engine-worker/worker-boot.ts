@@ -1,6 +1,6 @@
 /**
  * The worker's boot, as EmbedPDF's own (`@embedpdf/engine/worker-entry`) does
- * it, with Lumiere's host (dark-host.ts) in place of the stock one: wait for the
+ * it, with VSCodian's host (dark-host.ts) in place of the stock one: wait for the
  * `init` message that says where the WASM is, start PDFium with it, answer
  * `ready` (or `init-error`), then hand every request to the host.
  *

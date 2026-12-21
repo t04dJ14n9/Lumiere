@@ -13,40 +13,40 @@ const { contributes } = JSON.parse(readFileSync("package.json", "utf8")) as {
     viewsContainers: { activitybar: { id: string }[] };
   };
 };
-const lumiereViews = contributes.views["lumiere"] ?? [];
+const vscodianViews = contributes.views["vscodian"] ?? [];
 
 /** The one view that may stay in the Explorer: a probe that exists only for Cursor's edit prompt. */
-const CURSOR_PROBE = "lumiere.markdown.cursorBridge.editPromptProbe";
+const CURSOR_PROBE = "vscodian.markdown.cursorBridge.editPromptProbe";
 
-test("Lumiere's views live in its own activity-bar container, and none is in the Explorer except the Cursor edit-prompt probe", () => {
+test("VSCodian's views live in its own activity-bar container, and none is in the Explorer except the Cursor edit-prompt probe", () => {
   const inExplorer = (contributes.views["explorer"] ?? []).map(
     (view) => view.id,
   );
   assert.deepEqual(inExplorer, [CURSOR_PROBE]);
   assert.deepEqual(
     contributes.viewsContainers.activitybar.map((container) => container.id),
-    ["lumiere"],
+    ["vscodian"],
   );
   for (const id of [
-    "lumiere.markdown.backlinks",
-    "lumiere.markdown.outgoingLinks",
-    "lumiere.markdown.outline",
-    "lumiere.markdown.tags",
+    "vscodian.markdown.backlinks",
+    "vscodian.markdown.outgoingLinks",
+    "vscodian.markdown.outline",
+    "vscodian.markdown.tags",
   ]) {
     assert.ok(
-      lumiereViews.some((view) => view.id === id),
-      `${id} is in the Lumiere container`,
+      vscodianViews.some((view) => view.id === id),
+      `${id} is in the VSCodian container`,
     );
   }
   // The Markdown and PDF outlines are one view, which shows whichever is in front.
   assert.equal(
-    lumiereViews.some((view) => view.id === "lumiere.pdf.outline"),
+    vscodianViews.some((view) => view.id === "vscodian.pdf.outline"),
     false,
   );
 });
 
-test("a Lumiere view does not come and go with the tab in front", () => {
-  for (const view of lumiereViews) {
+test("a VSCodian view does not come and go with the tab in front", () => {
+  for (const view of vscodianViews) {
     assert.doesNotMatch(
       view.when ?? "",
       /activeCustomEditorId|activeEditor|resourceExtname|pdfActive/u,

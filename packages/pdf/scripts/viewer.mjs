@@ -32,7 +32,7 @@ export function viewerBuild({ out, production }) {
     // The codicon font, next to viewer.css, which refers to it relatively.
     loader: { ".ttf": "file" },
     assetNames: "[name]",
-    // The engine's worker is Lumiere's own (src/engine-worker), a string in
+    // The engine's worker is VSCodian's own (src/engine-worker), a string in
     // viewer.js that becomes a blob worker, and so is its host in the page's
     // thread: EmbedPDF's own worker and in-thread transport are stubbed. Its
     // wasm is the bytes the viewer fetches from the URL the host provides:

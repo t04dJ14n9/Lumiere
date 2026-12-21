@@ -21,6 +21,6 @@ export interface BridgeDeps {
   backlinks: Pick<PdfBacklinkIndex, "hitsFor">;
   /** PDF text from the host's own PDFium; owned (and disposed) by the plugin. */
   text: PdfTextReader;
-  /** The Markdown editor's selections, when Lumiere runs. */
+  /** The Markdown editor's selections, when VSCodian runs. */
   notes?: NoteSelections;
 }
