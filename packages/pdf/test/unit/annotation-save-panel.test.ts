@@ -16,8 +16,6 @@ const INITIAL_SHA = createHash("sha256").update(INITIAL).digest("hex");
 
 /** The viewer as the tests see it: its rewrite event, which the panel keeps protected. */
 class RewriteProbe extends PdfViewerPanel {
-  readonly onRewritten = this.annotations.rewritten.event;
-
   /** Same hook the Save-into-PDF confirm uses on the VS Code panel. */
   deferFileChanges(): void {
     this.openSaveConfirmation();
@@ -200,20 +198,8 @@ test("annotationSave overwrites and suppresses watcher reload", async () => {
   );
 });
 
-test("a PDF write reports the rewrite after its result, with the hash it replaced", async () => {
+test("a PDF write updates the panel hash", async () => {
   const { panel, posted, receive, saveAsked } = open();
-  const rewrites: {
-    change: { from: string; to: string };
-    resultFirst: boolean;
-  }[] = [];
-  panel.onRewritten((change) => {
-    rewrites.push({
-      change,
-      resultFirst: posted.some(
-        (m) => m.type === "annotationSaveResult" && m.ok,
-      ),
-    });
-  });
   await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
@@ -222,30 +208,19 @@ test("a PDF write reports the rewrite after its result, with the hash it replace
   assert.equal(panel.sha256, INITIAL_SHA);
   await saveAsked(save(load.load, INITIAL_SHA, next));
   assert.equal(panel.sha256, to);
-  assert.deepEqual(rewrites, [
-    {
-      change: {
-        from: INITIAL_SHA,
-        to,
-      },
-      resultFirst: true,
-    },
-  ]);
 });
 
-test("a PDF write that fails reports no rewrite", async () => {
+test("a failed PDF write keeps the panel hash", async () => {
   const { panel, posted, receive, saveAsked } = open({
     writeAtomic: async () => {
       throw new Error("disk full");
     },
   });
-  const rewrites: unknown[] = [];
-  panel.onRewritten((change) => rewrites.push(change));
   await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
   assert.ok(load && load.type === "load");
   await saveAsked(save(load.load, INITIAL_SHA, bytesOf(97)));
-  assert.deepEqual(rewrites, []);
+  assert.equal(panel.sha256, INITIAL_SHA);
 });
 
 test("a save for a load the viewer no longer has gets one failed result and writes nothing", async () => {
@@ -912,10 +887,9 @@ test("Keep mine after a completed auto-reload still overwrites and shows the kep
   assert.equal(last.sha256, annotatedSha);
 });
 
-test("Keep mine after a reload replaced the load moves the bookmarks from the bytes the conflict was found on", async () => {
+test("Keep mine writes the original edits even after a reload replaced the load", async () => {
   let disk = INITIAL;
   const annotated = bytesOf(1);
-  const annotatedSha = createHash("sha256").update(annotated).digest("hex");
   const { posted, receive, panel, saveAsked } = open({
     read: async () => disk,
     hash: async () => createHash("sha256").update(disk).digest("hex"),
@@ -927,8 +901,6 @@ test("Keep mine after a reload replaced the load moves the bookmarks from the by
   const conflicts: Array<{ data: ArrayBuffer; load: number; write: number }> =
     [];
   panel.onAnnotationConflict((payload) => conflicts.push(payload));
-  const rewrites: { from: string; to: string }[] = [];
-  panel.onRewritten((change) => rewrites.push(change));
   await receive({ type: "ready", mac: false });
   const first = posted.find((m) => m.type === "load");
   assert.ok(first && first.type === "load");
@@ -939,11 +911,6 @@ test("Keep mine after a reload replaced the load moves the bookmarks from the by
   await panel.reloadFromDisk();
   await keepMineThenDismiss(panel, conflicts[0]!);
   assert.deepEqual([...disk], [...annotated]);
-  assert.deepEqual(
-    rewrites,
-    [{ from: INITIAL_SHA, to: annotatedSha }],
-    "the kept PDF is the one the conflict was found on: its bookmarks, not the reload's, go with it",
-  );
 });
 
 test("dismissing the conflict dialog applies the held automatic reload", async () => {
@@ -1077,8 +1044,6 @@ test("Keep mine's reload is not replaced by an older in-flight watcher load", as
       write: async () => undefined,
     },
   });
-  const rewrites: { from: string; to: string }[] = [];
-  panel.onRewritten((change) => rewrites.push(change));
   await receive({ type: "ready", mac: false });
   const first = posted.find((m) => m.type === "load");
   assert.ok(first && first.type === "load");
@@ -1115,11 +1080,6 @@ test("Keep mine's reload is not replaced by an older in-flight watcher load", as
     posted.filter((m) => m.type === "load" && m.sha256 === otherSha).length,
     0,
     "the discarded disk bytes must never be sent after Keep mine wrote",
-  );
-  assert.deepEqual(
-    rewrites,
-    [{ from: INITIAL_SHA, to: annotatedSha }],
-    "the bookmarks move from the bytes the viewer showed, not the discarded read's",
   );
 });
 

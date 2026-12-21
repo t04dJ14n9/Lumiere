@@ -42,7 +42,7 @@ async function topOffset(
   }, pageNumber);
 }
 
-test("a jump to a point across a zoomed page, as a bookmark makes it, lands on that point", async ({
+test("a jump to a point across a zoomed page lands on that point", async ({
   page,
 }) => {
   // 300 points at 400% are wider than the viewer: there is room to the right.

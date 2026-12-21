@@ -9,7 +9,6 @@ const TABS: Readonly<
 > = {
   thumbnails: { label: () => t("Thumbnails"), icon: "file-media" },
   outline: { label: () => t("Outline"), icon: "list-tree" },
-  bookmarks: { label: () => t("Bookmarks"), icon: "bookmark" },
   annotations: { label: () => t("Annotations"), icon: "note" },
 };
 
@@ -25,7 +24,7 @@ export function tabPanelId(tab: SidePanelTab): string {
  * The panel's tabs, drawn as the Panel's title tabs are: the chosen one in
  * the title colour with a line under it, the others dimmer until the pointer
  * is on them. Each is an icon, with its name in a tooltip and for assistive
- * technology: four names do not fit across a narrow panel. Left and Right
+ * technology: three names do not fit across a narrow panel. Left and Right
  * move between them and choose, Home and End go to the ends.
  */
 export function TabStrip({

@@ -1,10 +1,9 @@
 import type { PdfAnnotationFiles } from "../../shared/host";
 
 /*
- * What every store of a PDF's sidecar files (annotations, bookmarks) does the
- * same way, so it lives once: saves to one file run in order, a save
- * publishes only if the file still holds what the save read, and the file
- * being watched moves with its key. Each store keeps its own merge rules.
+ * What the annotation store does to its sidecar file: saves to one file run in
+ * order, a save publishes only if the file still holds what the save read, and
+ * the file being watched moves with its key.
  */
 
 /**
@@ -31,21 +30,12 @@ export function queueOn<T>(
   return next;
 }
 
-/**
- * The one file a store or a view watches, by the key of the bytes it follows:
- * what goes with it (`value`) and the watcher's stop are held together, and
- * moving to another file stops the watcher of the one before. When to move is
- * the owner's: it compares keys itself.
- */
-export class WatchedFile<T = undefined> {
-  private held: { key: string; value: T; stop: () => void } | undefined;
+/** Moving to another annotation file stops the previous watcher. */
+export class WatchedFile {
+  private held: { key: string; stop: () => void } | undefined;
 
   get key(): string | undefined {
     return this.held?.key;
-  }
-
-  get value(): T | undefined {
-    return this.held?.value;
   }
 
   /** Stop watching the file held, if any. The key it had, for the owner's own cleanup. */
@@ -61,9 +51,9 @@ export class WatchedFile<T = undefined> {
    * before go (`release`) before it starts the watcher; one still held here
    * is let go too, so no watcher is left running.
    */
-  hold(key: string, value: T, stop: () => void): void {
+  hold(key: string, stop: () => void): void {
     this.release();
-    this.held = { key, value, stop };
+    this.held = { key, stop };
   }
 }
 

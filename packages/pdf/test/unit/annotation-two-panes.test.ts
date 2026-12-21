@@ -674,21 +674,17 @@ test("a file with a mark added and a mark deleted shows the added one where the 
   assert.ok(one.shown().includes("uuid-n=N"));
 });
 
-test("a PDF whose annotation file is a version 1 one: a mark one pane made and deleted is not back in the other's save", async () => {
+test("two panes leave an unreadable annotation file untouched", async () => {
   const { file, files } = annotationFile();
-  file.text = '{"version":1,"annotations":[]}';
+  const original = "not json";
+  file.text = original;
   const one = await openPane(files, 1);
   const two = await openPane(files, 2);
+  one.create(M);
   two.create(N);
   await settle();
-  two.remove(N.nm);
-  await settle();
-  one.create({ nm: "uuid-z", contents: "Z" });
-  await settle();
-  assert.deepEqual(await stateOf(file, one, two), {
-    disk: ["uuid-z=Z"],
-    shown: [["uuid-z=Z"], ["uuid-z=Z"]],
-  });
+  assert.equal(file.text, original);
+  assert.equal(one.saves() + two.saves(), 0);
 });
 
 test("a pane whose saves keep failing holds none of them for an answer, and each was answered", async () => {

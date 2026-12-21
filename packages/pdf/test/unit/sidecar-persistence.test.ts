@@ -82,15 +82,13 @@ test("the watched file is held by its key and its watcher is stopped once, when 
     events.push(`start ${name}`);
     return () => events.push(`stop ${name}`);
   };
-  const watched = new WatchedFile<{ name: string }>();
+  const watched = new WatchedFile();
   assert.equal(watched.key, undefined);
-  assert.equal(watched.value, undefined);
   assert.equal(watched.release(), undefined, "nothing held, nothing stopped");
-  watched.hold("a", { name: "A" }, watcher("a"));
+  watched.hold("a", watcher("a"));
   assert.equal(watched.key, "a");
-  assert.deepEqual(watched.value, { name: "A" });
   // A file held over another lets the first go, so no watcher runs on.
-  watched.hold("b", { name: "B" }, watcher("b"));
+  watched.hold("b", watcher("b"));
   assert.deepEqual(events, ["start a", "start b", "stop a"]);
   assert.equal(watched.key, "b");
   // Letting go says which file it was, and is the end of it.
@@ -103,7 +101,7 @@ test("the watched file is held by its key and its watcher is stopped once, when 
 test("a watcher that stops sees the file already let go", () => {
   const watched = new WatchedFile();
   let seen: string | undefined = "unset";
-  watched.hold("a", undefined, () => {
+  watched.hold("a", () => {
     seen = watched.key;
   });
   watched.release();

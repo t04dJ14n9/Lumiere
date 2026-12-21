@@ -31,12 +31,12 @@
  *    │                                    from the context menu)
  *    │  pdfBacklinks { load, hits } ►     vault Markdown PDF backlink overlays
  *    │  ◄──────────── openBacklinkNote   click a backlink overlay → open note
- *    │  sidePanel / bookmarks ►           the side panel's state and the PDF's
- *    │  ◄──────────── sidePanel,          bookmarks, and the reader's changes to
- *    │                bookmarkAction,     them; panelControl is a button of the
- *    │                panelControl        strip at the panel's foot, which the
- *    │                                    host runs as the status bar entry
- *    │                                    does (see side-panel-messages.ts)
+ *    │  sidePanel ──────────────►         the side panel's state, and the
+ *    │  ◄──────────── sidePanel,          reader's changes to it; panelControl
+ *    │                panelControl        is a button of the strip at the
+ *    │                                    panel's foot, which the host runs as
+ *    │                                    the status bar entry does (see
+ *    │                                    side-panel-messages.ts)
  *
  * State reports are batched: the viewer collects what changed for a frame
  * and sends one `patch` (only the latest of each part), so scrolling or a

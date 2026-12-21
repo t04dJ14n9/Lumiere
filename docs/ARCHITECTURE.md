@@ -199,7 +199,7 @@ opens notes in Source mode.
 in `catalog.ts`) use the same core but are simpler: a `plugin.ts` and a manifest
 each, and most inject the `pdfPanels` service that the `pdf` plugin provides.
 There are 13: `pdf`, `pdfBacklinks`, `pdfAnnotations`, `pdfHistory`,
-`pdfToolbar`, `pdfOutline`, `pdfBookmarks`, `pdfRegions`, `pdfLookUp`, `pdfZen`,
+`pdfToolbar`, `pdfOutline`, `pdfRegions`, `pdfLookUp`, `pdfZen`,
 `pdfSettings`, `agentBridge` and `ideContext`. The viewer itself is one React application, not
 plugin halves.
 
@@ -479,9 +479,10 @@ extension host                                       webview (React, EmbedPDF + 
   names each link's page and passage with the viewer's own reader, which the
   root provides as `pdfLinkFragments`.
 - **Annotations stay outside the PDF.** They are saved as
-  `{ "version": 2, "bundle": … }` files named by the PDF's SHA-256, merged by
-  annotation, three-way, so two panes or windows of one PDF do not overwrite
-  each other. The PDF's bytes change only when the user runs **Save Annotations
+  EmbedPDF annotation bundles (`embedpdf/annotations`) named by the PDF’s SHA-256.
+  Lumiere no longer reads files written by Lumiere 0.1.61 or earlier. It merges
+  edits by annotation across panes and windows. The PDF’s bytes change only
+  when the user runs **Save Annotations
   into This PDF**, which refuses protected folders.
 - **Shared with Markdown** (section 12): the `noteSelections`, `pdfVaults`,
   `pdfOutlines` and `pdfLinkFragments` root services. Neither product imports

@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PdfViewerPanel } from "../../src/host/viewer/panel";
-import type { PdfFiles, PdfWebview } from "../../src/shared/host";
+import type { PdfWebview } from "../../src/shared/host";
 import type { HostMessage } from "../../src/shared/messages";
 import type { PluginMessage } from "../../src/host/viewer/panel";
 import type { SidePanelState } from "../../src/shared/side-panel";
 import { parseViewSettings } from "../../src/shared/view-settings";
 
-const OPEN: SidePanelState = { open: true, width: 300, tab: "bookmarks" };
+const OPEN: SidePanelState = { open: true, width: 300, tab: "annotations" };
 
 /** The portable panel on a fake page, with a memory for the side panel. */
-function open(initial?: SidePanelState, files: Partial<PdfFiles> = {}) {
+function open(initial?: SidePanelState) {
   const posted: HostMessage[] = [];
   const routed: PluginMessage[] = [];
   const remembered: SidePanelState[] = [];
@@ -35,7 +35,6 @@ function open(initial?: SidePanelState, files: Partial<PdfFiles> = {}) {
         read: async () => new Uint8Array([37, 80, 68, 70]),
         watch: () => () => undefined,
         displayPath: () => "papers/paper.pdf",
-        ...files,
       },
       error: () => undefined,
       openExternal: async () => undefined,
@@ -69,8 +68,6 @@ function open(initial?: SidePanelState, files: Partial<PdfFiles> = {}) {
       posted.filter((message) => message.type === "sidePanel"),
   };
 }
-
-const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test("an editor starts with the panel as the last one was left, and closed when nothing was", () => {
   assert.deepEqual(open(OPEN).panel.sidePanel.current, OPEN);
@@ -153,41 +150,6 @@ test("a viewer made anew, for a changed file or a shown tab, is sent the state a
   }
 });
 
-test("the bookmarks the extension reads are sent to the viewer, and again to a viewer made anew", async () => {
-  const h = open();
-  const items = [
-    {
-      id: "a",
-      title: "The abstract",
-      page: 1,
-      position: { top: 0, left: 0 },
-      created: "2026-11-23T08:00:00.000Z",
-    },
-  ];
-  // Nothing was read yet: nothing to say to a new viewer.
-  await h.receive({ type: "ready", mac: false });
-  assert.equal(h.posted.filter((m) => m.type === "bookmarks").length, 0);
-  const sha256 = h.panel.sha256!;
-  h.panel.bookmarks.set(items, sha256);
-  h.panel.bookmarks.set([], sha256, "Cannot use the file.");
-  assert.deepEqual(
-    h.posted.filter((m) => m.type === "bookmarks"),
-    [
-      { type: "bookmarks", items },
-      { type: "bookmarks", items: [], problem: "Cannot use the file." },
-    ],
-  );
-  await h.receive({ type: "ready", mac: false });
-  await flush();
-  const messages = h.posted.filter((m) => m.type === "bookmarks");
-  assert.equal(messages.length, 3);
-  assert.deepEqual(messages.at(-1), {
-    type: "bookmarks",
-    items: [],
-    problem: "Cannot use the file.",
-  });
-});
-
 test("Back and Forward being possible is told to the viewer and the menus, once per change, and again to a new viewer", async () => {
   const h = open();
   await h.receive({ type: "ready", mac: false });
@@ -204,44 +166,6 @@ test("Back and Forward being possible is told to the viewer and the menus, once 
     back: true,
     forward: false,
   });
-});
-
-test("bookmarks read for other bytes are not sent again to a viewer that has new ones, and whoever reads them is told", async () => {
-  let bytes = new Uint8Array([37, 80, 68, 70]);
-  const h = open(undefined, { read: async () => bytes });
-  const items = [
-    {
-      id: "a",
-      title: "In the old file",
-      page: 1,
-      position: { top: 0, left: 0 },
-      created: "2026-11-23T08:00:00.000Z",
-    },
-  ];
-  await h.receive({ type: "ready", mac: false });
-  h.panel.bookmarks.set(items, h.panel.sha256!);
-  let stale = 0;
-  h.panel.bookmarks.onStale(() => {
-    stale++;
-  });
-  const sent = () => h.posted.filter((m) => m.type === "bookmarks").length;
-  const before = sent();
-  // The same bytes again (a touch of the file): still the same PDF's bookmarks.
-  await h.panel.reloadFromDisk();
-  assert.equal(stale, 0);
-  assert.equal(sent(), before + 1);
-  // A different PDF in its place, which may not even open: the old list is
-  // not what its viewer is told.
-  bytes = new Uint8Array([37, 80, 68, 70, 45, 50]);
-  await h.panel.reloadFromDisk();
-  assert.equal(stale, 1);
-  assert.equal(sent(), before + 1);
-  h.panel.bookmarks.set([], h.panel.sha256!);
-  assert.equal(sent(), before + 2);
-  // Once read for the new bytes, they are sent as usual to a new viewer.
-  await h.receive({ type: "ready", mac: false });
-  assert.equal(stale, 1);
-  assert.equal(sent(), before + 3);
 });
 
 test("a control of the strip is handed to the plugin that runs it, once, and an invalid one is not", async () => {

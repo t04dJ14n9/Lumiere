@@ -28,7 +28,6 @@ export type AnnotationViewerMessage =
       load: number;
       sha256: string;
       save: number;
-      migrate?: true;
       upsert: string[];
       remove: string[];
       text: string | null;
@@ -114,7 +113,6 @@ export const ANNOTATION_VIEWER_PARSERS: {
     isLoad(message.load) &&
     isSha256(message.sha256) &&
     isLoad(message.save) &&
-    (message.migrate === undefined || message.migrate === true) &&
     validIds(message.upsert) &&
     validIds(message.remove) &&
     (message.text === null ||
@@ -126,7 +124,6 @@ export const ANNOTATION_VIEWER_PARSERS: {
           sha256: message.sha256,
           text: message.text,
           save: message.save,
-          ...(message.migrate === true ? { migrate: true } : {}),
           upsert: message.upsert,
           remove: message.remove,
         }

@@ -12,12 +12,6 @@ export interface PdfWriteConflict {
   load: number;
   /** The viewer's number for the write, which its result names. */
   write: number;
-  /**
-   * What the PDF's bookmarks were keyed by when the conflict was found. A
-   * reload may replace the load meanwhile, and the bookmarks of the file it
-   * showed are not those of the bytes Keep mine writes.
-   */
-  bookmarksFrom?: string | undefined;
 }
 
 /** A failed overwrite retains its payload, not permission to replace any later revision. */
@@ -42,8 +36,6 @@ export class AnnotationSave {
    */
   private known = {
     load: Number.NaN,
-    /** The newest of `hashes`: what the PDF's bookmarks are keyed by. */
-    current: undefined as string | undefined,
     hashes: new Set<string>(),
   };
   /**
@@ -64,8 +56,6 @@ export class AnnotationSave {
       conflict: (payload: PdfWriteConflict) => void;
       failed: (message: string, load: number) => void;
       saved: () => void;
-      /** The PDF was rewritten: its bookmarks, keyed by the bytes it had, move to the new ones. */
-      rewrote: (change: { from: string; to: string }) => void;
     },
   ) {}
 
@@ -144,7 +134,7 @@ export class AnnotationSave {
 
   /** The viewer was sent the bytes hashing to `sha256` as load `load`. */
   loaded(load: number, sha256: string): void {
-    this.known = { load, current: sha256, hashes: new Set([sha256]) };
+    this.known = { load, hashes: new Set([sha256]) };
     // A PDF write asked of an earlier load is never answered: the viewer drops
     // it for bytes it no longer has. End the hold its confirm started.
     if (this.requested.count > 0 && this.requested.load !== load) {
@@ -189,7 +179,6 @@ export class AnnotationSave {
     this.source.acceptWrite(sha256);
     if (this.known.load === load) {
       this.known.hashes.add(sha256);
-      this.known.current = sha256;
     }
   }
 
@@ -204,18 +193,7 @@ export class AnnotationSave {
       this.reportCannotOverwrite(conflict.load, conflict.write);
       return false;
     }
-    // While the viewer has the conflict's load, `known` is as new as it gets;
-    // after a reload it is the reload's, and the conflict remembers its own.
-    const bookmarksFrom =
-      this.known.load === conflict.load
-        ? this.known.current
-        : conflict.bookmarksFrom;
-    return this.write(
-      this.files.writeAtomic,
-      { ...conflict, bookmarksFrom },
-      bytes,
-      sha256,
-    );
+    return this.write(this.files.writeAtomic, conflict, bytes, sha256);
   }
 
   private async saveNow(
@@ -287,25 +265,17 @@ export class AnnotationSave {
   /** Write `bytes` over the file and tell the viewer whether it worked; so says the result. */
   private async write(
     writeAtomic: NonNullable<PdfFiles["writeAtomic"]>,
-    {
-      load,
-      write,
-      bookmarksFrom,
-    }: Pick<PdfWriteConflict, "load" | "write" | "bookmarksFrom">,
+    { load, write }: Pick<PdfWriteConflict, "load" | "write">,
     bytes: Uint8Array,
     sha256: string,
   ): Promise<boolean> {
-    // The hash the PDF's bookmarks are keyed by, read before the write replaces
-    // it. Not the source's: a watcher load that Keep mine overtakes has already
-    // replaced that with the bytes it read and never sends.
-    const from = bookmarksFrom ?? this.known.current;
     this.source.expectWrite(sha256);
     this.dirty = "saving";
-    let to: string | undefined;
+    let replaced = false;
     try {
       const written = await writeAtomic(this.fileUri, bytes, sha256);
       // The PDF is rewritten from here on, whatever is reported after it.
-      to = written.sha256;
+      replaced = true;
       this.wrote(load, written.sha256);
       this.dirty = "clean";
       this.deps.saved();
@@ -331,11 +301,7 @@ export class AnnotationSave {
         message: text,
       });
     }
-    // After the result: a listener that throws must not turn a written save into a failed one.
-    if (from !== undefined && to !== undefined && from !== to) {
-      this.deps.rewrote({ from, to });
-    }
-    return to !== undefined;
+    return replaced;
   }
 
   /**
@@ -378,8 +344,6 @@ export class AnnotationSave {
       data: message.data,
       load: message.load,
       write: message.write,
-      bookmarksFrom:
-        this.known.load === message.load ? this.known.current : undefined,
     });
     this.deps.post({
       type: "annotationSaveResult",

@@ -36,7 +36,7 @@ const EMPTY: StoreBundle = {
   ids: new Map(),
 };
 
-/** The bundle in a version 2 annotation file; undefined for any other text. */
+/** The bundle in a plain annotation file; undefined for any other text. */
 function parseStoreBundle(text: string): StoreBundle | undefined {
   let file: unknown;
   try {
@@ -44,10 +44,10 @@ function parseStoreBundle(text: string): StoreBundle | undefined {
   } catch {
     return undefined;
   }
-  if (!isRecord(file) || file.version !== 2 || !isRecord(file.bundle)) {
+  if (!isRecord(file)) {
     return undefined;
   }
-  const { pages, items, resources, ...fields } = file.bundle;
+  const { pages, items, resources, ...fields } = file;
   if (
     fields.format !== "embedpdf/annotations" ||
     fields.version !== 1 ||
@@ -82,7 +82,7 @@ function validItem(item: unknown): boolean {
   );
 }
 
-/** No file is an empty one; undefined when the text is not a version 2 file. */
+/** No file is an empty one; undefined when the text is not a bundle. */
 function bundleOf(text: string | undefined): StoreBundle | undefined {
   return text === undefined ? EMPTY : parseStoreBundle(text);
 }
@@ -166,7 +166,7 @@ export function applyAnnotationOps(
 
 /**
  * The annotations in a file's text by identity, with what each says and its
- * ref in that file; undefined when the text is not a version 2 file. A
+ * ref in that file; undefined when the text is not a bundle. A
  * viewer compares what it shows with this to apply another pane's changes.
  */
 export function annotationEntries(
@@ -187,7 +187,7 @@ export function annotationEntries(
 /**
  * Whether two annotation files hold the same annotations, each saying the
  * same, however they are written out (a merge writes refs and fields anew).
- * Texts that are not version 2 files are the same only when equal.
+ * Texts that are not bundles are the same only when equal.
  */
 export function sameAnnotations(
   a: string | undefined,
@@ -271,7 +271,7 @@ function writeBundle(
     items,
     resources: namedResources(items, sources),
   };
-  return `${JSON.stringify({ version: 2, bundle }, null, 2)}\n`;
+  return `${JSON.stringify(bundle, null, 2)}\n`;
 }
 
 /**

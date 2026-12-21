@@ -37,9 +37,8 @@ are specific to the PDF code. Read README.md for the layout and CAPABILITIES.md 
   `useStageApi()`), never by DOM scrolling; page layers read their page with
   `usePage()`. Lumiere's shared types keep 1-based page numbers; convert to
   EmbedPDF's 0-based indexes and `PageRef`s only inside the webview.
-- Annotations are kept outside the PDF as `{ version: 2, bundle }`
-  (`shared/annotation-store.ts`); raise the version, and keep reading the old
-  one, when the format changes.
+- Keep annotations outside the PDF as a plain EmbedPDF annotation bundle
+  (`embedpdf/annotations`, `shared/annotation-store.ts`), named by the PDF’s SHA-256.
 - Dark paper is drawn by the engine, never by CSS invert: the viewer runs
   EmbedPDF's host with Lumiere's page reader (`src/engine-worker`, bundled by
   `scripts/engine-worker.mjs`; `docs/embedpdf-page-colors-patch.md`).

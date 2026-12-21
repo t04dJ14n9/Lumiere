@@ -140,16 +140,15 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   web links. Page, zoom and view controls sit in the status bar and the
   editor's title bar.
 - **Bookmarks as an outline** in Lumiere's side bar, following the page you read.
-- **Your own bookmarks.** Add Bookmark (⌘D, Ctrl+D) saves a place under a title,
-  Go to Bookmark… returns to it, and a PDF Bookmarks view in Lumiere's side bar
-  lists them. They are kept beside the annotations, never in the PDF.
-- **A side panel in the viewer.** Thumbnails, the outline, your bookmarks and
+- **A side panel in the viewer.** Thumbnails, the outline and
   the annotations in a panel that goes with the PDF, so a PDF in a floating
   window still has them (**PDF: Toggle Side Panel**).
 - **Annotations.** Select text and right-click for Highlight, Underline,
   Strikeout, Squiggly or a highlight with a note written in Markdown. Marks
-  are kept outside the PDF, under `.lumiere/pdf-annotations/`, and the PDF
-  changes only if you run **Save Annotations into This PDF**.
+  are kept as EmbedPDF annotation bundles (`embedpdf/annotations`) in
+  `.lumiere/pdf-annotations/<sha256>.json`, named by the PDF’s SHA-256.
+  Lumiere no longer reads annotation files written by Lumiere 0.1.61 or earlier.
+  The PDF changes only if you run **Save Annotations into This PDF**.
 - **Backlinks from notes.** A note's link to `paper.pdf#page=3:~:text=…`
   paints a passage highlight on that page; clicking it opens the note.
   Lumiere's **Backlinks** view lists every note that links to the PDF in

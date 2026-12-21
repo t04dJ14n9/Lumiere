@@ -29,8 +29,8 @@ test("a width is kept within the panel's limits and, when the viewer is known, w
 
 test("a state is read field by field: open is required, the rest falls back", () => {
   assert.deepEqual(
-    parseSidePanelState({ open: true, width: 300, tab: "bookmarks" }),
-    { open: true, width: 300, tab: "bookmarks" },
+    parseSidePanelState({ open: true, width: 300, tab: "annotations" }),
+    { open: true, width: 300, tab: "annotations" },
   );
   assert.deepEqual(parseSidePanelState({ open: false }), DEFAULT_SIDE_PANEL);
   assert.deepEqual(
@@ -47,6 +47,6 @@ test("states are the same when open, width and tab are", () => {
   const a = { open: true, width: 240, tab: "outline" } as const;
   assert.equal(sameSidePanelState(a, { ...a }), true);
   assert.equal(sameSidePanelState(a, { ...a, width: 241 }), false);
-  assert.equal(sameSidePanelState(a, { ...a, tab: "bookmarks" }), false);
+  assert.equal(sameSidePanelState(a, { ...a, tab: "annotations" }), false);
   assert.equal(sameSidePanelState(a, { ...a, open: false }), false);
 });

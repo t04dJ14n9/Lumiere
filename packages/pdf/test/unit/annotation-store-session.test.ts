@@ -482,7 +482,7 @@ test("another editor's file in a form this viewer cannot show is not acknowledge
   session.showStoreFile({
     sha256: SHA,
     revision: 1,
-    text: '{"version":1,"annotations":[]}',
+    text: "not json",
   });
   await new Promise((resolve) => setTimeout(resolve, 30));
   present.set(300, "highlight");

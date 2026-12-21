@@ -7,7 +7,6 @@ import {
   type SidePanelTab,
 } from "../../shared/side-panel";
 import { AnnotationsTab } from "./annotations-tab";
-import { BookmarksTab } from "./bookmarks-tab";
 import { OutlineTab } from "./outline-tab";
 import { PanelControls, type PanelControlsProps } from "./panel-controls";
 import { Sash } from "./sash";
@@ -35,13 +34,13 @@ export interface SidePanelProps {
 }
 
 /**
- * The panel inside the viewer, on its left edge (#867): Thumbnails, Outline,
- * Bookmarks and Annotations of the PDF, each of which takes the viewer to a
- * place. It belongs to the viewer, so it goes with the PDF into a floating
- * window, which has no side bar of its own. Hidden until the reader turns it
- * on (Toggle Side Panel, or the editor title button); it never takes the
- * keyboard unless the reader clicks into it. A strip of the viewer's controls
- * (the status bar's, which that window lacks) is at its foot.
+ * The panel inside the viewer, on its left edge (#867): Thumbnails, Outline
+ * and Annotations of the PDF, each of which takes the viewer to a place. It
+ * belongs to the viewer, so it goes with the PDF into a floating window, which
+ * has no side bar of its own. Hidden until the reader turns it on (Toggle Side
+ * Panel, or the editor title button); it never takes the keyboard unless the
+ * reader clicks into it. A strip of the viewer's controls (the status bar's,
+ * which that window lacks) is at its foot.
  */
 export function SidePanel({
   controls,
@@ -115,8 +114,6 @@ function TabBody({
       );
     case "outline":
       return <OutlineTab items={outline} jumpTo={jumpTo} />;
-    case "bookmarks":
-      return <BookmarksTab jumpTo={jumpTo} />;
     case "annotations":
       return <AnnotationsTab jumpTo={jumpTo} />;
   }

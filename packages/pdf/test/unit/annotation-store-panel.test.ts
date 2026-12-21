@@ -109,10 +109,10 @@ function memoryStore() {
 
 test("the annotations kept for the PDF's hash go to the viewer with its bytes", async () => {
   const { kept, store } = memoryStore();
-  kept.set(PDF_SHA, '{"version":1,"annotations":[]}');
+  kept.set(PDF_SHA, markA);
   const { receive, load } = open(store);
   await receive({ type: "ready", mac: false });
-  assert.equal(load().annotations, '{"version":1,"annotations":[]}');
+  assert.equal(load().annotations, markA);
 });
 
 test("a PDF with no annotations kept loads without any", async () => {

@@ -66,7 +66,6 @@ export class StoreSession {
   private readonly deleting = new Set<string>();
   private lastRevision = 0;
   private resync = false;
-  private migratingLegacy = false;
   private started = false;
   private saveQueued = false;
   /**
@@ -127,7 +126,6 @@ export class StoreSession {
         );
         return;
       }
-      this.migratingLegacy = restored.legacy;
       this.ownership.imported(
         restored.annotations.map((found) => annotationKey(found.ref)),
       );
@@ -234,7 +232,6 @@ export class StoreSession {
           });
           this.edits.observe(text, history || this.resync ? batch : undefined);
           const edits = this.edits.prepare(text, batch, {
-            migrating: this.migratingLegacy,
             sha256: state.sha256,
             revision: this.lastRevision,
           });
@@ -288,7 +285,6 @@ export class StoreSession {
       if (change.save !== undefined) {
         this.settleSave(change.save, true);
       }
-      this.migratingLegacy = false;
       this.lastRevision = Math.max(this.lastRevision, change.revision);
       this.host.keepStoreText(next);
       // The save export already observed every mark. A confirmation of that

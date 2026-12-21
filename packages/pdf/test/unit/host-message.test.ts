@@ -91,7 +91,6 @@ const SENT: { [K in HostMessage["type"]]: Record<string, unknown> } = {
     type: "sidePanel",
     state: { open: true, width: 300, tab: "outline" },
   },
-  bookmarks: { type: "bookmarks", items: [], problem: "unreadable" },
   pdfBacklinks: { type: "pdfBacklinks", load: 1, hits: [hit] },
 };
 
@@ -174,7 +173,6 @@ test("a message with an unusable required field is refused whole", () => {
     { type: "annotationStoreFailed", load: 1, sha256: SHA },
     { type: "annotationWrite", load: 1, to: "elsewhere" },
     { type: "sidePanel", state: { width: 300 } },
-    { type: "bookmarks", items: "none" },
     { type: "pdfBacklinks", load: 1, hits: {} },
   ];
   for (const message of broken) {
@@ -194,14 +192,6 @@ test("a field the viewer reads with a default keeps that default", () => {
       setting: "bogus",
     }),
     { type: "pageColors", effective: "dark", setting: "follow" },
-  );
-  assert.deepEqual(
-    parseHostMessage({
-      type: "bookmarks",
-      items: [{ nonsense: true }],
-      problem: 4,
-    }),
-    { type: "bookmarks", items: [] },
   );
   assert.deepEqual(
     parseHostMessage({ type: "pdfBacklinks", load: 0, hits: [{}, hit] }),

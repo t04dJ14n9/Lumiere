@@ -33,7 +33,6 @@ import { parseOrLog } from "./refused-message";
 import { ViewerLoads } from "./loads";
 import { createPdfViewId } from "./view-id";
 import { PdfBacklinkOutlet } from "./pdf-backlinks";
-import { BookmarkOutlet } from "./bookmark-outlet";
 import { HistoryButtons } from "./panel-history-buttons";
 import { PanelSidePanel } from "./panel-side-panel";
 import { postLoadThenRehydrate } from "./panel-rehydrate";
@@ -117,10 +116,7 @@ export class PdfViewerPanel {
     post: (message: HostMessage) => this.post(message),
     changed: () => this.changed.fire(),
     refocus: () => this.refocus(),
-    sha256: () => this.source.sha256,
   };
-  /** The PDF's bookmarks, for the viewer's side panel. */
-  readonly bookmarks = new BookmarkOutlet(this.chrome);
   /** Whether Back and Forward have a place to go to. */
   readonly historyButtons = new HistoryButtons(this.chrome);
   protected readonly annotations: PanelAnnotations;
@@ -169,7 +165,7 @@ export class PdfViewerPanel {
     return this.selectionState.selection;
   }
 
-  /** SHA-256 of the bytes the viewer was given; it names the PDF's annotation and bookmark files. */
+  /** SHA-256 of the bytes the viewer was given; it names the PDF's annotation file. */
   get sha256(): string | undefined {
     return this.source.sha256;
   }
@@ -491,7 +487,6 @@ export class PdfViewerPanel {
       historyState: this.historyButtons.current,
       lookUp: this.lookUp.on,
       backlinks: this.backlinks,
-      bookmarks: this.bookmarks,
       zen: this.zen,
     });
     this.history.newViewer();

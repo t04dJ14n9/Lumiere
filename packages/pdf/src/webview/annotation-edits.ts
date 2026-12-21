@@ -139,13 +139,11 @@ export class AnnotationEdits {
   prepare(
     text: string | null,
     batch: ReadonlyMap<string, Edit>,
-    state: { migrating: boolean; sha256: string; revision: number },
+    state: { sha256: string; revision: number },
   ) {
     const save = ++lastSave;
     const { additions, deletions } = this.editedIds(batch);
-    const transfer = state.migrating
-      ? text
-      : annotationTransfer(text, additions);
+    const transfer = annotationTransfer(text, additions);
     if (
       (transfer?.length ?? 0) > MAX_ANNOTATION_STORE_LENGTH ||
       !validIds(additions) ||
@@ -167,7 +165,6 @@ export class AnnotationEdits {
       text: transfer,
       upsert: additions,
       remove: deletions,
-      ...(state.migrating ? { migrate: true as const } : {}),
     };
   }
 
