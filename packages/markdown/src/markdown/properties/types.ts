@@ -11,10 +11,14 @@ export const propertyKinds = [
   "aliases",
 ] as const;
 export type PropertyKind = (typeof propertyKinds)[number];
+// JSON is inferred per value and never belongs in the vault type registry.
+export type DisplayPropertyKind = PropertyKind | "json";
 export type PropertyTypes = Readonly<Record<string, PropertyKind>>;
 /** What a property type is called, in the reader's language. */
-export function propertyKindLabel(kind: PropertyKind): string {
+export function propertyKindLabel(kind: DisplayPropertyKind): string {
   switch (kind) {
+    case "json":
+      return t("JSON");
     case "text":
       return t("Text");
     case "list":
@@ -64,11 +68,26 @@ export function propertyTypes(value: unknown): value is PropertyTypes {
   );
 }
 
+function isMapping(value: unknown): boolean {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    Object.getPrototypeOf(value) === Object.prototype
+  );
+}
+
+export function isJsonProperty(value: unknown): boolean {
+  return Array.isArray(value) ? value.some(isMapping) : isMapping(value);
+}
+
 export function inferPropertyKind(
   key: string,
   value: unknown,
   types: PropertyTypes = {},
-): PropertyKind {
+): DisplayPropertyKind {
+  if (isJsonProperty(value)) {
+    return "json";
+  }
   const normalized = key.toLowerCase();
   const reserved = reservedPropertyKind(key);
   if (reserved) {
@@ -114,11 +133,12 @@ export function reservedPropertyKind(key: string): PropertyKind | undefined {
 
 export function canSetPropertyType(
   key: string,
-  kind: PropertyKind | null,
+  kind: DisplayPropertyKind | null,
 ): boolean {
   return (
     validPropertyName(key) &&
     !reservedPropertyKind(key) &&
+    kind !== "json" &&
     kind !== "tags" &&
     kind !== "aliases"
   );

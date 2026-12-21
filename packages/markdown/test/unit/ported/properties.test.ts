@@ -11,25 +11,24 @@ import { renderProperties } from "../../../src/plugins/properties/sheet-html";
 test("recursive YAML properties render without throwing or mistaking shared aliases for cycles", () => {
   for (const yaml of ["items: &items [*items]", "item: &item {self: *item}"]) {
     const html = renderProperties(`---\n${yaml}\n---\n`);
-    assert.match(html, /Source mode/);
+    assert.match(html, /data-property-kind="yaml"/);
     assert.doesNotMatch(html, /class="property-chip"|class="property-object"/);
   }
-  // Shared aliases of collections: Obsidian-unknown JSON (#141), not YAML drafts.
+  // Both aliases hold scalar lists.
   const repeated = renderProperties(
     "---\nfirst: &shared [one, two]\nsecond: *shared\n---\n",
   );
   assert.doesNotMatch(repeated, /Source mode/);
-  assert.equal((repeated.match(/mod-unknown/g) ?? []).length, 2);
+  assert.equal((repeated.match(/data-property-kind="yaml"/g) ?? []).length, 2);
   assert.match(repeated, /one/);
   assert.match(repeated, /two/);
-  assert.doesNotMatch(repeated, /data-property-kind="yaml"/);
+  assert.doesNotMatch(repeated, /data-property-type="json"/);
 });
 
 test("nested property values preserve links, empty lists and multiline text", () => {
   const html = renderProperties(
     '---\nobject: {link: "[[Linked]]", missing: null, list: []}\ntext: |\n  first\n  second\n---\n',
   );
-  // Nested maps are Obsidian Unknown JSON (#141).
   assert.match(html, /data-property-key="object"[\s\S]*mod-unknown/);
   assert.match(html, /\[\[Linked\]\]/);
   assert.match(html, /list/);

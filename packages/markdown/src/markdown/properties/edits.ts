@@ -126,6 +126,16 @@ function createHeader(
   ];
 }
 
+export function propertyNode(document: Document, key: string): unknown {
+  const node = document.get(key, true);
+  if (node !== undefined || !loadYaml().isMap(document.contents)) {
+    return node;
+  }
+  // The sheet names numeric and boolean keys by their string form.
+  return document.contents.items.find((pair) => keyName(pair.key) === key)
+    ?.value;
+}
+
 class PropertyMapEdits {
   constructor(
     private readonly header: Header,
@@ -147,15 +157,11 @@ class PropertyMapEdits {
       case "remove":
         return this.remove(source, edit.keys);
       case "set": {
-        const pair = this.items.find(
-          (pair) =>
-            loadYaml().isScalar(pair.key) && pair.key.value === edit.key,
-        );
         return setPropertyChanges({
           source,
           header: this.header,
           document: this.document,
-          node: pair?.value,
+          node: propertyNode(this.document, edit.key),
           value: edit.value,
           yaml: edit.yaml,
         });

@@ -1,6 +1,6 @@
 import { escape, wikiTarget } from "../html/helpers";
 import { validTag } from "../tags/grammar";
-import { inferPropertyKind, type PropertyKind } from "./types";
+import { inferPropertyKind } from "./types";
 import { t } from "@workshop/l10n";
 
 /**
@@ -239,7 +239,7 @@ function scalarValue(
   key: string,
   value: Exclude<Scalar, typeof UNREADABLE>,
 ): SkeletonValue | undefined {
-  const kind: PropertyKind = inferPropertyKind(key, value ?? "");
+  const kind = inferPropertyKind(key, value ?? "");
   if (kind === "list" || kind === "tags" || kind === "aliases") {
     return listValue(kind, value === null ? [] : [value]);
   }

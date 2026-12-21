@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withSheetWindow } from "../../../test/support/sheet-window";
+import { propertyChanges } from "../../markdown/properties";
+import { renderProperties } from "./sheet-html";
+import { sanitize } from "./sanitize";
 import {
   PropertyElement,
   PropertyNativeInput,
@@ -66,3 +70,57 @@ for (const source of ["current", "embedded-note"]) {
     close();
   });
 }
+
+test("JSON opens on demand, cancels with Escape and commits on blur", () => {
+  withSheetWindow((window) => {
+    const source = "---\nsources: [{id: a}, {id: b}]\n---\n";
+    const container = document.body;
+    container.innerHTML = sanitize(renderProperties(source));
+    let result = source;
+    bindPropertyFields(container, source, {
+      source: "current",
+      copy() {},
+      openMenu: () => () => {},
+      propertyEditor: {
+        source: "current",
+        set: (_, key, value, yaml) => {
+          const changes = propertyChanges(source, {
+            type: "set",
+            key,
+            value,
+            yaml,
+          });
+          assert.ok(changes);
+          const change = changes[0]!;
+          result =
+            source.slice(0, change.from) +
+            change.insert +
+            source.slice(change.to);
+          return true;
+        },
+      },
+    });
+    const display = container.querySelector<HTMLElement>(".mod-unknown")!;
+    assert.equal(container.querySelector("textarea"), null);
+    display.focus();
+    const field = container.querySelector("textarea")!;
+    assert.equal(document.activeElement, field);
+    assert.equal(field.rows, 8);
+    assert.equal(
+      field.value,
+      JSON.stringify([{ id: "a" }, { id: "b" }], null, 2),
+    );
+    field.value = "{";
+    field.dispatchEvent(new window.Event("input"));
+    field.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    assert.equal(result, source);
+    assert.equal(display.hidden, false);
+    field.blur();
+    display.click();
+    assert.equal(field.value, display.textContent);
+    field.value = '[{"id":"a"},{"id":"c"}]';
+    field.dispatchEvent(new window.Event("input"));
+    field.blur();
+    assert.equal(result, "---\nsources:\n  - id: a\n  - id: c\n---\n");
+  });
+});

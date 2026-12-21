@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { renderProperties } from "./sheet-html";
 
-test("property sheet distinguishes editable scalars, list chips and Obsidian unknown JSON maps", () => {
+test("property sheet distinguishes editable scalars, list chips and JSON maps", () => {
   const html = renderProperties(
     '---\ncount: 3\nflag: true\ntags: ["#one/two", "bad tag"]\nlist: [false, null, "<script>"]\nobject: {child: "<b>"}\n---\n',
   );
@@ -13,14 +13,14 @@ test("property sheet distinguishes editable scalars, list chips and Obsidian unk
   assert.match(html, /data-property-list="list"/);
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /mod-unknown/);
-  assert.match(html, /data-property-type="unknown"/);
-  assert.match(html, /data-lucide="file-question"/);
+  assert.match(html, /data-property-type="json"/);
+  assert.match(html, /data-lucide="braces"/);
   assert.ok(html.includes("{\n  &quot;child&quot;: &quot;&lt;b&gt;&quot;\n}"));
   assert.doesNotMatch(html, /data-property-kind="yaml"/);
   assert.doesNotMatch(html, /<script>|<b>/);
 });
 
-test("generated and a sources list of maps are Obsidian Unknown JSON", () => {
+test("generated and a sources list of maps are JSON", () => {
   const html = renderProperties(
     '---\ngenerated:\n  by: agent\n  at: "2026-10-15T00:00:00Z"\nsources:\n  - resource: ../raw/a.pdf\n    id: a1\nnote: hello\n---\n',
   );
@@ -30,8 +30,10 @@ test("generated and a sources list of maps are Obsidian Unknown JSON", () => {
     html.indexOf('data-property-row="sources"'),
     html.indexOf('data-property-row="note"'),
   );
-  assert.match(sources, /data-property-type="unknown"/);
+  assert.match(sources, /data-property-type="json"/);
   assert.match(sources, /mod-unknown/);
+  assert.match(sources, /title="JSON"/);
+  assert.match(sources, /aria-label="Type of sources: JSON"/);
   assert.ok(
     sources.includes("\n    &quot;resource&quot;: &quot;../raw/a.pdf&quot;,"),
   );
@@ -87,14 +89,13 @@ test("a sources list of wikilinks is a List of internal-link pills showing the a
   assert.doesNotMatch(html, /multi-select-pill-content">[^<]*\[\[/);
 });
 
-test("colliding mapping keys stay Source-mode (no dropped entry draft)", () => {
+test("colliding mapping keys keep both entries in a raw YAML draft", () => {
   const html = renderProperties(
     '---\ngenerated:\n  1: first\n  "1": second\n  by: old\n---\n',
   );
-  assert.match(html, /data-property-key="generated"[\s\S]*Source mode/);
-  assert.doesNotMatch(
+  assert.match(
     html,
-    /data-property-input="generated"[^>]*data-property-kind="yaml"/,
+    /data-property-kind="yaml">1: first\n&quot;1&quot;: second/,
   );
 });
 
@@ -133,7 +134,10 @@ test("property rendering bounds recursive aliases and leaves absent frontmatter 
   const recursive = renderProperties(
     "---\nloop: &loop { child: *loop }\n---\n",
   );
-  assert.match(recursive, /Source mode/);
+  assert.match(
+    recursive,
+    /data-property-kind="yaml">&amp;loop { child: \*loop }/,
+  );
   assert.doesNotMatch(
     recursive,
     /class="property-chip"|class="property-object"/,
@@ -160,7 +164,7 @@ test("a custom renderer still replaces a non-sources property and keeps a YAML d
   assert.doesNotMatch(html, /data-property-list="citations"/);
 });
 
-test("custom rows stay typed UI without YAML even when entries alias", () => {
+test("custom rows keep their UI and offer the original alias as YAML", () => {
   const html = renderProperties(
     "---\nreference: &r {resource: ../raw/a.pdf, id: a1}\ncitations: [*r]\n---\n",
     {},
@@ -173,17 +177,17 @@ test("custom rows stay typed UI without YAML even when entries alias", () => {
   );
   assert.match(
     html,
-    /class="property-complex"><div class="source-rows">[\s\S]*data-source-open/,
+    /class="property-complex" data-property-display><div class="source-rows">[\s\S]*data-source-open/,
   );
-  assert.doesNotMatch(html, /data-property-kind="yaml"|Source mode/);
+  assert.match(html, /data-property-kind="yaml">\[\*r\]<\/textarea>/);
   assert.doesNotMatch(html, /data-property-list="citations"/);
 });
 
-test("tagged YAML sets that cannot round-trip stay non-draft displays", () => {
+test("tagged YAML sets retain their tag in the editor", () => {
   const html = renderProperties("---\nvalue: !!set {a: null, b: null}\n---\n");
-  assert.doesNotMatch(
+  assert.match(
     html,
-    /data-property-input="value"[^>]*data-property-kind="yaml"/,
+    /data-property-input="value"[^>]*data-property-kind="yaml">!!set/,
   );
 });
 
@@ -228,13 +232,10 @@ test("maps with nested !!timestamp do not fall back to Source mode when Date is 
 });
 
 for (const value of ["!!pairs [a: 1]", "!!map {a: 1}", ".inf", "[.inf]"]) {
-  test(`unsupported ${value} explains Source mode without misleading chips`, () => {
+  test(`unsupported ${value} shows raw YAML without misleading chips`, () => {
     const html = renderProperties(`---\nvalue: ${value}\n---\n`);
-    assert.match(html, /Source mode/);
-    assert.doesNotMatch(
-      html,
-      /data-property-kind="yaml"|class="property-chip"|class="property-object"/,
-    );
+    assert.ok(html.includes(`data-property-kind="yaml">${value}</textarea>`));
+    assert.doesNotMatch(html, /class="property-chip"|class="property-object"/);
   });
 }
 
@@ -303,7 +304,7 @@ test("listPreviewCount, when set, shows the top items with a disclosure", () => 
   assert.doesNotMatch(all, /Showing 3 of 5|data-property-chip-extra/);
 });
 
-test("decision_confirmation stays Obsidian Unknown JSON", () => {
+test("decision_confirmation stays JSON", () => {
   const html = renderProperties(
     "---\ndecision_confirmation: {by: human:x, at: '2026-01-01T00:00:00Z', scope: cluster}\n---\n",
   );
@@ -314,7 +315,7 @@ test("decision_confirmation stays Obsidian Unknown JSON", () => {
   assert.doesNotMatch(html, /data-property-kind="yaml"/);
 });
 
-test("verified map and list are Obsidian Unknown JSON", () => {
+test("verified map and list are JSON", () => {
   for (const yaml of [
     "verified: {by: human:a, at: '2026-01-01T00:00:00Z'}",
     "verified:\n  - {by: human:a}\n  - {by: human:b}",

@@ -259,8 +259,8 @@ test("a nested mapping reserves its pretty-printed JSON lines; plain lists keep 
   const nested = frontmatterPlaceholderHeight(
     "---\ntitle: A\nsources:\n  - id: a\n    title: B\n  - id: c\n    title: D\n---\n",
   );
-  // Four YAML lines plus the brackets, at 21px a line and 8px padding, in place of one 28.5px row.
-  assert.equal(nested - scalar, (4 + 2) * 21 + 8 - 28.5);
+  // Four YAML lines plus two pairs of braces and the brackets, at 21px a line and 8px padding, in place of one 28.5px row.
+  assert.equal(nested - scalar, (4 + 4 + 2) * 21 + 8 - 28.5);
   const plain = frontmatterPlaceholderHeight(
     '---\ntitle: A\nsources:\n  - "RFC 9293: TCP"\n  - https://example.test/a\n---\n',
   );

@@ -5,6 +5,7 @@ import { EditorState, type TransactionSpec } from "@codemirror/state";
 import {
   PropertyElement,
   PropertyNativeInput,
+  PropertyTextarea,
   installPropertyDOM,
   propertyKey,
 } from "../../../test/support/property-dom";
@@ -722,4 +723,38 @@ test("a flush leaves an empty list input alone, and clears a duplicate with one 
   assert.equal(refreshes, 1);
   assert.equal(writes, 0);
   close();
+});
+
+test("JSON fields keep invalid text and commit valid edits as block YAML", (t) => {
+  const document = installPropertyDOM(t);
+  const field = new PropertyTextarea(document);
+  field.dataset = { propertyInput: "sources", propertyKind: "json" };
+  const original =
+    "---\n# keep\nsources:\n  - id: a # first\n  - id: b # second\ntitle: 'Note' # unchanged\n---\nBody";
+  let source = original;
+  new PropertyField({
+    container: html(new PropertyElement(document)),
+    input: html(field),
+    source,
+    editor: {
+      source: "current",
+      currentSource: () => source,
+      set: (_, key, value, yaml) => {
+        source = applySource(source, { type: "set", key, value, yaml });
+        return true;
+      },
+    },
+  });
+  field.value = "[{id: bad}]";
+  field.dispatchEvent(new Event("input"));
+  field.dispatchEvent(propertyKey("Enter", { ctrlKey: true }));
+  assert.equal(field.validityMessage, "Enter valid JSON for this property.");
+  assert.equal(field.value, "[{id: bad}]");
+  assert.equal(source, original);
+  field.value = '[{"id":"a"},{"id":"new"}]';
+  field.dispatchEvent(new Event("input"));
+  field.dispatchEvent(propertyKey("Enter"));
+  assert.equal(source, original);
+  field.dispatchEvent(propertyKey("Enter", { ctrlKey: true }));
+  assert.equal(source, original.replace("id: b", "id: new"));
 });

@@ -1,5 +1,7 @@
 import { frontmatter } from "../../markdown/properties";
 import type { PropertyContext } from "./context";
+import { focusInput } from "./value-input";
+import type { PropertyEditor } from "./control-edits";
 import { PropertyField } from "./field-draft";
 
 const bound = new WeakSet<HTMLElement>();
@@ -19,12 +21,20 @@ export function bindPropertyFields(
   const baseline = frontmatter(source);
   container
     .querySelector(":scope > .properties")
-    ?.querySelectorAll<HTMLElement>("[data-property-input]")
+    ?.querySelectorAll<HTMLElement>(
+      "[data-property-input], [data-property-json]",
+    )
     .forEach((input) => {
       if (bound.has(input)) {
         return;
       }
       bound.add(input);
+      if (input.dataset.propertyJson !== undefined) {
+        if (editor) {
+          bindJsonDisplay(input, container, source, editor);
+        }
+        return;
+      }
       new PropertyField({
         container,
         input,
@@ -33,6 +43,35 @@ export function bindPropertyFields(
         ...(baseline ? { baseline } : {}),
       });
     });
+}
+
+function bindJsonDisplay(
+  display: HTMLElement,
+  container: HTMLElement,
+  source: string,
+  editor: PropertyEditor,
+): void {
+  let input: HTMLTextAreaElement | undefined;
+  function open() {
+    if (!input) {
+      input = display.ownerDocument.createElement("textarea");
+      input.className = "metadata-input-longtext metadata-input-yaml";
+      input.tabIndex = -1;
+      input.dataset.propertyInput = display.dataset.propertyJson!;
+      input.dataset.propertyKind = "json";
+      input.setAttribute("aria-label", input.dataset.propertyInput);
+      input.value = display.textContent ?? "";
+      input.rows = Math.min(12, Math.max(3, input.value.split("\n").length));
+      display.after(input);
+      bound.add(input);
+      new PropertyField({ container, input, source, editor });
+    }
+    display.hidden = true;
+    input.hidden = false;
+    focusInput(input, "start");
+  }
+  display.addEventListener("focus", open);
+  display.addEventListener("click", open);
 }
 
 function bindCheckboxes(

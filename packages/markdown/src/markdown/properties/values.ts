@@ -1,6 +1,10 @@
 import type { Document } from "yaml";
 import { loadYaml } from "./load-yaml";
-import type { PropertyKind } from "./types";
+import {
+  isJsonProperty,
+  type DisplayPropertyKind,
+  type PropertyKind,
+} from "./types";
 export type PropertyScalar = string | number | boolean | null;
 /** Scalars, scalar lists, and nested YAML maps/lists that Properties can set. */
 export type PropertyValue =
@@ -179,13 +183,15 @@ function matchesDateKind(kind: "date" | "datetime", value: unknown): boolean {
 }
 
 export function matchesPropertyKind(
-  kind: PropertyKind,
+  kind: DisplayPropertyKind,
   value: unknown,
 ): boolean {
   if (value === null || value === undefined) {
     return true;
   }
   switch (kind) {
+    case "json":
+      return isJsonProperty(value);
     case "text":
       return typeof value === "string";
     case "list":

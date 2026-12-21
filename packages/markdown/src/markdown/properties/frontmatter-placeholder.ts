@@ -76,8 +76,7 @@ function opensTopLevelEntry(line: string): boolean {
 /**
  * Rough expanded Properties height from YAML body lines — no YAML parse.
  * Each top-level key reserves one control, and a nested mapping (shown as
- * pretty-printed JSON, at least its YAML lines plus the brackets) reserves
- * those lines; everything else is ignored so values stay a floor, not a guess.
+ * pretty-printed JSON) also reserves lines for its brackets and braces.
  *
  * It reserves the expanded sheet unless the note's Properties are stored
  * collapsed (`properties/collapse-store`): the host reads that flag from the
@@ -107,20 +106,60 @@ export function frontmatterPlaceholderHeight(
 /** `  key:` or `- key:` under a row: the row's value is a nested mapping. */
 const NESTED_KEY = /^(?:[ \t]+(?:-[ \t]+)?|-[ \t]+)[^\s#:'"-][^:]*:(?:[ \t]|$)/;
 
+/** Same row limits as the long-text editor, up to its CSS maximum. */
+export function yamlFieldHeight(lines: number): number {
+  return Math.min(240, 76 + Math.max(0, lines - 3) * LINE);
+}
+
+/** Nonempty flow collections add a line at each end, commas separate items. */
+function flowJsonLines(text: string): number {
+  const plain = text.replace(/"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'/g, "x");
+  if (!plain.includes("{")) {
+    return 0;
+  }
+  const opens = plain.match(/[{[](?!\s*[}\]])/g)?.length ?? 0;
+  return 1 + opens * 2 + (plain.match(/,/g)?.length ?? 0);
+}
+
+function usesYamlField(value: string): boolean {
+  if (value.startsWith("!")) {
+    return !/^!!(?:str|int|float|bool|null|timestamp)\s/.test(value);
+  }
+  if (value.startsWith("&")) {
+    const anchor = value.slice(1).split(/\s/, 1)[0];
+    return value.includes(`*${anchor}`) || !value.includes("{");
+  }
+  return /^[|>]/.test(value) || /^(?:\[\s*)?[+-]?\.(?:inf|nan)\b/i.test(value);
+}
+
 function rowHeights(body: string): number[] {
-  const rows: { lines: number; nested: boolean }[] = [];
+  const rows: { lines: number; json: number; yaml: boolean }[] = [];
   for (const line of body.split(/\r?\n/)) {
     if (opensTopLevelEntry(line)) {
-      rows.push({ lines: 0, nested: false });
+      const value = line.slice(line.indexOf(":") + 1).trimStart();
+      const json =
+        value.includes("{") && /^[{[]/.test(value) ? flowJsonLines(value) : 0;
+      rows.push({ lines: 0, json, yaml: usesYamlField(value) });
       continue;
     }
     const row = rows.at(-1);
     if (row && line.trim() && !/^[ \t]*#/.test(line)) {
-      row.lines += 1;
-      row.nested ||= NESTED_KEY.test(line);
+      row.lines++;
+      if (NESTED_KEY.test(line)) {
+        row.json ||= 2;
+        // Each "- key:" starts an object whose braces occupy two more lines.
+        const item = /^\s*-\s+/.exec(line);
+        if (item) {
+          const text = line.slice(item[0].length);
+          row.json += text.startsWith("{") ? flowJsonLines(text) - 1 : 2;
+        }
+      }
     }
   }
-  return rows.map((row) =>
-    row.nested ? Math.max(ROW, (row.lines + 2) * LINE + 8) : ROW,
-  );
+  return rows.map((row) => {
+    if (row.yaml) {
+      return yamlFieldHeight(row.lines + 1);
+    }
+    return row.json ? Math.max(ROW, (row.lines + row.json) * LINE + 8) : ROW;
+  });
 }

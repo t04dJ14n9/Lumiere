@@ -30,7 +30,7 @@ function decodeEntities(text: string): string {
 }
 
 function yamlDraft(source: string, key: string): string {
-  // Nested maps/lists no longer render YAML textareas (#141 Unknown JSON).
+  // Nested maps/lists no longer render YAML textareas (#141 JSON).
   // Commit-path tests still need the raw draft from the YAML AST.
   const properties = frontmatter(source);
   assert.ok(properties?.yaml && properties.values, `Missing frontmatter`);
@@ -44,14 +44,14 @@ function yamlDraft(source: string, key: string): string {
   return draft;
 }
 
-/** A nested `generated` map renders as Obsidian's Unknown type. */
-function assertGeneratedUnknown(source: string): void {
+/** A nested `generated` map renders as JSON. */
+function assertGeneratedJson(source: string): void {
   const html = renderProperties(source);
   const keyAt = html.indexOf('data-property-key="generated"');
   assert.ok(keyAt >= 0, "Missing generated");
   const next = html.indexOf('data-property-key="', keyAt + 1);
   const slice = html.slice(keyAt, next < 0 ? keyAt + 4000 : next);
-  assert.ok(slice.includes("mod-unknown"), "Expected generated as Unknown");
+  assert.ok(slice.includes("mod-unknown"), "Expected generated as JSON");
 }
 
 function editYaml(source: string, key: string, yaml: string): string {
@@ -66,7 +66,7 @@ for (const eol of ["\n", "\r\n"]) {
       "generated:\n  by: old\n  # checksum is generated externally; keep this\n  checksum: abc\n  serial: 9007199254740993\n  id: !!str '01' # keep quoting and tag\n  notes: |+\n    a\n\n";
     const source =
       `---\n# Header\n${body}title: 'Note'\n---\nBody\n`.replaceAll("\n", eol);
-    assertGeneratedUnknown(source);
+    assertGeneratedJson(source);
     const yaml = yamlDraft(source, "generated")
       .replace("by: old", "by: new")
       .replace("checksum: abc", "# typed in the draft\nchecksum: abc");
@@ -92,7 +92,7 @@ test("sources render as pretty-printed JSON and YAML edits preserve comments", (
     html.indexOf('data-property-row="sources"'),
     html.indexOf('data-property-row="keep"'),
   );
-  assert.match(row, /data-property-type="unknown"[\s\S]*mod-unknown/);
+  assert.match(row, /data-property-type="json"[\s\S]*mod-unknown/);
   assert.ok(
     row.includes("\n    &quot;resource&quot;: &quot;../raw/old.pdf&quot;"),
   );
@@ -107,22 +107,18 @@ test("sources render as pretty-printed JSON and YAML edits preserve comments", (
   );
 });
 
-test("external-alias properties stay Source-mode instead of a lossy stringify draft", () => {
+test("external-alias properties show the original YAML reference", () => {
   const source =
     "---\nfactors: &f [evidence, risk]\ndecision_conf:\n  score: 0.82\n  factors: *f\nkeep: '01' # untouched\n---\nBody";
   const html = renderProperties(source);
-  assert.match(html, /data-property-key="decision_conf"[\s\S]*Source mode/);
-  assert.doesNotMatch(
-    html,
-    /data-property-input="decision_conf"[^>]*data-property-kind="yaml"/,
-  );
+  assert.match(html, /data-property-kind="yaml">score: 0.82\nfactors: \*f/);
   assert.match(html, /data-property-key="keep"/);
 });
 
 test("anchored YAML set preserves leading comments and prior external alias values", () => {
   const source =
     "---\ngenerated: &a # generated comment\n  # before the first child\n  by: old\n  # checksum is external\n  checksum: 'abc'\nmirror: *a\n---\n";
-  assertGeneratedUnknown(source);
+  assertGeneratedJson(source);
   const yaml = yamlDraft(source, "generated").replace("by: old", "by: new");
   const next = editYaml(source, "generated", yaml);
   assert.match(next, /# generated comment/);
@@ -135,28 +131,23 @@ test("anchored YAML set preserves leading comments and prior external alias valu
   });
 });
 
-test("aliases to tagged pairs cannot bypass the draft and set guards", () => {
+test("aliases to tagged pairs can be replaced with standalone YAML", () => {
   const source = "---\nfirst: &a !!pairs [a: 1]\nvalue: *a\nkeep: yes\n---\n";
-  assert.doesNotMatch(renderProperties(source), /data-property-input="value"/);
+  assert.match(
+    renderProperties(source),
+    /data-property-kind="yaml">\*a<\/textarea>/,
+  );
   assert.equal(
     propertyYamlInput("first: &a !!pairs [a: 1]\nsecond: *a"),
     undefined,
   );
-  assert.equal(
-    propertyChanges(source, {
-      type: "set",
-      key: "value",
-      value: ["a"],
-      yaml: "[a]",
-    }),
-    undefined,
-  );
+  assert.equal(editYaml(source, "value", "[a]"), source.replace("*a", "[a]"));
 });
 
 test("flow YAML set retains inline comments and property-adjacent bytes", () => {
   const source =
     "---\ngenerated: {by: old, # keep the child comment\n  checksum: 'abc'} # property comment\ntitle: Note\n---\n";
-  assertGeneratedUnknown(source);
+  assertGeneratedJson(source);
   const yaml = yamlDraft(source, "generated")
     .replace("by: old", "by: new")
     .replace("checksum:", "# typed inside flow YAML\n  checksum:");
@@ -205,23 +196,20 @@ for (const yaml of [
   "!!map {a: 1}",
   "!!set {a: null}",
 ]) {
-  test(`tagged values stay display-only and cannot be stripped by set: ${yaml}`, () => {
+  test(`tagged values require an explicit replacement YAML draft: ${yaml}`, () => {
     const source = `---\nvalue: ${yaml}\nkeep: yes\n---\n`;
     const html = renderProperties(source);
-    assert.doesNotMatch(html, /data-property-input="value"/);
+    assert.match(html, /data-property-input="value" data-property-kind="yaml"/);
     assert.doesNotMatch(html, /data-property-list="value"/);
     assert.equal(propertyYamlInput(yaml), undefined);
-    for (const raw of [undefined, "[a, b]"]) {
-      assert.equal(
-        propertyChanges(source, {
-          type: "set",
-          key: "value",
-          value: ["a", "b"],
-          yaml: raw,
-        }),
-        undefined,
-      );
-    }
+    assert.equal(
+      propertyChanges(source, { type: "set", key: "value", value: ["a", "b"] }),
+      undefined,
+    );
+    assert.equal(
+      editYaml(source, "value", "[a, b]"),
+      source.replace(yaml, "[a, b]"),
+    );
     assert.equal(
       edit(source, { type: "set", key: "keep", value: "fresh" }),
       source.replace("keep: yes", "keep: fresh"),
@@ -313,7 +301,7 @@ test("YAML drafts keep significant trailing newlines on nested block scalars", (
   });
 });
 
-test("Unknown JSON shows nested maps; text longtext still round-trips spaces", () => {
+test("JSON shows nested maps; text longtext still round-trips spaces", () => {
   const source =
     '---\ngenerated:\n  by: old\n  notes: |+\n    a\n\ntext: " one\\n two"\n---\n';
   const html = renderProperties(source);
@@ -605,4 +593,36 @@ test("structured paste preserves YAML-only numbers and multiline strings inside 
     mirror: { nested: [prior] },
   });
   assert.ok(next.endsWith(" # Keep the nested comment\n---\nBody\n"));
+});
+
+test("a binary property shows its own tagged source and accepts a replacement YAML draft", () => {
+  const source = "---\nx: !!binary aGk= # keep\ny: next\n---\n";
+  assert.match(
+    renderProperties(source),
+    /data-property-input="x" data-property-kind="yaml">!!binary aGk=<\/textarea>/,
+  );
+  assert.equal(
+    editYaml(source, "x", "hello"),
+    source.replace("!!binary aGk=", "hello"),
+  );
+});
+
+test("a recursive property can be replaced by a standalone YAML draft", () => {
+  const source = "---\nx: &r {self: *r}\ny: next\n---\n";
+  assert.equal(
+    editYaml(source, "x", "hello"),
+    source.replace("&r {self: *r}", "hello"),
+  );
+});
+
+test("numeric property names use the same source entry for display and replacement", () => {
+  const source = "---\n1: !!binary aGk=\nkeep: true\n---\n";
+  assert.match(
+    renderProperties(source),
+    /data-property-input="1" data-property-kind="yaml">!!binary aGk=/,
+  );
+  assert.equal(
+    editYaml(source, "1", "hello"),
+    source.replace("!!binary aGk=", "hello"),
+  );
 });
