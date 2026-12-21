@@ -27,7 +27,7 @@ const notes = (
   active: async () => undefined,
 });
 
-test("the note selection comes from Lumiere in the same extension", async () => {
+test("the note selection comes from VSCodian in the same extension", async () => {
   const text = await noteSelectionText(
     notes({
       uri: vscode.Uri.parse("untitled:Draft.md") as never,
@@ -43,7 +43,7 @@ test("the note selection comes from Lumiere in the same extension", async () => 
   assert.match(text, /the quoted passage/u);
 });
 
-test("without a selection, an open note or Lumiere, the tool says which", async () => {
+test("without a selection, an open note or VSCodian, the tool says which", async () => {
   assert.match(
     await noteSelectionText(notes(undefined)),
     /No text is selected/u,

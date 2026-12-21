@@ -69,7 +69,7 @@ export interface Modifiers {
 }
 
 /**
- * Left/Right with `lumiere.pdf.view.arrowsKeepPlace` on, which swaps them with
+ * Left/Right with `vscodian.pdf.view.arrowsKeepPlace` on, which swaps them with
  * the keep-place shortcut: the plain key turns the page keeping the zoom and
  * the place in it (as ⌥Arrow does by default), and ⌥Arrow (Ctrl+Alt+Arrow off
  * macOS) does what the plain key does by default. Undefined for other keys.

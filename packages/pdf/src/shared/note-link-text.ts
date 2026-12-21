@@ -10,7 +10,7 @@
  *     [p. 3](/papers/attention.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)
  *
  * The path is the PDF's path in its workspace folder behind a leading `/`,
- * which Lumiere's Markdown resolves from the vault root. Several pages are
+ * which VSCodian's Markdown resolves from the vault root. Several pages are
  * several links on the one line (`[p. 4](…), [p. 5](…)`). A region adds
  * `&viewrect=…` when `regionsEnabled` is true, as the agent text does.
  *

@@ -4,9 +4,9 @@ import { isToggleLeaveBehind } from "../../../src/host/toggle-sibling-tabs";
 
 const uri = "file:///Math.md";
 
-test("keep text: closes a clean Lumiere tab for the same URI", () => {
+test("keep text: closes a clean VSCodian tab for the same URI", () => {
   assert.equal(
-    isToggleLeaveBehind({ uri, kind: "lumiere", isDirty: false }, uri, "text"),
+    isToggleLeaveBehind({ uri, kind: "vscodian", isDirty: false }, uri, "text"),
     true,
   );
 });
@@ -18,7 +18,7 @@ test("keep text: leaves the text tab and other URIs alone", () => {
   );
   assert.equal(
     isToggleLeaveBehind(
-      { uri: "file:///Other.md", kind: "lumiere", isDirty: false },
+      { uri: "file:///Other.md", kind: "vscodian", isDirty: false },
       uri,
       "text",
     ),
@@ -26,31 +26,31 @@ test("keep text: leaves the text tab and other URIs alone", () => {
   );
 });
 
-test("keep lumiere: closes a clean text tab for the same URI", () => {
+test("keep vscodian: closes a clean text tab for the same URI", () => {
   assert.equal(
-    isToggleLeaveBehind({ uri, kind: "text", isDirty: false }, uri, "lumiere"),
+    isToggleLeaveBehind({ uri, kind: "text", isDirty: false }, uri, "vscodian"),
     true,
   );
 });
 
-test("keep lumiere: leaves Lumiere and dirty text tabs alone", () => {
+test("keep vscodian: leaves VSCodian and dirty text tabs alone", () => {
   assert.equal(
     isToggleLeaveBehind(
-      { uri, kind: "lumiere", isDirty: false },
+      { uri, kind: "vscodian", isDirty: false },
       uri,
-      "lumiere",
+      "vscodian",
     ),
     false,
   );
   assert.equal(
-    isToggleLeaveBehind({ uri, kind: "text", isDirty: true }, uri, "lumiere"),
+    isToggleLeaveBehind({ uri, kind: "text", isDirty: true }, uri, "vscodian"),
     false,
   );
 });
 
-test("dirty Lumiere leave-behind is kept when switching to text", () => {
+test("dirty VSCodian leave-behind is kept when switching to text", () => {
   assert.equal(
-    isToggleLeaveBehind({ uri, kind: "lumiere", isDirty: true }, uri, "text"),
+    isToggleLeaveBehind({ uri, kind: "vscodian", isDirty: true }, uri, "text"),
     false,
   );
 });

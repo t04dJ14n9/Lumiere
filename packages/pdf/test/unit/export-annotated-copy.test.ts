@@ -19,14 +19,14 @@ const protectedFolder = (uri: vscode.Uri) =>
   uri.fsPath.startsWith("/vault/.raw/");
 
 test("an annotated copy is written as a new file, with the bytes it was given", async () => {
-  const folder = await mkdtemp(path.join(os.tmpdir(), "lumiere-copy-"));
+  const folder = await mkdtemp(path.join(os.tmpdir(), "vscodian-copy-"));
   const target = path.join(folder, "copy.pdf");
   await writeNewCopy(file(target), COPY);
   assert.deepEqual(await readFile(target), Buffer.from(COPY));
 });
 
 test("a file already at the destination is never replaced, a symbolic link to one included", async () => {
-  const folder = await mkdtemp(path.join(os.tmpdir(), "lumiere-copy-"));
+  const folder = await mkdtemp(path.join(os.tmpdir(), "vscodian-copy-"));
   const existing = path.join(folder, "other.pdf");
   await writeFile(existing, "another PDF");
   await assert.rejects(writeNewCopy(file(existing), COPY), {

@@ -8,7 +8,7 @@ import type { SwitcherTarget } from "./ranking";
 import { readRecent, rememberOpen } from "./recent";
 import { t } from "@workshop/l10n";
 
-/** **Lumiere: Quick Switcher**: open or create a note by name. */
+/** **VSCodian: Quick Switcher**: open or create a note by name. */
 export const quickSwitcherHost: Plugin = {
   name: "quickSwitcher",
   inject: {

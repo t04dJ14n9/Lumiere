@@ -13,7 +13,7 @@ class TabInputText {
 class TabInputCustom {
   constructor(
     readonly uri: { path: string; toString(): string },
-    readonly viewType = "lumiere.markdown.editor",
+    readonly viewType = "vscodian.markdown.editor",
   ) {}
 }
 
@@ -75,12 +75,12 @@ test("note() accepts an on-disk .markdown tab in the text editor", () => {
   assert.equal(noteOf(new TabInputText(fileUri(uri))), uri);
 });
 
-test("note() accepts an on-disk .markdown tab in Lumiere", () => {
+test("note() accepts an on-disk .markdown tab in VSCodian", () => {
   const uri = "file:///vault/deck.markdown";
   assert.equal(noteOf(new TabInputCustom(fileUri(uri))), uri);
 });
 
-test("note() still accepts an on-disk .md tab in Lumiere", () => {
+test("note() still accepts an on-disk .md tab in VSCodian", () => {
   const uri = "file:///vault/deck.md";
   assert.equal(noteOf(new TabInputCustom(fileUri(uri))), uri);
 });
@@ -113,7 +113,7 @@ test("note() is undefined when no tab is active", () => {
 test("pdf() is the PDF in the viewer, the text editor or another custom editor", () => {
   const uri = "file:///vault/papers/a%20b.pdf";
   assert.equal(
-    pdfOf(new TabInputCustom(fileUri(uri), "lumiere.pdf.viewer")),
+    pdfOf(new TabInputCustom(fileUri(uri), "vscodian.pdf.viewer")),
     uri,
   );
   assert.equal(pdfOf(new TabInputCustom(fileUri(uri), "other.viewer")), uri);

@@ -1,5 +1,5 @@
 /**
- * Folders of this user's in the system temp folder, for the files Lumiere
+ * Folders of this user's in the system temp folder, for the files VSCodian
  * hands to agents. On a multi-user machine that temp folder is shared: a
  * fixed name there could already be another user's folder, or a link to one,
  * and a note's text written into it could be read or a file of ours replaced.

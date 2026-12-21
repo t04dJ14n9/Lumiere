@@ -5,6 +5,8 @@
   --popover-height: 400px;
   --popover-max-height: 95vh;
   position: fixed;
+  box-sizing: border-box;
+  overscroll-behavior: contain;
   z-index: 150;
   width: min(var(--popover-width), calc(100vw - 16px));
   max-width: 80vw;
@@ -19,6 +21,16 @@
   box-shadow: 0 5px 20px #0005;
   font-size: var(--text-size);
   white-space: normal;
+}
+.link-preview-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--vscode-descriptionForeground, var(--muted));
+  font-size: 0.85em;
+  margin: -8px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--vscode-editorHoverWidget-border, var(--line));
 }
 /* Open and close sit in the top-right corner, as Obsidian's expand icon. */
 .link-preview-actions {
@@ -70,4 +82,15 @@
   padding: 20px;
   color: var(--vscode-descriptionForeground, var(--muted, #888));
   text-align: center;
+}
+
+.link-preview-more {
+  display: block;
+  margin: 12px auto 0;
+  padding: 5px 10px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
 }

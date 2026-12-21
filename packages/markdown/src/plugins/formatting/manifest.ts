@@ -56,7 +56,7 @@ export default defineManifest({
         key: "ctrl+k",
         mac: "cmd+k",
         // Cursor owns the key; Insert Link remains available in the palette.
-        when: "!lumiere.markdown.isCursorHost",
+        when: "!vscodian.markdown.isCursorHost",
       },
     ],
     commands: [

@@ -78,7 +78,7 @@ export class OutlineView {
       );
     } else {
       this.options.tree.setMessage(
-        t("Open a note in Lumiere to see its headings."),
+        t("Open a note in VSCodian to see its headings."),
       );
     }
     this.options.source.parentsStartExpanded =

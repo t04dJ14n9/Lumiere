@@ -170,7 +170,7 @@ async function rememberAlwaysUpdate(
     const reason = error instanceof Error ? error.message : String(error);
     host.dialogs.error(
       t(
-        'Lumiere could not save "Always Update" ({0}). The links are updated this time.',
+        'VSCodian could not save "Always Update" ({0}). The links are updated this time.',
         reason,
       ),
     );

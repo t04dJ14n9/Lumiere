@@ -1,7 +1,7 @@
 import type { Context, Disposer, Infer } from "@workshop/core";
 import { Endpoint } from "../../shared/rpc/endpoint";
 import type { Clock, Transport } from "../../shared/rpc/endpoint";
-import type { WorkbenchViews, LumierePanel } from "../../shared/host";
+import type { WorkbenchViews, VSCodianPanel } from "../../shared/host";
 import { contributionId } from "../../shared/setting-schema";
 import type { Vault } from "../vault/api";
 import { builtFrom, isUnchanged } from "./built-from";
@@ -41,7 +41,7 @@ interface SessionState {
   /** Settings are read again at the first open: they may change after startup. */
   opened: boolean;
   scope: HeldScope | undefined;
-  panel: LumierePanel | undefined;
+  panel: VSCodianPanel | undefined;
   endpoint: Endpoint | undefined;
   /** Stops what the host listens to on the current panel. */
   release: (() => void) | undefined;
@@ -166,7 +166,7 @@ function ensurePanel(state: SessionState, views: WorkbenchViews): void {
  */
 function registerPanel(
   state: SessionState,
-  panel: LumierePanel,
+  panel: VSCodianPanel,
   endpoint: Endpoint,
 ): void {
   const stops: Disposer[] = [
@@ -204,7 +204,7 @@ function registerPanel(
   };
 }
 
-function panelTransport(panel: LumierePanel): Transport {
+function panelTransport(panel: VSCodianPanel): Transport {
   return {
     send: (message) => panel.webview.post(message),
     listen: (receive) => panel.webview.onMessage(receive),

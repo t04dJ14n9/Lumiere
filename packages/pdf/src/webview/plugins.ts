@@ -12,7 +12,7 @@ import { pagePictureWidth, type PaneSize } from "../shared/page-picture-width";
 import { MAX_ZOOM, MIN_ZOOM } from "../shared/zoom-steps";
 import { nativeZoom, rememberedPosition } from "./reading-position";
 import { layoutSettings } from "./stage-layout";
-import { lumiereTextPlugin } from "./text-access";
+import { vscodianTextPlugin } from "./text-access";
 
 /** The viewer shows one document under this id. */
 export const DOCUMENT_ID = "pdf";
@@ -71,6 +71,6 @@ export function viewerPlugins(
     linkPlugin(),
     outlinePlugin(),
     // Text of a page, for look-up, backlink overlays and region text.
-    lumiereTextPlugin(),
+    vscodianTextPlugin(),
   ];
 }

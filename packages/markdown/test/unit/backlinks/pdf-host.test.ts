@@ -41,7 +41,7 @@ async function backlinksView() {
     fake,
     root,
     view: fake.trees.get(VIEW_ID)!,
-    status: fake.statuses.get("lumiere.markdown.backlinks")!,
+    status: fake.statuses.get("vscodian.markdown.backlinks")!,
   };
 }
 

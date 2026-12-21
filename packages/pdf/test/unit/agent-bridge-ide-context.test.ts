@@ -19,7 +19,7 @@ import {
 } from "./support/workspace-fixture";
 
 /**
- * get_ide_context and lumiere://ide-context: where the user is in Lumiere's
+ * get_ide_context and vscodian://ide-context: where the user is in VSCodian's
  * notes and PDFs, through a real MCP client.
  */
 
@@ -33,8 +33,8 @@ afterEach(async () => {
   await workspace.remove();
 });
 
-const PDF_TYPE = "lumiere.pdf.viewer";
-const NOTE_TYPE = "lumiere.markdown.editor";
+const PDF_TYPE = "vscodian.pdf.viewer";
+const NOTE_TYPE = "vscodian.markdown.editor";
 
 function tab(
   relative: string,
@@ -92,10 +92,10 @@ async function context(deps = fakeDeps()) {
   >;
 }
 
-test("with nothing open of Lumiere's, the context says so", async () => {
+test("with nothing open of VSCodian's, the context says so", async () => {
   const result = await context();
   assert.deepEqual(result.tabs, []);
-  assert.deepEqual(result.warnings, ["No Lumiere note or PDF is open."]);
+  assert.deepEqual(result.warnings, ["No VSCodian note or PDF is open."]);
   assert.equal("note" in result || "pdf" in result || "focus" in result, false);
 });
 
@@ -125,7 +125,7 @@ test("the active note: its path, selected lines and text, and the headings above
   });
 });
 
-test("a note with nothing selected has no selection and no caret, which Lumiere does not report", async () => {
+test("a note with nothing selected has no selection and no caret, which VSCodian does not report", async () => {
   const result = await context(fakeDeps({ notes: note() }));
   assert.deepEqual(result.note, {
     path: "notes/idea.md",
@@ -259,7 +259,7 @@ test("a long PDF selection is cut to the packet's cap", async () => {
   assert.ok(result.pdf.selection.text.length <= 8_000);
 });
 
-test("the Lumiere tabs carry visible, active and dirty flags, and name workspace paths only", async () => {
+test("the VSCodian tabs carry visible, active and dirty flags, and name workspace paths only", async () => {
   openTabs(
     {
       active: false,
@@ -272,7 +272,7 @@ test("the Lumiere tabs carry visible, active and dirty flags, and name workspace
       active: true,
       tabs: [
         tab("notes/idea.md", NOTE_TYPE, { active: true, dirty: true }),
-        // Not Lumiere's: a text editor, and a Lumiere PDF outside the workspace.
+        // Not VSCodian's: a text editor, and a VSCodian PDF outside the workspace.
         {
           input: { uri: workspace.uri("src/x.ts"), viewType: "default" },
           isActive: false,
@@ -320,7 +320,7 @@ test("the Lumiere tabs carry visible, active and dirty flags, and name workspace
   ]);
   assert.deepEqual(result.warnings, [
     "1 open tab(s) outside the workspace are not listed",
-    "No Lumiere note or PDF is open.",
+    "No VSCodian note or PDF is open.",
   ]);
 });
 
@@ -336,22 +336,22 @@ test("more tabs than the cap are counted, not all listed", async () => {
   assert.ok(result.warnings.includes("5 more open tab(s) are not listed"));
 });
 
-test("the resource lumiere://ide-context lists and reads as the same JSON, as the one tool", async () => {
+test("the resource vscodian://ide-context lists and reads as the same JSON, as the one tool", async () => {
   const panel = pdfPanel();
   const deps = fakeDeps({ panels: fakePanels([panel], panel), notes: note() });
   await withClient(deps, async (client) => {
     const listed = (await client.listResources()).resources;
     assert.deepEqual(
       listed.map(({ uri, mimeType }) => ({ uri, mimeType })),
-      [{ uri: "lumiere://ide-context", mimeType: "application/json" }],
+      [{ uri: "vscodian://ide-context", mimeType: "application/json" }],
     );
-    const read = await client.readResource({ uri: "lumiere://ide-context" });
+    const read = await client.readResource({ uri: "vscodian://ide-context" });
     const [content] = read.contents as {
       uri: string;
       mimeType: string;
       text: string;
     }[];
-    assert.equal(content!.uri, "lumiere://ide-context");
+    assert.equal(content!.uri, "vscodian://ide-context");
     assert.equal(content!.mimeType, "application/json");
     const fromResource = JSON.parse(content!.text) as Record<string, unknown>;
     const fromTool = await context(deps);

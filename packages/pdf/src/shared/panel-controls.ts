@@ -107,7 +107,7 @@ export interface PanelControlView {
   tooltip: string;
   /** False when it would do nothing: the first page, the last, no place in the history. */
   enabled: boolean;
-  /** One of the buttons that `lumiere.pdf.toolbar.statusBarButtons` can leave out of the status bar. */
+  /** One of the buttons that `vscodian.pdf.toolbar.statusBarButtons` can leave out of the status bar. */
   isButton: boolean;
 }
 
@@ -252,7 +252,7 @@ function zoomControls(
 
 /**
  * Whether the side panel draws the strip: while it is open, unless the
- * reader turned the controls off (`lumiere.pdf.toolbar.mode` `none`).
+ * reader turned the controls off (`vscodian.pdf.toolbar.mode` `none`).
  */
 export function showsPanelControls(
   sidePanelOpen: boolean,

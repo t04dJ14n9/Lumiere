@@ -15,7 +15,7 @@ import {
 /**
  * Follow Cursor is on by default: the Markdown Outline selects the heading the
  * caret is in, as the reader moves it, while the Outline is shown in the
- * Lumiere container. Hidden, the view has nothing to follow; shown again, it
+ * VSCodian container. Hidden, the view has nothing to follow; shown again, it
  * catches up with the caret.
  */
 const NOTE = [
@@ -34,7 +34,7 @@ async function editorFrame(page: Page): Promise<Frame> {
       return frame;
     }
   }
-  throw new Error("No Lumiere frame");
+  throw new Error("No VSCodian frame");
 }
 
 /** The Markdown Outline row of the heading `title`. */
@@ -45,7 +45,7 @@ function outlineRow(page: Page, title: string) {
     .first();
 }
 
-test("the Markdown Outline follows the caret with the default settings, in the Lumiere container", async () => {
+test("the Markdown Outline follows the caret with the default settings, in the VSCodian container", async () => {
   const note = path.join(paths.workspace, "Note.md");
   const original = readFileSync(note, "utf8");
   writeFileSync(note, NOTE);
@@ -66,7 +66,7 @@ test("the Markdown Outline follows the caret with the default settings, in the L
     // catches up with the caret it missed.
     await command(page, "View: Show Explorer");
     await frame.locator(".cm-line", { hasText: "Early text." }).click();
-    await command(page, "View: Show Lumiere");
+    await command(page, "View: Show VSCodian");
     await expect(outlineRow(page, "Early")).toHaveAttribute(
       "aria-selected",
       "true",

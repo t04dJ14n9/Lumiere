@@ -90,7 +90,7 @@ are rejected. In a note from Git history, links resolve against the files
 there are now, so an image moved or deleted since that revision is not
 found; note, media, PDF and base embeds show the working tree.
 Obsidian does not resolve links into hidden folders at all;
-Lumiere resolves Markdown links there, as its clicks do, but a wikilink only
+VSCodian resolves Markdown links there, as its clicks do, but a wikilink only
 through the index (a fragment-only one, naming its own note, excepted), and a file found on disk is not watched, so a page that
 showed it is not told when it changes. Virtual filesystem symlinks are refused. Notes use the `.md`
 extension for resource classification. An `.html` or `.htm` file is kind `html`: the

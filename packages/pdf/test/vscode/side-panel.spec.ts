@@ -14,7 +14,7 @@ import {
 /**
  * Host GUI: the in-viewer side panel (#867). A PDF moved into a floating
  * window (View: Move Editor into New Window) has no side bar, so the PDF
- * Outline in the Lumiere side bar is out of reach; the panel inside the viewer goes
+ * Outline in the VSCodian side bar is out of reach; the panel inside the viewer goes
  * with it. It is hidden at first, turned on from the editor title button or
  * Toggle Side Panel, and its Outline tab takes the viewer to a place.
  * Synthetic fixtures only.

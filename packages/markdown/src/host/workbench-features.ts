@@ -14,7 +14,7 @@ export interface WorkbenchStartOptions {
   defer?: readonly string[];
   /**
    * Deferred plugins that also start when a PDF is in front, which no
-   * `editor/ready` announces: a window that only reads PDFs has no Lumiere
+   * `editor/ready` announces: a window that only reads PDFs has no VSCodian
    * editor. Only these start then; the other deferred plugins wait for a note.
    */
   startForPdf?: {
@@ -25,7 +25,7 @@ export interface WorkbenchStartOptions {
 
 /**
  * Window-level plugins (views, status bar, quick switcher, link updates)
- * follow their `lumiere.markdown.plugins.<id>.enabled` setting and the
+ * follow their `vscodian.markdown.plugins.<id>.enabled` setting and the
  * preset, like editor plugins follow theirs per panel.
  *
  * `defer` entries start on the first `editor/ready`, so activation and the

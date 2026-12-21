@@ -56,7 +56,7 @@ function keepTitleActionsHidden(ctx: Context): void {
   // when-clauses that still mention `!titleActionsInMenu` stay off.
   void vscode.commands.executeCommand(
     "setContext",
-    "lumiere.pdf.titleActionsInMenu",
+    "vscodian.pdf.titleActionsInMenu",
     true,
   );
   ctx.own(
@@ -64,7 +64,7 @@ function keepTitleActionsHidden(ctx: Context): void {
       dispose: () =>
         vscode.commands.executeCommand(
           "setContext",
-          "lumiere.pdf.titleActionsInMenu",
+          "vscodian.pdf.titleActionsInMenu",
           false,
         ),
     },
@@ -112,8 +112,8 @@ function wireStatusBarRefresh(ctx: Context, statusBar: StatusBar): void {
   ctx.own(
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (
-        event.affectsConfiguration("lumiere.pdf.toolbar") ||
-        event.affectsConfiguration("lumiere.pdf.pageColors")
+        event.affectsConfiguration("vscodian.pdf.toolbar") ||
+        event.affectsConfiguration("vscodian.pdf.pageColors")
       ) {
         statusBar.update();
       }

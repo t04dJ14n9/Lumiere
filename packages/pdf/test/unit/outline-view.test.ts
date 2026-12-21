@@ -20,8 +20,8 @@ import {
 import { pdfContributes } from "./support/manifest";
 import { OutlineHubImpl } from "../../../../src/outline/hub";
 
-const SETTING = "lumiere.pdf.outline.followCursor";
-const CONTEXT = "lumiere.pdf.outlineFollowCursor";
+const SETTING = "vscodian.pdf.outline.followCursor";
+const CONTEXT = "vscodian.pdf.outlineFollowCursor";
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const heading = (
   title: string,
@@ -50,7 +50,7 @@ interface Reveal {
   options: { expand: boolean; select: boolean; focus: boolean };
 }
 const COLLAPSE_ALL =
-  "workbench.actions.treeView.lumiere.pdf.outline.collapseAll";
+  "workbench.actions.treeView.vscodian.pdf.outline.collapseAll";
 
 function harness(enabled = false, visible = true) {
   let active: Panel | undefined;
@@ -116,7 +116,7 @@ function harness(enabled = false, visible = true) {
   };
   // The real hub over the fake native view: the PDF side is in front while its panel is active.
   const realHub = new OutlineHubImpl({
-    viewId: "lumiere.markdown.outline",
+    viewId: "vscodian.markdown.outline",
     createTree: () => view as never,
     activeSide: () => (active ? "pdf" : undefined),
     onDidChangeActiveSide: (listener) => {
@@ -124,7 +124,7 @@ function harness(enabled = false, visible = true) {
       return () => subscription.dispose();
     },
     setSideContext: () => {},
-    waitingMessage: () => "Open a note or PDF in Lumiere to see its outline.",
+    waitingMessage: () => "Open a note or PDF in VSCodian to see its outline.",
     execute: async (command) => {
       executed.push(command);
     },
@@ -381,7 +381,7 @@ function harness(enabled = false, visible = true) {
       hold = callback;
     },
     command(id: string, ...args: unknown[]) {
-      const command = commands.get(`lumiere.pdf.${id}`);
+      const command = commands.get(`vscodian.pdf.${id}`);
       assert.ok(command, id);
       return command(...args);
     },
@@ -728,7 +728,7 @@ test("clicking an outline item still navigates to its page and offset", (t) => {
   h.activate(panel);
   h.start();
   const command = h.provider.toNode(item).command!;
-  h.command(command.id.replace("lumiere.pdf.", ""), ...command.args!);
+  h.command(command.id.replace("vscodian.pdf.", ""), ...command.args!);
   assert.deepEqual(h.navigations, [{ panel, page: 3, top: 120 }]);
 });
 
@@ -935,18 +935,18 @@ test("outline actions contribute Expand All and mutually exclusive overflow Foll
   assert.equal(contributes.configuration.properties[SETTING]?.type, "boolean");
   const menus = contributes.menus["view/title"]!;
   const expand = menus.find(
-    (item) => item.command === "lumiere.pdf.expandOutline",
+    (item) => item.command === "vscodian.pdf.expandOutline",
   )!;
   assert.equal(
     expand.when,
-    "view == lumiere.markdown.outline && lumiere.outline.side == pdf",
+    "view == vscodian.markdown.outline && vscodian.outline.side == pdf",
   );
   assert.equal(expand.group, "navigation@1");
   for (const [name, checked] of [
     ["enableOutlineFollowCursor", false],
     ["disableOutlineFollowCursor", true],
   ] as const) {
-    const command = `lumiere.pdf.${name}`;
+    const command = `vscodian.pdf.${name}`;
     const definition = contributes.commands.find(
       (item) => item.command === command,
     )!;
@@ -955,7 +955,7 @@ test("outline actions contribute Expand All and mutually exclusive overflow Foll
     const menu = menus.find((item) => item.command === command)!;
     assert.equal(
       menu.when,
-      `view == lumiere.markdown.outline && lumiere.outline.side == pdf && ${checked ? "" : "!"}${CONTEXT}`,
+      `view == vscodian.markdown.outline && vscodian.outline.side == pdf && ${checked ? "" : "!"}${CONTEXT}`,
     );
     assert.ok(
       !menu.group?.startsWith("navigation"),

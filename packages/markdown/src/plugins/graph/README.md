@@ -22,9 +22,9 @@ the vault. A vault event draws again only when the graph's own inputs changed
 (the index's `files`, `paths`, `links` and `properties` counters): most typing pauses
 move none of them. A changed setting, a view change and a click always draw.
 
-The **Local Graph** pane is a webview view in the Lumiere container
+The **Local Graph** pane is a webview view in the VSCodian container
 (`local-session.ts`). The plugin starts with the window, not with the first
-Lumiere editor, so a pane restored expanded has its provider; starting only
+VSCodian editor, so a pane restored expanded has its provider; starting only
 registers it. Nothing is built until the pane is shown and its page says
 `ready`; every new page (VS Code destroys a hidden one) gets the whole drawing,
 and after that a drawing equal to the one on screen is not sent, and keeps
@@ -101,11 +101,11 @@ command that leaves an open part open.
 
 Injects the host services `hostCommands`, `dialogs`, `views`, `activeEditor`
 and `settings`, and `vaults` and `inspectLayout`. Provides nothing. Listens to `vault/changed` and
-`vault/resolved`. Commands are `lumiere.markdown.graph.open` and
-`lumiere.markdown.graph.chooseVault` (vault picker) and
-`lumiere.markdown.graph.openLocal` (reveals the `lumiere.markdown.localGraph`
+`vault/resolved`. Commands are `vscodian.markdown.graph.open` and
+`vscodian.markdown.graph.chooseVault` (vault picker) and
+`vscodian.markdown.graph.openLocal` (reveals the `vscodian.markdown.localGraph`
 pane). Settings:
-`lumiere.markdown.graph.maxNodes` (2000), `maxEdges` (20000), `defaultMode`
+`vscodian.markdown.graph.maxNodes` (2000), `maxEdges` (20000), `defaultMode`
 (`global`), `localDepth` (1, from 1 to 5) and `colorBy` (`type`).
 
 ## Limits and differences from Obsidian

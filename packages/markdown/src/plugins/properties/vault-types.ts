@@ -24,10 +24,10 @@ function wireTypeOf(kind: PropertyKind): WirePropertyType {
 /**
  * A vault's property types, as the properties UI uses them: the vault's
  * `.obsidian/types.json` (Obsidian's registry, shared with Obsidian), with
- * the types chosen in Lumiere where the registry cannot hold them on top.
- * A type chosen in Lumiere is offered to `types.json` when the vault has
+ * the types chosen in VSCodian where the registry cannot hold them on top.
+ * A type chosen in VSCodian is offered to `types.json` when the vault has
  * one; no host writes it today (none can replace the file atomically), so
- * it stays in Lumiere's workspace storage, which Obsidian does not see.
+ * it stays in VSCodian's workspace storage, which Obsidian does not see.
  */
 export class VaultPropertyTypes {
   constructor(
@@ -45,7 +45,7 @@ export class VaultPropertyTypes {
       throw new Error("Invalid or reserved property type preference");
     }
     if (await this.writeRegistry(key, kind)) {
-      // The registry holds it now; a Lumiere-only type would mask it.
+      // The registry holds it now; a VSCodian-only type would mask it.
       if (Object.hasOwn(this.local.read(this.root), key.toLowerCase())) {
         await this.local.set(this.root, key, null);
       }

@@ -11,7 +11,7 @@
  *   pdf-page-text.ts  the text of pages, read by the host's own PDFium
  *   pdf-find.ts       where a text occurs in a PDF
  *   pdf-quote.ts      which page holds a quoted passage
- *   pdf-annotations.ts  Lumiere's marks on a PDF, with the text they mark
+ *   pdf-annotations.ts  VSCodian's marks on a PDF, with the text they mark
  *   pdf-text-source.ts  what those four share: `path`, and the PDF's text
  *   workspace-pdf.ts  which PDF a path argument may name (the workspace's only)
  */

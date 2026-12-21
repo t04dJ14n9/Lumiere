@@ -115,7 +115,7 @@ export async function planLinkUpdates(
 }
 
 /**
- * Planned final text for notes open in a Lumiere custom editor. Used after
+ * Planned final text for notes open in a VSCodian custom editor. Used after
  * the rename to apply link updates that VS Code's onWill WorkspaceEdit does
  * not land on CustomTextEditor buffers (BH-014).
  */
@@ -138,20 +138,20 @@ export function expectedOpenEditorText(
 }
 
 /**
- * Split link-update edits into notes open in Lumiere (apply+save ourselves)
+ * Split link-update edits into notes open in VSCodian (apply+save ourselves)
  * and closed notes (waitUntil WorkspaceEdit + saveAfterRename so disk is
  * written without a manual Save — Obsidian parity).
  */
 export function partitionLinkUpdateFiles(
   files: readonly FileTextEdits[],
-  lumiereOpenUris: ReadonlySet<string>,
+  vscodianOpenUris: ReadonlySet<string>,
   openText: (uri: string) => string | undefined,
 ): {
   open: Map<string, string>;
   closed: FileTextEdits[];
 } {
   const open = expectedOpenEditorText(files, (uri) =>
-    lumiereOpenUris.has(uri) ? openText(uri) : undefined,
+    vscodianOpenUris.has(uri) ? openText(uri) : undefined,
   );
   return {
     open,

@@ -38,8 +38,8 @@ export function registerSettingsStatus(ctx: Context, editing: Editing): void {
   if (!views?.statusBar || !editors) {
     return;
   }
-  const vim = views.status("lumiere.markdown.vimToggle", 97);
-  const gear = views.status("lumiere.markdown.settingsMenu", 96);
+  const vim = views.status("vscodian.markdown.vimToggle", 97);
+  const gear = views.status("vscodian.markdown.settingsMenu", 96);
   ctx.effect(() => () => {
     vim.dispose();
     gear.dispose();
@@ -70,7 +70,7 @@ function showEntries(
   entries.vim.show(text, tooltip, contributionId("toggleVim"));
   entries.gear.show(
     "$(gear)",
-    t("Lumiere settings"),
+    t("VSCodian settings"),
     contributionId("statusMenu"),
   );
 }
@@ -78,7 +78,7 @@ function showEntries(
 async function openSettingsMenu(ctx: Context, editing: Editing): Promise<void> {
   const mode = await activeMode(ctx);
   const picked = await editing.dialogs.pick<MenuChoice>({
-    placeholder: t("Lumiere settings"),
+    placeholder: t("VSCodian settings"),
     items: () =>
       settingsMenuItems({
         isOn: (key) => isSettingOn(editing, key),

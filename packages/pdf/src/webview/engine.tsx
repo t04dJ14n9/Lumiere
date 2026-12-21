@@ -27,7 +27,7 @@ import { Viewer } from "./viewer";
 import { t } from "@workshop/l10n";
 
 /** Who the author of a mark made in the viewer is. */
-const AUTHOR: Identity = { displayName: "Lumiere" };
+const AUTHOR: Identity = { displayName: "VSCodian" };
 
 /**
  * What the reader may do in any PDF: everything. EmbedPDF 3 by default holds a

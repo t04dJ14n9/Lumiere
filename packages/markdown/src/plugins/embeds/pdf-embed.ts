@@ -54,7 +54,7 @@ export function parsePdfEmbedSubpath(
 
 /**
  * Build the target href passed to the host `links.open` handler so clicking
- * the PDF embed's Open button opens `lumiere.pdf.viewer` at `#page=N`.
+ * the PDF embed's Open button opens `vscodian.pdf.viewer` at `#page=N`.
  */
 export function formatPdfOpenTarget(target: string, page: number): string {
   const basePath = (target.split("|")[0] ?? "").split("#")[0]?.trim() ?? "";

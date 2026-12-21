@@ -65,12 +65,12 @@ function loadSettingsAccess() {
 const { createSettingsAccess } = loadSettingsAccess();
 
 const access = createSettingsAccess({
-  id: "test.lumiere",
+  id: "test.vscodian",
   packageJSON: {
     contributes: {
       configuration: {
         properties: {
-          "lumiere.markdown.linkUpdates.mode": {
+          "vscodian.markdown.linkUpdates.mode": {
             enum: ["prompt", "always", "never"],
             default: "prompt",
           },

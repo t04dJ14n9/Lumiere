@@ -1,5 +1,5 @@
 /**
- * A small evaluator of VS Code's when-clauses, for the operators Lumiere's
+ * A small evaluator of VS Code's when-clauses, for the operators VSCodian's
  * menus use: `&&`, `||`, `!`, parentheses, a bare key, and `==` / `!=` against
  * a quoted string or `true` / `false`. Anything else throws, so a clause
  * written with another operator is never read as true by mistake.

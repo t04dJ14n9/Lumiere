@@ -26,7 +26,7 @@ export interface PdfVaults {
 
 /**
  * The services PDF plugins share. The extension's composition root provides
- * `extensionContext` and `outputChannel` (shared with Lumiere);
+ * `extensionContext` and `outputChannel` (shared with VSCodian);
  * each other service is provided by the plugin named beside it.
  */
 declare module "@workshop/core" {

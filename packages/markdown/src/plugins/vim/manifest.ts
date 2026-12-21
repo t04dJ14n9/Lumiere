@@ -62,7 +62,7 @@ export default defineManifest({
         // chord before insertLink (BH-036), same pattern as Ctrl+B/I (BH-024).
         ...(key === "k"
           ? {
-              when: "!lumiere.markdown.isCursorHost && !lumiere.markdown.plugin.formatting",
+              when: "!vscodian.markdown.isCursorHost && !vscodian.markdown.plugin.formatting",
             }
           : {}),
         // Formatting owns Ctrl+B/I (bold/italic). Host consume would noop the
@@ -70,7 +70,7 @@ export default defineManifest({
         // toggleBold/toggleItalics (BH-024). Physical PageUp still keyToKeys to
         // <C-b> inside vim-core without this host binding.
         ...(key === "b" || key === "i"
-          ? { when: "!lumiere.markdown.plugin.formatting" }
+          ? { when: "!vscodian.markdown.plugin.formatting" }
           : {}),
       })),
       // BH-034: New Untitled must not steal; replay <C-n> into vim-core.

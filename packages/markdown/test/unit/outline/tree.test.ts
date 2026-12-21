@@ -2,6 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { OutlineSource } from "../../../src/plugins/outline/tree";
 
+test("outline rows omit heading markers and keep literal hashes in titles", () => {
+  const source = new OutlineSource();
+  source.set(
+    "memory:///Map.md",
+    "# Resources\n\n## Cloud\n\n### Networking\n\n### #42 Routing\n",
+  );
+  assert.deepEqual(
+    source.allNodes().map((node) => node.label),
+    ["Resources", "Cloud", "Networking", "#42 Routing"],
+  );
+});
+
 test("active outline item follows section boundaries and nested siblings", () => {
   const text =
     "preamble\n# Parent\nintro\n### Deep\nbody\n## Sibling\nbody\n# Next\nend";

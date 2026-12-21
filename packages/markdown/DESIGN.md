@@ -1,10 +1,10 @@
-# Lumiere — design and architecture
+# VSCodian — design and architecture
 
 Status: design, 7 October 2026. Audience: the agent implementing it (Codex)
 and the owner reviewing it. Read this document, then
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), before writing code.
 
-Lumiere is a VS Code and Cursor extension that edits Markdown the
+VSCodian is a VS Code and Cursor extension that edits Markdown the
 way Obsidian does: one CodeMirror 6 surface in Live Preview, where Markdown
 renders in place and reveals its syntax around the caret. It is extracted from
 LLM Wiki for VS Code (`~/Code/human-learning`), as PDF Workbench
@@ -17,7 +17,7 @@ plugin**.
 
 | Topic | Decision |
 | --- | --- |
-| Identity | Display name **Lumiere**, one half of the extension **Lumiere: Markdown Editor and PDF Reader** (package `lumiere`, publisher `t04dj14n9`, extension ID `t04dj14n9.lumiere`); editor view type `lumiere.markdown.editor`; settings, commands and context keys under `lumiere.markdown.` |
+| Identity | Display name **VSCodian**, one half of the extension **VSCodian — Obsidian-style Markdown Editor & PDF Reader** (package `vscodian`, publisher `t04dj14n9`, extension ID `t04dj14n9.vscodian`); editor view type `vscodian.markdown.editor`; settings, commands and context keys under `vscodian.markdown.` |
 | Source to extract | `claude/markdown-integration` at `ff3a902ef4ec50a136455c0cf2ccaff698682a06` in `~/Code/human-learning`. Not `main`, whose 4,900-line `webview-src/markdown-editor.ts` it supersedes |
 | Architecture | `@workshop/core` (on Cordis) runs in the extension host, in each webview and in unit tests. Every capability, the core ones included, is a plugin that injects services, provides services, owns effects and extends others through typed events |
 | Behaviour reference | **Obsidian 1.15.0**, the installed app (`CFBundleShortVersionString` 1.15.0; shipped `obsidian.asar` SHA-256 `0e6383301078a798f0f3bdb42bdb606d904ada77eab8c8fc89da533573979248`), read statically and compared live only in a disposable vault. Older evidence keeps its version: 1.14.4 behaviour measurements (October 2026), 1.13.7 observations and the 1.12.7 source study; `docs/PARITY.md` labels each row with what was measured on which version and what was only read in 1.15.0's code. What changed from 1.13.7 to 1.15.0 that matters here is in `docs/PARITY.md` (Reference version): new font size commands, per-device text size, Mermaid replaced by the Pele renderer, highlight colour and other CSS variables. Implement behaviour independently; never copy Obsidian code |
@@ -59,13 +59,13 @@ Non-goals for v1:
 - Canvas, Sync, Publish, daily notes. (Graph view and templates have since
   shipped. Bases has shipped only inside notes: a `.base` file embedded in a
   note, or a fenced `base` block, renders as a table, card or list, and
-  Lumiere has no view of its own for a `.base` file outside an embed.)
+  VSCodian has no view of its own for a `.base` file outside an embed.)
 - Plugins that change the Markdown grammar (Obsidian does not allow it either).
 - Markdown linting, LLM Wiki Queries, anchors, exports, repository cards.
   These stay in LLM Wiki. (Git diff gutters and agent chat handoff have since
   shipped.)
 - Embedding the PDF viewer in notes. A PDF embed draws one page with page
-  buttons and opens the full viewer, Lumiere PDF, in its own editor;
+  buttons and opens the full viewer, VSCodian PDF, in its own editor;
   Obsidian 1.15.0 embeds its whole viewer (embeds README).
 - VS Code for the Web. The extension host uses Node `worker_threads`.
 
@@ -201,7 +201,7 @@ export const backlinksHost: Plugin = {
   inject: { required: ['vaults', 'hostCommands', 'views', 'activeEditor'] },
   apply(ctx) {
     const view = new BacklinksView(ctx.vaults, ctx.activeEditor);
-    ctx.effect(() => ctx.views.tree('lumiere.markdown.backlinks', view));
+    ctx.effect(() => ctx.views.tree('vscodian.markdown.backlinks', view));
     ctx.on('vault/resolved', () => view.refresh());
   },
 };
@@ -310,8 +310,8 @@ array, object, record. That covers every setting in §15.
 - Core errors are `CoreError` with codes such as `UndeclaredService`,
   `DuplicateService` and `Disposed`.
 - Each fiber has a `Logger` tagged with the plugin name. The host writes to the
-  **Lumiere** output channel; webview logs are forwarded over RPC at
-  `warn` and above, plus all levels when `lumiere.markdown.debug.logging` is
+  **VSCodian** output channel; webview logs are forwarded over RPC at
+  `warn` and above, plus all levels when `vscodian.markdown.debug.logging` is
   on. Load and stop timings are logged.
 - **Show Plugin Status** lists every fiber per open editor: active, pending
   (and what for), failed (and why), disabled.
@@ -464,7 +464,7 @@ with `contributes`, allows `editorProvider` only on `editor`, and requires
 
 ### 6.3 Enabling, disabling and presets
 
-- Each `feature` plugin has `lumiere.markdown.plugins.<id>.enabled`
+- Each `feature` plugin has `vscodian.markdown.plugins.<id>.enabled`
   (resource scope, default from the manifest). `core` plugins have no switch.
 - A **preset** is the list of plugins the root context loads:
   - `obsidian` (default): everything in §13 that is enabled;
@@ -472,14 +472,14 @@ with `contributes`, allows `editorProvider` only on `editor`, and requires
     gives a plain CodeMirror Markdown source editor that stays synchronized,
     saves and undoes. It is the safe mode for diagnosing a plugin, like
     Obsidian's restricted mode.
-  - Chosen by `lumiere.markdown.preset`.
+  - Chosen by `vscodian.markdown.preset`.
 - Turning a plugin off disposes its fibers in every runtime at once. Its
   CodeMirror extensions leave their compartments, its decorations disappear
   and its widgets re-render as source. No reload is needed.
 - A plugin can inject another plugin's service. If the provider is off, the
   consumer is `pending` and the status shows it blocked.
 - External overrides (plugins from other extensions) use
-  `lumiere.markdown.plugins.external` (`{ [id]: boolean }`), as in PDF
+  `vscodian.markdown.plugins.external` (`{ [id]: boolean }`), as in PDF
   Workbench.
 
 ### 6.4 Generated contributions
@@ -488,10 +488,10 @@ VS Code needs static `contributes`. `scripts/generate-contributions.ts` builds
 `configuration`, `commands`, `menus`, `keybindings`, `views` and
 `viewsWelcome` from the manifests:
 
-- `when` clauses are ANDed with `lumiere.markdown.plugin.<id>` (a context key
+- `when` clauses are ANDed with `vscodian.markdown.plugin.<id>` (a context key
   the host sets while that plugin is active for the active editor) and, for
-  editor commands, `activeCustomEditorId == 'lumiere.markdown.editor'`.
-  Their keybindings also need `lumiere.markdown.editorFocus` (the active
+  editor commands, `activeCustomEditorId == 'vscodian.markdown.editor'`.
+  Their keybindings also need `vscodian.markdown.editorFocus` (the active
   note's webview has focus): `activeCustomEditorId` stays set while focus is
   elsewhere, and an extension binding outranks a built-in one for the same
   key.
@@ -501,8 +501,8 @@ VS Code needs static `contributes`. `scripts/generate-contributions.ts` builds
 
 ### 6.5 Plugin management UI
 
-As in PDF Workbench: **Lumiere: Manage Plugins** opens Settings
-filtered to `lumiere.markdown.plugins`, and **Show Plugin Status** shows a
+As in PDF Workbench: **VSCodian: Manage Plugins** opens Settings
+filtered to `vscodian.markdown.plugins`, and **Show Plugin Status** shows a
 quick pick of states for the active editor. `setPluginEnabled` and
 `resetPluginOverride` take an explicit scope (user, workspace, folder).
 
@@ -879,7 +879,7 @@ One function, `revealed(state, from, to, kind)`, used by every renderer:
   the source as display math keeps its formula: a block below it when the
   embed is alone on its line (after any list or quote marker), inline
   after it otherwise. This is Obsidian
-  1.12's behaviour, which Lumiere keeps at the owner's request
+  1.12's behaviour, which VSCodian keeps at the owner's request
   (2026-11-21); 1.13 and later keep images rendered under the caret
   (docs/OBSIDIAN_REVEAL_RULES.md, "Intentional divergence: images").
 
@@ -896,7 +896,7 @@ One function, `revealed(state, from, to, kind)`, used by every renderer:
 ### 11.5 Modes and motion
 
 - **Live Preview** and **Source mode**, per view. The default comes from
-  `lumiere.markdown.editor.defaultMode`. **Toggle Live Preview/Source Mode**
+  `vscodian.markdown.editor.defaultMode`. **Toggle Live Preview/Source Mode**
   switches the active view; in VS Code and Cursor it opens the note in the
   host's text editor instead (as **Toggle Text Editor** does). Source mode
   removes all Live Preview decorations and shows properties as YAML; the
@@ -924,7 +924,7 @@ The vault index replaces all of them, following Obsidian's MetadataCache.
 ### 12.1 Vault root
 
 A vault is the nearest ancestor folder of a note, within its workspace
-folder, that contains a marker from `lumiere.markdown.vault.rootMarkers`
+folder, that contains a marker from `vscodian.markdown.vault.rootMarkers`
 (default `[".obsidian"]`; LLM Wiki users add `"SCHEMA.md"`). With no marker,
 the workspace folder is the vault. A note outside any workspace folder is a
 one-note vault: no index, and links resolve relative to its folder.
@@ -966,12 +966,12 @@ interface VaultIndex {
 - Open documents count with their unsaved text: `document/changed` re-indexes
   a note from its `TextDocument`, debounced to 300 ms.
 - Ignored: hidden folders (`.git`, `.obsidian`, `.trash`) and
-  `node_modules`. `lumiere.markdown.vault.excludedFiles` is Obsidian's
+  `node_modules`. `vscodian.markdown.vault.excludedFiles` is Obsidian's
   **Excluded files** and behaves as it does there: excluded files are still
   indexed and links to them resolve, but they are flagged `excluded`, and the
   quick switcher, suggestions, search and unlinked mentions leave them out.
   Entries match as Obsidian 1.15.1 matches them: a case-insensitive path
-  prefix, or `/regex/` (flag `i`, anywhere in the path). Wildcards are Lumiere's
+  prefix, or `/regex/` (flag `i`, anywhere in the path). Wildcards are VSCodian's
   own extension, only for entries written in VS Code's settings. Limit 50,000 notes and 50,000 other files per vault, counted
   apart so other files never crowd out notes; beyond that the index reports
   itself partial.
@@ -1001,16 +1001,17 @@ file is its file; a name without an extension has `.md` or `.markdown`
 appended. Steps 2 to 6 above apply only when no such place holds one. The
 index, navigation, rename and deletion therefore name the same file.
 
-A folder link resolves to `lumiere.markdown.links.folderNote` inside it when
-the folder has that note (default `index.md`; LLM Wiki uses `_index.md`), and
-otherwise reveals the folder in the Explorer. An empty setting always reveals
-the folder. The index looks for the folder note in the places a click tries
-(`linkCandidatePaths`), rooted links and `/` included, and ignores case as for
-any file, so a click, backlinks and link updates name the same note. Two
-splits remain: a sibling `reading.md` beside a `reading/` folder (a click
-opens the folder's note, the index the sibling), and on a case-sensitive
-disk a folder holding `Index.md` (the index names it, a click reveals the
-folder, since only the vault's file system adapter lists folders).
+Folder links open the note named by `vscodian.markdown.links.folderNote`.
+The default is `index.md`, which works with llm-wiki-para. The Explorer
+reveals the folder if the note is missing or the setting is empty. For a
+different convention, set the filename to a value such as `_index.md`.
+
+The index tries the same locations as a click (`linkCandidatePaths`),
+including rooted links and `/`. It matches names without regard to case.
+Two cases can produce different results. When `reading.md` and a `reading/`
+folder coexist, a click opens the folder note and the index picks the
+sibling file. On a case-sensitive disk, the index can find `Index.md`
+while a click on the folder looks for `index.md` and reveals the folder.
 
 `linkText(target, source)` implements the new-link format: `shortest`
 (basename when unique, else path), `relative` or `absolute`, as in Obsidian's
@@ -1073,7 +1074,7 @@ corresponds to. "Source" names the module on the source branch.
 | `spellcheck` | *Spellcheck* | on | editor | content attributes |
 | `formatting` | `editor:toggle-*`, `editor:set-heading-*` and similar | on | editor, commands | `editor/markdown.ts` `wrapSelection`, main branch `obsidianLikeCommands` |
 | `agentBridge` | none (from LLM Wiki) | on | editors, documents, workbench | `selectionHandoff.ts`, `agentClipboard.ts` (Markdown part) |
-| `lookUp` | none (macOS's own Look Up gesture) | on, macOS | editor, commands, navigation | new; matches Lumiere PDF's Look Up |
+| `lookUp` | none (macOS's own Look Up gesture) | on, macOS | editor, commands, navigation | new; matches VSCodian PDF's Look Up |
 | `linkUpdates` | *Automatically update internal links* | on (prompt) | vault, workbench | new |
 | `quickSwitcher` | Quick switcher | on | vault, workbench | new |
 | `wordCount` | Word count (status bar) | on | editors, workbench | new |
@@ -1098,14 +1099,14 @@ Short specifications, beyond the source's tested behaviour:
   folder, a note matches on its path without `.md`, and an alias, heading or
   tag only on its own text. Accepting with Enter closes `]]` (reusing an
   auto-inserted one) and inserts `vault.linkText`; Tab takes the text only.
-- **outline**: a native tree view in the Lumiere activity-bar container (beside PDF Outline) of the active
+- **outline**: a native tree view in the VSCodian activity-bar container (beside PDF Outline) of the active
   editor's headings, with click to reveal, current-heading tracking and
   drag to move a section before another heading (one `TextDocument` edit),
-  plus a heading Quick Pick on Ctrl+Shift+O in Lumiere. VS Code's built-in Markdown
+  plus a heading Quick Pick on Ctrl+Shift+O in VSCodian. VS Code's built-in Markdown
   provider supplies Outline and breadcrumbs in the plain text editor. This
   removes the in-webview outline panel and its
   **Toggle Outline** title action.
-- **backlinks** and **outgoingLinks**: native views in the Lumiere
+- **backlinks** and **outgoingLinks**: native views in the VSCodian
   activity-bar container (§25). Group by file, one trimmed context line per
   reference, collapsed **Unlinked mentions** section (basename occurrences
   outside links, computed on demand), and a status bar count for the active
@@ -1129,7 +1130,7 @@ Short specifications, beyond the source's tested behaviour:
   again. **Rename Heading…** (palette, and the note's menu on a heading
   line) renames the heading at the caret and updates the `#heading` links
   to it, as Obsidian's Rename heading does.
-- **quickSwitcher**: **Lumiere: Quick Switcher** opens a quick pick
+- **quickSwitcher**: **VSCodian: Quick Switcher** opens a quick pick
   over notes, aliases and unresolved links, with Obsidian's scoring. Enter
   opens; an unresolved or new name creates the note in the configured
   new-note folder. Obsidian's switcher keys apply while it is open:
@@ -1151,7 +1152,7 @@ Short specifications, beyond the source's tested behaviour:
 
 Editor commands are registered in the webview under Obsidian IDs
 (`ctx.commands.register('editor:toggle-bold', run)`). Their manifests declare
-the VS Code command `lumiere.markdown.<name>`, which the generator routes to
+the VS Code command `vscodian.markdown.<name>`, which the generator routes to
 the active editor. They work in the command palette, keybindings and menus.
 
 | VS Code command | Obsidian ID | Plugin | Default key |
@@ -1182,10 +1183,10 @@ the active editor. They work in the command palette, keybindings and menus.
 | `previewLink` | none (`page-preview:preview-link` in the webview; 1.15.0's Page Preview has no command) | pagePreview | — (Alt+Enter, its key before 2026-11-21, is Follow Link's) |
 | `foldAll`, `unfoldAll`, `toggleFold` | `editor:fold-all`, `editor:unfold-all`, `editor:toggle-fold` | folding | — |
 | `addProperty` | `markdown:add-metadata-property` | properties | Mod+; |
-| table commands (insert/move/delete row and column, align, sort) | `editor:table-*` (Lumiere's own names such as `editor:table-insert-row-above`; 1.15.0's are `editor:table-row-before` and so on, and it sorts only from the cell menu) | tables | — |
+| table commands (insert/move/delete row and column, align, sort) | `editor:table-*` (VSCodian's own names such as `editor:table-insert-row-above`; 1.15.0's are `editor:table-row-before` and so on, and it sorts only from the cell menu) | tables | — |
 | `toggleSourceMode` | `editor:toggle-source` | livePreview | — |
 | `openAsText` | none | editor | title action |
-| `toggleTextEditor` | none | editor | Mod+E (Lumiere ↔ host text editor; not Obsidian's LP↔Source) |
+| `toggleTextEditor` | none | editor | Mod+E (VSCodian ↔ host text editor; not Obsidian's LP↔Source) |
 | `agentBridge` | none | copyLinkForAgent | none (context menu) |
 | `lookUp` | none (`editor:look-up` in the webview) | lookUp | none (context menu, macOS only) |
 | `quickSwitcher` | `switcher:open` | quickSwitcher | none by default (Mod+O conflicts with VS Code's Open) |
@@ -1198,7 +1199,7 @@ Rules:
   Mod+D (delete paragraph), Mod+; (add property), Mod+E (Reading view),
   Mod+O (switcher), Mod+F and Mod+H, on macOS Mod+Alt+F (find and replace),
   Alt+Enter, Mod+Enter, Mod+Alt+Enter, Mod+Alt+Shift+Enter (links); every
-  other command in this table has none. Owner decision (2026-11-21): Lumiere
+  other command in this table has none. Owner decision (2026-11-21): VSCodian
   binds each where neither VS Code nor Cursor has a default on the key while a
   note has focus, and leaves the clashes unbound, listed in CAPABILITIES.md
   ("Hotkeys"). So Mod+B, Mod+I, Mod+K, Mod+/, Mod+L, Mod+;, Alt+Enter,
@@ -1208,19 +1209,19 @@ Rules:
   twice and which works in hosts without VS Code's keybindings; Find and
   Replace are the editor's own keys. A second owner decision (2026-11-21)
   gave Alt+Enter and Mod+Enter back to Obsidian's link commands: until then
-  Alt+Enter was Lumiere's Page Preview key and Mod+Enter followed in place.
+  Alt+Enter was VSCodian's Page Preview key and Mod+Enter followed in place.
   The link keys act on the caret of the editor that has the focus, a table
   cell's included; the commands VS Code runs for them do nothing while the
   focus is in a property, the Vim prompt or another field of the note, whose
   key it is. Mod+D and Mod+O keep what they already do here (VS Code's Add
-  Selection to Next Find Match and Open File); Mod+E is Lumiere's Toggle Text Editor
+  Selection to Next Find Match and Open File); Mod+E is VSCodian's Toggle Text Editor
   (there is no Reading view, §1); Mod+Alt+Shift+Enter has no command (no new
-  windows). Mod+Alt+0…6 for Set Heading is Lumiere's own (#310): 1.15.0 has no
+  windows). Mod+Alt+0…6 for Set Heading is VSCodian's own (#310): 1.15.0 has no
   default key for those commands, so a heading key in Obsidian is a user
   binding. Record live observations in `docs/PARITY.md` (§21.4).
 - Host shortcuts that collide with editor keys while the editor has focus
   (Vim's Ctrl-O, Ctrl-B and others) are consumed only while the `vim` plugin is
-  active (`lumiere.markdown.plugin.vim` context key), as the source's
+  active (`vscodian.markdown.plugin.vim` context key), as the source's
   `consumeVimHostShortcut` does. The list moves to the `vim` manifest.
 - The editor title bar keeps **Add File Property** and **Open as Text**
   (Copy for Agent was removed by owner decision, §17). **Toggle Outline** goes away
@@ -1240,7 +1241,7 @@ Rules:
 
 ## 15. Settings
 
-### 15.1 Editor settings (Obsidian → Lumiere)
+### 15.1 Editor settings (Obsidian → VSCodian)
 
 Defaults are Obsidian's application defaults, except where the owner decided
 otherwise (2026-10-09): line numbers on, readable line length off, inline
@@ -1250,23 +1251,23 @@ default (§25).
 
 | Obsidian setting | Setting or plugin | Default |
 | --- | --- | --- |
-| Default editing mode | `lumiere.markdown.editor.defaultMode` (`livePreview` \| `source`) | `livePreview` |
-| Readable line length | `lumiere.markdown.editor.readableLineLength` | `false` (owner decision; `true` gives the default theme's 700 px measure) |
-| Strict line breaks | `lumiere.markdown.editor.strictLineBreaks` | `false` |
-| Properties in document | `lumiere.markdown.properties.display` | `visible` |
+| Default editing mode | `vscodian.markdown.editor.defaultMode` (`livePreview` \| `source`) | `livePreview` |
+| Readable line length | `vscodian.markdown.editor.readableLineLength` | `false` (owner decision; `true` gives the default theme's 700 px measure) |
+| Strict line breaks | `vscodian.markdown.editor.strictLineBreaks` | `false` |
+| Properties in document | `vscodian.markdown.properties.display` | `visible` |
 | Show inline title | plugin `inlineTitle` | off (owner decision, 2026-10-09) |
-| Fold heading, Fold indent | `lumiere.markdown.folding.heading`, `.indent` | `true`, `true` |
+| Fold heading, Fold indent | `vscodian.markdown.folding.heading`, `.indent` | `true`, `true` |
 | Show line numbers | plugin `lineNumbers` | on (owner decision), following `editor.lineNumbers` |
 | Show indentation guides | plugin `indentGuides` | on |
-| (no built-in equivalent) Sticky headings | plugin `stickyScroll`; `lumiere.markdown.stickyScroll.maxLines` | on; 5 rows |
+| (no built-in equivalent) Sticky headings | plugin `stickyScroll`; `vscodian.markdown.stickyScroll.maxLines` | on; 5 rows |
 | (no built-in equivalent) Axis-locked scrolling: a nearly straight trackpad or wheel gesture scrolls along one axis | plugin `scrollAxisLock`, following `editor.scrollPredominantAxis` | on (owner request, 2026-11-21) |
-| Right-to-left | `lumiere.markdown.editor.rightToLeft` | `false` |
+| Right-to-left | `vscodian.markdown.editor.rightToLeft` | `false` |
 | Spellcheck | plugin `spellcheck` | on |
-| Auto pair brackets / Markdown syntax | `lumiere.markdown.autoPair.brackets`, `.markdown` | `true`, `true` |
+| Auto pair brackets / Markdown syntax | `vscodian.markdown.autoPair.brackets`, `.markdown` | `true`, `true` |
 | Smart lists | plugin `smartLists` | on |
-| Indent using tabs, Tab indent size | `lumiere.markdown.editor.useTabs`, `.tabSize` | `true`, `4` |
-| (Lumiere-specific) Text-selection edge-scroll speed | `lumiere.markdown.editor.dragScrollSpeed` (multiplier 1–10; 1 restores CodeMirror speed) | `4` |
-| (Obsidian saves every open note about 2 s after its last edit) | `lumiere.markdown.editor.autosave`; VS Code's own `files.autoSave` (any mode but `off`) takes over, and an untitled note is never saved this way | `true` |
+| Indent using tabs, Tab indent size | `vscodian.markdown.editor.useTabs`, `.tabSize` | `true`, `4` |
+| (VSCodian-specific) Text-selection edge-scroll speed | `vscodian.markdown.editor.dragScrollSpeed` (multiplier 1–10; 1 restores CodeMirror speed) | `4` |
+| (Obsidian saves every open note about 2 s after its last edit) | `vscodian.markdown.editor.autosave`; VS Code's own `files.autoSave` (any mode but `off`) takes over, and an untitled note is never saved this way | `true` |
 | Auto convert HTML | plugin `pasteHtml` | on |
 | Vim key bindings | plugin `vim` | off |
 
@@ -1274,19 +1275,19 @@ default (§25).
 
 | Obsidian setting | Setting | Default |
 | --- | --- | --- |
-| New link format | `lumiere.markdown.links.newLinkFormat` (`shortest` \| `relative` \| `absolute`) | `shortest` |
-| Use [[Wikilinks]] | `lumiere.markdown.links.useWikilinks` | `true` |
-| Automatically update internal links | `lumiere.markdown.linkUpdates.mode` (`prompt` \| `always` \| `never`; resource scope, and Always Update saves `always` for the renamed file's workspace folder) | `prompt` (Obsidian's `alwaysUpdateLinks: false`, which also asks; owner decision 2026-11-13: keep it) |
-| Default location for new notes | `lumiere.markdown.files.newNoteFolder` (empty = vault root, `.` = current folder, or a path) | empty |
-| Default location for new attachments | `lumiere.markdown.files.attachmentFolder` (same forms, plus `./sub`) | empty |
-| Excluded files | `lumiere.markdown.vault.excludedFiles` (path prefixes and `/regex/` as in Obsidian; globs too when written in VS Code) | `[]` |
-| Delete attachments when deleting files | `lumiere.markdown.attachments.deleteUnlinkedAttachments` (`ask` \| `always` \| `never`) for notes deleted in VS Code; attachments only they linked, to the trash per `files.enableTrash` | `ask` |
+| New link format | `vscodian.markdown.links.newLinkFormat` (`shortest` \| `relative` \| `absolute`) | `shortest` |
+| Use [[Wikilinks]] | `vscodian.markdown.links.useWikilinks` | `true` |
+| Automatically update internal links | `vscodian.markdown.linkUpdates.mode` (`prompt` \| `always` \| `never`; resource scope, and Always Update saves `always` for the renamed file's workspace folder) | `prompt` (Obsidian's `alwaysUpdateLinks: false`, which also asks; owner decision 2026-11-13: keep it) |
+| Default location for new notes | `vscodian.markdown.files.newNoteFolder` (empty = vault root, `.` = current folder, or a path) | empty |
+| Default location for new attachments | `vscodian.markdown.files.attachmentFolder` (same forms, plus `./sub`) | empty |
+| Excluded files | `vscodian.markdown.vault.excludedFiles` (path prefixes and `/regex/` as in Obsidian; globs too when written in VS Code) | `[]` |
+| Delete attachments when deleting files | `vscodian.markdown.attachments.deleteUnlinkedAttachments` (`ask` \| `always` \| `never`) for notes deleted in VS Code; attachments only they linked, to the trash per `files.enableTrash` | `ask` |
 | Spellcheck languages (`spellcheckLanguages`) | none: the host owns them (§15.3) | n/a |
-| Quick font size adjustment (`baseFontSizeAction`) | none: `lumiere.markdown.editor.fontSize` and **Set Note Font Size** (§15.3) | n/a |
-| Show all file types | `lumiere.markdown.vault.showUnsupportedFiles` (on: the quick switcher also finds files Obsidian cannot open; the Explorer is VS Code's and link suggestions list every file already) | `false` |
-| Always focus new tabs | `lumiere.markdown.links.focusNewTab` (off: a link opened in a new tab or beside keeps the keyboard focus, VS Code's `preserveFocus`) | `true` |
-| (no equivalent) | `lumiere.markdown.vault.rootMarkers` | `[".obsidian"]` |
-| (no equivalent) | `lumiere.markdown.links.folderNote` | `"index.md"` |
+| Quick font size adjustment (`baseFontSizeAction`) | none: `vscodian.markdown.editor.fontSize` and **Set Note Font Size** (§15.3) | n/a |
+| Show all file types | `vscodian.markdown.vault.showUnsupportedFiles` (on: the quick switcher also finds files Obsidian cannot open; the Explorer is VS Code's and link suggestions list every file already) | `false` |
+| Always focus new tabs | `vscodian.markdown.links.focusNewTab` (off: a link opened in a new tab or beside keeps the keyboard focus, VS Code's `preserveFocus`) | `true` |
+| (no equivalent) | `vscodian.markdown.vault.rootMarkers` | `[".obsidian"]` |
+| (no equivalent) | `vscodian.markdown.links.folderNote` | `"index.md"` |
 
 The defaults in §15.1 and §15.2 were checked against 1.15.0's shipped defaults
 and Settings tabs (static read, 2026-11-21; `docs/PARITY.md` has the rows).
@@ -1296,15 +1297,15 @@ plugin `smartLists`, `userIgnoreFilters` is `vault.excludedFiles`,
 
 - **Wikilinks are inverted.** Obsidian stores `useMarkdownLinks` (default
   `false`) and its **Use [[Wikilinks]]** toggle shows and writes the inverse;
-  Lumiere stores `links.useWikilinks` (default `true`). The defaults agree;
+  VSCodian stores `links.useWikilinks` (default `true`). The defaults agree;
   `obsidianCompat` reads `useMarkdownLinks` inverted.
 - **Folder choices are one string each.** Obsidian's new-note location is two
   keys, a `newFileLocation` dropdown (`root`, `current`, `folder`) and a
-  `newFileFolderPath` shown only for `folder`; Lumiere folds them into
+  `newFileFolderPath` shown only for `folder`; VSCodian folds them into
   `files.newNoteFolder` (empty, `.`, or a path). Obsidian's
   `attachmentFolderPath` is one key that its Settings shows as a dropdown
   (vault root, current folder, subfolder, specified folder) plus a text field;
-  Lumiere's `files.attachmentFolder` keeps the stored encoding (`.` or `./`,
+  VSCodian's `files.attachmentFolder` keeps the stored encoding (`.` or `./`,
   `./sub`, a path) except that the root is empty rather than `/` (a `/` is
   still read as the root). `obsidianCompat` reads all three keys.
 
@@ -1339,7 +1340,7 @@ available for a later consumer. See [the plugin contract](src/plugins/obsidianCo
   rejected as a default on that evidence). What differs is the dialog (VS
   Code's, with Update Links, Always Update, Don't Update; Obsidian's has Always
   update, Just once, Do not update) and where Always Update is saved: a
-  `lumiere.markdown.linkUpdates.mode` value in the renamed file's workspace
+  `vscodian.markdown.linkUpdates.mode` value in the renamed file's workspace
   folder settings, not the vault's `.obsidian/app.json`, which is read (false
   is `prompt`, true is `always`) and never written. An explicit value wins
   over it.
@@ -1355,13 +1356,13 @@ available for a later consumer. See [the plugin contract](src/plugins/obsidianCo
   editor; the inline title is **off**, so line 1 starts at the top and the
   name stays in the tab; line numbers are **on**, following
   `editor.lineNumbers`. A reader who wants Obsidian's look turns
-  `lumiere.markdown.editor.readableLineLength` and
-  `lumiere.markdown.plugins.inlineTitle.enabled` on and `editor.lineNumbers`
+  `vscodian.markdown.editor.readableLineLength` and
+  `vscodian.markdown.plugins.inlineTitle.enabled` on and `editor.lineNumbers`
   off. The three contributed defaults are pinned in
   `test/unit/settings/editor.test.ts`, so changing one means changing this
   decision.
 - `spellcheckLanguages` (the languages Obsidian's spellchecker uses) has no
-  Lumiere setting. Spellcheck here is the `spellcheck` attribute of the note's
+  VSCodian setting. Spellcheck here is the `spellcheck` attribute of the note's
   contenteditable (plugin `spellcheck`), and Chromium takes its dictionaries
   from the application's spellchecker languages, which only the main process
   sets, not from page markup. Obsidian does it through Electron's session
@@ -1374,18 +1375,18 @@ available for a later consumer. See [the plugin contract](src/plugins/obsidianCo
   languages, or a spelling extension for the text editor.
 - `baseFontSizeAction` (Ctrl/Cmd+scroll or pinch changes the text size) has no
   setting. VS Code's `editor.mouseWheelZoom` zooms `editor.fontSize`, which
-  notes ignore (they have `lumiere.markdown.editor.fontSize`), and VS Code's
+  notes ignore (they have `vscodian.markdown.editor.fontSize`), and VS Code's
   zoom is temporary and window-wide where Obsidian stores the size. Honouring
   it would mean a new wheel and pinch gesture in the webview that changes a
   transient size, or writes the setting on every scroll, and that cannot be
   checked without a live VS Code window. The size stays a setting:
-  `lumiere.markdown.editor.fontSize` (8 to 48, default 16), changed with **Set
+  `vscodian.markdown.editor.fontSize` (8 to 48, default 16), changed with **Set
   Note Font Size** and **Increase/Decrease Note Font Size** (Obsidian 1.15.0's
   `app:increase-font-size` and `app:decrease-font-size`: a pixel a step,
   10 to 30); `window.zoomLevel` and Ctrl/Cmd +/- still scale the whole
   window. Where the size lives differs too: 1.15.0 keeps it per device in local
   storage (`base-font-size`, seeded from the vault's `baseFontSize`; 1.13.7
-  kept it in the vault), Lumiere in a VS Code setting.
+  kept it in the vault), VSCodian in a VS Code setting.
 
 ## 16. Opening links
 
@@ -1404,7 +1405,7 @@ The host `links` plugin owns one pipeline:
    - other schemes: a modal confirmation, then `openExternal`;
    - otherwise resolve with `vault.resolveLink` (wikilinks) or relative to the
      source (Markdown links); then
-     - Markdown notes open in `lumiere.markdown.editor`: in the same group
+     - Markdown notes open in `vscodian.markdown.editor`: in the same group
        (Follow Link, Alt+Enter), in a tab of their own in the same group
        that VS Code keeps rather than a preview (Open Link in New Tab,
        Mod+Enter, Mod-click, a middle click) or in the group beside (Open
@@ -1416,7 +1417,7 @@ The host `links` plugin owns one pipeline:
      - other files: `vscode.open`, so PDFs use PDF Workbench when it is the
        default;
      - unresolved wikilinks: create the note in the new-note folder
-       (`lumiere.markdown.files.newNoteFolder`) and open it, as Obsidian
+       (`vscodian.markdown.files.newNoteFolder`) and open it, as Obsidian
        does.
 
 ## 17. Copy Link for Agents (`agentBridge` plugin)
@@ -1432,7 +1433,7 @@ command and setting are `copyLinkForAgent` (formerly `copyForAgent`,
 public API has no agent methods or service. Review fixes (round 1) settled the names
 shared with Agent PDF Viewer: plugin `agentBridge`, service class
 `AgentHandoff`, command `copyLinkForAgent`; the plugin setting is now
-`lumiere.markdown.plugins.agentBridge.enabled`. The text format is shared with
+`vscodian.markdown.plugins.agentBridge.enabled`. The text format is shared with
 Agent PDF Viewer and specified in `docs/agent-handoff-format.md`.
 
 Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
@@ -1465,11 +1466,11 @@ protocol, not note metadata, and it is not a shared Back/Forward history.
 
 ### 17.2 Copy Link for Notes (`editor` plugin)
 
-**Copy Link for Notes** (`lumiere.markdown.copyLinkForNotes`) is the sibling
+**Copy Link for Notes** (`vscodian.markdown.copyLinkForNotes`) is the sibling
 for pasting into a note rather than an agent chat. It lives in the core
 `editor` plugin, not in `agentBridge`: it is not an agent feature, so it
 shows and works when the agent bridge is off and in the minimal preset (its
-menu clause is `lumiere.markdown.plugin.editor`, which is on for every active
+menu clause is `vscodian.markdown.plugin.editor`, which is on for every active
 panel; the agent item's is `plugin.agentBridge`). It is a host-only command
 (`editor/note-link.ts`, registered with the other host-only editor commands),
 so it adds nothing to startup or the webview.
@@ -1497,7 +1498,7 @@ so it adds nothing to startup or the webview.
   workspace-relative path is what the owner specified; the command does not
   look the vault root up). The link reader also refuses a path with a
   backslash or a control character, so a note with one in its name gets a
-  link Lumiere cannot follow; the label still escapes the backslash.
+  link VSCodian cannot follow; the label still escapes the backslash.
 - The label is the file name without `.md`, with `[`, `]` and `\` escaped.
   `test/unit/note-link.test.ts` reads each copied link back through
   `nativeLinks`, `localFragment` and `noteLineFragment` and checks it names the
@@ -1590,7 +1591,7 @@ context.subscriptions.push(wiki);
   `commands` (IDs restricted to the owner's namespace), `links` events,
   `codeBlocks` (§18.4) and `logger`. Internal services stay hidden.
 - They follow the same lifecycle, gating and error isolation. Enablement
-  comes from `lumiere.markdown.plugins.external`.
+  comes from `vscodian.markdown.plugins.external`.
 - IDs are namespaced under an installed owner extension; namespaces prevent
   accidents but do not authenticate extensions sharing a host (same caveat as
   PDF Workbench).
@@ -1631,10 +1632,10 @@ become an external plugin that resolves its anchors and sets markers.
 ### 18.5 Webview modules (v2, designed now)
 
 The VS Code Markdown preview lets extensions add `markdown.markdownItPlugins`
-and `markdown.previewScripts`. Lumiere v2 adds:
+and `markdown.previewScripts`. VSCodian v2 adds:
 
 ```json
-"contributes": { "lumiere.markdown.webviewPlugins": [{ "id": "acme.wavedrom", "module": "./dist/wavedrom.js", "styles": ["./dist/wavedrom.css"] }] }
+"contributes": { "vscodian.markdown.webviewPlugins": [{ "id": "acme.wavedrom", "module": "./dist/wavedrom.js", "styles": ["./dist/wavedrom.css"] }] }
 ```
 
 - Modules are ES modules exporting a webview plugin (`name`, `inject`,
@@ -1664,8 +1665,8 @@ and `markdown.previewScripts`. Lumiere v2 adds:
   `contained` has checked it, to VS Code's own Integrated Browser
   (`workbench.action.browser.openFile`), in trusted workspaces only; Restricted
   Mode, a window without that command (Cursor, an older VS Code) and a browser
-  that refuses the file open it as text. Lumiere makes no panel, page or policy
-  for it, listens to nothing from it, and the page cannot reach Lumiere's editors
+  that refuses the file open it as text. VSCodian makes no panel, page or policy
+  for it, listens to nothing from it, and the page cannot reach VSCodian's editors
   or RPC. The editor page's policy and its message check are as they were.
 - DOMPurify sanitizes all rendered HTML. Iframes are sandboxed and lazy;
   graphics (MathJax, Mermaid) go through the graphics sanitizer. The
@@ -1831,18 +1832,18 @@ of `dist/` outputs and the docs.
 
 ## 25. Open questions (recommended defaults in bold)
 
-1. **Name.** **Lumiere** (pairs with PDF Workbench). Changing it is a
+1. **Name.** **VSCodian** (pairs with PDF Workbench). Changing it is a
    find-and-replace across these documents and the manifest.
 2. **Default editor for `*.md`.** **`priority: "default"`** (2026-11-26, the
    owner's choice; it was `"option"` so as not to capture every README in code
    repositories). `"*.md": "default"` in `workbench.editorAssociations` keeps
-   VS Code's text editor; **Use Lumiere for Markdown in This Workspace** writes
-   the workspace's association for Lumiere.
+   VS Code's text editor; **Use VSCodian for Markdown in This Workspace** writes
+   the workspace's association for VSCodian.
 3. **Defaults.** **Obsidian's defaults** (Vim and line numbers off, readable
    line length on), with the owner's profile as a test fixture; or the owner's
    profile as product defaults.
 4. **Outline.** **Native view only**, or also keep the in-editor panel.
-5. **Where Backlinks, Outgoing links and Tags appear.** **A Lumiere
+5. **Where Backlinks, Outgoing links and Tags appear.** **A VSCodian
    activity-bar container (decided; so is PDF Outline)**, or
    Explorer sections.
 6. **Link updates on rename.** **`prompt`** (Obsidian's `alwaysUpdateLinks:

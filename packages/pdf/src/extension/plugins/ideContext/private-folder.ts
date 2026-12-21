@@ -5,7 +5,7 @@ import * as fs from "node:fs/promises";
  * owns, closed to everyone else; throw rather than write into anything else.
  * The IDE context packets go in the shared system temp folder, where a fixed
  * name could already be another user's folder, or a link to one. Windows has
- * no user ids here: its temp folder is the user's own. Lumiere's twin is
+ * no user ids here: its temp folder is the user's own. VSCodian's twin is
  * packages/markdown/src/host/private-temp.ts; both products share the folder.
  */
 export async function makePrivateFolder(folder: string): Promise<void> {

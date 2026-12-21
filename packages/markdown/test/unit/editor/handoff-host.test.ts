@@ -422,7 +422,7 @@ async function openMirror(surface: HandoffSurface) {
 
 const isTextTab = (tab: Tab) => tab.input instanceof TabInputText;
 
-function lumiereTab(uri = note) {
+function vscodianTab(uri = note) {
   const tab = cursorTab(uri);
   tab.input = new TabInputCustom(Uri.parse(uri), viewType);
   return tab;
@@ -444,9 +444,9 @@ function switchInPlace(old: Tab, input: unknown): Tab {
   return tab;
 }
 
-/** Cursor's Preview button on a Lumiere tab. */
+/** Cursor's Preview button on a VSCodian tab. */
 function switchToCursorMarkdown(uri = note): Tab {
-  return switchInPlace(lumiereTab(uri), undefined);
+  return switchInPlace(vscodianTab(uri), undefined);
 }
 
 /**
@@ -602,7 +602,7 @@ function switchToText({ bypass = false } = {}): Tab {
     host.reclaim.textBypass.allow(note);
   }
   documents.push({ uri: Uri.parse(note), isDirty: false });
-  return switchInPlace(lumiereTab(), new TabInputText(Uri.parse(note)));
+  return switchInPlace(vscodianTab(), new TabInputText(Uri.parse(note)));
 }
 
 test("default: in-place workbench→text without bypass is not reclaimed", async (t) => {
@@ -614,7 +614,7 @@ test("default: in-place workbench→text without bypass is not reclaimed", async
   assert.deepEqual(warmed, []);
   assert.deepEqual(commands, []);
   // Stickiness restore: default-off workbench→text still keeps readerText.
-  assert.deepEqual(state.values.get("lumiere.reclaim.readerText"), [note]);
+  assert.deepEqual(state.values.get("vscodian.reclaim.readerText"), [note]);
 });
 
 test("default: workbench→text without bypass stays text after a window reload", async (t) => {
@@ -622,7 +622,7 @@ test("default: workbench→text without bypass stays text after a window reload"
   const first = host.reclaim.registerReclaim(undefined, state as never);
   switchToText();
   await tick();
-  assert.deepEqual(state.values.get("lumiere.reclaim.readerText"), [note]);
+  assert.deepEqual(state.values.get("vscodian.reclaim.readerText"), [note]);
   first.dispose();
 
   const second = host.reclaim.registerReclaim(undefined, state as never);
@@ -638,12 +638,12 @@ test("default: workbench→text without bypass ends with its last text tab", asy
   t.after(() => stop.dispose());
   const text = switchToText();
   await tick();
-  assert.deepEqual(state.values.get("lumiere.reclaim.readerText"), [note]);
+  assert.deepEqual(state.values.get("vscodian.reclaim.readerText"), [note]);
   group.tabs = group.tabs.filter((tab) => tab !== text);
   tabsChanged.fire({ opened: [], changed: [], closed: [text] });
-  assert.deepEqual(state.values.get("lumiere.reclaim.readerText"), []);
+  assert.deepEqual(state.values.get("vscodian.reclaim.readerText"), []);
 
-  // A chat link then opens the note as text in a new tab: back to Lumiere.
+  // A chat link then opens the note as text in a new tab: back to VSCodian.
   const link = cursorTab();
   link.input = new TabInputText(Uri.parse(note));
   tabsChanged.fire({ opened: [link], changed: [], closed: [] });
@@ -652,7 +652,7 @@ test("default: workbench→text without bypass ends with its last text tab", asy
 });
 
 test("opt-in reclaimInPlace: workbench→text without bypass is reclaimed (Claude)", async (t) => {
-  settings.set("lumiere.markdown.editor.reclaimInPlaceTextEditor", true);
+  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
   const stop = host.reclaim.registerReclaim();
   t.after(() => stop.dispose());
   const text = switchToText();
@@ -660,7 +660,7 @@ test("opt-in reclaimInPlace: workbench→text without bypass is reclaimed (Claud
   assert.equal(commands.length, 1);
   assert.equal(commands[0]?.[0], "vscode.openWith");
   assert.equal(commands[0]?.[2], viewType);
-  // lumiereTab starts dirty; dirty native tabs stay after openWith.
+  // vscodianTab starts dirty; dirty native tabs stay after openWith.
   assert.ok(group.tabs.includes(text));
 });
 
@@ -672,7 +672,7 @@ test("opt-in reclaimInPlace: tab rebuild during Search wait still reclaims workb
   const state = memento();
   await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
   settings.set("workbench.editorAssociations", { "*.md": "default" });
-  settings.set("lumiere.markdown.editor.reclaimInPlaceTextEditor", true);
+  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
   const stop = host.reclaim.registerReclaim(undefined, state as never);
   t.after(() => stop.dispose());
   switchToText();
@@ -691,7 +691,7 @@ test("opt-in reclaimInPlace: selection ready after tab rebuild reclaims without 
   const state = memento();
   await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
   settings.set("workbench.editorAssociations", { "*.md": "default" });
-  settings.set("lumiere.markdown.editor.reclaimInPlaceTextEditor", true);
+  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
   const stop = host.reclaim.registerReclaim(undefined, state as never);
   t.after(() => stop.dispose());
   switchToText();
@@ -710,8 +710,8 @@ test("opt-in reclaimInPlace: selection ready after tab rebuild reclaims without 
 });
 
 test("opt-in reclaimInPlace: unbidden workbench skip does not write readerText", async (t) => {
-  settings.set("lumiere.markdown.editor.reclaimInPlaceTextEditor", true);
-  settings.set("lumiere.markdown.editor.reclaimTextEditor", "off");
+  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
+  settings.set("vscodian.markdown.editor.reclaimTextEditor", "off");
   const state = memento();
   const stop = host.reclaim.registerReclaim(undefined, state as never);
   t.after(() => stop.dispose());
@@ -719,11 +719,11 @@ test("opt-in reclaimInPlace: unbidden workbench skip does not write readerText",
   await tick();
   assert.deepEqual(warmed, []);
   assert.deepEqual(commands, []);
-  assert.equal(state.values.has("lumiere.reclaim.readerText"), false);
+  assert.equal(state.values.has("vscodian.reclaim.readerText"), false);
 });
 
 test("opt-in reclaimInPlace: other→text without bypass is reclaimed", async (t) => {
-  settings.set("lumiere.markdown.editor.reclaimInPlaceTextEditor", true);
+  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
   // Cursor Markdown tab already shown (input-less); register after so the
   // workbench→other open is not judged.
   const other = cursorTab();
@@ -738,7 +738,7 @@ test("opt-in reclaimInPlace: other→text without bypass is reclaimed", async (t
 });
 
 test("opt-in reclaimInPlace: workbench→text with bypass stays (Open as Text)", async (t) => {
-  settings.set("lumiere.markdown.editor.reclaimInPlaceTextEditor", true);
+  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
   const stop = host.reclaim.registerReclaim();
   t.after(() => stop.dispose());
   switchToText({ bypass: true });
@@ -802,9 +802,9 @@ test("keeping a note as text ends with its last text tab", async (t) => {
   ).until.set(note, Date.now() - 1);
   group.tabs = group.tabs.filter((tab) => tab !== text);
   tabsChanged.fire({ opened: [], changed: [], closed: [text] });
-  assert.deepEqual(state.values.get("lumiere.reclaim.readerText"), []);
+  assert.deepEqual(state.values.get("vscodian.reclaim.readerText"), []);
 
-  // A chat link then opens the note as text in a new tab: back to Lumiere.
+  // A chat link then opens the note as text in a new tab: back to VSCodian.
   const link = cursorTab();
   link.input = new TabInputText(Uri.parse(note));
   tabsChanged.fire({ opened: [link], changed: [], closed: [] });
@@ -829,7 +829,7 @@ test("an input-less dirty Cursor tab awaits warming before the custom-editor han
   assert.equal(documents[0]?.isDirty, true);
   assert.ok(
     scopes.some(
-      (scope) => scope.section === "lumiere.markdown" && scope.uri === note,
+      (scope) => scope.section === "vscodian.markdown" && scope.uri === note,
     ),
   );
 });
@@ -883,24 +883,24 @@ test("an input-less tab with no matching note document is left alone", async (t)
   assert.deepEqual(commands, []);
 });
 
-test("Cursor's Preview switch on a Lumiere tab comes back as a single Lumiere tab", async (t) => {
+test("Cursor's Preview switch on a VSCodian tab comes back as a single VSCodian tab", async (t) => {
   const stop = host.reclaim.registerReclaim();
   t.after(() => stop.dispose());
   documents.push({ uri: Uri.parse(note), isDirty: false });
-  const lumiere = lumiereTab();
-  lumiere.isDirty = false;
+  const vscodian = vscodianTab();
+  vscodian.isDirty = false;
   let reopened: Tab | undefined;
   afterCommand = () => {
-    // openWith opens the Lumiere tab beside the Cursor Markdown tab, and
+    // openWith opens the VSCodian tab beside the Cursor Markdown tab, and
     // Cursor then rebuilds its tab model.
-    reopened = { ...lumiere };
+    reopened = { ...vscodian };
     group.tabs.push(reopened);
     group.activeTab = reopened;
     tabsChanged.fire({ opened: [reopened], changed: [], closed: [] });
     rebuildTabModel();
     reopened = group.activeTab;
   };
-  switchInPlace(lumiere, undefined);
+  switchInPlace(vscodian, undefined);
   await tick();
   assert.deepEqual(warmed, [note]);
   assert.equal(commands.length, 1);
@@ -919,18 +919,18 @@ test("a tab model rebuilt while warming still transfers the shown native tab", a
   assert.equal(commands.length, 1);
 });
 
-test("closing a Lumiere tab beside a Cursor Markdown tab of the same note does not reopen it", async (t) => {
+test("closing a VSCodian tab beside a Cursor Markdown tab of the same note does not reopen it", async (t) => {
   const markdown = cursorTab();
   const stop = host.reclaim.registerReclaim();
   t.after(() => stop.dispose());
   for (let attempt = 0; attempt < 3; attempt++) {
-    const lumiere = lumiereTab();
-    tabsChanged.fire({ opened: [lumiere], changed: [], closed: [] });
+    const vscodian = vscodianTab();
+    tabsChanged.fire({ opened: [vscodian], changed: [], closed: [] });
     // Closing the active tab activates its neighbour first.
     group.activeTab = markdown;
     tabsChanged.fire({ opened: [], changed: [markdown], closed: [] });
-    group.tabs = group.tabs.filter((tab) => tab !== lumiere);
-    tabsChanged.fire({ opened: [], changed: [], closed: [lumiere] });
+    group.tabs = group.tabs.filter((tab) => tab !== vscodian);
+    tabsChanged.fire({ opened: [], changed: [], closed: [vscodian] });
     await tick();
   }
   assert.deepEqual(warmed, []);
@@ -993,7 +993,7 @@ test("selecting another same-URI editor during warming does not reopen", async (
   assert.deepEqual(commands, [], "same-URI custom tab must keep focus");
 });
 
-test("same-URI Lumiere tab events keep the lease until the last text tab closes", async (t) => {
+test("same-URI VSCodian tab events keep the lease until the last text tab closes", async (t) => {
   const workbench = cursorTab();
   workbench.input = new TabInputCustom(Uri.parse(note), viewType);
   const stop = host.reclaim.registerReclaim();
@@ -1004,7 +1004,7 @@ test("same-URI Lumiere tab events keep the lease until the last text tab closes"
   const text = cursorTab();
   text.input = new TabInputText(Uri.parse(note));
 
-  // The Lumiere tab becomes inactive as the handed-off text tab opens.
+  // The VSCodian tab becomes inactive as the handed-off text tab opens.
   tabsChanged.fire({ opened: [text], changed: [workbench], closed: [] });
   assert.equal(host.reclaim.handoffLease.has(note), true);
 
@@ -1217,7 +1217,7 @@ test("Cursor handoff surface forces language markdown on open and show", async (
   );
 });
 
-test("dismiss reopens Lumiere when only the mirror tab remains", async () => {
+test("dismiss reopens VSCodian when only the mirror tab remains", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
   const claim = await openMirror(surface);
   vscode.window.activeTextEditor = undefined;
@@ -1386,9 +1386,9 @@ test("dismiss closes the mirror tab by identity while another tab is active", as
   ]);
 });
 
-test("dismiss does not reopen Lumiere when a Live Preview sibling remains", async () => {
+test("dismiss does not reopen VSCodian when a Live Preview sibling remains", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  lumiereTab();
+  vscodianTab();
   const claim = await openMirror(surface);
   vscode.window.activeTextEditor = undefined;
   await surface.dismiss(note, { claim });
@@ -1399,7 +1399,7 @@ test("dismiss does not reopen Lumiere when a Live Preview sibling remains", asyn
   assert.deepEqual(commands, []);
 });
 
-test("dismiss→Lumiere preserves selection and exact top visible line", async () => {
+test("dismiss→VSCodian preserves selection and exact top visible line", async () => {
   const { nativeOpeningSelection } =
     await import("../../../src/host/native-selection-open");
   const surface = host.cursorHandoff.createCursorHandoffSurface();
@@ -1734,7 +1734,7 @@ for (const destination of ["same note", "different note"] as const) {
   test(`leaving Edit for a ${destination} in another column never refocuses the mirror`, async (t) => {
     t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
     const surface = host.cursorHandoff.createCursorHandoffSurface();
-    const preview = lumiereTab();
+    const preview = vscodianTab();
     group.tabs = [];
     const beside = addColumn(2, [preview]);
     const reader = readerTextTab();
@@ -1830,7 +1830,7 @@ test("dismiss closes nothing when show() revealed the reader's tab in another co
 
 test("dismiss closes nothing when the group already had the reader's text tab", async () => {
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  lumiereTab();
+  vscodianTab();
   const reader = readerTextTab();
   const claim = await openMirror(surface);
   assert.deepEqual(group.tabs.filter(isTextTab), [reader], "show() reused it");
@@ -2084,7 +2084,7 @@ test("clearing a stashed prompt bar before the next handoff leaves no stray text
     getText: () => "abcdef",
     positionAt: (offset: number) => new Position(0, offset),
   } as TextEditor["document"]);
-  const lumiere = lumiereTab();
+  const vscodian = vscodianTab();
   // The reader closed the mirror with Ctrl+W: its prompt bar id is stashed.
   await surface.dismiss(note, { restore: false, promptId: "prompt-stale" });
   vscode.window.activeTextEditor = undefined;
@@ -2107,7 +2107,7 @@ test("clearing a stashed prompt bar before the next handoff leaves no stray text
   await surface.dismiss(note, { restore: true, claim: handoff.claim });
 
   assert.deepEqual(group.tabs.filter(isTextTab), [], "no text tab is left");
-  assert.deepEqual(group.tabs, [lumiere]);
+  assert.deepEqual(group.tabs, [vscodian]);
 });
 
 test("dismiss with a promptId closes the bar in the note's editor when the mirror is gone", async () => {
@@ -2219,7 +2219,7 @@ test("Search reclaim with a topLine pin keeps that exact line on openingSelectio
 });
 
 function editMirror() {
-  lumiereTab();
+  vscodianTab();
   const tab = cursorTab();
   tab.input = new TabInputText(Uri.parse(note));
   const editor: TextEditor = {
@@ -2551,7 +2551,7 @@ test("Edit-end ends as reader-closed when only the reader's text tab of the note
 async function watchReusedReaderTab(t: TestContext, inOtherGroup: boolean) {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
   const surface = host.cursorHandoff.createCursorHandoffSurface();
-  const away = lumiereTab();
+  const away = vscodianTab();
   let reader: Tab;
   if (inOtherGroup) {
     reader = openTextTab(addColumn(2));
@@ -2653,7 +2653,7 @@ for (const leave of [
         0,
         "closing the failed attempt's tab does not end Edit",
       );
-      lumiereTab();
+      vscodianTab();
     } else {
       vscode.window.tabGroups.activeTabGroup = beside;
     }
@@ -2683,7 +2683,7 @@ test("Edit-end stays while the reader's own tab it ran in is open, and ends with
 
 test("Edit-end has no tab to watch when the handoff opened none and no reader tab is active", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"] });
-  lumiereTab();
+  vscodianTab();
   const reader = openTextTab(addColumn(2));
   vscode.window.tabGroups.activeTabGroup = group;
   const surface = host.cursorHandoff.createCursorHandoffSurface();
@@ -2809,12 +2809,12 @@ test("Cursor handoff surface reads live editor state and checks native editor id
 test("ambiguous basenames, known previews and diffs are not reclaimed", async (t) => {
   const stop = host.reclaim.registerReclaim();
   t.after(() => stop.dispose());
-  const lumiere = lumiereTab();
+  const vscodian = vscodianTab();
   documents.push({
     uri: Uri.parse(note.replace("/vault/", "/other/")),
     isDirty: true,
   });
-  const markdown = switchInPlace(lumiere, undefined);
+  const markdown = switchInPlace(vscodian, undefined);
   const preview = switchInPlace(
     markdown,
     new TabInputCustom(Uri.parse(note), "another.preview"),
@@ -2831,7 +2831,7 @@ test("ambiguous basenames, known previews and diffs are not reclaimed", async (t
 for (const gate of ["reclaim disabled", "unassociated", "bypassed"] as const) {
   test(`an input-less Cursor tab stays in place when ${gate}`, async (t) => {
     if (gate === "reclaim disabled") {
-      settings.set(`lumiere.markdown.editor.reclaimTextEditor:${note}`, "off");
+      settings.set(`vscodian.markdown.editor.reclaimTextEditor:${note}`, "off");
     } else if (gate === "unassociated") {
       settings.set(`workbench.editorAssociations:${note}`, {
         "*.md": "default",
@@ -2868,7 +2868,7 @@ test("document-open warming reissues an already-open dirty note and deduplicates
 
 test("activation warms already-open Markdown notes with per-URI settings", async (t) => {
   const disabled = note.replace(".md", ".markdown");
-  settings.set(`lumiere.markdown.editor.warmTextDocument:${disabled}`, "off");
+  settings.set(`vscodian.markdown.editor.warmTextDocument:${disabled}`, "off");
   for (const uri of [note, disabled, "file:///vault/a.ts", "git:/vault/a.md"]) {
     documents.push({ uri: Uri.parse(uri), isDirty: true });
   }
@@ -2889,7 +2889,7 @@ test("watcher warming does not recursively warm the document-open event it creat
 for (const gate of ["off", "non-Cursor auto"] as const) {
   test(`proactive document-open warming respects ${gate}`, async (t) => {
     if (gate === "off") {
-      settings.set("lumiere.markdown.editor.warmTextDocument", "off");
+      settings.set("vscodian.markdown.editor.warmTextDocument", "off");
     } else {
       vscode.env.appName = "Visual Studio Code";
     }
@@ -2913,7 +2913,7 @@ for (const route of [
     const open =
       route === "public API"
         ? host.api
-            .nativePlatform("test.lumiere")
+            .nativePlatform("test.vscodian")
             .open(uri, { preserveFocus: true })
         : host.commands
             .createHostCommands()
@@ -3159,7 +3159,7 @@ test("a caret at the start does not reclaim before Search applies its range", as
 
 test("a plain open reclaims one settle after the text editor reports, not after the full wait", async (t) => {
   // Quick Open, the Explorer and links apply no range: waiting the whole
-  // report timeout for one only delays the note's Lumiere tab.
+  // report timeout for one only delays the note's VSCodian tab.
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const state = memento();
   await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
@@ -3251,13 +3251,13 @@ test("a text tab whose editor never reports waits the full report timeout", asyn
   assert.equal(commands[0]?.[0], "vscode.openWith");
 });
 
-test("with Lumiere associated directly, a text tab is not held for a Search range", async (t) => {
-  // Use Lumiere for Markdown associates Lumiere itself: the flag stays set, but a
+test("with VSCodian associated directly, a text tab is not held for a Search range", async (t) => {
+  // Use VSCodian for Markdown associates VSCodian itself: the flag stays set, but a
   // text tab is one someone chose, so the Search selection wait must not run.
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const state = memento();
   await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("lumiere.markdown.editor.reclaimInPlaceTextEditor", true);
+  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
   const stop = host.reclaim.registerReclaim(undefined, state as never);
   t.after(() => stop.dispose());
   switchToText();
@@ -3267,10 +3267,10 @@ test("with Lumiere associated directly, a text tab is not held for a Search rang
 });
 
 test("a default association without the workspace route keeps the text editor", async (t) => {
-  // Lumiere is Markdown's default editor, so "*.md": "default" is how someone
-  // keeps VS Code's text editor: it is never healed into Lumiere's route.
+  // VSCodian is Markdown's default editor, so "*.md": "default" is how someone
+  // keeps VS Code's text editor: it is never healed into VSCodian's route.
   const state = memento();
-  state.values.set("lumiere.reclaim.readerText", [note]);
+  state.values.set("vscodian.reclaim.readerText", [note]);
   settings.set("workbench.editorAssociations", {
     "*.md": "default",
     "*.markdown": "default",
@@ -3283,7 +3283,7 @@ test("a default association without the workspace route keeps the text editor", 
   );
   t.after(() => stop.dispose());
   assert.equal(state.values.has(MARKDOWN_WORKSPACE_EDITOR_KEY), false);
-  assert.deepEqual(state.values.get("lumiere.reclaim.readerText"), [note]);
+  assert.deepEqual(state.values.get("vscodian.reclaim.readerText"), [note]);
 
   tab.input = new TabInputText(Uri.parse(note));
   nativeHunkEditor(tab, 947);
@@ -3305,7 +3305,7 @@ test("a note an association keeps as text does not permanently stick via readerT
   tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
   await tick();
   assert.deepEqual(commands, []);
-  assert.equal(state.values.has("lumiere.reclaim.readerText"), false);
+  assert.equal(state.values.has("vscodian.reclaim.readerText"), false);
 });
 
 test("a new Search tab settles its selection before custom-editor handoff", async (t) => {
@@ -3725,10 +3725,10 @@ for (const ignored of [
       tab.input = { original: Uri.parse(note), modified: Uri.parse(note) };
     }
     if (ignored === "disabled") {
-      settings.set("lumiere.markdown.editor.reclaimTextEditor", "off");
+      settings.set("vscodian.markdown.editor.reclaimTextEditor", "off");
     }
     if (ignored === "unassociated") {
-      // Lumiere is the default editor; an association is how a note leaves it.
+      // VSCodian is the default editor; an association is how a note leaves it.
       settings.set("workbench.editorAssociations", { "*.md": "default" });
     }
     selectionChanged.fire({ textEditor: editor, kind });
@@ -3918,9 +3918,9 @@ function createFakeWebviewPanel() {
 
 test("registerEditor enables customTextEditorNavigation and revealRange respects options.selection and preserveFocus", async (t) => {
   const extension = {
-    id: "lumiere.markdown",
+    id: "vscodian.markdown",
     extensionUri: Uri.parse("file:///ext"),
-    packageJSON: { name: "lumiere", enabledApiProposals: [] as string[] },
+    packageJSON: { name: "vscodian", enabledApiProposals: [] as string[] },
   };
   let openedShell: PanelShell | undefined;
   const panels: PanelShell[] = [];
@@ -4513,8 +4513,8 @@ test("moveCustomTextEditor aborts if cancelled during viewState capture and disc
 
 test("reclaim skips missing Markdown paths (leaves built-in Text Editor)", async (t) => {
   // Product lock 2026-11-04: opening a missing .md (e.g. code test.md) may use
-  // the built-in Text Editor dirty buffer until Save. Do not openWith Lumiere,
-  // untitled bridge, or FileNotFound UI from Lumiere.
+  // the built-in Text Editor dirty buffer until Save. Do not openWith VSCodian,
+  // untitled bridge, or FileNotFound UI from VSCodian.
   const missing = `file:///vault/missing-open/test.md`;
   note = missing;
   host.markdownAbsent.setMarkdownAbsentOnDiskForTests((uri) => uri === missing);
@@ -4537,7 +4537,7 @@ test("reclaim skips missing Markdown paths (leaves built-in Text Editor)", async
   assert.equal(
     commands.some((entry) => entry[0] === "vscode.openWith"),
     false,
-    "missing path must not openWith Lumiere (or any view)",
+    "missing path must not openWith VSCodian (or any view)",
   );
   assert.equal(
     commands.some(
@@ -4557,8 +4557,8 @@ test("reclaim skips missing Markdown paths (leaves built-in Text Editor)", async
   );
 });
 
-test("a missing note opened in Lumiere directly goes back to the built-in Text Editor", async (t) => {
-  // With *.md associated to Lumiere, VS Code resolves Lumiere's editor even for
+test("a missing note opened in VSCodian directly goes back to the built-in Text Editor", async (t) => {
+  // With *.md associated to VSCodian, VS Code resolves VSCodian's editor even for
   // a path that does not exist yet; the 2026-11-04 lock keeps it as text.
   const missing = `file:///vault/missing-open/direct.md`;
   host.markdownAbsent.setMarkdownAbsentOnDiskForTests((uri) => uri === missing);
@@ -4566,9 +4566,9 @@ test("a missing note opened in Lumiere directly goes back to the built-in Text E
     host.markdownAbsent.setMarkdownAbsentOnDiskForTests(() => false),
   );
   const extension = {
-    id: "lumiere.markdown",
+    id: "vscodian.markdown",
     extensionUri: Uri.parse("file:///ext"),
-    packageJSON: { name: "lumiere", enabledApiProposals: [] as string[] },
+    packageJSON: { name: "vscodian", enabledApiProposals: [] as string[] },
   };
   const opened: PanelShell[] = [];
   const stop = host.editorPanels.registerEditor(
@@ -4591,14 +4591,14 @@ test("a missing note opened in Lumiere directly goes back to the built-in Text E
   provider.resolveCustomTextEditor(createFakeDoc(missing, [""]), panel);
   await tick();
 
-  assert.equal(opened.length, 0, "no Lumiere panel for a missing note");
+  assert.equal(opened.length, 0, "no VSCodian panel for a missing note");
   const openWith = commands.find((entry) => entry[0] === "vscode.openWith");
   assert.equal(String(openWith?.[1]), missing);
   assert.equal(openWith?.[2], "default");
   assert.equal(panel.disposed, true);
 });
 
-test("reclaim still openWith Lumiere for an existing Markdown path", async (t) => {
+test("reclaim still openWith VSCodian for an existing Markdown path", async (t) => {
   const existing = `file:///vault/missing-open/Welcome.md`;
   note = existing;
   // Present on disk (default beforeEach forces false; keep explicit).
@@ -4626,13 +4626,13 @@ test("reclaim still openWith Lumiere for an existing Markdown path", async (t) =
         entry[1] === existing &&
         entry[2] === viewType,
     ),
-    "existing Markdown path must openWith Lumiere",
+    "existing Markdown path must openWith VSCodian",
   );
 });
 
-test("after Save makes a missing path exist, a later open reclaims to Lumiere", async (t) => {
+test("after Save makes a missing path exist, a later open reclaims to VSCodian", async (t) => {
   // Product path: skip while absent; once the file exists, a later none→text
-  // open (close/reopen after Save) must openWith Lumiere.
+  // open (close/reopen after Save) must openWith VSCodian.
   const pathUri = `file:///vault/missing-open/save-then-reclaim.md`;
   note = pathUri;
   let absent = true;
@@ -4683,7 +4683,7 @@ test("after Save makes a missing path exist, a later open reclaims to Lumiere", 
         entry[1] === pathUri &&
         entry[2] === viewType,
     ),
-    "after Save, a later open of the now-existing path must openWith Lumiere",
+    "after Save, a later open of the now-existing path must openWith VSCodian",
   );
 });
 

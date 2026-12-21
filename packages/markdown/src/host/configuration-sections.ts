@@ -16,5 +16,5 @@ export function watchedSections(
       (key) => key.split("#")[0]!,
     ),
   );
-  return [...new Set(["lumiere.markdown", ...native])];
+  return [...new Set(["vscodian.markdown", ...native])];
 }

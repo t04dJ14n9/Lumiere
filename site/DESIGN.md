@@ -1,4 +1,4 @@
-# Lumiere landing page: design
+# VSCodian landing page: design
 
 The direction is not based on a survey of real sites (no design-reference service was connected). It follows the
 product: a quiet tool for reading and writing, so the page is calm, left-aligned and typographic, and the screenshots
@@ -6,10 +6,10 @@ carry the weight.
 
 ## Principles
 
-- The product is the picture. Every screenshot is real Lumiere in real VS Code, in the visitor's colour scheme.
+- The product is the picture. Every screenshot is real VSCodian in real VS Code, in the visitor's colour scheme.
 - Plain system fonts, no external requests, no scripts, no trackers.
 - One accent (copper, from the extension's icon) for actions and links. Not Obsidian's purple.
-- Say what Lumiere does not do as plainly as what it does.
+- Say what VSCodian does not do as plainly as what it does.
 
 ## Colour
 

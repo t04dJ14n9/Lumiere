@@ -13,10 +13,10 @@ test("Tags view title exposes sort and nested toggles", async () => {
   const generated = await contributions();
   const actions = generated.menus["view/title"] ?? [];
   const enableNested = actions.find(
-    (action) => action.command === "lumiere.markdown.tags.enableNested",
+    (action) => action.command === "vscodian.markdown.tags.enableNested",
   );
   const disableNested = actions.find(
-    (action) => action.command === "lumiere.markdown.tags.disableNested",
+    (action) => action.command === "vscodian.markdown.tags.disableNested",
   );
   assert.ok(enableNested);
   assert.ok(disableNested);

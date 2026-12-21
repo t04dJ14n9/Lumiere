@@ -49,7 +49,7 @@ const RUNS = [
 const RUNS_ORIGINAL = RUNS.join("\r\n");
 const RUNS_DELETED = RUNS.filter((_, index) => index !== 4).join("\r\n");
 
-/** The Lumiere panel's frame: the webview frame whose editor holds the text. */
+/** The VSCodian panel's frame: the webview frame whose editor holds the text. */
 async function panelWith(page: Page, text: string) {
   for (const frame of page.frames()) {
     if (
@@ -128,7 +128,7 @@ async function caretFrom(
   }, text);
 }
 
-/** How many lines of the Lumiere panel read `text`. */
+/** How many lines of the VSCodian panel read `text`. */
 async function linesReading(page: Page, text: string): Promise<number> {
   const frame = await panelWith(page, text);
   return frame
@@ -136,7 +136,7 @@ async function linesReading(page: Page, text: string): Promise<number> {
     : -1;
 }
 
-/** Text of the Lumiere panel, as the user reads it. */
+/** Text of the VSCodian panel, as the user reads it. */
 async function panelText(
   page: Page,
   text: string,
@@ -145,7 +145,7 @@ async function panelText(
   return frame?.locator(".cm-content").innerText();
 }
 
-/** Opens the note in Lumiere's panel and waits until `text` shows in it. */
+/** Opens the note in VSCodian's panel and waits until `text` shows in it. */
 async function openNote(page: Page, note: string, text: string): Promise<void> {
   await closeEditorGroups(page);
   const row = page
@@ -166,7 +166,7 @@ async function openNote(page: Page, note: string, text: string): Promise<void> {
   await expect.poll(() => panelText(page, text)).toContain(text);
 }
 
-/** VS Code's own text editor for the note, beside the Lumiere panel. */
+/** VS Code's own text editor for the note, beside the VSCodian panel. */
 async function openTextEditorBeside(page: Page) {
   await page.keyboard.press("ControlOrMeta+Backslash");
   await reopenWith(page, "Text Editor");
@@ -174,7 +174,7 @@ async function openTextEditorBeside(page: Page) {
   return page.locator(".monaco-editor:visible").first();
 }
 
-test("a CRLF note edited in VS Code's text editor, then undone there, keeps Lumiere's text and caret in step", async () => {
+test("a CRLF note edited in VS Code's text editor, then undone there, keeps VSCodian's text and caret in step", async () => {
   const file = path.join(paths.workspace, NOTE);
   writeFileSync(file, ORIGINAL + "\r\n");
   const browser = await chromium.connectOverCDP(readState().webSocket);
@@ -241,7 +241,7 @@ test("a CRLF note edited in VS Code's text editor, then undone there, keeps Lumi
   }
 });
 
-test("Delete Line on the first of four identical CRLF lines moves Lumiere's caret with the text, and Undo brings it back", async () => {
+test("Delete Line on the first of four identical CRLF lines moves VSCodian's caret with the text, and Undo brings it back", async () => {
   const file = path.join(paths.workspace, RUNS_NOTE);
   writeFileSync(file, RUNS_ORIGINAL + "\r\n");
   const browser = await chromium.connectOverCDP(readState().webSocket);

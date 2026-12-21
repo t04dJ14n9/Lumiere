@@ -101,7 +101,7 @@ function answerNotePages(ctx: Context): void {
 
 /**
  * When the VS Code adapter offers Explorer drop reclaim, convert matching
- * pinned media tabs into attachments on the prior Lumiere note.
+ * pinned media tabs into attachments on the prior VSCodian note.
  */
 function reclaimExplorerOpens(ctx: Context): void {
   const register = ctx.customEditors?.registerExplorerAttachmentReclaim;
@@ -110,12 +110,12 @@ function reclaimExplorerOpens(ctx: Context): void {
   }
   ctx.effect(() =>
     register({
-      reclaim: async ({ resourceUri, column, lumiereUri }) => {
+      reclaim: async ({ resourceUri, column, vscodianUri }) => {
         const panel = ctx.editors
           .all()
           .find(
             (item) =>
-              item.document.uri === lumiereUri && item.column === column,
+              item.document.uri === vscodianUri && item.column === column,
           );
         if (!panel) {
           return;

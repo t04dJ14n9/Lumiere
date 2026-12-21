@@ -1,12 +1,12 @@
-# AGENT.md — Developing a Lumiere custom plugin
+# AGENT.md — Developing a VSCodian custom plugin
 
 > Complementary to [AGENTS.md](AGENTS.md); does **not** replace it. Use this
 > file for **user / third-party custom plugins**; use AGENTS.md when changing
-> Lumiere itself.
+> VSCodian itself.
 
 This file teaches an **external coding agent** (local Codex or a human) how to
-build a **user / third-party plugin** that obeys Lumiere’s extension
-core. If you are changing Lumiere itself (kernel, built-in `src/plugins/`,
+build a **user / third-party plugin** that obeys VSCodian’s extension
+core. If you are changing VSCodian itself (kernel, built-in `src/plugins/`,
 webview), stop and read **AGENTS.md** instead.
 
 **Routing (for maintainers / AGENTS.md):** If the task is a user / third-party
@@ -19,8 +19,8 @@ the same imperative bridge (Codex typically discovers AGENTS.md first).
 ## 0. One-sentence rule
 
 A custom plugin is a **separate VS Code extension** (separate **extension
-identity/package**, **not** a process sandbox) that activates Lumiere’s **Public API v1** and registers with `api.plugin({ … })`. It is
-**not** a new folder under Lumiere’s `src/plugins/`. The consumer and Lumiere
+identity/package**, **not** a process sandbox) that activates VSCodian’s **Public API v1** and registers with `api.plugin({ … })`. It is
+**not** a new folder under VSCodian’s `src/plugins/`. The consumer and VSCodian
 must run in the **same Extension Host** (v1 supported scope: **local desktop**).
 
 ---
@@ -29,27 +29,27 @@ must run in the **same Extension Host** (v1 supported scope: **local desktop**).
 
 | Kind | Where it lives | How it loads |
 |------|----------------|--------------|
-| Built-in feature/core | `src/plugins/<id>/` inside Lumiere | Bundled; manifests → `package.json` via `pnpm contributions` |
-| **Custom / third-party (you)** | Your own extension repo / folder | VS Code activates your extension → you call Lumiere `api.plugin` |
+| Built-in feature/core | `src/plugins/<id>/` inside VSCodian | Bundled; manifests → `package.json` via `pnpm contributions` |
+| **Custom / third-party (you)** | Your own extension repo / folder | VS Code activates your extension → you call VSCodian `api.plugin` |
 
-Lumiere’s editor webview stays **untrusted**. In API **v1**, your code runs in
+VSCodian’s editor webview stays **untrusted**. In API **v1**, your code runs in
 the **Extension Host** as **your** extension identity. Multiple extensions often
 **share one Extension Host process** — a separate extension is **not** its own
 OS process or sandbox. You contribute **data and host callbacks** (markers,
 actions, commands, sanitized code-block HTML/Markdown, link claims). You do
 **not** inject scripts into the Live Preview webview.
 
-**Same Extension Host:** Lumiere’s exported API is available only to consumers
+**Same Extension Host:** VSCodian’s exported API is available only to consumers
 in the **same** Extension Host. Remote SSH / WSL / Containers / Codespaces can
 split local vs remote hosts. **v1 supported path is local desktop.** Do not
-claim remote support unless placement is aligned with Lumiere’s real manifest
-and proven. Looked up (do not invent): Lumiere currently has `"main"` only —
+claim remote support unless placement is aligned with VSCodian’s real manifest
+and proven. Looked up (do not invent): VSCodian currently has `"main"` only —
 **no** `"browser"`, **no** `"extensionKind"` in `package.json`.
 
-Built-in shape (e.g. `wordCount`: `manifest.ts` + `host.ts`) is for Lumiere
+Built-in shape (e.g. `wordCount`: `manifest.ts` + `host.ts`) is for VSCodian
 core contributors only. Copy the **sample external plugin** instead:
 
-- In Lumiere checkout: `test/fixtures/sample-plugin/` (**sole canonical template**)
+- In VSCodian checkout: `test/fixtures/sample-plugin/` (**sole canonical template**)
 - Walkthrough: [API.md](API.md) § External plugins and § Complete example
 - Design: [DESIGN.md](DESIGN.md) §18
 
@@ -57,8 +57,8 @@ core contributors only. Copy the **sample external plugin** instead:
 
 ## 2. Prerequisites
 
-- Lumiere installed (or under development) with **API version 1**.
-- Extension ID to depend on: `t04dj14n9.lumiere`.
+- VSCodian installed (or under development) with **API version 1**.
+- Extension ID to depend on: `t04dj14n9.vscodian`.
 - Node.js tooling to bundle your extension (`esbuild` / `tsc` as you prefer).
 - For packaging: `@vscode/vsce`.
 - Local editor: VS Code or Cursor with
@@ -79,25 +79,25 @@ Read before coding:
 1. Create a new extension folder (or copy `test/fixtures/sample-plugin/`).
 2. Set `publisher` + `name` → extension ID `publisher.name`.
 3. In `package.json`:
-   - `"extensionDependencies": ["t04dj14n9.lumiere"]`
+   - `"extensionDependencies": ["t04dj14n9.vscodian"]`
    - Activation: at least
      `"onLanguage:markdown"` and
-     `"onCustomEditor:lumiere.markdown.editor"`
+     `"onCustomEditor:vscodian.markdown.editor"`
      (`onCustomEditor:<viewType>` is an **activation event**, not ownership of
-     that custom editor — Lumiere still owns the editor.)
+     that custom editor — VSCodian still owns the editor.)
    - Declare any commands under **your** `contributes.commands` (palette entries
-     are yours; Lumiere does not invent them).
+     are yours; VSCodian does not invent them).
    - Declare **`capabilities.untrustedWorkspaces`** deliberately (see §7.3).
      Samples: prefer `"supported": false`.
-4. Obtain types from Lumiere `dist/api/` (`types.d.ts`, `plugin-types.d.ts`, …)
-   after `pnpm build` in Lumiere, or copy those declarations into your repo.
+4. Obtain types from VSCodian `dist/api/` (`types.d.ts`, `plugin-types.d.ts`, …)
+   after `pnpm build` in VSCodian, or copy those declarations into your repo.
 5. In `activate`:
-   - `const ext = vscode.extensions.getExtension<MarkdownWorkshopApi>("t04dj14n9.lumiere")`
+   - `const ext = vscode.extensions.getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian")`
    - `const api = await ext?.activate()`
    - Abort unless `api?.apiVersion === 1`
    - `context.subscriptions.push(api.plugin(yourDefinition))`
    - Note: with `extensionDependencies`, VS Code may prevent normal activation
-     if Lumiere is missing — your `apiVersion` guard covers the soft-fail path
+     if VSCodian is missing — your `apiVersion` guard covers the soft-fail path
      when activation still reaches your code; do not conflate the two.
 6. Implement `ExternalPlugin` (`id`, `ownerExtensionId`, `title`, `description`,
    `defaultEnabled`, `inject`, `apply`).
@@ -105,10 +105,10 @@ Read before coding:
      (`publisher.name`).
 7. Run locally on **local desktop** (see §8). Verify Show Plugin Status lists
    your plugin.
-8. Toggle `"lumiere.markdown.plugins.external": { "<your.id>": false }` and
+8. Toggle `"vscodian.markdown.plugins.external": { "<your.id>": false }` and
    confirm contributions disappear.
 
-**Settings namespace:** use `lumiere.markdown.*` (the product's settings
+**Settings namespace:** use `vscodian.markdown.*` (the product's settings
 namespace). Keep this file in sync with [API.md](API.md).
 
 ---
@@ -137,20 +137,20 @@ Hard rules:
 - `id` starts with the owner **publisher** and a dot; must not collide with
   built-ins or another registered external id (`DuplicateContribution`).
 - **`ownerExtensionId` MUST equal the author’s own exact VS Code extension ID**
-  (`publisher.name`). Lumiere verifies the id is installed / consistent enough
+  (`publisher.name`). VSCodian verifies the id is installed / consistent enough
   for **anti-confusion / collision** checks — this is **not authentication**
   and does not prove the caller is trustworthy.
 - Namespaces prevent accidents; they **do not authenticate** other extensions.
 - `inject` lists every public service you read. Anything else throws
-  `UndeclaredService`. Internal Lumiere services are not exposed through the supported Public API/plugin context.
+  `UndeclaredService`. Internal VSCodian services are not exposed through the supported Public API/plugin context.
 - `apply` may be async. Failure → plugin state `failed` (see Show Plugin
-  Status); do not crash Lumiere.
+  Status); do not crash VSCodian.
 - Push the returned `PluginHandle` onto `context.subscriptions`. `dispose()`
   unregisters and tears down effects.
 
 Enablement:
 
-- Setting map: `lumiere.markdown.plugins.external`
+- Setting map: `vscodian.markdown.plugins.external`
 - Example: `{ "acme.badges": false }`
 - Scopes: user / workspace / workspace folder (via API
   `setPluginEnabled` / Settings UI **Manage Plugins**)
@@ -194,8 +194,8 @@ Only these (declare in `inject`):
 | `vault` | `resolveLink`, `getMetadata`, `getBacklinks`, `onDidResolveLinks` (read-only) |
 | `markers` | `set`, `clear`, `registerAction` — badges on note ranges |
 | `commands` | `register(id, run)` — `id` must start with your extension id |
-| `codeBlocks` | `register({ language, render })` — returns `{ markdown }` **or** `{ html }`; sanitized; **trusted workspaces only** (Lumiere gate) |
-| `logger` | `debug` / `warn` / `error` → Lumiere output channel |
+| `codeBlocks` | `register({ language, render })` — returns `{ markdown }` **or** `{ html }`; sanitized; **trusted workspaces only** (VSCodian gate) |
+| `logger` | `debug` / `warn` / `error` → VSCodian output channel |
 
 Always available on context (not via inject list semantics beyond docs): `on`,
 `effect` — treat them as part of the external context contract in API.md.
@@ -233,30 +233,30 @@ Normative detail: **API.md**. Do not invent members.
 
 | Layer | Meaning |
 |-------|---------|
-| **L0** Lumiere built-ins | First-party; full kernel |
-| **L1** Your extension | Full `vscode.*` available to **your** extension identity (often shared Extension Host with other extensions); Lumiere only exposes `PublicServices` inside `apply` |
+| **L0** VSCodian built-ins | First-party; full kernel |
+| **L1** Your extension | Full `vscode.*` available to **your** extension identity (often shared Extension Host with other extensions); VSCodian only exposes `PublicServices` inside `apply` |
 | **L2** Editor webview | Untrusted; your v1 plugin never runs there |
 
-Lumiere’s isolation stops you from touching **internal** services and from
+VSCodian’s isolation stops you from touching **internal** services and from
 running in the webview. It does **not** sandbox your extension from the rest of
 VS Code, and it does **not** give you a private process. Treat third-party
-plugins as **untrusted relative to Lumiere core**: users should install
-extensions they trust. There is **no** Lumiere first-run permission UI for
+plugins as **untrusted relative to VSCodian core**: users should install
+extensions they trust. There is **no** VSCodian first-run permission UI for
 external plugins — rely on VS Code’s install / Workspace Trust UX.
 
 ### 7.2 Same Extension Host
 
-- Obtain Lumiere’s API only when your extension and Lumiere run in the
+- Obtain VSCodian’s API only when your extension and VSCodian run in the
   **same Extension Host**.
 - **v1:** develop and test on **local desktop**.
 - Remote windows can place extensions on different hosts; the exported API then
-  fails even with `extensionDependencies`. Do not invent Lumiere’s
+  fails even with `extensionDependencies`. Do not invent VSCodian’s
   `extensionKind`; align only with its real manifest if remote support is
   designed later.
 
 ### 7.3 Your extension’s Workspace Trust contract
 
-Lumiere’s code-block processor gate (off in untrusted workspaces) is
+VSCodian’s code-block processor gate (off in untrusted workspaces) is
 **defense in depth**. It does **not** replace **your** extension’s trust
 declaration.
 
@@ -270,27 +270,27 @@ Authors **must** set `capabilities.untrustedWorkspaces` deliberately:
 
 If you choose `limited` or `true`, you **must** gate your own trust-sensitive
 behavior (`vscode.workspace.fs`, spawning processes, interpreting workspace
-configuration, network, etc.). Do not rely on Lumiere’s processor gate alone.
+configuration, network, etc.). Do not rely on VSCodian’s processor gate alone.
 
 Optional: use `restrictedConfigurations` for settings that must not apply in
 Restricted Mode (see VS Code Workspace Trust extension guide).
 
 ### 7.4 Do not
 
-- Add or edit files under Lumiere `src/plugins/` for a third-party feature.
-- Dynamic-import or `eval` vault / workspace scripts into Lumiere.
-- Bundle or expect API v2 webview modules (`lumiere.markdown.webviewPlugins`)
+- Add or edit files under VSCodian `src/plugins/` for a third-party feature.
+- Dynamic-import or `eval` vault / workspace scripts into VSCodian.
+- Bundle or expect API v2 webview modules (`vscodian.markdown.webviewPlugins`)
   — designed, not the v1 custom-plugin path.
-- Register custom editors through Lumiere API v1 (that is P7 / API v2 editor
-  plugins — separate design). Using `onCustomEditor:lumiere.markdown.editor`
+- Register custom editors through VSCodian API v1 (that is P7 / API v2 editor
+  plugins — separate design). Using `onCustomEditor:vscodian.markdown.editor`
   only **activates** your extension when that editor opens; it does not make
   you the editor owner.
 - Change Markdown parsing / CodeMirror extensions from outside.
-- Write note text through secret Lumiere APIs; use VS Code `WorkspaceEdit` /
+- Write note text through secret VSCodian APIs; use VS Code `WorkspaceEdit` /
   `TextDocument` so the editor follows the document.
 - Use command IDs outside your extension id prefix.
 - Set `ownerExtensionId` to someone else’s extension id.
-- Rely on undocumented Lumiere internals or non-frozen objects (API returns
+- Rely on undocumented VSCodian internals or non-frozen objects (API returns
   are frozen).
 - Claim a “fully automated E2E custom-plugin flow” from unit + manual alone
   (see §9).
@@ -311,12 +311,12 @@ code --user-data-dir /tmp/mdwb-plugin-dev/user \
   /path/to/a/markdown/vault
 ```
 
-Install or also develop Lumiere into the **same local profile** first
+Install or also develop VSCodian into the **same local profile** first
 (VSIX or second `--extensionDevelopmentPath` as your tooling allows) so they can
 run together locally; both must ultimately resolve to the **same Extension Host**.
 The canonical v1 consumer/sample is a Node-host extension with a `main` entry.
 
-In-repo sample build (Lumiere root):
+In-repo sample build (VSCodian root):
 
 ```sh
 pnpm sample
@@ -330,7 +330,7 @@ npx @vscode/vsce package --no-dependencies --allow-missing-repository --skip-lic
 code --install-extension your-plugin-0.0.1.vsix
 ```
 
-Marketplace publish is optional and owner-gated for Lumiere itself; your
+Marketplace publish is optional and owner-gated for VSCodian itself; your
 plugin’s publish policy is yours.
 
 ---
@@ -339,26 +339,26 @@ plugin’s publish policy is yours.
 
 Before claiming a custom plugin works (**API / lifecycle + manual integration**):
 
-1. Soft-fail when Lumiere API is unreachable from your `activate` path
+1. Soft-fail when VSCodian API is unreachable from your `activate` path
    (`apiVersion` guard / missing export). Separately understand that
-   `extensionDependencies` may prevent normal activation if Lumiere is not
+   `extensionDependencies` may prevent normal activation if VSCodian is not
    installed — that is VS Code behavior, not the same as your guard.
-2. Plugin appears in **Lumiere: Show Plugin Status** / catalog
+2. Plugin appears in **VSCodian: Show Plugin Status** / catalog
    (same local Extension Host).
 3. At least one trivial contribution works (marker **or** command **or**
    claimed link **or** code-block language). Prefer proving **command + marker**
    when aiming at native E2E later.
-4. Disable via `lumiere.markdown.plugins.external` removes the contribution
+4. Disable via `vscodian.markdown.plugins.external` removes the contribution
    without breaking built-ins.
 5. Re-enable restores it.
 6. Disposing the handle / deactivating the extension cleans up.
-7. No imports of Lumiere internals; only public types + `vscode`.
+7. No imports of VSCodian internals; only public types + `vscode`.
 8. Commands declared in **your** `package.json` if they should show in the
    palette.
 9. `capabilities.untrustedWorkspaces` declared deliberately; samples default
    `false`; `limited`/`true` gate trust-sensitive behavior.
 10. `ownerExtensionId` equals your exact `publisher.name`.
-11. If you added automated tests in Lumiere’s repo for a fixture: prefer
+11. If you added automated tests in VSCodian’s repo for a fixture: prefer
     **unit** tests; do not add `test/vscode` / browser cases unless the owner
     explicitly approved (see AGENTS.md testing policy).
 
@@ -380,10 +380,10 @@ Before claiming a custom plugin works (**API / lifecycle + manual integration**)
   unrelated future path
 - Workspace-folder plugin loaders (Approach B as defined — permanently rejected)
 - Claiming remote SSH/WSL/Containers custom-plugin support in v1
-- Changing Lumiere kernel, lint rules, or AGENTS.md norms (except the
+- Changing VSCodian kernel, lint rules, or AGENTS.md norms (except the
   one-line AGENT.md routing sentence already in AGENTS.md)
-- Pushing or publishing Lumiere
-- Lumiere first-run permission UI for external plugins
+- Pushing or publishing VSCodian
+- VSCodian first-run permission UI for external plugins
 
 ---
 
@@ -393,7 +393,7 @@ Before claiming a custom plugin works (**API / lifecycle + manual integration**)
 |-----|-----|
 | [API.md](API.md) | Normative Public API v1 |
 | [DESIGN.md](DESIGN.md) §18–§19 | Architecture + security |
-| [AGENTS.md](AGENTS.md) | Lumiere **core** agent rules (not plugin authors); must route custom-plugin tasks here |
+| [AGENTS.md](AGENTS.md) | VSCodian **core** agent rules (not plugin authors); must route custom-plugin tasks here |
 | `test/fixtures/sample-plugin/` | Canonical minimal extension (sole template for now) |
 | `docs/MANUAL_TEST_PLAN.md` § External plugins | Human acceptance script |
 
@@ -401,8 +401,8 @@ Before claiming a custom plugin works (**API / lifecycle + manual integration**)
 
 ## 12. Relationship statement (for maintainers)
 
-- **AGENTS.md** = how to develop Lumiere.
-- **AGENT.md** = how to develop a plugin that **uses** Lumiere.
+- **AGENTS.md** = how to develop VSCodian.
+- **AGENT.md** = how to develop a plugin that **uses** VSCodian.
 - Keep both. Cross-link; never merge into one file without an explicit owner
   decision.
 - **AGENTS.md must** contain an imperative routing sentence pointing custom /

@@ -1,8 +1,8 @@
 {
   "customEditors": [
     {
-      "viewType": "lumiere.pdf.viewer",
-      "displayName": "Lumiere PDF",
+      "viewType": "vscodian.pdf.viewer",
+      "displayName": "VSCodian PDF",
       "selector": [
         {
           "filenamePattern": "*.pdf"
@@ -13,80 +13,80 @@
   ],
   "commands": [
     {
-      "command": "lumiere.pdf.lookUp",
+      "command": "vscodian.pdf.lookUp",
       "title": "Look Up",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.openSettings",
+      "command": "vscodian.pdf.openSettings",
       "title": "Open Settings",
       "category": "PDF",
       "icon": "$(settings-gear)"
     },
     {
-      "command": "lumiere.pdf.changeSetting",
+      "command": "vscodian.pdf.changeSetting",
       "title": "Change Setting\u2026",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.toggleSmoothScrolling",
+      "command": "vscodian.pdf.toggleSmoothScrolling",
       "title": "Toggle Smooth Scrolling",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.toggleKeyboardShortcuts",
+      "command": "vscodian.pdf.toggleKeyboardShortcuts",
       "title": "Toggle Keyboard Shortcuts",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.setDefaultZoom",
+      "command": "vscodian.pdf.setDefaultZoom",
       "title": "Set Default Zoom\u2026",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.setDefaultPageLayout",
+      "command": "vscodian.pdf.setDefaultPageLayout",
       "title": "Set Default Page Layout\u2026",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.setDefaultScrollMode",
+      "command": "vscodian.pdf.setDefaultScrollMode",
       "title": "Set Default Scrolling\u2026",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.enterZen",
+      "command": "vscodian.pdf.enterZen",
       "title": "Enter Zen Mode",
       "category": "PDF",
       "icon": "$(screen-full)"
     },
     {
-      "command": "lumiere.pdf.exitZen",
+      "command": "vscodian.pdf.exitZen",
       "title": "Exit Zen Mode",
       "category": "PDF",
       "icon": "$(screen-normal)"
     },
     {
-      "command": "lumiere.pdf.previousPageKeepingPlace",
+      "command": "vscodian.pdf.previousPageKeepingPlace",
       "title": "Previous Page, Keeping Place",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.nextPageKeepingPlace",
+      "command": "vscodian.pdf.nextPageKeepingPlace",
       "title": "Next Page, Keeping Place",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.copyLinkForAgent",
+      "command": "vscodian.pdf.copyLinkForAgent",
       "title": "Copy Link for Agents",
       "category": "PDF",
       "icon": "$(comment-discussion)",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.copyLinkForNotes",
+      "command": "vscodian.pdf.copyLinkForNotes",
       "title": "Copy Link for Notes",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodeEmbedPdf.bridge.envelope",
@@ -94,506 +94,506 @@
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.openLocation",
+      "command": "vscodian.pdf.openLocation",
       "title": "Open Location\u2026",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.openNativeLink",
+      "command": "vscodian.pdf.openNativeLink",
       "title": "Open PDF Link",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.goToOutlineItem",
+      "command": "vscodian.pdf.goToOutlineItem",
       "title": "Go to Outline Item\u2026",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.expandOutline",
+      "command": "vscodian.pdf.expandOutline",
       "title": "Expand All",
       "category": "PDF",
       "icon": "$(expand-all)"
     },
     {
-      "command": "lumiere.pdf.enableOutlineFollowCursor",
+      "command": "vscodian.pdf.enableOutlineFollowCursor",
       "title": "Follow Cursor",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.disableOutlineFollowCursor",
+      "command": "vscodian.pdf.disableOutlineFollowCursor",
       "title": "Follow Cursor",
       "category": "PDF",
       "icon": "$(check)"
     },
     {
-      "command": "lumiere.pdf.toggleSidePanel",
+      "command": "vscodian.pdf.toggleSidePanel",
       "title": "Toggle Side Panel",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.showSidePanel",
+      "command": "vscodian.pdf.showSidePanel",
       "title": "Show Side Panel",
       "category": "PDF",
       "icon": "$(layout-sidebar-left-off)",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.hideSidePanel",
+      "command": "vscodian.pdf.hideSidePanel",
       "title": "Hide Side Panel",
       "category": "PDF",
       "icon": "$(layout-sidebar-left)",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.copyMcpSetup",
+      "command": "vscodian.pdf.copyMcpSetup",
       "title": "Copy MCP Setup for Claude Code / Codex\u2026",
       "category": "PDF"
     },
     {
-      "command": "lumiere.pdf.previousPage",
+      "command": "vscodian.pdf.previousPage",
       "title": "Previous Page",
       "category": "PDF",
       "icon": "$(chevron-up)",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.canGoBack"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.canGoBack"
     },
     {
-      "command": "lumiere.pdf.nextPage",
+      "command": "vscodian.pdf.nextPage",
       "title": "Next Page",
       "category": "PDF",
       "icon": "$(chevron-down)",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.canGoForward"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.canGoForward"
     },
     {
-      "command": "lumiere.pdf.goToPage",
+      "command": "vscodian.pdf.goToPage",
       "title": "Go to Page\u2026",
       "category": "PDF",
       "icon": "$(list-ordered)"
     },
     {
-      "command": "lumiere.pdf.zoomOut",
+      "command": "vscodian.pdf.zoomOut",
       "title": "Zoom Out",
       "category": "PDF",
       "icon": "$(zoom-out)"
     },
     {
-      "command": "lumiere.pdf.zoomIn",
+      "command": "vscodian.pdf.zoomIn",
       "title": "Zoom In",
       "category": "PDF",
       "icon": "$(zoom-in)"
     },
     {
-      "command": "lumiere.pdf.selectZoom",
+      "command": "vscodian.pdf.selectZoom",
       "title": "Zoom\u2026",
       "category": "PDF",
       "icon": "$(search-fuzzy)"
     },
     {
-      "command": "lumiere.pdf.fitWidth",
+      "command": "vscodian.pdf.fitWidth",
       "title": "Fit Width",
       "category": "PDF",
       "icon": "$(arrow-both)"
     },
     {
-      "command": "lumiere.pdf.fitPage",
+      "command": "vscodian.pdf.fitPage",
       "title": "Fit Page",
       "category": "PDF",
       "icon": "$(screen-full)"
     },
     {
-      "command": "lumiere.pdf.find",
+      "command": "vscodian.pdf.find",
       "title": "Find in PDF",
       "category": "PDF",
       "icon": "$(search)"
     },
     {
-      "command": "lumiere.pdf.toggleOutline",
+      "command": "vscodian.pdf.toggleOutline",
       "title": "Toggle Outline",
       "category": "PDF",
       "icon": "$(list-tree)"
     },
     {
-      "command": "lumiere.pdf.selectTextTool",
+      "command": "vscodian.pdf.selectTextTool",
       "title": "Select Text Tool",
       "category": "PDF",
       "icon": "$(whole-word)"
     },
     {
-      "command": "lumiere.pdf.selectRegionTool",
+      "command": "vscodian.pdf.selectRegionTool",
       "title": "Select Region Tool",
       "category": "PDF",
       "icon": "$(inspect)"
     },
     {
-      "command": "lumiere.pdf.highlightSelection",
+      "command": "vscodian.pdf.highlightSelection",
       "title": "Highlight",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasTextSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
-      "command": "lumiere.pdf.underlineSelection",
+      "command": "vscodian.pdf.underlineSelection",
       "title": "Underline",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasTextSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
-      "command": "lumiere.pdf.strikeoutSelection",
+      "command": "vscodian.pdf.strikeoutSelection",
       "title": "Strikeout",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasTextSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
-      "command": "lumiere.pdf.squigglySelection",
+      "command": "vscodian.pdf.squigglySelection",
       "title": "Squiggly",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasTextSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
-      "command": "lumiere.pdf.highlightWithNote",
+      "command": "vscodian.pdf.highlightWithNote",
       "title": "Highlight with Note",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasTextSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
-      "command": "lumiere.pdf.editAnnotationNote",
+      "command": "vscodian.pdf.editAnnotationNote",
       "title": "Edit Note\u2026",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasAnnotationSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
-      "command": "lumiere.pdf.annotationColor.yellow",
+      "command": "vscodian.pdf.annotationColor.yellow",
       "title": "Yellow",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasAnnotationSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
-      "command": "lumiere.pdf.annotationColor.red",
+      "command": "vscodian.pdf.annotationColor.red",
       "title": "Red",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasAnnotationSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
-      "command": "lumiere.pdf.annotationColor.blue",
+      "command": "vscodian.pdf.annotationColor.blue",
       "title": "Blue",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasAnnotationSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
-      "command": "lumiere.pdf.annotationColor.green",
+      "command": "vscodian.pdf.annotationColor.green",
       "title": "Green",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasAnnotationSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
-      "command": "lumiere.pdf.annotationColor.purple",
+      "command": "vscodian.pdf.annotationColor.purple",
       "title": "Purple",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasAnnotationSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
-      "command": "lumiere.pdf.annotationColor.black",
+      "command": "vscodian.pdf.annotationColor.black",
       "title": "Black",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasAnnotationSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
-      "command": "lumiere.pdf.annotationUndo",
+      "command": "vscodian.pdf.annotationUndo",
       "title": "Undo Annotation",
       "category": "PDF",
       "icon": "$(discard)",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.annotationRedo",
+      "command": "vscodian.pdf.annotationRedo",
       "title": "Redo Annotation",
       "category": "PDF",
       "icon": "$(redo)",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.annotationRetrySave",
+      "command": "vscodian.pdf.annotationRetrySave",
       "title": "Retry Annotation Save",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.saveAnnotationsIntoPdf",
+      "command": "vscodian.pdf.saveAnnotationsIntoPdf",
       "title": "Save Annotations into This PDF",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.exportAnnotatedCopy",
+      "command": "vscodian.pdf.exportAnnotatedCopy",
       "title": "Export Annotated Copy…",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.deleteAnnotation",
+      "command": "vscodian.pdf.deleteAnnotation",
       "title": "Delete Annotation",
       "category": "PDF",
-      "enablement": "lumiere.pdf.pdfActive && lumiere.pdf.hasAnnotationSelection"
+      "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
-      "command": "lumiere.pdf.selectToolbarMode",
+      "command": "vscodian.pdf.selectToolbarMode",
       "title": "Choose Toolbar Location\u2026",
       "category": "PDF",
       "icon": "$(layout)"
     },
     {
-      "command": "lumiere.pdf.cyclePageColors",
+      "command": "vscodian.pdf.cyclePageColors",
       "title": "Cycle Page Colors",
       "category": "PDF",
       "icon": "$(color-mode)",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.actualSize",
+      "command": "vscodian.pdf.actualSize",
       "title": "Actual Size (100%)",
       "category": "PDF",
       "icon": "$(symbol-numeric)",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.selectView",
+      "command": "vscodian.pdf.selectView",
       "title": "View\u2026",
       "category": "PDF",
       "icon": "$(layout)",
-      "enablement": "lumiere.pdf.pdfActive"
+      "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "lumiere.pdf.singlePage",
+      "command": "vscodian.pdf.singlePage",
       "title": "Single Page",
       "category": "PDF",
       "icon": "$(file)",
-      "enablement": "lumiere.pdf.pdfActive",
-      "toggled": "lumiere.pdf.pageLayout == 'single'"
+      "enablement": "vscodian.pdf.pdfActive",
+      "toggled": "vscodian.pdf.pageLayout == 'single'"
     },
     {
-      "command": "lumiere.pdf.twoPageSpread",
+      "command": "vscodian.pdf.twoPageSpread",
       "title": "Two Pages (1\u20132, 3\u20134)",
       "category": "PDF",
       "icon": "$(book)",
-      "enablement": "lumiere.pdf.pdfActive",
-      "toggled": "lumiere.pdf.pageLayout == 'spread'"
+      "enablement": "vscodian.pdf.pdfActive",
+      "toggled": "vscodian.pdf.pageLayout == 'spread'"
     },
     {
-      "command": "lumiere.pdf.twoPageCover",
+      "command": "vscodian.pdf.twoPageCover",
       "title": "Two Pages with Cover (1, 2\u20133)",
       "category": "PDF",
       "icon": "$(book)",
-      "enablement": "lumiere.pdf.pdfActive",
-      "toggled": "lumiere.pdf.pageLayout == 'spreadCover'"
+      "enablement": "vscodian.pdf.pdfActive",
+      "toggled": "vscodian.pdf.pageLayout == 'spreadCover'"
     },
     {
-      "command": "lumiere.pdf.continuousScroll",
+      "command": "vscodian.pdf.continuousScroll",
       "title": "Continuous Scrolling",
       "category": "PDF",
       "icon": "$(list-ordered)",
-      "enablement": "lumiere.pdf.pdfActive",
-      "toggled": "lumiere.pdf.scrollMode == 'continuous'"
+      "enablement": "vscodian.pdf.pdfActive",
+      "toggled": "vscodian.pdf.scrollMode == 'continuous'"
     },
     {
-      "command": "lumiere.pdf.pageByPage",
+      "command": "vscodian.pdf.pageByPage",
       "title": "Page-by-page Scrolling",
       "category": "PDF",
       "icon": "$(file)",
-      "enablement": "lumiere.pdf.pdfActive",
-      "toggled": "lumiere.pdf.scrollMode == 'paged'"
+      "enablement": "vscodian.pdf.pdfActive",
+      "toggled": "vscodian.pdf.scrollMode == 'paged'"
     },
     {
-      "command": "lumiere.pdf.verticalScroll",
+      "command": "vscodian.pdf.verticalScroll",
       "title": "Vertical Scrolling",
       "category": "PDF",
       "icon": "$(arrow-down)",
-      "enablement": "lumiere.pdf.pdfActive",
-      "toggled": "lumiere.pdf.scrollDirection == 'vertical'"
+      "enablement": "vscodian.pdf.pdfActive",
+      "toggled": "vscodian.pdf.scrollDirection == 'vertical'"
     },
     {
-      "command": "lumiere.pdf.horizontalScroll",
+      "command": "vscodian.pdf.horizontalScroll",
       "title": "Horizontal Scrolling",
       "category": "PDF",
       "icon": "$(arrow-right)",
-      "enablement": "lumiere.pdf.pdfActive",
-      "toggled": "lumiere.pdf.scrollDirection == 'horizontal'"
+      "enablement": "vscodian.pdf.pdfActive",
+      "toggled": "vscodian.pdf.scrollDirection == 'horizontal'"
     },
     {
-      "command": "lumiere.pdf.historyBack",
+      "command": "vscodian.pdf.historyBack",
       "title": "Back to Previous Location",
       "category": "PDF",
       "icon": "$(arrow-left)",
-      "enablement": "lumiere.pdf.historyBack"
+      "enablement": "vscodian.pdf.historyBack"
     },
     {
-      "command": "lumiere.pdf.historyForward",
+      "command": "vscodian.pdf.historyForward",
       "title": "Forward to Next Location",
       "category": "PDF",
       "icon": "$(arrow-right)",
-      "enablement": "lumiere.pdf.historyForward"
+      "enablement": "vscodian.pdf.historyForward"
     },
     {
-      "command": "lumiere.pdf.ideContext.copy",
+      "command": "vscodian.pdf.ideContext.copy",
       "title": "Copy IDE Context",
-      "category": "Lumiere PDF"
+      "category": "VSCodian PDF"
     },
     {
-      "command": "lumiere.pdf.ideContext.send",
+      "command": "vscodian.pdf.ideContext.send",
       "title": "Send IDE Context to Agent\u2026",
-      "category": "Lumiere PDF"
+      "category": "VSCodian PDF"
     }
   ],
   "menus": {
     "view/title": [
       {
-        "command": "lumiere.pdf.expandOutline",
-        "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf",
+        "command": "vscodian.pdf.expandOutline",
+        "when": "view == vscodian.markdown.outline && vscodian.outline.side == pdf",
         "group": "navigation@1"
       },
       {
-        "command": "lumiere.pdf.enableOutlineFollowCursor",
-        "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf && !lumiere.pdf.outlineFollowCursor",
+        "command": "vscodian.pdf.enableOutlineFollowCursor",
+        "when": "view == vscodian.markdown.outline && vscodian.outline.side == pdf && !vscodian.pdf.outlineFollowCursor",
         "group": "1_outline@1"
       },
       {
-        "command": "lumiere.pdf.disableOutlineFollowCursor",
-        "when": "view == lumiere.markdown.outline && lumiere.outline.side == pdf && lumiere.pdf.outlineFollowCursor",
+        "command": "vscodian.pdf.disableOutlineFollowCursor",
+        "when": "view == vscodian.markdown.outline && vscodian.outline.side == pdf && vscodian.pdf.outlineFollowCursor",
         "group": "1_outline@1"
       }
     ],
     "editor/title": [
       {
-        "command": "lumiere.pdf.showSidePanel",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !lumiere.pdf.sidePanelOpen",
+        "command": "vscodian.pdf.showSidePanel",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !vscodian.pdf.sidePanelOpen",
         "group": "navigation@1"
       },
       {
-        "command": "lumiere.pdf.hideSidePanel",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.sidePanelOpen",
+        "command": "vscodian.pdf.hideSidePanel",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.sidePanelOpen",
         "group": "navigation@1"
       },
       {
-        "command": "lumiere.pdf.find",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.find",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "0_pdfFind@1"
       },
       {
-        "command": "lumiere.pdf.previousPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.previousPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "1_pdfPage@1"
       },
       {
-        "command": "lumiere.pdf.nextPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.nextPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "1_pdfPage@2"
       },
       {
-        "command": "lumiere.pdf.goToPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.goToPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "1_pdfPage@3"
       },
       {
-        "command": "lumiere.pdf.zoomIn",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.zoomIn",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "2_pdfZoom@1"
       },
       {
-        "command": "lumiere.pdf.zoomOut",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.zoomOut",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "2_pdfZoom@2"
       },
       {
-        "command": "lumiere.pdf.selectZoom",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.selectZoom",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "2_pdfZoom@3"
       },
       {
-        "command": "lumiere.pdf.fitWidth",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.fitWidth",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "2_pdfZoom@4"
       },
       {
-        "command": "lumiere.pdf.fitPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.fitPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "2_pdfZoom@5"
       },
       {
-        "command": "lumiere.pdf.selectTextTool",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.selectTextTool",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "3_pdfTool@1"
       },
       {
-        "command": "lumiere.pdf.selectRegionTool",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && config.lumiere.pdf.regions.enabled",
+        "command": "vscodian.pdf.selectRegionTool",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && config.vscodian.pdf.regions.enabled",
         "group": "3_pdfTool@2"
       },
       {
-        "command": "lumiere.pdf.toggleOutline",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.toggleOutline",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@1"
       },
       {
-        "command": "lumiere.pdf.selectToolbarMode",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.selectToolbarMode",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@2"
       },
       {
-        "command": "lumiere.pdf.actualSize",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.actualSize",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@3"
       },
       {
-        "command": "lumiere.pdf.selectView",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.selectView",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@4"
       },
       {
-        "command": "lumiere.pdf.singlePage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.singlePage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@5"
       },
       {
-        "command": "lumiere.pdf.twoPageSpread",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.twoPageSpread",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@6"
       },
       {
-        "command": "lumiere.pdf.twoPageCover",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.twoPageCover",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@7"
       },
       {
-        "command": "lumiere.pdf.continuousScroll",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.continuousScroll",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@8"
       },
       {
-        "command": "lumiere.pdf.pageByPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.pageByPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@9"
       },
       {
-        "command": "lumiere.pdf.verticalScroll",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.verticalScroll",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@10"
       },
       {
-        "command": "lumiere.pdf.horizontalScroll",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.horizontalScroll",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@11"
       },
       {
-        "command": "lumiere.pdf.cyclePageColors",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.cyclePageColors",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "4_pdfView@1.5"
       },
       {
-        "command": "lumiere.pdf.historyBack",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.historyBack",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "1_pdfPage@0"
       },
       {
-        "command": "lumiere.pdf.historyForward",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.historyForward",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
         "group": "1_pdfPage@0.5"
       }
     ],
@@ -603,428 +603,428 @@
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.expandOutline",
+        "command": "vscodian.pdf.expandOutline",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.enableOutlineFollowCursor",
+        "command": "vscodian.pdf.enableOutlineFollowCursor",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.disableOutlineFollowCursor",
+        "command": "vscodian.pdf.disableOutlineFollowCursor",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.lookUp",
+        "command": "vscodian.pdf.lookUp",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.copyLinkForAgent",
+        "command": "vscodian.pdf.copyLinkForAgent",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.copyLinkForNotes",
+        "command": "vscodian.pdf.copyLinkForNotes",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.deleteAnnotation",
+        "command": "vscodian.pdf.deleteAnnotation",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.goToOutlineItem",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.goToOutlineItem",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.toggleSidePanel",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.toggleSidePanel",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.showSidePanel",
+        "command": "vscodian.pdf.showSidePanel",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.hideSidePanel",
+        "command": "vscodian.pdf.hideSidePanel",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.openNativeLink",
+        "command": "vscodian.pdf.openNativeLink",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.previousPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.previousPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.enterZen",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inZenMode"
+        "command": "vscodian.pdf.enterZen",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inZenMode"
       },
       {
-        "command": "lumiere.pdf.exitZen",
+        "command": "vscodian.pdf.exitZen",
         "when": "inZenMode"
       },
       {
-        "command": "lumiere.pdf.previousPageKeepingPlace",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.previousPageKeepingPlace",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.nextPageKeepingPlace",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.nextPageKeepingPlace",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.nextPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.nextPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.goToPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.goToPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.zoomOut",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.zoomOut",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.zoomIn",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.zoomIn",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.selectZoom",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.selectZoom",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.fitWidth",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.fitWidth",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.fitPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.fitPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.find",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.find",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.toggleOutline",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.toggleOutline",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.selectTextTool",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.selectTextTool",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.selectRegionTool",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && config.lumiere.pdf.regions.enabled"
+        "command": "vscodian.pdf.selectRegionTool",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && config.vscodian.pdf.regions.enabled"
       },
       {
-        "command": "lumiere.pdf.highlightSelection",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection"
+        "command": "vscodian.pdf.highlightSelection",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection"
       },
       {
-        "command": "lumiere.pdf.underlineSelection",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection"
+        "command": "vscodian.pdf.underlineSelection",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection"
       },
       {
-        "command": "lumiere.pdf.strikeoutSelection",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection"
+        "command": "vscodian.pdf.strikeoutSelection",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection"
       },
       {
-        "command": "lumiere.pdf.squigglySelection",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection"
+        "command": "vscodian.pdf.squigglySelection",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection"
       },
       {
-        "command": "lumiere.pdf.highlightWithNote",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection"
+        "command": "vscodian.pdf.highlightWithNote",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection"
       },
       {
-        "command": "lumiere.pdf.editAnnotationNote",
+        "command": "vscodian.pdf.editAnnotationNote",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.annotationColor.yellow",
+        "command": "vscodian.pdf.annotationColor.yellow",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.annotationColor.red",
+        "command": "vscodian.pdf.annotationColor.red",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.annotationColor.blue",
+        "command": "vscodian.pdf.annotationColor.blue",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.annotationColor.green",
+        "command": "vscodian.pdf.annotationColor.green",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.annotationColor.purple",
+        "command": "vscodian.pdf.annotationColor.purple",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.annotationColor.black",
+        "command": "vscodian.pdf.annotationColor.black",
         "when": "false"
       },
       {
-        "command": "lumiere.pdf.annotationUndo",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.annotationUndo",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.annotationRedo",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.annotationRedo",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.annotationRetrySave",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.annotationRetrySave",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.saveAnnotationsIntoPdf",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.saveAnnotationsIntoPdf",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.exportAnnotatedCopy",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.exportAnnotatedCopy",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.selectToolbarMode"
+        "command": "vscodian.pdf.selectToolbarMode"
       },
       {
-        "command": "lumiere.pdf.actualSize",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.actualSize",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.selectView",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.selectView",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.singlePage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.singlePage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.twoPageSpread",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.twoPageSpread",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.twoPageCover",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.twoPageCover",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.continuousScroll",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.continuousScroll",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.pageByPage",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.pageByPage",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.verticalScroll",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.verticalScroll",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.horizontalScroll",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.horizontalScroll",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.historyBack",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.historyBack",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.historyForward",
-        "when": "activeCustomEditorId == 'lumiere.pdf.viewer'"
+        "command": "vscodian.pdf.historyForward",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer'"
       },
       {
-        "command": "lumiere.pdf.ideContext.copy"
+        "command": "vscodian.pdf.ideContext.copy"
       },
       {
-        "command": "lumiere.pdf.ideContext.send"
+        "command": "vscodian.pdf.ideContext.send"
       }
     ],
     "webview/context": [
       {
-        "command": "lumiere.pdf.lookUp",
-        "when": "webviewId == 'lumiere.pdf.viewer' && isMac && config.lumiere.pdf.lookUp.enabled",
+        "command": "vscodian.pdf.lookUp",
+        "when": "webviewId == 'vscodian.pdf.viewer' && isMac && config.vscodian.pdf.lookUp.enabled",
         "group": "0_agent@3"
       },
       {
-        "command": "lumiere.pdf.copyLinkForAgent",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.copyLinkForAgent",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "0_agent@1"
       },
       {
-        "command": "lumiere.pdf.copyLinkForNotes",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.copyLinkForNotes",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "0_agent@2"
       },
       {
-        "command": "lumiere.pdf.highlightSelection",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection",
+        "command": "vscodian.pdf.highlightSelection",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection",
         "group": "0_mark@1"
       },
       {
-        "command": "lumiere.pdf.underlineSelection",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection",
+        "command": "vscodian.pdf.underlineSelection",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection",
         "group": "0_mark@2"
       },
       {
-        "command": "lumiere.pdf.strikeoutSelection",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection",
+        "command": "vscodian.pdf.strikeoutSelection",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection",
         "group": "0_mark@3"
       },
       {
-        "command": "lumiere.pdf.squigglySelection",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection",
+        "command": "vscodian.pdf.squigglySelection",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection",
         "group": "0_mark@4"
       },
       {
-        "command": "lumiere.pdf.highlightWithNote",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection",
+        "command": "vscodian.pdf.highlightWithNote",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection",
         "group": "0_mark@5"
       },
       {
-        "command": "lumiere.pdf.editAnnotationNote",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.hasAnnotationSelection",
+        "command": "vscodian.pdf.editAnnotationNote",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasAnnotationSelection",
         "group": "0_mark@5"
       },
       {
-        "submenu": "lumiere.pdf.annotationColor",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.hasAnnotationSelection",
+        "submenu": "vscodian.pdf.annotationColor",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasAnnotationSelection",
         "group": "0_mark@6"
       },
       {
-        "command": "lumiere.pdf.deleteAnnotation",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.hasAnnotationSelection",
+        "command": "vscodian.pdf.deleteAnnotation",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasAnnotationSelection",
         "group": "0_mark@7"
       },
       {
-        "command": "lumiere.pdf.toggleSidePanel",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.toggleSidePanel",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "1_pdfView@0"
       },
       {
-        "command": "lumiere.pdf.goToPage",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.goToPage",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "1_pdfView@1"
       },
       {
-        "command": "lumiere.pdf.fitWidth",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.fitWidth",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "1_pdfView@2"
       },
       {
-        "command": "lumiere.pdf.fitPage",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.fitPage",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "1_pdfView@3"
       },
       {
-        "command": "lumiere.pdf.selectRegionTool",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.tool != 'region' && config.lumiere.pdf.regions.enabled",
+        "command": "vscodian.pdf.selectRegionTool",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.tool != 'region' && config.vscodian.pdf.regions.enabled",
         "group": "2_pdfTool@1"
       },
       {
-        "command": "lumiere.pdf.selectTextTool",
-        "when": "webviewId == 'lumiere.pdf.viewer' && lumiere.pdf.tool == 'region'",
+        "command": "vscodian.pdf.selectTextTool",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.tool == 'region'",
         "group": "2_pdfTool@1"
       },
       {
-        "command": "lumiere.pdf.enterZen",
-        "when": "webviewId == 'lumiere.pdf.viewer' && !inZenMode",
+        "command": "vscodian.pdf.enterZen",
+        "when": "webviewId == 'vscodian.pdf.viewer' && !inZenMode",
         "group": "4_pdfZen@1"
       },
       {
-        "command": "lumiere.pdf.openSettings",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.openSettings",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "5_pdfSettings@1"
       },
       {
-        "command": "lumiere.pdf.exitZen",
-        "when": "webviewId == 'lumiere.pdf.viewer' && inZenMode",
+        "command": "vscodian.pdf.exitZen",
+        "when": "webviewId == 'vscodian.pdf.viewer' && inZenMode",
         "group": "4_pdfZen@1"
       },
       {
-        "command": "lumiere.pdf.actualSize",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.actualSize",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@1"
       },
       {
-        "command": "lumiere.pdf.selectView",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.selectView",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@2"
       },
       {
-        "command": "lumiere.pdf.singlePage",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.singlePage",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@3"
       },
       {
-        "command": "lumiere.pdf.twoPageSpread",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.twoPageSpread",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@4"
       },
       {
-        "command": "lumiere.pdf.twoPageCover",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.twoPageCover",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@5"
       },
       {
-        "command": "lumiere.pdf.continuousScroll",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.continuousScroll",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@6"
       },
       {
-        "command": "lumiere.pdf.pageByPage",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.pageByPage",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@7"
       },
       {
-        "command": "lumiere.pdf.verticalScroll",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.verticalScroll",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@8"
       },
       {
-        "command": "lumiere.pdf.horizontalScroll",
-        "when": "webviewId == 'lumiere.pdf.viewer'",
+        "command": "vscodian.pdf.horizontalScroll",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@9"
       }
     ],
-    "lumiere.pdf.annotationColor": [
+    "vscodian.pdf.annotationColor": [
       {
-        "command": "lumiere.pdf.annotationColor.yellow",
+        "command": "vscodian.pdf.annotationColor.yellow",
         "group": "0_color@1"
       },
       {
-        "command": "lumiere.pdf.annotationColor.red",
+        "command": "vscodian.pdf.annotationColor.red",
         "group": "0_color@2"
       },
       {
-        "command": "lumiere.pdf.annotationColor.blue",
+        "command": "vscodian.pdf.annotationColor.blue",
         "group": "0_color@3"
       },
       {
-        "command": "lumiere.pdf.annotationColor.green",
+        "command": "vscodian.pdf.annotationColor.green",
         "group": "0_color@4"
       },
       {
-        "command": "lumiere.pdf.annotationColor.purple",
+        "command": "vscodian.pdf.annotationColor.purple",
         "group": "0_color@5"
       },
       {
-        "command": "lumiere.pdf.annotationColor.black",
+        "command": "vscodian.pdf.annotationColor.black",
         "group": "0_color@6"
       }
     ]
   },
   "submenus": [
     {
-      "id": "lumiere.pdf.annotationColor",
+      "id": "vscodian.pdf.annotationColor",
       "label": "Change Color"
     }
   ],
   "configuration": {
-    "title": "Lumiere PDF",
+    "title": "VSCodian PDF",
     "properties": {
-      "lumiere.pdf.outline.followCursor": {
+      "vscodian.pdf.outline.followCursor": {
         "type": "boolean",
         "default": true,
         "description": "Select the bookmark of the current PDF page and reading position in the Outline as you scroll, without moving focus. Its parents and its own sub-bookmarks open and every other branch closes. Toggle Follow Cursor in the outline's More Actions menu."
       },
-      "lumiere.pdf.copyLinkForAgent.target": {
+      "vscodian.pdf.copyLinkForAgent.target": {
         "type": "string",
         "default": "auto",
         "enum": [
@@ -1045,18 +1045,18 @@
         ],
         "markdownDescription": "Where **Send IDE Context to Agent…** sends the context. **Copy Link for Agents** never opens an agent chat: it only writes a quote or page link to the clipboard. `cursor` and `chat` remain for older settings and only copy."
       },
-      "lumiere.pdf.regionImageCache.maxSizeMB": {
+      "vscodian.pdf.regionImageCache.maxSizeMB": {
         "type": "number",
         "default": 100,
         "minimum": 1,
         "markdownDescription": "The most disk space, in megabytes, that PNG snapshots of selected regions may use in the extension's storage. This is a hard limit: when a new snapshot takes them past it, the least recently used ones are deleted, and a single snapshot larger than the limit is not saved (Copy Link for Agents then copies the link without the image). Values below 1 count as 1."
       },
-      "lumiere.pdf.regions.enabled": {
+      "vscodian.pdf.regions.enabled": {
         "type": "boolean",
         "default": false,
         "markdownDescription": "Allow empty-page region drags and the **Select Region** tool. When off (default), only text selection and page links are available for Copy link; new links never include `viewrect=`. Turn on to draw boxes and optionally emit `viewrect=` in Copy link."
       },
-      "lumiere.pdf.toolbar.mode": {
+      "vscodian.pdf.toolbar.mode": {
         "type": "string",
         "default": "chrome",
         "enum": [
@@ -1069,7 +1069,7 @@
         ],
         "markdownDescription": "Where the page, zoom, find and page-colors controls of the PDF viewer appear. Slim and floating viewer bars were removed. Every control also has a command and a keyboard shortcut."
       },
-      "lumiere.pdf.toolbar.statusBarButtons": {
+      "vscodian.pdf.toolbar.statusBarButtons": {
         "type": "string",
         "default": "auto",
         "enum": [
@@ -1082,14 +1082,14 @@
           "Always show the buttons.",
           "Only the page, zoom and View."
         ],
-        "markdownDescription": "With `#lumiere.pdf.toolbar.mode#` set to `chrome`, whether the status bar also shows history, previous and next page, zoom out and in, and find buttons around the page and zoom."
+        "markdownDescription": "With `#vscodian.pdf.toolbar.mode#` set to `chrome`, whether the status bar also shows history, previous and next page, zoom out and in, and find buttons around the page and zoom."
       },
-      "lumiere.pdf.agentBridge.enabled": {
+      "vscodian.pdf.agentBridge.enabled": {
         "type": "boolean",
         "default": false,
         "markdownDescription": "**Experimental, off by default.** Serve the current PDF selection to coding agents (VS Code chat, Cursor, Claude Code, Codex) over a local MCP server: 127.0.0.1 only, a random port, a bearer token, no browser origins. It starts and stops when this changes. **PDF: Copy MCP Setup for Claude Code / Codex\u2026** gives the command that connects those agents."
       },
-      "lumiere.pdf.view.defaultZoom": {
+      "vscodian.pdf.view.defaultZoom": {
         "type": [
           "string",
           "number"
@@ -1112,7 +1112,7 @@
         ],
         "markdownDescription": "Zoom for PDFs without a saved view: fit width, fit page, actual size (100%), or a numeric percentage (25\u2013400)."
       },
-      "lumiere.pdf.view.pageLayout": {
+      "vscodian.pdf.view.pageLayout": {
         "type": "string",
         "default": "single",
         "enum": [
@@ -1127,7 +1127,7 @@
         ],
         "markdownDescription": "Page layout for PDFs without a saved view."
       },
-      "lumiere.pdf.view.scrollMode": {
+      "vscodian.pdf.view.scrollMode": {
         "type": "string",
         "default": "continuous",
         "enum": [
@@ -1140,7 +1140,7 @@
         ],
         "markdownDescription": "Scrolling mode for PDFs without a saved view."
       },
-      "lumiere.pdf.view.scrollDirection": {
+      "vscodian.pdf.view.scrollDirection": {
         "type": "string",
         "default": "vertical",
         "enum": [
@@ -1149,18 +1149,18 @@
         ],
         "markdownDescription": "Reading direction for PDFs without a saved view."
       },
-      "lumiere.pdf.lookUp.enabled": {
+      "vscodian.pdf.lookUp.enabled": {
         "type": "boolean",
         "default": true,
         "markdownDescription": "macOS only: look up the word under the pointer with a force click (hard press on the trackpad) or a three-finger tap, which shows the Dictionary popover, or with **Look Up** in the right-click menu of a PDF, which opens the Dictionary app. Has no effect on other systems."
       },
-      "lumiere.pdf.annotations.folder": {
+      "vscodian.pdf.annotations.folder": {
         "type": "string",
-        "default": ".lumiere/pdf-annotations",
+        "default": ".vscodian/pdf-annotations",
         "scope": "resource",
-        "markdownDescription": "Where Lumiere keeps each PDF's EmbedPDF annotation bundle (`embedpdf/annotations`), named by the PDF's SHA-256 (`<sha256>.json`). Lumiere no longer reads annotation files written by Lumiere 0.1.61 or earlier. A relative path is inside the PDF's workspace folder (the home folder for a PDF outside every folder); `~/…` is inside the home folder; an absolute path is used as it is. Changing it does not move existing files."
+        "markdownDescription": "Where VSCodian keeps each PDF's EmbedPDF annotation bundle (`embedpdf/annotations`), named by the PDF's SHA-256 (`<sha256>.json`). VSCodian no longer reads annotation files written by VSCodian 0.1.61 or earlier. A relative path is inside the PDF's workspace folder (the home folder for a PDF outside every folder); `~/…` is inside the home folder; an absolute path is used as it is. Changing it does not move existing files."
       },
-      "lumiere.pdf.annotations.protectedFolders": {
+      "vscodian.pdf.annotations.protectedFolders": {
         "type": "array",
         "items": {
           "type": "string"
@@ -1169,19 +1169,19 @@
           ".raw"
         ],
         "scope": "resource",
-        "markdownDescription": "Workspace folders whose PDFs **Save Annotations into This PDF** never writes, such as a vault's immutable sources. Annotations are always kept in `#lumiere.pdf.annotations.folder#`, named by the PDF's SHA-256, so the PDF itself never changes unless you save into it."
+        "markdownDescription": "Workspace folders whose PDFs **Save Annotations into This PDF** never writes, such as a vault's immutable sources. Annotations are always kept in `#vscodian.pdf.annotations.folder#`, named by the PDF's SHA-256, so the PDF itself never changes unless you save into it."
       },
-      "lumiere.pdf.keyboardShortcuts": {
+      "vscodian.pdf.keyboardShortcuts": {
         "type": "boolean",
         "default": true,
         "markdownDescription": "Default keyboard shortcuts of the PDF viewer, active only while a PDF is the active editor and focus is not in an input, the side bar, the panel or the auxiliary bar. They take Ctrl/\u2318+G (Go to Line elsewhere), Ctrl/\u2318+0 (focus the side bar), Ctrl/\u2318+= and Ctrl/\u2318+- (zoom the window) and Ctrl/\u2318+F in that situation. Turn off to leave every key to VS Code; each **PDF:** command can still be bound in Keyboard Shortcuts."
       },
-      "lumiere.pdf.view.restoreOnReopen": {
+      "vscodian.pdf.view.restoreOnReopen": {
         "type": "boolean",
         "default": true,
         "markdownDescription": "Reopen each PDF at its last page, scroll position, zoom and view choices (layout, scrolling, direction). When off, every PDF opens with the defaults above."
       },
-      "lumiere.pdf.view.smoothScrolling": {
+      "vscodian.pdf.view.smoothScrolling": {
         "type": [
           "boolean",
           "null"
@@ -1189,12 +1189,12 @@
         "default": null,
         "markdownDescription": "Animate discrete mouse-wheel scrolling, page jumps and displayed zoom changes. `null` follows `#editor.smoothScrolling#`; `false` disables motion. Always disabled when the system prefers reduced motion."
       },
-      "lumiere.pdf.view.arrowsKeepPlace": {
+      "vscodian.pdf.view.arrowsKeepPlace": {
         "type": "boolean",
         "default": true,
         "markdownDescription": "Plain ←/→ turn the page keeping the zoom and the place in the page. ⌥←/→ (Ctrl+Alt+←/→ on Windows and Linux) then pan a zoomed page and turn it at its edge, going to the top of the next page. Turn this off to swap them back."
       },
-      "lumiere.pdf.pageColors": {
+      "vscodian.pdf.pageColors": {
         "type": "string",
         "default": "follow",
         "enum": [
@@ -1213,169 +1213,169 @@
   },
   "keybindings": [
     {
-      "command": "lumiere.pdf.previousPageKeepingPlace",
+      "command": "vscodian.pdf.previousPageKeepingPlace",
       "key": "ctrl+alt+left",
       "mac": "alt+left",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts && !config.lumiere.pdf.view.arrowsKeepPlace"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && !config.vscodian.pdf.view.arrowsKeepPlace"
     },
     {
-      "command": "lumiere.pdf.previousPageKeepingPlace",
+      "command": "vscodian.pdf.previousPageKeepingPlace",
       "key": "ctrl+alt+up",
       "mac": "alt+up",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.nextPageKeepingPlace",
+      "command": "vscodian.pdf.nextPageKeepingPlace",
       "key": "ctrl+alt+right",
       "mac": "alt+right",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts && !config.lumiere.pdf.view.arrowsKeepPlace"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && !config.vscodian.pdf.view.arrowsKeepPlace"
     },
     {
-      "command": "lumiere.pdf.nextPageKeepingPlace",
+      "command": "vscodian.pdf.nextPageKeepingPlace",
       "key": "ctrl+alt+down",
       "mac": "alt+down",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.enterZen",
+      "command": "vscodian.pdf.enterZen",
       "key": "ctrl+alt+z",
       "mac": "ctrl+cmd+z",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts && !inZenMode"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && !inZenMode"
     },
     {
-      "command": "lumiere.pdf.exitZen",
+      "command": "vscodian.pdf.exitZen",
       "key": "ctrl+alt+z",
       "mac": "ctrl+cmd+z",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts && inZenMode"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && inZenMode"
     },
     {
-      "command": "lumiere.pdf.exitZen",
+      "command": "vscodian.pdf.exitZen",
       "key": "escape escape",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts && inZenMode"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && inZenMode"
     },
     {
-      "command": "lumiere.pdf.previousPage",
+      "command": "vscodian.pdf.previousPage",
       "key": "alt+pageup",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.nextPage",
+      "command": "vscodian.pdf.nextPage",
       "key": "alt+pagedown",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.goToPage",
+      "command": "vscodian.pdf.goToPage",
       "key": "ctrl+g",
       "mac": "ctrl+g",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.goToOutlineItem",
+      "command": "vscodian.pdf.goToOutlineItem",
       "key": "ctrl+shift+o",
       "mac": "cmd+shift+o",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.zoomIn",
+      "command": "vscodian.pdf.zoomIn",
       "key": "ctrl+=",
       "mac": "cmd+=",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.zoomIn",
+      "command": "vscodian.pdf.zoomIn",
       "key": "ctrl+numpad_add",
       "mac": "cmd+numpad_add",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.zoomOut",
+      "command": "vscodian.pdf.zoomOut",
       "key": "ctrl+-",
       "mac": "cmd+-",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.zoomOut",
+      "command": "vscodian.pdf.zoomOut",
       "key": "ctrl+numpad_subtract",
       "mac": "cmd+numpad_subtract",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.fitWidth",
+      "command": "vscodian.pdf.fitWidth",
       "key": "ctrl+0",
       "mac": "cmd+0",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.fitPage",
+      "command": "vscodian.pdf.fitPage",
       "key": "ctrl+alt+0",
       "mac": "cmd+alt+0",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.find",
+      "command": "vscodian.pdf.find",
       "key": "ctrl+f",
       "mac": "cmd+f",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.markdown.outline.focus",
+      "command": "vscodian.markdown.outline.focus",
       "key": "ctrl+alt+o",
       "mac": "ctrl+cmd+o",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && focusedView != 'lumiere.markdown.outline' && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && focusedView != 'vscodian.markdown.outline' && config.vscodian.pdf.keyboardShortcuts"
     },
     {
       "command": "workbench.action.closeSidebar",
       "key": "ctrl+alt+o",
       "mac": "ctrl+cmd+o",
-      "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && sideBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "vscodian.outline.side == pdf && focusedView == 'vscodian.markdown.outline' && sideBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
       "command": "workbench.action.closeAuxiliaryBar",
       "key": "ctrl+alt+o",
       "mac": "ctrl+cmd+o",
-      "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "vscodian.outline.side == pdf && focusedView == 'vscodian.markdown.outline' && auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
       "command": "workbench.action.closePanel",
       "key": "ctrl+alt+o",
       "mac": "ctrl+cmd+o",
-      "when": "lumiere.outline.side == pdf && focusedView == 'lumiere.markdown.outline' && panelFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "vscodian.outline.side == pdf && focusedView == 'vscodian.markdown.outline' && panelFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.selectTextTool",
+      "command": "vscodian.pdf.selectTextTool",
       "key": "ctrl+alt+t",
       "mac": "ctrl+cmd+t",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.selectRegionTool",
+      "command": "vscodian.pdf.selectRegionTool",
       "key": "ctrl+alt+r",
       "mac": "ctrl+cmd+r",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts && config.lumiere.pdf.regions.enabled"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && config.vscodian.pdf.regions.enabled"
     },
     {
-      "command": "lumiere.pdf.highlightSelection",
+      "command": "vscodian.pdf.highlightSelection",
       "key": "ctrl+alt+h",
       "mac": "ctrl+cmd+h",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.underlineSelection",
+      "command": "vscodian.pdf.underlineSelection",
       "key": "ctrl+alt+u",
       "mac": "ctrl+cmd+u",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
-      "command": "lumiere.pdf.strikeoutSelection",
+      "command": "vscodian.pdf.strikeoutSelection",
       "key": "ctrl+alt+s",
       "mac": "ctrl+cmd+s",
-      "when": "activeCustomEditorId == 'lumiere.pdf.viewer' && lumiere.pdf.hasTextSelection && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.lumiere.pdf.keyboardShortcuts"
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     }
   ],
   "mcpServerDefinitionProviders": [
     {
-      "id": "lumiere.pdf.agentBridge",
-      "label": "Lumiere PDF"
+      "id": "vscodian.pdf.agentBridge",
+      "label": "VSCodian PDF"
     }
   ]
 }

@@ -18,7 +18,7 @@ import { isMarkdownPath } from "../../shared/vault-path";
 import { t } from "@workshop/l10n";
 
 interface Services {
-  /** Undefined when the window has no Lumiere editors. */
+  /** Undefined when the window has no VSCodian editors. */
   editors: Editors | undefined;
   dialogs: Dialogs;
   vaults: Vaults;

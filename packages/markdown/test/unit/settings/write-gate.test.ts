@@ -16,7 +16,7 @@ test("the gate refuses keys that are not this extension's own contributed settin
   for (const key of [
     "files.autoSave",
     "editor.fontSizee",
-    "lumiere.markdown.editor.fontSize",
+    "vscodian.markdown.editor.fontSize",
     "../editor.fontSize",
     "__proto__",
     "constructor",
@@ -106,12 +106,12 @@ test("commands never write a key or value outside the gate, whatever they are gi
     "files.autoSave",
     "chat.disableAIFeatures",
     "editor.fontSize",
-    "lumiere.markdown.nothing",
-    "lumiere.markdown.__proto__",
+    "vscodian.markdown.nothing",
+    "vscodian.markdown.__proto__",
     42,
     null,
     {},
-    ["lumiere.markdown.editor.fontSize"],
+    ["vscodian.markdown.editor.fontSize"],
   ];
   for (const argument of hostile) {
     await command("changeSetting")(argument);
@@ -127,7 +127,7 @@ test("commands never write a key or value outside the gate, whatever they are gi
   assert.deepEqual(before(), []);
   // Only a valid key and value get through.
   await command("setNoteFontSize")(24);
-  await command("changeSetting")("lumiere.markdown.plugins.vim.enabled");
+  await command("changeSetting")("vscodian.markdown.plugins.vim.enabled");
   assert.equal(store.user.get("editor.fontSize"), 24);
   await root.dispose();
 });
@@ -136,7 +136,7 @@ test("with no contributed settings (a missing or damaged package.json) commands 
   const store = layered([], {});
   const { command, errors, picks, root } = await run(store);
   await command("changeSetting")();
-  await command("changeSetting")("lumiere.markdown.editor.fontSize");
+  await command("changeSetting")("vscodian.markdown.editor.fontSize");
   await command("setNoteFontSize")(20);
   for (const toggle of toggles) {
     await command(toggle.command)();
@@ -149,14 +149,14 @@ test("with no contributed settings (a missing or damaged package.json) commands 
 
 test("a setting with a damaged schema is listed but never written by Change Setting", async () => {
   const damaged: ContributedSetting = {
-    key: "lumiere.markdown.broken.thing",
+    key: "vscodian.markdown.broken.thing",
     schema: { description: "no type" },
   };
   const store = layered([...contributed, damaged], {});
   const { command, errors, root } = await run(store);
-  await command("changeSetting")("lumiere.markdown.broken.thing");
+  await command("changeSetting")("vscodian.markdown.broken.thing");
   // Not editable by a command: it opens the Settings UI on that key instead.
-  assert.deepEqual(store.opened, ["@id:lumiere.markdown.broken.thing"]);
+  assert.deepEqual(store.opened, ["@id:vscodian.markdown.broken.thing"]);
   assert.deepEqual(errors, []);
   assert.equal(store.user.has("broken.thing"), false);
   await root.dispose();

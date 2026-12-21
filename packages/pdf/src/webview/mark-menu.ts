@@ -22,7 +22,7 @@ import { t } from "@workshop/l10n";
 export interface MarkMenu {
   /**
    * A context menu opens: remember the mark under it, if it is one of
-   * Lumiere's, and report it as the selection so Copy Link for Agent hands
+   * VSCodian's, and report it as the selection so Copy Link for Agent hands
    * it over. Returns whether there is one.
    */
   openAt(event: MouseEvent): boolean;
@@ -39,7 +39,7 @@ export interface MarkMenu {
 }
 
 export interface MarkMenuOptions {
-  /** Whether a mark is Lumiere's own (kept in its annotation file), not the PDF's. */
+  /** Whether a mark is VSCodian's own (kept in its annotation file), not the PDF's. */
   isOwn: (ref: AnnotationRef) => boolean;
   setAnnotationRegion: SetAnnotationRegion;
   /** A highlight was recoloured: new highlights take that colour. */
@@ -50,7 +50,7 @@ export interface MarkMenuOptions {
  * Marks are made and changed from the context menu, never by a tool: select
  * text and pick Highlight, Underline, Strikeout or Squiggly; right-click
  * a mark for Edit Note… (written in the mark's note card), Change Color or
- * Delete Annotation. Only Lumiere's own marks answer a right-click: the
+ * Delete Annotation. Only VSCodian's own marks answer a right-click: the
  * PDF's own annotations came with the file and stay as they are.
  *
  * The mark the menu was opened on stays the target until the next left
@@ -192,10 +192,10 @@ function setColor(
 }
 
 /**
- * Lumiere's own mark under the pointer, or null. A mark shows before the
- * engine has written it, and only then is it counted as Lumiere's: one still
+ * VSCodian's own mark under the pointer, or null. A mark shows before the
+ * engine has written it, and only then is it counted as VSCodian's: one still
  * waiting for the engine was just made here, from this menu (the reading
- * tool changes no annotation), so it is Lumiere's too.
+ * tool changes no annotation), so it is VSCodian's too.
  */
 function ownMarkAt(
   annotation: AnnotationCapability,

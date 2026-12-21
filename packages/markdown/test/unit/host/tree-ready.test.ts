@@ -42,8 +42,8 @@ function createTree(executed: unknown[][], publishReady = false) {
       require("../../../src/host/services/workbench.ts") as typeof WorkbenchService;
     return createWorkbenchViews({} as never).tree(
       publishReady
-        ? "lumiere.markdown.backlinks"
-        : "lumiere.markdown.cursorBridge.editPromptProbe",
+        ? "vscodian.markdown.backlinks"
+        : "vscodian.markdown.cursorBridge.editPromptProbe",
       { roots: () => [], children: () => [] },
       publishReady ? { publishReady } : undefined,
     );
@@ -55,8 +55,8 @@ function createTree(executed: unknown[][], publishReady = false) {
 test("a tree sets its view's ready key when created and clears it when disposed", () => {
   const executed: unknown[][] = [];
   const tree = createTree(executed, true);
-  const key = viewReadyContext("lumiere.markdown.backlinks");
-  assert.equal(key, "lumiere.markdown.backlinks.ready");
+  const key = viewReadyContext("vscodian.markdown.backlinks");
+  assert.equal(key, "vscodian.markdown.backlinks.ready");
   assert.deepEqual(executed, [["setContext", key, true]]);
   tree.dispose();
   assert.deepEqual(executed, [

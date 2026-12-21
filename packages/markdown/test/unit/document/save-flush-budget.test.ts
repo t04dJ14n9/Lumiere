@@ -9,7 +9,7 @@ import type { Documents } from "../../../src/plugins/document/api";
 import type { HostDocument } from "../../../src/shared/host";
 import { fakeDocument, fakeHost } from "../../support/vscode-fake";
 
-/** VS Code gives every save listener together 1.5 s; Lumiere takes 1.2 s of it. */
+/** VS Code gives every save listener together 1.5 s; VSCodian takes 1.2 s of it. */
 const BUDGET = 1200;
 
 /**

@@ -27,22 +27,22 @@ export interface ExplorerOpenFacts {
    * pinned (`isPreview: false`) via EditorDropTarget.
    */
   readonly isPreview: boolean;
-  /** The editor group still has a Lumiere markdown custom editor. */
-  readonly groupHadLumiereNote: boolean;
-  /** Before this open, that group's active editor was the Lumiere note. */
-  readonly priorActiveWasLumiere: boolean;
+  /** The editor group still has a VSCodian markdown custom editor. */
+  readonly groupHadVSCodianNote: boolean;
+  /** Before this open, that group's active editor was the VSCodian note. */
+  readonly priorActiveWasVSCodian: boolean;
 }
 
 /**
  * True when an opened tab is almost certainly Explorer drop-without-Shift onto
- * a Lumiere note (webview never saw the drop). Preview (single-click) opens
+ * a VSCodian note (webview never saw the drop). Preview (single-click) opens
  * and non-media files are left alone.
  */
 export function shouldReclaimExplorerOpen(facts: ExplorerOpenFacts): boolean {
   return (
     !facts.isPreview &&
-    facts.groupHadLumiereNote &&
-    facts.priorActiveWasLumiere &&
+    facts.groupHadVSCodianNote &&
+    facts.priorActiveWasVSCodian &&
     isAttachableExplorerPath(facts.openedPath)
   );
 }

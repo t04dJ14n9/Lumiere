@@ -48,10 +48,10 @@ const SHOT_DIR = path.join(
 // xvfb and names where the evidence goes. Elsewhere its DOM-menu and clipboard
 // steps do not hold, and a failure midway leaves editors open that every later
 // spec trips over, so it runs only when that place is given.
-const EVIDENCE_DIR = process.env.LUMIERE_HOST_GUI_EVIDENCE_DIR ?? "";
+const EVIDENCE_DIR = process.env.VSCODIAN_HOST_GUI_EVIDENCE_DIR ?? "";
 test.skip(
   !EVIDENCE_DIR,
-  "PR-bot evidence run: set LUMIERE_HOST_GUI_EVIDENCE_DIR to run it",
+  "PR-bot evidence run: set VSCODIAN_HOST_GUI_EVIDENCE_DIR to run it",
 );
 const SHOT_COPY_DIR = path.join(EVIDENCE_DIR, "host-gui-shots");
 
@@ -499,7 +499,7 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
     // PDF itself is never written.
     const kept = path.join(
       paths.workspace,
-      ".lumiere",
+      ".vscodian",
       "pdf-annotations",
       `${beforeHash}.json`,
     );

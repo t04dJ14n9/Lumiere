@@ -38,14 +38,25 @@ export async function settledCaret(status: Locator): Promise<string> {
  * detached target as "<html> intercepts pointer events".
  */
 export async function modifierClick(page: Page, link: Locator): Promise<void> {
+  const box = await visibleLinkBox(link);
+  const modifier = process.platform === "darwin" ? "Meta" : "Control";
+  await page.keyboard.down(modifier);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.up(modifier);
+}
+
+// The first plain click can also race Monaco replacing the span as a new
+// editor settles. Resolve its current box before sending either mouse press.
+async function visibleLinkBox(link: Locator) {
   await expect(link).toBeVisible();
   let box = await link.boundingBox();
   await expect
     .poll(async () => (box = await link.boundingBox()) !== null)
     .toBe(true);
-  box = box!;
-  const modifier = process.platform === "darwin" ? "Meta" : "Control";
-  await page.keyboard.down(modifier);
+  return box!;
+}
+
+export async function plainClick(page: Page, link: Locator): Promise<void> {
+  const box = await visibleLinkBox(link);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.keyboard.up(modifier);
 }

@@ -129,7 +129,7 @@ test("view defaults inherit editor smoothScrolling and explicit PDF false overri
   );
   const uri = vscode.Uri.parse("memory://same.pdf") as never;
   assert.equal(preferences.settings(uri).smoothScrolling, true);
-  vscode.configuration.set("lumiere.pdf.view.smoothScrolling", false);
+  vscode.configuration.set("vscodian.pdf.view.smoothScrolling", false);
   assert.equal(preferences.settings(uri).smoothScrolling, false);
   preferences.dispose();
   vscode.configuration.clear();
@@ -234,7 +234,7 @@ test("saved positions carry a schema version; other versions and malformed value
   preferences.save(uri, position);
   await new Promise((resolve) => setImmediate(resolve));
   // Every PDF's place is in one entry, by URI.
-  const key = "lumiere.pdf.readingPositions";
+  const key = "vscodian.pdf.readingPositions";
   const name = String(uri);
   assert.deepEqual(state.keys(), [key]);
   const saved = state.get(key) as Record<string, { version?: number }>;

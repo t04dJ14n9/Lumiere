@@ -6,8 +6,8 @@ import type { Disposer } from "@workshop/core";
  * RPC of their own and the inspectLayout plugin hears them wherever the
  * dialog was built. `detail` is the view, which tells two apart.
  */
-export const INSPECT_VIEW_OPENED = "lumiere:inspect-view-opened";
-export const INSPECT_VIEW_CLOSED = "lumiere:inspect-view-closed";
+export const INSPECT_VIEW_OPENED = "vscodian:inspect-view-opened";
+export const INSPECT_VIEW_CLOSED = "vscodian:inspect-view-closed";
 
 /**
  * Announces that `view` opened. Returns what announces it closed; calling it

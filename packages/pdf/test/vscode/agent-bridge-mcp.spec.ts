@@ -231,7 +231,7 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
           JSON.stringify(
             {
               ...(JSON.parse(originalSettings) as Record<string, unknown>),
-              "lumiere.pdf.agentBridge.enabled": true,
+              "vscodian.pdf.agentBridge.enabled": true,
             },
             null,
             2,
@@ -247,12 +247,12 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
         return record;
       });
 
-    await test.step("a note in Lumiere with three lines selected, a PDF with text selected beside it", async () => {
+    await test.step("a note in VSCodian with three lines selected, a PDF with text selected beside it", async () => {
       await openFile(page, NOTE);
       await command(page, "View: Reopen Editor With...");
       await page
         .locator(".quick-input-widget .monaco-list-row")
-        .filter({ hasText: "Lumiere" })
+        .filter({ hasText: "VSCodian" })
         .first()
         .click();
       await noteFrame(page);
@@ -289,7 +289,7 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
         {
           protocolVersion: "2025-06-18",
           capabilities: {},
-          clientInfo: { name: "lumiere-e2e", version: "0" },
+          clientInfo: { name: "vscodian-e2e", version: "0" },
         },
       );
       expect(init.serverInfo.name).toBe("agent-pdf-viewer");
@@ -309,7 +309,7 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
         "resources/list",
       );
       expect(resources.map((resource) => resource.uri)).toEqual([
-        "lumiere://ide-context",
+        "vscodian://ide-context",
       ]);
     });
 
@@ -328,7 +328,7 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
         .toContain("Synthetic page 3");
     });
 
-    await test.step("get_ide_context and lumiere://ide-context say where the user is", async () => {
+    await test.step("get_ide_context and vscodian://ide-context say where the user is", async () => {
       const tool = await shim.callTool("get_ide_context", {});
       expect(tool.isError).toBe(false);
       const context = JSON.parse(tool.text) as IdeContext;
@@ -364,7 +364,7 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
 
       const { contents } = await shim.result<{
         contents: { uri: string; text: string }[];
-      }>("resources/read", { uri: "lumiere://ide-context" });
+      }>("resources/read", { uri: "vscodian://ide-context" });
       const resource = JSON.parse(contents[0]!.text) as IdeContext;
       expect(resource.note?.path).toBe(NOTE);
       expect(resource.pdf?.path).toBe(PDF);
@@ -516,7 +516,7 @@ test("an MCP client reaches this window through the stdio shim, and the bridge r
       const response = await stray.request("initialize", {
         protocolVersion: "2025-06-18",
         capabilities: {},
-        clientInfo: { name: "lumiere-e2e", version: "0" },
+        clientInfo: { name: "vscodian-e2e", version: "0" },
       });
       expect(response.error?.message).toContain("has a workspace containing");
     });

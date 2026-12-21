@@ -58,7 +58,7 @@ test("the menu on blank diagram space stops offering Copy link after the reader 
       );
       const context = target.closest("[data-vscode-context]")!;
       return JSON.parse(context.getAttribute("data-vscode-context")!)[
-        "lumiere.markdown.hasSelection"
+        "vscodian.markdown.hasSelection"
       ];
     };
 

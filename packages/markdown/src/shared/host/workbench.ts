@@ -123,18 +123,18 @@ export interface StatusHandle {
 }
 
 /** A webview panel that is not tied to a text document. */
-export interface LumierePanel {
+export interface VSCodianPanel {
   reveal(): void;
   setTitle(title: string): void;
   readonly visible: boolean;
   onDidChangeVisibility(listener: (visible: boolean) => void): Disposer;
   onDispose(listener: () => void): Disposer;
   dispose(): void;
-  readonly webview: LumiereWebview;
+  readonly webview: VSCodianWebview;
 }
 
 /** The page inside a webview panel or webview view. */
-export interface LumiereWebview {
+export interface VSCodianWebview {
   readonly cspSource: string;
   asset(relative: string): string;
   setHTML(html: string): void;
@@ -147,7 +147,7 @@ export interface LumiereWebview {
  * the page while the view is hidden and loads the same HTML again when it is
  * shown, so the new page starts with nothing the host sent the old one.
  */
-export interface LumiereWebviewView {
+export interface VSCodianWebviewView {
   readonly visible: boolean;
   onDidChangeVisibility(listener: (visible: boolean) => void): Disposer;
   /**
@@ -162,7 +162,7 @@ export interface LumiereWebviewView {
   onPageReady(listener: () => void): Disposer;
   /** The view was closed; a later resolve brings a new view object. */
   onDispose(listener: () => void): Disposer;
-  readonly webview: LumiereWebview;
+  readonly webview: VSCodianWebview;
 }
 
 export interface WebviewViewHandlers {
@@ -170,7 +170,7 @@ export interface WebviewViewHandlers {
    * The view is being shown and needs its HTML. Runs once per view object,
    * and again with a new object after the old one is disposed.
    */
-  resolve(view: LumiereWebviewView): void;
+  resolve(view: VSCodianWebviewView): void;
 }
 
 /** Native views: trees, status bar entries, webview panels and webview views. */
@@ -199,7 +199,7 @@ export interface WorkbenchViews {
    * A document-independent webview panel. One panel per view type; a second
    * call reveals the existing one.
    */
-  panel(viewType: string, title: string): LumierePanel;
+  panel(viewType: string, title: string): VSCodianPanel;
   /**
    * Provide the webview view contributed as `viewId` (manifest `type:
    * "webview"`). Registering loads nothing: `handlers.resolve` runs only once
@@ -212,7 +212,7 @@ export interface WorkbenchViews {
 export interface ActiveEditor {
   /** The note in the active tab. */
   note(): string | undefined;
-  /** The PDF in the active tab, in Lumiere PDF's viewer or any other editor. */
+  /** The PDF in the active tab, in VSCodian PDF's viewer or any other editor. */
   pdf(): string | undefined;
   /** Fires when the tabs change: the note or PDF in front may differ. */
   onNoteChanged(listener: () => void): Disposer;
@@ -222,14 +222,14 @@ export interface ActiveEditor {
   /**
    * After Toggle Text Editor's `openWith`, close the leave-behind tab of the
    * other view for this URI in the active group (BH-011). Dirty tabs stay.
-   * `keep` is the view that should remain: host text or Lumiere.
+   * `keep` is the view that should remain: host text or VSCodian.
    */
-  closeSiblingTabs(uri: string, keep: "text" | "lumiere"): Promise<void>;
+  closeSiblingTabs(uri: string, keep: "text" | "vscodian"): Promise<void>;
   /** The view type of the custom editor in the active tab, if one is there. */
   customEditorViewType(): string | undefined;
   /**
    * Whether the host has its own text editor to open a note in (VS Code). Then
-   * Toggle Live Preview/Source Mode opens it instead of Lumiere's Source mode.
+   * Toggle Live Preview/Source Mode opens it instead of VSCodian's Source mode.
    */
   readonly hasTextEditor?: boolean;
 }

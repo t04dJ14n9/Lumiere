@@ -31,7 +31,7 @@ export function registerModeStatus(ctx: Context): void {
   if (!views?.statusBar) {
     return;
   }
-  const status = views.status("lumiere.markdown.mode", 98);
+  const status = views.status("vscodian.markdown.mode", 98);
   const entry = new ModeStatus(status, () => ctx.editors.active());
   ctx.on("editor/opened", (panel) => entry.listen(panel));
   ctx.on("editor/closed", (panel) => entry.close(panel));

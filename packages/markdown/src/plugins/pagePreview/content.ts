@@ -11,40 +11,109 @@ export function notePreview(text: string, href: string, source: string) {
     throw new Error(t("Section not found."));
   }
   return {
-    text: previewPrefix(selection.text),
+    text: selection.text,
     context: {
       documentUri: source,
       documentText: text,
       sourceLine: text.slice(0, selection.from).split("\n").length - 1,
+      readOnly: true,
       taskLineCount: 0,
       ancestry: [source + "#" + fragment],
     },
   };
 }
 
-/**
- * A preview shows about this much of a note or section: far more than its
- * popup holds without scrolling. Rendering a whole long note (with every
- * embed in it) for a hover cost as much as opening it.
- */
+// Keep a passing hover cheap. Once the reader approaches the end, render
+// the full selection in one pass so references, lists and fences stay intact.
 export const PREVIEW_LIMIT = 12_000;
 
-/**
- * The beginning of `text` a preview renders: all of it when short, else up
- * to the last blank line within PREVIEW_LIMIT, moved back before a code
- * block or display formula the cut would leave open (it would swallow the
- * rest as code), and marked as cut with `…`.
- */
-function previewPrefix(text: string): string {
+export function firstScreen(text: string): string {
   if (text.length <= PREVIEW_LIMIT) {
     return text;
   }
-  let end = text.slice(0, PREVIEW_LIMIT).lastIndexOf("\n\n");
-  if (end < PREVIEW_LIMIT / 2) {
-    end = PREVIEW_LIMIT;
+  const end = text.slice(0, PREVIEW_LIMIT).lastIndexOf("\n\n");
+  if (end < 1) {
+    return text;
   }
-  end = Math.min(end, openBlockStart(text.slice(0, end)) ?? end);
-  return `${text.slice(0, end).trimEnd()}\n\n…`;
+  const prefix = text.slice(0, end);
+  const stop = openBlockStart(prefix) ?? end;
+  return stop > 0 ? text.slice(0, stop) : text;
+}
+
+async function renderNote(
+  body: HTMLElement,
+  preview: ReturnType<typeof notePreview>,
+  render: RenderService,
+) {
+  const { text, context } = preview;
+  const start = firstScreen(text);
+  if (start === text || typeof IntersectionObserver === "undefined") {
+    return render.into(body, text, context);
+  }
+  const initial = document.createElement("div");
+  body.replaceChildren(initial);
+  const pass = await render.into(initial, start, context);
+  attachExpansion(body, pass, (full) => render.into(full, text, context));
+  return pass;
+}
+
+function attachExpansion(
+  body: HTMLElement,
+  pass: RenderPass,
+  render: (full: HTMLElement) => Promise<RenderPass>,
+): void {
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "link-preview-more";
+  more.textContent = t("Show full preview");
+  body.append(more);
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        expand();
+      }
+    },
+    { root: body.parentElement, rootMargin: "200px 0px" },
+  );
+  let active = true;
+  function expand(): void {
+    if (!active || more.disabled) {
+      return;
+    }
+    observer.disconnect();
+    more.disabled = true;
+    more.textContent = t("Loading…");
+    const full = document.createElement("div");
+    body.append(full);
+    full.hidden = true;
+    void render(full).then(
+      (next) => {
+        pass.onDispose(() => next.dispose());
+        if (!active) {
+          return;
+        }
+        const popup = body.parentElement;
+        const scroll = popup?.scrollTop ?? 0;
+        full.hidden = false;
+        body.replaceChildren(full);
+        if (popup) {
+          popup.scrollTop = scroll;
+        }
+      },
+      () => {
+        full.remove();
+        more.disabled = false;
+        more.textContent = t("Show full preview");
+      },
+    );
+  }
+  more.onclick = expand;
+  observer.observe(more);
+  pass.onDispose(() => {
+    active = false;
+    observer.disconnect();
+    more.onclick = null;
+  });
 }
 
 /** Where a fenced code block or `$$` formula still open at the end of `text` starts. */
@@ -77,7 +146,7 @@ export async function renderPreview(options: {
   const { body, resource, href, source, wiki, render } = options;
   if (resource.kind === "note" && resource.text !== undefined) {
     const preview = notePreview(resource.text, href, resource.source);
-    return render.into(body, preview.text, preview.context);
+    return renderNote(body, preview, render);
   }
   if (["image", "pdf", "audio", "video", "base"].includes(resource.kind)) {
     return render.into(
@@ -85,6 +154,7 @@ export async function renderPreview(options: {
       `<span${wiki ? ' data-wiki="true"' : ""}${attr("data-resource", href)}>${escape(href)}</span>`,
       {
         ...(source === undefined ? {} : { documentUri: source }),
+        readOnly: true,
         taskLineCount: 0,
       },
     );

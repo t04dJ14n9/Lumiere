@@ -56,7 +56,7 @@ source is already shown, so typing replaces the body and preserves delimiters.
 
 Injects `editor`, `commands`, `livePreview` and `render`; provides no services.
 Listens to `render/postProcess`; emits no events. Enabled by
-`lumiere.markdown.plugins.math.enabled` (default true). `lumiere.markdown.math.macros`
+`vscodian.markdown.plugins.math.enabled` (default true). `vscodian.markdown.math.macros`
 is a name→replacement map, like the MathJax macros that Obsidian community plugins
 add (Obsidian core has no macro setting); `#1`…`#9` mark arguments.
 Commands are Toggle Inline Math and Insert Math Block; neither has a default keybinding.
@@ -72,7 +72,7 @@ placeholder and show a render error. Save and undo belong to VS Code. Display ma
 The editing preview reverses #269 (Host GUI findings BH-009 / BH-004 had
 called the stacked formula a duplicate); the owner chose Obsidian's
 behaviour on 2026-11-21 (#698 item 23). Differences: `$$` after quote
-markers count as starting their line, so quoted display math, which Lumiere
+markers count as starting their line, so quoted display math, which VSCodian
 renders as a block, keeps a block preview (Obsidian renders it, and its
 preview, inline in the quote); a `$$` formula whose later lines are quoted
 and whose closing line carries text gets no inline preview, since a click on

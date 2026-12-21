@@ -1,6 +1,6 @@
 /**
  * The dark page with the real PDFium, through the engine the viewer runs:
- * EmbedPDF's local engine on Lumiere's host (src/engine-worker), asked for
+ * EmbedPDF's local engine on VSCodian's host (src/engine-worker), asked for
  * pages as the render plugin asks. `darkenPage` finds pictures by the alpha of
  * the colour-scheme render (src/shared/dark-page.ts), which holds only as long
  * as the engine leaves pictures opaque there and draws everything else in the

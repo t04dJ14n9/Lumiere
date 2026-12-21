@@ -15,12 +15,12 @@ import {
 } from "../../shared/view-settings";
 import type { PdfViewerPanel } from "./panel";
 
-const SECTION = "lumiere.pdf.view";
+const SECTION = "vscodian.pdf.view";
 const EDITOR_SMOOTH_SCROLLING = "editor.smoothScrolling";
 const EDITOR_PREDOMINANT_AXIS = "editor.scrollPredominantAxis";
-const REGIONS_SETTING = "lumiere.pdf.regions.enabled";
-const SHORTCUTS_SETTING = "lumiere.pdf.keyboardShortcuts";
-const FOLLOW_CURSOR_SETTING = "lumiere.pdf.outline.followCursor";
+const REGIONS_SETTING = "vscodian.pdf.regions.enabled";
+const SHORTCUTS_SETTING = "vscodian.pdf.keyboardShortcuts";
+const FOLLOW_CURSOR_SETTING = "vscodian.pdf.outline.followCursor";
 
 /** Defaults for new views; saved positions are read once, independently by each panel. */
 export class PdfViewPreferences {
@@ -133,13 +133,13 @@ export class PdfViewPreferences {
 }
 
 /** The side panel's last state, for every PDF: one state entry. */
-const SIDE_PANEL_KEY = "lumiere.pdf.sidePanel";
+const SIDE_PANEL_KEY = "vscodian.pdf.sidePanel";
 /** Where each PDF was left, by URI: one state entry for all of them. */
-const POSITIONS_KEY = "lumiere.pdf.readingPositions";
+const POSITIONS_KEY = "vscodian.pdf.readingPositions";
 /** PDFs whose place is kept; reading one more forgets the one read longest ago. */
 export const MAX_POSITIONS = 500;
 
 /** Where earlier versions kept a PDF's place: a state entry of its own, never removed. */
 function legacyPositionKey(uri: string): string {
-  return `lumiere.pdf.readingPosition:${uri}`;
+  return `vscodian.pdf.readingPosition:${uri}`;
 }

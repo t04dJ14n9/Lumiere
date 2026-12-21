@@ -393,7 +393,7 @@ export function watchMermaidTheme(
 
 /**
  * Mermaid's default flowchart wrappingWidth is 120px, a cap chosen for its
- * default Trebuchet face. At Lumière's 16px note font, an unspaced hostname
+ * default Trebuchet face. At VSCodian's 16px note font, an unspaced hostname
  * such as `mirrors.tencent.com` is already ~141px, so Mermaid mid-word wraps
  * it to `mirrors.tencent.c` / `om`. Trusted HTML labels then clip the second
  * line inside a one-line <foreignObject overflow="hidden">. This cap is still

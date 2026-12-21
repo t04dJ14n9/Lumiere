@@ -43,7 +43,7 @@ test.beforeAll(() => {
   mkdirSync(path.dirname(folderSettings), { recursive: true });
   writeFileSync(
     folderSettings,
-    JSON.stringify({ "lumiere.markdown.templates.folder": "Templates" }),
+    JSON.stringify({ "vscodian.markdown.templates.folder": "Templates" }),
   );
 });
 
@@ -58,7 +58,7 @@ test.afterAll(() => {
   }
 });
 
-// Templates is a deferred window feature: it starts on the first Lumiere
+// Templates is a deferred window feature: it starts on the first VSCodian
 // panel's editor/ready. Reloading first gives a window where no panel has
 // existed yet, however many notes earlier specs opened, so the note opened
 // here is the one that must start it.
@@ -87,7 +87,7 @@ test("Insert Template, in a fresh window, replaces the selection and leaves the 
       await page.keyboard.press("Shift+ArrowRight");
     }
 
-    await command(page, "Lumiere: Insert Template");
+    await command(page, "VSCodian: Insert Template");
     await page.locator(QUICK_INPUT).fill("Inline");
     await expect(
       page

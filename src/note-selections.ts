@@ -1,11 +1,11 @@
 import type { MarkdownWorkshopApi } from "@workshop/markdown/host";
 import type { NoteSelections } from "@workshop/pdf/host";
 
-/** The part of a heading `headingPathAt` reads (Lumiere's `HeadingMetadata`). */
+/** The part of a heading `headingPathAt` reads (VSCodian's `HeadingMetadata`). */
 interface HeadingLike {
   readonly level: number;
   readonly label: string;
-  /** Zero-based, as Lumiere's metadata index counts. */
+  /** Zero-based, as VSCodian's metadata index counts. */
   readonly position: { readonly start: { readonly line: number } };
 }
 
@@ -31,9 +31,9 @@ export function headingPathAt(
 }
 
 /**
- * Lumiere PDF's agent bridge reads note selections through this adapter
- * over Lumiere's public API. `api` is undefined until Markdown
- * Lumiere has started.
+ * VSCodian PDF's agent bridge reads note selections through this adapter
+ * over VSCodian's public API. `api` is undefined until Markdown
+ * VSCodian has started.
  */
 export function markdownNoteSelections(
   api: () => MarkdownWorkshopApi | undefined,

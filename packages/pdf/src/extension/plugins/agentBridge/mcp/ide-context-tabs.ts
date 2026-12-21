@@ -1,9 +1,9 @@
-/** The Lumiere tabs (notes and PDFs) open in this window, for the IDE context. */
+/** The VSCodian tabs (notes and PDFs) open in this window, for the IDE context. */
 import * as vscode from "vscode";
-import { KNOWN_LUMIERE_VIEW_TYPES } from "@workshop/agents/ide-context";
+import { KNOWN_VSCODIAN_VIEW_TYPES } from "@workshop/agents/ide-context";
 import { displayPath } from "../../../workspace-files";
 
-export interface LumiereTab {
+export interface VSCodianTab {
   kind: "note" | "pdf";
   /** Relative to its workspace folder, with `/` separators on every platform. */
   path: string;
@@ -14,20 +14,20 @@ export interface LumiereTab {
   dirty: boolean;
 }
 
-const KINDS: Record<string, LumiereTab["kind"]> = {
-  "lumiere.markdown.editor": "note",
-  "lumiere.pdf.viewer": "pdf",
+const KINDS: Record<string, VSCodianTab["kind"]> = {
+  "vscodian.markdown.editor": "note",
+  "vscodian.pdf.viewer": "pdf",
 };
 
-/** The Lumiere editor a tab input is, as a custom editor of one of Lumiere's view types. */
-function lumiereInput(
+/** The VSCodian editor a tab input is, as a custom editor of one of VSCodian's view types. */
+function vscodianInput(
   input: unknown,
-): { uri: vscode.Uri; kind: LumiereTab["kind"] } | undefined {
+): { uri: vscode.Uri; kind: VSCodianTab["kind"] } | undefined {
   const { uri, viewType } = (input ?? {}) as {
     uri?: vscode.Uri;
     viewType?: string;
   };
-  const known = KNOWN_LUMIERE_VIEW_TYPES as readonly string[];
+  const known = KNOWN_VSCODIAN_VIEW_TYPES as readonly string[];
   if (!uri || !viewType || !known.includes(viewType)) {
     return undefined;
   }
@@ -36,24 +36,24 @@ function lumiereInput(
 }
 
 /**
- * Lumiere's tabs in the window, at most `max`, and the kind of the one the
+ * VSCodian's tabs in the window, at most `max`, and the kind of the one the
  * user is in. A tab whose file is outside the workspace folders is counted,
  * not listed: the list names workspace paths only.
  */
-export function listLumiereTabs(max: number): {
-  tabs: LumiereTab[];
-  focus?: LumiereTab["kind"];
+export function listVSCodianTabs(max: number): {
+  tabs: VSCodianTab[];
+  focus?: VSCodianTab["kind"];
   outside: number;
   /** Tabs left out for the cap. */
   cut: number;
 } {
-  const tabs: LumiereTab[] = [];
-  let focus: LumiereTab["kind"] | undefined;
+  const tabs: VSCodianTab[] = [];
+  let focus: VSCodianTab["kind"] | undefined;
   let outside = 0;
   let cut = 0;
   for (const group of vscode.window.tabGroups.all) {
     for (const tab of group.tabs) {
-      const input = lumiereInput(tab.input);
+      const input = vscodianInput(tab.input);
       if (!input) {
         continue;
       }

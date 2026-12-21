@@ -18,7 +18,7 @@ function pageWith(queued: unknown[]) {
   const fake = Object.assign(target, {
     location: { origin },
     document: { querySelectorAll: () => [] },
-    lumiereEarlyMessages: {
+    vscodianEarlyMessages: {
       queue: queued.map(hostMessage),
       stop: () => {
         stopped = true;

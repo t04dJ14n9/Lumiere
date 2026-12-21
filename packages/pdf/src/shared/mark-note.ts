@@ -2,7 +2,7 @@ import MarkdownIt from "markdown-it";
 
 /**
  * A mark's note, as the hover card shows it: Markdown, rendered to HTML that
- * can neither run nor load anything. The note comes from Lumiere's
+ * can neither run nor load anything. The note comes from VSCodian's
  * annotation file or from the PDF itself, which anyone may have written, so
  * raw HTML stays text, images are not drawn (a picture would be fetched),
  * and only web and mail links become links. The card opens a link with the

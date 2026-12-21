@@ -199,7 +199,7 @@ export async function outlineFixture(
           configure();
           return "user";
         },
-        searchFilter: "@ext:test.lumiere",
+        searchFilter: "@ext:test.vscodian",
         contributed: () => [],
         openUi: async () => {},
       },

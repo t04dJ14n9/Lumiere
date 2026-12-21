@@ -148,7 +148,7 @@ test("a block id that cannot be written is announced with why, and what the link
       "a target the workspace does not allow",
       { authorized: false },
       {},
-      /Home\.md.*outside the folders Lumiere may edit/u,
+      /Home\.md.*outside the folders VSCodian may edit/u,
     ],
     [
       "a note that cannot be opened",

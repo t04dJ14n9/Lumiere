@@ -312,7 +312,7 @@ test("app.json editor booleans apply to their own vault; explicit VS Code values
     false,
     "an explicit VS Code value wins over app.json",
   );
-  assert.equal(f.writes.length, 0, "Lumiere writes nothing to .obsidian");
+  assert.equal(f.writes.length, 0, "VSCodian writes nothing to .obsidian");
 });
 
 test("watchers notify with vault identity; app deletion clears settings, failed reads retain last good", async (t) => {
@@ -500,7 +500,7 @@ test("templates.json seeds its settings; explicit layers win", async (t) => {
   await f.change(`${ROOT_A}/.obsidian/templates.json`, undefined);
   assert.equal(get("templates.folder"), "");
   assert.equal(get("editor.defaultMode"), "source");
-  assert.equal(f.writes.length, 0, "Lumiere never writes Obsidian files");
+  assert.equal(f.writes.length, 0, "VSCodian never writes Obsidian files");
 });
 
 /** The fixture with timers under test control, so the warm-up delay can be stepped. */
@@ -520,7 +520,7 @@ async function warmFixture(
 test("an active Markdown text tab with no root marker is never prepared, however often it is reported", async (t) => {
   // A README in a folder without .obsidian is no vault of its own: warming it
   // would index the whole workspace folder while the window is starting, with
-  // no Lumiere editor open.
+  // no VSCodian editor open.
   const readme = "file:///workspace/README.md";
   const f = await warmFixture(t, { activeNote: readme, openRoots: [] });
   await f.flush();
@@ -547,7 +547,7 @@ test("an active Markdown text tab with no root marker is never prepared, however
   assert.deepEqual(f.markerQueries, [readme], "its marker is checked once");
 });
 
-test("a Lumiere panel still prepares a note whose folder has no root marker", async (t) => {
+test("a VSCodian panel still prepares a note whose folder has no root marker", async (t) => {
   // Only the warm-up is limited to marked vaults: a panel open in a folder
   // without .obsidian still needs its vault, as before.
   const readme = "file:///workspace/README.md";
@@ -653,7 +653,7 @@ test("vault configuration is prepared at once for vaults already open, opened ed
   assert.deepEqual(f.lookups, [NOTE_B, `${ROOT_A}/`]);
 });
 
-test("enabling the feature prepares the notes of Lumiere panels already open", async (t) => {
+test("enabling the feature prepares the notes of VSCodian panels already open", async (t) => {
   const f = await warmFixture(t, { panels: [NOTE_A], activeNote: NOTE_B });
   // Switch it off, change the vault, then switch it on again while the panel
   // stays open: its editor/opened is past, so only the start can prepare it.

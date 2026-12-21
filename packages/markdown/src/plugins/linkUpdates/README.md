@@ -34,8 +34,8 @@ name follows it: a Markdown link's text equal to the note's name
 equal to the name when the link has folders (`[[f/Old|Old]]`). A rooted link
 (`[x](/folder/Old.md)`, read from the vault root) to a renamed file is
 written in the new-link format and usually loses its leading `/`,
-as in Obsidian. Lumiere checks the proposed spelling from the new source path
-in every format. If it misses the intended file, Lumiere tries the vault path
+as in Obsidian. VSCodian checks the proposed spelling from the new source path
+in every format. If it misses the intended file, VSCodian tries the vault path
 and adds a leading `/` if needed. The prompt and edits share one lazy resolver
 unless the vault's file list changes while the prompt is open.
 
@@ -62,7 +62,7 @@ folder), so it stays with that vault as Obsidian's `app.json` does and other
 vaults still ask. If the save fails (a settings file with errors), the links
 are still updated and an error says why. An explicit value wins over
 `.obsidian/app.json`'s `alwaysUpdateLinks`, which the Obsidian compatibility
-plugin reads (false is `prompt`, true is `always`) and Lumiere never writes.
+plugin reads (false is `prompt`, true is `always`) and VSCodian never writes.
 It counts the notes from the index's parsed links so that asking reads and rewrites
 nothing (unless a note is still unparsed, then from the notes' current text),
 and builds the edits once, after the answer, so text typed while the dialog is
@@ -129,8 +129,8 @@ reach the first heading with that text, as Obsidian's do.
 ## Services, events and settings
 
 - Injects the host services `hostDocuments`, `dialogs` and `settings`, plus `vaults`.
-- Settings: `lumiere.markdown.linkUpdates.mode` (`prompt`, `always`,
-  `never`), `lumiere.markdown.links.newLinkFormat`.
+- Settings: `vscodian.markdown.linkUpdates.mode` (`prompt`, `always`,
+  `never`), `vscodian.markdown.links.newLinkFormat`.
 
 ## Limits and differences from Obsidian
 
@@ -144,18 +144,18 @@ reach the first heading with that text, as Obsidian's do.
 - Rename Heading asks for the new name in a prompt; Obsidian renames in
   its own prompt too. Nested subpaths (`#Parent#Heading`) are left, as in
   Obsidian.
-- Where the plain path Obsidian writes would read back as another file, Lumiere
+- Where the plain path Obsidian writes would read back as another file, VSCodian
   adds what makes it name the right one: `./` before a name in the relative
   format when a root note has the same name (`./X`), and a leading `/` in the
   absolute format when a note of that name sits in the link's own folder.
 - If a moved note gains a neighbour named `X.md` that shadows the root file
-  `X.md`, even the vault path is just `X.md`. Lumiere writes `/X.md` in
+  `X.md`, even the vault path is just `X.md`. VSCodian writes `/X.md` in
   shortest and absolute formats to keep the link pointing to the root file.
   This root-shadow case was not measured in Obsidian.
 - Obsidian writes a Markdown link's new subpath with only spaces encoded,
-  so a parenthesis or `%` in the name can break it there; Lumiere encodes
+  so a parenthesis or `%` in the name can break it there; VSCodian encodes
   them. Obsidian accepts a name with nothing left for a link and writes
-  `[[Note#]]`; Lumiere refuses it.
+  `[[Note#]]`; VSCodian refuses it.
 - Obsidian writes a formatted name into links as typed
-  (`#New Target Alias` for `New [[Target|Alias]]`); Lumiere's metadata
+  (`#New Target Alias` for `New [[Target|Alias]]`); VSCodian's metadata
   reads a heading's text as shown (`New Alias`), so links get that.

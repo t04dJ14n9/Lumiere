@@ -21,7 +21,7 @@ const note = (over: Partial<NoteLinkInput> = {}): NoteLinkInput => ({
   ...over,
 });
 
-/** The link at the end of a copy, followed the way Lumiere follows it: path, then lines. */
+/** The link at the end of a copy, followed the way VSCodian follows it: path, then lines. */
 function followed(copied: string) {
   const link = nativeLinks(copied).at(-1);
   assert.ok(link, copied);

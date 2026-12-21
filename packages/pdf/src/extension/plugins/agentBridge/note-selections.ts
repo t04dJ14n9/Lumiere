@@ -22,7 +22,7 @@ export interface ActiveNote {
   readonly uri: vscode.Uri;
   readonly isDirty: boolean;
   /**
-   * The selected text, when there is any. Lumiere's API reports a selection,
+   * The selected text, when there is any. VSCodian's API reports a selection,
    * not a collapsed caret, so a note with only a caret has none.
    */
   readonly selection?: NoteRange;
@@ -31,7 +31,7 @@ export interface ActiveNote {
 }
 
 /**
- * What the agent bridge needs from the Markdown editor (Lumiere,
+ * What the agent bridge needs from the Markdown editor (VSCodian,
  * in the same extension); the composition root provides it.
  */
 export interface NoteSelections {

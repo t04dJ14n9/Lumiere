@@ -148,7 +148,7 @@ test("malformed records and non-loopback endpoints are rejected", () => {
 
 test("a window opened through a link to the folder is the agent's, whichever path each side names", async (t) => {
   const root = realpathSync(
-    await mkdtemp(path.join(tmpdir(), "lumiere-link-")),
+    await mkdtemp(path.join(tmpdir(), "vscodian-link-")),
   );
   t.after(() => rm(root, { recursive: true, force: true }));
   const project = path.join(root, "project");
@@ -169,7 +169,7 @@ test("a window opened through a link to the folder is the agent's, whichever pat
 });
 
 test("the shim reads every well-formed .json in the folder, whatever its name, and nothing else", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(path.join(dir, "a.json"), JSON.stringify(record(1, ["/a"])));
   await writeFile(path.join(dir, "b.json"), JSON.stringify(record(2, ["/b"])));
@@ -190,7 +190,7 @@ test("the shim reads every well-formed .json in the folder, whatever its name, a
 });
 
 test("the shim finds a bridge's file under the name an earlier version gave it (<port>.json) and the current one", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   // A window not yet reloaded after an upgrade still writes `<port>.json`.
   await writeFile(

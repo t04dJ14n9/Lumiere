@@ -35,7 +35,8 @@ test("the link preview is a card with icon actions in its corner", async () => {
     open: FakeElement;
   };
   assert.equal(popup.className, "link-preview popover hover-popover");
-  const [toolbar] = popup.children;
+  const [toolbar, header] = popup.children;
+  assert.equal(header?.textContent, "Project plan");
   assert.equal(toolbar?.className, "link-preview-actions");
   assert.deepEqual(
     toolbar?.children.map((button) => [

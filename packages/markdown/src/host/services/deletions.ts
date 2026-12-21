@@ -39,7 +39,7 @@ export const onWillDelete: HostDocuments["onWillDelete"] = (listener) => {
       void Promise.resolve()
         .then(after)
         .catch((error: unknown) => {
-          console.error("Lumiere: after-delete step failed", error);
+          console.error("VSCodian: after-delete step failed", error);
         });
     }
   });

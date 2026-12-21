@@ -277,7 +277,7 @@ test("accepting writes the destination and closes the link once", () => {
   assert.deepEqual(accept("[x](#Ov)", 7, false), ["[x](#Overview)", 13]);
 });
 
-test("a destination in code or frontmatter opens nothing in the Lumiere editor", () => {
+test("a destination in code or frontmatter opens nothing in the VSCodian editor", () => {
   for (const doc of [
     "`[x](Pro`",
     "```\n[x](Pro\n```",

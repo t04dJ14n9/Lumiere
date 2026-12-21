@@ -2,7 +2,7 @@ import { t } from "@workshop/l10n";
 import type { PickItem } from "../../shared/host";
 import { toggles } from "./commands";
 
-/** What a menu row runs: one of Lumiere's commands, by its short id. */
+/** What a menu row runs: one of VSCodian's commands, by its short id. */
 export interface MenuChoice {
   command: string;
 }

@@ -53,7 +53,7 @@ export function isAnnotationColor(value: unknown): value is AnnotationColor {
  * selected, moved or deleted by hand. Marks are made and changed from the
  * context menu instead (`webview/mark-menu.ts`).
  */
-export const READ_TOOL_ID = "lumiere.read";
+export const READ_TOOL_ID = "vscodian.read";
 
 /**
  * What a colour pick changes on a mark of this subtype. Text markup, notes,

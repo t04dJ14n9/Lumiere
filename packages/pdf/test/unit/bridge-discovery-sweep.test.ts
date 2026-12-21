@@ -7,7 +7,7 @@ import { test, type TestContext } from "node:test";
 import { sweepDiscoveryFiles } from "../../src/extension/plugins/agentBridge/mcp/discovery-sweep";
 
 test("discovery files of crashed windows are swept; live, unreadable and other files stay", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(path.join(dir, "1001.json"), JSON.stringify({ pid: 11 }));
   await writeFile(path.join(dir, "1002.json"), JSON.stringify({ pid: 22 }));
@@ -22,11 +22,11 @@ test("discovery files of crashed windows are swept; live, unreadable and other f
 });
 
 test("a missing folder is nothing to sweep", async () => {
-  await sweepDiscoveryFiles(path.join(tmpdir(), "lumiere-no-such-folder-x"));
+  await sweepDiscoveryFiles(path.join(tmpdir(), "vscodian-no-such-folder-x"));
 });
 
 test("this process is not gone", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(
     path.join(dir, "1.json"),
@@ -37,7 +37,7 @@ test("this process is not gone", async (t) => {
 });
 
 test("a file whose process id now names another program goes once nothing listens on its port", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   // A window that crashed (or a reboot) left its file, and another
   // program now runs under its process id: by the id, it is alive.
@@ -57,7 +57,7 @@ test("a file whose process id now names another program goes once nothing listen
 });
 
 test("a sweep removes the file it judged, not a record published under another name while its probe waited", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const port = await closedPort();
   const record = (pid: number) =>
@@ -90,7 +90,7 @@ test("a sweep removes the file it judged, not a record published under another n
 });
 
 test("every other file naming the port the sweeping bridge listens on goes, whichever process it names, and its own file stays", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   // Both ports answer: the bridges of the files are live, or the stale
   // file's port was taken again. Only the sweeping bridge's port can tell.
@@ -119,7 +119,7 @@ test("every other file naming the port the sweeping bridge listens on goes, whic
 });
 
 test("a file is not the sweeping bridge's own just because it names the same port", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const held = await openPort(t);
   await writeFile(

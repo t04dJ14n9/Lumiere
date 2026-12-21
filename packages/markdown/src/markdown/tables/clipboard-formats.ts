@@ -52,7 +52,7 @@ export function copyCellsHtml(table: Table, range: CellRange): string {
       );
     })
     .join("");
-  return `<!-- lumiere-table -->\n<table>\n${body}\n</table>`;
+  return `<!-- vscodian-table -->\n<table>\n${body}\n</table>`;
 }
 
 /** Obsidian-compatible structured payload (`obsidian/table`). */

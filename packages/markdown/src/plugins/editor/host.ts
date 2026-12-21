@@ -218,7 +218,7 @@ function registerSelectionContext(
 }
 
 /**
- * `lumiere.markdown.editorFocus`: whether the active note's webview has
+ * `vscodian.markdown.editorFocus`: whether the active note's webview has
  * focus. The note's keybindings require it (see `focus-report.ts`).
  */
 function registerFocusContext(

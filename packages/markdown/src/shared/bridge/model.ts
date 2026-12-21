@@ -1,7 +1,7 @@
 import { contributionId } from "../setting-schema";
 
 /**
- * Versioned selection envelope shared by Lumiere and Lumiere PDF. This is a
+ * Versioned selection envelope shared by VSCodian and VSCodian PDF. This is a
  * workbench protocol, not note metadata. Version 1 carries one locator.
  *
  * `locator.durable` reopens the spot after the view is gone.
@@ -14,7 +14,7 @@ import { contributionId } from "../setting-schema";
  */
 export const BRIDGE_ENVELOPE_VERSION = 1;
 
-/** Lumiere PDF's envelope command (in this extension). */
+/** VSCodian PDF's envelope command (in this extension). */
 export const PDF_BRIDGE_COMMAND = "vscodeEmbedPdf.bridge.envelope";
 
 /** Passed to command registration so callers and the host share one id. */

@@ -32,7 +32,7 @@ export function expandTemplate(text: string, context: TemplateContext): string {
 
 /**
  * `expandTemplate`, with the Moment tokens of its formats that were written
- * as they are because Lumiere cannot format them (`w`, `gggg`, `N`, `z`).
+ * as they are because VSCodian cannot format them (`w`, `gggg`, `N`, `z`).
  */
 export function expandTemplateWithReport(
   text: string,

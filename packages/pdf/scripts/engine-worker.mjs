@@ -1,5 +1,5 @@
 // An esbuild plugin that gives the viewer its engine worker as a string:
-// `import source from "lumiere:engine-worker"` is src/engine-worker/worker-entry.ts
+// `import source from "vscodian:engine-worker"` is src/engine-worker/worker-entry.ts
 // built as a worker script (an IIFE with PDFium's JavaScript glue and
 // EmbedPDF's engine host inside, and no import left), the way EmbedPDF builds
 // its own worker (@embedpdf/engine, scripts/build-workers.mjs). The viewer
@@ -10,7 +10,7 @@ import * as esbuild from "esbuild";
 import { embedPdfStubs } from "../../../scripts/embedpdf-stubs.mjs";
 
 const root = path.dirname(path.dirname(new URL(import.meta.url).pathname));
-const MODULE = "lumiere:engine-worker";
+const MODULE = "vscodian:engine-worker";
 
 /**
  * @param {{ production: boolean }} options
@@ -18,16 +18,16 @@ const MODULE = "lumiere:engine-worker";
  */
 export function engineWorkerSource({ production }) {
   return {
-    name: "lumiere-engine-worker",
+    name: "vscodian-engine-worker",
     setup(build) {
       /** What the worker's build read, as the viewer build's metafile lists it. */
       let inputs = {};
-      build.onResolve({ filter: /^lumiere:engine-worker$/ }, () => ({
+      build.onResolve({ filter: /^vscodian:engine-worker$/ }, () => ({
         path: MODULE,
-        namespace: "lumiere-engine-worker",
+        namespace: "vscodian-engine-worker",
       }));
       build.onLoad(
-        { filter: /.*/, namespace: "lumiere-engine-worker" },
+        { filter: /.*/, namespace: "vscodian-engine-worker" },
         async () => {
           const result = await esbuild.build({
             entryPoints: [path.join(root, "src/engine-worker/worker-entry.ts")],

@@ -10,8 +10,8 @@ const escape = (s: string) =>
  * fired `load`, and a module script's whole import graph delays that
  * (`import()` does not), which would hold the snapshot back until the editor
  * was nearly up. Host messages that arrive before the editor's own listener
- * exists are kept in `window.lumiereEarlyMessages` for webview/transport.ts.
- * The script also takes the page's one VS Code API (`window.lumiereVsCodeApi`,
+ * exists are kept in `window.vscodianEarlyMessages` for webview/transport.ts.
+ * The script also takes the page's one VS Code API (`window.vscodianVsCodeApi`,
  * which webview/main.ts then uses) to see whether the webview was restored
  * with a view of its own: it opens elsewhere than the top, so no snapshot.
  */
@@ -19,11 +19,11 @@ function importEditor(entry: string): string {
   const url = JSON.stringify(entry).replaceAll("<", "\\u003c");
   const drop = `document.querySelector(".${SNAPSHOT_CLASS}")?.remove()`;
   return (
-    `(()=>{const api=acquireVsCodeApi();window.lumiereVsCodeApi=api;` +
+    `(()=>{const api=acquireVsCodeApi();window.vscodianVsCodeApi=api;` +
     `if(api.getState()!==undefined){${drop}}` +
     `const early={queue:[],stop(){removeEventListener("message",keep)}};` +
     `function keep(event){if(early.queue.length<1000){early.queue.push(event)}}` +
-    `addEventListener("message",keep);window.lumiereEarlyMessages=early;` +
+    `addEventListener("message",keep);window.vscodianEarlyMessages=early;` +
     `import(${url}).catch((error)=>{${drop};early.stop();console.error(error)})})()`
   );
 }

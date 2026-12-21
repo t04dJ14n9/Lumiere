@@ -90,7 +90,7 @@ operations. Swap Line reads the `smartListsOn` facet
 (`src/markdown/smart-lists.ts`) that the smartLists plugin provides. Most palette commands query the `editor/activeView` bail event;
 the four guarded block commands use the outer view to check table syntax
 through the shared `src/markdown/table-cell.ts`.
-`lumiere.markdown.plugins.formatting.enabled` defaults to true. Bold, italics
+`vscodian.markdown.plugins.formatting.enabled` defaults to true. Bold, italics
 Insert Link and Toggle Comment use Mod+B, Mod+I, Mod+K and Mod+/.
 
 ## Limits and differences from Obsidian
@@ -105,13 +105,13 @@ selection as it is, markers and spaces included, as Obsidian's does.
 
 After a highlight colour command the selection stays on the same text;
 Obsidian 1.14 sometimes leaves it elsewhere, and with a selection running past
-a highlight's end it can garble the markers (`==🔴two t==hree`), which Lumiere
+a highlight's end it can garble the markers (`==🔴two t==hree`), which VSCodian
 does not copy. Coloured highlight toggles appear on the editor context menu
 (and in the command palette), matching Obsidian's colour set.
 
 VS Code owns saves and undo. Formatting changes source directly, including table
 cell projections. Obsidian's command check callback hides the guarded
-commands from its command list and disables the cell's block submenus; Lumiere
+commands from its command list and disables the cell's block submenus; VSCodian
 leaves them in the command palette as no-ops. The guard treats any parsed `Table` position as a cell, including separator
 rows, raw table source in Source mode and tables the widget cannot draw. No live-reference
 keybinding or visual-parity observation is claimed. Obsidian 1.15.0's other

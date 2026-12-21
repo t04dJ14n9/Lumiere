@@ -2,7 +2,7 @@
 
 Look Up shows the Dictionary entry of a word, as Preview does. It is the
 plugin `pdfLookUp`, on by default where the viewer runs on macOS
-(`lumiere.pdf.lookUp.enabled`; it does nothing on Windows and Linux, and in
+(`vscodian.pdf.lookUp.enabled`; it does nothing on Windows and Linux, and in
 a remote window it follows the Mac the viewer is on, see below).
 
 ## What works natively, and what is a fallback
@@ -20,7 +20,7 @@ extensions.
 
 ## Remote windows
 
-In a Remote SSH or dev container window, Lumiere runs in an extension
+In a Remote SSH or dev container window, VSCodian runs in an extension
 host on the remote machine (Linux, say) while the viewer, and the
 Dictionary app, are on the reader's Mac. So Look Up goes by the OS the
 viewer runs on, not the extension host's:
@@ -74,7 +74,7 @@ switch. Only a real Mac can show the popover:
 2. Open a PDF in VS Code on macOS, rest the pointer on a word and press hard.
    The Dictionary popover opens on that word.
 3. Right-click a word and choose **Look Up**: the Dictionary app opens at it.
-4. Set `lumiere.pdf.lookUp.enabled` to `false`: the menu entry disappears and
+4. Set `vscodian.pdf.lookUp.enabled` to `false`: the menu entry disappears and
    a hard press finds nothing.
 5. In a Remote SSH window to a Linux machine, open a PDF there and repeat
    steps 2 and 3: they work on the Mac as in a local window. (Unverified: no

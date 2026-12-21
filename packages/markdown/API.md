@@ -1,6 +1,6 @@
-# Lumiere API, version 1
+# VSCodian API, version 1
 
-Other VS Code extensions use this API to inspect notes open in Lumiere, to read the vault index, and to add **external plugins**: host-side
+Other VS Code extensions use this API to inspect notes open in VSCodian, to read the vault index, and to add **external plugins**: host-side
 plugins that put badges (markers) on note text, claim links, render fenced
 code blocks, add actions and register commands. It plays the role of
 Obsidian's plugin API, with one difference: no outside code runs inside the
@@ -27,16 +27,16 @@ Depend on the extension, then activate it:
 
 ```jsonc
 // package.json
-"extensionDependencies": ["t04dj14n9.lumiere"],
-"activationEvents": ["onLanguage:markdown", "onCustomEditor:lumiere.markdown.editor"]
+"extensionDependencies": ["t04dj14n9.vscodian"],
+"activationEvents": ["onLanguage:markdown", "onCustomEditor:vscodian.markdown.editor"]
 ```
 
 ```ts
 import * as vscode from "vscode";
-import type { MarkdownWorkshopApi } from "./lumiere/types";
+import type { MarkdownWorkshopApi } from "./vscodian/types";
 
 const api = await vscode.extensions
-  .getExtension<MarkdownWorkshopApi>("t04dj14n9.lumiere")
+  .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian")
   ?.activate();
 if (api?.apiVersion !== 1) {
   return; // Not installed, or an API version this code does not know.
@@ -63,14 +63,14 @@ Readiness and pending edits are awaited before line ranges are resolved.
 
 ## Editors and documents
 
-Each Lumiere editor panel has an `EditorId`. One note open twice
+Each VSCodian editor panel has an `EditorId`. One note open twice
 has two editors with two IDs and the same `documentId`.
 
 | Member | Behaviour |
 | --- | --- |
 | `getEditors()` | Snapshots of every open editor: `editorId`, `documentId`, `uri`, `version`, `isDirty`, `isUntitled`, `viewColumn`, `isActive`. |
 | `getActiveEditor()` | The editor in the active tab, or `undefined` (also when the active tab is another editor). |
-| `open(uri, options?)` | Opens the note in Lumiere (`viewColumn`, `preserveFocus`) and resolves with its snapshot once the editor is ready. `reveal` scrolls to a `SourceTarget` and selects it. |
+| `open(uri, options?)` | Opens the note in VSCodian (`viewColumn`, `preserveFocus`) and resolves with its snapshot once the editor is ready. `reveal` scrolls to a `SourceTarget` and selects it. |
 | `reveal(editorId, target, { focus? })` | Scrolls an open editor to the target and selects it. `InvalidArgument` for a target outside the note. |
 
 ## Selections and agent references
@@ -91,7 +91,7 @@ layout acknowledgment failures reject instead of claiming a completed reveal.
 ## Vault
 
 The vault is the folder holding a `.obsidian` marker (setting
-`lumiere.markdown.vault.rootMarkers`), or the workspace folder.
+`vscodian.markdown.vault.rootMarkers`), or the workspace folder.
 
 | Member | Behaviour |
 | --- | --- |
@@ -105,10 +105,10 @@ The vault is the folder holding a `.obsidian` marker (setting
 | Member | Behaviour |
 | --- | --- |
 | `getPluginCatalog()` | Every built-in plugin (`core` or `feature`) and every registered external plugin, with title, description, default and surfaces. |
-| `getPlugins(editorId)` | Each plugin's state in one editor: `active`, `loading`, `pending` (with `waitingFor`), `failed` (with `error`) or `disabled`. This is what **Lumiere: Show Plugin Status** lists. |
-| `setPluginEnabled(id, enabled, scope)` | Writes `lumiere.markdown.plugins.<id>.enabled` (features) or an entry of `lumiere.markdown.plugins.external` (external plugins) at an explicit scope: `{ target: "global" }`, `{ target: "workspace" }` or `{ target: "workspaceFolder", resource }`. Resolves once open editors have applied it, with each editor's new states. Core plugins cannot be turned off (`InvalidArgument`). |
+| `getPlugins(editorId)` | Each plugin's state in one editor: `active`, `loading`, `pending` (with `waitingFor`), `failed` (with `error`) or `disabled`. This is what **VSCodian: Show Plugin Status** lists. |
+| `setPluginEnabled(id, enabled, scope)` | Writes `vscodian.markdown.plugins.<id>.enabled` (features) or an entry of `vscodian.markdown.plugins.external` (external plugins) at an explicit scope: `{ target: "global" }`, `{ target: "workspace" }` or `{ target: "workspaceFolder", resource }`. Resolves once open editors have applied it, with each editor's new states. Core plugins cannot be turned off (`InvalidArgument`). |
 | `resetPluginOverride(id, scope)` | Removes that scope's value, so the next scope or the default applies. |
-| `openPluginSettings(resource?)` | Opens Settings at the plugin switches, as **Lumiere: Manage Plugins** does. |
+| `openPluginSettings(resource?)` | Opens Settings at the plugin switches, as **VSCodian: Manage Plugins** does. |
 | `plugin(definition)` | Runs an external plugin; see below. |
 
 ## Events
@@ -120,7 +120,7 @@ All are VS Code `Event`s; listener errors are logged, not rethrown.
 | `onDidOpenEditor` | `EditorSnapshot` |
 | `onDidCloseEditor` | `{ editorId }` |
 | `onDidChangeActiveEditor` | `EditorSnapshot \| undefined` |
-| `onDidChangeDocument` | `DocumentState` of a note open in Lumiere, after each change and save |
+| `onDidChangeDocument` | `DocumentState` of a note open in VSCodian, after each change and save |
 | `onDidChangeSelection` | `{ editorId, hasSelection }` |
 | `onDidChangePlugins` | `{ editorId, states }` after plugin states change in an editor |
 | `onDidResolveLinks` | `{ vault }` |
@@ -132,7 +132,7 @@ ones: it starts when enabled, stops when disabled, and everything it
 registered through its context is undone when it stops. A failure stays
 inside the plugin; **Show Plugin Status** shows it as failed with the error.
 Authoring guide for a separate consumer extension:
-[AGENT.md](AGENT.md) (complementary to [AGENTS.md](AGENTS.md) for Lumiere
+[AGENT.md](AGENT.md) (complementary to [AGENTS.md](AGENTS.md) for VSCodian
 core).
 
 ```ts
@@ -157,7 +157,7 @@ Rules:
   (`DuplicateContribution`). The owner must be installed (`InvalidArgument`).
   Namespaces prevent accidents; they do not authenticate extensions sharing a
   host.
-- **Enablement**: `lumiere.markdown.plugins.external` (`{ "acme.badges":
+- **Enablement**: `vscodian.markdown.plugins.external` (`{ "acme.badges":
   false }`) at user, workspace or folder scope, else `defaultEnabled`. A
   plugin enabled for some open notes but not others runs, and receives
   events and requests only for the notes where it is enabled.
@@ -178,7 +178,7 @@ Rules:
 | `markers` | `set`, `clear`, `registerAction` |
 | `commands` | `register(id, run)`: a VS Code command whose ID starts with the owner extension's ID (`acme.badges.refresh`). Declare it in your own `contributes.commands` to show it in the palette. |
 | `codeBlocks` | `register(processor)` |
-| `logger` | `debug`, `warn`, `error`, written to the **Lumiere** output channel under the plugin's ID |
+| `logger` | `debug`, `warn`, `error`, written to the **VSCodian** output channel under the plugin's ID |
 
 `ctx.on(name, listener)` subscribes to:
 
@@ -190,7 +190,7 @@ Rules:
 | `editor/selectionChanged` | `({ editorId, hasSelection }) => void` |
 | `links/open` | `(request: LinkRequest) => true \| Promise<true> \| undefined` |
 
-`links/open` runs before Lumiere opens a clicked link
+`links/open` runs before VSCodian opens a clicked link
 (`{ editorId, href, source, side }`). Return `undefined` to pass, or `true`
 (or a promise of `true`) to claim it; the first claim wins, in plugin order
 (built-ins first, then external plugins by ID). Unclaimed links follow the
@@ -287,8 +287,8 @@ blocks and registers a command. Build it with `pnpm sample`.
   "name": "tickets",
   "publisher": "mwsample",
   "main": "./dist/extension.js",
-  "extensionDependencies": ["t04dj14n9.lumiere"],
-  "activationEvents": ["onLanguage:markdown", "onCustomEditor:lumiere.markdown.editor"],
+  "extensionDependencies": ["t04dj14n9.vscodian"],
+  "activationEvents": ["onLanguage:markdown", "onCustomEditor:vscodian.markdown.editor"],
   "contributes": {
     "commands": [{ "command": "mwsample.tickets.refresh", "title": "Refresh TODO Badges", "category": "Sample Tickets" }],
     "configuration": {
@@ -304,16 +304,16 @@ blocks and registers a command. Build it with `pnpm sample`.
 
 ```ts
 import * as vscode from "vscode";
-import type { MarkdownWorkshopApi } from "./lumiere/types";
+import type { MarkdownWorkshopApi } from "./vscodian/types";
 import { ticketsPlugin } from "./plugin";
 
 export async function activate(context: vscode.ExtensionContext) {
   const api = await vscode.extensions
-    .getExtension<MarkdownWorkshopApi>("t04dj14n9.lumiere")
+    .getExtension<MarkdownWorkshopApi>("t04dj14n9.vscodian")
     ?.activate();
   if (api?.apiVersion !== 1) {
     void vscode.window.showWarningMessage(
-      "Sample Tickets needs Lumiere with API version 1.",
+      "Sample Tickets needs VSCodian with API version 1.",
     );
     return;
   }
@@ -332,7 +332,7 @@ import type {
   ExternalPlugin,
   ProcessorResult,
   SourceMarker,
-} from "./lumiere/types";
+} from "./vscodian/types";
 
 export type VSCode = Pick<typeof vscode, "workspace" | "window" | "env" | "Uri">;
 
@@ -429,11 +429,11 @@ export function ticketsPlugin(code: VSCode): ExternalPlugin {
 ```
 
 In the fixture the type imports point at `src/host/api/types` instead of a
-copied `lumiere/types`.
+copied `vscodian/types`.
 
 ## Bridge envelope
 
-`lumiere.markdown.bridge.envelope` returns the versioned selection envelope
+`vscodian.markdown.bridge.envelope` returns the versioned selection envelope
 described in [docs/bridge-envelope.md](docs/bridge-envelope.md). It is a VS
 Code command, not a method on API v1. Call it without arguments.
 It returns the active Markdown selection, falls back to the PDF command,

@@ -1,6 +1,6 @@
 /**
- * Lumiere PDF: opens PDFs in an EmbedPDF-based viewer, shows their
- * outline in the Lumiere side bar, and copies selections in a form agents can locate.
+ * VSCodian PDF: opens PDFs in an EmbedPDF-based viewer, shows their
+ * outline in the VSCodian side bar, and copies selections in a form agents can locate.
  *
  * Every capability is a plugin under plugins/ (listed in plugins/catalog.ts).
  * Each starts once the services it injects exist; the owner of the plugin
@@ -17,7 +17,7 @@ export type {
 export { createPdfOutlines } from "./outlines/vscode";
 export { readPdfLinkFragment } from "../shared/pdf-link-reader";
 
-/** Start Lumiere PDF's plugins in the extension's plugin tree. */
+/** Start VSCodian PDF's plugins in the extension's plugin tree. */
 export function startPdf(root: RootContext): void {
   for (const plugin of plugins) {
     root.plugin(plugin);

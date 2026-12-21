@@ -347,7 +347,7 @@ test("a right-click in the lightbox offers the copy links, and nothing that edit
     contextMenu(nodes(dialog)[0]!);
     const context = stamped(dialog)!;
     assert.equal(context.webviewSection, "diagramInspector");
-    assert.equal(context["lumiere.markdown.hasSelection"], true);
+    assert.equal(context["vscodian.markdown.hasSelection"], true);
   });
 });
 

@@ -59,7 +59,7 @@ export async function loadEngineBundle(
 }
 
 /**
- * The reader of PDF bookmarks that Lumiere offers to notes (`[[paper.pdf#`).
+ * The reader of PDF bookmarks that VSCodian offers to notes (`[[paper.pdf#`).
  * PDFium is the viewer's (see `loadEngineBundle`).
  */
 export function createPdfOutlines(

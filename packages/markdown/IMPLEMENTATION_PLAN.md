@@ -12430,3 +12430,81 @@ shows its own YAML slice for replacement. The opening estimate still uses a
 line scan. Unit tests cover inference, editing, validation and height. The
 owner-approved browser cases cover committing a two-object list and keeping
 an invalid draft until Escape.
+
+## Link previews · December 2026
+
+Hover previews show the target name and grow away from the source link.
+The opening delay survives pointer jitter. Escape cancels queued work.
+The first pass of a long note is bounded where possible. Scrolling toward
+the end renders the complete target, including a fence at the old cutoff.
+The optional plain-hover setting and target label draw on
+[Vsidian’s preview design](https://github.com/ONEGAYI/vsidian/blob/main/docs/features.md).
+
+## VSCodian · December 2026
+
+The successor extension has its own Marketplace identity, editor IDs,
+command prefix, settings and default annotation folder. Historical releases
+and live repository URLs still point to Lumiere. Disable Lumière before
+enabling VSCodian. The offline settings helper writes a separate copy and
+can keep annotation files at the existing path.
+
+The isolated native source-link scenarios now place the caret using the
+same visible link coordinates as modifier-click. A forced DOM click could
+land after Monaco had already replaced the span.
+
+## Outline labels · December 2026
+
+The VSCodian tree already displays parsed heading titles. VS Code 1.148.0
+adds Markdown heading markers in its separate Explorer Outline. Compared
+both trees in an isolated window on the same note and added a unit test
+for nested headings and literal hashes. The user guide covers how to keep
+VSCodian's tree next to the file list.
+
+## Project navigation · December 2026
+
+The Projects view reads the vault index and shows one shared resource map,
+active projects and a collapsed Archives group. Each project exposes the
+overview, map and existing logs. Individual notes remain reachable from
+their maps. The tree updates on path changes and resolves a row’s target
+against the current index when clicked.
+
+In an isolated VS Code 1.148.0 window, the packaged extension opened the
+shared map, project overview and project map. Outline showed nested titles
+without heading markers after Expand All. Adding and renaming a project
+updated the tree. The example in the README uses a disposable study vault.
+
+## Caret visibility · December 2026
+
+Ordinary caret reveals now reserve space for the sticky headings at the
+destination and up to three lines of context. Short split panes use less
+space. Explicitly aligned heading jumps and restored positions keep their
+own margins.
+
+In a disposable VS Code 1.148.0 window with three sticky headings, moving
+up through a 240-line note put the caret 81 pixels behind the bar. The
+same key sequence now leaves 90 pixels clear. Downward movement went from
+5 to 90 pixels of space. The Markdown type checks, 5,158 unit tests and 42
+browser cases for jumps, scrolling and Vim caret movement passed.
+
+## Folder links in VSCodian · December 2026
+
+Integrated the folder-note default from #1118 into the VSCodian settings,
+including the Chinese translation. A link to a folder now opens its
+`index.md` by default. A custom filename, an empty setting and the Explorer
+fallback follow the same rules as the upstream change. The navigation and
+vault resolver tests cover rooted paths, missing notes and overrides.
+
+## Switching link previews · December 2026
+
+The old card's close timer now disposes only that card. A steady hover on
+the next link keeps its own timer. Leaving the next link cancels its timer,
+while entering the first card or focusing its button keeps that card open.
+Unit tests cover switching, late responses, cancellation and keyboard focus.
+
+## Project visibility · December 2026
+
+The Projects view now listens to each workspace vault index for changes
+to excluded files. Keeping that subscription while every row is hidden
+lets the view reappear immediately. Unit tests exercise exclusion and
+restoration without a file edit, replacement of the active vault index,
+workspace folder removal and disposal.

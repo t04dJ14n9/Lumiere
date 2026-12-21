@@ -48,7 +48,7 @@ function treeOptions(source: TreeSource): {
   try {
     const { createWorkbenchViews } =
       require("../../../src/host/services/workbench.ts") as typeof WorkbenchService;
-    createWorkbenchViews({} as never).tree("lumiere.markdown.outline", source);
+    createWorkbenchViews({} as never).tree("vscodian.markdown.outline", source);
   } finally {
     loader._load = originalLoad;
   }
@@ -69,7 +69,7 @@ test("a row dragged within the tree reaches the source's drop with its target", 
       drops.push([dragged.id, target?.id]);
     },
   }).dragAndDropController!;
-  const mimeType = "application/vnd.code.tree.lumiere.markdown.outline";
+  const mimeType = "application/vnd.code.tree.vscodian.markdown.outline";
   assert.deepEqual(controller.dropMimeTypes, [mimeType]);
   const transfer: Transfer = new Map();
   controller.handleDrag([{ id: "1", label: "B" }], transfer);

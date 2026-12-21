@@ -83,9 +83,9 @@ test("a right-click on selected text offers to mark it", async ({ page }) => {
   const at = await selectWords(page);
   await page.mouse.click(...at(140, TEXT_MIDLINE), { button: "right" });
   expect(await menuKeys(page)).toMatchObject({
-    "lumiere.pdf.hasSelection": true,
-    "lumiere.pdf.hasTextSelection": true,
-    "lumiere.pdf.hasAnnotationSelection": false,
+    "vscodian.pdf.hasSelection": true,
+    "vscodian.pdf.hasTextSelection": true,
+    "vscodian.pdf.hasAnnotationSelection": false,
   });
 });
 
@@ -96,7 +96,7 @@ test("Highlight marks the selected text and keeps it beside the PDF", async ({
   await highlightWords(page);
   // The text selection became the mark.
   await expect.poll(() => lastSelection(page)).toBeNull();
-  // The mark is kept in Lumiere's annotation file, not written into the PDF:
+  // The mark is kept in VSCodian's annotation file, not written into the PDF:
   // its bytes (and their hash, which a vault records) stay as they were.
   await expect
     .poll(async () => (await keptMarks(page)).map((item) => item.data.subtype))
@@ -122,15 +122,15 @@ test("a right-click on a mark offers its note, colour and Delete", async ({
 }) => {
   await open(page, "?toolbar=chrome");
   const { baseline, inside } = await highlightWords(page);
-  // Kept before the right-click: only Lumiere's own marks answer the menu.
+  // Kept before the right-click: only VSCodian's own marks answer the menu.
   await expect
     .poll(async () => (await keptMarks(page)).map((item) => item.data.subtype))
     .toEqual(["highlight"]);
   await page.mouse.click(...inside, { button: "right" });
   expect(await menuKeys(page)).toMatchObject({
-    "lumiere.pdf.hasSelection": true,
-    "lumiere.pdf.hasTextSelection": false,
-    "lumiere.pdf.hasAnnotationSelection": true,
+    "vscodian.pdf.hasSelection": true,
+    "vscodian.pdf.hasTextSelection": false,
+    "vscodian.pdf.hasAnnotationSelection": true,
   });
   // Reported as the selection: Copy Link for Agent hands the mark over.
   await expect
@@ -168,8 +168,8 @@ test("a right-click on empty page offers no mark actions", async ({ page }) => {
   const { at } = await highlightWords(page);
   await page.mouse.click(...at(150, 250), { button: "right" });
   expect(await menuKeys(page)).toMatchObject({
-    "lumiere.pdf.hasTextSelection": false,
-    "lumiere.pdf.hasAnnotationSelection": false,
+    "vscodian.pdf.hasTextSelection": false,
+    "vscodian.pdf.hasAnnotationSelection": false,
   });
 });
 

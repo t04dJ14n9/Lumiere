@@ -1,5 +1,5 @@
 /**
- * Lumiere: Markdown Editor and PDF Reader. The composition root of the extension: one
+ * VSCodian — Obsidian-style Markdown Editor & PDF Reader. The composition root of the extension: one
  * plugin tree (see @workshop/core) for both products, its output channel,
  * and the services every plugin may inject from the root. Each product adds
  * its own plugins; deactivation stops them all, last started first.
@@ -29,7 +29,7 @@ export async function activate(
   context: ExtensionContext,
 ): Promise<MarkdownWorkshopApi> {
   const started = performance.now();
-  // VS Code's display language: its bundle for Lumiere's own text, shared
+  // VS Code's display language: its bundle for VSCodian's own text, shared
   // with every module and handed to each webview page.
   configureL10n(l10n.bundle, env.language);
   const channel = window.createOutputChannel(OUTPUT_CHANNEL_NAME, {
@@ -37,7 +37,7 @@ export async function activate(
   });
   context.subscriptions.push(channel);
   const debugLogging = () =>
-    workspace.getConfiguration("lumiere.markdown").get("debug.logging", false);
+    workspace.getConfiguration("vscodian.markdown").get("debug.logging", false);
   root = createRoot({
     rank: pluginRank,
     logger: outputLogger(channel, debugLogging),
@@ -45,14 +45,14 @@ export async function activate(
   root.provide("extensionContext", context);
   root.provide("outputChannel", channel);
   // Provided before PDF starts, so its agent bridge does not restart when
-  // Lumiere's API arrives.
+  // VSCodian's API arrives.
   const markdown: { api?: MarkdownWorkshopApi } = {};
   root.provide(
     "noteSelections",
     markdownNoteSelections(() => markdown.api),
   );
-  // Lumiere reads PDF bookmarks, for `[[paper.pdf#`, with the viewer's PDFium.
-  // Provided before Lumiere starts, so its editor host does not restart when it
+  // VSCodian reads PDF bookmarks, for `[[paper.pdf#`, with the viewer's PDFium.
+  // Provided before VSCodian starts, so its editor host does not restart when it
   // arrives.
   const outlines = createPdfOutlines(context, channel);
   context.subscriptions.push({ dispose: () => outlines.dispose() });

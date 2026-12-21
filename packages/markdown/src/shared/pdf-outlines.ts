@@ -1,8 +1,8 @@
 /**
- * The bookmarks of a PDF, which Lumiere offers after `[[paper.pdf#`. The
- * extension's composition root provides this service from Lumiere PDF
+ * The bookmarks of a PDF, which VSCodian offers after `[[paper.pdf#`. The
+ * extension's composition root provides this service from VSCodian PDF
  * (`createPdfOutlines`), so a host without a PDF engine simply lacks it.
- * Lumiere owns the interface and Lumiere PDF's reader satisfies it, as
+ * VSCodian owns the interface and VSCodian PDF's reader satisfies it, as
  * `NoteSelections` does the other way round.
  */
 export interface PdfSection {

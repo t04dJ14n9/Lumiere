@@ -11,7 +11,7 @@ import {
 import type { PdfPanels } from "../pdf/panels";
 import type { PdfSettings } from "../../settings";
 
-const KEY = "lumiere.pdf.pageColors";
+const KEY = "vscodian.pdf.pageColors";
 
 function themeKind(): ThemeKind {
   return vscode.window.activeColorTheme.kind as ThemeKind;

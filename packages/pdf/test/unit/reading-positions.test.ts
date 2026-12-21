@@ -47,7 +47,7 @@ test("every PDF's place is kept in one state entry, and the oldest are forgotten
   for (let n = 1; n <= MAX_POSITIONS + 2; n++) {
     prefs.save(`file:///p${n}.pdf`, at(n));
   }
-  assert.deepEqual([...stored.keys()], ["lumiere.pdf.readingPositions"]);
+  assert.deepEqual([...stored.keys()], ["vscodian.pdf.readingPositions"]);
   assert.equal(prefs.position("file:///p1.pdf"), undefined);
   assert.equal(prefs.position("file:///p2.pdf"), undefined);
   assert.equal(prefs.position("file:///p3.pdf")?.page, 3);
@@ -59,7 +59,7 @@ test("every PDF's place is kept in one state entry, and the oldest are forgotten
 });
 
 test("a place an earlier version kept is read, and its entry goes once saved", () => {
-  const legacy = "lumiere.pdf.readingPosition:file:///old.pdf";
+  const legacy = "vscodian.pdf.readingPosition:file:///old.pdf";
   const { prefs, stored } = preferences({ [legacy]: savedPosition(at(7)) });
   assert.equal(prefs.position("file:///old.pdf")?.page, 7);
   prefs.save("file:///old.pdf", at(8));

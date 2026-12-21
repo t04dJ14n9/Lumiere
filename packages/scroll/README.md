@@ -1,6 +1,6 @@
 # @workshop/scroll
 
-How Lumiere and Lumiere PDF read a wheel or trackpad scroll, defined once for
+How VSCodian and VSCodian PDF read a wheel or trackpad scroll, defined once for
 both:
 
 - `src/axis-lock.ts`: `AxisLock` decides, once per gesture and from its first

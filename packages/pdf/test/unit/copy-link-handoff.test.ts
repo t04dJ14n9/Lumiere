@@ -51,7 +51,7 @@ beforeEach(() => {
     }
     return undefined;
   };
-  vscode.configuration.set("lumiere.pdf.copyLinkForAgent.target", "cursor");
+  vscode.configuration.set("vscodian.pdf.copyLinkForAgent.target", "cursor");
   vscode.env.appName = "Cursor";
 });
 
@@ -62,7 +62,7 @@ afterEach(() => {
   vscode.workspace.asRelativePath = original.asRelativePath;
   vscode.commands.executeCommand = original.executeCommand;
   vscode.commands.getCommands = original.getCommands;
-  vscode.configuration.delete("lumiere.pdf.copyLinkForAgent.target");
+  vscode.configuration.delete("vscodian.pdf.copyLinkForAgent.target");
   vscode.env.appName = "Visual Studio Code";
 });
 
@@ -93,7 +93,7 @@ test("copyLinkForAgent with no selection copies pageReferenceText for readingPag
 });
 
 test("Copy Link for Agents only copies, even when the setting names an agent", async () => {
-  vscode.configuration.set("lumiere.pdf.copyLinkForAgent.target", "codex");
+  vscode.configuration.set("vscodian.pdf.copyLinkForAgent.target", "codex");
   const panel = {
     uri: vscode.Uri.file("/work/papers/attention.pdf"),
     selectionSnapshot: () => undefined,

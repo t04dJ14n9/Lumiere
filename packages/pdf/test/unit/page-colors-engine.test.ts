@@ -15,7 +15,7 @@ test("the engine draws dark paper: the host's intent is what the viewer applies"
 
 test("the worker takes the page colours from its message, and nothing else's", () => {
   for (const mode of ["normal", "dark"] as const) {
-    const message: PageColorsMessage = { kind: "lumiere.pageColors", mode };
+    const message: PageColorsMessage = { kind: "vscodian.pageColors", mode };
     assert.equal(parsePageColorsMessage(message), mode);
   }
   for (const other of [
@@ -24,8 +24,8 @@ test("the worker takes the page colours from its message, and nothing else's", (
     "dark",
     { kind: "init" },
     { kind: "pages.render", mode: "dark" },
-    { kind: "lumiere.pageColors" },
-    { kind: "lumiere.pageColors", mode: "sepia" },
+    { kind: "vscodian.pageColors" },
+    { kind: "vscodian.pageColors", mode: "sepia" },
   ]) {
     assert.equal(parsePageColorsMessage(other), undefined);
   }

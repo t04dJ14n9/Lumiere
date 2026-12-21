@@ -32,7 +32,7 @@ test("isMarkdownAbsentOnDisk default reports a surely-missing file path", () => 
   setMarkdownAbsentOnDiskForTests();
   // A real absolute path: a file URL without a drive letter is no path on Windows.
   const missing = pathToFileURL(
-    join(tmpdir(), "lumiere-definitely-missing-open-bridge-test", "nope.md"),
+    join(tmpdir(), "vscodian-definitely-missing-open-bridge-test", "nope.md"),
   ).href;
   assert.equal(isMarkdownAbsentOnDisk(missing), true);
 });

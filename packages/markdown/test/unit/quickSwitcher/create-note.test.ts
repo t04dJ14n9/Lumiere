@@ -32,7 +32,7 @@ async function createFromSwitcher(directory: string, query: string) {
   tree.provide("vaults", vaults);
   tree.plugin(quickSwitcherHost);
   await tree.settled();
-  await fake.commands.get("lumiere.markdown.quickSwitcher")!();
+  await fake.commands.get("vscodian.markdown.quickSwitcher")!();
   await tree.dispose();
   return opened;
 }

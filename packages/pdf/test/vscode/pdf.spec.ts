@@ -34,9 +34,9 @@ import {
 const PDF = "docs/outline.pdf";
 const TEXT_MIDLINE = 94;
 
-/** The "Outline" view in the Lumiere side bar, expanded. */
+/** The "Outline" view in the VSCodian side bar, expanded. */
 async function outlineView(page: Page) {
-  await command(page, "View: Show Lumiere");
+  await command(page, "View: Show VSCodian");
   const header = page.locator(".pane-header", { hasText: "Outline" });
   await expect(header).toBeVisible();
   if ((await header.getAttribute("aria-expanded")) === "false") {
@@ -45,7 +45,7 @@ async function outlineView(page: Page) {
   return page.locator(".pane", { has: header });
 }
 
-test("a PDF opens with its outline in the Lumiere side bar, which stays when the PDF is left", async ({
+test("a PDF opens with its outline in the VSCodian side bar, which stays when the PDF is left", async ({
   workbench: page,
 }) => {
   await openFile(page, PDF);
@@ -73,16 +73,16 @@ test("a PDF opens with its outline in the Lumiere side bar, which stays when the
   await expect.poll(() => pointAtTop(viewer, 9, 130)).toBe(true);
 
   // Leaving the PDF changes nothing in the side bar: the view stays, now
-  // saying what it waits for, and the container shown is still Lumiere's.
+  // saying what it waits for, and the container shown is still VSCodian's.
   const header = page.locator(".pane-header", { hasText: "Outline" });
   await openFile(page, "notes.md");
   await expect(header).toBeVisible();
   // The one Outline says what it waits for: a code file or a note is in front, not a PDF.
   await expect(outline).toContainText(
-    "Open a note or PDF in Lumiere to see its outline.",
+    "Open a note or PDF in VSCodian to see its outline.",
   );
   await expect(page.locator(".part.sidebar .title-label h2")).toHaveText(
-    "Lumiere",
+    "VSCodian",
   );
   await page
     .locator(".tabs-container .tab", { hasText: "outline.pdf" })
@@ -196,7 +196,7 @@ test("the viewer reloads when the PDF changes on disk", async ({
 test("the agent bridge is off by default, and its setting starts and stops it", async ({
   workbench: page,
 }) => {
-  // The bridge starts a local MCP server, so it is opt-in (lumiere.pdf.agentBridge.enabled).
+  // The bridge starts a local MCP server, so it is opt-in (vscodian.pdf.agentBridge.enabled).
   // A running bridge announces itself with a file in ~/.agent-pdf-viewer/bridges.
   const bridges = path.join(paths.home, ".agent-pdf-viewer", "bridges");
   const announced = (): number =>
@@ -224,11 +224,11 @@ test("the agent bridge is off by default, and its setting starts and stops it", 
     string,
     unknown
   >;
-  expect(settings["lumiere.pdf.agentBridge.enabled"]).toBe(true);
+  expect(settings["vscodian.pdf.agentBridge.enabled"]).toBe(true);
   writeFileSync(
     settingsFile,
     JSON.stringify(
-      { ...settings, "lumiere.pdf.agentBridge.enabled": false },
+      { ...settings, "vscodian.pdf.agentBridge.enabled": false },
       null,
       2,
     ),

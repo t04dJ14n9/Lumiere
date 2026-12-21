@@ -59,7 +59,7 @@ export function pdfBacklinks(index: VaultIndex, pdfPath: string): Backlink[] {
 /**
  * What a link's fragment adds to its row in a PDF's Backlinks: the page it
  * names and the passage it quotes, shortened. Nothing for a link that names
- * neither, and nothing without Lumiere PDF's reader to say what a fragment
+ * neither, and nothing without VSCodian PDF's reader to say what a fragment
  * means.
  */
 export function pdfLinkDescription(

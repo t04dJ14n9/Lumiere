@@ -5,7 +5,7 @@ import { watchedSections } from "../../../src/host/configuration-sections";
 test("configuration changes are watched only where the plugins read", () => {
   const sections = watchedSections();
   for (const section of [
-    "lumiere.markdown",
+    "vscodian.markdown",
     "editor.fontWeight",
     "editor.fontFamily",
     "editor.lineNumbers",

@@ -1,6 +1,6 @@
 # Agent instructions
 
-One VS Code and Cursor extension, "Lumiere: Markdown Editor and PDF Reader", in a pnpm
+One VS Code and Cursor extension, "VSCodian — Obsidian-style Markdown Editor & PDF Reader", in a pnpm
 workspace. Everything is a plugin. The whole-repository map is
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md):
 
@@ -9,8 +9,8 @@ workspace. Everything is a plugin. The whole-repository map is
 | `packages/core` | The plugin core on Cordis | its README.md |
 | `packages/agents` | What both products hand to agents | its README.md |
 | `packages/scroll` | How both products read a wheel or trackpad scroll (axis locking) | its README.md |
-| `packages/markdown` | Lumiere: Obsidian-like Live Preview | its DESIGN.md, IMPLEMENTATION_PLAN.md |
-| `packages/pdf` | Lumiere PDF: EmbedPDF viewer with agent links | its README.md, AGENTS.md |
+| `packages/markdown` | VSCodian: Obsidian-like Live Preview | its DESIGN.md, IMPLEMENTATION_PLAN.md |
+| `packages/pdf` | VSCodian PDF: EmbedPDF viewer with agent links | its README.md, AGENTS.md |
 | `src/extension.ts` | The composition root: one plugin tree for both | |
 
 `main` is the VS Code and Cursor extension only (owner decision,
@@ -52,7 +52,7 @@ If the task is a user / third-party custom plugin, read
 - Webviews are untrusted. Every message has a schema and is validated in
   both directions; the host re-checks paths and containment.
 - Track editors per panel, never by file path: one file can be open twice.
-- Each product owns its settings prefix (`lumiere.markdown.`, `lumiere.pdf.`)
+- Each product owns its settings prefix (`vscodian.markdown.`, `vscodian.pdf.`)
   and its commands; one product's settings commands never show or write the
   other's.
 - Keep the Copy Link for Agents reference wording compatible with LLM Wiki
@@ -152,7 +152,7 @@ pnpm test:vscode   # both products in a real, isolated VS Code window
 `pnpm check:full` runs all four in that order. On Linux, `pnpm test:vscode`
 opens VS Code on a private 1920×1080 Xvfb display of its own (the specs
 measure layouts a small screen changes; `xvfb-run`'s default is 640×480), so
-a headless box needs no `xvfb-run`; `LUMIERE_VSCODE_DISPLAY=inherit` keeps
+a headless box needs no `xvfb-run`; `VSCODIAN_VSCODE_DISPLAY=inherit` keeps
 your display instead, to watch the window. On a Mac with more than one
 screen, the test window opens maximized on the built-in screen, off the
 external ones. CI's `vscode` job runs the real-VS Code specs (`test/vscode`,

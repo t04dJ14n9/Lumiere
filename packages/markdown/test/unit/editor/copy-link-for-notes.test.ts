@@ -243,9 +243,12 @@ test("the editor registers the command on the host and it copies the active note
     },
   });
   await root.settled();
-  assert.deepEqual([...commands.keys()], ["lumiere.markdown.copyLinkForNotes"]);
+  assert.deepEqual(
+    [...commands.keys()],
+    ["vscodian.markdown.copyLinkForNotes"],
+  );
   assert.equal(
-    await commands.get("lumiere.markdown.copyLinkForNotes")!(),
+    await commands.get("vscodian.markdown.copyLinkForNotes")!(),
     true,
   );
   assert.equal(

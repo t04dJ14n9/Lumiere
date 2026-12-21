@@ -3,23 +3,23 @@
 Quick access to the extension's settings from the Command Palette, for people
 who do not want to dig through the Settings UI.
 
-- **Lumiere: Open Settings** opens the Settings UI filtered to this
-  extension (`@ext:t04dj14n9.lumiere`).
+- **VSCodian: Open Settings** opens the Settings UI filtered to this
+  extension (`@ext:t04dj14n9.vscodian`).
 - **Change Setting…** lists every setting this extension contributes, read
   from the installed package.json (so it cannot drift), grouped by plugin with
   the current value and description, filtered as you type. Picking one edits
   it by its type: a boolean flips, an enum opens a pick list of its values, a
   number or integer opens an input box checked against the schema's minimum,
   maximum and integer type, a string opens an input box, and an array or
-  object opens the Settings UI on that key (`@id:lumiere.markdown.<key>`).
+  object opens the Settings UI on that key (`@id:vscodian.markdown.<key>`).
   Run with a key as its argument it skips the list.
-- **Set Note Font Size** asks for `lumiere.markdown.editor.fontSize` (8 to
+- **Set Note Font Size** asks for `vscodian.markdown.editor.fontSize` (8 to
   48). Run with a number argument it sets that size without asking.
-- **Toggle Line Numbers** flips `lumiere.markdown.plugins.lineNumbers.enabled`.
-- **Toggle Readable Line Width** flips `lumiere.markdown.editor.readableLineLength`.
-- **Toggle Mermaid Diagrams** flips `lumiere.markdown.plugins.diagrams.enabled`.
-- **Toggle Inline Title** flips `lumiere.markdown.plugins.inlineTitle.enabled`.
-- **Toggle Vim Mode** flips `lumiere.markdown.plugins.vim.enabled` (Vim also
+- **Toggle Line Numbers** flips `vscodian.markdown.plugins.lineNumbers.enabled`.
+- **Toggle Readable Line Width** flips `vscodian.markdown.editor.readableLineLength`.
+- **Toggle Mermaid Diagrams** flips `vscodian.markdown.plugins.diagrams.enabled`.
+- **Toggle Inline Title** flips `vscodian.markdown.plugins.inlineTitle.enabled`.
+- **Toggle Vim Mode** flips `vscodian.markdown.plugins.vim.enabled` (Vim also
   decides the caret shape; see the Vim plugin).
 - **Quick Settings…** opens a menu: the switches above (and Source mode for the
   active note), each with its state, then Change Setting…, Manage Plugins and
@@ -48,7 +48,7 @@ is what the next command run reads.
 Nothing they are given. The list comes from the installed package.json, but a
 write passes `checkWrite` (`src/shared/setting-schema.ts`) twice, once in the
 command and once where the setting is written (`src/host/settings-access.ts`):
-the key must be one of this extension's own contributed `lumiere.markdown.*`
+the key must be one of this extension's own contributed `vscodian.markdown.*`
 settings (a key from another extension, a VS Code key or an unknown key is
 refused, whoever passes it, including a key argument from a keybinding or
 another extension), and the value must pass that setting's schema: type,
@@ -84,5 +84,5 @@ Obsidian 1.15.0 has palette commands for a few settings (Toggle line numbers,
 Toggle readable line length, Toggle spellcheck, Increase/Decrease font size,
 Open settings; static read, 2026-11-21) and shows no notice when they run.
 Change Setting…, Set Note Font Size and the Mermaid, inline title and Vim
-toggles are Lumiere's. "Line numbers" flips the plugin; the style (`on`, `relative`,
+toggles are VSCodian's. "Line numbers" flips the plugin; the style (`on`, `relative`,
 `interval`) stays VS Code's `editor.lineNumbers`.

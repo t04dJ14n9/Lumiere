@@ -97,7 +97,7 @@ async function caretPlacement(page: Page) {
     const inset =
       Number.parseFloat(
         getComputedStyle(document.documentElement).getPropertyValue(
-          "--lumiere-inset-top",
+          "--vscodian-inset-top",
         ),
       ) || 0;
     const sticky = document.querySelector(".mw-sticky-scroll");
@@ -134,7 +134,7 @@ for (const inset of [0, 40]) {
     await page.evaluate(
       (px) =>
         document.documentElement.style.setProperty(
-          "--lumiere-inset-top",
+          "--vscodian-inset-top",
           `${px}px`,
         ),
       inset,

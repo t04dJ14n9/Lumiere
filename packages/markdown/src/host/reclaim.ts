@@ -27,7 +27,7 @@ import {
   routesMarkdownThroughText,
 } from "./workspace-editor-heal";
 import {
-  hasLumiereTabInGroup,
+  hasVSCodianTabInGroup,
   kindOf,
   labelUri,
   tabModel,
@@ -64,7 +64,7 @@ function releaseLeaseWithoutTextTab(tab: vscode.Tab): string | undefined {
 }
 
 /**
- * Reclaim native text / Cursor Markdown tabs into Lumiere when enabled.
+ * Reclaim native text / Cursor Markdown tabs into VSCodian when enabled.
  * Opt-in `reclaimInPlaceTextEditor` also reclaims in-place workbench→text /
  * other→text (Claude); off by default. Open as Text / Toggle / handoff stay.
  */
@@ -126,7 +126,7 @@ export function registerReclaim(
     },
     /**
      * Once per workspace: move notes that opened in the text editor before
-     * Lumiere started (a Codespace's first file) into Lumiere, in place.
+     * VSCodian started (a Codespace's first file) into VSCodian, in place.
      */
     reopenOnFirstActivation: () =>
       reopenOnFirstActivation(memory, workspaceDefault(), scheduler.schedule),
@@ -167,12 +167,12 @@ function firstActivationNotes(workspaceDefault: boolean) {
   );
   return notesToReopen(tabs, {
     isNote: (uri) => reclaimContext(uri, workspaceDefault).isNote(uri),
-    isLumieres: (uri) => reclaimContext(uri, workspaceDefault).associated(uri),
+    isVSCodians: (uri) => reclaimContext(uri, workspaceDefault).associated(uri),
     isOptedOut: (uri) => reclaimContext(uri, workspaceDefault).bypassed(uri),
   });
 }
 
-/** Whether a command's selection change moves the note into Lumiere. */
+/** Whether a command's selection change moves the note into VSCodian. */
 function selectionTransfers(workspaceDefault: () => boolean) {
   return (tab: vscode.Tab, uri: string) =>
     shouldTransferSelection(
@@ -237,7 +237,7 @@ function isNewTextSibling(tab: vscode.Tab, swap: TabSwap): boolean {
   return (
     swap.after === "text" &&
     swap.before === "none" &&
-    hasLumiereTabInGroup(tab, swap.uri)
+    hasVSCodianTabInGroup(tab, swap.uri)
   );
 }
 

@@ -1,4 +1,4 @@
-/** `get_pdf_info`: what Lumiere knows about a PDF of the workspace, without opening it. */
+/** `get_pdf_info`: what VSCodian knows about a PDF of the workspace, without opening it. */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { OutlineItem } from "../../../../../shared/messages";
@@ -19,9 +19,9 @@ export function registerPdfInfo(server: McpServer, deps: BridgeDeps): void {
     {
       title: "PDF information",
       description:
-        "What Lumiere knows about a PDF: whether it is open, its page count, the page and zoom the user is at, " +
+        "What VSCodian knows about a PDF: whether it is open, its page count, the page and zoom the user is at, " +
         "its bookmarks (title, page, depth), its SHA-256, and whether it is in a protected folder " +
-        "(lumiere.pdf.annotations.protectedFolders: Lumiere never writes it). Page count, position, bookmarks and " +
+        "(vscodian.pdf.annotations.protectedFolders: VSCodian never writes it). Page count, position, bookmarks and " +
         "hash come from the open viewer, so a PDF that is not open reports only that. Omit `path` for the PDF " +
         "the user viewed last.",
       inputSchema: {
@@ -50,7 +50,7 @@ export function registerPdfInfo(server: McpServer, deps: BridgeDeps): void {
 }
 
 const NOT_OPEN =
-  "Not open in Lumiere: page count, position, bookmarks and hash are known only for an open PDF (open_pdf_location opens it).";
+  "Not open in VSCodian: page count, position, bookmarks and hash are known only for an open PDF (open_pdf_location opens it).";
 
 /** What the open viewer reports; a part it has not reported yet is left out. */
 function openFacts(panel: PdfPanel): Record<string, unknown> {

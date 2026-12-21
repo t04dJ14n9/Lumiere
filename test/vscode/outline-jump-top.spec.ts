@@ -36,7 +36,7 @@ async function editorFrame(page: Page): Promise<Frame> {
       return frame;
     }
   }
-  throw new Error("No Lumiere frame");
+  throw new Error("No VSCodian frame");
 }
 
 async function geometry(frame: Frame, title: string) {
@@ -59,7 +59,7 @@ async function geometry(frame: Frame, title: string) {
   }, title);
 }
 
-/** Clicks a heading in the Markdown Outline view of the Lumiere container, as a user does. */
+/** Clicks a heading in the Markdown Outline view of the VSCodian container, as a user does. */
 async function clickOutline(page: Page, title: string) {
   const header = page.getByRole("button", { name: "Outline Section" });
   if ((await header.getAttribute("aria-expanded")) !== "true") {

@@ -2,7 +2,7 @@
 
 Renders clickable tags and finds notes containing a tag or its descendants,
 corresponding to Obsidian's inline tags and tag search. The **Tags** view in
-the Lumiere activity-bar container lists every tag in the vault, as a flat list or nested by `/` when you turn
+the VSCodian activity-bar container lists every tag in the vault, as a flat list or nested by `/` when you turn
 nesting on, like Obsidian's Tags view;
 clicking a tag runs the same search, and **Find Tag…** on its title bar
 finds a tag by typing part of it.
@@ -45,7 +45,7 @@ on a tie). Counts are uses, as in Obsidian's Tags pane: every use of a tag
 counts, and a parent counts each use of its descendants.
 Excluded files are left out, as in search. The view rebuilds 300 ms after the
 vault re-resolves, the active note changes or settings change, and only while
-it is visible. Both halves follow `lumiere.markdown.plugins.tags.enabled`. The view is in the Lumiere activity-bar container whichever editor is active, and says to open a note in Lumiere until the plugin runs.
+it is visible. Both halves follow `vscodian.markdown.plugins.tags.enabled`. The view is in the VSCodian activity-bar container whichever editor is active, and says to open a note in VSCodian until the plugin runs.
 
 ## Files
 
@@ -73,16 +73,16 @@ services. The webview listens to `render/postProcess`, to `suggest/trigger`
 for its own completion syntax, and to `links/followToken`: Follow Link (or
 Open Link in New Tab or to Side) on a tag searches for it, as a click does
 and as Obsidian's commands do; the view listens to `vault/resolved`. Emits no
-kernel events. Settings: `lumiere.markdown.plugins.tags.enabled` (true),
-`lumiere.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name` or
-`nameReverse`, default `frequency`) and `lumiere.markdown.tags.viewNested`
+kernel events. Settings: `vscodian.markdown.plugins.tags.enabled` (true),
+`vscodian.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name` or
+`nameReverse`, default `frequency`) and `vscodian.markdown.tags.viewNested`
 (false: a flat list, as in Obsidian; the title bar cycles the four orders). **Find Tag…**
-(`lumiere.markdown.tags.find`, no key) is on the view's title bar and, while
-a Lumiere editor is active, in the palette: a quick pick of every tag with its use count, most used first,
+(`vscodian.markdown.tags.find`, no key) is on the view's title bar and, while
+a VSCodian editor is active, in the palette: a quick pick of every tag with its use count, most used first,
 narrowed by fuzzy match as you type (`pickTag` in `search.ts`); picking one
 lists its notes. The list holds the tags indexed when it opens, for the
 vault the view shows; a vault with no tags says so. The view registers the internal
-`lumiere.markdown.tags.search` command for its clicks.
+`vscodian.markdown.tags.search` command for its clicks.
 
 ## Limits and differences from Obsidian
 

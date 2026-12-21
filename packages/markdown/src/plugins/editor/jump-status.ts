@@ -4,7 +4,7 @@ import { contributionId } from "../../shared/setting-schema";
 
 /** Where the note's jump history stands, for its status bar arrows. */
 export interface JumpStatusState {
-  /** A Lumiere Markdown editor is the active tab. */
+  /** A VSCodian Markdown editor is the active tab. */
   isNoteActive: boolean;
   canBack: boolean;
   canForward: boolean;
@@ -35,14 +35,14 @@ export function createJumpStatus(views: WorkbenchViews | undefined): {
     can: (state: JumpStatusState) => boolean;
   }> = [
     {
-      handle: views.status("lumiere.markdown.jumpBack", 102),
+      handle: views.status("vscodian.markdown.jumpBack", 102),
       text: "$(arrow-left)",
       tooltip: () => t("Go back in note"),
       command: contributionId("jumpBack"),
       can: (state) => state.canBack,
     },
     {
-      handle: views.status("lumiere.markdown.jumpForward", 101),
+      handle: views.status("vscodian.markdown.jumpForward", 101),
       text: "$(arrow-right)",
       tooltip: () => t("Go forward in note"),
       command: contributionId("jumpForward"),

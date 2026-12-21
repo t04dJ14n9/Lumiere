@@ -60,7 +60,7 @@ function loadWriter(protectedDir: string) {
         annotationStoreName: (sha256: string) => sha256,
       },
       "./protected-folders": {
-        PROTECTED_FOLDERS: "lumiere.pdf.annotations.protectedFolders",
+        PROTECTED_FOLDERS: "vscodian.pdf.annotations.protectedFolders",
         isProtectedPdf: (uri: Uri) => path.dirname(uri.fsPath) === protectedDir,
       },
       "./workspace-files": loadModule(
@@ -86,7 +86,7 @@ const digest = (bytes: Uint8Array) =>
 /** A folder holding `.raw/paper.pdf`, which is protected, and an outside folder. */
 async function folders() {
   const root = await fs.realpath(
-    await fs.mkdtemp(path.join(nodeOs.tmpdir(), "lumiere-pdf-files-")),
+    await fs.mkdtemp(path.join(nodeOs.tmpdir(), "vscodian-pdf-files-")),
   );
   const protectedDir = path.join(root, ".raw");
   await fs.mkdir(protectedDir);

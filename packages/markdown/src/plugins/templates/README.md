@@ -7,7 +7,7 @@ caret. Obsidian's Templates core plugin.
 
 ## How it works
 
-The command reads the active Lumiere editor's vault and its
+The command reads the active VSCodian editor's vault and its
 `templates.*` settings (seeded from the vault's `.obsidian/templates.json`
 by `obsidianCompat`), lists the Markdown files under the folder from the
 vault index, and asks for one. It expands the chosen text with the shared
@@ -61,10 +61,10 @@ to write it literally.
 
 - Injects the host services `hostCommands`, `hostDocuments`, `dialogs` and
   `settings`, plus `vaults` and `editors`. Provides nothing; no events.
-- `lumiere.markdown.templates.folder` (empty: unset),
-  `lumiere.markdown.templates.dateFormat` (`YYYY-MM-DD`),
-  `lumiere.markdown.templates.timeFormat` (`HH:mm`),
-  `lumiere.markdown.plugins.templates.enabled` (true).
+- `vscodian.markdown.templates.folder` (empty: unset),
+  `vscodian.markdown.templates.dateFormat` (`YYYY-MM-DD`),
+  `vscodian.markdown.templates.timeFormat` (`HH:mm`),
+  `vscodian.markdown.plugins.templates.enabled` (true).
 
 ## Limits and differences from Obsidian
 
@@ -73,6 +73,6 @@ to write it literally.
   not written: they are inserted as written and a message names them. A
   Bases embed whose `format("…")` uses one says so above the view.
   `templates.json` formats carry over whatever their tokens.
-- Works in Lumiere's editor only, not in VS Code's plain text editor.
+- Works in VSCodian's editor only, not in VS Code's plain text editor.
 - Inserting into a note with unsaved changes ends its current undo group,
   like other edits made by commands.

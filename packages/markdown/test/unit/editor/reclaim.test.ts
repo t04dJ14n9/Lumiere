@@ -139,7 +139,7 @@ test("a restored or primary Cursor Markdown tab is reclaimed when its label name
   // adoptOpenTabs and a first open classify as none→other. labelUri only
   // resolves when exactly one open textDocument matches the tab label, and
   // the file must be one Cursor's Markdown editor takes (not a plan file; see
-  // the tests below). Reclaiming none→other restores Lumiere menus (Copy link /
+  // the tests below). Reclaiming none→other restores VSCodian menus (Copy link /
   // Format) on the Preview | Markdown repro path.
   assert.equal(shouldReclaim(swap("none", "other"), context), true);
   assert.equal(
@@ -207,7 +207,7 @@ test("an in-place switch into an input-less tab is identified by the note tab it
   );
 });
 
-test("readerText sticks text only; Cursor Markdown still reclaims to Lumiere", () => {
+test("readerText sticks text only; Cursor Markdown still reclaims to VSCodian", () => {
   const stay = { bypass: false, handoff: false, readerText: true };
   assert.equal(nativeStayBlocks("text", stay), true);
   assert.equal(nativeStayBlocks("other", stay), false);
@@ -261,14 +261,14 @@ test("hasNativeOptOut: readerText alone does not block Cursor Markdown transfer"
   }
 });
 
-test("the handoff from Cursor Markdown into Lumiere is left in place", () => {
+test("the handoff from Cursor Markdown into VSCodian is left in place", () => {
   assert.equal(shouldReclaim(swap("other", "workbench"), context), false);
   assert.equal(shouldReclaim(swap("text", "workbench"), context), false);
   assert.equal(shouldReclaim(swap("workbench", "workbench"), context), false);
 });
 
-test("as Markdown's default editor, Lumiere owns notes no association sends elsewhere", () => {
-  const viewType = "lumiere.markdown.editor";
+test("as Markdown's default editor, VSCodian owns notes no association sends elsewhere", () => {
+  const viewType = "vscodian.markdown.editor";
   const options = { markdownIsDefault: true };
   assert.equal(associatedWith(undefined, note, viewType, options), true);
   assert.equal(associatedWith({}, note, viewType, options), true);
@@ -291,9 +291,9 @@ test("as Markdown's default editor, Lumiere owns notes no association sends else
   );
 });
 
-test("only notes the workspace routes to Lumiere are reclaimed", () => {
-  const associations = { "*.md": "lumiere.markdown.editor" };
-  const viewType = "lumiere.markdown.editor";
+test("only notes the workspace routes to VSCodian are reclaimed", () => {
+  const associations = { "*.md": "vscodian.markdown.editor" };
+  const viewType = "vscodian.markdown.editor";
   assert.equal(associatedWith(associations, note, viewType), true);
   assert.equal(
     associatedWith(associations, "file:///a.markdown", viewType),
@@ -612,8 +612,8 @@ test("a new tab is judged once, at its first activation", () => {
 
 test("Cursor's Preview | Markdown switch is classified against the tab it replaces", () => {
   const tabs = workbench();
-  const lumiere = tabs.open("workbench");
-  const markdown = tabs.switchTo("other", lumiere);
+  const vscodian = tabs.open("workbench");
+  const markdown = tabs.switchTo("other", vscodian);
   tabs.switchTo("text", markdown);
   assert.deepEqual(tabs.judged, [
     swap("none", "workbench"),
@@ -622,14 +622,14 @@ test("Cursor's Preview | Markdown switch is classified against the tab it replac
   ]);
 });
 
-test("closing a Lumiere tab beside a Cursor Markdown tab of the same note judges nothing", () => {
+test("closing a VSCodian tab beside a Cursor Markdown tab of the same note judges nothing", () => {
   const tabs = workbench();
   tabs.switchTo("other", tabs.open("workbench"));
   for (let attempt = 0; attempt < 3; attempt++) {
-    // Reclaim's openWith, or the reader, opens the note in Lumiere again.
-    const lumiere = tabs.open("workbench");
+    // Reclaim's openWith, or the reader, opens the note in VSCodian again.
+    const vscodian = tabs.open("workbench");
     const judged = tabs.judged.length;
-    tabs.close(lumiere);
+    tabs.close(vscodian);
     assert.equal(
       tabs.judged.length,
       judged,
@@ -682,7 +682,7 @@ test("a held swap stays held when its session ends some other way", () => {
 
 test("tabs open before reclaim starts are judged: the shown one now, the rest when first activated", () => {
   // A restored window: a note shown as text, another note behind it, and a
-  // note already in Lumiere.
+  // note already in VSCodian.
   const group: FakeGroup = { tabs: [], activeTab: undefined };
   const shown: FakeTab = { uri: note, kind: "text", group };
   const behind: FakeTab = {
@@ -690,12 +690,12 @@ test("tabs open before reclaim starts are judged: the shown one now, the rest wh
     kind: "text",
     group,
   };
-  const lumiere: FakeTab = {
+  const vscodian: FakeTab = {
     uri: "file:///vault/Third.md",
     kind: "workbench",
     group,
   };
-  group.tabs.push(shown, behind, lumiere);
+  group.tabs.push(shown, behind, vscodian);
   group.activeTab = shown;
   const swaps = new TabSwaps<FakeTab>({
     facts: (tab) => ({ uri: tab.uri, kind: tab.kind }),
@@ -719,9 +719,9 @@ test("tabs open before reclaim starts are judged: the shown one now, the rest wh
     swaps.next({ opened: [], changed: [behind] }, new Set()),
     [],
   );
-  // A tab already in Lumiere is never reclaimed.
-  group.activeTab = lumiere;
-  const kept = swaps.next({ opened: [], changed: [lumiere] }, new Set());
+  // A tab already in VSCodian is never reclaimed.
+  group.activeTab = vscodian;
+  const kept = swaps.next({ opened: [], changed: [vscodian] }, new Set());
   assert.equal(shouldReclaim(kept[0]!.swap, context), false);
 });
 
@@ -980,7 +980,7 @@ test("a missing note kept in the text editor stays there on command selection af
   absent = false;
 
   // Closing the kept text tab forgets it; reopening the now-existing note
-  // reclaims to Lumiere per the 2026-11-04 lock.
+  // reclaims to VSCodian per the 2026-11-04 lock.
   group.tabs = [];
   group.activeTab = undefined;
   tabsChanged.fire({ opened: [], changed: [], closed: [first] });
@@ -1007,6 +1007,6 @@ test("a missing note kept in the text editor stays there on command selection af
         entry[2] === MARKDOWN_EDITOR.viewType,
     ),
     true,
-    "reopening the saved note must reclaim to Lumiere",
+    "reopening the saved note must reclaim to VSCodian",
   );
 });

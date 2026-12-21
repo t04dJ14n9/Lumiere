@@ -13,6 +13,7 @@ export { propertiesHost } from "./properties/host";
 export { foldingHost } from "./folding/host";
 export { backlinksHost } from "./backlinks/host";
 export { outgoingLinksHost } from "./outgoingLinks/host";
+export { projectsHost } from "./projects/host";
 export { outlineHost } from "./outline/host";
 export { quickSwitcherHost } from "./quickSwitcher/host";
 export { wordCountHost } from "./wordCount/host";

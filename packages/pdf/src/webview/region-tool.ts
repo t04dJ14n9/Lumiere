@@ -15,9 +15,9 @@ import {
 /**
  * The hub tool for the Select Region tool: drags draw a region anywhere on a
  * page, over text too. In reading mode a region is drawn only by a drag that
- * starts on empty space, and only while `lumiere.pdf.regions.enabled` is on.
+ * starts on empty space, and only while `vscodian.pdf.regions.enabled` is on.
  */
-export const REGION_TOOL_ID = "lumiere.pdf.selectRegion";
+export const REGION_TOOL_ID = "vscodian.pdf.selectRegion";
 
 /**
  * Below the text selection handler (60), which takes a press on text and
@@ -72,7 +72,7 @@ function emptySpaceHandler(pageSize: PageSize): InteractionHandler {
   /** The page the gesture began on: it goes on there, off the page too. */
   let home: PageRef | undefined;
   return {
-    id: "lumiere-region",
+    id: "vscodian-region",
     priority: EMPTY_SPACE_PRIORITY,
     enabledFor: (tool) => tool.id === READ_TOOL_ID,
     onPointerDown: (sample) => {

@@ -11,7 +11,7 @@ import type { CDPSession, Page } from "@playwright/test";
 
 const CHANNEL = '"vscode:contextmenu"';
 const WORKBENCH_SCRIPT = /workbench\.desktop\.main\.js$/u;
-const KEEP = "__lumiereNativeMenu";
+const KEEP = "__vscodianNativeMenu";
 
 export interface NativeMenuItem {
   label?: string | undefined;

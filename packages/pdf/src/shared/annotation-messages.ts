@@ -1,5 +1,5 @@
 /**
- * Host ↔ viewer messages about annotations: Lumiere's own kept in a file
+ * Host ↔ viewer messages about annotations: VSCodian's own kept in a file
  * beside the PDF (`annotation-store`), and the PDF written with them only
  * when the reader asks. Validation lives here so messages.ts stays under
  * the file size limit.
@@ -20,7 +20,7 @@ export type AnnotationViewerMessage =
   /** The PDF the host asked for to overwrite the open file could not be made. */
   | { type: "annotationWriteFailed"; load: number; message: string }
   /**
-   * Lumiere's own annotations as the store file's text; null when there are
+   * VSCodian's own annotations as the store file's text; null when there are
    * none. `sha256` names the bytes they were made on, whose file they go to.
    */
   | {
@@ -55,7 +55,7 @@ export type AnnotationHostMessage =
     }
   | { type: "annotationRetry"; load: number }
   /**
-   * Another editor of the same PDF saved Lumiere's annotations: the file kept
+   * Another editor of the same PDF saved VSCodian's annotations: the file kept
    * for `sha256` now holds `text` (null: no file). The viewer shows the same
    * and retires the numbered edits when this is its own save.
    */

@@ -4,7 +4,7 @@
 LLM Wiki-compatible `@path#start-end` link, a blank line and the passage
 quoted with `> `, so the agent both reads the exact words and can open the
 note at that range. It opens a chat only when the editor's own chat is the
-only agent installed, or when `lumiere.markdown.copyLinkForAgent.target`
+only agent installed, or when `vscodian.markdown.copyLinkForAgent.target`
 forces one. Obsidian has no built-in equivalent.
 
 The separate Copy for Agent command (Mod+Alt+C, a title button and menu
@@ -45,7 +45,7 @@ to editor open/close and configuration changes; saving awaits
 `document/willSave`. Webview contributes to `editor/selectionMenu`.
 `plugins.agentBridge.enabled` defaults to true. Command: Copy Link for Agents
 (no shortcut; selection menu, editor context menu and the diagram inspector's menu).
-`lumiere.markdown.copyLinkForAgent.target` forces the agent.
+`vscodian.markdown.copyLinkForAgent.target` forces the agent.
 
 Copy Link for Notes (a quote and a link that reopens the lines, for pasting
 into a note) is not an agent feature, so it lives in the `editor` plugin and
@@ -54,7 +54,7 @@ shows with this plugin off; its menu item follows this one (`0_agent@2`).
 ## Limits and differences from Obsidian
 
 An untitled document cannot supply a disk reference until saved and reopened as
-a file; Copy Text Only works without a disk path. Only Lumiere panel
+a file; Copy Text Only works without a disk path. Only VSCodian panel
 selections are supported. Saved line references do not export attachments,
 snapshots or chat messages.
 

@@ -55,7 +55,7 @@ afterEach(() => {
   vscode.commands.executeCommand = original.executeCommand;
   vscode.commands.registerCommand = original.registerCommand;
   vscode.workspace.fs.stat = original.stat;
-  vscode.configuration.delete("lumiere.pdf.regions.enabled");
+  vscode.configuration.delete("vscodian.pdf.regions.enabled");
   vscode.setWorkspaceFolders([]);
 });
 
@@ -135,7 +135,7 @@ test("a region's viewrect is written only when regions are enabled", async () =>
       snapshot({ kind: "region", page: 7, rect: [150, 200, 250, 300] }),
   });
   await copyLinkForNotes(panel);
-  vscode.configuration.set("lumiere.pdf.regions.enabled", true);
+  vscode.configuration.set("vscodian.pdf.regions.enabled", true);
   await copyLinkForNotes(panel);
   assert.deepEqual(clipboard, [
     "[p. 7](/papers/attention.pdf#page=7)\n",

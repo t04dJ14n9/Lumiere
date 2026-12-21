@@ -53,7 +53,7 @@ export class StatusBar implements vscode.Disposable {
       this.items.set(
         id,
         vscode.window.createStatusBarItem(
-          `lumiere.pdf.${id}`,
+          `vscodian.pdf.${id}`,
           vscode.StatusBarAlignment.Right,
           statusBarPriority(id),
         ),

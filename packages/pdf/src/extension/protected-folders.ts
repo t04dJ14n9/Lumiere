@@ -3,11 +3,11 @@ import { realpathSync, statSync } from "node:fs";
 import * as vscode from "vscode";
 import { inProtectedFolder } from "../shared/annotation-store";
 
-export const PROTECTED_FOLDERS = "lumiere.pdf.annotations.protectedFolders";
+export const PROTECTED_FOLDERS = "vscodian.pdf.annotations.protectedFolders";
 
 /**
- * Whether the PDF is in one of `lumiere.pdf.annotations.protectedFolders`
- * (a vault's sources, which must not change), so Lumiere never writes it.
+ * Whether the PDF is in one of `vscodian.pdf.annotations.protectedFolders`
+ * (a vault's sources, which must not change), so VSCodian never writes it.
  */
 export function isProtectedPdf(uri: vscode.Uri): boolean {
   const folder = vscode.workspace.getWorkspaceFolder(uri);

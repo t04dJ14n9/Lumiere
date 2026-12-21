@@ -54,7 +54,7 @@ a caret.
 
 Injects `editor`, `commands`, `render` and `livePreview`; provides no service.
 Listens to `render/postProcess`; emits no kernel events. Contributes `folds` to
-editor view state. `lumiere.markdown.plugins.callouts.enabled` defaults to true.
+editor view state. `vscodian.markdown.plugins.callouts.enabled` defaults to true.
 Insert Callout has no default keybinding.
 
 ## Limits and differences from Obsidian
@@ -64,7 +64,7 @@ outer callout margin (as Obsidian CM6) and keeps nested callouts at `1em` vertic
 margin; titles use `flex-start` and a 4px icon gap (`--size-4-1`). Obsidian
 1.15.0 keeps a callout's open or closed state only in the rendered callout
 (code read, not observed running), so it resets to the note's sign whenever
-the callout is drawn again, such as after its source was shown; Lumiere keeps
+the callout is drawn again, such as after its source was shown; VSCodian keeps
 the reader's toggle through re-renders while the panel is open, and keys it
 by the callout's text, so editing the callout (its sign too) starts it as the
 note now says. Text and undo belong to VS Code. Exact colour parity

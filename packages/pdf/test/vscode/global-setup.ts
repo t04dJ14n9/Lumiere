@@ -59,7 +59,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
         "workbench.secondarySideBar.defaultVisibility": "hidden",
         "workbench.startupEditor": "none",
         // The PDF specs use Markdown files as plain text (notes, link
-        // sources); Lumiere is Markdown's default editor otherwise.
+        // sources); VSCodian is Markdown's default editor otherwise.
         "workbench.editorAssociations": { "*.md": "default" },
         // DOM-driven tests need VS Code-rendered menus, including on macOS.
         "window.menuStyle": "custom",
@@ -70,15 +70,15 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
           ? {
               "security.workspace.trust.startupPrompt": "never",
               "security.workspace.trust.emptyWindow": false,
-              "lumiere.pdf.agentBridge.enabled": false,
-              "lumiere.pdf.copyLinkForAgent.target": "clipboard",
+              "vscodian.pdf.agentBridge.enabled": false,
+              "vscodian.pdf.copyLinkForAgent.target": "clipboard",
             }
           : {}),
         "telemetry.telemetryLevel": "off",
         "update.mode": "none",
         "extensions.autoUpdate": false,
         // Specs start every PDF from the defaults; view-controls.spec.ts turns this on.
-        "lumiere.pdf.view.restoreOnReopen": false,
+        "vscodian.pdf.view.restoreOnReopen": false,
       },
       null,
       2,
@@ -97,8 +97,8 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
       path.join(paths.workspace, ".vscode", "settings.json"),
       JSON.stringify(
         {
-          "lumiere.pdf.agentBridge.enabled": true,
-          "lumiere.pdf.copyLinkForAgent.target": "claudeCode",
+          "vscodian.pdf.agentBridge.enabled": true,
+          "vscodian.pdf.copyLinkForAgent.target": "claudeCode",
         },
         null,
         2,

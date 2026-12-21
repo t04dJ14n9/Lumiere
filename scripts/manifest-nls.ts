@@ -5,7 +5,7 @@
  * translates it. Keys name what the text belongs to (`command.<id>.title`,
  * `config.<setting>.description`), so a reworded string keeps its key.
  *
- * Brand names stay as they are: command categories ("Lumiere", "Lumiere
+ * Brand names stay as they are: command categories ("VSCodian", "VSCodian
  * PDF", "PDF") and the settings sections' titles.
  */
 

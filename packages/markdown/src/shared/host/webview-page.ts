@@ -1,8 +1,8 @@
 import type { Disposer } from "@workshop/core";
-import type { LumiereWebviewView } from "./workbench";
+import type { VSCodianWebviewView } from "./workbench";
 
 /** A webview view as the host shows it, before pages are told apart. */
-export type BareWebviewView = Omit<LumiereWebviewView, "onPageReady">;
+export type BareWebviewView = Omit<VSCodianWebviewView, "onPageReady">;
 
 /**
  * One consumer's handle on `bare`, with `onPageReady`. A page counts as new
@@ -12,7 +12,7 @@ export type BareWebviewView = Omit<LumiereWebviewView, "onPageReady">;
  * consumer of the same view starts clean.
  */
 export function attachWebviewView(bare: BareWebviewView): {
-  view: LumiereWebviewView;
+  view: VSCodianWebviewView;
   detach(): void;
 } {
   const ready = listeners<[]>();
@@ -41,7 +41,7 @@ export function attachWebviewView(bare: BareWebviewView): {
       detach();
     }),
   ];
-  const view: LumiereWebviewView = {
+  const view: VSCodianWebviewView = {
     get visible() {
       return bare.visible;
     },

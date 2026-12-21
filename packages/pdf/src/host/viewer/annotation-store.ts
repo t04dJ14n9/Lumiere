@@ -50,7 +50,7 @@ function sharedFiles(files: PdfAnnotationFiles): SharedFiles {
 }
 
 /**
- * The file of Lumiere's own annotations for the open PDF, named by the hash of
+ * The file of VSCodian's own annotations for the open PDF, named by the hash of
  * the bytes the viewer made them on (`annotation-store`), so annotating never
  * writes the PDF.
  *

@@ -28,7 +28,7 @@ export interface CompatOptions {
   activeNote?: string;
   /** The vaults already open at start (both fixture vaults by default). */
   openRoots?: readonly string[];
-  /** The notes of the Lumiere panels open when the plugin starts. */
+  /** The notes of the VSCodian panels open when the plugin starts. */
   panels?: readonly string[];
   /** The folders with a root marker (`.obsidian`): the notes under them have a vault of their own. Both fixture vaults by default. */
   markedRoots?: readonly string[];

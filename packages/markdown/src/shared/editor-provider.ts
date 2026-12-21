@@ -29,8 +29,8 @@ export interface EditorProvider {
 }
 
 export const MARKDOWN_EDITOR: EditorProvider = Object.freeze({
-  viewType: "lumiere.markdown.editor",
-  displayName: "Lumiere",
+  viewType: "vscodian.markdown.editor",
+  displayName: "VSCodian",
   filenamePatterns: Object.freeze(["*.md", "*.markdown"]),
   document: "text",
   priority: "default",
@@ -38,8 +38,9 @@ export const MARKDOWN_EDITOR: EditorProvider = Object.freeze({
   multipleEditorsPerDocument: true,
 });
 
-/** Workspace state: Markdown opens through text first, then transfers to Lumiere. */
-export const MARKDOWN_WORKSPACE_EDITOR_KEY = "lumiere.markdown.workspaceEditor";
+/** Workspace state: Markdown opens through text first, then transfers to VSCodian. */
+export const MARKDOWN_WORKSPACE_EDITOR_KEY =
+  "vscodian.markdown.workspaceEditor";
 
 /** `activeCustomEditorId == '<viewType>'`, for when-clauses. */
 export function whenActive(provider: EditorProvider): string {

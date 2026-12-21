@@ -40,7 +40,7 @@ test('"*.md": "default" alone is an opt-out, never healed into the route', () =>
     true,
   );
   assert.equal(
-    routesMarkdownThroughText({ "*.md": "lumiere.markdown.editor" }),
+    routesMarkdownThroughText({ "*.md": "vscodian.markdown.editor" }),
     false,
   );
 });

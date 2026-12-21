@@ -18,7 +18,7 @@ export interface ToggleTextEditorHost {
 }
 
 /**
- * Toggle the active Markdown note between Lumiere and the host's default
+ * Toggle the active Markdown note between VSCodian and the host's default
  * text editor (`vscode.openWith` with `"default"` or our viewType).
  *
  * Obsidian's Ctrl/Cmd+E toggles Live Preview ↔ Source; this intentionally
@@ -48,7 +48,7 @@ export async function toggleTextEditor(
     uri,
     MARKDOWN_EDITOR.viewType,
   );
-  await host.activeEditor.closeSiblingTabs(uri, "lumiere");
+  await host.activeEditor.closeSiblingTabs(uri, "vscodian");
 }
 
 async function openPanelAsText(

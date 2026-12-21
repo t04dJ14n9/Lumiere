@@ -1,5 +1,5 @@
 /**
- * EmbedPDF's engine host with Lumiere's page reader.
+ * EmbedPDF's engine host with VSCodian's page reader.
  *
  * `WorkerHost` (engine-services) is what runs PDFium for an engine: it takes
  * the requests of the engine's queue and answers them. Its page render is the

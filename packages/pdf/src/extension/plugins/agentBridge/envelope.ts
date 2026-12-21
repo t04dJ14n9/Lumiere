@@ -3,9 +3,9 @@
  * envelope. Copy Link for Agent does not go through this; its clipboard
  * text stays the source-link format.
  *
- * Lumiere is the aggregator: it returns a Markdown selection when
+ * VSCodian is the aggregator: it returns a Markdown selection when
  * it has one, otherwise it calls this command. This publisher does not call
- * Lumiere back, so the two cannot recurse. A missing selection returns
+ * VSCodian back, so the two cannot recurse. A missing selection returns
  * `undefined`.
  */
 import { createHash } from "node:crypto";

@@ -17,7 +17,7 @@ const PREFIX = SETTING_PREFIX;
  */
 /**
  * This extension's contributed settings, read from its package.json. Only
- * `lumiere.markdown.` keys with an object schema are listed; anything else
+ * `vscodian.markdown.` keys with an object schema are listed; anything else
  * in a damaged or unexpected manifest is dropped.
  */
 function contributed(packageJSON: unknown): readonly ContributedSetting[] {
@@ -56,7 +56,7 @@ function own(
 ): ContributedSetting {
   const setting = settings.find((item) => item.key === `${PREFIX}${key}`);
   if (!setting) {
-    throw new Error(`${PREFIX}${key} is not a Lumiere setting.`);
+    throw new Error(`${PREFIX}${key} is not a VSCodian setting.`);
   }
   return setting;
 }

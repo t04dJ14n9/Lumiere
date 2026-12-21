@@ -7,7 +7,7 @@ import { Emitter, type Event, type Subscription } from "../events";
 import type { PdfViewerPanel, PluginMessage } from "./panel";
 
 /** The viewer's custom editor id, in every host. */
-export const VIEW_TYPE = "lumiere.pdf.viewer";
+export const VIEW_TYPE = "vscodian.pdf.viewer";
 
 type Handler<P, T extends PluginMessage["type"]> = (
   panel: P,
@@ -53,7 +53,7 @@ export abstract class PdfViewerPanels<P extends PdfViewerPanel> {
   /** Each context key's value as last set. */
   private readonly sentContext = new Map<string, unknown>();
 
-  /** `setContext`: the context keys menus and keybindings read, `lumiere.pdf.*`. */
+  /** `setContext`: the context keys menus and keybindings read, `vscodian.pdf.*`. */
   constructor(
     private readonly setContext: (key: string, value: unknown) => void,
   ) {}
@@ -174,7 +174,7 @@ export abstract class PdfViewerPanels<P extends PdfViewerPanel> {
     for (const [key, value] of Object.entries(contextKeys(this.current))) {
       if (this.sentContext.get(key) !== value || !this.sentContext.has(key)) {
         this.sentContext.set(key, value);
-        this.setContext(`lumiere.pdf.${key}`, value);
+        this.setContext(`vscodian.pdf.${key}`, value);
       }
     }
     this.changed.fire();

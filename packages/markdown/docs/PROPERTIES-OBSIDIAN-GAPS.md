@@ -1,11 +1,11 @@
-# Lumiere Properties ↔ Obsidian 1.14.4 — REA gap survey
+# VSCodian Properties ↔ Obsidian 1.14.4 — REA gap survey
 
 **Date:** 2026-10-20 (Asia/Shanghai)  
 **Obsidian evidence:** `/workspace/obsidian-rea/recovered/application/{app.css,app.js}` (REA pipeline; Obsidian 1.14.4)  
-**Lumiere:** `packages/markdown/src/plugins/properties/`  
+**VSCodian:** `packages/markdown/src/plugins/properties/`
 **Prior docs:** `docs/properties-diff.md`, `/workspace/plans/obsidian-properties-behaviour.md`
 
-**Update 2026-11-16:** G1–G5 and G7–G9 have shipped (`properties.css`, `sheet-html.ts`, `estimated-height.ts`); the "Lumiere today" / "Lumiere" columns below describe the code before them. G18 now matches Obsidian.
+**Update 2026-11-16:** G1–G5 and G7–G9 have shipped (`properties.css`, `sheet-html.ts`, `estimated-height.ts`); the "VSCodian today" / "VSCodian" columns below describe the code before them. G18 now matches Obsidian.
 
 **Reference now 1.15.0 (2026-11-21):** the installed Obsidian is 1.15.0; the survey below read 1.14.4. A static comparison of the `metadata-` rules in the shipped 1.15.0 `app.css` with 1.13.7's (nothing was run) finds the values this survey relies on unchanged: the container, property and properties rules, `--metadata-input-longtext-lines` (3 in a note), and label and input sizes of `--font-smaller` (0.875em). What changed is outside the note's sheet or minor: Bases filter and table rules, iOS and phone layout (a phone's input height now follows `--font-preferred-size`, which equals `--font-text-size` on desktop), the properties heading's inset written for right-to-left, and the drag-over highlight's shorthand. The behaviour rows remain 1.14.4 readings.
 
@@ -19,14 +19,14 @@ Severity: **P0** height/remount or editing broken · **P1** clear visual/interac
 
 | ID | Gap | PR | Notes |
 | --- | --- | --- | --- |
-| G1 | Unfocused longtext expands fully; Obsidian clamps to 3 lines + `max-height: 300px`, clears clamp on focus | [#136](https://github.com/t04dJ14n9/lumiere/pull/136) | `app.css` `--metadata-input-longtext-lines: 3`; estimate capped |
-| G2–G5 | Sheet 2rem margin, 0.875em font, row rings, 3px gap | [#137](https://github.com/t04dJ14n9/lumiere/pull/137) (base `#136`) | stacked chrome polish |
+| G1 | Unfocused longtext expands fully; Obsidian clamps to 3 lines + `max-height: 300px`, clears clamp on focus | [#136](https://github.com/t04dJ14n9/vscodian/pull/136) | `app.css` `--metadata-input-longtext-lines: 3`; estimate capped |
+| G2–G5 | Sheet 2rem margin, 0.875em font, row rings, 3px gap | [#137](https://github.com/t04dJ14n9/vscodian/pull/137) (base `#136`) | stacked chrome polish |
 
 ---
 
 ## High severity — fix next
 
-| ID | Sev | Obsidian (rea) | Lumiere today | Action |
+| ID | Sev | Obsidian (rea) | VSCodian today | Action |
 | --- | --- | --- | --- | --- |
 | G2 | P1 → shipped | `.metadata-container { margin-block-end: 2rem; padding: var(--size-4-2) 0 }` → **8px 0** + **32px** below | `.properties { padding: 4px 0 16px }` — only 16px bottom, no margin-block-end | Match padding top 8px + `margin-block-end: 2rem`; sync `SHEET_PADDING` / `COLLAPSED` in `estimated-height.ts` |
 | G3 | P1 → shipped | `--metadata-label-font-size` / `--metadata-input-font-size: var(--font-smaller)` = **0.875em** | `.properties { font-size: var(--text-size) }` — full editor size; rows taller than Obsidian | Set sheet/inputs to `0.875em`; heading already ~0.875 of root — avoid double-shrink; set `TEXT=14` in estimate |
@@ -36,7 +36,7 @@ Severity: **P0** height/remount or editing broken · **P1** clear visual/interac
 
 ## Medium — layout tokens
 
-| ID | Sev | Obsidian | Lumiere | Action |
+| ID | Sev | Obsidian | VSCodian | Action |
 | --- | --- | --- | --- | --- |
 | G5 | P2 → shipped | `--metadata-gap: 3px` flex column on `.metadata-properties` | Rows stacked with `padding: 2px 0` each, no gap | `display:flex; flex-direction:column; gap:3px`; zero row vertical padding; adjust `ROW_PADDING` |
 | G6 | P2 | `--metadata-label-width: 9em` fixed key column | `minmax(0, min(40%, 18em))` | **Keep** — intentional long-key editability (MW props) |
@@ -56,8 +56,8 @@ Severity: **P0** height/remount or editing broken · **P1** clear visual/interac
 | G13 | OK | Type submenu / reserved tags·aliases·cssclasses | Matched (parity tests) |
 | G14 | OK | Tab key→value→row; Delete removes; Backspace does not | Matched |
 | G15 | OK | Caret never in frontmatter widget | Matched (`caret-guard`) |
-| G16 | P2 | Obsidian heading has no Enter-toggle; Lumiere Enter toggles | Minor extra; keep or drop |
-| G17 | P2 | Obsidian `o` / `j`/`k` vim-ish on container | Lumiere has vim `o` in row-nav; verify container-level parity |
+| G16 | P2 | Obsidian heading has no Enter-toggle; VSCodian Enter toggles | Minor extra; keep or drop |
+| G17 | P2 | Obsidian `o` / `j`/`k` vim-ish on container | VSCodian has vim `o` in row-nav; verify container-level parity |
 
 ---
 
@@ -65,7 +65,7 @@ Severity: **P0** height/remount or editing broken · **P1** clear visual/interac
 
 | ID | Sev | Topic | Decision |
 | --- | --- | --- | --- |
-| G18 | OK | Nested/`unknown` → Obsidian `JSON.stringify` + `lucide-file-question` | Matched: Lumiere shows nested values as read-only `JSON.stringify` text (`mod-unknown`, `sheet-html.ts`) |
+| G18 | OK | Nested/`unknown` → Obsidian `JSON.stringify` + `lucide-file-question` | Matched: VSCodian shows nested values as read-only `JSON.stringify` text (`mod-unknown`, `sheet-html.ts`) |
 | G19 | N/A | OKF `sources` stacked articles + disclosure + YAML | Removed. `sources` is a plain text property, same control as any other string |
 | G20 | N/A | Sources expand session + remeasure | Widget removed with G19. Tall-sheet tests use plain text rows |
 | G21 | N/A | Sources article chrome vs estimate `ARTICLE_CHROME` | Removed with the Sources widget. `sources` estimates as clamped text |
@@ -76,7 +76,7 @@ Severity: **P0** height/remount or editing broken · **P1** clear visual/interac
 
 | ID | Topic | Why |
 | --- | --- | --- |
-| G22 | Daily note link on date | Removed: not planned. Lumiere has no daily notes |
+| G22 | Daily note link on date | Removed: not planned. VSCodian has no daily notes |
 | G23 | Native date picker chrome | Chromium/OS |
 | G24 | Theme colour exact match | VS Code tokens |
 | G25 | Collapse global across vaults | Obsidian per-note (measured); workspace-scoped storage OK |

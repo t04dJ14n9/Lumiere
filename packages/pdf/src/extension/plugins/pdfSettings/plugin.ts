@@ -13,7 +13,7 @@ import { openSettingsEditor } from "../../settings-editor";
 import manifest from "./manifest";
 import { SETTINGS_COMMAND_IDS } from "../../../shared/command-ids";
 
-const VIEW = "lumiere.pdf.view";
+const VIEW = "vscodian.pdf.view";
 
 const read = <T>(key: string, fallback: T): T =>
   vscode.workspace.getConfiguration().get<T>(key, fallback);
@@ -98,8 +98,8 @@ async function toggleSmoothScrolling(settings: PdfSettings): Promise<void> {
 }
 
 async function toggleKeyboardShortcuts(settings: PdfSettings): Promise<void> {
-  const on = read("lumiere.pdf.keyboardShortcuts", true);
-  await settings.update("lumiere.pdf.keyboardShortcuts", !on);
+  const on = read("vscodian.pdf.keyboardShortcuts", true);
+  await settings.update("vscodian.pdf.keyboardShortcuts", !on);
   say(on ? t("PDF: keyboard shortcuts off") : t("PDF: keyboard shortcuts on"));
 }
 

@@ -20,7 +20,7 @@ test("Edit prompt when-probe remains eligible while the native mirror is active"
   );
   assert.ok(
     probe.when?.includes(
-      "config.lumiere.markdown.plugins.cursorBridge.enabled",
+      "config.vscodian.markdown.plugins.cursorBridge.enabled",
     ),
   );
   assert.ok(!probe.when?.includes("activeCustomEditorId"));
@@ -33,36 +33,36 @@ test("Edit prompt when-probe remains eligible while the native mirror is active"
 test("Cursor chat and edit keys work without a selection and take precedence over Vim and Insert Link", async () => {
   const generated = await contributions();
   const edit = generated.keybindings.find(
-    (item) => item.command === "lumiere.markdown.cursorBridge.edit",
+    (item) => item.command === "vscodian.markdown.cursorBridge.edit",
   );
   const chat = generated.keybindings.find(
-    (item) => item.command === "lumiere.markdown.cursorBridge.chat",
+    (item) => item.command === "vscodian.markdown.cursorBridge.chat",
   );
   const insertLink = generated.keybindings.find(
     (item) =>
-      item.command === "lumiere.markdown.insertLink" && item.key === "ctrl+k",
+      item.command === "vscodian.markdown.insertLink" && item.key === "ctrl+k",
   );
-  assert.ok(edit?.when?.includes("lumiere.markdown.isCursorHost"));
-  assert.ok(!edit?.when?.includes("lumiere.markdown.hasSelection"));
-  assert.ok(edit?.when?.includes("lumiere.markdown.plugin.cursorBridge"));
-  assert.ok(chat?.when?.includes("lumiere.markdown.isCursorHost"));
-  assert.ok(!chat?.when?.includes("lumiere.markdown.hasSelection"));
-  assert.ok(insertLink?.when?.includes("!lumiere.markdown.isCursorHost"));
+  assert.ok(edit?.when?.includes("vscodian.markdown.isCursorHost"));
+  assert.ok(!edit?.when?.includes("vscodian.markdown.hasSelection"));
+  assert.ok(edit?.when?.includes("vscodian.markdown.plugin.cursorBridge"));
+  assert.ok(chat?.when?.includes("vscodian.markdown.isCursorHost"));
+  assert.ok(!chat?.when?.includes("vscodian.markdown.hasSelection"));
+  assert.ok(insertLink?.when?.includes("!vscodian.markdown.isCursorHost"));
   const linkPalette = generated.menus.commandPalette.find(
-    (item) => item.command === "lumiere.markdown.insertLink",
+    (item) => item.command === "vscodian.markdown.insertLink",
   );
   assert.ok(linkPalette);
   assert.ok(!linkPalette.when?.includes("isCursorHost"));
   const consume = generated.keybindings.find(
     (item) =>
-      item.command === "lumiere.markdown.consumeVimHostShortcut" &&
+      item.command === "vscodian.markdown.consumeVimHostShortcut" &&
       item.key === "ctrl+k",
   );
-  assert.ok(consume?.when?.includes("!lumiere.markdown.isCursorHost"));
+  assert.ok(consume?.when?.includes("!vscodian.markdown.isCursorHost"));
   assert.ok(
     !generated.keybindings.some(
       (item) =>
-        item.command === "lumiere.markdown.consumeVimHostShortcut" &&
+        item.command === "vscodian.markdown.consumeVimHostShortcut" &&
         item.key === "ctrl+l",
     ),
   );

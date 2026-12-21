@@ -22,8 +22,8 @@ export interface TextAccess {
   slice(page: PageRef, range: TextRange): Promise<string>;
 }
 
-const TextAccessToken = createCapabilityToken<TextAccess>("lumiere-text", {
-  hint: "add lumiereTextPlugin() to the viewer's plugins",
+const TextAccessToken = createCapabilityToken<TextAccess>("vscodian-text", {
+  hint: "add vscodianTextPlugin() to the viewer's plugins",
   // A stand-in without a document rejects, so a caller's `.catch` sees it.
   promises: { layoutOf: true, textOf: true, slice: true },
 });
@@ -40,15 +40,15 @@ export function useTextAccess(): TextAccess | null {
 const CACHED_PAGES = 64;
 
 /**
- * Lumiere only ever adds annotations, which change neither the characters nor
+ * VSCodian only ever adds annotations, which change neither the characters nor
  * their boxes, so what is read of a page is kept, for the pages read most
  * recently (a long PDF read through would otherwise keep every page's). A
  * read that fails (copy forbidden, page gone) is forgotten, so a later ask
  * tries again.
  */
-export const lumiereTextPlugin = () =>
+export const vscodianTextPlugin = () =>
   definePlugin({
-    id: "lumiere-text",
+    id: "vscodian-text",
     token: TextAccessToken,
     scope: "document",
     create: (ctx) => {

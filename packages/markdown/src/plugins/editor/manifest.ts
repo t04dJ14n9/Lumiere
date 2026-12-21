@@ -17,23 +17,23 @@ export const config = Schema.object({
   reclaimTextEditor: Schema.union(["auto", "on", "off"])
     .default("auto")
     .description(
-      "Reopen a note in Lumiere when Cursor's Preview | Markdown switch sends it to the text editor. auto does this in Cursor, and in VS Code only in a workspace that still routes Markdown through the text editor first; on always, off never.",
+      "Reopen a note in VSCodian when Cursor's Preview | Markdown switch sends it to the text editor. auto does this in Cursor, and in VS Code only in a workspace that still routes Markdown through the text editor first; on always, off never.",
     ),
   /**
-   * Reclaim when a tool replaces a Lumiere tab in place with the text editor
+   * Reclaim when a tool replaces a VSCodian tab in place with the text editor
    * (Claude chat open_file / showTextDocument). Off by default so mainline
    * in-place workbench→text stays native unless the reader opts in.
    */
   reclaimInPlaceTextEditor: Schema.boolean()
     .default(false)
     .description(
-      "Reclaim when a tool replaces a Lumiere tab in place with the text editor (Claude chat open_file). Off by default.",
+      "Reclaim when a tool replaces a VSCodian tab in place with the text editor (Claude chat open_file). Off by default.",
     ),
   /** Open TextDocuments early so Cursor can resolve our custom editor for agent-edited notes. */
   warmTextDocument: Schema.union(["auto", "on", "off"])
     .default("auto")
     .description(
-      "Open Markdown notes in VS Code's text model ahead of Lumiere, so Cursor can open Lumiere for notes an agent edits. auto does this in Cursor only, on also outside Cursor, off never.",
+      "Open Markdown notes in VS Code's text model ahead of VSCodian, so Cursor can open VSCodian for notes an agent edits. auto does this in Cursor only, on also outside Cursor, off never.",
     ),
   firstPaintSnapshot: Schema.boolean()
     .default(true)
@@ -60,7 +60,7 @@ export const config = Schema.object({
   autosave: Schema.boolean()
     .default(true)
     .description(
-      "Save a note 2 seconds after its last edit while it is open in Lumiere, as Obsidian does. Turn it off to save only with Save. When VS Code's files.autoSave is on it saves the note instead, and a note that has no file yet (untitled) is never saved this way.",
+      "Save a note 2 seconds after its last edit while it is open in VSCodian, as Obsidian does. Turn it off to save only with Save. When VS Code's files.autoSave is on it saves the note instead, and a note that has no file yet (untitled) is never saved this way.",
     ),
   useTabs: Schema.boolean()
     .default(true)
@@ -138,14 +138,14 @@ export default defineManifest({
       { id: "copyLinkForNotes", title: "Copy Link for Notes" },
       {
         id: "useForMarkdownInWorkspace",
-        title: "Use Lumiere for Markdown in This Workspace",
+        title: "Use VSCodian for Markdown in This Workspace",
         scope: "workbench",
       },
       {
         id: "toggleTextEditor",
         title: "Toggle Text Editor",
         scope: "workbench",
-        when: "activeCustomEditorId == 'lumiere.markdown.editor' || (editorLangId == 'markdown' && !activeCustomEditorId)",
+        when: "activeCustomEditorId == 'vscodian.markdown.editor' || (editorLangId == 'markdown' && !activeCustomEditorId)",
       },
       {
         id: "goToLine",
@@ -162,14 +162,14 @@ export default defineManifest({
         mac: "ctrl+g",
         scope: "editor",
       },
-      // Lumiere focused: Ctrl/Cmd+E → default text editor.
+      // VSCodian focused: Ctrl/Cmd+E → default text editor.
       {
         id: "toggleTextEditor",
         key: "ctrl+e",
         mac: "cmd+e",
         scope: "editor",
       },
-      // Built-in Markdown text editor focused: Ctrl/Cmd+E → Lumiere.
+      // Built-in Markdown text editor focused: Ctrl/Cmd+E → VSCodian.
       // workbench scope so the binding is not gated on activeCustomEditorId /
       // editorFocus (those keys are false while the text editor has focus).
       // Only where the toggle acts, a note's own text editor (`.md` or
@@ -188,19 +188,19 @@ export default defineManifest({
       {
         command: "jumpBack",
         location: "editor/title",
-        when: "lumiere.markdown.canJumpBack",
+        when: "vscodian.markdown.canJumpBack",
         group: "navigation@1",
       },
       {
         command: "jumpForward",
         location: "editor/title",
-        when: "lumiere.markdown.canJumpForward",
+        when: "vscodian.markdown.canJumpForward",
         group: "navigation@2",
       },
       {
         command: "titleActions",
         location: "editor/title",
-        when: "lumiere.markdown.hasTitleActions",
+        when: "vscodian.markdown.hasTitleActions",
         group: "navigation",
       },
       {
@@ -208,13 +208,13 @@ export default defineManifest({
         // the note's selection, or the diagram lightbox (its menu context).
         command: "copyLinkForNotes",
         location: "webview/context",
-        when: "(webviewSection == 'markdownContent' || webviewSection == 'diagramInspector') && lumiere.markdown.hasSelection",
+        when: "(webviewSection == 'markdownContent' || webviewSection == 'diagramInspector') && vscodian.markdown.hasSelection",
         group: "0_agent@2",
       },
       {
         command: "selectionActions",
         location: "webview/context",
-        when: "webviewSection == 'markdownContent' && lumiere.markdown.hasSelection && lumiere.markdown.hasSelectionActions",
+        when: "webviewSection == 'markdownContent' && vscodian.markdown.hasSelection && vscodian.markdown.hasSelectionActions",
         group: "0_agent@3",
       },
     ],

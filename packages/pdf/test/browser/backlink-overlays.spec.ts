@@ -80,7 +80,7 @@ test("a backlink overlay is never the menu's mark; a mark under it still is", as
     .first()
     .click({ button: "right" });
   expect(await menuKeys()).toMatchObject({
-    "lumiere.pdf.hasAnnotationSelection": false,
+    "vscodian.pdf.hasAnnotationSelection": false,
   });
 
   // Highlight "page 1" only, so overlay lines on "Synthetic" do not take the drag.
@@ -97,7 +97,7 @@ test("a backlink overlay is never the menu's mark; a mark under it still is", as
   await expect.poll(() => highlightMarkCount(page)).toBeGreaterThan(baseline);
   await page.mouse.click(...at(180, TEXT_MIDLINE), { button: "right" });
   expect(await menuKeys()).toMatchObject({
-    "lumiere.pdf.hasAnnotationSelection": true,
+    "vscodian.pdf.hasAnnotationSelection": true,
   });
   await sendAction(page, { action: "deleteSelectedAnnotations" });
   await expect.poll(() => highlightMarkCount(page)).toBe(baseline);

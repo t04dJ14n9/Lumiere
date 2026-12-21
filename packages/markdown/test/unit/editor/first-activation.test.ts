@@ -21,11 +21,11 @@ function tab(
 
 const rules = {
   isNote: (uri: string) => uri.startsWith("file:") && uri.endsWith(".md"),
-  isLumieres: (uri: string) => !uri.includes("kept-as-text"),
+  isVSCodians: (uri: string) => !uri.includes("kept-as-text"),
   isOptedOut: (uri: string) => uri.includes("opened-as-text"),
 };
 
-test("clean text tabs of notes Lumiere owns reopen, the active one last", () => {
+test("clean text tabs of notes VSCodian owns reopen, the active one last", () => {
   const chosen = notesToReopen(
     [
       tab("file:///vault/index.md", { isActive: true }),
@@ -45,7 +45,7 @@ test("dirty, diff, other-editor, non-note, associated-away and opted-out tabs st
     [
       tab("file:///vault/dirty.md", { isDirty: true }),
       tab("file:///vault/diff.md", { kind: "other" }),
-      tab("file:///vault/lumiere.md", { kind: "workbench" }),
+      tab("file:///vault/vscodian.md", { kind: "workbench" }),
       tab("untitled:Untitled-1.md"),
       tab("git:/vault/a.md"),
       tab("file:///vault/script.ts"),

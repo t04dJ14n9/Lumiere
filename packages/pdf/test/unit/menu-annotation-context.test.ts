@@ -9,7 +9,7 @@ test("menuContext reports both selection and annotation-selection keys", () => {
       hasTextSelection: true,
       hasAnnotationSelection: false,
     }),
-    '{"lumiere.pdf.hasSelection":true,"lumiere.pdf.hasTextSelection":true,"lumiere.pdf.hasAnnotationSelection":false}',
+    '{"vscodian.pdf.hasSelection":true,"vscodian.pdf.hasTextSelection":true,"vscodian.pdf.hasAnnotationSelection":false}',
   );
   assert.equal(
     menuContext({
@@ -17,7 +17,7 @@ test("menuContext reports both selection and annotation-selection keys", () => {
       hasTextSelection: false,
       hasAnnotationSelection: true,
     }),
-    '{"lumiere.pdf.hasSelection":true,"lumiere.pdf.hasTextSelection":false,"lumiere.pdf.hasAnnotationSelection":true}',
+    '{"vscodian.pdf.hasSelection":true,"vscodian.pdf.hasTextSelection":false,"vscodian.pdf.hasAnnotationSelection":true}',
   );
 });
 
@@ -62,7 +62,7 @@ test("followMenuContext writes annotation selection for Delete gating", () => {
   listeners[0]!.listener();
   assert.equal(
     attributes["data-vscode-context"],
-    '{"lumiere.pdf.hasSelection":true,"lumiere.pdf.hasTextSelection":true,"lumiere.pdf.hasAnnotationSelection":false}',
+    '{"vscodian.pdf.hasSelection":true,"vscodian.pdf.hasTextSelection":true,"vscodian.pdf.hasAnnotationSelection":false}',
   );
   state = {
     hasSelection: true,
@@ -72,7 +72,7 @@ test("followMenuContext writes annotation selection for Delete gating", () => {
   listeners[0]!.listener();
   assert.equal(
     attributes["data-vscode-context"],
-    '{"lumiere.pdf.hasSelection":true,"lumiere.pdf.hasTextSelection":false,"lumiere.pdf.hasAnnotationSelection":true}',
+    '{"vscodian.pdf.hasSelection":true,"vscodian.pdf.hasTextSelection":false,"vscodian.pdf.hasAnnotationSelection":true}',
   );
   stop();
 });

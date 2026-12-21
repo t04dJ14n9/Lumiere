@@ -27,6 +27,7 @@ import {
   backlinksHost,
   outgoingLinksHost,
   outlineHost,
+  projectsHost,
   quickSwitcherHost,
   wordCountHost,
   linkUpdatesHost,
@@ -53,7 +54,7 @@ export interface BootstrapOptions {
 }
 
 /**
- * Start Lumiere's plugins in `root` (the extension's plugin tree;
+ * Start VSCodian's plugins in `root` (the extension's plugin tree;
  * tests get a fresh one). Nothing here may import `vscode`: other editors
  * start the same plugins over their own host services.
  */
@@ -113,7 +114,7 @@ export async function bootstrap(
 // linkUpdates, settings preparation and commands usable in a cold window.
 // Features that need a panel can wait for editor/ready.
 // Graph starts at once: the Local Graph pane can be restored expanded, or
-// opened, with no Lumiere editor ever opening, and its start only registers
+// opened, with no VSCodian editor ever opening, and its start only registers
 // (the pane builds when it is shown).
 const DEFERRED_WINDOW_FEATURES = [
   "backlinks",
@@ -145,6 +146,7 @@ function startWindowFeatures(root: BaseContext, host: HostServices): void {
     backlinksHost,
     outgoingLinksHost,
     outlineHost,
+    projectsHost,
     quickSwitcherHost,
     wordCountHost,
     linkUpdatesHost,

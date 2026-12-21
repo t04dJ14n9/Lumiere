@@ -17,7 +17,7 @@ export const wordCountHost: Plugin = {
     optional: ["editors"],
   },
   apply(ctx) {
-    const status = ctx.views.status("lumiere.markdown.wordCount", 99);
+    const status = ctx.views.status("vscodian.markdown.wordCount", 99);
     ctx.effect(() => () => status.dispose());
     let timer: ReturnType<typeof setTimeout> | undefined;
     let generation = 0;
@@ -63,7 +63,7 @@ export const wordCountHost: Plugin = {
  * Counts for the active note. Prefer host/panel document text so a cold
  * webview (blank for seconds on first open) cannot leave the previous note's
  * counts on the status bar. Selection is a best-effort refinement with a
- * short timeout. A text editor on the note wins over a Lumiere editor that is
+ * short timeout. A text editor on the note wins over a VSCodian editor that is
  * not the active one (another group): the reader is looking at the text editor.
  */
 async function activeText(options: {
@@ -113,7 +113,7 @@ function documentCounts(document: HostDocument): Counts {
 }
 
 /**
- * Counts for a Lumiere editor. The selected text is fetched from the webview
+ * Counts for a VSCodian editor. The selected text is fetched from the webview
  * only when it last reported a selection.
  */
 class PanelCounter {

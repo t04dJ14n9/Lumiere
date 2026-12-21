@@ -125,7 +125,7 @@ function launch(options: { hostPlatform: string; setting?: boolean }) {
     changeSetting(value: boolean): void {
       setting = value;
       configurationChanged({
-        affectsConfiguration: (key) => key === "lumiere.pdf.lookUp.enabled",
+        affectsConfiguration: (key) => key === "vscodian.pdf.lookUp.enabled",
       });
     },
     stop: () => owned.forEach((item) => item.dispose()),

@@ -27,7 +27,7 @@ function registerPdfSelection(
     {
       title: "Current PDF selection",
       description:
-        "The text or region the user has selected in the PDF open in their editor (Lumiere PDF): " +
+        "The text or region the user has selected in the PDF open in their editor (VSCodian PDF): " +
         "the quoted text, a link to the page and box (path#page=N&viewrect=left,top,width,height, RFC 8118), " +
         "the file's SHA-256 and, for a region, a PNG snapshot. Call this when the user refers to " +
         '"this", "the selection", "the highlighted passage", "this figure", or similar in a PDF.',
@@ -58,7 +58,7 @@ async function pdfSelection(
   if (!snapshot) {
     const text = panel
       ? `No selection in ${vscode.workspace.asRelativePath(panel.uri, false)}. Ask the user to select text or drag a region in the PDF.`
-      : "No PDF is open in Lumiere PDF.";
+      : "No PDF is open in VSCodian PDF.";
     return [{ type: "text", text }];
   }
   const content: Content[] = [{ type: "text", text: snapshot.agentText }];
@@ -95,7 +95,7 @@ function registerNoteSelection(
     {
       title: "Current Markdown note selection",
       description:
-        "The text the user has selected in the Markdown note open in Lumiere, with an " +
+        "The text the user has selected in the Markdown note open in VSCodian, with an " +
         "@path#start-end line reference. Call this when the user refers to the selection in their note.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
@@ -111,13 +111,13 @@ async function noteSelection(
   notes: NoteSelections | undefined,
 ): Promise<string> {
   if (!notes) {
-    return "Lumiere is not running.";
+    return "VSCodian is not running.";
   }
   const selection = await notes.current();
   if (!selection) {
     return notes.hasOpenNotes()
-      ? "No text is selected in the open Lumiere notes."
-      : "No note is open in Lumiere.";
+      ? "No text is selected in the open VSCodian notes."
+      : "No note is open in VSCodian.";
   }
   const { uri } = selection;
   const relative = vscode.workspace.asRelativePath(uri, false);

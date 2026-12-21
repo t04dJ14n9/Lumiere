@@ -20,7 +20,7 @@ renders the ones the reader can reach first.
 A fenced `base` block (`base-block.ts`) holds a base's YAML, the same as a
 `.base` file's, and Obsidian draws it in place of the code with the note that
 holds it as the base's `this` (so `file.hasLink(this.file)` lists the note's
-backlinks). Lumiere draws it through the same renderer as a `.base` embed:
+backlinks). VSCodian draws it through the same renderer as a `.base` embed:
 when CodeMirror mounts the block, `render/fence` hands the fence to
 `mountBaseBlock` (`base-mount.ts`), which loads the Bases runtime and the
 panel's snapshot of the notes (`resources.bases`, with the entry of the note
@@ -169,7 +169,7 @@ could not be found; and to `resources/modified`, which loads again, in place,
 every embed showing a file that changed (what it showed stays until the new
 version replaces it). Emits `render/changed` once when it starts, only if a
 block drawn before it holds a placeholder (`blocks-drawn-before.ts`).
-Uses Links RPC to open an embedded target. `lumiere.markdown.plugins.embeds.enabled`
+Uses Links RPC to open an embedded target. `vscodian.markdown.plugins.embeds.enabled`
 defaults to true. Insert Embed has no default keybinding. Remote media follows
 workspace trust from Render (`render.trusted`, anything else is untrusted), and so does the note an HTML card shows in Restricted Mode. A link Online Videos draws (a tweet's frame, or its card in an untrusted workspace) reserves the height that plugin claims through `render/claimedHeight` (none when the plugin is off) so off-viewport remounts keep that height, and an inline embed of such a link is drawn again when the claim changes. Any other remote link, a removed Online Videos site included, is a remote image: `failed to fetch image` when it is not one. Note embeds reserve a multi-paragraph floor and remember painted height across off-viewport remounts (`estimated-height.ts`).
 
@@ -179,7 +179,7 @@ One render tree shares a limit of 256 note and base embeds, including those insi
 
 A fenced `base` block shows what a `.base` embed shows (views to switch, the
 result count, column sorting), not Obsidian's whole toolbar. Obsidian writes
-a change made in that toolbar back into the block's YAML; Lumiere keeps a
+a change made in that toolbar back into the block's YAML; VSCodian keeps a
 sort or view switch in the drawn view only, and the block's text is changed
 only by editing it. The block reads the vault's notes as they were when it was
 drawn: it is drawn again when its text changes or the note is drawn again,
@@ -189,8 +189,8 @@ itself, so it is not shown again.); what Obsidian says is not measured. Local fi
 remote media requires a trusted workspace. A PDF embed draws one page (`#page=`,
 `#height=`) with page buttons rather than Obsidian's full PDF viewer (a
 scrolling viewer with its toolbar inside the note); its Open
-button opens the PDF in Lumiere PDF at that page, which is where the full
-viewer is. The viewer is not embedded (DESIGN §1): it is Lumiere PDF's
+button opens the PDF in VSCodian PDF at that page, which is where the full
+viewer is. The viewer is not embedded (DESIGN §1): it is VSCodian PDF's
 React interface over PDFium in a worker, in its own editor; a note's page
 allows no worker, and loading that interface into every note that embeds a
 PDF would weigh on opening notes, which the quality budgets hold. Embeds of one PDF fetch
@@ -221,7 +221,7 @@ The zoom changes the layout width (the height follows): its box is as wide as th
 the column, and what is wider than the column scrolls sideways inside that box. It lasts until the note
 closes, in the webview's memory only (never written to the file), is kept when the image is
 drawn again, and resets when its written dimensions change. Images always
-start at 100 % (the `lumiere.markdown.diagrams.zoom` setting is for diagrams). It is not
+start at 100 % (the `vscodian.markdown.diagrams.zoom` setting is for diagrams). It is not
 the selected image's `+`, `-` and `0` keys, which still write the size into the source and
 read the size the image now shows, so after zooming they resize from the zoomed width
 (`|200` shown at 200 % becomes `|425`); `+` leaves an image zoomed past the column as it is

@@ -59,6 +59,6 @@ export {
   createVsCodeIdeContextHost,
   enumerateTabUris,
   mapVsCodeDiagnostic,
-  KNOWN_LUMIERE_VIEW_TYPES,
+  KNOWN_VSCODIAN_VIEW_TYPES,
   type VsCodeIdeContextFacade,
 } from "./host-apis";

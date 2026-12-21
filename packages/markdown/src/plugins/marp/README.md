@@ -4,7 +4,7 @@ Detects a Marp deck (`marp: true` in the opening frontmatter) and bridges to VS 
 
 ## How it works
 
-The same check Marp uses decides whether the note is a deck, and sets `lumiere.markdown.isMarp`. Open Marp Preview to the Side runs `markdown.showPreviewToSide`. Export Marp Slide Deck shows the file in a text editor and then runs `markdown.marp.export`. In an untrusted workspace export is refused. If Marp for VS Code is not installed, export offers to search Extensions for `marp-team.marp-vscode`. Toggle Marp inserts or flips `marp: true` and leaves the rest of the frontmatter. With `lumiere.markdown.marp.open` set to `textEditor`, opening a deck in this editor sends it to the text editor unless Keep Marp Deck in Lumiere remembered that file.
+The same check Marp uses decides whether the note is a deck, and sets `vscodian.markdown.isMarp`. Open Marp Preview to the Side runs `markdown.showPreviewToSide`. Export Marp Slide Deck shows the file in a text editor and then runs `markdown.marp.export`. In an untrusted workspace export is refused. If Marp for VS Code is not installed, export offers to search Extensions for `marp-team.marp-vscode`. Toggle Marp inserts or flips `marp: true` and leaves the rest of the frontmatter. With `vscodian.markdown.marp.open` set to `textEditor`, opening a deck in this editor sends it to the text editor unless Keep Marp Deck in VSCodian remembered that file.
 
 ## Files
 
@@ -18,10 +18,10 @@ The same check Marp uses decides whether the note is a deck, and sets `lumiere.m
 
 - Requires the host services `hostDocuments`, `hostCommands`, `clipboard`, `dialogs`, `activeEditor`, `settings`, `workspace`, `storage` and `extensions`. Optionally uses `editors`.
 - Listens to `editor/opened` and `editor/activeChanged`.
-- Sets `lumiere.markdown.isMarp` (cleared when the plugin stops).
-- Command: `lumiere.markdown.marp.keepInWorkshop` (**Keep Marp Deck in Lumiere**) remembers the deck and reopens it in this editor.
-- Setting: `lumiere.markdown.marp.open` (`workbench` or `textEditor`, default `workbench`).
-- Setting: `lumiere.markdown.plugins.marp.enabled`.
+- Sets `vscodian.markdown.isMarp` (cleared when the plugin stops).
+- Command: `vscodian.markdown.marp.keepInWorkshop` (**Keep Marp Deck in VSCodian**) remembers the deck and reopens it in this editor.
+- Setting: `vscodian.markdown.marp.open` (`workbench` or `textEditor`, default `workbench`).
+- Setting: `vscodian.markdown.plugins.marp.enabled`.
 
 ## Limits and differences from Obsidian
 

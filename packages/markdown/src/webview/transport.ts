@@ -31,7 +31,7 @@ interface EarlyMessages {
 }
 declare global {
   interface Window {
-    lumiereEarlyMessages?: EarlyMessages;
+    vscodianEarlyMessages?: EarlyMessages;
   }
 }
 
@@ -48,7 +48,7 @@ export function webviewTransport(api: {
       };
       window.addEventListener("message", listener);
       // Same task as the listener's registration: nothing can interleave.
-      const early = window.lumiereEarlyMessages;
+      const early = window.vscodianEarlyMessages;
       early?.stop();
       early?.queue.forEach(listener);
       return () => window.removeEventListener("message", listener);

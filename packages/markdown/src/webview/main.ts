@@ -15,12 +15,12 @@ declare function acquireVsCodeApi(): VsCodeApi;
 declare global {
   interface Window {
     /** The API the page's inline loader took first (plugins/editor/webview-html.ts). */
-    lumiereVsCodeApi?: VsCodeApi;
+    vscodianVsCodeApi?: VsCodeApi;
   }
 }
 performance.mark("mw:main");
 // The page may call it once only: its loader has, when it has a snapshot.
-const vscode = window.lumiereVsCodeApi ?? acquireVsCodeApi();
+const vscode = window.vscodianVsCodeApi ?? acquireVsCodeApi();
 const logging = webviewLogging((record) => rpc.notify(protocol, "log", record));
 const rpc: Endpoint = new Endpoint(
   webviewTransport(vscode),
@@ -44,7 +44,7 @@ void bootstrap(
 ).catch((error) => {
   logging.logger.error("Editor bootstrap failed", error);
   document.getElementById("app")!.textContent = t(
-    "Lumiere could not open: {0}",
+    "VSCodian could not open: {0}",
     String(error),
   );
 });

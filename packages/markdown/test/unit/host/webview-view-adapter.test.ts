@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import Module, { createRequire } from "node:module";
 import type * as Adapter from "../../../src/host/webview-view-adapter";
 import type {
-  LumiereWebviewView,
+  VSCodianWebviewView,
   WebviewViewHandlers,
 } from "../../../src/shared/host";
 import { forgetModules } from "../../support/module-cache";
@@ -119,7 +119,7 @@ function loadAdapter() {
 
 /** Handlers that record what their views say, in order. */
 function recorder() {
-  const views: LumiereWebviewView[] = [];
+  const views: VSCodianWebviewView[] = [];
   const events: string[] = [];
   const handlers: WebviewViewHandlers = {
     resolve(view) {
@@ -140,7 +140,7 @@ function recorder() {
   return { views, events, handlers };
 }
 
-const VIEW = "lumiere.markdown.pane";
+const VIEW = "vscodian.markdown.pane";
 
 test("registering a webview view loads nothing until VS Code shows it", () => {
   const adapter = loadAdapter();

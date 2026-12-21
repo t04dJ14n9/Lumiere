@@ -23,7 +23,7 @@ let undo: (() => unknown)[];
 const log = { info() {}, warn() {}, error() {} };
 
 beforeEach(async () => {
-  dir = await mkdtemp(path.join(tmpdir(), "lumiere-bridges-"));
+  dir = await mkdtemp(path.join(tmpdir(), "vscodian-bridges-"));
   undo = [];
 });
 afterEach(async () => {

@@ -38,7 +38,7 @@
    * Default prose is proportional; code stays monospace. The editor plugin
    * sets these on the editor (font.ts): the family and
    * weight preserve explicit editor font choices for Markdown files, the size
-   * is the note's own setting (lumiere.markdown.editor.fontSize). These are
+   * is the note's own setting (vscodian.markdown.editor.fontSize). These are
    * the fallbacks before the first settings arrive; every other size in the
    * note is relative to --text-size or to the em.
    */
@@ -107,8 +107,8 @@ button {
   font-variation-settings: var(--text-variations, normal);
 }
 #app .cm-content {
-  /* --lumiere-inset-top: the embedder's controls over the page (chrome-inset.ts). */
-  padding: calc(var(--file-margin-top) + var(--lumiere-inset-top, 0px))
+  /* --vscodian-inset-top: the embedder's controls over the page (chrome-inset.ts). */
+  padding: calc(var(--file-margin-top) + var(--vscodian-inset-top, 0px))
     var(--file-margins) 40vh;
   caret-color: var(--vscode-editorCursor-foreground, currentColor);
   /*

@@ -98,7 +98,7 @@ test("an invalid regular expression is skipped, reported once, and the other fil
   assert.doesNotThrow(() => exclusionMatcher(["/(/"])("A.md"));
 });
 
-test("an explicit VS Code setting keeps Lumiere's globs; regular expressions and plain entries are Obsidian's", () => {
+test("an explicit VS Code setting keeps VSCodian's globs; regular expressions and plain entries are Obsidian's", () => {
   const cases: [string[], string, boolean][] = [
     [["**/*.excalidraw.md"], "a/b/Drawing.excalidraw.md", true],
     [["**/*.excalidraw.md"], "Drawing.excalidraw.md", true],

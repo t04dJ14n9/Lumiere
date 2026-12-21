@@ -5,7 +5,7 @@ import {
   type BareWebviewView,
 } from "../shared/host/webview-page";
 import { viewReadyContext } from "../shared/view-context";
-import { listen, lumiereWebview } from "./panel-adapter";
+import { listen, vscodianWebview } from "./panel-adapter";
 
 /** One contributed webview view: who provides it and what VS Code shows. */
 interface ViewSlot {
@@ -113,6 +113,6 @@ function bareView(view: vscode.WebviewView, dist: vscode.Uri): BareWebviewView {
     onDidChangeVisibility: (listener) =>
       listen(view.onDidChangeVisibility(() => listener(view.visible))),
     onDispose: (listener) => listen(view.onDidDispose(listener)),
-    webview: lumiereWebview(view.webview, dist),
+    webview: vscodianWebview(view.webview, dist),
   };
 }

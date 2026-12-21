@@ -13,7 +13,7 @@ Never install the extension into an existing VS Code or Cursor profile, and
 never open a real vault.
 
 1. Build the VSIX: `pnpm install && pnpm package`. It writes
-   `lumiere-<version>.vsix` in the repository root.
+   `vscodian-<version>.vsix` in the repository root.
 2. Copy the fixture vault:
    `cp -R packages/markdown/test/fixtures/vault /tmp/mdwb-vault`.
 3. Install into a throwaway profile and open the vault:
@@ -21,17 +21,17 @@ never open a real vault.
    ```sh
    code --user-data-dir /tmp/mdwb-manual/user \
         --extensions-dir /tmp/mdwb-manual/extensions \
-        --install-extension lumiere-0.1.0.vsix
+        --install-extension vscodian-0.1.0.vsix
    code --user-data-dir /tmp/mdwb-manual/user \
         --extensions-dir /tmp/mdwb-manual/extensions /tmp/mdwb-vault
    ```
 
    For Cursor use `cursor` with the same flags. Delete `/tmp/mdwb-manual`
    and `/tmp/mdwb-vault` afterwards.
-4. Open a note: `.md` files open in Lumiere, the default editor for Markdown
+4. Open a note: `.md` files open in VSCodian, the default editor for Markdown
    (see Editor below).
-5. Turn on `lumiere.markdown.debug.logging` while testing and keep the
-   **Lumiere** output channel open; note any error lines in the
+5. Turn on `vscodian.markdown.debug.logging` while testing and keep the
+   **VSCodian** output channel open; note any error lines in the
    result.
 
 Change settings at workspace scope (or folder scope in a multi-root
@@ -53,7 +53,7 @@ note most others point at). `notes/` and `archive/` each hold a
 
 Unless the section says otherwise, also check:
 
-- **Off and on.** Turn `lumiere.markdown.plugins.<id>.enabled` off with
+- **Off and on.** Turn `vscodian.markdown.plugins.<id>.enabled` off with
   the note open: the plugin's rendering, commands, keys and views disappear;
   text, selection, undo history and other plugins' state stay. Turn it on:
   everything returns once, with no duplicates.
@@ -72,7 +72,7 @@ duplicate-shortcut path and pending native granularity verification are recorded
 in [tables-diff.md](tables-diff.md); do not mark this requirement passed from
 those weaker checks alone.
 
-The `minimal` preset (`lumiere.markdown.preset`) loads only the core
+The `minimal` preset (`vscodian.markdown.preset`) loads only the core
 plugins; switching the preset takes effect for newly opened editors.
 
 ## Core plugins
@@ -86,12 +86,12 @@ Owns the text, saving and history; VS Code's TextDocument is the authority.
    characters are not duplicated, save includes pending edits, and undo/redo
    follow VS Code's history. Typing without pausing undoes as one step;
    moving the caret starts a new one.
-2. Split `Core.md` into two Lumiere panels and open it as text in a third
+2. Split `Core.md` into two VSCodian panels and open it as text in a third
    group (**Open as Text**). Edit in each; undo from another. All three show
    one document. Edit the file on disk while it is saved: the editors reload
    it without losing newer text.
 3. Save a copy of `Core.md` with CRLF line endings (text editor status bar).
-   Edit across lines in Lumiere, save and undo: the file stays CRLF and
+   Edit across lines in VSCodian, save and undo: the file stays CRLF and
    selections do not drift.
 4. Reload the window with unsaved changes: VS Code's hot exit restores them.
 
@@ -100,11 +100,11 @@ Owns the text, saving and history; VS Code's TextDocument is the authority.
 The CodeMirror view in a webview panel, its commands and view state.
 
 Cursor Remote SSH handoff regression (use the disposable vault): associate
-`*.md` with Lumiere and leave both `editor.warmTextDocument` and
+`*.md` with VSCodian and leave both `editor.warmTextDocument` and
 `editor.reclaimTextEditor` at `auto`. Have an agent edit a note on disk, open
 it with Cursor's built-in Markdown editor, and make an unsaved edit there.
-Let Cursor auto-transfer the note into Lumiere, then repeat with
-**Reopen Editor With… → Lumiere**. The custom editor opens without
+Let Cursor auto-transfer the note into VSCodian, then repeat with
+**Reopen Editor With… → VSCodian**. The custom editor opens without
 the `Argument is 'undefined' or 'null.'` assertion, the unsaved text survives,
 and native undo still restores the edit. Repeat with a `.markdown` note and
 the matching association, and after reloading with the dirty note already
@@ -113,10 +113,10 @@ Setting warming to `off` must stop warm calls; record the Cursor result
 separately, since that explicitly disables the workaround.
 
 Claude Code chat reclaim timing (use a disposable vault): associate `*.md`
-with Lumiere and leave reclaim/warming at `auto` in Cursor. Click a Markdown
+with VSCodian and leave reclaim/warming at `auto` in Cursor. Click a Markdown
 file link in Claude Code chat with the note closed, already open and dirty,
 and open in two groups. Compare the interval from the native text tab appearing
-to Lumiere appearing against the previous build, recording the Cursor version
+to VSCodian appearing against the previous build, recording the Cursor version
 and cold/warm cases. A materialized text tab should transfer without waiting
 for another `openTextDocument`; the native text flash can still occur because
 Claude Code uses `showTextDocument`. Confirm selection handoff and dirty text
@@ -125,7 +125,7 @@ request within 10 seconds stays text. Repeat the Cursor Markdown transfer
 above to confirm its awaited warming still prevents the assertion.
 
 Cursor review hunk navigation (use a disposable note with at least 1,000 lines):
-associate Markdown with Lumiere and leave reclaim at `auto`. Include a long
+associate Markdown with VSCodian and leave reclaim at `auto`. Include a long
 rendered table spanning the first target. Ask an agent to edit passages near lines 930 and 948, then click each hunk card's blue file/open
 arrow. Test with the note closed, already open, and open in two groups with
 different caret positions. The requested group must focus, center the hunk start
@@ -143,26 +143,26 @@ do not install a VSIX or use the owner's profile.
    editor: the exact source is copied.
 2. Give two panels different selections, scroll positions and modes; reload
    the window: each panel restores its own state.
-3. Run **Use Lumiere for Markdown in This Workspace**: the
+3. Run **Use VSCodian for Markdown in This Workspace**: the
    workspace `settings.json` gets `workbench.editorAssociations` entries for
    `*.md` and `*.markdown`, other associations stay, and running it again
-   changes nothing. The entries name `lumiere.markdown.editor` (not
-   `default`). A note opened from the Explorer opens in the Lumiere editor
+   changes nothing. The entries name `vscodian.markdown.editor` (not
+   `default`). A note opened from the Explorer opens in the VSCodian editor
    without a text editor tab first. **Open as Text** still opens the text
    editor, and that tab is not reclaimed. With `"*.md": "default"` in the
-   user settings instead, notes open as text and Lumiere never takes them.
-4. In a fresh workspace (no Lumiere workspace state), open a note as text
-   before installing Lumiere, then install it: the note moves into Lumiere
+   user settings instead, notes open as text and VSCodian never takes them.
+4. In a fresh workspace (no VSCodian workspace state), open a note as text
+   before installing VSCodian, then install it: the note moves into VSCodian
    once, in its group and position. Reload: a note opened as text since then
    stays as text.
 5. Run **Note Actions** and **Selection Actions** from the palette (with and
    without a selection): a quick pick lists the registered actions.
-6. Change `lumiere.markdown.editor.readableLineLength`,
-   `lumiere.markdown.editor.rightToLeft`, `lumiere.markdown.editor.useTabs`
-   and `lumiere.markdown.editor.tabSize` with the note open: the editor
+6. Change `vscodian.markdown.editor.readableLineLength`,
+   `vscodian.markdown.editor.rightToLeft`, `vscodian.markdown.editor.useTabs`
+   and `vscodian.markdown.editor.tabSize` with the note open: the editor
    updates without reopening and keeps text, folds and selection.
-   `lumiere.markdown.editor.defaultMode` applies to newly opened panels.
-7. With `lumiere.markdown.debug.logging` on, the **Lumiere**
+   `vscodian.markdown.editor.defaultMode` applies to newly opened panels.
+7. With `vscodian.markdown.debug.logging` on, the **VSCodian**
    output channel shows debug lines from the host and the webview; with it
    off, only warnings and errors.
 8. Right-click a selection that spans hidden syntax (bold, a link): the
@@ -175,7 +175,7 @@ do not install a VSIX or use the owner's profile.
    commands' titles (Toggle Bold).
 
 9. Copy `Core.md` repeatedly into a disposable long note (at least 300 lines).
-   At the default `lumiere.markdown.editor.dragScrollSpeed: 4`, drag a text
+   At the default `vscodian.markdown.editor.dragScrollSpeed: 4`, drag a text
    selection to within 6 px of the top/bottom viewport edge and hold the
    pointer still: scrolling and selection extension continue, substantially
    faster than setting 1. Drag farther past the edge: speed increases. Try
@@ -227,7 +227,7 @@ The Markdown syntax, the HTML renderer and Live Preview's reveal-at-caret.
    `<iframe>` and a remote image. Nothing executes and no remote content
    loads; typing and saving still work. Links with application schemes
    (`obsidian://`, `zotero://`) stay links in rendered blocks.
-5. `lumiere.markdown.editor.strictLineBreaks` on: single newlines in
+5. `vscodian.markdown.editor.strictLineBreaks` on: single newlines in
    rendered blocks no longer break lines.
 6. In a disposable vault, repeat the contents of `Formatting.md` and `Code.md`
    until the note spans at least five viewports. Leave the caret in plain text
@@ -238,7 +238,7 @@ The Markdown syntax, the HTML renderer and Live Preview's reveal-at-caret.
    not change the selection, document text or active editor. Release, then check
    wheel scrolling and PageUp/PageDown; keyboard navigation may reveal syntax at
    its new caret. Repeat with Vim on and off and in Cursor; its
-   Preview/Markdown chrome must not be mistaken for Lumiere's Source mode.
+   Preview/Markdown chrome must not be mistaken for VSCodian's Source mode.
    Drag a text selection into a new viewport: syntax remains rendered until
    release, then reveals under the selection. Explicit Toggle Live Preview/Source
    still works, and scrolling in Source mode keeps Source mode.
@@ -260,11 +260,11 @@ Contained file access and the vault index (Obsidian's metadata cache).
    Obsidian.
 2. Rename `attachments/diagram.svg` outside VS Code: its embeds in
    `Embeds.md` become unresolved within a second; rename it back.
-3. Add `"archive/"` to `lumiere.markdown.vault.excludedFiles`: links to it
+3. Add `"archive/"` to `vscodian.markdown.vault.excludedFiles`: links to it
    still open, but the quick switcher and search no longer list it.
 4. Create `Sub/.obsidian/` and `Sub/Inner.md` containing `[[Target]]`: it is
    unresolved there (a separate vault). Remove the marker and reload: it
-   resolves. `lumiere.markdown.vault.rootMarkers` changes which folders
+   resolves. `vscodian.markdown.vault.rootMarkers` changes which folders
    mark a vault.
 5. Create a symlink in the vault pointing outside it and embed it: it is
    refused. So are paths with `..` that leave the vault.
@@ -308,7 +308,7 @@ and an image's Inspect in `Embeds.md`, then the Vault Graph.
    visible).
 8. Known limit: **Move Editor into New Window** with the note, then Inspect
    in that window: the main window's parts close and stay closed afterwards
-   (Lumiere cannot see that window's size change). Reopen them with their keys.
+   (VSCodian cannot see that window's size change). Reopen them with their keys.
 9. Zen Mode is never entered: the window does not go full screen and the
    editor is not centred.
 
@@ -319,7 +319,7 @@ and an image's Inspect in `Embeds.md`, then the Vault Graph.
    failed and waiting ones first, each with its state and kind; choosing
    one opens its switch.
 3. With the sample plugin installed (see External plugins),
-   `lumiere.markdown.plugins.external` holds its switch; turning it off
+   `vscodian.markdown.plugins.external` holds its switch; turning it off
    stops it in every panel.
 
 ## Feature plugins
@@ -376,11 +376,11 @@ Reference: the measured Obsidian 1.14.4 spec and `docs/properties-diff.md`.
    the workspace and check persistence: the note is still collapsed and the
    others are not. Expanding restores the values; Mod+; expands the sheet and
    opens a draft. Other plugin disclosures remain per panel.
-9. `lumiere.markdown.properties.display`: visible, hidden, source. Off/on and
+9. `vscodian.markdown.properties.display`: visible, hidden, source. Off/on and
    source/live-preview toggles keep the native document authoritative. Check
    menu clipboard permissions, native pickers/locales and actual IME with the
    owner's editor; these are not established by the DOM event unit fakes.
-9b. `lumiere.markdown.properties.listPreviewCount` (default 0): a tags, aliases,
+9b. `vscodian.markdown.properties.listPreviewCount` (default 0): a tags, aliases,
    cssclasses, or other list shows every item, as in Obsidian. Set N above 0: a
    list with more than N items shows disclosure; raise/lower N and confirm the
    chip preview count updates without rewriting YAML. `sources` is text, so
@@ -405,7 +405,7 @@ per-note collapse (as in Obsidian) and native picker appearance are deliberate l
 ### inlineTitle
 
 Off by default: first check that line 1 is at the top of a note with no
-title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
+title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 
 1. The file name shows above the note in both modes, not as document text.
 2. Rename with Enter, Tab or blur; Escape or an empty title restores it.
@@ -437,17 +437,17 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    With the focus in the Explorer, Alt+Enter and Mod+Enter do what VS Code
    does there.
 4. `[[Missing note]]` is dimmed; clicking creates and opens the note (in
-   `lumiere.markdown.files.newNoteFolder` when set). `[[Home]]` stays
+   `vscodian.markdown.files.newNoteFolder` when set). `[[Home]]` stays
    unresolved (an alias is not a file name), as in Obsidian.
 5. HTTPS and mail links open externally; `obsidian://` asks first.
 6. **Insert Wikilink** wraps the selection; undo restores it.
-7. `lumiere.markdown.links.folderNote` sets the note a folder link opens
+7. `vscodian.markdown.links.folderNote` sets the note a folder link opens
    (`index.md` by default); a folder without that note is revealed in the
    Explorer, and an empty value always reveals the folder.
-   `lumiere.markdown.links.newLinkFormat` and
-   `lumiere.markdown.links.useWikilinks` shape links inserted by
+   `vscodian.markdown.links.newLinkFormat` and
+   `vscodian.markdown.links.useWikilinks` shape links inserted by
    suggestions and link updates. With
-   `lumiere.markdown.links.focusNewTab` off, **Open Link in New Tab** and
+   `vscodian.markdown.links.focusNewTab` off, **Open Link in New Tab** and
    **Open Link to Side** show the note but leave the caret in the source note
    (VS Code's preserveFocus); with it on (the default) the new tab takes the
    focus.
@@ -561,6 +561,10 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    returns focus. Alt+Enter no longer previews: it follows the link.
 3. Move quickly between links: a late preview never replaces a newer one.
    Editing the note closes the preview. Tasks in previews are read-only.
+4. Preview a long note with a fenced block spanning character 12,000.
+   Scroll to the final line. The fence is complete, and the text after it
+   remains reachable. Repeat near the bottom of a short window.
+5. Press Escape during the hover delay. No card should appear.
 
 ### tables
 
@@ -689,7 +693,7 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    and switch the colour theme: it keeps its zoom. Edit its source: it
    starts at the default again. Close and reopen the note: every diagram is
    at the starting zoom, and the file is unchanged. Change
-   `lumiere.markdown.diagrams.zoom` to 150 with the note open: diagrams that
+   `vscodian.markdown.diagrams.zoom` to 150 with the note open: diagrams that
    were not zoomed go to 150 % at once and the zoomed ones stay.
 4. Inspect a flowchart with several nodes in a saved note inside a workspace
    folder. Select one node's label in the inspector, right-click it: the menu
@@ -763,19 +767,19 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 1. Inline and YAML tags render as tags; `#123`, the URL fragment and
    `#code` do not. Clicking a tag lists the notes using it; `#idea` and
    `#Idea` are one tag; a parent tag includes its children.
-2. The Lumiere activity-bar container's **Tags** view (collapsed until you open
+2. The VSCodian activity-bar container's **Tags** view (collapsed until you open
    it, and reading no vault until then) nests `area › tags › nested` with note
    counts once nesting is on: the view starts as a flat list, most used first.
-   `lumiere.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name`,
-   `nameReverse`) and `lumiere.markdown.tags.viewNested` change it; the view
-   title menu runs `lumiere.markdown.tags.sortByFrequency`,
-   `lumiere.markdown.tags.sortByFrequencyReverse`,
-   `lumiere.markdown.tags.sortByName`, `lumiere.markdown.tags.sortByNameReverse`,
-   `lumiere.markdown.tags.enableNested`, and `lumiere.markdown.tags.disableNested`.
+   `vscodian.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name`,
+   `nameReverse`) and `vscodian.markdown.tags.viewNested` change it; the view
+   title menu runs `vscodian.markdown.tags.sortByFrequency`,
+   `vscodian.markdown.tags.sortByFrequencyReverse`,
+   `vscodian.markdown.tags.sortByName`, `vscodian.markdown.tags.sortByNameReverse`,
+   `vscodian.markdown.tags.enableNested`, and `vscodian.markdown.tags.disableNested`.
    The checked sort item shows the order that is on, and choosing it moves to the
    next order; check each of the four.
    Typing a new tag without saving adds it within a second.
-3. **Find Tag…** (`lumiere.markdown.tags.find`, the view's search button or
+3. **Find Tag…** (`vscodian.markdown.tags.find`, the view's search button or
    the palette) lists every tag with its count, most used first. Type part
    of a tag: the list narrows. Pick one: the notes using it are listed, as
    after a click on its row.
@@ -805,14 +809,14 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 
 ### outline
 
-1. With a Lumiere note active, the Lumiere side bar's **Markdown Outline** lists its
+1. With a VSCodian note active, the VSCodian side bar's **Markdown Outline** lists its
    headings collapsed until the caret enters a section. Only that heading's
    ancestor path stays open. Clicking a heading moves the caret there, and
    the current section is selected as the caret moves. Set
-   `lumiere.markdown.outline.expandMode` to `all` to start every parent
+   `vscodian.markdown.outline.expandMode` to `all` to start every parent
    expanded and only select on follow.
-2. In the text editor, Markdown Outline stays in the Lumiere side bar and says
-   to open a note in Lumiere; VS Code's Outline lists headings once.
+2. In the text editor, Markdown Outline stays in the VSCodian side bar and says
+   to open a note in VSCodian; VS Code's Outline lists headings once.
 3. Use **Collapse All** in Markdown Outline's title bar, then **Expand All**.
    All branches expand, including a note nested from `#` through `######`.
    Expand All preserves the selected item without focusing a heading.
@@ -827,16 +831,16 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
    A selection extending across sections follows its active end. Also check
    a CRLF note and a caret in the preamble before its first heading.
 6. Press **Ctrl+Shift+O** (**Command+Shift+O** on macOS), or run **Markdown
-   Lumiere: Go to Heading…**. The Quick Pick shows parsed heading titles,
+   VSCodian: Go to Heading…**. The Quick Pick shows parsed heading titles,
    levels and parent titles in document order. Search a title and accept it:
-   the active Lumiere panel navigates to that heading. Escape does not move
+   the active VSCodian panel navigates to that heading. Escape does not move
    the caret. Check duplicate titles, quoted headings, Setext headings,
    unsaved heading edits and a note with no headings. Fenced code and
    frontmatter content do not appear as headings.
 7. Open the same note in a plain text split and switch repeatedly between
-   the two panels without editing. Lumiere's shortcut opens Go to Heading;
+   the two panels without editing. VSCodian's shortcut opens Go to Heading;
    the plain text shortcut and native Outline show built-in Markdown symbols
-   once. In the Lumiere panel the native Outline stays in the Explorer,
+   once. In the VSCodian panel the native Outline stays in the Explorer,
    which VS Code fills from the same symbols (1.142 or later). An open heading picker must not jump if the document is
    edited or a different panel becomes active before accepting it.
 8. Press **Ctrl+Alt+O** (**Control+Command+O** on macOS) twice: Markdown Outline
@@ -847,15 +851,15 @@ title, then set `lumiere.markdown.plugins.inlineTitle.enabled` to true.
 9. In VS Code 1.142 or later, turn the plugin off: VS Code's **Outline** lists
    the note's headings, breadcrumbs show the caret's section, and
    **Ctrl+Shift+O** opens VS Code's Go to Symbol on them. Open a PDF, then go
-   back to the note: the Explorer's sections never change, because Lumiere
+   back to the note: the Explorer's sections never change, because VSCodian
    never hides the native Outline.
 
 ### backlinks and outgoingLinks
 
 Both are on by default, as Obsidian's core plugins are, and live in the
-Lumiere activity-bar container. Turn off
-`lumiere.markdown.plugins.backlinks.enabled` and
-`lumiere.markdown.plugins.outgoingLinks.enabled` in step 7.
+VSCodian activity-bar container. Turn off
+`vscodian.markdown.plugins.backlinks.enabled` and
+`vscodian.markdown.plugins.outgoingLinks.enabled` in step 7.
 
 1. Open `Target.md`: **Backlinks** lists Links, Welcome and Search with a
    context line each, and **Unlinked mentions** lists notes that mention
@@ -866,7 +870,7 @@ Lumiere activity-bar container. Turn off
 4. Edit a note to add a link without saving: both views update; closing
    without saving reverts them.
 5. Switch to the note's text editor: both views follow the note, and the
-   status bar's backlink count hides until a Lumiere note is active again.
+   status bar's backlink count hides until a VSCodian note is active again.
    Switch to another file: the views say what they wait for.
 6. In a window where no note has been opened, open `papers/a.pdf`, which
    `Links.md` links as `[p. 3](papers/a.pdf#page=3)` and
@@ -880,14 +884,14 @@ Lumiere activity-bar container. Turn off
 
 ### settings commands
 
-1. **Open Settings**: Run Open Settings from the palette with no editor open: the Settings UI shows with the search `@ext:t04dj14n9.lumiere`.
-2. **Set Note Font Size**: Run it: the box shows the current `lumiere.markdown.editor.fontSize`; type 20 and Enter, the open note's text, headings and line numbers grow at once and the Settings UI shows 20; 7 or `abc` is refused; Escape changes nothing.
-3. **Toggle Line Numbers**: Run it twice: the gutter hides and shows, and `lumiere.markdown.plugins.lineNumbers.enabled` in the Settings UI follows each run.
-4. **Toggle Readable Line Width**: Run it twice: the note's width limit switches, and `lumiere.markdown.editor.readableLineLength` follows.
-5. **Toggle Mermaid Diagrams**: With a mermaid block open, run it twice: the diagram turns to source and back, and `lumiere.markdown.plugins.diagrams.enabled` follows.
-6. **Toggle Inline Title**: Run it twice: the title above the note shows and hides, and `lumiere.markdown.plugins.inlineTitle.enabled` follows.
-7. **Toggle Vim Mode**: Run it twice: Vim mode and its caret turn on and off, and `lumiere.markdown.plugins.vim.enabled` follows.
-8. **Vim caret style**: With Vim on, set `lumiere.markdown.vim.caretStyle` to `obsidian`, `vscodevim`, and `codemirror`; the caret shape follows each choice (see `docs/vim-caret.md`).
+1. **Open Settings**: Run Open Settings from the palette with no editor open: the Settings UI shows with the search `@ext:t04dj14n9.vscodian`.
+2. **Set Note Font Size**: Run it: the box shows the current `vscodian.markdown.editor.fontSize`; type 20 and Enter, the open note's text, headings and line numbers grow at once and the Settings UI shows 20; 7 or `abc` is refused; Escape changes nothing.
+3. **Toggle Line Numbers**: Run it twice: the gutter hides and shows, and `vscodian.markdown.plugins.lineNumbers.enabled` in the Settings UI follows each run.
+4. **Toggle Readable Line Width**: Run it twice: the note's width limit switches, and `vscodian.markdown.editor.readableLineLength` follows.
+5. **Toggle Mermaid Diagrams**: With a mermaid block open, run it twice: the diagram turns to source and back, and `vscodian.markdown.plugins.diagrams.enabled` follows.
+6. **Toggle Inline Title**: Run it twice: the title above the note shows and hides, and `vscodian.markdown.plugins.inlineTitle.enabled` follows.
+7. **Toggle Vim Mode**: Run it twice: Vim mode and its caret turn on and off, and `vscodian.markdown.plugins.vim.enabled` follows.
+8. **Vim caret style**: With Vim on, set `vscodian.markdown.vim.caretStyle` to `obsidian`, `vscodevim`, and `codemirror`; the caret shape follows each choice (see `docs/vim-caret.md`).
 9. **Change Setting…**: run it and pick any setting; booleans flip, enums open a list, numbers and strings an input box (numbers are checked against the setting's range), lists open the Settings UI on that key.
 
 ### quickSwitcher
@@ -918,7 +922,7 @@ Lumiere activity-bar container. Turn off
    next rename does not ask. In a vault whose `.obsidian/app.json` has
    `alwaysUpdateLinks: false` the dialog shows the same way, and the saved
    `always` then wins over it.
-2. `lumiere.markdown.linkUpdates.mode`: `always` skips the dialog,
+2. `vscodian.markdown.linkUpdates.mode`: `always` skips the dialog,
    `never` changes nothing.
 
 ### stickyScroll
@@ -927,7 +931,7 @@ Use the disposable vault's `Core.md`. Under **Child heading**, paste enough
 paragraphs to fill two screens; add deeper headings through level 6 with more
 paragraphs. Keep **Formatting section** as a following sibling.
 
-1. With `lumiere.markdown.plugins.stickyScroll.enabled` unset (default on), scroll
+1. With `vscodian.markdown.plugins.stickyScroll.enabled` unset (default on), scroll
    under nested headings: scrolled-away **Core acceptance**, **Folding section**
    and **Child heading** appear as compact rows at the top. At the document top
    there are no rows. Disable it in Settings while the note is open: all rows
@@ -939,7 +943,7 @@ paragraphs. Keep **Formatting section** as a following sibling.
 3. Click a pinned heading, then use precise-jump Back: the heading is revealed
    below the chrome, the editor has focus, and Back restores the prior place.
    Tab to a heading button and press Enter: the same jump works.
-4. Change `lumiere.markdown.stickyScroll.maxLines` to 2 while deeply scrolled:
+4. Change `vscodian.markdown.stickyScroll.maxLines` to 2 while deeply scrolled:
    only the nearest two ancestors remain. Resize the editor to a short pane:
    the chrome takes at most one third of its height. Toggle Source mode:
    the same headings remain pinned; return to Live Preview.
@@ -974,7 +978,7 @@ trackpad's momentum and event rate are what the automated checks cannot give.
    mouse wheel scrolls as before.
 4. Turn `editor.scrollPredominantAxis` off while the note is open: the wobble
    moves the table again. Turn it back on, and disable
-   `lumiere.markdown.plugins.scrollAxisLock.enabled`: the same.
+   `vscodian.markdown.plugins.scrollAxisLock.enabled`: the same.
 5. Do the same over the pinned heading rows, a code block, a Mermaid diagram
    and a display formula that are wider than the pane, and in a PDF zoomed in
    (see the PDF manual checks): each scrolls along the swipe's axis only.
@@ -995,7 +999,7 @@ On by default. Needs the built-in Git extension and a note in a repository.
    stages the file, Escape or ✕ closes it.
 4. **Go to Next/Previous Git Change** (Alt+F5 / Shift+Alt+F5) wrap around; **Show
    Git Change** (Alt+F3) opens the peek.
-5. Commit: the bars clear. Set `lumiere.markdown.gitGutter.compareTo` to
+5. Commit: the bars clear. Set `vscodian.markdown.gitGutter.compareTo` to
    `index`: bars compare with the staged text. Turn the plugin off: bars and
    peek disappear and nothing else changes.
 
@@ -1024,7 +1028,7 @@ Off by default; needs **gitGutter**. Turn it on with **Toggle Inline Git Changes
 1. Use the gutter, **Fold All**, **Unfold All** and **Toggle Fold**.
    Heading folds stop at the next heading of the same level; list folds
    include children. Reload: folds are restored.
-2. `lumiere.markdown.folding.heading` and `lumiere.markdown.folding.indent`
+2. `vscodian.markdown.folding.heading` and `vscodian.markdown.folding.indent`
    act independently.
 3. Fold a heading, close the note and open it again: the heading is still
    folded. With the note folded in one group, open it in a second group:
@@ -1036,9 +1040,9 @@ Off by default; needs **gitGutter**. Turn it on with **Toggle Inline Git Changes
 
 On by default.
 
-1. Open `Formatting.md` in Lumiere and, beside it, with **Open With >
+1. Open `Formatting.md` in VSCodian and, beside it, with **Open With >
    Text Editor**, in a light and a dark theme: the numbers use the same font
-   family, the note's own size (`lumiere.markdown.editor.fontSize`), colours (brighter on the caret line), right alignment and gutter
+   family, the note's own size (`vscodian.markdown.editor.fontSize`), colours (brighter on the caret line), right alignment and gutter
    width, with fold chevrons between numbers and text on hover. Each number
    sits level with its line, including headings.
 2. A rendered block (table, callout, math, diagram) lists the numbers of all
@@ -1057,7 +1061,7 @@ On by default.
    list-prose continuations keep ancestor nesting guides only; deeper space-step
    continuations add Obsidian nobullet `cm-indent` columns. Indented code and
    non-list text retain source-column guides.
-2. Toggle `lumiere.markdown.plugins.indentGuides.enabled` off: every guide
+2. Toggle `vscodian.markdown.plugins.indentGuides.enabled` off: every guide
    disappears while bullets and indentation stay in place. Turn it on and
    switch to Source mode: guides follow source tab stops. Switch back: list
    guides follow visual nesting again, with no text edits.
@@ -1071,8 +1075,8 @@ On by default.
 
 1. Brackets, quotes and Markdown markers (`**`, `==`, `` ` ``) pair and wrap
    selections; Backspace removes an empty pair.
-   `lumiere.markdown.autoPair.brackets` and
-   `lumiere.markdown.autoPair.markdown` switch the two families.
+   `vscodian.markdown.autoPair.brackets` and
+   `vscodian.markdown.autoPair.markdown` switch the two families.
 
 ### smartLists
 
@@ -1181,12 +1185,12 @@ in VS Code and in Cursor.
    (System Settings › Trackpad), force-click a word in each place of step 1;
    then set it to Tap with three fingers and tap each. macOS shows the
    Dictionary popover for that word. If it does not, record the place, the
-   editor (VS Code or Cursor) and its version: Lumiere cannot answer that
+   editor (VS Code or Cursor) and its version: VSCodian cannot answer that
    gesture itself, only keep the word in the page's text
    (`test/browser/look-up.spec.ts` guards that).
-5. Turn `lumiere.markdown.plugins.lookUp.enabled` off: the item leaves the
+5. Turn `vscodian.markdown.plugins.lookUp.enabled` off: the item leaves the
    menu. On Windows or Linux the menu never lists it.
-6. On a Mac, in a Remote SSH window to a Linux machine (Lumiere runs in the
+6. On a Mac, in a Remote SSH window to a Linux machine (VSCodian runs in the
    extension host there, the note on the Mac), repeat step 1: Look Up is in
    the menu and opens the Dictionary app on the Mac at that word. Repeat
    in a dev container window if one is at hand.
@@ -1195,11 +1199,11 @@ in VS Code and in Cursor.
 
 In **Cursor** only: select text in Live Preview, press Cmd/Ctrl+L (Chat) and
 Cmd/Ctrl+K (Edit). Edit should open Cursor’s native bar; Accept updates the note
-in Lumiere without a custom apply-back. After a verified Edit, a left status-bar
-item (`Return to Lumiere`) appears; click it (or run
-`lumiere.markdown.cursorBridge.dismissEditMirror`) to abandon the mirror and
+in VSCodian without a custom apply-back. After a verified Edit, a left status-bar
+item (`Return to VSCodian`) appears; click it (or run
+`vscodian.markdown.cursorBridge.dismissEditMirror`) to abandon the mirror and
 return to Live Preview. With no selection, both Chat and Edit no-op with a short
-notice. Disable `lumiere.markdown.plugins.cursorBridge.enabled`
+notice. Disable `vscodian.markdown.plugins.cursorBridge.enabled`
 and confirm Cmd/Ctrl+K is Insert Link again. On plain VS Code, Insert Link keeps
 Cmd/Ctrl+K. Leave `agentBridge` behaviour unchanged.
 
@@ -1207,7 +1211,7 @@ Cmd/Ctrl+K. Leave `agentBridge` behaviour unchanged.
 ### openCopiedAgentReference
 
 1. Copy `@Core.md#2-3` and run **Open Copied Agent Reference**, with no note
-   open. Confirm the prefilled reference: Lumiere opens and
+   open. Confirm the prefilled reference: VSCodian opens and
    selects those complete source lines. Repeat with a quoted reference and
    a one-line `#2` reference. A copied agent payload prefills only its first
    line; unrelated clipboard content leaves the prompt empty.
@@ -1261,7 +1265,7 @@ and dark themes.
 
 ### vault graph
 
-**Open Vault Graph** (`lumiere.markdown.graph.open`). One panel per window; running
+**Open Vault Graph** (`vscodian.markdown.graph.open`). One panel per window; running
 the command again reveals it. The panel is not tied to a Markdown document.
 
 1. With a note active, the toolbar shows its vault's name and path, and every
@@ -1271,7 +1275,7 @@ the command again reveals it. The panel is not tied to a Markdown document.
 2. With no note active and several vaults open, the command asks which vault
    to draw. Cancel leaves the previous scope. It does not pick the first
    workspace folder. Switching notes does not move the graph to the new note.
-   **Choose Vault for Graph** (`lumiere.markdown.graph.chooseVault`) asks
+   **Choose Vault for Graph** (`vscodian.markdown.graph.chooseVault`) asks
    again.
 3. Local mode draws the neighbourhood of the note that was active at open, or
    of the last node you clicked. Depth is 1–5, 1 by default. If filters hide that note, the
@@ -1288,17 +1292,17 @@ the command again reveals it. The panel is not tied to a Markdown document.
 5. Hide the panel and show it again. The layout worker does not keep running
    while it is hidden. Close the panel. The worker stops. Repeat in light and
    dark themes. The graph does not request remote images or URLs.
-6. Settings, all off in a minimal preset:    `lumiere.markdown.plugins.graph.enabled`,
-   `lumiere.markdown.graph.maxNodes`, `lumiere.markdown.graph.maxEdges`,
-   `lumiere.markdown.graph.defaultMode`, `lumiere.markdown.graph.localDepth`,
-   `lumiere.markdown.graph.colorBy`.
+6. Settings, all off in a minimal preset:    `vscodian.markdown.plugins.graph.enabled`,
+   `vscodian.markdown.graph.maxNodes`, `vscodian.markdown.graph.maxEdges`,
+   `vscodian.markdown.graph.defaultMode`, `vscodian.markdown.graph.localDepth`,
+   `vscodian.markdown.graph.colorBy`.
 
 ### Local Graph pane
 
-**Open Local Graph** (`lumiere.markdown.graph.openLocal`) reveals the Local
-Graph pane in the Lumiere activity-bar container. It starts collapsed.
+**Open Local Graph** (`vscodian.markdown.graph.openLocal`) reveals the Local
+Graph pane in the VSCodian activity-bar container. It starts collapsed.
 
-1. In a fresh window with no Lumiere editor open, run Open Local Graph: the
+1. In a fresh window with no VSCodian editor open, run Open Local Graph: the
    pane shows, with **Open a note to see its local graph.** Open a note in the
    text editor: the pane draws that note's neighbourhood, the note larger and
    coloured. Its title bar's globe opens the Vault Graph panel.
@@ -1318,7 +1322,7 @@ Graph pane in the Lumiere activity-bar container. It starts collapsed.
    a note: the new note appears after a pause. Collapse the pane, switch
    notes and edit, then expand it: it draws the current note at once.
 6. Reload the window with the pane expanded: it draws without opening a
-   Lumiere editor first, and keeps its Filters and camera.
+   VSCodian editor first, and keeps its Filters and camera.
 
 ## External plugins
 
@@ -1335,7 +1339,7 @@ install it into the same isolated profile, and lists what it does.
 3. A ```` ```tickets ```` fence lists ticket links, rendered and sanitized.
    In an untrusted workspace it stays an ordinary code block.
 4. **Sample Tickets: Refresh TODO Badges** recomputes the badges.
-5. Turn it off in `lumiere.markdown.plugins.external` or uninstall it:
+5. Turn it off in `vscodian.markdown.plugins.external` or uninstall it:
    markers, link handling, the fence renderer and the command go away
    without touching built-in plugins. **Show Plugin Status** lists it as
    external.
@@ -1343,7 +1347,7 @@ install it into the same isolated profile, and lists what it does.
 ### gitDiffEditor
 
 On by default; VS Code's text diff stays the default until
-`lumiere.markdown.gitDiffEditor.diffEditor` is `rendered`.
+`vscodian.markdown.gitDiffEditor.diffEditor` is `rendered`.
 
 1. With `Core.md` edited since the last commit, run **Open Rendered Git Diff**:
    a panel shows HEAD on the left (read-only badge) and the working tree on the
@@ -1380,14 +1384,14 @@ On by default; VS Code's text diff stays the default until
 Use a disposable vault with `Templates/Meeting.md` containing
 `# {{title}}`, `{{date}} {{time}}` and `{{date:DD.MM.YYYY}}`.
 
-1. With `lumiere.markdown.templates.folder` empty, **Insert Template** says
+1. With `vscodian.markdown.templates.folder` empty, **Insert Template** says
    to set it. Set it to `Templates`: the picker lists `Meeting`; choosing it
    in `Notes/Plan.md` inserts `# Plan` and today's date and time at the
    caret, replacing a selection if there is one, with the caret after the
    text. Undo removes it.
 2. In a vault whose `.obsidian/templates.json` sets `folder` and
    `dateFormat`, **Insert Template** uses those values until the matching
-   Lumiere setting is set explicitly. A `dateFormat` such as
+   VSCodian setting is set explicitly. A `dateFormat` such as
    `YYYY-MM-DD dddd` is not carried over. No `.obsidian` file changes.
 3. A template written `# {{Title}}` and `{{DATE:YYYY}}` fills both in, as
    `{{title}}` and `{{date:YYYY}}` do.
@@ -1408,14 +1412,14 @@ Use a disposable folder, never a personal vault.
    No chat opens. Repeat while the note is dirty: the durable path remains,
    `revision.isDirty` is true, and `revision.sourceSha256` is absent.
 2. **New Scratch Note** writes under `scratch/` (or
-   `lumiere.markdown.scratch.folder`) with `title` and `captured` and no
+   `vscodian.markdown.scratch.folder`) with `title` and `captured` and no
    `type`.
 3. A note with `marp: true` offers **Open Marp Preview to the Side**.
    **Export Marp Slide Deck** in an untrusted workspace is refused. With
    Marp for VS Code installed and the workspace trusted, the text editor
    opens and Marp's export follows. **Toggle Marp** flips only the `marp`
-   flag. Set `lumiere.markdown.marp.open` to `textEditor`: the deck opens
-   in the text editor; **Keep Marp Deck in Lumiere** brings it back.
+   flag. Set `vscodian.markdown.marp.open` to `textEditor`: the deck opens
+   in the text editor; **Keep Marp Deck in VSCodian** brings it back.
 
 <!-- command-setting-inventory:start -->
 ## Complete command and setting acceptance inventory
@@ -1424,282 +1428,284 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 
 | Command | Default keys | Procedure and expected outcome |
 | --- | --- | --- |
-| `lumiere.markdown.copyLinkForAgent` — Copy Link for Agents | unbound | On a disposable fixture, run Copy Link for Agents; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.copyLinkForNotes` — Copy Link for Notes | unbound | Run Copy Link for Notes as in the editor scenarios above (scenario 10): quote, blank line and a link that reopens the note at those lines; clipboard only. |
-| `lumiere.markdown.backlinks.sortByAlphabetical` — ✓ File name (A to Z) | unbound | On a disposable fixture, run ✓ File name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.backlinks.sortByAlphabeticalReverse` — ✓ File name (Z to A) | unbound | On a disposable fixture, run ✓ File name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.backlinks.sortByModifiedTime` — ✓ Modified time (new to old) | unbound | On a disposable fixture, run ✓ Modified time (new to old); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.backlinks.sortByModifiedTimeReverse` — ✓ Modified time (old to new) | unbound | On a disposable fixture, run ✓ Modified time (old to new); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.backlinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.backlinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.bridge.copyEnvelope` — Copy Bridge Envelope | unbound | On a disposable fixture, run Copy Bridge Envelope; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.bridge.envelope` — Bridge Envelope | unbound | On a disposable fixture, run Bridge Envelope; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertCallout` — Insert Callout | unbound | On a disposable fixture, run Insert Callout; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.save` — Save | unbound | On a disposable fixture, run Save; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.undo` — Undo | unbound | On a disposable fixture, run Undo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.redo` — Redo | unbound | On a disposable fixture, run Redo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.close` — Close | unbound | On a disposable fixture, run Close; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.saveClose` — Save and Close | unbound | On a disposable fixture, run Save and Close; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.openAsText` — Open as Text | unbound | On a disposable fixture, run Open as Text; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.cursorBridge.chat` — Cursor Chat with Selection | ctrl+l (Mac cmd+l) | On a disposable fixture, run Cursor Chat with Selection; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.cursorBridge.edit` — Cursor Edit Selection | ctrl+k (Mac cmd+k) | On a disposable fixture, run Cursor Edit Selection; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.cursorBridge.dismissEditMirror` — Return to Lumiere | unbound | On a disposable fixture, run Return to Lumiere; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.jumpBack` — Go Back in Note | unbound | On a disposable fixture, run Go Back in Note; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.jumpForward` — Go Forward in Note | unbound | On a disposable fixture, run Go Forward in Note; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.titleActions` — Note Actions | unbound | On a disposable fixture, run Note Actions; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.selectionActions` — Selection Actions | unbound | On a disposable fixture, run Selection Actions; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.useForMarkdownInWorkspace` — Use Lumiere for Markdown in This Workspace | unbound | On a disposable fixture, run Use Lumiere for Markdown in This Workspace; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleTextEditor` — Toggle Text Editor | ctrl+e (Mac cmd+e); ctrl+e (Mac cmd+e) | On a disposable fixture, run Toggle Text Editor; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.goToLine` — Go to Line… | ctrl+g (Mac ctrl+g) | On a disposable fixture, run Go to Line…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertEmbed` — Insert Embed | unbound | On a disposable fixture, run Insert Embed; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.foldAll` — Fold All | unbound | On a disposable fixture, run Fold All; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.unfoldAll` — Unfold All | unbound | On a disposable fixture, run Unfold All; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleFold` — Toggle Fold | unbound | On a disposable fixture, run Toggle Fold; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.foldMore` — Fold More | unbound | On a disposable fixture, run Fold More; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.foldLess` — Fold Less | unbound | On a disposable fixture, run Fold Less; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertFootnote` — Insert Footnote | unbound | On a disposable fixture, run Insert Footnote; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleBold` — Toggle Bold | ctrl+b (Mac cmd+b) | On a disposable fixture, run Toggle Bold; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleItalics` — Toggle Italics | ctrl+i (Mac cmd+i) | On a disposable fixture, run Toggle Italics; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleStrikethrough` — Toggle Strikethrough | unbound | On a disposable fixture, run Toggle Strikethrough; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleHighlight` — Toggle Highlight | unbound | On a disposable fixture, run Toggle Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleHighlightRed` — Toggle Red Highlight | unbound | On a disposable fixture, run Toggle Red Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleHighlightOrange` — Toggle Orange Highlight | unbound | On a disposable fixture, run Toggle Orange Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleHighlightYellow` — Toggle Yellow Highlight | unbound | On a disposable fixture, run Toggle Yellow Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleHighlightGreen` — Toggle Green Highlight | unbound | On a disposable fixture, run Toggle Green Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleHighlightBlue` — Toggle Blue Highlight | unbound | On a disposable fixture, run Toggle Blue Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleHighlightPurple` — Toggle Purple Highlight | unbound | On a disposable fixture, run Toggle Purple Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleCode` — Toggle Inline Code | unbound | On a disposable fixture, run Toggle Inline Code; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleComment` — Toggle Comment | ctrl+/ (Mac cmd+/) | On a disposable fixture, run Toggle Comment; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertLink` — Insert Link | ctrl+k (Mac cmd+k) | On a disposable fixture, run Insert Link; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertHorizontalRule` — Insert Horizontal Rule | unbound | On a disposable fixture, run Insert Horizontal Rule; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertCodeBlock` — Insert Code Block | unbound | On a disposable fixture, run Insert Code Block; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertTag` — Insert Tag | unbound | On a disposable fixture, run Insert Tag; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.clearFormatting` — Clear Formatting | unbound | On a disposable fixture, run Clear Formatting; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.deleteParagraph` — Delete Paragraph | unbound | On a disposable fixture, run Delete Paragraph; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.addCursorAbove` — Add Cursor Above | unbound | On a disposable fixture, run Add Cursor Above; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.addCursorBelow` — Add Cursor Below | unbound | On a disposable fixture, run Add Cursor Below; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleBulletList` — Toggle Bullet List | unbound | On a disposable fixture, run Toggle Bullet List; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleNumberedList` — Toggle Numbered List | unbound | On a disposable fixture, run Toggle Numbered List; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleBlockquote` — Toggle Blockquote | unbound | On a disposable fixture, run Toggle Blockquote; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.swapLineUp` — Swap Line Up | unbound | On a disposable fixture, run Swap Line Up; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.swapLineDown` — Swap Line Down | unbound | On a disposable fixture, run Swap Line Down; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.setHeading0` — Set Heading 0 | ctrl+alt+0 (Mac cmd+alt+0) | On a disposable fixture, run Set Heading 0; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.setHeading1` — Set Heading 1 | ctrl+alt+1 (Mac cmd+alt+1) | On a disposable fixture, run Set Heading 1; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.setHeading2` — Set Heading 2 | ctrl+alt+2 (Mac cmd+alt+2) | On a disposable fixture, run Set Heading 2; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.setHeading3` — Set Heading 3 | ctrl+alt+3 (Mac cmd+alt+3) | On a disposable fixture, run Set Heading 3; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.setHeading4` — Set Heading 4 | ctrl+alt+4 (Mac cmd+alt+4) | On a disposable fixture, run Set Heading 4; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.setHeading5` — Set Heading 5 | ctrl+alt+5 (Mac cmd+alt+5) | On a disposable fixture, run Set Heading 5; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.setHeading6` — Set Heading 6 | ctrl+alt+6 (Mac cmd+alt+6) | On a disposable fixture, run Set Heading 6; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.gitDiffEditor.open` — Open Rendered Git Diff | unbound | On a disposable fixture, run Open Rendered Git Diff; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.gitGutter.nextChange` — Go to Next Git Change | alt+f5 | On a disposable fixture, run Go to Next Git Change; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.gitGutter.previousChange` — Go to Previous Git Change | shift+alt+f5 | On a disposable fixture, run Go to Previous Git Change; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.gitGutter.showChange` — Show Git Change | alt+f3 | On a disposable fixture, run Show Git Change; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.graph.open` — Open Vault Graph | unbound | On a disposable fixture, run Open Vault Graph; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.graph.chooseVault` — Choose Vault for Graph | unbound | On a disposable fixture, run Choose Vault for Graph; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.graph.openLocal` — Open Local Graph | unbound | On a disposable fixture, run Open Local Graph; confirm the Local Graph pane scenario above. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.ideContext.copy` — Copy IDE Context | unbound | On a disposable fixture, run Copy IDE Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.ideContext.send` — Send IDE Context to Agent… | unbound | On a disposable fixture, run Send IDE Context to Agent…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.downloadAttachments` — Download Attachments for Current File | unbound | On a disposable fixture with `![A cat](https://…/cat.png)` twice, a web page link written as an image and a `data:` image: run the command and choose Download; confirm one `cat.png` (or `cat 1.png`) and one `Image.*` in the attachment folder, embeds that keep the alt text, the page link left as it was, and that one undo restores the note. Choosing nothing changes nothing. |
-| `lumiere.markdown.renameHeading` — Rename Heading… | unbound | On a disposable fixture, run Rename Heading…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertWikilink` — Insert Wikilink | unbound | On a disposable fixture, run Insert Wikilink; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.followLink` — Follow Link | alt+enter | On a disposable fixture, run Follow Link; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.openLinkInNewTab` — Open Link in New Tab | ctrl+enter (Mac cmd+enter) | On a disposable fixture, run Open Link in New Tab; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.openLinkToSide` — Open Link to Side | ctrl+alt+enter (Mac cmd+alt+enter) | On a disposable fixture, run Open Link to Side; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleSourceMode` — Toggle Live Preview/Source Mode | unbound | On a disposable fixture, run Toggle Live Preview/Source Mode; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.lookUp` — Look Up | unbound | On macOS, right-click a word in a note and choose Look Up: the Dictionary app opens at that word (see the lookUp scenarios above). Hidden from the palette and absent from the menu off macOS. |
-| `lumiere.markdown.marp.preview` — Open Marp Preview to the Side | unbound | On a disposable fixture, run Open Marp Preview to the Side; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.marp.export` — Export Marp Slide Deck | unbound | On a disposable fixture, run Export Marp Slide Deck; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.marp.toggle` — Toggle Marp | unbound | On a disposable fixture, run Toggle Marp; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.marp.keepInWorkshop` — Keep Marp Deck in Lumiere | unbound | On a disposable fixture, run Keep Marp Deck in Lumiere; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleInlineMath` — Toggle Inline Math | unbound | On a disposable fixture, run Toggle Inline Math; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertMathBlock` — Insert Math Block | unbound | On a disposable fixture, run Insert Math Block; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outgoingLinks.sortByAlphabetical` — ✓ File name (A to Z) | unbound | On a disposable fixture, run ✓ File name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outgoingLinks.sortByAlphabeticalReverse` — ✓ File name (Z to A) | unbound | On a disposable fixture, run ✓ File name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outgoingLinks.sortByModifiedTime` — ✓ Modified time (new to old) | unbound | On a disposable fixture, run ✓ Modified time (new to old); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outgoingLinks.sortByModifiedTimeReverse` — ✓ Modified time (old to new) | unbound | On a disposable fixture, run ✓ Modified time (old to new); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outgoingLinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outgoingLinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outline.expandAll` — Expand All | unbound | On a disposable fixture, run Expand All; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outline.enableFollowCursor` — Follow Cursor | unbound | On a disposable fixture, run Follow Cursor; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outline.disableFollowCursor` — ✓ Follow Cursor | unbound | On a disposable fixture, run ✓ Follow Cursor; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outline.toggle` — Toggle Markdown Outline | ctrl+alt+o (Mac ctrl+cmd+o) | On a disposable fixture, run Toggle Markdown Outline; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.outline.goToHeading` — Go to Heading… | ctrl+shift+o (Mac cmd+shift+o) | On a disposable fixture, run Go to Heading…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.previewLink` — Preview Link at Caret | unbound | With the caret in an internal link, run Preview Link at Caret: the page preview opens with the focus in it (pagePreview step 2); on plain text nothing opens. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.addProperty` — Add File Property | ctrl+; (Mac cmd+;) | On a disposable fixture, run Add File Property; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.addAlias` — Add Alias | unbound | On a disposable fixture, run Add Alias; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.clearProperties` — Clear File Properties | unbound | On a disposable fixture, run Clear File Properties; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleFoldProperties` — Toggle Fold Properties | unbound | On a disposable fixture, run Toggle Fold Properties; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.managePlugins` — Manage Plugins | unbound | On a disposable fixture, run Manage Plugins; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.openCopiedAgentReference` — Open Copied Agent Reference | unbound | On a disposable fixture, run Open Copied Agent Reference; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.showPluginStatus` — Show Plugin Status | unbound | On a disposable fixture, run Show Plugin Status; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.quickSwitcher` — Quick Switcher | unbound | On a disposable fixture, run Quick Switcher; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.quickSwitcher.openInNewTab` — Quick Switcher: Open in New Tab | ctrl+enter (Mac cmd+enter), only in the open quick switcher | Hidden from the palette. In the quick switcher, press the key on a row; confirm it opens or creates as quickSwitcher step 4 says. |
-| `lumiere.markdown.quickSwitcher.openToSide` — Quick Switcher: Open to the Side | ctrl+alt+enter (Mac cmd+alt+enter), only in the open quick switcher | Hidden from the palette. In the quick switcher, press the key on a row; confirm it opens or creates as quickSwitcher step 4 says. |
-| `lumiere.markdown.quickSwitcher.create` — Quick Switcher: Create Note | shift+enter, only in the open quick switcher | Hidden from the palette. In the quick switcher, press the key on a row; confirm it opens or creates as quickSwitcher step 4 says. |
-| `lumiere.markdown.quickSwitcher.createInNewTab` — Quick Switcher: Create Note in New Tab | ctrl+shift+enter (Mac cmd+shift+enter), only in the open quick switcher | Hidden from the palette. In the quick switcher, press the key on a row; confirm it opens or creates as quickSwitcher step 4 says. |
-| `lumiere.markdown.scratch.new` — New Scratch Note | unbound | On a disposable fixture, run New Scratch Note; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.templates.insert` — Insert Template | unbound | On a disposable fixture, run Insert Template; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.templates.insertCurrentDate` — Insert Current Date | unbound | On a disposable fixture, run Insert Current Date; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.templates.insertCurrentTime` — Insert Current Time | unbound | On a disposable fixture, run Insert Current Time; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.openSettings` — Open Settings | unbound | On a disposable fixture, run Open Settings; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.changeSetting` — Change Setting… | unbound | On a disposable fixture, run Change Setting…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.setNoteFontSize` — Set Note Font Size | unbound | On a disposable fixture, run Set Note Font Size; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.increaseFontSize` — Increase Font Size | unbound | On a disposable fixture, run Increase Font Size; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.decreaseFontSize` — Decrease Font Size | unbound | On a disposable fixture, run Decrease Font Size; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleLineNumbers` — Toggle Line Numbers | unbound | On a disposable fixture, run Toggle Line Numbers; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleReadableLineWidth` — Toggle Readable Line Width | unbound | On a disposable fixture, run Toggle Readable Line Width; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleMermaid` — Toggle Mermaid Diagrams | unbound | On a disposable fixture, run Toggle Mermaid Diagrams; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleInlineTitle` — Toggle Inline Title | unbound | On a disposable fixture, run Toggle Inline Title; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleInlineGitChanges` — Toggle Inline Git Changes | unbound | On a disposable fixture, run Toggle Inline Git Changes; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleVim` — Toggle Vim Mode | unbound | On a disposable fixture, run Toggle Vim Mode; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.statusMenu` — Quick Settings… | unbound | With a note active, click the status bar gear (or run Quick Settings…): the switches show their state; pick one and its setting flips; Change Setting…, Manage Plugins and Open Settings run those commands. The status bar also shows the note's mode (a click switches it) and a Vim switch. |
-| `lumiere.markdown.toggleSpellcheck` — Toggle Spellcheck | unbound | On a disposable fixture, run Toggle Spellcheck; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.insertTable` — Insert Table | unbound | On a disposable fixture, run Insert Table; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableInsertRowAbove` — Table: Insert Row Above | unbound | On a disposable fixture, run Table: Insert Row Above; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableInsertRowBelow` — Table: Insert Row Below | unbound | On a disposable fixture, run Table: Insert Row Below; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableInsertColumnLeft` — Table: Insert Column Left | unbound | On a disposable fixture, run Table: Insert Column Left; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableInsertColumnRight` — Table: Insert Column Right | unbound | On a disposable fixture, run Table: Insert Column Right; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableDeleteRow` — Table: Delete Row | unbound | On a disposable fixture, run Table: Delete Row; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableDeleteColumn` — Table: Delete Column | unbound | On a disposable fixture, run Table: Delete Column; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableDuplicateRow` — Table: Duplicate Row | unbound | On a disposable fixture, run Table: Duplicate Row; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableDuplicateColumn` — Table: Duplicate Column | unbound | On a disposable fixture, run Table: Duplicate Column; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableMoveRowUp` — Table: Move Row Up | unbound | On a disposable fixture, run Table: Move Row Up; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableMoveRowDown` — Table: Move Row Down | unbound | On a disposable fixture, run Table: Move Row Down; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableMoveColumnLeft` — Table: Move Column Left | unbound | On a disposable fixture, run Table: Move Column Left; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableMoveColumnRight` — Table: Move Column Right | unbound | On a disposable fixture, run Table: Move Column Right; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableAlignLeft` — Table: Align Left | unbound | On a disposable fixture, run Table: Align Left; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableAlignCenter` — Table: Align Center | unbound | On a disposable fixture, run Table: Align Center; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableAlignRight` — Table: Align Right | unbound | On a disposable fixture, run Table: Align Right; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableSortAscending` — Table: Sort Ascending | unbound | On a disposable fixture, run Table: Sort Ascending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tableSortDescending` — Table: Sort Descending | unbound | On a disposable fixture, run Table: Sort Descending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.find` — Find Tag… | unbound | On a disposable fixture, run Find Tag…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.sortByFrequency` — ✓ Frequency (most used first) | unbound | On a disposable fixture, run ✓ Frequency (most used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.sortByFrequencyReverse` — ✓ Frequency (least used first) | unbound | On a disposable fixture, run ✓ Frequency (least used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.sortByName` — ✓ Name (A to Z) | unbound | On a disposable fixture, run ✓ Name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.sortByNameReverse` — ✓ Name (Z to A) | unbound | On a disposable fixture, run ✓ Name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.enableNested` — Show Nested Tags | unbound | On a disposable fixture, run Show Nested Tags; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.tags.disableNested` — ✓ Show Nested Tags | unbound | On a disposable fixture, run ✓ Show Nested Tags; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.toggleChecklist` — Toggle Checklist Status | ctrl+l (Mac cmd+l); not in Cursor | On a disposable fixture, run Toggle Checklist Status; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.cycleListChecklist` — Cycle List Checklist | unbound | On a disposable fixture, run Cycle List Checklist; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `lumiere.markdown.consumeVimHostShortcut` — Consume Vim Host Shortcut | ctrl+o (Mac ctrl+o); ctrl+b (Mac ctrl+b); ctrl+i (Mac ctrl+i); ctrl+k (Mac ctrl+k) | Enable Vim and press the listed keys; host commands must not steal them. This helper stays hidden from the palette. |
-| `lumiere.markdown.handleVimCtrlN` — Vim Ctrl+N | ctrl+n (Mac ctrl+n) | Enable Vim in Live Preview and press Ctrl+N; must not open Untitled and must move like j (<C-n>). Disable Vim: Ctrl+N opens Untitled. Hidden from the palette. |
+| `vscodian.markdown.copyLinkForAgent` — Copy Link for Agents | unbound | On a disposable fixture, run Copy Link for Agents; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.copyLinkForNotes` — Copy Link for Notes | unbound | Run Copy Link for Notes as in the editor scenarios above (scenario 10): quote, blank line and a link that reopens the note at those lines; clipboard only. |
+| `vscodian.markdown.backlinks.sortByAlphabetical` — ✓ File name (A to Z) | unbound | On a disposable fixture, run ✓ File name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.sortByAlphabeticalReverse` — ✓ File name (Z to A) | unbound | On a disposable fixture, run ✓ File name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.sortByModifiedTime` — ✓ Modified time (new to old) | unbound | On a disposable fixture, run ✓ Modified time (new to old); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.sortByModifiedTimeReverse` — ✓ Modified time (old to new) | unbound | On a disposable fixture, run ✓ Modified time (old to new); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.bridge.copyEnvelope` — Copy Bridge Envelope | unbound | On a disposable fixture, run Copy Bridge Envelope; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.bridge.envelope` — Bridge Envelope | unbound | On a disposable fixture, run Bridge Envelope; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertCallout` — Insert Callout | unbound | On a disposable fixture, run Insert Callout; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.save` — Save | unbound | On a disposable fixture, run Save; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.undo` — Undo | unbound | On a disposable fixture, run Undo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.redo` — Redo | unbound | On a disposable fixture, run Redo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.close` — Close | unbound | On a disposable fixture, run Close; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.saveClose` — Save and Close | unbound | On a disposable fixture, run Save and Close; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.openAsText` — Open as Text | unbound | On a disposable fixture, run Open as Text; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.cursorBridge.chat` — Cursor Chat with Selection | ctrl+l (Mac cmd+l) | On a disposable fixture, run Cursor Chat with Selection; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.cursorBridge.edit` — Cursor Edit Selection | ctrl+k (Mac cmd+k) | On a disposable fixture, run Cursor Edit Selection; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.cursorBridge.dismissEditMirror` — Return to VSCodian | unbound | On a disposable fixture, run Return to VSCodian; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.jumpBack` — Go Back in Note | unbound | On a disposable fixture, run Go Back in Note; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.jumpForward` — Go Forward in Note | unbound | On a disposable fixture, run Go Forward in Note; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.titleActions` — Note Actions | unbound | On a disposable fixture, run Note Actions; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.selectionActions` — Selection Actions | unbound | On a disposable fixture, run Selection Actions; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.useForMarkdownInWorkspace` — Use VSCodian for Markdown in This Workspace | unbound | On a disposable fixture, run Use VSCodian for Markdown in This Workspace; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleTextEditor` — Toggle Text Editor | ctrl+e (Mac cmd+e); ctrl+e (Mac cmd+e) | On a disposable fixture, run Toggle Text Editor; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.goToLine` — Go to Line… | ctrl+g (Mac ctrl+g) | On a disposable fixture, run Go to Line…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertEmbed` — Insert Embed | unbound | On a disposable fixture, run Insert Embed; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.foldAll` — Fold All | unbound | On a disposable fixture, run Fold All; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.unfoldAll` — Unfold All | unbound | On a disposable fixture, run Unfold All; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleFold` — Toggle Fold | unbound | On a disposable fixture, run Toggle Fold; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.foldMore` — Fold More | unbound | On a disposable fixture, run Fold More; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.foldLess` — Fold Less | unbound | On a disposable fixture, run Fold Less; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertFootnote` — Insert Footnote | unbound | On a disposable fixture, run Insert Footnote; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleBold` — Toggle Bold | ctrl+b (Mac cmd+b) | On a disposable fixture, run Toggle Bold; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleItalics` — Toggle Italics | ctrl+i (Mac cmd+i) | On a disposable fixture, run Toggle Italics; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleStrikethrough` — Toggle Strikethrough | unbound | On a disposable fixture, run Toggle Strikethrough; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleHighlight` — Toggle Highlight | unbound | On a disposable fixture, run Toggle Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleHighlightRed` — Toggle Red Highlight | unbound | On a disposable fixture, run Toggle Red Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleHighlightOrange` — Toggle Orange Highlight | unbound | On a disposable fixture, run Toggle Orange Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleHighlightYellow` — Toggle Yellow Highlight | unbound | On a disposable fixture, run Toggle Yellow Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleHighlightGreen` — Toggle Green Highlight | unbound | On a disposable fixture, run Toggle Green Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleHighlightBlue` — Toggle Blue Highlight | unbound | On a disposable fixture, run Toggle Blue Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleHighlightPurple` — Toggle Purple Highlight | unbound | On a disposable fixture, run Toggle Purple Highlight; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleCode` — Toggle Inline Code | unbound | On a disposable fixture, run Toggle Inline Code; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleComment` — Toggle Comment | ctrl+/ (Mac cmd+/) | On a disposable fixture, run Toggle Comment; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertLink` — Insert Link | ctrl+k (Mac cmd+k) | On a disposable fixture, run Insert Link; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertHorizontalRule` — Insert Horizontal Rule | unbound | On a disposable fixture, run Insert Horizontal Rule; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertCodeBlock` — Insert Code Block | unbound | On a disposable fixture, run Insert Code Block; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertTag` — Insert Tag | unbound | On a disposable fixture, run Insert Tag; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.clearFormatting` — Clear Formatting | unbound | On a disposable fixture, run Clear Formatting; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.deleteParagraph` — Delete Paragraph | unbound | On a disposable fixture, run Delete Paragraph; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.addCursorAbove` — Add Cursor Above | unbound | On a disposable fixture, run Add Cursor Above; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.addCursorBelow` — Add Cursor Below | unbound | On a disposable fixture, run Add Cursor Below; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleBulletList` — Toggle Bullet List | unbound | On a disposable fixture, run Toggle Bullet List; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleNumberedList` — Toggle Numbered List | unbound | On a disposable fixture, run Toggle Numbered List; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleBlockquote` — Toggle Blockquote | unbound | On a disposable fixture, run Toggle Blockquote; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.swapLineUp` — Swap Line Up | unbound | On a disposable fixture, run Swap Line Up; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.swapLineDown` — Swap Line Down | unbound | On a disposable fixture, run Swap Line Down; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.setHeading0` — Set Heading 0 | ctrl+alt+0 (Mac cmd+alt+0) | On a disposable fixture, run Set Heading 0; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.setHeading1` — Set Heading 1 | ctrl+alt+1 (Mac cmd+alt+1) | On a disposable fixture, run Set Heading 1; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.setHeading2` — Set Heading 2 | ctrl+alt+2 (Mac cmd+alt+2) | On a disposable fixture, run Set Heading 2; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.setHeading3` — Set Heading 3 | ctrl+alt+3 (Mac cmd+alt+3) | On a disposable fixture, run Set Heading 3; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.setHeading4` — Set Heading 4 | ctrl+alt+4 (Mac cmd+alt+4) | On a disposable fixture, run Set Heading 4; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.setHeading5` — Set Heading 5 | ctrl+alt+5 (Mac cmd+alt+5) | On a disposable fixture, run Set Heading 5; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.setHeading6` — Set Heading 6 | ctrl+alt+6 (Mac cmd+alt+6) | On a disposable fixture, run Set Heading 6; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.gitDiffEditor.open` — Open Rendered Git Diff | unbound | On a disposable fixture, run Open Rendered Git Diff; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.gitGutter.nextChange` — Go to Next Git Change | alt+f5 | On a disposable fixture, run Go to Next Git Change; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.gitGutter.previousChange` — Go to Previous Git Change | shift+alt+f5 | On a disposable fixture, run Go to Previous Git Change; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.gitGutter.showChange` — Show Git Change | alt+f3 | On a disposable fixture, run Show Git Change; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.graph.open` — Open Vault Graph | unbound | On a disposable fixture, run Open Vault Graph; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.graph.chooseVault` — Choose Vault for Graph | unbound | On a disposable fixture, run Choose Vault for Graph; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.graph.openLocal` — Open Local Graph | unbound | On a disposable fixture, run Open Local Graph; confirm the Local Graph pane scenario above. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.ideContext.copy` — Copy IDE Context | unbound | On a disposable fixture, run Copy IDE Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.ideContext.send` — Send IDE Context to Agent… | unbound | On a disposable fixture, run Send IDE Context to Agent…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.downloadAttachments` — Download Attachments for Current File | unbound | On a disposable fixture with `![A cat](https://…/cat.png)` twice, a web page link written as an image and a `data:` image: run the command and choose Download; confirm one `cat.png` (or `cat 1.png`) and one `Image.*` in the attachment folder, embeds that keep the alt text, the page link left as it was, and that one undo restores the note. Choosing nothing changes nothing. |
+| `vscodian.markdown.renameHeading` — Rename Heading… | unbound | On a disposable fixture, run Rename Heading…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertWikilink` — Insert Wikilink | unbound | On a disposable fixture, run Insert Wikilink; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.followLink` — Follow Link | alt+enter | On a disposable fixture, run Follow Link; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.openLinkInNewTab` — Open Link in New Tab | ctrl+enter (Mac cmd+enter) | On a disposable fixture, run Open Link in New Tab; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.openLinkToSide` — Open Link to Side | ctrl+alt+enter (Mac cmd+alt+enter) | On a disposable fixture, run Open Link to Side; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleSourceMode` — Toggle Live Preview/Source Mode | unbound | On a disposable fixture, run Toggle Live Preview/Source Mode; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.lookUp` — Look Up | unbound | On macOS, right-click a word in a note and choose Look Up: the Dictionary app opens at that word (see the lookUp scenarios above). Hidden from the palette and absent from the menu off macOS. |
+| `vscodian.markdown.marp.preview` — Open Marp Preview to the Side | unbound | On a disposable fixture, run Open Marp Preview to the Side; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.marp.export` — Export Marp Slide Deck | unbound | On a disposable fixture, run Export Marp Slide Deck; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.marp.toggle` — Toggle Marp | unbound | On a disposable fixture, run Toggle Marp; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.marp.keepInWorkshop` — Keep Marp Deck in VSCodian | unbound | On a disposable fixture, run Keep Marp Deck in VSCodian; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleInlineMath` — Toggle Inline Math | unbound | On a disposable fixture, run Toggle Inline Math; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertMathBlock` — Insert Math Block | unbound | On a disposable fixture, run Insert Math Block; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outgoingLinks.sortByAlphabetical` — ✓ File name (A to Z) | unbound | On a disposable fixture, run ✓ File name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outgoingLinks.sortByAlphabeticalReverse` — ✓ File name (Z to A) | unbound | On a disposable fixture, run ✓ File name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outgoingLinks.sortByModifiedTime` — ✓ Modified time (new to old) | unbound | On a disposable fixture, run ✓ Modified time (new to old); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outgoingLinks.sortByModifiedTimeReverse` — ✓ Modified time (old to new) | unbound | On a disposable fixture, run ✓ Modified time (old to new); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outgoingLinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outgoingLinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outline.expandAll` — Expand All | unbound | On a disposable fixture, run Expand All; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outline.enableFollowCursor` — Follow Cursor | unbound | On a disposable fixture, run Follow Cursor; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outline.disableFollowCursor` — ✓ Follow Cursor | unbound | On a disposable fixture, run ✓ Follow Cursor; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outline.toggle` — Toggle Markdown Outline | ctrl+alt+o (Mac ctrl+cmd+o) | On a disposable fixture, run Toggle Markdown Outline; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outline.goToHeading` — Go to Heading… | ctrl+shift+o (Mac cmd+shift+o) | On a disposable fixture, run Go to Heading…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.previewLink` — Preview Link at Caret | unbound | With the caret in an internal link, run Preview Link at Caret: the page preview opens with the focus in it (pagePreview step 2); on plain text nothing opens. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.addProperty` — Add File Property | ctrl+; (Mac cmd+;) | On a disposable fixture, run Add File Property; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.addAlias` — Add Alias | unbound | On a disposable fixture, run Add Alias; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.clearProperties` — Clear File Properties | unbound | On a disposable fixture, run Clear File Properties; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleFoldProperties` — Toggle Fold Properties | unbound | On a disposable fixture, run Toggle Fold Properties; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.managePlugins` — Manage Plugins | unbound | On a disposable fixture, run Manage Plugins; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.openCopiedAgentReference` — Open Copied Agent Reference | unbound | On a disposable fixture, run Open Copied Agent Reference; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.showPluginStatus` — Show Plugin Status | unbound | On a disposable fixture, run Show Plugin Status; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.quickSwitcher` — Quick Switcher | unbound | On a disposable fixture, run Quick Switcher; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.quickSwitcher.openInNewTab` — Quick Switcher: Open in New Tab | ctrl+enter (Mac cmd+enter), only in the open quick switcher | Hidden from the palette. In the quick switcher, press the key on a row; confirm it opens or creates as quickSwitcher step 4 says. |
+| `vscodian.markdown.quickSwitcher.openToSide` — Quick Switcher: Open to the Side | ctrl+alt+enter (Mac cmd+alt+enter), only in the open quick switcher | Hidden from the palette. In the quick switcher, press the key on a row; confirm it opens or creates as quickSwitcher step 4 says. |
+| `vscodian.markdown.quickSwitcher.create` — Quick Switcher: Create Note | shift+enter, only in the open quick switcher | Hidden from the palette. In the quick switcher, press the key on a row; confirm it opens or creates as quickSwitcher step 4 says. |
+| `vscodian.markdown.quickSwitcher.createInNewTab` — Quick Switcher: Create Note in New Tab | ctrl+shift+enter (Mac cmd+shift+enter), only in the open quick switcher | Hidden from the palette. In the quick switcher, press the key on a row; confirm it opens or creates as quickSwitcher step 4 says. |
+| `vscodian.markdown.scratch.new` — New Scratch Note | unbound | On a disposable fixture, run New Scratch Note; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.templates.insert` — Insert Template | unbound | On a disposable fixture, run Insert Template; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.templates.insertCurrentDate` — Insert Current Date | unbound | On a disposable fixture, run Insert Current Date; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.templates.insertCurrentTime` — Insert Current Time | unbound | On a disposable fixture, run Insert Current Time; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.openSettings` — Open Settings | unbound | On a disposable fixture, run Open Settings; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.changeSetting` — Change Setting… | unbound | On a disposable fixture, run Change Setting…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.setNoteFontSize` — Set Note Font Size | unbound | On a disposable fixture, run Set Note Font Size; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.increaseFontSize` — Increase Font Size | unbound | On a disposable fixture, run Increase Font Size; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.decreaseFontSize` — Decrease Font Size | unbound | On a disposable fixture, run Decrease Font Size; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleLineNumbers` — Toggle Line Numbers | unbound | On a disposable fixture, run Toggle Line Numbers; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleReadableLineWidth` — Toggle Readable Line Width | unbound | On a disposable fixture, run Toggle Readable Line Width; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleMermaid` — Toggle Mermaid Diagrams | unbound | On a disposable fixture, run Toggle Mermaid Diagrams; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleInlineTitle` — Toggle Inline Title | unbound | On a disposable fixture, run Toggle Inline Title; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleInlineGitChanges` — Toggle Inline Git Changes | unbound | On a disposable fixture, run Toggle Inline Git Changes; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleVim` — Toggle Vim Mode | unbound | On a disposable fixture, run Toggle Vim Mode; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.statusMenu` — Quick Settings… | unbound | With a note active, click the status bar gear (or run Quick Settings…): the switches show their state; pick one and its setting flips; Change Setting…, Manage Plugins and Open Settings run those commands. The status bar also shows the note's mode (a click switches it) and a Vim switch. |
+| `vscodian.markdown.toggleSpellcheck` — Toggle Spellcheck | unbound | On a disposable fixture, run Toggle Spellcheck; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.insertTable` — Insert Table | unbound | On a disposable fixture, run Insert Table; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableInsertRowAbove` — Table: Insert Row Above | unbound | On a disposable fixture, run Table: Insert Row Above; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableInsertRowBelow` — Table: Insert Row Below | unbound | On a disposable fixture, run Table: Insert Row Below; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableInsertColumnLeft` — Table: Insert Column Left | unbound | On a disposable fixture, run Table: Insert Column Left; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableInsertColumnRight` — Table: Insert Column Right | unbound | On a disposable fixture, run Table: Insert Column Right; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableDeleteRow` — Table: Delete Row | unbound | On a disposable fixture, run Table: Delete Row; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableDeleteColumn` — Table: Delete Column | unbound | On a disposable fixture, run Table: Delete Column; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableDuplicateRow` — Table: Duplicate Row | unbound | On a disposable fixture, run Table: Duplicate Row; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableDuplicateColumn` — Table: Duplicate Column | unbound | On a disposable fixture, run Table: Duplicate Column; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableMoveRowUp` — Table: Move Row Up | unbound | On a disposable fixture, run Table: Move Row Up; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableMoveRowDown` — Table: Move Row Down | unbound | On a disposable fixture, run Table: Move Row Down; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableMoveColumnLeft` — Table: Move Column Left | unbound | On a disposable fixture, run Table: Move Column Left; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableMoveColumnRight` — Table: Move Column Right | unbound | On a disposable fixture, run Table: Move Column Right; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableAlignLeft` — Table: Align Left | unbound | On a disposable fixture, run Table: Align Left; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableAlignCenter` — Table: Align Center | unbound | On a disposable fixture, run Table: Align Center; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableAlignRight` — Table: Align Right | unbound | On a disposable fixture, run Table: Align Right; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableSortAscending` — Table: Sort Ascending | unbound | On a disposable fixture, run Table: Sort Ascending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableSortDescending` — Table: Sort Descending | unbound | On a disposable fixture, run Table: Sort Descending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.find` — Find Tag… | unbound | On a disposable fixture, run Find Tag…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.sortByFrequency` — ✓ Frequency (most used first) | unbound | On a disposable fixture, run ✓ Frequency (most used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.sortByFrequencyReverse` — ✓ Frequency (least used first) | unbound | On a disposable fixture, run ✓ Frequency (least used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.sortByName` — ✓ Name (A to Z) | unbound | On a disposable fixture, run ✓ Name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.sortByNameReverse` — ✓ Name (Z to A) | unbound | On a disposable fixture, run ✓ Name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.enableNested` — Show Nested Tags | unbound | On a disposable fixture, run Show Nested Tags; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.disableNested` — ✓ Show Nested Tags | unbound | On a disposable fixture, run ✓ Show Nested Tags; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.toggleChecklist` — Toggle Checklist Status | ctrl+l (Mac cmd+l); not in Cursor | On a disposable fixture, run Toggle Checklist Status; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.cycleListChecklist` — Cycle List Checklist | unbound | On a disposable fixture, run Cycle List Checklist; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.consumeVimHostShortcut` — Consume Vim Host Shortcut | ctrl+o (Mac ctrl+o); ctrl+b (Mac ctrl+b); ctrl+i (Mac ctrl+i); ctrl+k (Mac ctrl+k) | Enable Vim and press the listed keys; host commands must not steal them. This helper stays hidden from the palette. |
+| `vscodian.markdown.handleVimCtrlN` — Vim Ctrl+N | ctrl+n (Mac ctrl+n) | Enable Vim in Live Preview and press Ctrl+N; must not open Untitled and must move like j (<C-n>). Disable Vim: Ctrl+N opens Untitled. Hidden from the palette. |
 
 | Submenu of the note's menu | Items | Procedure and expected outcome |
 | --- | --- | --- |
-| `lumiere.markdown.menu.format` — Format | Toggle Bold, Toggle Italics, Toggle Strikethrough, Toggle Highlight, Toggle Inline Code | Right-click the note's text and open Format: it lists its items beside its row, by click or Right, and each runs as from the palette, with the commands' titles. |
-| `lumiere.markdown.menu.highlight` — Highlight | Toggle Red Highlight, Toggle Orange Highlight, Toggle Yellow Highlight, Toggle Green Highlight, Toggle Blue Highlight, Toggle Purple Highlight | Right-click the note's text and open Highlight: it lists its items beside its row, by click or Right, and each runs as from the palette, with the commands' titles. |
-| `lumiere.markdown.menu.insert` — Insert | Insert Link | Right-click the note's text and open Insert: it lists its items beside its row, by click or Right, and each runs as from the palette, with the commands' titles. |
+| `vscodian.markdown.menu.format` — Format | Toggle Bold, Toggle Italics, Toggle Strikethrough, Toggle Highlight, Toggle Inline Code | Right-click the note's text and open Format: it lists its items beside its row, by click or Right, and each runs as from the palette, with the commands' titles. |
+| `vscodian.markdown.menu.highlight` — Highlight | Toggle Red Highlight, Toggle Orange Highlight, Toggle Yellow Highlight, Toggle Green Highlight, Toggle Blue Highlight, Toggle Purple Highlight | Right-click the note's text and open Highlight: it lists its items beside its row, by click or Right, and each runs as from the palette, with the commands' titles. |
+| `vscodian.markdown.menu.insert` — Insert | Insert Link | Right-click the note's text and open Insert: it lists its items beside its row, by click or Right, and each runs as from the palette, with the commands' titles. |
 
 | Setting | Default | Procedure |
 | --- | --- | --- |
-| `lumiere.markdown.plugins.agentBridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.attachments.enabled` | `true` | boolean; drop/paste an image into a note, confirm a timestamp file under `files.attachmentFolder` and its embed; turn off and confirm drop/paste leave the vault unchanged; then reset. |
-| `lumiere.markdown.plugins.autoPair.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.backlinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.bridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.callouts.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.codeBlocks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.cursorBridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.diagrams.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.embeds.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.folding.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.footnotes.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.formatting.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.gitBlame.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.gitDiffEditor.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.gitGutter.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.gitInline.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.graph.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.ideContext.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.indentGuides.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.inlineTitle.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.lineNumbers.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.linkUpdates.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.links.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.lookUp.enabled` | `true` | boolean; turn off on macOS and confirm Look Up leaves the note's right-click menu; then reset. |
-| `lumiere.markdown.plugins.marp.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.math.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.obsidianCompat.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.onlineVideos.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.outgoingLinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.outline.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.pagePreview.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.pasteHtml.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.properties.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.quickSwitcher.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.scratch.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.scrollAxisLock.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.search.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.smartLists.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.spellcheck.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.stickyScroll.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.suggest.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.tables.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.tags.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.tasks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.vim.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.wordCount.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.autoPair.brackets` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.autoPair.markdown` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.backlinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.backlinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.diagrams.zoom` | `100` | number (25-400); with a note open, set it to 150 and confirm diagrams that were not zoomed go to 150 % at once (images stay at 100 %) and a diagram zoomed with its buttons keeps its zoom; set 1000 by hand and confirm 400 %, `abc` and confirm 100 %; then reset the override. |
-| `lumiere.markdown.editor.defaultMode` | `"livePreview"` | livePreview / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.readableLineLength` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.reclaimTextEditor` | `"auto"` | auto / on / off; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.reclaimInPlaceTextEditor` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.warmTextDocument` | `"auto"` | auto / on / off; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.firstPaintSnapshot` | `true` | boolean; open a note with it on, then off, in a real window: the first screen (headings, paragraphs, lists, quotes, code) shows before the editor loads and does not move when the editor replaces it; reset the override. |
-| `lumiere.markdown.editor.strictLineBreaks` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.rightToLeft` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.dragScrollSpeed` | `4` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.autosave` | `true` | boolean; in VS Code with `files.autoSave` off, type in a note open in Lumiere and stop: about 2 s later the tab's unsaved dot clears without Save, and typing on keeps pushing the save back. With the setting off the dot stays until Save. With `files.autoSave` set to `afterDelay` VS Code saves instead (the setting changes nothing). An untitled note stays unsaved. Change the file on disk under unsaved edits: VS Code's save conflict shows once and does not come back until the next edit. Reset the override. |
-| `lumiere.markdown.editor.useTabs` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.tabSize` | `4` | integer; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.fontSize` | `16` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.editor.lineHeight` | `1.5` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.folding.heading` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.folding.indent` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.gitDiffEditor.diffEditor` | `"native"` | native / rendered; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.gitGutter.compareTo` | `"HEAD"` | HEAD / index; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.graph.maxNodes` | `2000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.graph.maxEdges` | `20000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.graph.defaultMode` | `"global"` | global / local; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.graph.localDepth` | `1` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.graph.colorBy` | `"type"` | type / folder / tag; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.linkUpdates.mode` | `"prompt"` | prompt / always / never; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.links.newLinkFormat` | `"shortest"` | shortest / relative / absolute; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.links.useWikilinks` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.links.folderNote` | `"index.md"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.links.focusNewTab` | `true` | boolean; change at workspace-folder scope, run Open Link in New Tab and Open Link to Side on a link, and confirm the caret stays in the source note when off and moves to the new tab when on; then reset the override. |
-| `lumiere.markdown.files.newNoteFolder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.files.attachmentFolder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.attachments.deleteUnlinkedAttachments` | `"ask"` | ask / always / never; in a disposable vault where `A.md` alone embeds `only-a.png` and `A.md` and `B.md` both embed `shared.png`, delete `A.md` in the Explorer: `ask` offers only `only-a.png` after the note is gone (Delete, Always Delete, Never Delete; Cancel keeps it), `always` moves it to the trash without asking, `never` offers nothing; `shared.png` is never offered while `B.md` stays; then reset the override. |
-| `lumiere.markdown.marp.open` | `"workbench"` | workbench / textEditor; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.math.macros` | `{}` | object; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.obsidianCompat.configFolder` | `".obsidian"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.outgoingLinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.outgoingLinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.outline.followCursor` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.outline.expandMode` | `"accordion"` | accordion / all; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.properties.display` | `"visible"` | visible / hidden / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.properties.listPreviewCount` | `0` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.scratch.folder` | `"scratch"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.templates.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.templates.folder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.templates.dateFormat` | `"YYYY-MM-DD"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.templates.timeFormat` | `"HH:mm"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.stickyScroll.maxLines` | `5` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.tags.viewSort` | `"frequency"` | frequency / frequencyReverse / name / nameReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.tags.viewNested` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.vault.rootMarkers` | `[".obsidian"]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.vault.excludedFiles` | `[]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.vault.showUnsupportedFiles` | `false` | boolean; in a vault with a `.csv` or `.zip` file, confirm the Quick Switcher finds it only when on; then reset the override. |
-| `lumiere.markdown.vim.caretStyle` | `"obsidian"` | obsidian / vscodevim / codemirror; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.copyLinkForAgent.target` | `"auto"` | auto / cursor / chat / claudeCode / codex / clipboard; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.debug.logging` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.plugins.external` | `{}` | object; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `lumiere.markdown.preset` | `"obsidian"` | obsidian / minimal; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.agentBridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.attachments.enabled` | `true` | boolean; drop/paste an image into a note, confirm a timestamp file under `files.attachmentFolder` and its embed; turn off and confirm drop/paste leave the vault unchanged; then reset. |
+| `vscodian.markdown.plugins.autoPair.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.backlinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.bridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.callouts.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.codeBlocks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.cursorBridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.diagrams.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.embeds.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.folding.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.footnotes.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.formatting.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.gitBlame.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.gitDiffEditor.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.gitGutter.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.gitInline.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.graph.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.ideContext.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.indentGuides.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.inlineTitle.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.lineNumbers.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.linkUpdates.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.links.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.lookUp.enabled` | `true` | boolean; turn off on macOS and confirm Look Up leaves the note's right-click menu; then reset. |
+| `vscodian.markdown.plugins.marp.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.math.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.obsidianCompat.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.onlineVideos.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.outgoingLinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.outline.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.projects.enabled` | `true` | Open a vault with `resources/moc.md` and `projects/demo/overview.md`. In Projects, open both files. Add `projects/demo/moc.md` and check that Map appears. Add `projects/demo/notes/detail.md` and check that it stays out of the tree. Disable Projects, verify that the view disappears, then reset the setting. |
+| `vscodian.markdown.plugins.pagePreview.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.pagePreview.hoverWithoutModifier` | `false` | Enable and hover a note link without Mod. Disable and repeat. Only Mod-hover should open it again. |
+| `vscodian.markdown.plugins.pasteHtml.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.properties.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.quickSwitcher.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.scratch.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.scrollAxisLock.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.search.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.smartLists.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.spellcheck.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.stickyScroll.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.suggest.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.tables.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.tags.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.tasks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.vim.enabled` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.wordCount.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.autoPair.brackets` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.autoPair.markdown` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.backlinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.backlinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.diagrams.zoom` | `100` | number (25-400); with a note open, set it to 150 and confirm diagrams that were not zoomed go to 150 % at once (images stay at 100 %) and a diagram zoomed with its buttons keeps its zoom; set 1000 by hand and confirm 400 %, `abc` and confirm 100 %; then reset the override. |
+| `vscodian.markdown.editor.defaultMode` | `"livePreview"` | livePreview / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.readableLineLength` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.reclaimTextEditor` | `"auto"` | auto / on / off; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.reclaimInPlaceTextEditor` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.warmTextDocument` | `"auto"` | auto / on / off; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.firstPaintSnapshot` | `true` | boolean; open a note with it on, then off, in a real window: the first screen (headings, paragraphs, lists, quotes, code) shows before the editor loads and does not move when the editor replaces it; reset the override. |
+| `vscodian.markdown.editor.strictLineBreaks` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.rightToLeft` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.dragScrollSpeed` | `4` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.autosave` | `true` | boolean; in VS Code with `files.autoSave` off, type in a note open in VSCodian and stop: about 2 s later the tab's unsaved dot clears without Save, and typing on keeps pushing the save back. With the setting off the dot stays until Save. With `files.autoSave` set to `afterDelay` VS Code saves instead (the setting changes nothing). An untitled note stays unsaved. Change the file on disk under unsaved edits: VS Code's save conflict shows once and does not come back until the next edit. Reset the override. |
+| `vscodian.markdown.editor.useTabs` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.tabSize` | `4` | integer; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.fontSize` | `16` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.editor.lineHeight` | `1.5` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.folding.heading` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.folding.indent` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.gitDiffEditor.diffEditor` | `"native"` | native / rendered; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.gitGutter.compareTo` | `"HEAD"` | HEAD / index; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.maxNodes` | `2000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.maxEdges` | `20000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.defaultMode` | `"global"` | global / local; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.localDepth` | `1` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.colorBy` | `"type"` | type / folder / tag; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.linkUpdates.mode` | `"prompt"` | prompt / always / never; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.links.newLinkFormat` | `"shortest"` | shortest / relative / absolute; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.links.useWikilinks` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.links.folderNote` | `"index.md"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.links.focusNewTab` | `true` | boolean; change at workspace-folder scope, run Open Link in New Tab and Open Link to Side on a link, and confirm the caret stays in the source note when off and moves to the new tab when on; then reset the override. |
+| `vscodian.markdown.files.newNoteFolder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.files.attachmentFolder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.attachments.deleteUnlinkedAttachments` | `"ask"` | ask / always / never; in a disposable vault where `A.md` alone embeds `only-a.png` and `A.md` and `B.md` both embed `shared.png`, delete `A.md` in the Explorer: `ask` offers only `only-a.png` after the note is gone (Delete, Always Delete, Never Delete; Cancel keeps it), `always` moves it to the trash without asking, `never` offers nothing; `shared.png` is never offered while `B.md` stays; then reset the override. |
+| `vscodian.markdown.marp.open` | `"workbench"` | workbench / textEditor; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.math.macros` | `{}` | object; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.obsidianCompat.configFolder` | `".obsidian"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.outgoingLinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.outgoingLinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.outline.followCursor` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.outline.expandMode` | `"accordion"` | accordion / all; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.properties.display` | `"visible"` | visible / hidden / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.properties.listPreviewCount` | `0` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.scratch.folder` | `"scratch"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.templates.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.templates.folder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.templates.dateFormat` | `"YYYY-MM-DD"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.templates.timeFormat` | `"HH:mm"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.stickyScroll.maxLines` | `5` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.tags.viewSort` | `"frequency"` | frequency / frequencyReverse / name / nameReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.tags.viewNested` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.vault.rootMarkers` | `[".obsidian"]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.vault.excludedFiles` | `[]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.vault.showUnsupportedFiles` | `false` | boolean; in a vault with a `.csv` or `.zip` file, confirm the Quick Switcher finds it only when on; then reset the override. |
+| `vscodian.markdown.vim.caretStyle` | `"obsidian"` | obsidian / vscodevim / codemirror; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.copyLinkForAgent.target` | `"auto"` | auto / cursor / chat / claudeCode / codex / clipboard; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.debug.logging` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.plugins.external` | `{}` | object; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.preset` | `"obsidian"` | obsidian / minimal; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 
 Attachment folder (`files.attachmentFolder`) is where dropped, pasted, and HTML-paste images are saved under timestamp names. `links.useWikilinks` changes suggestion acceptance; explicit Insert Wikilink retains wiki syntax. Strict line breaks affects rendered Markdown; source text and its line boundaries remain intact. Default mode affects newly opened panes, not restored pane state.
 <!-- command-setting-inventory:end -->
@@ -1707,8 +1713,8 @@ Attachment folder (`files.attachmentFolder`) is where dropped, pasted, and HTML-
 
 ## Local precise-jump navigation and restore races
 
-`lumiere.markdown.jumpBack` (**Go Back in Note**) and
-`lumiere.markdown.jumpForward` (**Go Forward in Note**) are unbound commands
+`vscodian.markdown.jumpBack` (**Go Back in Note**) and
+`vscodian.markdown.jumpForward` (**Go Forward in Note**) are unbound commands
 and editor-title buttons. Exercise them in the scenarios below; native cross-file
 history and Vim Control+O/Control+I remain separate.
 
@@ -1745,11 +1751,11 @@ owner's vault for these checks.
 1. In one vault's `app.json`, set Markdown links, relative link format, attachment
    folder `/`, new-file location `current`, an `Archive/` ignore filter, hidden
    properties, `livePreview: false` and `alwaysUpdateLinks: true`. Open a fresh
-   Lumiere editor. It starts in Source mode; a fresh Live Preview view hides
+   VSCodian editor. It starts in Source mode; a fresh Live Preview view hides
    properties; link insertion uses Markdown/relative text, new notes use the
    originating folder, and archived notes leave switcher/search results but
    remain linkable. Rename a referenced note: links update without a prompt.
-2. Set each corresponding Lumiere setting explicitly in user, workspace,
+2. Set each corresponding VSCodian setting explicitly in user, workspace,
    folder and applicable Markdown language settings. That explicit value wins,
    even when it equals the package default. Remove it to restore vault policy.
    Confirm VS Code settings files never change when `app.json` changes.
@@ -1781,7 +1787,7 @@ owner's vault for these checks.
 
 In a disposable Git repository, commit a Markdown note with several paragraphs.
 Change paragraph 2 in a second commit with a different author. Open the note in
-Live Preview with `lumiere.markdown.plugins.gitBlame.enabled` on.
+Live Preview with `vscodian.markdown.plugins.gitBlame.enabled` on.
 
 1. Put the main caret on an unchanged committed line. Expect quiet EOL text
    `subject, author (relative time)` (VS Code default blame template), with “You” for matching Git identity. A

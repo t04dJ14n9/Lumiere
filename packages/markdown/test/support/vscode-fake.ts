@@ -100,7 +100,7 @@ function defaultHost(): HostServices {
         inspect: () => ({ value: undefined, target: "user" }),
         update: async () => "user",
         contributed: () => [],
-        searchFilter: "@ext:test.lumiere",
+        searchFilter: "@ext:test.vscodian",
         openUi: async () => {},
       },
       editorAssociations: { read: () => undefined, write: async () => {} },

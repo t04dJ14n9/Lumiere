@@ -172,7 +172,7 @@ test("a control of the strip is handed to the plugin that runs it, once, and an 
   const h = open();
   await h.receive({ type: "ready", mac: false });
   await h.receive({ type: "panelControl", control: "nextPage" });
-  await h.receive({ type: "panelControl", control: "lumiere.pdf.nextPage" });
+  await h.receive({ type: "panelControl", control: "vscodian.pdf.nextPage" });
   await h.receive({ type: "panelControl", control: "constructor" });
   assert.deepEqual(h.routed, [{ type: "panelControl", control: "nextPage" }]);
 });

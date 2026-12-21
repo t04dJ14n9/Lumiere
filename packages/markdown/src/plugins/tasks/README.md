@@ -49,10 +49,10 @@ replaces the widget. Toggle edits do not request selection or scrolling changes.
 
 Webview injects `editor`, `commands`, `livePreview` and `rpc`; host injects
 the host service `hostDocuments`, `resources` and `rpc`. Provides no services. Listens to
-`render/postProcess`; emits no kernel events. `lumiere.markdown.plugins.tasks.enabled`
+`render/postProcess`; emits no kernel events. `vscodian.markdown.plugins.tasks.enabled`
 defaults to true. Keys: the manifest contributes one keybinding, `ctrl+l` (Mac
-`cmd+l`) for Toggle Checklist Status, active while the Lumiere editor has focus,
-the plugin is on and the host is not Cursor (`!lumiere.markdown.isCursorHost`).
+`cmd+l`) for Toggle Checklist Status, active while the VSCodian editor has focus,
+the plugin is on and the host is not Cursor (`!vscodian.markdown.isCursorHost`).
 The webview also binds `Mod-l` in the editor's own keymap (not while the note is
 read-only); in Cursor the Cursor bridge takes Cmd/Ctrl+L first, in capture phase,
 and opens the chat. Cycle List Checklist is contributed without a key.

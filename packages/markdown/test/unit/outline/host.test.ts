@@ -18,7 +18,7 @@ test("the Markdown Outline shows and follows the first editor opened", async (t)
   t.after(() => fixture.root.dispose());
   assert.equal(
     fixture.view.message,
-    "Open a note in Lumiere to see its headings.",
+    "Open a note in VSCodian to see its headings.",
   );
   const { panel } = fixture.panel("one");
   fixture.open(panel);
@@ -47,7 +47,7 @@ test("Markdown Outline distinguishes a note without headings from leaving the no
   fixture.switchTo(undefined);
   assert.equal(
     fixture.view.message,
-    "Open a note in Lumiere to see its headings.",
+    "Open a note in VSCodian to see its headings.",
   );
   fixture.switchTo(panel);
   assert.equal(fixture.view.message, "No headings.");
@@ -64,8 +64,8 @@ test("the Markdown Outline asks VS Code for nothing but its context keys as note
   fixture.switchTo(undefined);
   await wait(REMOVED_RESTORE_DEBOUNCE_MS);
 
-  // The view lives in the Lumiere container. The native Outline stays in the
-  // Explorer for code and Lumiere PDF, so nothing hides, restores or reveals
+  // The view lives in the VSCodian container. The native Outline stays in the
+  // Explorer for code and VSCodian PDF, so nothing hides, restores or reveals
   // either container (outline.removeView, outline.focus, a view's focus).
   assert.deepEqual(
     fixture.executed
@@ -694,11 +694,13 @@ test("Toggle Markdown Outline targets the view's hide command and restores it wi
   fixture.show(true);
   await fixture.fake.commands.get(TOGGLE_COMMAND)!();
   assert.deepEqual(fixture.executed.at(-1), [
-    "lumiere.markdown.outline.removeView",
+    "vscodian.markdown.outline.removeView",
   ]);
   fixture.show(false);
   await fixture.fake.commands.get(TOGGLE_COMMAND)!();
-  assert.deepEqual(fixture.executed.at(-1), ["lumiere.markdown.outline.focus"]);
+  assert.deepEqual(fixture.executed.at(-1), [
+    "vscodian.markdown.outline.focus",
+  ]);
 });
 
 test("a click on an outline row leaves the tree as it is, so a double-click's second click hits the same row", async (t) => {

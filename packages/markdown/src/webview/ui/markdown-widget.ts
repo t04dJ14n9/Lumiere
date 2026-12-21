@@ -69,7 +69,7 @@ interface RetainedShell {
 
 /**
  * The Edit button's label for a block of `kind`: whole sentences for the
- * kinds Lumiere draws, so each reads naturally in the reader's language.
+ * kinds VSCodian draws, so each reads naturally in the reader's language.
  */
 function editLabel(kind: string): string {
   switch (kind) {

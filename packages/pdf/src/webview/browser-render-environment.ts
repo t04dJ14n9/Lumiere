@@ -4,7 +4,7 @@
  * so that file has no browser or EmbedPDF imports and can be unit-tested
  * under Node.
  *
- * Both engines run Lumiere's host (src/engine-worker), which draws dark paper:
+ * Both engines run VSCodian's host (src/engine-worker), which draws dark paper:
  * the worker is its own script, and the main-thread engine its own transport.
  */
 import { LocalEngine, localEngine } from "@embedpdf/engine";
@@ -48,17 +48,17 @@ export function warmWasm(url: string): Promise<Blob> {
 }
 
 /**
- * Lumiere's engine worker's script, built into viewer.js as a string
+ * VSCodian's engine worker's script, built into viewer.js as a string
  * (scripts/engine-worker.mjs). Imported when a worker is wanted, so that
  * what only warms the WASM (a Node test) need not resolve the bundler's
  * module.
  */
 async function engineWorkerScript(): Promise<string> {
-  return (await import("lumiere:engine-worker")).default;
+  return (await import("vscodian:engine-worker")).default;
 }
 
 /**
- * Lumiere's engine worker, from a blob URL: a worker's script must come from
+ * VSCodian's engine worker, from a blob URL: a worker's script must come from
  * the page's own origin, and the extension's resources do not. The page
  * tells it the page colours before the engine says where its WASM is.
  */
@@ -74,7 +74,7 @@ function startEngineWorker(script: string, health: EngineHealth): Worker {
     });
     watchWorker(worker, health);
     connectEnginePageColors((mode) => {
-      const message: PageColorsMessage = { kind: "lumiere.pageColors", mode };
+      const message: PageColorsMessage = { kind: "vscodian.pageColors", mode };
       worker.postMessage(message);
     });
     return worker;

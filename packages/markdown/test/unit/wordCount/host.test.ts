@@ -9,8 +9,8 @@ import { fakeHost } from "../../support/vscode-fake";
 const NOTE = "file:///vault/Note.md";
 const TEXT = "alpha beta gamma delta";
 
-/** A Lumiere editor on the note, whose webview selection is `selection`. */
-function lumierePanel(selection: string): EditorPanel {
+/** A VSCodian editor on the note, whose webview selection is `selection`. */
+function vscodianPanel(selection: string): EditorPanel {
   return {
     document: { uri: NOTE, getText: () => TEXT },
     rpc: { call: async () => ({ text: selection }) },
@@ -52,17 +52,17 @@ async function start(options: {
   return { root, shown };
 }
 
-test("the focused text editor's selection is counted, not that of the note's Lumiere editor in another group", async (t) => {
+test("the focused text editor's selection is counted, not that of the note's VSCodian editor in another group", async (t) => {
   const f = await start({
-    panels: [lumierePanel("alpha")],
+    panels: [vscodianPanel("alpha")],
     textEditor: { text: TEXT, selection: "beta gamma" },
   });
   t.after(() => f.root.dispose());
   assert.deepEqual(f.shown, ["2 words 10 characters"]);
 });
 
-test("the active Lumiere editor's selection is counted even when a text editor shows the note", async (t) => {
-  const panel = lumierePanel("alpha");
+test("the active VSCodian editor's selection is counted even when a text editor shows the note", async (t) => {
+  const panel = vscodianPanel("alpha");
   const f = await start({
     panels: [panel],
     active: panel,
@@ -105,8 +105,8 @@ test("a caret move does not count the whole note again until its text changes", 
   assert.equal(f.shown.at(-1), "4 words 22 characters");
 });
 
-test("a Lumiere editor on the note is counted when no text editor shows it", async (t) => {
-  const f = await start({ panels: [lumierePanel("")] });
+test("a VSCodian editor on the note is counted when no text editor shows it", async (t) => {
+  const f = await start({ panels: [vscodianPanel("")] });
   t.after(() => f.root.dispose());
   assert.deepEqual(f.shown, ["4 words 22 characters"]);
 });

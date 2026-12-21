@@ -8,7 +8,7 @@ import { forgetModules } from "../../support/module-cache";
 type Mode = "auto" | "on" | "off";
 type Scope = { toString(): string } | null | undefined;
 
-const WARM_KEY = "lumiere.markdown.editor.warmTextDocument";
+const WARM_KEY = "vscodian.markdown.editor.warmTextDocument";
 
 /** `document-warm.ts` loaded against a fake `vscode`, as the VS Code host runs it. */
 function loadDocumentWarm(vscode: unknown) {

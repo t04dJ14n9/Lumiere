@@ -187,7 +187,7 @@ function harness(
     "../../../shared/open-placement": placement,
     "../../../shared/pdf-location": locations,
     "../../../shared/pdf-target-resolution": targets,
-    "./panels": { VIEW_TYPE: "lumiere.pdf.viewer" },
+    "./panels": { VIEW_TYPE: "vscodian.pdf.viewer" },
     "../../../shared/command-ids": { OPEN_LOCATION_COMMAND_ID },
   };
   const source = readFileSync(

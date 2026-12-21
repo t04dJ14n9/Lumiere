@@ -8,9 +8,9 @@ core plugin, on by default as it is there, and it also follows a PDF.
 ## How it works
 
 The view is one view that follows the tab in front: a note, in this editor or
-the text editor, or a PDF (Lumiere PDF's viewer or any editor on a `.pdf`
+the text editor, or a PDF (VSCodian PDF's viewer or any editor on a `.pdf`
 file in a vault). It says to open a note or PDF when the active tab is neither.
-The status bar's count shows beside a Lumiere note, not beside a text editor
+The status bar's count shows beside a VSCodian note, not beside a text editor
 of it, and beside any tab of a PDF. Linked
 mentions come from the vault index (`vault.backlinks`), which inverts each
 note's resolved links; the lines are found by parsing each linking note's
@@ -27,7 +27,7 @@ them reads no note; a note's text is read when its row is expanded. Each line
 leads with the page (`p. 3`) and, when the link quotes a passage, the passage,
 shortened, then the line itself (a narrow side bar would cut the page off the
 end of a long line); a link with a page only is listed too. Clicking a line opens the
-note at the link. The page and passage are read by Lumiere PDF's own reader
+note at the link. The page and passage are read by VSCodian PDF's own reader
 (the `pdfLinkFragments` service), so the view reads a link as the viewer does.
 A Markdown link counts when a click on it opens the PDF: the first place
 `linkCandidatePaths` names that holds a file, and no other (the index also
@@ -55,21 +55,21 @@ first note or PDF is located.
 
 ## Services, events and settings
 
-- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`, and optionally `pdfLinkFragments` (the extension's root provides it from Lumiere PDF; without it a PDF's rows name no page). Listens to `vault/resolved`.
-- Settings: `lumiere.markdown.plugins.backlinks.enabled` (default true);
-  `lumiere.markdown.backlinks.sortOrder` (default `alphabetical`);
-  `lumiere.markdown.backlinks.extraContext` (default false).
+- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`, and optionally `pdfLinkFragments` (the extension's root provides it from VSCodian PDF; without it a PDF's rows name no page). Listens to `vault/resolved`.
+- Settings: `vscodian.markdown.plugins.backlinks.enabled` (default true);
+  `vscodian.markdown.backlinks.sortOrder` (default `alphabetical`);
+  `vscodian.markdown.backlinks.extraContext` (default false).
 
 ## Limits and differences from Obsidian
 
-- The view is a section of the Lumiere activity-bar container rather than an
+- The view is a section of the VSCodian activity-bar container rather than an
   Obsidian sidebar pane. File lists
   honour Obsidian sortOrder for file name and modified time (title-bar
   cycle), names compared numerically as Obsidian compares them ("Note 2"
   before "Note 10"); created-time sorts are omitted because the vault index stores
   mtime only. "Show more context" matches Obsidian's extraContext (adjacent
   lines; off by default; view title toggle +
-  `lumiere.markdown.backlinks.extraContext`).
+  `vscodian.markdown.backlinks.extraContext`).
 - A Markdown link to a PDF that a click cannot open (a bare name that is
   neither beside the note nor at the vault root, or one written in another
   letter case than the file's name) is not listed, though a wikilink to the

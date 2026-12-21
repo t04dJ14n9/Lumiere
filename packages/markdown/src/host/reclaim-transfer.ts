@@ -8,7 +8,7 @@ import type { NavigationIntent } from "../shared/host";
 import { openRange, withNativeSelectionOpen } from "./native-selection-open";
 import { nativeSelectionRange as readNativeSelectionRange } from "./reclaim-selection";
 import {
-  hasLumiereTabInGroup,
+  hasVSCodianTabInGroup,
   kindOf,
   labelUri,
   reclaimKey,
@@ -63,7 +63,7 @@ export function createReclaimTransfer(
       }
       // Missing file: leave built-in Text Editor (dirty buffer until Save)
       // and keep it as the reader's text editor until that tab closes.
-      // Do not openWith Lumiere or untitled-bridge (product lock 2026-11-04).
+      // Do not openWith VSCodian or untitled-bridge (product lock 2026-11-04).
       if (isMarkdownAbsentOnDisk(uri)) {
         if (kindOf(shown) === "text") {
           readerText.keep(uri);
@@ -121,7 +121,7 @@ function startPendingReclaim(options: {
   pending.set(key, next);
   void reopen(uri, next, navigation)
     .catch((error) => {
-      console.error("Lumiere editor transfer failed", error);
+      console.error("VSCodian editor transfer failed", error);
     })
     .finally(() => {
       if (pending.get(key) === next) {
@@ -183,7 +183,7 @@ async function reopen(
   }
   const { column } = request;
   refreshRequestSelection(native, uri, request);
-  const reusesPanel = hasLumiereTabInGroup(native, uri);
+  const reusesPanel = hasVSCodianTabInGroup(native, uri);
   const open = () =>
     vscode.commands.executeCommand("vscode.openWith", target, viewType, {
       viewColumn: column,
@@ -220,7 +220,7 @@ async function reopen(
     return;
   }
   // openWith opens a second tab beside the native one; left open, a Cursor
-  // Markdown tab would sit next to the note's Lumiere tab.
+  // Markdown tab would sit next to the note's VSCodian tab.
   const left = currentTab(request);
   if (left && !left.isDirty) {
     await vscode.window.tabGroups.close(left, true);

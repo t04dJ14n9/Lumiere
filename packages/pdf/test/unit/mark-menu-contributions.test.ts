@@ -39,23 +39,23 @@ test("selected text gets Highlight, Underline, Strikeout and Squiggly side by si
     ],
   );
   for (const entry of marks.slice(0, 4)) {
-    assert.match(entry.when ?? "", /webviewId == 'lumiere\.pdf\.viewer'/u);
-    assert.match(entry.when ?? "", /lumiere\.pdf\.hasTextSelection/u);
+    assert.match(entry.when ?? "", /webviewId == 'vscodian\.pdf\.viewer'/u);
+    assert.match(entry.when ?? "", /vscodian\.pdf\.hasTextSelection/u);
   }
 });
 
 test("there is no Add Annotation and no Mark Text submenu: Copy Link for Agents hands text to an agent", () => {
   const ids = new Set(contributes().commands.map((entry) => entry.command));
-  assert.equal(ids.has("lumiere.pdf.addAnnotation"), false);
-  assert.equal(contributes().menus["lumiere.pdf.markText"], undefined);
+  assert.equal(ids.has("vscodian.pdf.addAnnotation"), false);
+  assert.equal(contributes().menus["vscodian.pdf.markText"], undefined);
   assert.equal(
     contributes().submenus.some(
-      (submenu) => submenu.id === "lumiere.pdf.markText",
+      (submenu) => submenu.id === "vscodian.pdf.markText",
     ),
     false,
   );
   assert.ok(
-    contextEntry((entry) => entry.command === "lumiere.pdf.copyLinkForAgent"),
+    contextEntry((entry) => entry.command === "vscodian.pdf.copyLinkForAgent"),
   );
 });
 
@@ -64,22 +64,22 @@ test("a mark gets Edit Note…, Change Color and Delete, and nothing else does",
     contextEntry(
       (entry) => entry.command === VIEW_COMMAND_IDS.editAnnotationNote,
     ),
-    contextEntry((entry) => entry.submenu === "lumiere.pdf.annotationColor"),
+    contextEntry((entry) => entry.submenu === "vscodian.pdf.annotationColor"),
     contextEntry(
       (entry) => entry.command === VIEW_COMMAND_IDS.deleteAnnotation,
     ),
   ];
   for (const entry of entries) {
     assert.ok(entry?.when);
-    assert.match(entry.when, /lumiere\.pdf\.hasAnnotationSelection/u);
+    assert.match(entry.when, /vscodian\.pdf\.hasAnnotationSelection/u);
     // Neither any selection nor the removed Annotate mode gates them.
     assert.doesNotMatch(
       entry.when.replace(/hasAnnotationSelection/gu, ""),
-      /hasSelection|lumiere\.pdf\.tool/u,
+      /hasSelection|vscodian\.pdf\.tool/u,
     );
   }
   assert.deepEqual(
-    contributes().menus["lumiere.pdf.annotationColor"]?.map(
+    contributes().menus["vscodian.pdf.annotationColor"]?.map(
       (entry) => entry.command,
     ),
     ANNOTATION_COLOR_COMMAND_IDS.map((command) => command.id),
@@ -87,7 +87,7 @@ test("a mark gets Edit Note…, Change Color and Delete, and nothing else does",
   const labels = Object.fromEntries(
     contributes().submenus.map((submenu) => [submenu.id, submenu.label]),
   );
-  assert.equal(labels["lumiere.pdf.annotationColor"], "Change Color");
+  assert.equal(labels["vscodian.pdf.annotationColor"], "Change Color");
 });
 
 test("the mark entries sit between the agent group and the view groups", () => {
@@ -103,20 +103,20 @@ test("the mark entries sit between the agent group and the view groups", () => {
 test("there is no Annotate mode, tool picker or colour picker any more", () => {
   const ids = new Set(contributes().commands.map((entry) => entry.command));
   for (const removed of [
-    "lumiere.pdf.selectAnnotateTool",
-    "lumiere.pdf.toggleAnnotateTool",
-    "lumiere.pdf.pickAnnotationTool",
-    "lumiere.pdf.pickAnnotationColor",
+    "vscodian.pdf.selectAnnotateTool",
+    "vscodian.pdf.toggleAnnotateTool",
+    "vscodian.pdf.pickAnnotationTool",
+    "vscodian.pdf.pickAnnotationColor",
   ]) {
     assert.equal(ids.has(removed), false, removed);
   }
   const text = JSON.stringify(contributes());
-  assert.doesNotMatch(text, /lumiere\.pdf\.tool == 'annotate'/u);
+  assert.doesNotMatch(text, /vscodian\.pdf\.tool == 'annotate'/u);
   for (const tool of ["highlight", "underline", "strikeout"] as const) {
     const shortcut = contributes().keybindings.find(
       (entry) => entry.command === MARK_COMMAND_IDS[tool],
     );
-    assert.match(shortcut?.when ?? "", /lumiere\.pdf\.hasTextSelection/u);
+    assert.match(shortcut?.when ?? "", /vscodian\.pdf\.hasTextSelection/u);
   }
 });
 
@@ -128,7 +128,7 @@ test("each mark and colour command sends its viewer action", () => {
     action: "markSelection",
     tool: "squiggly",
   });
-  assert.deepEqual(actions.get("lumiere.pdf.annotationColor.blue"), {
+  assert.deepEqual(actions.get("vscodian.pdf.annotationColor.blue"), {
     action: "setMarkColor",
     color: "#4DABF7",
   });
@@ -146,13 +146,13 @@ test("selected text also gets Highlight with Note, after the four marks", () => 
     (item) => item.command === VIEW_COMMAND_IDS.highlightWithNote,
   );
   assert.equal(entry?.group, "0_mark@5");
-  assert.match(entry?.when ?? "", /webviewId == 'lumiere\.pdf\.viewer'/u);
-  assert.match(entry?.when ?? "", /lumiere\.pdf\.hasTextSelection/u);
+  assert.match(entry?.when ?? "", /webviewId == 'vscodian\.pdf\.viewer'/u);
+  assert.match(entry?.when ?? "", /vscodian\.pdf\.hasTextSelection/u);
   const command = contributes().commands.find(
     (item) => item.command === VIEW_COMMAND_IDS.highlightWithNote,
   );
   assert.equal(command?.title, "Highlight with Note");
-  assert.match(command?.enablement ?? "", /lumiere\.pdf\.hasTextSelection/u);
+  assert.match(command?.enablement ?? "", /vscodian\.pdf\.hasTextSelection/u);
   const action = VIEW_ACTION_COMMANDS.find(
     (item) => item.id === VIEW_COMMAND_IDS.highlightWithNote,
   )?.action;

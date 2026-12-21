@@ -49,7 +49,7 @@ function activeTarget(editor: ActiveEditor): {
 
 /**
  * The count of notes that link to the target. A note's count shows only
- * beside Lumiere's editor, as the view does, not beside a text editor of it;
+ * beside VSCodian's editor, as the view does, not beside a text editor of it;
  * a PDF has no text editor, so its count shows beside any tab of it.
  */
 function showCount(
@@ -70,7 +70,7 @@ function showCount(
     source.targetKind === "pdf"
       ? t("Notes that link to this PDF")
       : t("Notes that link to this note"),
-    "lumiere.markdown.backlinks.focus",
+    "vscodian.markdown.backlinks.focus",
   );
 }
 
@@ -229,7 +229,7 @@ export const backlinksHost: Plugin = {
       ctx.pdfLinkFragments,
     );
     const tree = ctx.views.tree(VIEW_ID, source, { publishReady: true });
-    const status = ctx.views.status("lumiere.markdown.backlinks", 100);
+    const status = ctx.views.status("vscodian.markdown.backlinks", 100);
     ctx.effect(() => () => tree.dispose());
     ctx.effect(() => () => status.dispose());
     const { refresh, schedule } = wireRefresh(ctx, source, tree, status);

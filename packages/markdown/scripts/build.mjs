@@ -10,7 +10,7 @@ import {
   FIRST_VIEW_FILE,
   mergeFirstView,
 } from "./merge-first-view.mjs";
-// Builds Lumiere's assets into this package's dist/: the editor,
+// Builds VSCodian's assets into this package's dist/: the editor,
 // diff and graph webviews, the vault and search workers, and the public API
 // declarations. The extension host is bundled by the repository root
 // (scripts/build.mjs there), which copies this dist/ into dist/markdown/.

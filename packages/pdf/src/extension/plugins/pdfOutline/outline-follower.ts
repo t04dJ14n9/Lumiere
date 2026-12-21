@@ -5,8 +5,8 @@ import { findActiveOutlineItem, followPosition } from "../../../shared/outline";
 import type { PdfSettings } from "../../settings";
 import type { PdfPanels } from "../pdf/panels";
 
-export const FOLLOW_SETTING = "lumiere.pdf.outline.followCursor";
-const FOLLOW_CONTEXT = "lumiere.pdf.outlineFollowCursor";
+export const FOLLOW_SETTING = "vscodian.pdf.outline.followCursor";
+const FOLLOW_CONTEXT = "vscodian.pdf.outlineFollowCursor";
 /**
  * How long after a click on a bookmark the jump it made is left alone:
  * long enough for a double-click's second click and the viewer's reply.

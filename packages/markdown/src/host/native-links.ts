@@ -48,13 +48,13 @@ export function registerNativeLinks(navigation: NativeNavigation) {
   });
 }
 
-/** The note's vault, as the Lumiere view finds it: the nearest root marker. */
+/** The note's vault, as the VSCodian view finds it: the nearest root marker. */
 async function vaultRoot(
   source: vscode.Uri,
   workspace: vscode.Uri,
 ): Promise<vscode.Uri> {
   const markers = vscode.workspace
-    .getConfiguration("lumiere.markdown", source)
+    .getConfiguration("vscodian.markdown", source)
     .get<string[]>("vault.rootMarkers", [".obsidian"]);
   const root = await findVaultRoot(
     foldersUpTo(source.toString(), workspace.toString()),

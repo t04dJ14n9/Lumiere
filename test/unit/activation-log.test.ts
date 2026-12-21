@@ -11,7 +11,7 @@ function scratchLogs(t: TestContext): string {
   return logs;
 }
 
-test("the activation time comes from the Lumiere output channel's log", (t) => {
+test("the activation time comes from the VSCodian output channel's log", (t) => {
   const logs = scratchLogs(t);
   // The layout VS Code writes for the extension host's log channel.
   const channel = path.join(
@@ -19,11 +19,11 @@ test("the activation time comes from the Lumiere output channel's log", (t) => {
     "20261213T164059",
     "window1",
     "exthost",
-    "t04dj14n9.lumiere",
+    "t04dj14n9.vscodian",
   );
   mkdirSync(channel, { recursive: true });
   writeFileSync(
-    path.join(channel, "Lumiere.log"),
+    path.join(channel, "VSCodian.log"),
     "2026-12-13 16:41:05.587 [info] Activated in 27 ms\n",
   );
   assert.equal(activationMs(logs), 27);

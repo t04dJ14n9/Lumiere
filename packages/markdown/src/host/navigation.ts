@@ -393,12 +393,12 @@ async function openNavigation(options: OpenNavigation): Promise<void> {
   }
 }
 
-/** Lumiere PDF's public command (in this extension): open a PDF at a location. */
-export const PDF_OPEN_LOCATION_COMMAND = "lumiere.pdf.openLocation";
+/** VSCodian PDF's public command (in this extension): open a PDF at a location. */
+export const PDF_OPEN_LOCATION_COMMAND = "vscodian.pdf.openLocation";
 
 /**
- * Open a PDF in Lumiere PDF, at the page a link such as
- * `[[paper.pdf#page=3]]` names. Lumiere PDF's Copy link writes
+ * Open a PDF in VSCodian PDF, at the page a link such as
+ * `[[paper.pdf#page=3]]` names. VSCodian PDF's Copy link writes
  * `paper.pdf#page=3:~:text=…` (older versions `page=3#:~:text=…`), so
  * `page=N` may be followed by `&…`, by that `:~:` directive (with or without a
  * `#` before it), or by nothing. Any other fragment (Obsidian ignores those

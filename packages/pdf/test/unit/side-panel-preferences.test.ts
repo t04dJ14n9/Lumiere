@@ -53,14 +53,14 @@ test("the last side panel state the reader chose is kept for the next editor", (
     tab: "annotations",
   });
   // One entry for every PDF, not one per file.
-  assert.deepEqual([...values.keys()], ["lumiere.pdf.sidePanel"]);
+  assert.deepEqual([...values.keys()], ["vscodian.pdf.sidePanel"]);
 });
 
 test("a saved state that is not one is ignored, and one with missing parts is mended", () => {
   const { preferences, values } = open();
-  values.set("lumiere.pdf.sidePanel", "open");
+  values.set("vscodian.pdf.sidePanel", "open");
   assert.equal(preferences.sidePanel(), undefined);
-  values.set("lumiere.pdf.sidePanel", { open: true, width: 100000 });
+  values.set("vscodian.pdf.sidePanel", { open: true, width: 100000 });
   assert.deepEqual(preferences.sidePanel(), {
     open: true,
     width: 640,
@@ -74,7 +74,7 @@ test("the side panel's outline follows the cursor unless the Explorer's setting 
     true,
   );
   assert.equal(
-    open({ "lumiere.pdf.outline.followCursor": false }).preferences.settings(
+    open({ "vscodian.pdf.outline.followCursor": false }).preferences.settings(
       "file:///a.pdf",
     ).outlineFollowCursor,
     false,
@@ -83,12 +83,12 @@ test("the side panel's outline follows the cursor unless the Explorer's setting 
 
 test("changing Follow Cursor tells every open viewer its new settings", () => {
   const { change, told } = open();
-  change("lumiere.pdf.outline.followCursor", false);
+  change("vscodian.pdf.outline.followCursor", false);
   assert.equal(told.length, 1);
   assert.equal(
     (told[0]!.settings as { outlineFollowCursor: boolean }).outlineFollowCursor,
     false,
   );
-  change("lumiere.pdf.somethingElse", 1);
+  change("vscodian.pdf.somethingElse", 1);
   assert.equal(told.length, 1);
 });

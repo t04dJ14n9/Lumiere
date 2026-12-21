@@ -467,10 +467,10 @@ test("a PDF the tools cannot read is refused with the reason, and a path outside
       assert.match(outside.text, /inside this window's workspace folders/u);
     }
     const none = await callTool(deps, tool, extra);
-    assert.match(none.text, /No PDF has been viewed in Lumiere/u, tool);
+    assert.match(none.text, /No PDF has been viewed in VSCodian/u, tool);
   }
   const annotations = await callTool(deps, "list_pdf_annotations", {});
-  assert.match(annotations.text, /No PDF has been viewed in Lumiere/u);
+  assert.match(annotations.text, /No PDF has been viewed in VSCodian/u);
 });
 
 test("without a path the tools read the PDF the user viewed last, open or not", async () => {
@@ -626,7 +626,7 @@ const SHA = "ab".repeat(32);
 
 /** The file of marks the viewer would have saved for the PDF whose hash is SHA. */
 function saveMarks(text: string | undefined): void {
-  const file = workspace.uri(`.lumiere/pdf-annotations/${SHA}.json`).path;
+  const file = workspace.uri(`.vscodian/pdf-annotations/${SHA}.json`).path;
   vscode.workspace.fs.readFile = (async (uri: vscode.Uri) => {
     if (uri.path === file && text !== undefined) {
       return new TextEncoder().encode(text);
@@ -837,7 +837,7 @@ test("a PDF that is not open is hashed to find its marks' file", async () => {
   const bytes = new TextEncoder().encode("%PDF-1.4\nthe bytes\n%%EOF\n");
   const { createHash } = await import("node:crypto");
   const sha = createHash("sha256").update(bytes).digest("hex");
-  const file = workspace.uri(`.lumiere/pdf-annotations/${sha}.json`).path;
+  const file = workspace.uri(`.vscodian/pdf-annotations/${sha}.json`).path;
   const pdf = workspace.uri("papers/a.pdf").path;
   vscode.workspace.fs.readFile = (async (uri: vscode.Uri) => {
     if (uri.path === pdf) {

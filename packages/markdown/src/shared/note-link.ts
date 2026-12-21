@@ -11,7 +11,7 @@
  *
  * The path is the note's path in its workspace folder behind a leading `/`,
  * which a link resolves from the vault root (`link-location.ts`). The `#L`
- * fragment is what `noteLineFragment` reads back, so a click in Lumiere
+ * fragment is what `noteLineFragment` reads back, so a click in VSCodian
  * selects the same lines.
  */
 import { blockquote } from "@workshop/agents/handoff";

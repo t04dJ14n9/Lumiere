@@ -1,6 +1,6 @@
 # Bridge envelope
 
-Lumiere and Lumiere PDF stay separate extensions. Each
+VSCodian and VSCodian PDF stay separate extensions. Each
 publishes a command that returns the user's current selection as one
 versioned envelope. This is not the Copy Link for Agents clipboard text
 (`docs/agent-handoff-format.md` is unchanged).
@@ -8,19 +8,19 @@ versioned envelope. This is not the Copy Link for Agents clipboard text
 | Command | Producer |
 | --- | --- |
 | `vscodeEmbedPdf.bridge.envelope` | `"pdf"` |
-| `lumiere.markdown.bridge.envelope` | `"markdown"` |
+| `vscodian.markdown.bridge.envelope` | `"markdown"` |
 
 The PDF command keeps its `vscodeEmbedPdf.bridge.envelope` id across the product's
 renames so existing peer integrations can discover it.
 
-Version is `1`. The object matches Lumiere's Workbench v1
-`BridgeEnvelope` so Lumiere's `parseBridgeEnvelope` accepts a PDF result.
+Version is `1`. The object matches VSCodian's Workbench v1
+`BridgeEnvelope` so VSCodian's `parseBridgeEnvelope` accepts a PDF result.
 
-Lumiere is the aggregator: it returns a Markdown selection when the active
+VSCodian is the aggregator: it returns a Markdown selection when the active
 editor has one, otherwise it calls this command when the command is
-registered. This command does **not** call Lumiere back (and does not
+registered. This command does **not** call VSCodian back (and does not
 accept an `includePeers` flag), so the two cannot recurse. A missing
-command or a failing peer on the Lumiere side leaves that call empty.
+command or a failing peer on the VSCodian side leaves that call empty.
 
 No PDF selection returns `undefined`. The command does not write the clipboard.
 

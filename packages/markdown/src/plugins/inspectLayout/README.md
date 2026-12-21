@@ -9,7 +9,7 @@ the note.
 
 ## How it works
 
-The window has one record of what Lumiere closed. The first Inspect view to
+The window has one record of what VSCodian closed. The first Inspect view to
 open starts the closing; the last to finish starts the opening. Two views open
 at once (two notes' dialogs, or a dialog and the graph) share that record and
 the parts are not measured again; a view that opens while another finishes
@@ -107,16 +107,16 @@ The host half injects `editors` and the host service `hostCommands`, provides
   200 ms wait for a resize that never comes: all three can take about 0.6 s.
   The dialog is already open and never waits for it.
 - A panel's size and a side bar's width come back as VS Code remembers them;
-  Lumiere does not restore them itself. Editor groups are never maximized or
+  VSCodian does not restore them itself. Editor groups are never maximized or
   rearranged.
 - **A maximized panel comes back open but not maximized.** It hides the editor,
   so only the Vault Graph can be opened while it is maximized; VS Code 1.148
-  un-maximizes the panel then (checked in a real window), and Lumiere does not
+  un-maximizes the panel then (checked in a real window), and VSCodian does not
   maximize it again.
 - A Vault Graph tab behind another keeps the parts closed until it is closed.
   The graph's page needs WebGL 2: where it cannot draw, it never reports
   `ready` and no part is closed.
 - **A part that could not be measured stays closed.** If the webview does not
-  answer while the view opens, Lumiere cannot tell whether the part was open,
+  answer while the view opens, VSCodian cannot tell whether the part was open,
   so it does not reopen it at the finish, even one that was open. Reopen it
   with its usual keys.

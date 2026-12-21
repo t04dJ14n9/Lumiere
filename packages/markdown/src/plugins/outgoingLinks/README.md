@@ -26,9 +26,9 @@ previous and next source lines.
 
 - Injects the host services `settings`, `hostCommands`, `views`, `activeEditor`
   and `navigation`, plus `vaults`. Listens to `vault/resolved`.
-- Settings: `lumiere.markdown.plugins.outgoingLinks.enabled` (default true, as Obsidian's core plugin is);
-  `lumiere.markdown.outgoingLinks.sortOrder` (default `alphabetical`);
-  `lumiere.markdown.outgoingLinks.extraContext` (default `false`).
+- Settings: `vscodian.markdown.plugins.outgoingLinks.enabled` (default true, as Obsidian's core plugin is);
+  `vscodian.markdown.outgoingLinks.sortOrder` (default `alphabetical`);
+  `vscodian.markdown.outgoingLinks.extraContext` (default `false`).
 
 ## Limits and differences from Obsidian
 

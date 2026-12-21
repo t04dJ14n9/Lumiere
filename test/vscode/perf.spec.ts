@@ -31,7 +31,7 @@ async function frameOf(page: Page): Promise<Frame> {
       return frame;
     }
   }
-  throw new Error("No Lumiere frame");
+  throw new Error("No VSCodian frame");
 }
 
 async function sample(page: Page, file: string): Promise<Sample> {

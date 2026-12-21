@@ -42,7 +42,7 @@ async function savedMarks(bytes: Uint8Array): Promise<string> {
   try {
     const document = await engine.open(
       { kind: "bytes", bytes },
-      { identity: { displayName: "Lumiere" } },
+      { identity: { displayName: "VSCodian" } },
     );
     const { pages } = await document.pages.list();
     const mark = (index: number, quadPoints: ReturnType<typeof quad>[]) =>
@@ -72,7 +72,7 @@ async function setup(t: TestContext) {
   const sha = createHash("sha256").update(bytes).digest("hex");
   const sidecar = path.join(
     workspace.root,
-    ".lumiere",
+    ".vscodian",
     "pdf-annotations",
     `${sha}.json`,
   );

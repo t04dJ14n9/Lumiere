@@ -77,7 +77,7 @@ export function renderBaseEmbed(
 }
 
 /**
- * A line naming the date tokens the base's formulas use that Lumiere
+ * A line naming the date tokens the base's formulas use that VSCodian
  * cannot write, or none.
  */
 function dateTokenWarnings(

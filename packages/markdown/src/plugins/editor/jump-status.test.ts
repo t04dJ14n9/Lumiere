@@ -47,10 +47,10 @@ test("the arrows show while a note is active, with a command only where they can
   const { views, entries } = fakeViews();
   const status = createJumpStatus(views);
   status.update({ isNoteActive: true, canBack: true, canForward: false });
-  const back = entries.get("lumiere.markdown.jumpBack")!;
-  const forward = entries.get("lumiere.markdown.jumpForward")!;
+  const back = entries.get("vscodian.markdown.jumpBack")!;
+  const forward = entries.get("vscodian.markdown.jumpForward")!;
   assert.equal(back.shown?.text, "$(arrow-left)");
-  assert.equal(back.shown?.command, "lumiere.markdown.jumpBack");
+  assert.equal(back.shown?.command, "vscodian.markdown.jumpBack");
   assert.equal(forward.shown?.text, "$(arrow-right)");
   assert.equal(forward.shown?.command, undefined);
   assert.ok(back.priority > forward.priority, "back sits left of forward");

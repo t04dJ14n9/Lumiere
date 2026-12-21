@@ -46,8 +46,8 @@ test("Cmd/Ctrl+L and Cmd/Ctrl+K from the webview run Cursor Chat and Edit", asyn
   assert.equal(await client.call(protocol, "handOff", { mode: "chat" }), true);
   assert.equal(await client.call(protocol, "handOff", { mode: "edit" }), true);
   assert.deepEqual(executed, [
-    "lumiere.markdown.cursorBridge.chat",
-    "lumiere.markdown.cursorBridge.edit",
+    "vscodian.markdown.cursorBridge.chat",
+    "vscodian.markdown.cursorBridge.edit",
   ]);
   await root.dispose();
 });

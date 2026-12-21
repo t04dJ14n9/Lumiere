@@ -22,7 +22,7 @@ export function canPreview(href: string, wiki = false): boolean {
 }
 
 /**
- * Hovering previews a link only with Mod (Cmd or Ctrl) held, as Obsidian's
+ * Hovering previews a link by default with Mod (Cmd or Ctrl) held, as Obsidian's
  * editor hover source does by default (`defaultMod`). The same holds for
  * links rendered inside tables, callouts and embeds: they are in the editor
  * too, so a plain hover over a table full of links does not pop previews.
@@ -36,13 +36,14 @@ export function linkPreviews(
   root: HTMLElement,
   context: () => PreviewContext,
   restoreFocus?: () => void,
+  plainHover = () => false,
 ): {
   dispose(): void;
   refresh(): void;
   close(): void;
   preview(link: HTMLElement): void;
 } {
-  return new LinkPreviews(root, context, restoreFocus);
+  return new LinkPreviews(root, context, restoreFocus, plainHover);
 }
 
 /** Hover/focus lifetime and asynchronous ownership for one editor's preview. */
@@ -52,7 +53,8 @@ class LinkPreviews {
   private shown: HTMLElement | null = null;
   private popup?: HTMLElement;
   private body?: HTMLElement;
-  private timer?: ReturnType<typeof setTimeout>;
+  private hideTimer?: ReturnType<typeof setTimeout>;
+  private showTimer?: ReturnType<typeof setTimeout>;
   private generation = 0;
   private renderedPass?: RenderPass;
   private reload?: () => void;
@@ -61,6 +63,7 @@ class LinkPreviews {
     private readonly root: HTMLElement,
     private readonly context: () => PreviewContext,
     private readonly restoreFocus?: () => void,
+    private readonly plainHover = () => false,
   ) {
     this.registerHover();
     this.registerKeyboard();
@@ -68,8 +71,16 @@ class LinkPreviews {
   }
 
   close(): void {
+    this.cancelShow();
+    this.hovered = null;
+    this.dismissPopup();
+  }
+
+  // The old card's 200 ms grace period can expire while a different link
+  // is still waiting for its 300 ms hover. Keep that link and its timer.
+  private dismissPopup(): void {
     const focused = this.popup?.contains(document.activeElement);
-    clearTimeout(this.timer);
+    clearTimeout(this.hideTimer);
     // A closed or replaced popup cannot acquire a late resource/render result.
     this.generation++;
     this.shown = null;
@@ -200,19 +211,7 @@ class LinkPreviews {
     const options = { signal: this.abort.signal };
     this.root.addEventListener(
       "mousemove",
-      (event) => {
-        const target =
-          event.target instanceof Element
-            ? event.target.closest<HTMLElement>("a[href], [data-href]")
-            : null;
-        if (target !== this.hovered) {
-          clearTimeout(this.timer);
-          this.hovered = target;
-        }
-        if (target && isPreviewHover(event) && this.shown !== target) {
-          this.scheduleShow(target);
-        }
-      },
+      (event) => this.move(event),
       options,
     );
     document.addEventListener(
@@ -220,24 +219,71 @@ class LinkPreviews {
       (event) => this.mouseOver(event),
       options,
     );
+    document.addEventListener(
+      "mouseout",
+      (event) => {
+        if (!event.relatedTarget) {
+          this.leave();
+        }
+      },
+      options,
+    );
+  }
+
+  private move(event: MouseEvent): void {
+    if (
+      !(event.target instanceof Element) ||
+      this.popup?.contains(event.target)
+    ) {
+      return;
+    }
+    const link = event.target.closest<HTMLElement>("a[href], [data-href]");
+    if (link !== this.hovered) {
+      this.cancelShow();
+      this.hovered = link;
+    }
+    if (link && (this.plainHover() || isPreviewHover(event))) {
+      this.scheduleShow(link);
+    } else {
+      this.cancelShow();
+    }
   }
 
   private mouseOver(event: MouseEvent): void {
-    if (document.querySelector(".image-inspector[open]")) {
-      clearTimeout(this.timer);
+    const node = event.target as Node;
+    if (
+      this.popup?.contains(node) ||
+      this.shown?.contains(node) ||
+      document.querySelector(".image-inspector[open]")
+    ) {
+      this.keepPopup();
       return;
     }
-    const target = event.target as Node;
-    if (this.popup?.contains(target) || this.hovered?.contains(target)) {
-      clearTimeout(this.timer);
-      return;
+    if (!this.hovered?.contains(node)) {
+      this.leave();
     }
-    clearTimeout(this.timer);
+  }
+
+  private keepPopup(): void {
+    clearTimeout(this.hideTimer);
+    this.cancelShow();
     this.hovered = null;
-    if (this.popup) {
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.close(), 200);
+  }
+
+  private leave(): void {
+    this.cancelShow();
+    this.hovered = null;
+    // Allow crossing the gap to the card. A keyboard-opened card keeps
+    // focus until Escape or a focus change, even if the pointer moves.
+    if (this.popup && !this.popup.contains(document.activeElement)) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = setTimeout(() => this.dismissPopup(), 200);
     }
+  }
+
+  private cancelShow(): void {
+    clearTimeout(this.showTimer);
+    delete this.showTimer;
   }
 
   private registerKeyboard(): void {
@@ -248,8 +294,12 @@ class LinkPreviews {
     document.addEventListener(
       "keyup",
       (event) => {
-        if ((event.key === "Control" || event.key === "Meta") && !this.popup) {
-          clearTimeout(this.timer);
+        if (
+          (event.key === "Control" || event.key === "Meta") &&
+          !this.plainHover() &&
+          !isPreviewHover(event)
+        ) {
+          this.cancelShow();
         }
       },
       { signal: this.abort.signal },
@@ -260,7 +310,11 @@ class LinkPreviews {
     if (insideImageInspector(event.target)) {
       return;
     }
-    if (event.key === "Escape" && this.popup) {
+    if (event.key === "Escape") {
+      this.cancelShow();
+      if (!this.popup) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       this.close();
@@ -281,9 +335,18 @@ class LinkPreviews {
   }
 
   private scheduleShow(link: HTMLElement): void {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      void this.show(link);
+    if (
+      this.showTimer !== undefined ||
+      this.shown === link ||
+      this.popup?.contains(document.activeElement)
+    ) {
+      return;
+    }
+    this.showTimer = setTimeout(() => {
+      delete this.showTimer;
+      if (this.hovered === link && this.root.contains(link)) {
+        void this.show(link);
+      }
     }, 300);
   }
 
@@ -296,7 +359,9 @@ class LinkPreviews {
         if (insideImageInspector(event.target)) {
           return;
         }
-        if (this.popup && !this.popup.contains(event.target as Node)) {
+        if (this.popup?.contains(event.target as Node)) {
+          this.keepPopup();
+        } else if (this.popup) {
           this.close();
         }
       },

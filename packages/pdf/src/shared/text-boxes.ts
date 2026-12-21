@@ -5,7 +5,7 @@ import {
 } from "@embedpdf/engine-core/public";
 import type { PageRect } from "./geometry";
 
-/** A box in page space as `[left, top, right, bottom]`, Lumiere's `PageRect`. */
+/** A box in page space as `[left, top, right, bottom]`, VSCodian's `PageRect`. */
 export type Bounds = PageRect;
 
 /** The box of the character at `index` of `run`, hugging its shape. */

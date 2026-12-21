@@ -11,11 +11,13 @@ const { viewType, filenamePatterns: markdownPatterns } = MARKDOWN_EDITOR;
 const NATIVE_TEXT_EDITOR = "default";
 
 /**
- * Open Markdown in Lumiere directly, so VS Code hands a note to Lumiere without
+ * Open Markdown in VSCodian directly, so VS Code hands a note to VSCodian without
  * first opening it in its text editor (about 75 ms of a cold open). Other
  * patterns are kept.
  */
-export function withMarkdownLumiere(existing: unknown): Record<string, string> {
+export function withMarkdownVSCodian(
+  existing: unknown,
+): Record<string, string> {
   const associations: Record<string, string> = {};
   if (existing && typeof existing === "object" && !Array.isArray(existing)) {
     for (const [pattern, editor] of Object.entries(existing)) {
@@ -44,7 +46,7 @@ function opensMarkdownHere(
   );
 }
 
-/** Lumiere's earlier route (#458): Markdown through the text editor, then reclaimed. */
+/** VSCodian's earlier route (#458): Markdown through the text editor, then reclaimed. */
 function opensThroughText(
   existing: unknown,
   storage: HostServices["storage"],
@@ -71,11 +73,11 @@ async function migrateTextRoute(
   if (!opensThroughText(existing, host.storage)) {
     return;
   }
-  await host.settings.editorAssociations.write(withMarkdownLumiere(existing));
+  await host.settings.editorAssociations.write(withMarkdownVSCodian(existing));
 }
 
 /**
- * DESIGN §25.2: Lumiere is Markdown's default editor; this records it for one
+ * DESIGN §25.2: VSCodian is Markdown's default editor; this records it for one
  * workspace, so notes open in it there even when the user settings keep VS
  * Code's text editor (`"*.md": "default"`).
  */
@@ -94,15 +96,15 @@ export async function useForMarkdownInWorkspace(
   }
   if (opensMarkdownHere(existing, host.storage)) {
     host.dialogs.inform(
-      t("Markdown files in this workspace already open in Lumiere."),
+      t("Markdown files in this workspace already open in VSCodian."),
     );
     return;
   }
   await host.storage.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  await associations.write(withMarkdownLumiere(existing));
+  await associations.write(withMarkdownVSCodian(existing));
   host.dialogs.inform(
     t(
-      "Markdown files in this workspace now open in Lumiere. Use Open as Text or Reopen Editor With… for the text editor.",
+      "Markdown files in this workspace now open in VSCodian. Use Open as Text or Reopen Editor With… for the text editor.",
     ),
   );
 }

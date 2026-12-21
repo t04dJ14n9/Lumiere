@@ -28,7 +28,11 @@ export function createPreviewPopup(actions: PopupActions): {
   const body = document.createElement("div");
   body.className = "link-preview-body";
   body.textContent = t("Loading…");
-  popup.append(toolbar, body);
+  const header = document.createElement("div");
+  header.className = "link-preview-title";
+  header.textContent = label;
+  header.title = label;
+  popup.append(toolbar, header, body);
   return { popup, body, open };
 }
 
@@ -61,7 +65,32 @@ export function mountPreviewPopup(
   }
   const bounds = link.getBoundingClientRect();
   popup.style.left = `${Math.max(8, Math.min(bounds.left, innerWidth - popup.offsetWidth - 8))}px`;
-  popup.style.top = `${Math.max(8, Math.min(bounds.bottom + 6, innerHeight - (POPOVER_HEIGHT + 8)))}px`;
+  const placement = previewPlacement(bounds, innerHeight);
+  popup.style.maxHeight = placement.maxHeight + "px";
+  if ("bottom" in placement) {
+    popup.style.bottom = placement.bottom + "px";
+  } else {
+    popup.style.top = placement.top + "px";
+  }
+}
+
+/** Anchor the near edge while an asynchronous preview grows. */
+export function previewPlacement(
+  bounds: Pick<DOMRect, "top" | "bottom">,
+  height: number,
+) {
+  const above = bounds.top - 14;
+  const below = height - bounds.bottom - 14;
+  if (below < POPOVER_HEIGHT && above > below) {
+    return {
+      bottom: height - bounds.top + 6,
+      maxHeight: Math.max(30, Math.min(above, POPOVER_HEIGHT)),
+    };
+  }
+  return {
+    top: bounds.bottom + 6,
+    maxHeight: Math.max(30, Math.min(below, POPOVER_HEIGHT)),
+  };
 }
 
 export function previewLabel(href: string): string {

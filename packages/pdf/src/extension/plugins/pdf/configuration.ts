@@ -3,7 +3,7 @@ import type { PdfConfiguration } from "../../../shared/host";
 
 /**
  * VS Code's settings by full key. A key is read as VS Code's settings API
- * reads it: its section (`lumiere.pdf.view`), then the name in it, scoped
+ * reads it: its section (`vscodian.pdf.view`), then the name in it, scoped
  * to the file so folder settings apply.
  */
 export const vscodePdfConfiguration: PdfConfiguration = {

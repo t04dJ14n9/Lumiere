@@ -39,7 +39,7 @@ function panelsShowing(opened: Uri) {
             activeTabGroup: {
               viewColumn: 1,
               activeTab: {
-                input: new TabInputCustom(opened, "lumiere.pdf.viewer"),
+                input: new TabInputCustom(opened, "vscodian.pdf.viewer"),
               },
             },
             onDidChangeTabs: subscription,
@@ -49,7 +49,7 @@ function panelsShowing(opened: Uri) {
       },
       "../../../host/viewer/panels": {
         PdfViewerPanels,
-        VIEW_TYPE: "lumiere.pdf.viewer",
+        VIEW_TYPE: "vscodian.pdf.viewer",
       },
     },
   ) as {
@@ -178,7 +178,7 @@ test("a view report sets only the context keys whose values changed", () => {
   assert.equal(set.length, first);
   view.tool = "region";
   changed();
-  assert.deepEqual(set.slice(first), ["lumiere.pdf.tool=region"]);
+  assert.deepEqual(set.slice(first), ["vscodian.pdf.tool=region"]);
 });
 
 test("the title button follows whether the active editor's side panel is open", () => {
@@ -209,10 +209,10 @@ test("the title button follows whether the active editor's side panel is open", 
   } as unknown as never;
   const panels = new Panels();
   panels.open(panel);
-  assert.ok(set.includes("lumiere.pdf.sidePanelOpen=false"));
+  assert.ok(set.includes("vscodian.pdf.sidePanelOpen=false"));
   sidePanel.current = { open: true };
   changed();
-  assert.equal(set.at(-1), "lumiere.pdf.sidePanelOpen=true");
+  assert.equal(set.at(-1), "vscodian.pdf.sidePanelOpen=true");
   // Another report with the panel still open sets no key again.
   const count = set.length;
   changed();

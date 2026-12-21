@@ -174,7 +174,7 @@ test("copy emits markdown, HTML and obsidian/table flavors like Obsidian", () =>
   assert.match(markdown, /\| --- \| --: \|/);
   assert.match(markdown, /\| 1\s+\|\s+2 \|/);
   const html = copyCellsHtml(table, range);
-  assert.match(html, /<!-- lumiere-table -->/);
+  assert.match(html, /<!-- vscodian-table -->/);
   assert.match(html, /<th>a<\/th><th>b<\/th>/);
   assert.match(html, /<td>1<\/td><td>2<\/td>/);
   const structured = copyCellsObsidian(table, range);

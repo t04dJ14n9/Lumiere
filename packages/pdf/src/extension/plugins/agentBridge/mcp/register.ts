@@ -76,7 +76,7 @@ function registerWithVsCode(
     {
       provideMcpServerDefinitions: () => [
         new HttpDefinition(
-          "Lumiere PDF",
+          "VSCodian PDF",
           vscode.Uri.parse(info.url),
           headers,
           "0.1.0",

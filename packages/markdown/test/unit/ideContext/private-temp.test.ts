@@ -11,7 +11,7 @@ import {
 const posix = process.platform !== "win32";
 
 async function scratch(t: test.TestContext): Promise<string> {
-  const dir = await mkdtemp(path.join(tmpdir(), "lumiere-private-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "vscodian-private-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }
