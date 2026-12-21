@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Markdown: Properties shows objects and lists of objects in full as
+  pretty-printed JSON. Long lines wrap without horizontal scrolling.
+  Tag and list pills show the bottoms of letters like g and y.
+
 - Markdown: moving a note keeps links that still reach the same file.
   If a link would break or open another file, Lumiere checks the replacement
   in the selected link format and uses the vault path when needed. A link

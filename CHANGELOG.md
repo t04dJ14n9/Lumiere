@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.63 (2026-12-21)
+
+- Markdown: Properties shows objects and lists of objects in full as
+  pretty-printed JSON. Long lines wrap without horizontal scrolling.
+  Tag and list pills show the bottoms of letters like g and y.
+
 ## 0.1.62 (2026-12-21)
 
 - PDF: **Breaking change.** Reader bookmarks have been removed. Use highlights,
