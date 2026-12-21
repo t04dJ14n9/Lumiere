@@ -12,9 +12,9 @@ export const config = Schema.object({
       "Write new links as wikilinks, [[Note]], rather than Markdown links, as Obsidian's Use [[Wikilinks]] does. When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json useMarkdownLinks key sets it, inverted.",
     ),
   folderNote: Schema.string()
-    .default("")
+    .default("index.md")
     .description(
-      "Note inside a folder that a link to the folder opens, such as index.md. Empty: the link reveals the folder in the Explorer instead.",
+      "Note inside a folder that a link to the folder opens when the folder has one. Default index.md. Without that note, or with this empty, the link reveals the folder in the Explorer.",
     ),
   focusNewTab: Schema.boolean()
     .default(true)

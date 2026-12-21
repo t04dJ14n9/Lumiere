@@ -441,7 +441,9 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    unresolved (an alias is not a file name), as in Obsidian.
 5. HTTPS and mail links open externally; `obsidian://` asks first.
 6. **Insert Wikilink** wraps the selection; undo restores it.
-7. `vscodian.markdown.links.folderNote` sets the note a folder link opens.
+7. `vscodian.markdown.links.folderNote` sets the note a folder link opens
+   (`index.md` by default); a folder without that note is revealed in the
+   Explorer, and an empty value always reveals the folder.
    `vscodian.markdown.links.newLinkFormat` and
    `vscodian.markdown.links.useWikilinks` shape links inserted by
    suggestions and link updates. With
@@ -1674,7 +1676,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.linkUpdates.mode` | `"prompt"` | prompt / always / never; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.links.newLinkFormat` | `"shortest"` | shortest / relative / absolute; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.links.useWikilinks` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.links.folderNote` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.links.folderNote` | `"index.md"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.links.focusNewTab` | `true` | boolean; change at workspace-folder scope, run Open Link in New Tab and Open Link to Side on a link, and confirm the caret stays in the source note when off and moves to the new tab when on; then reset the override. |
 | `vscodian.markdown.files.newNoteFolder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.files.attachmentFolder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

@@ -1001,9 +1001,17 @@ file is its file; a name without an extension has `.md` or `.markdown`
 appended. Steps 2 to 6 above apply only when no such place holds one. The
 index, navigation, rename and deletion therefore name the same file.
 
-A folder link resolves to `vscodian.markdown.links.folderNote` inside it when
-that setting is set (default empty; LLM Wiki uses `_index.md`), and otherwise
-reveals the folder in the Explorer.
+Folder links open the note named by `vscodian.markdown.links.folderNote`.
+The default is `index.md`, which works with llm-wiki-para. The Explorer
+reveals the folder if the note is missing or the setting is empty. For a
+different convention, set the filename to a value such as `_index.md`.
+
+The index tries the same locations as a click (`linkCandidatePaths`),
+including rooted links and `/`. It matches names without regard to case.
+Two cases can produce different results. When `reading.md` and a `reading/`
+folder coexist, a click opens the folder note and the index picks the
+sibling file. On a case-sensitive disk, the index can find `Index.md`
+while a click on the folder looks for `index.md` and reveals the folder.
 
 `linkText(target, source)` implements the new-link format: `shortest`
 (basename when unique, else path), `relative` or `absolute`, as in Obsidian's
@@ -1279,7 +1287,7 @@ default (§25).
 | Show all file types | `vscodian.markdown.vault.showUnsupportedFiles` (on: the quick switcher also finds files Obsidian cannot open; the Explorer is VS Code's and link suggestions list every file already) | `false` |
 | Always focus new tabs | `vscodian.markdown.links.focusNewTab` (off: a link opened in a new tab or beside keeps the keyboard focus, VS Code's `preserveFocus`) | `true` |
 | (no equivalent) | `vscodian.markdown.vault.rootMarkers` | `[".obsidian"]` |
-| (no equivalent) | `vscodian.markdown.links.folderNote` | `""` |
+| (no equivalent) | `vscodian.markdown.links.folderNote` | `"index.md"` |
 
 The defaults in §15.1 and §15.2 were checked against 1.15.0's shipped defaults
 and Settings tabs (static read, 2026-11-21; `docs/PARITY.md` has the rows).

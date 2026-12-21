@@ -3833,7 +3833,7 @@
           },
           "vscodian.markdown.links.folderNote": {
             "type": "string",
-            "default": "",
+            "default": "index.md",
             "description": "%config.vscodian.markdown.links.folderNote.description%",
             "scope": "resource"
           },

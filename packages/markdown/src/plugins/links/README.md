@@ -100,7 +100,7 @@ caret following; host provides no service. Queries `link/click`,
 Open Link in New Tab or Open Link to Side finds no link at the caret,
 another plugin may follow its token there (Tags searches a tag). Settings: plugin enabled (true),
 `links.newLinkFormat` (shortest), `links.useWikilinks` (true), `links.folderNote`
-(empty), `links.focusNewTab` (true), and native `files.newNoteFolder` for creation. The editor binds Alt+Enter, Mod+Enter and Mod+Alt+Enter, Obsidian's defaults, which are VS Code keybindings too.
+(`index.md`), `links.focusNewTab` (true), and native `files.newNoteFolder` for creation. The editor binds Alt+Enter, Mod+Enter and Mod+Alt+Enter, Obsidian's defaults, which are VS Code keybindings too.
 
 ## Limits and differences from Obsidian
 

@@ -12485,3 +12485,11 @@ up through a 240-line note put the caret 81 pixels behind the bar. The
 same key sequence now leaves 90 pixels clear. Downward movement went from
 5 to 90 pixels of space. The Markdown type checks, 5,158 unit tests and 42
 browser cases for jumps, scrolling and Vim caret movement passed.
+
+## Folder links in VSCodian · December 2026
+
+Integrated the folder-note default from #1118 into the VSCodian settings,
+including the Chinese translation. A link to a folder now opens its
+`index.md` by default. A custom filename, an empty setting and the Explorer
+fallback follow the same rules as the upstream change. The navigation and
+vault resolver tests cover rooted paths, missing notes and overrides.

@@ -78,15 +78,16 @@ function resolveWritten(
   if (direct) {
     return [direct];
   }
-  // Rooted (absolute) links: a miss is final — no suffix or folder-note fuzzy.
+  // Rooted (absolute) links: no suffix fuzzy; only the named folder's note.
   if (written.startsWith("/")) {
-    return [];
+    const rootedNote = folderNoteMatch(files, written, sourcePath, options);
+    return rootedNote ? [rootedNote] : [];
   }
   const suffix = suffixMatches(files, path, sourcePath, false);
   if (suffix.length > 0) {
     return suffix;
   }
-  const folderNote = folderNoteMatch(files, path, options);
+  const folderNote = folderNoteMatch(files, written, sourcePath, options);
   if (folderNote) {
     return [folderNote];
   }
@@ -206,19 +207,28 @@ function compare(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
-/** A link to a folder opens its folder note when one is configured. */
+/**
+ * A link to a folder names its folder note, looked for in the places a click
+ * tries (`linkCandidatePaths`), so a click and the index agree on `/`,
+ * `/projects/reading/` and a bare `sub/` beside the note. The file table
+ * ignores case, as the click's folder-note lookup does.
+ */
 function folderNoteMatch(
   files: FileTable,
-  path: string,
+  written: string,
+  sourcePath: string,
   options: ResolveOptions,
 ): VaultFile | undefined {
   if (!options.folderNote) {
     return undefined;
   }
-  // `path` is already a vault path (a relative link was joined to its note).
-  const folder = joinVaultPath(path);
-  if (folder === undefined) {
-    return undefined;
+  for (const folder of linkCandidatePaths(written, sourcePath)) {
+    const note = files.find(
+      folder ? `${folder}/${options.folderNote}` : options.folderNote,
+    );
+    if (note) {
+      return note;
+    }
   }
-  return files.find(`${folder}/${options.folderNote}`);
+  return undefined;
 }
