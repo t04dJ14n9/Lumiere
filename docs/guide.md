@@ -8,7 +8,7 @@ The recordings below were made with Lumière, before the extension became VSCodi
 
 ### Writing
 
-![Typing a note in Live Preview, with the Outline view in the VSCodian side bar beside it: headings, bold text, inline math, a wikilink from the link suggestions, a callout and a task render as you type; the outline nests the sections, opens the one the caret is in and folds the one it left; moving the caret back into the paragraph shows its bold markers again.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/markdown-live-preview.gif)
+![Typing a note in Live Preview, with the Outline view in the VSCodian side bar beside it: headings, bold text, inline math, a wikilink from the link suggestions, a callout and a task render as you type; the outline nests the sections, opens the one the caret is in and folds the one it left; moving the caret back into the paragraph shows its bold markers again.](https://raw.githubusercontent.com/t04dJ14n9/VSCodian/main/docs/media/markdown-live-preview.gif)
 
 - **Live Preview.** Formatting renders in place and its syntax shows only
   around the caret or selection. **Toggle Live Preview/Source Mode** (or the
@@ -41,7 +41,7 @@ The recordings below were made with Lumière, before the extension became VSCodi
 
 ### Linking and navigation
 
-![A note with its Backlinks and Forward Links in the VSCodian side bar: Ctrl-hovering a wikilink previews the linked note, and its Open button opens it, with that note's links.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/markdown-links.gif)
+![A note with its Backlinks and Forward Links in the VSCodian side bar: Ctrl-hovering a wikilink previews the linked note, and its Open button opens it, with that note's links.](https://raw.githubusercontent.com/t04dJ14n9/VSCodian/main/docs/media/markdown-links.gif)
 
 - **Links like a vault's.** `[[Note]]`, `[[Note|alias]]`, `[[Note#Heading]]`
   and `[[Note#^block]]` resolve by Obsidian's rules (case-insensitive, `.md`
@@ -141,7 +141,7 @@ To keep the VSCodian tree beside your files, follow these steps.
 
 ### PDF
 
-![Reading a paper: scrolling with dark paper, jumping to a section from the Outline view, zooming, switching to two-page spreads and to normal page colours.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/pdf-reader.gif)
+![Reading a paper: scrolling with dark paper, jumping to a section from the Outline view, zooming, switching to two-page spreads and to normal page colours.](https://raw.githubusercontent.com/t04dJ14n9/VSCodian/main/docs/media/pdf-reader.gif)
 
 The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
 (Peng et al., CC BY 4.0), annotated in the
@@ -172,7 +172,7 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
 
 ### Agents
 
-![Selecting a sentence in the paper and choosing Copy Link for Agents from its context menu, then pasting into a note beside it: an @path#page=1 link and the quoted passage.](https://raw.githubusercontent.com/t04dJ14n9/Lumiere/main/docs/media/pdf-copy-link.gif)
+![Selecting a sentence in the paper and choosing Copy Link for Agents from its context menu, then pasting into a note beside it: an @path#page=1 link and the quoted passage.](https://raw.githubusercontent.com/t04dJ14n9/VSCodian/main/docs/media/pdf-copy-link.gif)
 
 - **Copy Link for Agents.** In a note it copies an `@notes/a.md#12-18` link to
   the selected lines and the passage quoted under it (a note with unsaved
