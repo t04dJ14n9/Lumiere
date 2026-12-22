@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Markdown: Long property values (objects, lists and text) now scroll inside
+  a lower box, so the note's body stays near the top. The limit is the same
+  while you edit.
+
 - Markdown: Scroll to the end of long link previews, see the destination
   above the text, and optionally preview without holding Ctrl or Cmd.
   Escape cancels pending previews and cards open away from the link.

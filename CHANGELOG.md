@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 (2026-12-22)
+
+- Markdown: Long property values (objects, lists and text) now scroll inside
+  a lower box, so the note's body stays near the top. The limit is the same
+  while you edit.
+
 ## 0.2.2 (2026-12-22)
 
 - Use the quartz logo at 512 pixels for the Marketplace listing.
