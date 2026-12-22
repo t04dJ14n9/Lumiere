@@ -20,6 +20,9 @@
   font-family: var(--ui-font);
   font-size: 0.875em;
   line-height: 1.5;
+  /* A longer value scrolls inside its row, so the body stays near the top.
+     Keep in step with PROPERTY_VALUE_MAX_HEIGHT, which the estimates use. */
+  --property-value-max-height: 140px;
 }
 .property-pending-sheet {
   padding: var(--file-margin-top) var(--file-margins) 0;
@@ -144,11 +147,12 @@
   overflow-wrap: anywhere;
 }
 /* Obsidian 1.14.4 (rea recovered app.css): unfocused text clamps to 3 lines;
- * focus clears the clamp and scrolls inside max-height. YAML drafts keep rows. */
+ * focus clears the clamp and scrolls inside max-height (300px in Obsidian).
+ * YAML drafts keep rows. */
 .metadata-properties .metadata-input-longtext:not(.metadata-input-yaml) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  max-height: 300px;
+  max-height: var(--property-value-max-height);
 }
 .metadata-properties
   .metadata-input-longtext:not(.metadata-input-yaml):not(:empty) {
@@ -253,6 +257,11 @@
   flex-wrap: wrap;
   gap: 6px; /* Obsidian --size-2-3 on multi-select-container */
   align-items: center;
+  /* 2px around for the pills' focus ring, which scrolling would clip. */
+  max-height: calc(var(--property-value-max-height) + 4px);
+  overflow-y: auto;
+  padding: 2px;
+  margin: -2px;
 }
 /* Obsidian .multi-select-pill (REA app.css): transparent fill, border, 2em radius. */
 .property-list .multi-select-pill {
@@ -415,7 +424,7 @@
   inset-inline-end: 4px;
 }
 .metadata-input-yaml {
-  max-height: 240px;
+  max-height: var(--property-value-max-height);
   overflow: auto;
   white-space: pre-wrap;
   font-family: var(--vscode-editor-font-family, monospace);
@@ -429,10 +438,12 @@
   color: inherit;
   padding: 4px 8px; /* match --metadata-input-padding */
 }
-/* VSCodian shows pretty-printed JSON in full. Obsidian uses a one-line ellipsis. */
+/* VSCodian shows pretty-printed JSON, scrolling. Obsidian uses a one-line ellipsis. */
 .metadata-property-value .mod-unknown {
   display: block;
   box-sizing: border-box;
+  max-height: var(--property-value-max-height);
+  overflow-y: auto;
   color: var(
     --vscode-editorWarning-foreground,
     var(--vscode-list-warningForeground, #cca700)

@@ -1,4 +1,8 @@
-import { yamlFieldHeight } from "../../markdown/properties/frontmatter-placeholder";
+import {
+  jsonValueHeight,
+  PROPERTY_VALUE_MAX_HEIGHT,
+  yamlFieldHeight,
+} from "../../markdown/properties/frontmatter-placeholder";
 import { renderProperties } from "./sheet-html";
 import type { PropertyTypes } from "../../markdown/properties/types";
 
@@ -99,7 +103,7 @@ function propertyRowHeight(row: string): number {
 function valueColumnHeight(row: string): number {
   const json = /<span [^>]*\bmod-unknown"[^>]*>([^<]*)<\/span>/.exec(row)?.[1];
   if (json !== undefined) {
-    return json.split("\n").length * LINE + 8;
+    return jsonValueHeight(json.split("\n").length);
   }
   const yaml =
     /<textarea class="metadata-input-longtext metadata-input-yaml" rows="(\d+)"/.exec(
@@ -144,7 +148,10 @@ function listHeight(row: string): number | undefined {
     }
     x += width + CHIP_GAP;
   }
-  return Math.max(VALUE_MIN, rows * CHIP_ROW);
+  return Math.min(
+    PROPERTY_VALUE_MAX_HEIGHT,
+    Math.max(VALUE_MIN, rows * CHIP_ROW),
+  );
 }
 
 /**

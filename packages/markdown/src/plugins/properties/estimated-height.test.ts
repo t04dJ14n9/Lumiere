@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { propertiesEstimatedHeight } from "./estimated-height";
-import { frontmatterPlaceholderHeight } from "../../markdown/properties/frontmatter-placeholder";
+import {
+  frontmatterPlaceholderHeight,
+  PROPERTY_VALUE_MAX_HEIGHT,
+} from "../../markdown/properties/frontmatter-placeholder";
 
 const estimate = (
   source: string,
@@ -62,15 +65,19 @@ test("a multiline text value uses YAML-draft estimate (not one row per source li
   assert.equal(estimate("---\nnote: |\n  one\n  two\n  three\n---\n"), 203);
 });
 
-test("a large sources list reserves every pretty-printed JSON line", () => {
+test("a nested value reserves its JSON lines, up to the height limit", () => {
+  assert.equal(estimate("---\nx: {a: 1, b: 2}\n---\n"), 106 + 4 * 21 + 8);
   const entries = Array.from(
     { length: 108 },
     (_, index) =>
       `  - title: Source ${index}\n    resource: https://example.com/${index}\n    id: id-${index}`,
   ).join("\n");
-  const height = estimate(`---\nsources:\n${entries}\n---\n`);
-  const lines = 2 + 108 * 5;
-  assert.equal(height, 106 + lines * 21 + 8);
+  const source = `---\nsources:\n${entries}\n---\n`;
+  assert.equal(estimate(source), 106 + PROPERTY_VALUE_MAX_HEIGHT);
+  assert.equal(
+    frontmatterPlaceholderHeight(source),
+    106 + PROPERTY_VALUE_MAX_HEIGHT,
+  );
 });
 
 test("an unreadable frontmatter reserves the source it shows", () => {
@@ -78,14 +85,17 @@ test("an unreadable frontmatter reserves the source it shows", () => {
   assert.ok(height > 121, String(height));
 });
 
-test("a wrapping tags list reserves more than one control row", () => {
-  const tags = Array.from(
-    { length: 36 },
-    (_, index) => `  - project-area-${index}-long-label`,
-  ).join("\n");
-  const height = estimate(`---\ntags:\n${tags}\n---\n`);
-  assert.ok(height > 200, String(height));
-  assert.ok(height > estimate("---\ntags:\n  - a\n---\n") * 2, String(height));
+test("a wrapping tags list reserves its rows, up to the height limit", () => {
+  const tags = (count: number) =>
+    Array.from(
+      { length: count },
+      (_, index) => `  - project-area-${index}-long-label`,
+    ).join("\n");
+  assert.equal(estimate(`---\ntags:\n${tags(4)}\n---\n`), 106 + 4 * 21);
+  assert.equal(
+    estimate(`---\ntags:\n${tags(36)}\n---\n`),
+    106 + PROPERTY_VALUE_MAX_HEIGHT,
+  );
 });
 
 test("longtext estimate caps at three unfocused lines, as in Obsidian", () => {
@@ -109,9 +119,9 @@ test("a sources list of strings estimates like any other list", () => {
       (_, index) => `  - https://example.com/${index}`,
     ).join("\n");
   const three = estimate(`---\nsources:\n${sources(3)}\n---\n`);
-  const ten = estimate(`---\nsources:\n${sources(10)}\n---\n`);
-  assert.ok(ten > three + 100, `${ten} vs ${three}`);
-  assert.equal(ten, estimate(`---\nrefs:\n${sources(10)}\n---\n`));
+  const six = estimate(`---\nsources:\n${sources(6)}\n---\n`);
+  assert.equal(six, three + 3 * 21);
+  assert.equal(six, estimate(`---\nrefs:\n${sources(6)}\n---\n`));
 });
 
 test("the opening reserve matches JSON and tagged YAML rows", () => {

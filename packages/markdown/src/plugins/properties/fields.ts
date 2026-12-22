@@ -8,6 +8,7 @@ import type { PropertyContext } from "./context";
 import { focusInput } from "./value-input";
 import type { PropertyEditor } from "./control-edits";
 import { PropertyField } from "./field-draft";
+import { isScrollbarPress } from "./row-click";
 
 const bound = new WeakSet<HTMLElement>();
 
@@ -92,6 +93,12 @@ function bindJsonDisplay(
     input.hidden = false;
     focusInput(input, "start");
   }
+  // Focus opens the editor in the display's place, which would end the drag.
+  display.addEventListener("mousedown", (event) => {
+    if (isScrollbarPress(event, display)) {
+      event.preventDefault();
+    }
+  });
   display.addEventListener("focus", open);
   display.addEventListener("click", open);
 }

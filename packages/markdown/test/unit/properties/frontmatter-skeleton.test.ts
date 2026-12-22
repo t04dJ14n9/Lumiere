@@ -252,15 +252,20 @@ test("a collapsed placeholder reserves no more than its heading, and an expanded
   assert.ok(expanded.minHeight > 69);
 });
 
-test("a nested mapping reserves its pretty-printed JSON lines; plain lists keep one row", () => {
+test("a nested mapping reserves its pretty-printed JSON lines up to the limit; plain lists keep one row", () => {
   const scalar = frontmatterPlaceholderHeight(
     "---\ntitle: A\nsources: x\n---\n",
   );
-  const nested = frontmatterPlaceholderHeight(
-    "---\ntitle: A\nsources:\n  - id: a\n    title: B\n  - id: c\n    title: D\n---\n",
+  const nested = (items: string) =>
+    frontmatterPlaceholderHeight(`---\ntitle: A\nsources:\n${items}\n---\n`) -
+    scalar;
+  // Two YAML lines plus a pair of braces and the brackets, at 21px a line and 8px padding, in place of one 28.5px row.
+  assert.equal(nested("  - id: a\n    title: B"), (2 + 2 + 2) * 21 + 8 - 28.5);
+  // Ten lines are past the height limit, so the value scrolls.
+  assert.equal(
+    nested("  - id: a\n    title: B\n  - id: c\n    title: D"),
+    140 - 28.5,
   );
-  // Four YAML lines plus two pairs of braces and the brackets, at 21px a line and 8px padding, in place of one 28.5px row.
-  assert.equal(nested - scalar, (4 + 4 + 2) * 21 + 8 - 28.5);
   const plain = frontmatterPlaceholderHeight(
     '---\ntitle: A\nsources:\n  - "RFC 9293: TCP"\n  - https://example.test/a\n---\n',
   );

@@ -236,13 +236,20 @@ Body`,
     "resource": "https://docs.kernel.org/networking/index.html",
     "author": "Linux kernel contributors"
   }`);
+  // Long lines wrap; lines past the height limit scroll into view.
   expect(
-    await json.evaluate(
-      (element) =>
-        element.scrollWidth <= element.clientWidth &&
-        element.scrollHeight <= element.clientHeight,
-    ),
-  ).toBe(true);
+    await json.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      const box = element.getBoundingClientRect();
+      return {
+        wraps: element.scrollWidth <= element.clientWidth,
+        height: box.height,
+        showsEnd: text.getBoundingClientRect().bottom <= box.bottom,
+      };
+    }),
+  ).toEqual({ wraps: true, height: 140, showsEnd: true });
 });
 
 test("tag and list pill labels have room for descenders", async ({ page }) => {

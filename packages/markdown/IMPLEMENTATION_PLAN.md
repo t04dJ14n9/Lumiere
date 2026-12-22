@@ -12508,3 +12508,11 @@ to excluded files. Keeping that subscription while every row is hidden
 lets the view reappear immediately. Unit tests exercise exclusion and
 restoration without a file edit, replacement of the active vault index,
 workspace folder removal and disposal.
+
+## Property value height · December 2026
+
+Every property value is now at most 140px tall and scrolls past that. A
+list of 24 objects drew 2,066px of JSON unfocused and 240px while edited;
+focused text reached 300px and lists had no limit. The height estimates
+use the same limit. Pressing a value's scrollbar scrolls it and no longer
+opens its editor. Unit tests cover the limit, the estimates and the press.

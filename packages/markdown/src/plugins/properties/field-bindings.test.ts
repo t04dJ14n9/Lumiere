@@ -133,6 +133,24 @@ test("JSON opens on demand, cancels with Escape and commits on blur", () => {
   });
 });
 
+test("pressing the scrollbar of a long JSON value does not open its editor", () => {
+  withSheetWindow((window) => {
+    const { display } = bindJsonProperty("---\nsources: [{id: a}]\n---\n");
+    Object.defineProperties(display, {
+      clientWidth: { value: 200 },
+      clientHeight: { value: 140 },
+      scrollHeight: { value: 900 },
+    });
+    const press = (offsetX: number) => {
+      const event = new window.MouseEvent("mousedown", { cancelable: true });
+      Object.defineProperty(event, "offsetX", { value: offsetX });
+      return display.dispatchEvent(event);
+    };
+    assert.equal(press(205), false, "the scrollbar takes no focus");
+    assert.equal(press(50), true, "the text does");
+  });
+});
+
 test("editing a sibling in YAML keeps the exact integer from the source", () => {
   withSheetWindow((window) => {
     const source = "---\nmeta:\n  serial: 9007199254740993\n  by: old\n---\n";

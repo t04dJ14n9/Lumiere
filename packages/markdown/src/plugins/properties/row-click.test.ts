@@ -141,3 +141,23 @@ test("selecting source text keeps its native selection without focusing the YAML
   row.dispatchEvent(pointer(row));
   assert.equal(field.focused, 0);
 });
+
+test("pressing a long list's scrollbar scrolls it without focusing the input", (t) => {
+  const document = installPropertyDOM(t);
+  const row = new PropertyElement(document);
+  const field = new PropertyElement(document);
+  const list = new PropertyElement(document);
+  row.find = (selector) => (selector === "[data-property-edit]" ? null : field);
+  list.className = "property-list multi-select-container";
+  list.nearest = () => null;
+  Object.assign(list, {
+    clientWidth: 200,
+    clientHeight: 144,
+    scrollHeight: 400,
+  });
+  bindRowValueFocus(row as unknown as HTMLElement);
+  row.dispatchEvent(pointer(list, { offsetX: 205 }));
+  assert.equal(field.focused, 0);
+  row.dispatchEvent(pointer(list, { offsetX: 50 }));
+  assert.equal(field.focused, 1);
+});

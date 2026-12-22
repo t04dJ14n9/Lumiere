@@ -106,9 +106,20 @@ export function frontmatterPlaceholderHeight(
 /** `  key:` or `- key:` under a row: the row's value is a nested mapping. */
 const NESTED_KEY = /^(?:[ \t]+(?:-[ \t]+)?|-[ \t]+)[^\s#:'"-][^:]*:(?:[ \t]|$)/;
 
+/** `--property-value-max-height` in properties.css: a longer value scrolls. */
+export const PROPERTY_VALUE_MAX_HEIGHT = 140;
+
 /** Same row limits as the long-text editor, up to its CSS maximum. */
 export function yamlFieldHeight(lines: number): number {
-  return Math.min(240, 76 + Math.max(0, lines - 3) * LINE);
+  return Math.min(
+    PROPERTY_VALUE_MAX_HEIGHT,
+    76 + Math.max(0, lines - 3) * LINE,
+  );
+}
+
+/** A nested value shown as `lines` lines of JSON, up to its CSS maximum. */
+export function jsonValueHeight(lines: number): number {
+  return Math.min(PROPERTY_VALUE_MAX_HEIGHT, lines * LINE + 8);
 }
 
 /** Nonempty flow collections add a line at each end, commas separate items. */
@@ -160,6 +171,8 @@ function rowHeights(body: string): number[] {
     if (row.yaml) {
       return yamlFieldHeight(row.lines + 1);
     }
-    return row.json ? Math.max(ROW, (row.lines + row.json) * LINE + 8) : ROW;
+    return row.json
+      ? Math.max(ROW, jsonValueHeight(row.lines + row.json))
+      : ROW;
   });
 }

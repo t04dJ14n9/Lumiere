@@ -3,6 +3,15 @@ import { focusValue } from "./control-edits";
 const interactiveSelector =
   "input, textarea, [contenteditable='true'], button, a, summary, [role=button], [data-property-chip]";
 
+/** Whether a press on `element` landed on its own vertical scrollbar. */
+export function isScrollbarPress(event: MouseEvent, element: Element): boolean {
+  return (
+    event.target === element &&
+    element.scrollHeight > element.clientHeight &&
+    event.offsetX >= element.clientWidth
+  );
+}
+
 /** Blank row / value chrome is part of the value hit target (Obsidian parity). */
 export function bindRowValueFocus(row: HTMLElement): void {
   // pointerdown + preventDefault claims focus before cm-content keeps the caret.
@@ -31,7 +40,7 @@ export function bindRowValueFocus(row: HTMLElement): void {
     }
     // Custom Sources rows (and other renderer text) must stay selectable;
     // only blank chrome routes focus into the value editor.
-    if (!blankValueHit(row, target)) {
+    if (!blankValueHit(row, target) || isScrollbarPress(event, target)) {
       return;
     }
     event.preventDefault();
