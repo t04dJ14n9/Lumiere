@@ -394,6 +394,12 @@
   margin: 8px;
   accent-color: var(--accent);
 }
+/* A dash: the property has no value, which is not the same as false. */
+.metadata-property-value
+  input[type="checkbox"][data-indeterminate="true"]:not(:checked) {
+  background-image: linear-gradient(var(--muted), var(--muted));
+  background-size: 8px 2px;
+}
 .property-list {
   display: flex;
   flex-wrap: wrap;
@@ -687,6 +693,16 @@
   color: var(--vscode-errorForeground, #e88);
   font-size: calc(13em / 14);
   overflow-wrap: anywhere;
+}
+.property-show-source {
+  display: block;
+  height: 30px;
+  padding: 0;
+  font: inherit;
+  color: var(--vscode-textLink-foreground, inherit);
+  background: transparent;
+  border: none;
+  cursor: pointer;
 }
 .property-list [data-property-list-more] {
   display: inline-block;

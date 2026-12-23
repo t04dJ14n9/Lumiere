@@ -176,6 +176,23 @@ export function mergeProperties(
   }
 }
 
+/** A note without properties gets a header holding the merged ones. */
+export function mergeIntoNewHeader(
+  source: string,
+  values: Record<string, unknown>,
+): PropertyChange[] | undefined {
+  if (/^\uFEFF?---(?:\r?\n|$)/.test(source)) {
+    return undefined;
+  }
+  const eol = source.includes("\r\n") ? "\r\n" : "\n";
+  const [added] =
+    mergeProperties(`---${eol}---${eol}`, values) ?? ([] as PropertyChange[]);
+  const at = source.startsWith("\uFEFF") ? 1 : 0;
+  return (
+    added && [{ from: at, to: at, insert: `---${eol}${added.insert}---${eol}` }]
+  );
+}
+
 class MergeEdits {
   private readonly changes: PropertyChange[] = [];
   private added = "";

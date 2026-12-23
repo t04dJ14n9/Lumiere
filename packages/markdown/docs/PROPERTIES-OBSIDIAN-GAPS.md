@@ -58,7 +58,7 @@ Severity: **P0** height/remount or editing broken · **P1** clear visual/interac
 | G11 | OK  | Heading ArrowLeft/Right collapse; click toggle               | Matched (`form.ts`)                                            |
 | G12 | OK  | Per-note collapse persistence                                | Matched (`collapse-store`; coll.mjs)                           |
 | G13 | OK  | Type submenu / reserved tags·aliases·cssclasses              | Matched (parity tests)                                         |
-| G14 | OK  | Tab key→value→row; Delete removes; Backspace does not        | Matched                                                        |
+| G14 | OK  | Tab key→value→row; Delete removes; Backspace does not        | Matched; on macOS Cmd+Backspace removes (Obsidian 1.16.2)      |
 | G15 | OK  | Caret never in frontmatter widget                            | Matched (`caret-guard`)                                        |
 | G16 | P2  | Obsidian heading has no Enter-toggle; VSCodian Enter toggles | Minor extra; keep or drop                                      |
 | G17 | P2  | Obsidian `o` / `j`/`k` vim-ish on container                  | VSCodian has vim `o` in row-nav; verify container-level parity |

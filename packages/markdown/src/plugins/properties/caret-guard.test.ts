@@ -181,3 +181,18 @@ test("editing the end of a cached fence at EOF checks the new boundary", () => {
   }).state;
   assert.equal(frontmatterBodyStart(changed.doc), undefined);
 });
+
+test("a header written above the caret leaves it at the start of the body", () => {
+  for (const body of [
+    "body",
+    "a body longer than the header written above it",
+  ]) {
+    const state = EditorState.create({
+      doc: body,
+      extensions: propertyCaretGuard(() => true),
+    });
+    const insert = "---\nstatus: open\n---\n";
+    const { newSelection } = state.update({ changes: { from: 0, insert } });
+    assert.equal(newSelection.main.head, insert.length, body);
+  }
+});

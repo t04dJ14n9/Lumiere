@@ -13,7 +13,10 @@ concurrently edited list. Save participants commit drafts and reject invalid
 input. `sources` is a property like any other, as in Obsidian: a list of links is a List whose links open, a list of maps is JSON. Lists show every item, as in Obsidian; `properties.listPreviewCount` (default 0, off) caps them behind a disclosure. JSON is inferred from each value and stays out of the vault type registry. Blank row/value space
 focuses the value editor; native field, pill and link clicks keep their own actions.
 A Text value or List item containing a single `[label](destination)` or `[[wikilink]]` opens from its label.
+So does one that is only an `http(s)` or `mailto:` address or an email address, as in Obsidian, which also links addresses of other schemes; those stay text here.
 The Text pencil and the pill editor show the original link syntax. Copy item copies that syntax.
+Escape in a name or value field restores it and focuses its row, and Escape on
+the row goes to the text, as in Obsidian.
 Replaced anchors materialize their external aliases with exact integers.
 Types are a vault-wide registry keyed by
 property name, scoped by the injected vault root (`vault-types.ts`): the
@@ -68,6 +71,8 @@ note opens.
 - `sheet-html.ts`: measured structure, inline widgets, warning and pending-row HTML.
 - `sheet-html.test.ts`: type, escaping, recursive alias and control-rendering units.
 - `sanitize.ts`: property-specific sanitized HTML policy.
+- `paste.ts`: copied properties pasted into the note's text.
+- `paste.test.ts`: that paste, with and without a header.
 - `rows.ts`: row reconciliation and focused field retention.
 - `fields.ts`: checkbox and scalar field registrations and the on-demand JSON editor.
 - `field-draft.ts`: scalar, JSON and raw YAML drafts, validation and commit/cancel focus.
@@ -123,6 +128,9 @@ the current types and disclosure when it comes back.
 The sheet starts collapsed when the `ready` answer said so
 (`livePreview.propertiesCollapsed`). Name suggestions use indexed vault
 metadata.
+Enter takes the highlighted name; Shift+Enter, and Tab or a save before the
+arrows are used, keep the typed text. Names the note already has are not
+offered, as in Obsidian.
 Toggle Fold Properties collapses or expands the sheet, as its heading does;
 where the YAML shows as text (Source mode, or `display` `source`) it folds
 or unfolds the front matter instead, as Obsidian 1.15.0 does in Source mode,
@@ -132,6 +140,8 @@ sheet of a note with front matter, as in Obsidian, where neither expands it.
 Add property and Add alias refuse a note whose properties are not valid YAML;
 the webview tells the host (`invalidYaml`), which shows an error message, so
 the refusal is visible in Source mode and with the sheet hidden too.
+Such a note's sheet shows the error, the YAML and a Show source button, which
+opens the note in VS Code's text editor.
 Settings are `vscodian.markdown.properties.display`
 (`visible`, `hidden`, `source`) and `vscodian.markdown.plugins.properties.enabled`.
 
@@ -147,7 +157,8 @@ value the scan cannot read (a nested map, a block scalar, an anchor, a list of
 over 50 items, a sheet of over 40 rows) is drawn as one line, which ends the
 snapshot there.
 Native TextDocument save and undo are authoritative. Menus use the editor menu
-service; structured clipboard uses the `obsidian/properties` payload. Type
+service; structured clipboard uses the `obsidian/properties` payload, which
+pasted into the note's text joins the note's properties, as in Obsidian. Type
 preferences follow the root supplied by the vault service. Source mode shows YAML; there, unlike Obsidian, the gutter and Fold All do
 not fold the front matter (only Toggle Fold Properties does). Removing the last
 property leaves a blank line where the fence was when the body opens with a
@@ -166,8 +177,8 @@ Tagged, recursive and other unsupported values show their own YAML source
 when it can be isolated. A replacement draft must parse independently and
 pass the usual YAML checks. Top-level YAML `!!timestamp`
 (and YAML 1.1 date) scalars render as editable Date / Date & time controls, matching
-Obsidian; a commit writes a plain `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm` string (seconds
-kept when non-zero) and drops the tag.
+Obsidian; a commit writes a plain `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss` string
+and drops the tag.
 Concurrent frontmatter changes reject an active draft without overwriting source.
 
 ## The caret never enters the block

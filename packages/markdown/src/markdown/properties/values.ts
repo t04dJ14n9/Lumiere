@@ -38,10 +38,14 @@ export function propertyInput(
       return undefined;
     }
     const date = new Date(text.slice(0, 10) + "T00:00:00Z");
-    return Number.isFinite(date.valueOf()) &&
-      date.toISOString().slice(0, 10) === text.slice(0, 10)
-      ? text
-      : undefined;
+    if (
+      !Number.isFinite(date.valueOf()) ||
+      date.toISOString().slice(0, 10) !== text.slice(0, 10)
+    ) {
+      return undefined;
+    }
+    // A datetime-local field leaves zero seconds out; Obsidian writes them.
+    return text.length === "YYYY-MM-DDTHH:mm".length ? `${text}:00` : text;
   }
   return undefined;
 }
@@ -236,7 +240,7 @@ export function obsidianDateTextFromYamlSource(
     return date;
   }
   const time = `${hour.padStart(2, "0")}:${minute!.padStart(2, "0")}`;
-  // Match propertyInput / prior toISOString path: drop zero seconds.
+  // The date and time field shows no zero seconds.
   const seconds = second!.padStart(2, "0");
   return seconds === "00" ? `${date}T${time}` : `${date}T${time}:${seconds}`;
 }
@@ -257,7 +261,7 @@ export function propertyDateText(value: Date, source?: string): string {
   if (iso.endsWith("T00:00:00.000Z")) {
     return iso.slice(0, 10);
   }
-  // Match inferPropertyKind / propertyInput: drop zero seconds.
+  // The date and time field shows no zero seconds.
   return iso.endsWith(":00.000Z") ? iso.slice(0, 16) : iso.slice(0, 19);
 }
 

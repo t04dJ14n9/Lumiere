@@ -179,5 +179,6 @@ function longTextHeight(row: string): number {
 function errorSheetHeight(markup: string): number {
   const pre = /<pre>([\s\S]*?)<\/pre>/.exec(markup)?.[1];
   const lines = pre === undefined ? 1 : pre.split("\n").length;
-  return LINE + lines * LINE;
+  // The message, the YAML and the Show source button.
+  return LINE + lines * LINE + ROW;
 }

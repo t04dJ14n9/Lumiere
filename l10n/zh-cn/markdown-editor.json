@@ -103,6 +103,7 @@
   "List": "列表",
   "List item actions": "列表项操作",
   "Loading image…": "正在加载图片…",
+  "Show source": "显示源码",
   "VSCodian could not open: {0}": "VSCodian 无法打开：{0}",
   "Markdown content": "Markdown 内容",
   "Markdown files in this workspace already open in VSCodian.": "此工作区中的 Markdown 文件已在 VSCodian 中打开。",

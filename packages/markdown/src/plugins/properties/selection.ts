@@ -1,5 +1,6 @@
 import { loadYaml } from "../../markdown/properties/load-yaml";
 import { clipboardProperties } from "./clipboard-values";
+import { isRemoveKey } from "./row-navigation";
 
 interface PropertySelectionActions {
   values(): Record<string, unknown>;
@@ -235,7 +236,12 @@ export class PropertySelection {
       );
     } else if (mod && event.key.toLowerCase() === "a") {
       rows.forEach((row) => this.toggle(row, true));
-    } else if (event.key === "Delete") {
+    } else if (
+      isRemoveKey(
+        event,
+        this.panel.ownerDocument.defaultView?.navigator.platform ?? "",
+      )
+    ) {
       this.remove(this.keys(row));
     } else {
       this.handleUnselectedKey(event);

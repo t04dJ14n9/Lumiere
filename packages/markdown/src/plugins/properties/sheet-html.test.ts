@@ -390,3 +390,77 @@ test("tags and aliases retain their own pill text for Markdown link syntax", () 
   );
   assert.doesNotMatch(html, /class="metadata-link"/);
 });
+
+test("a bare web address or email is a link in text and list values, as in Obsidian", () => {
+  for (const [value, href] of [
+    ["https://example.com/a?b=1&c=2", "https://example.com/a?b=1&amp;c=2"],
+    ["HTTP://例子.cn/路径", "HTTP://%E4%BE%8B%E5%AD%90.cn/%E8%B7%AF%E5%BE%84"],
+    ["mailto:a@b.co", "mailto:a@b.co"],
+    ["first.last+tag@mail.example.co", "mailto:first.last+tag@mail.example.co"],
+  ] as const) {
+    for (const yaml of [`v: ${value}`, `v:\r\n  - ${value}`]) {
+      const html = renderProperties(`---\r\n${yaml}\r\n---\r\n`);
+      assert.ok(html.includes(`<a href="${href}"`), value);
+      assert.ok(html.includes("md-link md-link-external"), value);
+      assert.ok(html.includes(`>${value.replace("&", "&amp;")}</a>`), value);
+    }
+  }
+  for (const yaml of [
+    "v: see https://example.com",
+    "v: https://",
+    "v: example.com",
+    "v: a@b",
+    "v: javascript:alert(1)",
+    "v: 'TODO:later'",
+    "tags: [a@b.co]",
+    "aliases: ['https://example.com']",
+  ]) {
+    assert.doesNotMatch(renderProperties(`---\n${yaml}\n---\n`), /<a /, yaml);
+  }
+});
+
+test("a checkbox with no value is marked indeterminate, unlike false", () => {
+  const box = (yaml: string) =>
+    /<input type="checkbox"[^>]*>/.exec(
+      renderProperties(`---\n${yaml}\n---\n`, { done: "checkbox" }),
+    )![0];
+  for (const yaml of ["done:", "done: null", "done: ~"]) {
+    assert.match(box(yaml), /data-indeterminate="true"/, yaml);
+  }
+  for (const yaml of ["done: false", "done: true", "done: yes please"]) {
+    assert.doesNotMatch(box(yaml), /data-indeterminate/, yaml);
+  }
+});
+
+test("only a whole email address is a mail link", () => {
+  for (const [address, href] of [
+    ["ann@example.com", "mailto:ann@example.com"],
+    [
+      "Ann.Lee+notes@mail.example.co.uk",
+      "mailto:Ann.Lee+notes@mail.example.co.uk",
+    ],
+    ["josé@example.org", "mailto:jos%C3%A9@example.org"],
+    ["a?b#c%41/d@example.com", "mailto:a%3Fb%23c%2541%2Fd@example.com"],
+  ] as const) {
+    const html = renderProperties(`---\nv: "${address}"\n---\n`);
+    assert.ok(html.includes(`<a href="${href}"`), address);
+    assert.ok(html.includes(`>${address}</a>`), address);
+  }
+  for (const value of [
+    "ann@localhost",
+    "ann@example.c",
+    "ann@example.c0m",
+    "ann@@example.com",
+    "@example.com",
+    "ann..lee@example.com",
+    "ann@example..com",
+    "ann @example.com",
+    " ann@example.com",
+    "write to ann@example.com",
+    "ann@example.com, bob@example.com",
+    "<ann@example.com>",
+  ]) {
+    const html = renderProperties(`---\nv: "${value}"\n---\n`);
+    assert.doesNotMatch(html, /<a /, value);
+  }
+});

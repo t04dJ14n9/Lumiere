@@ -99,6 +99,27 @@ export class PropertyEditing {
   }
 
   /**
+   * Properties copied from a sheet and pasted into the text join the note's,
+   * as in Obsidian. False leaves the paste to the text.
+   */
+  pasteProperties(payload: string): boolean {
+    const view = this.options.view();
+    if (!payload || !view || view.state.readOnly) {
+      return false;
+    }
+    const header = frontmatter(view.state.doc.toString());
+    if (header?.error) {
+      this.options.refuseOnInvalidYaml("addProperty");
+      return true;
+    }
+    const values = copiedProperties(payload);
+    if (!values) {
+      return true;
+    }
+    return this.edit(header?.raw ?? "", { type: "merge", values });
+  }
+
+  /**
    * Apply `operation` if the frontmatter still reads `expected`. A display-only
    * sort is persisted together with the edit as one undoable change.
    */
@@ -250,6 +271,19 @@ export class PropertyEditing {
     }
     this.collapsed = collapsed;
     this.options.sheetChanged();
+  }
+}
+
+function copiedProperties(
+  payload: string,
+): Record<string, unknown> | undefined {
+  try {
+    const values: unknown = JSON.parse(payload);
+    return values && typeof values === "object" && !Array.isArray(values)
+      ? (values as Record<string, unknown>)
+      : undefined;
+  } catch {
+    return undefined;
   }
 }
 

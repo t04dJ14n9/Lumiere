@@ -18,6 +18,7 @@ export function bindPropertyFields(
   source: string,
   context: PropertyContext,
 ): void {
+  bindShowSource(container, context);
   bindCheckboxes(container, source, context);
   const editor =
     context.propertyEditor?.source === context.source
@@ -52,6 +53,18 @@ export function bindPropertyFields(
         ...(baseline ? { baseline } : {}),
       });
     });
+}
+
+/** Invalid YAML has no controls: the text editor is where it gets fixed. */
+function bindShowSource(
+  container: HTMLElement,
+  context: PropertyContext,
+): void {
+  container
+    .querySelector<HTMLButtonElement>(":scope > [data-property-show-source]")
+    ?.addEventListener("click", () =>
+      context.propertyEditor?.action?.("toggleTextEditor"),
+    );
 }
 
 function bindJsonDisplay(
@@ -179,6 +192,14 @@ function bindCheckboxes(
         ) {
           checkbox.checked = !checkbox.checked;
         }
+      });
+      checkbox.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== "Escape") {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        checkbox.closest<HTMLElement>("[data-property-row]")?.focus();
       });
     });
 }

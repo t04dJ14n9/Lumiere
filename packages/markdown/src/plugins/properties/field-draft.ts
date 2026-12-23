@@ -318,7 +318,10 @@ export class PropertyField {
     event.preventDefault();
     event.stopPropagation();
     this.cancel();
-    this.editor?.focusBody?.();
+    // As in Obsidian; a tall sheet must not scroll for it.
+    this.input
+      .closest<HTMLElement>("[data-property-row]")
+      ?.focus({ preventScroll: true });
   }
 
   private saveShortcut(event: KeyboardEvent): boolean {

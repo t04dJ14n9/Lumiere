@@ -21,6 +21,7 @@ import { noteCssClassesExtension, registerVaultSnippets } from "./css-classes";
 import type { PropertyContext } from "./context";
 import { createPropertyRenderers } from "./renderers";
 import { registerPropertyFolding } from "./folding";
+import { propertyPaste } from "./paste";
 import type {} from "./renderers";
 import type { PropertyKind } from "../../markdown/properties/types";
 import { t } from "@workshop/l10n";
@@ -273,6 +274,7 @@ function registerEditorControls(
       propertyLinkStatus,
       noteCssClassesExtension(),
       options.heading,
+      propertyPaste(options.editing),
       propertyCaretGuard(() => presentation.isWidget),
       Prec.high(
         keymap.of([

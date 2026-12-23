@@ -22,6 +22,8 @@ export class PropertyNameSuggestions {
   private names: readonly string[] = [];
   private choices: string[] = [];
   private selected = 0;
+  /** The arrows moved to a row, so Tab and a save take it too. */
+  private isChosen = false;
   private readonly popup: HTMLElement;
 
   constructor(
@@ -60,16 +62,23 @@ export class PropertyNameSuggestions {
     this.filter();
   }
 
+  /** The highlighted suggestion, which Enter accepts. */
   name(): string {
     return this.input.value.trim()
       ? (this.choices[this.selected] ?? this.input.value.trim())
       : "";
   }
 
+  /** What Tab and a save keep: the typed text unless the arrows chose a row. */
+  keptName(): string {
+    return this.isChosen ? this.name() : this.input.value.trim();
+  }
+
   move(direction: number): void {
     if (!this.choices.length) {
       return;
     }
+    this.isChosen = true;
     this.selected =
       (this.selected + direction + this.choices.length) % this.choices.length;
     this.render();
@@ -84,6 +93,7 @@ export class PropertyNameSuggestions {
   private filter(): void {
     this.choices = propertyNameSuggestions(this.names, this.input.value);
     this.selected = 0;
+    this.isChosen = false;
     this.render();
   }
 

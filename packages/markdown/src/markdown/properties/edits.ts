@@ -5,7 +5,7 @@ import { orderPropertyBody } from "./order";
 import { validPropertyName } from "./types";
 import type { PropertyValue } from "./values";
 import { propertyYamlInput, settablePropertyValue } from "./values";
-import { mergeProperties } from "./merge";
+import { mergeIntoNewHeader, mergeProperties } from "./merge";
 import { setPropertyChanges } from "./alias-edits";
 import { addedFlowEntry } from "./flow-entry";
 import {
@@ -51,7 +51,9 @@ export function propertyChanges(
     return reorderProperties(source, edit.keys);
   }
   if (edit.type === "merge") {
-    return mergeProperties(source, edit.values);
+    return headerParts(source)
+      ? mergeProperties(source, edit.values)
+      : mergeIntoNewHeader(source, edit.values);
   }
   if (!validKeyEdit(edit)) {
     return undefined;

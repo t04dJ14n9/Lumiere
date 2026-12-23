@@ -59,7 +59,7 @@ export function renderProperties(
     return "";
   }
   if (properties?.error) {
-    return `<div class="render-error">${escape(properties.error)}</div><pre>${escape(properties.raw)}</pre>`;
+    return `<div class="render-error">${escape(properties.error)}</div><pre>${escape(properties.raw)}</pre><button type="button" class="property-show-source" data-property-show-source>${escape(t("Show source"))}</button>`;
   }
   const preview = clampPreview(
     options.listPreviewCount ?? DEFAULT_LIST_PREVIEW_COUNT,
@@ -159,7 +159,7 @@ function editableValue(
     return editableList(value, key, options);
   }
   if (kind === "checkbox") {
-    return `<input type="checkbox" data-property="${escape(key)}" class="metadata-input-checkbox" tabindex="-1"${value === true ? " checked" : ""}${attr("aria-label", key)}>`;
+    return checkbox(key, value);
   }
   const text = propertyInputText(value);
   if (kind === "text") {
@@ -176,6 +176,15 @@ function editableValue(
     datetime: "datetime-local",
   }[kind];
   return `<input${attr("type", inputType)}${attr("data-property-input", key)}${attr("data-property-kind", kind)}${attr("aria-label", key)}${attr("value", matchesPropertyKind(kind, value) ? text : "")} class="metadata-input-${kind}" tabindex="-1"${kind === "number" ? ' inputmode="decimal" step="any"' : ""}>`;
+}
+
+/** No value is neither checked nor unchecked, as in Obsidian. */
+function checkbox(key: string, value: unknown): string {
+  let state = value === true ? " checked" : "";
+  if (value === null || value === undefined) {
+    state = ' data-indeterminate="true"';
+  }
+  return `<input type="checkbox" data-property="${escape(key)}" class="metadata-input-checkbox" tabindex="-1"${state}${attr("aria-label", key)}>`;
 }
 
 function editableList(

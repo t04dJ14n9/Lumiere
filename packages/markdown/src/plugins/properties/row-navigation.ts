@@ -41,7 +41,8 @@ function navigateRow(event: KeyboardEvent, options: RowNavigation): boolean {
     "[data-properties-heading]",
   )!;
   const input = row.querySelector<HTMLInputElement>("[data-property-name]")!;
-  const action = rowKeyAction(event, vim);
+  const platform = row.ownerDocument.defaultView?.navigator.platform;
+  const action = rowKeyAction(event, vim, platform);
   if (!action) {
     return false;
   }
@@ -86,12 +87,27 @@ type RowKey = Pick<
   "key" | "altKey" | "shiftKey" | "metaKey" | "ctrlKey"
 >;
 
+/** Delete, or Cmd+Backspace on a Mac, as in Obsidian. */
+export function isRemoveKey(
+  event: Pick<KeyboardEvent, "key" | "metaKey">,
+  platform: string,
+): boolean {
+  return (
+    event.key === "Delete" ||
+    (event.key === "Backspace" && event.metaKey && /Mac|iP/.test(platform))
+  );
+}
+
 export function rowKeyAction(
   event: RowKey,
   vim: boolean,
+  platform = "",
 ): RowAction | undefined {
   if (event.altKey && event.key === "ArrowDown") {
     return "body";
+  }
+  if (isRemoveKey(event, platform)) {
+    return "remove";
   }
   const motion = rowMotion(event, vim);
   if (motion) {
@@ -122,7 +138,6 @@ function rowMotion(event: RowKey, vim: boolean): RowAction | undefined {
     ArrowLeft: "name",
     ArrowRight: "value",
     Enter: "value",
-    Delete: "remove",
     Escape: "body",
   };
   const motion = standard[event.key];

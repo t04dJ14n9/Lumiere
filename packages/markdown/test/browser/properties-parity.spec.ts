@@ -98,10 +98,7 @@ test("Properties inline widgets, pending rows, pill keys and shared presentation
   await expect(pending.locator("input")).toBeFocused();
   expect(await page.evaluate(() => window.harness.text)).toBe(beforePending);
   await pending.locator("input").fill("st");
-  await expect(pending.locator('[role="option"]')).toHaveText([
-    "status",
-    "list",
-  ]);
+  await expect(pending.locator('[role="option"]')).toHaveText(["status"]);
   await page.keyboard.press("Enter");
   await expect(row("status").locator("[data-property-input]")).toBeFocused();
   await expect

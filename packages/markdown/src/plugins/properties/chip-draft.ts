@@ -1,6 +1,7 @@
 import type { PropertyScalar } from "../../markdown/properties";
 import type { ChipActions } from "./chip-actions";
 import { itemOccurrence } from "./chip-values";
+import { refusesRepeats } from "./list-values";
 import { t } from "@workshop/l10n";
 
 interface ChipDraftOptions {
@@ -88,10 +89,10 @@ export class ChipDraft {
     value: string,
     index: number,
   ): boolean {
-    if (
-      index >= 0 &&
-      !latest.some((item, at) => at !== index && item === value)
-    ) {
+    const isRepeat =
+      refusesRepeats(this.options.key) &&
+      latest.some((item, at) => at !== index && item === value);
+    if (index >= 0 && !isRepeat) {
       return true;
     }
     this.input.setCustomValidity(

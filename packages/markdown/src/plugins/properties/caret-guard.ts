@@ -102,6 +102,8 @@ export function propertyCaretGuard(active: () => boolean): Extension {
           ),
           resulting.mainIndex,
         ),
+        // The positions are the new document's, after the changes.
+        sequential: true,
       },
     ];
   });

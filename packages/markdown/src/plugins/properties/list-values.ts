@@ -13,6 +13,11 @@ export function normalizeListInput(
   return !tag || validTag(tag) ? tag : undefined;
 }
 
+/** As in Obsidian, only tags and aliases refuse a repeated item. */
+export function refusesRepeats(key: string): boolean {
+  return ["tags", "aliases"].includes(key.toLowerCase());
+}
+
 /** Scalar YAML values may be edited as a one-item list; objects remain source-only. */
 export function listValues(raw: unknown): PropertyScalar[] | undefined {
   if (raw === null || raw === undefined) {
