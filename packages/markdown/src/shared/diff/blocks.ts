@@ -6,6 +6,7 @@ import { splitLines, wordDiff } from "./lines";
 import type { WordBudget } from "./lines";
 import { overlaps, protectedRanges } from "./protect";
 import { codeSpans } from "./spans";
+import { closesFence, fencedRanges } from "./fences";
 import { pairBlocks } from "./pair";
 import type { Segment } from "./lines";
 
@@ -25,23 +26,6 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING = /^ {0,3}#{1,6}(\s|$)/;
 const isTable = (line: string) => line.trimStart().startsWith("|");
 const isMath = (line: string) => line.trim().startsWith("$$");
-
-/**
- * Whether `line` closes a fence of `length` `char`s: up to three spaces, at
- * least that many fence characters, then only whitespace. A hand scan; the
- * regex form backtracks the run against a long whitespace tail.
- */
-function closesFence(line: string, char: string, length: number): boolean {
-  let i = 0;
-  while (i < 3 && line[i] === " ") {
-    i++;
-  }
-  const start = i;
-  while (line[i] === char) {
-    i++;
-  }
-  return i - start >= length && line.slice(i).trim() === "";
-}
 
 /** Where the block starting at line `i` ends (exclusive), and its kind. */
 function blockAt(lines: readonly string[], i: number): [BlockKind, number] {
@@ -261,7 +245,10 @@ export function markSide(
     return sideText;
   }
   const guarded = overlaps(
-    protectedRanges(sideText).concat(codeSpans(sideText)),
+    protectedRanges(sideText).concat(
+      codeSpans(sideText),
+      fencedRanges(sideText),
+    ),
   );
   let out = "";
   let at = 0;

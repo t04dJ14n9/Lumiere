@@ -8,7 +8,7 @@ import { MemoryFileSystem, memorySystem } from "../vault/memory-fs";
 import { fakeViews } from "../views/fakes";
 import type { ListedFile } from "../../../src/plugins/vault/api";
 import { protocol } from "../../../src/plugins/editor/protocol";
-import { INITIAL_READY_BUDGET_MS } from "../../../src/plugins/vault/indexer";
+import { INITIAL_READY_BUDGET_MS } from "../../../src/plugins/vault/delays";
 
 const ROOT = "memory:///vault";
 const NOTE_URI = `${ROOT}/notes/guide.md`;

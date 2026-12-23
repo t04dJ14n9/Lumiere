@@ -49,9 +49,9 @@ export async function announce(
   await sweepDiscoveryFiles(discoveryDir, {
     self: { port, file: fileName },
   });
-  // VS Code ends a closing window's extension host a few milliseconds after
-  // it asks the extensions to stop, long before this undo step's turn: the
-  // file goes on `exit` too, which runs synchronously as the process ends.
+  // VS Code can end a closing window's extension host before this undo step's
+  // turn: the file goes on `exit` too, which runs synchronously as the
+  // process ends.
   const removeOnExit = () => rmSync(discoveryFile, { force: true });
   process.once("exit", removeOnExit);
   undo.push(() => {

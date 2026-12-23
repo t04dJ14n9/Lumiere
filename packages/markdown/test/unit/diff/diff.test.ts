@@ -279,3 +279,29 @@ test("R2-B2: code spans still need a closing run of the same length", () => {
     'a ``` <ins class="mw-gd-ins">new</ins>',
   );
 });
+
+test("markSide: words in a quoted, listed or tab-indented fence are never wrapped", () => {
+  const fences = [
+    "> [!note]\n> ```js\n> const a = 1\n> ```",
+    "- item\n\t```sh\n\tnpm 1\n\t```",
+    "- ~~~\n      a 1\n      ~~~",
+    "> > ```\n> > a 1",
+  ];
+  for (const before of fences) {
+    const after = before.replace("1", "2");
+    const sides = rowMarkdown(alignBlocks(before, after)[0]!);
+    assert.equal(sides.before, before);
+    assert.equal(sides.after, after);
+  }
+  const mark = rowMarkdown(
+    alignBlocks(
+      "> old\n> ```\n> x\n> ```\n> ```a``` old",
+      "> new\n> ```\n> x\n> ```\n> ```a``` new",
+    )[0]!,
+  );
+  assert.equal(
+    mark.after!.match(/<ins /g)!.length,
+    2,
+    "prose around a fence, and after inline triple backticks, is still marked",
+  );
+});

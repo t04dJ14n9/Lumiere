@@ -38,7 +38,8 @@ const identicalComparison = (comparison: Comparison) =>
 /** The plugin's lifetime: false once it is turned off. */
 interface Life {
   live: boolean;
-  readonly panels: Set<DiffPanel>;
+  /** Open panels by the comparison they show. */
+  readonly panels: Map<string, DiffPanel>;
   /** Cleanups of preparations no panel owns yet; run on disposal. */
   readonly pending: Set<() => void>;
 }
@@ -61,13 +62,13 @@ export const gitDiffEditorHost: Plugin = {
   },
   apply(ctx) {
     const { diffViews } = ctx;
-    const life: Life = { live: true, panels: new Set(), pending: new Set() };
+    const life: Life = { live: true, panels: new Map(), pending: new Set() };
     ctx.effect(() => () => {
       life.live = false;
       for (const stop of [...life.pending]) {
         stop();
       }
-      for (const panel of [...life.panels]) {
+      for (const panel of [...life.panels.values()]) {
         panel.dispose();
       }
     });
@@ -97,10 +98,13 @@ export const gitDiffEditorHost: Plugin = {
     });
     ctx.effect(() =>
       diffViews.onDidOpenDiff((diff) => {
-        if (
-          ctx.settings.get<string>("gitDiffEditor.diffEditor", "native") ===
-          "rendered"
-        ) {
+        const mode = ctx.settings.get<string>(
+          "gitDiffEditor.diffEditor",
+          "native",
+          // A git: side is in no workspace folder; its working file is.
+          ctx.git.sourceOf(diff.modified).source,
+        );
+        if (mode === "rendered") {
           takeOver(ctx, life, diff).catch((error: unknown) =>
             report(ctx, "Could not open the rendered diff", error),
           );
@@ -322,6 +326,14 @@ function present(
 ): void {
   // Captured while live: panel actions can arrive while the plugin stops.
   const { diffViews, hostCommands } = ctx;
+  // A second tab of one comparison would only be a second copy of it.
+  const key = JSON.stringify([comparison.original, comparison.modified]);
+  const existing = life.panels.get(key);
+  if (existing) {
+    prepared.stop();
+    existing.reveal();
+    return;
+  }
   const name = panelTitle(comparison, prepared);
   const panel = diffViews.show({
     left: prepared.left,
@@ -353,13 +365,13 @@ function present(
     },
   });
   let open = true;
-  life.panels.add(panel);
+  life.panels.set(key, panel);
   // The panel owns the subscription from here; its disposal releases it.
   life.pending.delete(prepared.stop);
   panel.onDispose(() => {
     open = false;
     prepared.stop();
-    life.panels.delete(panel);
+    life.panels.delete(key);
   });
   watchDiffChanges({
     ctx,

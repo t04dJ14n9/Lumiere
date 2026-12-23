@@ -3,6 +3,7 @@ import type { HostDocument, HostServices } from "../../shared/host";
 export async function saveDocument(
   document: HostDocument,
   host: HostServices,
+  write: () => Promise<boolean> = () => document.save(),
 ): Promise<boolean> {
   if (!document.isDirty && !document.isUntitled) {
     return true;
@@ -18,10 +19,7 @@ export async function saveDocument(
   });
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    if (
-      (await document.save()) ||
-      (!document.isDirty && !document.isUntitled)
-    ) {
+    if ((await write()) || (!document.isDirty && !document.isUntitled)) {
       return true;
     }
     timeout = setTimeout(() => complete(false), 2000);

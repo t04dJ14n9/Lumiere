@@ -89,7 +89,19 @@ function harness(answer: string | undefined) {
     await new Promise((resolve) => setTimeout(resolve, 0));
     return tab;
   };
-  return { open, closed, asked, reclaimed, ADD: reclaim.ADD_TO_NOTE };
+  /** The reader goes back to the note's tab. */
+  const showNote = () => {
+    group.activeTab = noteTab;
+    listener!({ opened: [] });
+  };
+  return {
+    open,
+    showNote,
+    closed,
+    asked,
+    reclaimed,
+    ADD: reclaim.ADD_TO_NOTE,
+  };
 }
 
 test("an image opened over a note (`code image.png`) stays open unless the reader adds it", async () => {
@@ -120,4 +132,17 @@ test("a preview open or a note is not offered", async () => {
   await h.open("/v/other.md");
   assert.deepEqual(h.asked, []);
   assert.deepEqual(h.reclaimed, []);
+});
+
+test("one file over one note is asked about once, however often it is opened", async () => {
+  const h = harness(undefined);
+  await h.open("/v/paper.pdf");
+  h.showNote();
+  await h.open("/v/paper.pdf");
+  h.showNote();
+  await h.open("/v/other.pdf");
+  assert.deepEqual(h.asked, [
+    "Add paper.pdf to note.md as an attachment?",
+    "Add other.pdf to note.md as an attachment?",
+  ]);
 });

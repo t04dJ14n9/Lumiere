@@ -1,10 +1,8 @@
 import { collectNotes } from "../../../src/plugins/graph/collect";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  OVERLAY_DELAY_MS,
-  VaultIndexer,
-} from "../../../src/plugins/vault/indexer";
+import { OVERLAY_DELAY_MS } from "../../../src/plugins/vault/delays";
+import { VaultIndexer } from "../../../src/plugins/vault/indexer";
 import { Snapshot } from "../../../src/plugins/vault/snapshot";
 import {
   MemoryFileSystem,
@@ -307,6 +305,53 @@ test("saves run one at a time, so two never write the same snapshot file at once
   const snapshot = new Snapshot();
   await snapshot.load(store);
   assert.deepEqual(Object.keys(snapshot.files).sort(), ["A.md", "B.md"]);
+});
+
+test("a change to a listed attachment waits for the next save; a new one is saved", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "", "out.js": "1" });
+  const store = new MemoryStore();
+  const indexer = new VaultIndexer(indexerOptions(fs, { store }));
+  await indexer.settled();
+  await wait();
+  const writes = store.writes;
+  fs.change("out.js", "rebuilt");
+  await wait();
+  assert.equal(store.writes, writes);
+  assert.equal(indexer.index.file("out.js")?.size, 7);
+  fs.create("new.js", "");
+  await wait();
+  assert.ok(store.writes > writes);
+  fs.change("out.js", "rebuilt again");
+  await indexer.dispose();
+  const snapshot = new Snapshot();
+  await snapshot.load(store);
+  assert.equal(snapshot.files["out.js"]?.size, 13);
+});
+
+test("an edited note waits longer for the save than a new file, which takes it along", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "one" });
+  const store = new MemoryStore();
+  const indexer = new VaultIndexer(
+    indexerOptions(fs, {
+      store,
+      delays: { save: 1, editSave: 60_000, overlay: 1 },
+    }),
+  );
+  await indexer.settled();
+  await wait();
+  const writes = store.writes;
+  fs.change("A.md", "one two");
+  await indexer.settled();
+  await wait();
+  assert.equal(store.writes, writes, "the edit alone is not written yet");
+  fs.create("B.md", "");
+  await indexer.settled();
+  await wait();
+  assert.ok(store.writes > writes, "a new file is, at the usual delay");
+  const snapshot = new Snapshot();
+  await snapshot.load(store);
+  assert.equal(snapshot.files["A.md"]?.size, 7);
+  await indexer.dispose();
 });
 
 test("open-note overlay debounce is near-instant for unresolved link chrome", () => {

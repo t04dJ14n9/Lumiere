@@ -7,6 +7,11 @@ import type { FileEntry } from "./file-table";
 import { MemoryVaultIndex } from "./memory-index";
 import { ParseQueue } from "./parse-queue";
 import { Snapshot, reusableHash } from "./snapshot";
+import {
+  DEFAULT_DELAYS,
+  INITIAL_READY_BUDGET_MS,
+  type IndexerDelays,
+} from "./delays";
 import { KeyedTimers } from "./keyed-timers";
 import { LateStats } from "./late-stats";
 import { FileLimit, type FileLimitOptions } from "./file-limit";
@@ -21,20 +26,6 @@ import type {
   VaultSettings,
 } from "./api";
 
-/** At most one snapshot write per interval (DESIGN §12.2). */
-const SAVE_DELAY_MS = 2_000;
-
-/**
- * Typing in an open note re-indexes it after this pause. Obsidian updates
- * unresolved link chrome near-instantly; 300 ms left new `[[Missing]]`
- * looking resolved. 50 ms still coalesces keystrokes without the lag.
- */
-export const OVERLAY_DELAY_MS = 50;
-/**
- * Maximum time `ready` waits for a cold vault file-system scan before letting
- * the editor open while indexing continues in the background.
- */
-export const INITIAL_READY_BUDGET_MS = 500;
 /** Long start-up work runs in slices of about this long, between other events. */
 
 export interface IndexerOptions extends FileLimitOptions {
@@ -47,7 +38,7 @@ export interface IndexerOptions extends FileLimitOptions {
   /** Called each time indexing settles (Obsidian's `resolved`). */
   onResolved?: () => void;
   onError?: (message: string, error: unknown) => void;
-  delays?: { save: number; overlay: number; ready?: number };
+  delays?: IndexerDelays;
 }
 
 /**
@@ -193,9 +184,7 @@ export class VaultIndexer {
   }
 
   private get delays() {
-    return (
-      this.options.delays ?? { save: SAVE_DELAY_MS, overlay: OVERLAY_DELAY_MS }
-    );
+    return this.options.delays ?? DEFAULT_DELAYS;
   }
 
   private createQueue(): ParseQueue {
@@ -205,7 +194,8 @@ export class VaultIndexer {
       fs: this.options.fs,
       parse: this.options.parse,
       hash: this.options.hash,
-      onSnapshotChanged: () => this.scheduleSave(),
+      onSnapshotChanged: ({ isEdit }) =>
+        this.scheduleSave(isEdit ? this.delays.editSave : undefined),
       onDrained: () => this.drained(),
       onError: (path, error) =>
         this.options.onError?.(`Could not index ${path}`, error),
@@ -377,7 +367,11 @@ export class VaultIndexer {
   ): boolean {
     if (cached?.mtime !== file.mtime || cached.size !== file.size) {
       this.snapshot.setFile(file.path, { ...file });
-      this.scheduleSave();
+      // A build rewrites files all day, and saving lists every file of the
+      // vault. New stats wait for the next save: start-up stats them again.
+      if (!cached) {
+        this.scheduleSave();
+      }
     }
     return false;
   }
@@ -460,11 +454,10 @@ export class VaultIndexer {
     this.options.onResolved?.();
   }
 
-  private scheduleSave(): void {
-    if (!this.options.store || this.timers.has("save")) {
-      return;
+  private scheduleSave(delay = this.delays.save): void {
+    if (this.options.store) {
+      this.timers.within("save", delay, () => void this.save());
     }
-    this.timers.debounce("save", this.delays.save, () => void this.save());
   }
 
   private save(): Promise<void> {

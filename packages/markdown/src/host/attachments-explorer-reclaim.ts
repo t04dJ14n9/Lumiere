@@ -26,6 +26,8 @@ export function registerAttachmentsExplorerReclaim(
 ): Disposer {
   /** viewColumn → VSCodian note URI last known active in that column. */
   const priorVSCodian = new Map<number, string>();
+  /** Each note and file already asked about in this window. */
+  const asked = new Set<string>();
   const syncPrior = () => {
     const groups = vscode.window?.tabGroups?.all;
     if (!groups) {
@@ -55,7 +57,12 @@ export function registerAttachmentsExplorerReclaim(
     // taken the active tab; the question does not hold up the next opens.
     for (const tab of event.opened) {
       const offer = reclaimOffer(tab, priorVSCodian);
-      if (offer) {
+      if (!offer) {
+        continue;
+      }
+      const pair = JSON.stringify([offer.vscodianUri, `${offer.resource}`]);
+      if (!asked.has(pair)) {
+        asked.add(pair);
         void offerAttachment(handlers, tab, offer);
       }
     }

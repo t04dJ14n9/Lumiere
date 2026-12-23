@@ -11,6 +11,7 @@ import type {
 import { documentHost } from "../../../src/plugins/document/host";
 import type { Documents } from "../../../src/plugins/document/api";
 import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import type { HostOverrides } from "../../support/vscode-fake";
 
 const AUTOSAVE_MS = 2000;
 const EDIT: readonly SourceEdit[] = [{ from: 0, to: 0, insert: "x" }];
@@ -34,6 +35,7 @@ async function openNote(
     prefs?: Preferences;
     isUntitled?: boolean;
     save?: (snapshot: string) => Promise<boolean>;
+    host?: HostOverrides;
   } = {},
 ) {
   const prefs: Preferences = {
@@ -45,11 +47,19 @@ async function openNote(
     document: HostDocument,
     changes?: readonly SourceEdit[],
   ) => void;
+  const saveListeners = new Set<(document: HostDocument) => void>();
   const host = fakeHost({
+    ...options.host,
     hostDocuments: {
       onChange(listener) {
         reportChange = listener;
         return () => {};
+      },
+      onSave(listener) {
+        saveListeners.add(listener);
+        return () => {
+          saveListeners.delete(listener);
+        };
       },
     },
     settings: {
@@ -99,6 +109,11 @@ async function openNote(
     edit(changes: readonly SourceEdit[] | undefined = EDIT) {
       text += "x";
       reportChange(document, changes);
+    },
+    /** A write that skips `document.save()`, as a VS Code command does. */
+    writtenByCommand() {
+      onDisk = text;
+      saveListeners.forEach((listener) => listener(document));
     },
     /** A change event with no new text, such as the dirty flag flipping. */
     flagChange() {
@@ -289,5 +304,73 @@ test("a note edited during a save that then fails is not saved by the failed sav
   await note.wait(AUTOSAVE_MS);
   await note.wait(60_000);
   assert.deepEqual(note.saves, ["notex"]);
+  await note.root.dispose();
+});
+
+/** A note in the active tab, where the workbench command does the write. */
+async function openActiveNote(
+  t: TestContext,
+  options: { active?: () => boolean; duringCommand?: () => void } = {},
+) {
+  const commands: string[] = [];
+  let write = () => {};
+  const note = await openNote(t, {
+    host: {
+      activeEditor: {
+        note: () =>
+          (options.active?.() ?? true) ? fakeDocument().uri : undefined,
+      },
+      hostCommands: {
+        async execute(id) {
+          commands.push(id);
+          write();
+          return undefined;
+        },
+      },
+    },
+  });
+  write = () => {
+    note.writtenByCommand();
+    options.duringCommand?.();
+  };
+  return { ...note, commands };
+}
+
+test("the active note is saved without formatting, trimming or code actions", async (t) => {
+  const note = await openActiveNote(t);
+  note.edit();
+  await note.wait(AUTOSAVE_MS);
+  assert.deepEqual(note.commands, [
+    "workbench.action.files.saveWithoutFormatting",
+  ]);
+  assert.deepEqual(note.saves, []);
+  assert.equal(note.document.isDirty, false);
+  await note.root.dispose();
+});
+
+test("a note behind another editor is saved through its document", async (t) => {
+  const note = await openActiveNote(t, { active: () => false });
+  note.edit();
+  await note.wait(AUTOSAVE_MS);
+  assert.deepEqual(note.commands, []);
+  assert.deepEqual(note.saves, ["notex"]);
+  await note.root.dispose();
+});
+
+test("typing that lands while the command saves is saved by the next countdown", async (t) => {
+  let typeOn = true;
+  const note = await openActiveNote(t, {
+    duringCommand: () => {
+      if (typeOn) {
+        typeOn = false;
+        note.edit();
+      }
+    },
+  });
+  note.edit();
+  await note.wait(AUTOSAVE_MS);
+  await note.wait(AUTOSAVE_MS);
+  assert.equal(note.commands.length, 2);
+  assert.equal(note.document.isDirty, false);
   await note.root.dispose();
 });

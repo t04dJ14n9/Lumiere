@@ -14,7 +14,8 @@ edits, repository changes and working-file events until disposal. Blocks align
 in one grid and render as fragments with reference definitions supplied through
 parser context. Each side resolves images through the existing contained
 resource pipeline; Git sides read revision bytes. Unavailable images show their
-source text. External links use the native webview opener, including configured HTTPS openers. Links to existing files resolve from the clicked side’s working file.
+source text. A comparison that already has a panel reveals it instead of opening
+another. External links use the native webview opener, including configured HTTPS openers. Links to existing files resolve from the clicked side’s working file.
 
 ## Files
 

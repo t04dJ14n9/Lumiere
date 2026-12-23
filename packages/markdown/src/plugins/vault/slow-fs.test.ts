@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { ListedFile } from "./api";
-import { INITIAL_READY_BUDGET_MS, VaultIndexer } from "./indexer";
+import { INITIAL_READY_BUDGET_MS } from "./delays";
+import { VaultIndexer } from "./indexer";
 import { VaultRegistry } from "./registry";
 import {
   indexerOptions,

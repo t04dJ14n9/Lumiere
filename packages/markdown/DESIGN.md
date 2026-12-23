@@ -959,7 +959,7 @@ interface VaultIndex {
   flight, receiving the text as a transferable buffer. The host is never
   blocked for more than about 16 ms by indexing.
 - Persistence: JSON in `context.storageUri` (per workspace), written
-  atomically at most every 2 seconds. At start, files whose `mtime` and `size`
+  atomically at most every 2 seconds (30 for a note that was only edited). At start, files whose `mtime` and `size`
   match are not re-read. Orphaned metadata is collected periodically.
 - Link maps: `resolvedLinks` and `unresolvedLinks` per source. When a file is
   created, deleted or renamed, only sources whose link sets mention its name

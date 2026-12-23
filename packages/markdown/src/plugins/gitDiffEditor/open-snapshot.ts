@@ -31,6 +31,7 @@ export async function openFullDiff<Prepared extends { stop(): void }>(input: {
   const mode = input.ctx.settings.get<string>(
     "gitDiffEditor.diffEditor",
     "native",
+    input.request.fileUri,
   );
   const name = titledComparison(
     fileName(input.request.fileUri),

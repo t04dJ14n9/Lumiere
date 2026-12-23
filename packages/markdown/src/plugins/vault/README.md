@@ -21,7 +21,10 @@ code repository, are listed with `statPending` (time and size 0), so links to
 them resolve at once, and their stats follow in the listing's `stats`
 (`late-stats.ts`); until then a file the snapshot knows keeps its cached time
 and size, and a file event reported meanwhile wins over the late stat. The
-Node hosts still stat every file in the listing.
+Node hosts still stat every file in the listing. A new time or size of a file
+that is not a note does not by itself write the snapshot; the next save, at the
+latest the one on disposal, carries it. An edited note writes it after 30
+seconds, not 2, because a write lists every file of the vault.
 
 `vaults.open` opens a note at an offset or fragment through the `navigation`
 host service, from its vault's root, or its own folder's for a note outside the
@@ -52,6 +55,7 @@ an editor, and when the editor closes, ahead of the parse that follows.
 - `registry.ts`: finds a note's vault and shares indexers; routes open documents.
 - `roots.ts`: vault root discovery from root markers (DESIGN §12.1).
 - `indexer.ts`: start-up, reconciliation, file events, overlays, saving.
+- `delays.ts`: how long the indexer waits before it saves, re-indexes and opens.
 - `keyed-timers.ts`: the indexer's named, restartable timers (overlay pauses, snapshot saves).
 - `late-stats.ts`: a listing's late stats, without the files an event has reported since.
 - `held-events.ts`: the file events that arrive while the first listing runs, applied after it.

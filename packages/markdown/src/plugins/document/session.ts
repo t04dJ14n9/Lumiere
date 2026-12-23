@@ -81,8 +81,8 @@ export class Session implements DocumentSession {
   private mayHold(): boolean {
     return this.document.isDirty && !this.saving && this.document.tabs === 1;
   }
-  async save(): Promise<boolean> {
-    const ok = await saveDocument(this.document, this.host);
+  async save(write?: () => Promise<boolean>): Promise<boolean> {
+    const ok = await saveDocument(this.document, this.host, write);
     if (ok) {
       this.markSaved(this.document.getText());
     }

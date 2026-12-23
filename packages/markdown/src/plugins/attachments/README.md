@@ -40,7 +40,8 @@ webview; the VS Code adapter watches pinned media tab opens instead (see
 `src/host/attachments-explorer-reclaim.ts`, wired through
 `customEditors.registerExplorerAttachmentReclaim`): when the prior active
 editor in that column was a VSCodian note that is still open, it asks
-"Add image.png to note.md as an attachment?" and leaves the media tab open.
+"Add image.png to note.md as an attachment?" and leaves the media tab open. It
+asks at most once per note and file in a window.
 Only **Add to Note** closes the tab, copies the file into
 `files.attachmentFolder` under a timestamp name, and inserts the embed. Such an
 open looks exactly like `code image.png` in a terminal, Quick Open or a
@@ -187,8 +188,8 @@ hides the setting.
 Single-click preview media while a VSCodian note is focused is left alone
 (preview tabs are not offered). Any other pinned open of media in the note's
 group (a double-click, Quick Open, `code image.png`, Explorer drop without
-Shift) opens normally and shows the question; ignoring it keeps the image
-open and the note unchanged. Open-to-the-side is left alone.
+Shift) opens normally and shows the question the first time for that note and
+file; ignoring it keeps the image open and the note unchanged. Open-to-the-side is left alone.
 
 Download Attachments differs from Obsidian's: Obsidian shows a gallery of
 thumbnails to untick; we show a checklist of file names, hosts and URLs, because

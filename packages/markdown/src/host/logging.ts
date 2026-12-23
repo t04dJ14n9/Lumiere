@@ -12,7 +12,14 @@ export function outputLogger(
     details?: unknown,
   ) => {
     const detail = details === undefined ? "" : ` ${logText(details)}`;
-    channel[level](`${logText(message)}${detail}`);
+    const line = `${logText(message)}${detail}`;
+    try {
+      channel[level](line);
+    } catch {
+      // VS Code closes the channel while deactivate() is still running, and
+      // teardown logs a failed cleanup: throwing here would end teardown.
+      console[level](line);
+    }
   };
   return {
     debug(message, details) {

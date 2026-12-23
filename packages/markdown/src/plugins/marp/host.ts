@@ -70,7 +70,7 @@ function consider(ctx: Context, panel: PanelPort): void {
   if (!note) {
     return;
   }
-  const mode = ctx.settings.get("marp.open", "workbench");
+  const mode = ctx.settings.get("marp.open", "workbench", note.uri);
   if (
     !redirectToTextEditor({
       mode,

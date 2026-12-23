@@ -55,8 +55,12 @@ While a panel has a note open and the note is dirty, the host saves it 2 s
 after the last edit, as Obsidian does (`autosave.ts`). The countdown lives with
 the session's registry entry, which `release` drops with the last panel, so
 closing cancels it; each edit restarts it. When it ends the host reads the settings again and saves
-through `Session.save`, the same path as the commands, so VS Code still does the
-write, runs the save participants and owns conflicts. A failed save is not
+through `Session.save`, so VS Code still does the write and owns conflicts.
+While the note is in the active tab the write is VS Code's Save Without
+Formatting, after the panels' typing is flushed, so format-on-save, trimming and
+code actions do not run while the reader types. A note that is not in the active
+tab is saved with `TextDocument.save()`, which VS Code treats as a manual save
+and which runs them. Save, `:w` and Close always run them. A failed save is not
 retried: VS Code reports it (a file changed on disk becomes its conflict dialog)
 and the next edit starts a new countdown. A countdown that ends while a save
 that same `Autosave` started is still running waits for it and then saves what
@@ -92,7 +96,7 @@ if not. It does not queue or order the saves.
 
 ## Services, events and settings
 
-Host injects the host services `hostDocuments`, `hostCommands`, `settings` and `dialogs`, plus provides `documents`; webview injects `rpc` and
+Host injects the host services `hostDocuments`, `hostCommands`, `settings`, `dialogs` and `activeEditor`, plus provides `documents`; webview injects `rpc` and
 provides `document`. Host listens to `document/willSave`, emits
 `document/changed` and serially dispatches `document/willSave` for native saves.
 Webview emits `document/syncStatus` and sends the `unsaved` notification. This core plugin has no enablement switch
