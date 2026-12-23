@@ -1,3 +1,4 @@
+import { formatMoment, localFields } from "../moment-format";
 import type { BaseCellValue, BaseNoteEntry } from "./types";
 
 export type RuntimeVal =
@@ -63,7 +64,7 @@ export function parseDateString(raw: string): RuntimeVal | undefined {
     return undefined;
   }
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
-  const ms = Date.parse(dateOnly ? `${trimmed}T00:00:00Z` : trimmed);
+  const ms = Date.parse(dateOnly ? `${trimmed}T00:00:00` : trimmed);
   if (Number.isNaN(ms)) {
     return undefined;
   }
@@ -143,11 +144,8 @@ export function isEmptyVal(val: RuntimeVal): boolean {
 }
 
 function formatDateVal(ms: number, dateOnly: boolean): string {
-  const iso = new Date(ms).toISOString();
-  if (dateOnly) {
-    return iso.slice(0, 10);
-  }
-  return iso.slice(0, 16).replace("T", " ");
+  const pattern = dateOnly ? "YYYY-MM-DD" : "YYYY-MM-DD HH:mm";
+  return formatMoment(localFields(new Date(ms)), pattern).text;
 }
 
 export function toStringVal(val: RuntimeVal): string {

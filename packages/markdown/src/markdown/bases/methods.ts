@@ -1,3 +1,5 @@
+import { splitLinktext } from "../../shared/vault-path";
+import type { ResolveLink } from "./link-resolver";
 import type { BaseNoteEntry } from "./types";
 import {
   evalCoreGlobalFunction,
@@ -152,17 +154,37 @@ function linkTargetString(targetArg: RuntimeVal): string {
   return toStringVal(targetArg);
 }
 
-function fileHasLink(entry: BaseNoteEntry, targetArg: RuntimeVal): boolean {
-  const rawTarget = linkTargetString(targetArg);
-  const needle = stripMdExt(rawTarget.trim().replace(/\\/g, "/")).toLowerCase();
+function fileHasLink(
+  entry: BaseNoteEntry,
+  targetArg: RuntimeVal,
+  resolveLink: ResolveLink,
+): boolean {
+  const written = linkTargetString(targetArg);
+  const target =
+    targetArg.kind === "file" ? targetArg.entry : resolveLink(written);
+  if (target && entry.resolved) {
+    return entry.resolved.includes(target.path);
+  }
+  return namesLink(entry, written);
+}
+
+/**
+ * Whether a link of `entry` reads as `written`, for a target that is not one
+ * of the base's notes. A name without a folder matches in any folder.
+ */
+function namesLink(entry: BaseNoteEntry, written: string): boolean {
+  const comparable = (link: string) =>
+    stripMdExt(link.trim().replace(/\\/g, "/")).toLowerCase();
+  const needle = comparable(splitLinktext(written).path);
   if (!needle) {
     return false;
   }
-  const needleBase = needle.split("/").pop() ?? needle;
-  return entry.links.some((link) => {
-    const clean = stripMdExt(link.replace(/\\/g, "/")).toLowerCase();
-    const base = clean.split("/").pop() ?? clean;
-    return clean === needle || base === needleBase;
+  return [...entry.links, ...(entry.resolved ?? [])].some((link) => {
+    const clean = comparable(link);
+    return (
+      clean === needle ||
+      (!needle.includes("/") && clean.split("/").pop() === needle)
+    );
   });
 }
 
@@ -202,19 +224,19 @@ function readDateField(ms: number, property: string): RuntimeVal {
   const d = new Date(ms);
   switch (property) {
     case "year":
-      return { kind: "number", value: d.getUTCFullYear() };
+      return { kind: "number", value: d.getFullYear() };
     case "month":
-      return { kind: "number", value: d.getUTCMonth() + 1 };
+      return { kind: "number", value: d.getMonth() + 1 };
     case "day":
-      return { kind: "number", value: d.getUTCDate() };
+      return { kind: "number", value: d.getDate() };
     case "hour":
-      return { kind: "number", value: d.getUTCHours() };
+      return { kind: "number", value: d.getHours() };
     case "minute":
-      return { kind: "number", value: d.getUTCMinutes() };
+      return { kind: "number", value: d.getMinutes() };
     case "second":
-      return { kind: "number", value: d.getUTCSeconds() };
+      return { kind: "number", value: d.getSeconds() };
     case "millisecond":
-      return { kind: "number", value: d.getUTCMilliseconds() };
+      return { kind: "number", value: d.getMilliseconds() };
     default:
       return NULL_VAL;
   }
@@ -245,6 +267,7 @@ export function evalMethodCall(
   receiver: RuntimeVal,
   method: string,
   args: RuntimeVal[],
+  resolveLink: ResolveLink,
 ): RuntimeVal {
   if (method === "isEmpty") {
     return { kind: "boolean", value: isEmptyVal(receiver) };
@@ -256,13 +279,18 @@ export function evalMethodCall(
     return { kind: "boolean", value: !isEmptyVal(receiver) };
   }
   if (receiver.kind === "file") {
-    return evalFileMethod(receiver.entry, method, args);
+    return evalFileMethod(receiver.entry, method, args, resolveLink);
   }
   if (receiver.kind === "list") {
     return evalListMethod(receiver.items, method, args);
   }
   if (receiver.kind === "number") {
     return evalNumberMethod(receiver.value, method, args);
+  }
+  // Obsidian has no number functions on a duration, but formulas that count
+  // days with ((a - b) / 86400000).round() are common.
+  if (receiver.kind === "duration") {
+    return evalNumberMethod(receiver.ms, method, args);
   }
   if (receiver.kind === "date") {
     return evalDateMethod(receiver, method, args);
@@ -272,7 +300,8 @@ export function evalMethodCall(
     return { kind: "boolean", value: receiver.regex.test(str) };
   }
   if (receiver.kind === "link" && method === "asFile") {
-    return receiver;
+    const entry = resolveLink(receiver.target);
+    return entry ? { kind: "file", entry } : NULL_VAL;
   }
   return evalStringMethod(toStringVal(receiver), method, args);
 }
@@ -281,6 +310,7 @@ function evalFileMethod(
   entry: BaseNoteEntry,
   method: string,
   args: RuntimeVal[],
+  resolveLink: ResolveLink,
 ): RuntimeVal {
   switch (method) {
     case "hasTag":
@@ -296,7 +326,7 @@ function evalFileMethod(
     case "hasLink":
       return {
         kind: "boolean",
-        value: args[0] ? fileHasLink(entry, args[0]) : false,
+        value: args[0] ? fileHasLink(entry, args[0], resolveLink) : false,
       };
     case "hasProperty":
       return {

@@ -1,3 +1,4 @@
+import { entryResolver } from "./link-resolver";
 import { normalizePropertyId, resolveDisplayName } from "./parse";
 import {
   createEvalContext,
@@ -204,14 +205,16 @@ export function evaluateBaseView(
       displayName: resolveDisplayName(id, definition.properties),
     };
   });
+  const resolve = entryResolver(entries);
   const matched: InternalRow[] = [];
   for (const entry of entries) {
-    const ctx = createEvalContext(
+    const ctx = createEvalContext({
       entry,
-      definition.formulas,
-      options.thisEntry,
+      ...(options.thisEntry && { thisEntry: options.thisEntry }),
+      formulas: definition.formulas,
       nowMs,
-    );
+      resolveLink: (linktext) => resolve(linktext, entry.path),
+    });
     if (filter && !evalFilter(filter, ctx)) {
       continue;
     }

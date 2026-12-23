@@ -210,3 +210,67 @@ test("a note's base blocks download no Bases runtime until one is shown", async 
     [],
   );
 });
+
+/** The notes a table lists for `filter`, in a base block of `Projects/Alpha.md`. */
+async function listedBy(
+  filter: string,
+  notes: Record<string, string>,
+): Promise<(string | undefined)[]> {
+  const host = noteResources({ ...notes, "Home.md": "" });
+  host["known"].add(`${root}/Projects/Alpha.md`);
+  let listed: (string | undefined)[] = [];
+  await withDomAsync(FENCE, async (window) => {
+    const { block, done } = mount(window, {
+      text: `filters: '${filter}'\nviews:\n  - type: table\n    name: T\n`,
+      resources: pageResources(host),
+      source: `${root}/Projects/Alpha.md`,
+    });
+    await done;
+    listed = [...block.querySelectorAll<HTMLElement>("tr[data-path]")].map(
+      (row) => row.dataset.path,
+    );
+  });
+  return listed;
+}
+
+test("file.hasLink follows links to the file they resolve to", async () => {
+  const notes = {
+    "Projects/Alpha.md": "",
+    "Archive/Alpha.md": "",
+    "Projects/Road Map.md": "",
+    "Projects/a.md": '---\nproject: "[[Alpha]]"\n---\n',
+    "Projects/b.md": "[[Alpha#Goals]]",
+    "Projects/c.md": "[[Projects/Alpha|the project]]",
+    "Projects/d.md": "![[Alpha]]",
+    "Projects/e.md": "[[Archive/Alpha]]",
+    "Projects/f.md": "[r](Road%20Map.md#Now)",
+    "Projects/g.md": "[[Gone/Alpha]]",
+  };
+  const linksHere = [
+    "Projects/a.md",
+    "Projects/b.md",
+    "Projects/c.md",
+    "Projects/d.md",
+  ];
+  assert.deepEqual(await listedBy("file.hasLink(this.file)", notes), linksHere);
+  assert.deepEqual(
+    await listedBy('file.hasLink("Projects/Alpha")', notes),
+    linksHere,
+  );
+  assert.deepEqual(
+    await listedBy('file.hasLink(link("Projects/Road Map"))', notes),
+    ["Projects/f.md"],
+  );
+  // A link to a note that does not exist is matched by what it says.
+  assert.deepEqual(await listedBy('file.hasLink("Gone/Alpha")', notes), [
+    "Projects/g.md",
+  ]);
+});
+
+test("file.links lists property links and names without subpaths or encoding", async () => {
+  const host = noteResources({
+    "Home.md": '---\nup: "[[Index]]"\n---\n[r](Road%20Map.md#Now) [[B#h]]',
+  });
+  const entry = host.baseSnapshot(undefined).thisEntry!;
+  assert.deepEqual(entry.links, ["Road Map.md", "B", "Index"]);
+});

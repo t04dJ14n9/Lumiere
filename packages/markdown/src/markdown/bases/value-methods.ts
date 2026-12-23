@@ -8,7 +8,7 @@ import {
   toStringVal,
   type RuntimeVal,
 } from "./values";
-import { formatMoment, utcFields } from "../moment-format";
+import { formatMoment, localFields } from "../moment-format";
 
 export function evalStringMethod(
   str: string,
@@ -62,16 +62,10 @@ function evalStringTransformMethod(
   args: RuntimeVal[],
 ): RuntimeVal {
   if (method === "replace") {
-    const search = args[0] ? toStringVal(args[0]) : "";
-    const rep = args[1] ? toStringVal(args[1]) : "";
-    return { kind: "string", value: str.split(search).join(rep) };
+    return replaceInString(str, args);
   }
   if (method === "split") {
-    const sep = args[0] ? toStringVal(args[0]) : ",";
-    return {
-      kind: "list",
-      items: str.split(sep).map((s) => ({ kind: "string", value: s })),
-    };
+    return splitString(str, args);
   }
   if (method === "slice") {
     const start = args[0] ? toNumberVal(args[0]) : 0;
@@ -87,6 +81,31 @@ function evalStringTransformMethod(
     return { kind: "boolean", value: new RegExp(pattern).test(str) };
   }
   return NULL_VAL;
+}
+
+function replaceInString(str: string, args: RuntimeVal[]): RuntimeVal {
+  const [search, replacement] = args;
+  const rep = replacement ? toStringVal(replacement) : "";
+  if (search?.kind === "regexp") {
+    return { kind: "string", value: str.replace(search.regex, rep) };
+  }
+  const text = search ? toStringVal(search) : "";
+  return { kind: "string", value: str.split(text).join(rep) };
+}
+
+function splitString(str: string, args: RuntimeVal[]): RuntimeVal {
+  const [separator, count] = args;
+  let pattern: string | RegExp = ",";
+  if (separator) {
+    pattern =
+      separator.kind === "regexp" ? separator.regex : toStringVal(separator);
+  }
+  const parts = str.split(pattern);
+  const kept = count ? parts.slice(0, toNumberVal(count)) : parts;
+  return {
+    kind: "list",
+    items: kept.map((part) => ({ kind: "string", value: part })),
+  };
 }
 
 export function evalNumberMethod(
@@ -224,17 +243,12 @@ export function evalDateMethod(
   args: RuntimeVal[],
 ): RuntimeVal {
   if (method === "date") {
-    const iso = new Date(dateVal.ms).toISOString().slice(0, 10);
-    return {
-      kind: "date",
-      ms: Date.parse(`${iso}T00:00:00Z`),
-      dateOnly: true,
-    };
+    return startOfDay(dateVal.ms);
   }
   if (method === "time") {
     return {
       kind: "string",
-      value: new Date(dateVal.ms).toISOString().slice(11, 19),
+      value: formatWithPattern(dateVal.ms, "HH:mm:ss"),
     };
   }
   if (method === "format") {
@@ -244,9 +258,18 @@ export function evalDateMethod(
   return NULL_VAL;
 }
 
-/** Formats the UTC fields of `ms` with a Moment.js pattern. */
+/** Formats the local date and time of `ms` with a Moment.js pattern. */
 export function formatWithPattern(ms: number, pattern: string): string {
-  return formatMoment(utcFields(ms), pattern).text;
+  return formatMoment(localFields(new Date(ms)), pattern).text;
+}
+
+/** The local day `ms` falls on, as a date without a time. */
+function startOfDay(ms: number): RuntimeVal {
+  return {
+    kind: "date",
+    ms: new Date(ms).setHours(0, 0, 0, 0),
+    dateOnly: true,
+  };
 }
 
 export function evalCoreGlobalFunction(
@@ -257,14 +280,8 @@ export function evalCoreGlobalFunction(
   switch (name) {
     case "now":
       return { kind: "date", ms: nowMs, dateOnly: false };
-    case "today": {
-      const iso = new Date(nowMs).toISOString().slice(0, 10);
-      return {
-        kind: "date",
-        ms: Date.parse(`${iso}T00:00:00Z`),
-        dateOnly: true,
-      };
-    }
+    case "today":
+      return startOfDay(nowMs);
     case "date":
       return parseDateString(args[0] ? toStringVal(args[0]) : "") ?? NULL_VAL;
     case "duration": {

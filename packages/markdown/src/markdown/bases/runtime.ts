@@ -1,4 +1,5 @@
 import { parseExpr, type ExprNode } from "./ast";
+import { evalTimeArithmetic } from "./date-math";
 import {
   evalGlobalFunction,
   evalMemberAccess,
@@ -6,6 +7,7 @@ import {
   readFileField,
   readNoteProperty,
 } from "./methods";
+import type { ResolveLink } from "./link-resolver";
 import { normalizePropertyId, stripPropertyPrefix } from "./parse";
 import type { BaseFilter, BaseNoteEntry } from "./types";
 import {
@@ -14,7 +16,6 @@ import {
   equalsRuntimeVals,
   fromRawValue,
   isTruthy,
-  parseDurationMs,
   toNumberVal,
   toStringVal,
   type RuntimeVal,
@@ -27,22 +28,13 @@ export interface EvalContext {
   formulaCache: Map<string, RuntimeVal>;
   formulaStack: Set<string>;
   nowMs: number;
+  resolveLink: ResolveLink;
 }
 
 export function createEvalContext(
-  entry: BaseNoteEntry,
-  formulas: Record<string, string>,
-  thisEntry?: BaseNoteEntry,
-  nowMs: number = Date.now(),
+  options: Omit<EvalContext, "formulaCache" | "formulaStack">,
 ): EvalContext {
-  return {
-    entry,
-    ...(thisEntry ? { thisEntry } : {}),
-    formulas,
-    formulaCache: new Map(),
-    formulaStack: new Set(),
-    nowMs,
-  };
+  return { ...options, formulaCache: new Map(), formulaStack: new Set() };
 }
 
 export function evalPropertyById(propId: string, ctx: EvalContext): RuntimeVal {
@@ -152,7 +144,22 @@ function evalMemberNode(
         : readFileField(target, property);
     }
   }
-  return evalMemberAccess(evalAst(objectNode, ctx), property);
+  const owner = propertiesOwner(objectNode, ctx);
+  return owner
+    ? readNoteProperty(owner, property)
+    : evalMemberAccess(evalAst(objectNode, ctx), property);
+}
+
+/** The note whose properties `node` names, when it reads `<file>.properties`. */
+function propertiesOwner(
+  node: ExprNode,
+  ctx: EvalContext,
+): BaseNoteEntry | undefined {
+  if (node.kind !== "member" || node.property !== "properties") {
+    return undefined;
+  }
+  const file = evalAst(node.object, ctx);
+  return file.kind === "file" ? file.entry : undefined;
 }
 
 function evalIndexNode(
@@ -160,8 +167,12 @@ function evalIndexNode(
   indexNode: ExprNode,
   ctx: EvalContext,
 ): RuntimeVal {
-  const target = evalAst(objectNode, ctx);
   const idxVal = evalAst(indexNode, ctx);
+  const owner = propertiesOwner(objectNode, ctx);
+  if (owner) {
+    return readNoteProperty(owner, toStringVal(idxVal));
+  }
+  const target = evalAst(objectNode, ctx);
   if (target.kind === "list") {
     const idx = Math.trunc(toNumberVal(idxVal));
     const resolved = idx < 0 ? target.items.length + idx : idx;
@@ -248,11 +259,9 @@ function evalArithmetic(
   left: RuntimeVal,
   right: RuntimeVal,
 ): RuntimeVal {
-  if (op === "+" || op === "-") {
-    const dateMath = evalDateArithmetic(op, left, right);
-    if (dateMath) {
-      return dateMath;
-    }
+  const timeMath = evalTimeArithmetic(op, left, right);
+  if (timeMath) {
+    return timeMath;
   }
   if (op === "+" && (left.kind === "string" || right.kind === "string")) {
     return { kind: "string", value: toStringVal(left) + toStringVal(right) };
@@ -263,34 +272,6 @@ function evalArithmetic(
     return NULL_VAL;
   }
   return computeNumericOp(op, a, b);
-}
-
-function evalDateArithmetic(
-  op: string,
-  left: RuntimeVal,
-  right: RuntimeVal,
-): RuntimeVal | undefined {
-  if (left.kind === "date" && right.kind === "string") {
-    const dur = parseDurationMs(right.value);
-    if (dur !== undefined) {
-      return {
-        kind: "date",
-        ms: op === "+" ? left.ms + dur : left.ms - dur,
-        dateOnly: left.dateOnly,
-      };
-    }
-  }
-  if (left.kind === "date" && right.kind === "duration") {
-    return {
-      kind: "date",
-      ms: op === "+" ? left.ms + right.ms : left.ms - right.ms,
-      dateOnly: left.dateOnly,
-    };
-  }
-  if (op === "-" && left.kind === "date" && right.kind === "date") {
-    return { kind: "duration", ms: left.ms - right.ms };
-  }
-  return undefined;
 }
 
 function computeNumericOp(op: string, a: number, b: number): RuntimeVal {
@@ -327,7 +308,7 @@ function evalCallNode(
   const args = argNodes.map((arg) => evalAst(arg, ctx));
   if (callee.kind === "member") {
     const receiver = evalAst(callee.object, ctx);
-    return evalMethodCall(receiver, callee.property, args);
+    return evalMethodCall(receiver, callee.property, args, ctx.resolveLink);
   }
   if (callee.kind === "ident") {
     return evalGlobalFunction(callee.name, args, ctx.entry, ctx.nowMs);

@@ -1,3 +1,4 @@
+import { linkpathOf } from "../../markdown/metadata/linkpaths";
 import type { VaultFile, VaultIndex } from "../vault/api";
 import type { BaseNoteEntry } from "./api";
 
@@ -84,12 +85,18 @@ export class BaseSnapshots {
       return [];
     }
     const entries: BaseNoteEntry[] = [];
-    const backlinks = backlinksByTarget(vault);
+    const resolved = resolvedBySource(vault);
+    const backlinks = backlinksByTarget(resolved);
     for (const file of vault.files()) {
       if (!/^(?:md|markdown)$/i.test(file.extension) || file.excluded) {
         continue;
       }
-      entries.push(buildNoteEntry(vault, file, backlinks.get(file.path) ?? []));
+      entries.push(
+        buildNoteEntry(vault, file, {
+          resolved: resolved.get(file.path) ?? [],
+          backlinks: backlinks.get(file.path) ?? [],
+        }),
+      );
     }
     return entries;
   }
@@ -122,18 +129,29 @@ function changedEntries(
   return changed;
 }
 
+/** The paths every file's links resolve to. */
+function resolvedBySource(vault: VaultIndex): Map<string, string[]> {
+  if (typeof vault.resolvedLinks !== "function") {
+    return new Map();
+  }
+  return new Map(
+    vault
+      .files()
+      .map(({ path }) => [path, [...vault.resolvedLinks(path).keys()]]),
+  );
+}
+
 /**
  * Every note's backlinks, from one pass over the notes' resolved links.
  * The index computes one note's backlinks by inverting every note's links,
  * so asking it for each note costs n² for n notes.
  */
-function backlinksByTarget(vault: VaultIndex): Map<string, string[]> {
+function backlinksByTarget(
+  resolved: ReadonlyMap<string, readonly string[]>,
+): Map<string, string[]> {
   const byTarget = new Map<string, string[]>();
-  if (typeof vault.resolvedLinks !== "function") {
-    return byTarget;
-  }
-  for (const { path } of vault.files()) {
-    for (const target of vault.resolvedLinks(path).keys()) {
+  for (const [path, targets] of resolved) {
+    for (const target of targets) {
       if (target === path) {
         continue;
       }
@@ -154,7 +172,7 @@ function backlinksByTarget(vault: VaultIndex): Map<string, string[]> {
 function buildNoteEntry(
   vault: VaultIndex,
   file: VaultFile,
-  backlinks: string[],
+  { resolved, backlinks }: { resolved: string[]; backlinks: string[] },
 ): BaseNoteEntry {
   const meta =
     typeof vault.metadata === "function"
@@ -162,7 +180,9 @@ function buildNoteEntry(
       : undefined;
   const frontmatter = sanitizeFrontmatter(meta?.frontmatter);
   const tags = collectNoteTags(meta?.tags, frontmatter);
-  const links = meta?.links?.map((l) => l.link) ?? [];
+  const links = [...(meta?.links ?? []), ...(meta?.frontmatterLinks ?? [])].map(
+    (link) => linkpathOf(link) ?? link.link,
+  );
   const embeds = meta?.embeds?.map((e) => e.link) ?? [];
   return {
     path: file.path,
@@ -173,6 +193,7 @@ function buildNoteEntry(
     ...(frontmatter ? { frontmatter } : {}),
     tags,
     links,
+    resolved,
     embeds,
     backlinks,
   };

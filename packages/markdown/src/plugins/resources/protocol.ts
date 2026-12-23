@@ -10,6 +10,7 @@ const baseNoteEntrySchema = Schema.object({
   frontmatter: Schema.record(Schema.unknown()).optional(),
   tags: Schema.array(Schema.string()),
   links: Schema.array(Schema.string()),
+  resolved: Schema.array(Schema.string()).optional(),
   embeds: Schema.array(Schema.string()),
   backlinks: Schema.array(Schema.string()),
 });

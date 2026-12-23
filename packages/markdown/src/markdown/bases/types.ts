@@ -7,6 +7,8 @@ export interface BaseNoteEntry {
   frontmatter?: Record<string, unknown>;
   tags: string[];
   links: string[];
+  /** Paths of the files the note's links, embeds and properties resolve to. */
+  resolved?: string[];
   embeds: string[];
   backlinks: string[];
 }
