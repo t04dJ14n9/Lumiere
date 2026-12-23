@@ -750,11 +750,12 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 
 `Tasks.md`.
 
-1. Click checkboxes: only the status character changes. Checked tasks
-   (`[x]`, and custom statuses like `[/]` and `[-]`) show a ticked box and
-   muted, struck-through text, the same in the note and in the embedded
-   `Next steps`, as in Obsidian's default theme. Each task's line and
-   checkbox carry `data-task`, so a CSS snippet can style custom statuses.
+1. Click checkboxes: only the status character changes. Done tasks
+   (`[x]`) show a ticked box and muted, struck-through text; custom statuses
+   like `[/]` and `[-]` show a ticked box and normal text. Both look the same
+   in the note and in the embedded `Next steps`, as in Obsidian's default
+   theme. Each task's line and checkbox carry `data-task`, so a CSS snippet
+   can style custom statuses.
 2. **Toggle Checklist Status** and **Cycle List Checklist** act on all
    selected lines; a selection ending at column zero includes that line.
 3. Change a task in the other panel, then click the stale checkbox: the

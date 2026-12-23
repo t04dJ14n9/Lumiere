@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { EditorState } from "@codemirror/state";
 import { documentTree } from "../../../src/plugins/livePreview/document-tree";
 import { inlineDecorations } from "../../../src/plugins/livePreview/inline";
@@ -48,9 +49,9 @@ function taskLines(anchor: number) {
   return { lines, boxes, struck };
 }
 
-test("every checked status mutes and strikes its Live Preview line, like [x]", () => {
+test("every status ticks its box, but only [x] strikes its text", () => {
   const { lines, boxes, struck } = taskLines(source.length);
-  assert.deepEqual(struck, ["done", "in progress", "cancelled"]);
+  assert.deepEqual(struck, ["done"]);
   assert.deepEqual(lines, [
     { line: 1, cls: "md-task-line", task: " " },
     { line: 2, cls: "md-task-line is-checked", task: "x" },
@@ -66,6 +67,35 @@ test("every checked status mutes and strikes its Live Preview line, like [x]", (
       ["-", true],
     ],
   );
+});
+
+test("[X] is done as [x] is, at any depth and in a quote", () => {
+  const doc = "> - [X] 完成\r\n>     - [x] nested\r\n> - [>] later\n\nafter";
+  const state = EditorState.create({
+    doc,
+    extensions: [documentTree, inlineRenderers.of(inlineTasks)],
+  });
+  const struck: string[] = [];
+  inlineDecorations(state, [{ from: 0, to: state.doc.length }]).between(
+    0,
+    state.doc.length,
+    (from, to, value) => {
+      if (value.spec.class === "md-task-done") {
+        struck.push(state.sliceDoc(from, to));
+      }
+    },
+  );
+  assert.deepEqual(struck, ["完成", "nested"]);
+});
+
+test("only done tasks are muted and struck through by the stylesheet", () => {
+  const css = readFileSync(
+    new URL("../../../src/plugins/tasks/tasks.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(css, /\.md-task-line\[data-task="x" i\] \{/);
+  assert.match(css, /input\[data-task="x" i\]:checked ~ \.task-label \{/);
+  assert.doesNotMatch(css, /\.is-checked/);
 });
 
 test("the line keeps its checked style while the caret shows the marker", () => {

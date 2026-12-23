@@ -11,6 +11,9 @@ export const stickyMaxLines = Facet.define<number, number>({
   combine: (values) => values.at(-1) ?? 5,
 });
 
+/** More than the bar's 1px border, with room for a fraction of a pixel. */
+const SLIVER_PX = 2;
+
 /** Rows the bar may show: the setting, and at most a third of the pane. */
 function rowLimit(view: EditorView, rowHeight: number): number {
   return Math.min(
@@ -26,6 +29,20 @@ interface StickyLayout {
   width: number;
   inset: number;
   rowHeight: number;
+}
+
+type LineAt = (height: number) => { from: number; bottom: number } | undefined;
+
+/**
+ * The line at `height`, or the next one when no more than a sliver of it is
+ * left below: a jump leaves a pixel of a parent that sits one empty line above
+ * its target, under no bar, which must count as scrolled away.
+ */
+function firstLineShowing(lineAt: LineAt, height: number) {
+  const block = lineAt(height);
+  return block && block.bottom < height + SLIVER_PX
+    ? lineAt(block.bottom + SLIVER_PX)
+    : block;
 }
 
 /** An overlay leaves the document's height and scroll anchor unchanged. */
@@ -155,8 +172,7 @@ export class StickyScrollView {
 
   /** `lineAt` finds the line at a height; undefined when it cannot say. */
   private measure(
-    lineAt: (height: number) => { from: number } | undefined = (height) =>
-      this.view.lineBlockAtHeight(height),
+    lineAt: LineAt = (height) => this.view.lineBlockAtHeight(height),
   ): StickyLayout | undefined {
     const view = this.view;
     const editor = view.dom.getBoundingClientRect();
@@ -177,7 +193,10 @@ export class StickyScrollView {
     let height = 0;
     let headings: readonly Heading[] = [];
     for (let step = 0; step < 6; step++) {
-      const block = lineAt(Math.max(0, top + height - view.documentTop));
+      const block = firstLineShowing(
+        lineAt,
+        Math.max(0, top + height - view.documentTop),
+      );
       if (!block) {
         return undefined;
       }

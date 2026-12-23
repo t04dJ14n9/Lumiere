@@ -61,7 +61,8 @@ Insert Callout has no default keybinding.
 
 Colors follow VS Code's theme rather than Obsidian assets. Live Preview zeros the
 outer callout margin (as Obsidian CM6) and keeps nested callouts at `1em` vertical
-margin; titles use `flex-start` and a 4px icon gap (`--size-4-1`). Obsidian
+margin; spacing is Obsidian 1.16's (16px padding, an 8px icon gap, the body
+lined up with the title's text). Obsidian
 1.15.0 keeps a callout's open or closed state only in the rendered callout
 (code read, not observed running), so it resets to the note's sign whenever
 the callout is drawn again, such as after its source was shown; VSCodian keeps

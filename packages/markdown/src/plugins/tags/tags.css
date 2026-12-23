@@ -10,13 +10,19 @@
 }
 /* Tags as clickable pills. */
 .md-tag {
-  padding: 0 0.35em;
+  padding: 0.25em 0.65em;
   border: 0;
   border-radius: 1em;
   color: var(--tag-color);
   background: var(--tag-background);
   font: inherit;
+  font-size: 0.875em;
   cursor: pointer;
+}
+/* In a heading, as in Obsidian, a tag is the heading's size. */
+#app .md-heading .md-tag,
+#app .md-list-heading .md-tag {
+  font-size: inherit;
 }
 .md-tag:hover {
   background: var(--tag-background-hover);

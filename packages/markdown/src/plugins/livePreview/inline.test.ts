@@ -496,3 +496,36 @@ test("ATX heading matches Obsidian formatting-header: single delimiter space and
     { cls: "md-header-space", text: " " },
   ]);
 });
+
+test("a list item that is a heading sizes its text, not its line", () => {
+  const doc =
+    "- ## 标题\r\n  - ### nested\n\n> - # quoted\n\n1. # one\n\n# plain\n\nend";
+  const state = EditorState.create({
+    doc,
+    extensions: [documentTree],
+  });
+  const lines: string[] = [];
+  const marked: [string, string][] = [];
+  inlineDecorations(state, [{ from: 0, to: state.doc.length }]).between(
+    0,
+    state.doc.length,
+    (from, to, value) => {
+      const cls: unknown = value.spec.class;
+      if (typeof cls !== "string") {
+        return;
+      }
+      if (cls.startsWith("md-heading")) {
+        lines.push(state.doc.lineAt(from).text);
+      } else if (cls.startsWith("md-list-heading")) {
+        marked.push([cls, state.sliceDoc(from, to)]);
+      }
+    },
+  );
+  assert.deepEqual(lines, ["# plain"]);
+  assert.deepEqual(marked, [
+    ["md-list-heading md-h2", "## 标题"],
+    ["md-list-heading md-h3", "### nested"],
+    ["md-list-heading md-h1", "# quoted"],
+    ["md-list-heading md-h1", "# one"],
+  ]);
+});

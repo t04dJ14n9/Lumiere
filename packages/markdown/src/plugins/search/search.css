@@ -48,6 +48,12 @@
 .embedded-search .search-result-file-title {
   list-style: disc;
 }
+/* Results are not the note's text: no list item spacing from markdown.css,
+ * also not that of a list nested in one. */
+.embedded-search ul > li.search-result-file-title {
+  margin-inline-start: 0;
+  padding-block: 0;
+}
 .embedded-search .search-result-file-matches {
   margin: 4px 0 8px;
   padding: 0;

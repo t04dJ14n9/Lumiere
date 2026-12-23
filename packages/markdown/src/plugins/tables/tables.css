@@ -178,7 +178,7 @@
   pointer-events: none;
 }
 /*
- * Cell bodies go through markdown-rendered, whose `p { margin: 0.6em 0 }`
+ * Cell bodies go through markdown-rendered, whose `p { margin: 1em 0 }`
  * (and siblings) inflate every row to ~85px. estimatedHeight assumes tight
  * Obsidian-like cells (~ROW 29px); without collapsing those margins a 41-row
  * remount keeps ~1205px while measured is ~3605 and fails the 0.7 guard.

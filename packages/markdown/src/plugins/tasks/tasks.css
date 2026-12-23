@@ -5,15 +5,16 @@
 .markdown-rendered .task-list-item > input[type="checkbox"] {
   margin-inline-start: -1.4em;
 }
-.markdown-rendered input[data-task]:checked ~ .task-label {
+.markdown-rendered input[data-task="x" i]:checked ~ .task-label {
   color: var(--muted);
   text-decoration: line-through;
 }
 /*
- * Live Preview: a checked task's line (any status but a space) is muted and
- * struck through, as in Obsidian's default theme. data-task holds the status.
+ * Live Preview: a done task's line is muted and struck through, as in
+ * Obsidian's default theme. Other statuses keep normal text. data-task holds
+ * the status.
  */
-#app .cm-line.md-task-line.is-checked {
+#app .cm-line.md-task-line[data-task="x" i] {
   color: var(--muted);
 }
 #app .md-task-done {

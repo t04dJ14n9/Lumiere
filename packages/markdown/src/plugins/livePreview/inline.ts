@@ -27,6 +27,15 @@ const inlineClasses: Readonly<Record<string, string>> = {
   InlineCode: "md-inline-code",
 };
 
+function isInListItem(node: SyntaxNode): boolean {
+  for (let at = node.parent; at; at = at.parent) {
+    if (at.name === "ListItem") {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** The number of quotes around a node, counting the node itself. */
 function quoteDepth(node: SyntaxNode | null): number {
   let depth = 0;
@@ -163,12 +172,7 @@ class InlineDecorations implements InlineContext {
     decorateInlineHtml(node, this);
     decorateBlockId(node, this);
     decorateHighlightColour(node, this);
-    if (/^(ATX|Setext)Heading[1-6]$/.test(name)) {
-      // Line 1 gets no space above it (headings.ts marks its number too).
-      const isFirstLine = this.state.doc.lineAt(from).number === 1;
-      const position = isFirstLine ? " is-first-line" : "";
-      this.line(from, `md-heading md-h${name.at(-1)}${position}`);
-    }
+    this.decorateHeading(node);
     this.decorateBlockLines(node, visible);
     decorateCodeLines(node, this, visible);
     this.decorateRule(node);
@@ -176,6 +180,23 @@ class InlineDecorations implements InlineContext {
     this.decorateBareUrl(node);
     this.hideSyntax(node);
     return undefined;
+  }
+
+  private decorateHeading(node: SyntaxNodeRef): void {
+    const level = /^(?:ATX|Setext)Heading([1-6])$/.exec(node.name)?.[1];
+    if (!level) {
+      return;
+    }
+    // In a list item only the heading's text is large, as in Obsidian: the
+    // bullet and indent, both in em, stay those of the items beside it.
+    if (isInListItem(node.node)) {
+      this.mark(node.from, node.to, `md-list-heading md-h${level}`);
+      return;
+    }
+    // Line 1 gets no space above it (headings.ts marks its number too).
+    const isFirstLine = this.state.doc.lineAt(node.from).number === 1;
+    const position = isFirstLine ? " is-first-line" : "";
+    this.line(node.from, `md-heading md-h${level}${position}`);
   }
 
   /**
