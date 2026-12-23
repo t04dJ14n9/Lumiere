@@ -1,7 +1,14 @@
+/* Right to left, guides count from the right, but not on code lines, whose
+ * indentation stays on the left. */
+.cm-editor[dir="rtl"] .cm-line:not(.md-ltr-line) {
+  --guide-to: to left;
+  --guide-side: right;
+}
+
 /* Source indentation is still useful outside rendered lists and in Source mode. */
 .mw-indent-guide {
   background-image: repeating-linear-gradient(
-    to right,
+    var(--guide-to, to right),
     transparent 0,
     transparent calc(var(--indent-step) - 1px),
     var(--vscode-editorIndentGuide-background1, #7774)
@@ -10,6 +17,7 @@
   );
   background-repeat: no-repeat;
   background-size: var(--indent-width) 100%;
+  background-position: var(--guide-side, left) top;
 }
 
 /* Use the same depth and step as list chrome, including on wrapped rows.
@@ -18,12 +26,12 @@
  * (markdown.css): bullets, numbers and checkboxes centre near 0.95em. */
 .mw-indent-guides .cm-line.md-list-line {
   background-image: repeating-linear-gradient(
-    to right,
+    var(--guide-to, to right),
     transparent 0 0.95em,
     var(--list-guide) 0.95em calc(0.95em + 1px),
     transparent calc(0.95em + 1px) var(--list-indent)
   );
-  background-position: 2px 0;
+  background-position: var(--guide-side, left) 2px top 0;
   background-repeat: no-repeat;
   background-size: calc(var(--list-depth, 0) * var(--list-indent)) 100%;
 }
@@ -41,13 +49,13 @@
 .mw-indent-guides.mw-list-active-guide .cm-line.md-list-line {
   background-image:
     repeating-linear-gradient(
-      to right,
+      var(--guide-to, to right),
       transparent 0 0.95em,
       var(--list-guide) 0.95em calc(0.95em + 1px),
       transparent calc(0.95em + 1px) var(--list-indent)
     ),
     linear-gradient(
-      to right,
+      var(--guide-to, to right),
       transparent 0,
       transparent calc(var(--list-active-depth) * var(--list-indent) + 0.95em),
       var(--vscode-editorIndentGuide-activeBackground1, #ccc8)
@@ -58,8 +66,8 @@
         calc(var(--list-active-depth) * var(--list-indent) + 0.95em + 1px)
     );
   background-position:
-    2px 0,
-    2px 0;
+    var(--guide-side, left) 2px top 0,
+    var(--guide-side, left) 2px top 0;
   background-repeat: no-repeat, no-repeat;
   /* Clip both layers to this line's painted guide count so shallower
    * rows do not show an active mark past their own depth. */

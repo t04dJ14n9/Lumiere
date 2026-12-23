@@ -29,7 +29,13 @@ test("every view choice has a PDF command, scoped menus and a contributed defaul
     );
     for (const menu of ["commandPalette", "editor/title", "webview/context"]) {
       assert.ok(
-        contributes.menus[menu]?.some(
+        [
+          ...(contributes.menus[menu] ?? []),
+          // The viewer menu's Page View submenu holds the layout choices.
+          ...(menu === "webview/context"
+            ? contributes.menus["vscodian.pdf.pageView"]!
+            : []),
+        ].some(
           (item) =>
             item.command === command &&
             item.when?.includes("vscodian.pdf.viewer"),

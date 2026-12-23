@@ -15,6 +15,7 @@ import {
   splitLinktext,
   splitMarkdownDestination,
 } from "../../../src/shared/vault-path";
+import { configureL10n } from "@workshop/l10n";
 import { headingNameProblem } from "../../../src/plugins/linkUpdates/rename-heading";
 
 // Expected notes are Obsidian's, measured with its Rename heading in a
@@ -84,6 +85,16 @@ test("any heading name is accepted, as in Obsidian, unless no link could reach i
     assert.equal(problem(name), undefined, name);
   }
   assert.ok(problem("#|^"));
+});
+
+test("an empty heading name is refused in the display language", () => {
+  const heading = headingAt(PROBE, PROBE.indexOf("Old Name"))!;
+  configureL10n({ "A heading needs a name.": "标题需要名称。" }, "zh-cn");
+  try {
+    assert.equal(headingNameProblem(PROBE, heading, " "), "标题需要名称。");
+  } finally {
+    configureL10n(undefined);
+  }
 });
 
 // Obsidian 1.15.0 (read in its shipped code) writes the new name into links

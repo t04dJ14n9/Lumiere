@@ -24,14 +24,23 @@ export interface RenderedPdfPage {
   readonly page: number;
   readonly width: number;
   readonly height: number;
+  /** The width the page is shown at: `width` over the screen's pixel ratio. */
+  readonly cssWidth?: number;
   readonly rgba: Uint8ClampedArray;
 }
 
 /** A PDF open in the engine, as embeds use it. */
 export interface OpenedPdf {
   readonly pageCount: number;
-  /** Draw a 1-based page (clamped to the document) about `targetWidth` pixels wide. */
-  render(page: number, targetWidth: number): Promise<RenderedPdfPage>;
+  /**
+   * Draw a 1-based page (clamped to the document) to show about `targetWidth`
+   * CSS pixels wide, with `pixelRatio` device pixels to each.
+   */
+  render(
+    page: number,
+    targetWidth: number,
+    pixelRatio?: number,
+  ): Promise<RenderedPdfPage>;
   close(): Promise<void>;
 }
 
@@ -109,6 +118,11 @@ function createEntry(url: string, open: OpenPdf, load: LoadPdfBytes): Entry {
 /** How wide an embed draws a page before the page's own scale. */
 const EMBED_PAGE_WIDTH = 760;
 
+/** A page's bitmap grows with the square of the ratio, so it stops at 3. */
+function screenPixelRatio(): number {
+  return Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
+}
+
 /**
  * An embed's page turns: each renders its page of the embed's open
  * document (`document`, opened once), only the latest turn is drawn, and
@@ -136,7 +150,11 @@ export function pdfPagePainter({
       if (!isCurrent()) {
         return;
       }
-      const rendered = await opened.render(page, EMBED_PAGE_WIDTH);
+      const rendered = await opened.render(
+        page,
+        EMBED_PAGE_WIDTH,
+        screenPixelRatio(),
+      );
       if (isCurrent()) {
         draw(rendered);
       }

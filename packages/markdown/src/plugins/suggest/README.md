@@ -113,7 +113,7 @@ nothing typed, notes come most recently changed first.
   following a link looks for it.
 - `accept.ts`: the edit of an accepted suggestion, with the id of a picked block
   and the repair when the host cannot write it.
-- `rank.ts`: Obsidian's scoring and bounded best-50 selection.
+- `rank.ts`: Obsidian's scoring, bounded best-50 selection, and the matched characters each label marks.
 - `host.ts`: per-panel RPC and source enablement checks.
 - `native-host.ts`: window half for VS Code's text editor: `[[` and `[text](`
   completions over the host service `hostDocuments`, from the same index and

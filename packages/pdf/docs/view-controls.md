@@ -39,7 +39,8 @@ document, as a scrolling page would).
 a status bar picker and editor action in VS Code's chrome mode (and in the
 slim bar of the web and iPad apps, now on the `hosts-snapshot-2026-11-21`
 branch). All choices are also available as PDF
-commands and in the PDF context menu, including when the toolbar is hidden.
+commands and in the PDF context menu (the page layouts, scrolling modes and
+directions in its **Page View** submenu), including when the toolbar is hidden.
 
 In a PDF moved into its own window, which has no status bar, the side panel's
 foot shows the same controls (page, zoom, **View**, find, history, page colours)

@@ -1,6 +1,7 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { createRoot } from "@workshop/core";
+import { configureL10n } from "@workshop/l10n";
 import {
   searchHost,
   SEARCH_REFRESH_DELAY_MS,
@@ -45,6 +46,44 @@ test("query blocks are told to search again once the index stops resolving, not 
     assert.equal(changed, 1);
   } finally {
     mock.timers.reset();
+    await root.dispose();
+    await pair.dispose();
+  }
+});
+
+test("a query that does not parse fails in the display language", async () => {
+  const pair = rpcPair();
+  const root = createRoot();
+  configureL10n(
+    {
+      "Unclosed group": "分组未闭合",
+      "{0} at character {1}.": "{0}（第 {1} 个字符）。",
+    },
+    "zh-cn",
+  );
+  try {
+    root.provide("rpc", pair.host);
+    root.provide(
+      "vault",
+      new MemoryVaultIndex({
+        root: "file:///vault",
+        folderNote: "",
+        linkFormat: "shortest",
+      }),
+    );
+    root.provide("vaults", {} as never);
+    provideHostServices(root, fakeHost());
+    root.plugin(searchHost, { panel: {} as PanelShell });
+    await root.settled();
+    await assert.rejects(
+      pair.client.call(protocol, "query", {
+        query: "(abc",
+        source: "file:///vault/Note.md",
+      }),
+      /分组未闭合（第 5 个字符）。/,
+    );
+  } finally {
+    configureL10n(undefined);
     await root.dispose();
     await pair.dispose();
   }

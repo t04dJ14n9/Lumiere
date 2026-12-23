@@ -77,6 +77,33 @@ export default defineManifest({
         key: "ctrl+alt+enter",
         mac: "cmd+alt+enter",
       },
+      // The note menu's own: they open the link right-clicked (menu-link.ts).
+      {
+        id: "followMenuLink",
+        title: "Follow Link",
+        editorCommand: "editor:follow-menu-link",
+        palette: false,
+      },
+      {
+        id: "openMenuLinkInNewTab",
+        title: "Open Link in New Tab",
+        editorCommand: "editor:open-menu-link-in-new-leaf",
+        palette: false,
+      },
+      {
+        id: "openMenuLinkToSide",
+        title: "Open Link to Side",
+        editorCommand: "editor:open-menu-link-in-new-split",
+        palette: false,
+      },
     ],
+    menus: ["followMenuLink", "openMenuLinkInNewTab", "openMenuLinkToSide"].map(
+      (command, index) => ({
+        command,
+        location: "webview/context" as const,
+        when: "webviewSection == 'markdownContent' && vscodian.markdown.onLink",
+        group: `0_link@${index + 1}`,
+      }),
+    ),
   },
 });

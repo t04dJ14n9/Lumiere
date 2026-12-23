@@ -524,6 +524,8 @@ img.md-image-selected {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  /* Very narrow: Open PDF takes a row of its own before the name is lost. */
+  flex-wrap: wrap;
   padding: 6px 10px;
   border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25));
   background: var(--vscode-editorWidget-background, var(--code, #252526));
@@ -536,7 +538,15 @@ img.md-image-selected {
   align-items: center;
   gap: 6px;
 }
+.pdf-embed .pdf-toolbar-left {
+  flex: 1 1 16em;
+  min-width: 0;
+}
 .pdf-embed .pdf-embed-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-weight: 600;
   color: var(--vscode-editor-foreground, inherit);
   margin-right: 4px;
@@ -568,9 +578,13 @@ img.md-image-selected {
   font-variant-numeric: tabular-nums;
   min-width: 5.5em;
   text-align: center;
+  white-space: nowrap;
+  flex: none;
 }
 .pdf-embed .pdf-open-button {
   position: static;
+  white-space: nowrap;
+  flex: none;
   padding: 3px 8px;
   border: 1px solid var(--line, rgba(128, 128, 128, 0.3));
   border-radius: 4px;

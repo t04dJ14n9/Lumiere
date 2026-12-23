@@ -30,7 +30,11 @@ test("the note's menu groups formatting into Format, Highlight and Insert submen
       "vscodian.markdown.copyLinkForNotes",
       "vscodian.markdown.selectionActions",
       "vscodian.markdown.renameHeading",
+      "vscodian.markdown.followMenuLink",
+      "vscodian.markdown.openMenuLinkInNewTab",
+      "vscodian.markdown.openMenuLinkToSide",
       "vscodian.markdown.lookUp",
+      "vscodian.markdown.pasteAsPlainText",
     ],
   );
   const shortTitles = (menu: { command: string }[]) =>
@@ -124,4 +128,26 @@ test("Rename Heading… is in the note's menu on a heading line while its plugin
     rename.when,
     "webviewId == 'vscodian.markdown.editor' && config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.linkUpdates.enabled && webviewSection == 'markdownContent' && vscodian.markdown.selectionOnHeading",
   );
+});
+
+test("a right-clicked link offers to follow it, and Paste as plain text sits with Paste", async () => {
+  const generated = await contributions();
+  const note = generated.menus["webview/context"] ?? [];
+  const links = note.filter((entry) => entry.group?.startsWith("0_link@"));
+  assert.deepEqual(
+    links.map((entry) => entry.command),
+    [
+      "vscodian.markdown.followMenuLink",
+      "vscodian.markdown.openMenuLinkInNewTab",
+      "vscodian.markdown.openMenuLinkToSide",
+    ],
+  );
+  for (const entry of links) {
+    assert.match(entry.when, /vscodian\.markdown\.onLink$/);
+  }
+  const paste = note.find(
+    (entry) => entry.command === "vscodian.markdown.pasteAsPlainText",
+  );
+  assert.equal(paste?.group, "5_cutcopypaste@4");
+  assert.match(paste.when, /webviewSection == 'markdownContent'/);
 });

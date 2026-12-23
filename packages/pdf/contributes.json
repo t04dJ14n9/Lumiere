@@ -948,39 +948,46 @@
         "group": "3_pdfView@2"
       },
       {
-        "command": "vscodian.pdf.singlePage",
+        "submenu": "vscodian.pdf.pageView",
         "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@3"
+      }
+    ],
+    "vscodian.pdf.pageView": [
+      {
+        "command": "vscodian.pdf.singlePage",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
+        "group": "0_layout@1"
       },
       {
         "command": "vscodian.pdf.twoPageSpread",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@4"
+        "group": "0_layout@2"
       },
       {
         "command": "vscodian.pdf.twoPageCover",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@5"
+        "group": "0_layout@3"
       },
       {
         "command": "vscodian.pdf.continuousScroll",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@6"
+        "group": "1_scroll@1"
       },
       {
         "command": "vscodian.pdf.pageByPage",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@7"
+        "group": "1_scroll@2"
       },
       {
         "command": "vscodian.pdf.verticalScroll",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@8"
+        "group": "2_direction@1"
       },
       {
         "command": "vscodian.pdf.horizontalScroll",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@9"
+        "group": "2_direction@2"
       }
     ],
     "vscodian.pdf.annotationColor": [
@@ -1014,6 +1021,10 @@
     {
       "id": "vscodian.pdf.annotationColor",
       "label": "Change Color"
+    },
+    {
+      "id": "vscodian.pdf.pageView",
+      "label": "Page View"
     }
   ],
   "configuration": {

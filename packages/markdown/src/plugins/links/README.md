@@ -61,6 +61,8 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
 - `follow-caret.ts`: Follow Link, Open Link in New Tab and Open Link to Side,
   their keys in the editor's keymap, and the `links` service cells use.
 - `clicks.ts`: where a click on a rendered link opens.
+- `menu-link.ts`: Follow Link, Open Link in New Tab and Open Link to Side in
+  the note's right-click menu, for the link right-clicked.
 - `webview.ts`: decoration (including unresolved styling), click
   handling, navigation and Insert Wikilink.
 - `navigate.ts`: webview fragment navigation (top-of-viewport jump).
@@ -86,6 +88,7 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
 - `test/unit/links/unresolved.test.ts`: unresolved keys, styled decorations and
   the host's set updates.
 - `links.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
+- `test/unit/links/menu-link.test.ts`: which element the menu takes a link from.
 - `test/unit/links/flash-css.test.ts`: the target flash paints a colour VSCodian defines.
 
 ## Services, events and settings
@@ -201,6 +204,10 @@ rather than a preview the next link replaces; the note stays open. A link
 to a heading or block of the same note moves in place whatever the key,
 except to the side, because VS Code shows a note once in a group (Obsidian
 opens the note again in the new tab).
+
+The right-click menu's link items are in the note's menu only. A table in
+Live Preview opens its own cell menu, which has none of them; in Source mode a
+link in a table has them.
 
 Clicks follow Obsidian 1.15.0's Live Preview (`Keymap.isModEvent`) except for
 a plain click: Mod-click opens a new tab, Mod+Alt-click the side and a middle

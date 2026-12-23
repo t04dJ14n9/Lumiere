@@ -29,7 +29,13 @@
 }
 .editor-menu button:hover,
 .editor-menu button:focus {
-  outline: none;
+  /* High contrast leaves the selection background unset and draws this. */
+  outline: 1px solid
+    var(
+      --vscode-menu-selectionBorder,
+      var(--vscode-contrastActiveBorder, transparent)
+    );
+  outline-offset: -1px;
   color: var(--vscode-menu-selectionForeground, inherit);
   background: var(--vscode-menu-selectionBackground, var(--hover));
 }

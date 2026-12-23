@@ -10,12 +10,13 @@
  * a ligature such as `ﬃ` stays its own text.
  */
 
-const COMBINING_MARKS = /[̀-ͯ]/gu;
-const COMBINING_MARK = /^[̀-ͯ]$/u;
+const COMBINING_MARKS = /[\u0300-\u036f]/gu;
+const COMBINING_MARK = /^[\u0300-\u036f]$/u;
 /** Letters that fold: Latin and Greek, and Cyrillic `Ё`/`ё` only. */
-const FOLDING_LETTER = /^(?:[Ёё]|(?=\p{L})[\p{sc=Latin}\p{sc=Greek}])$/u;
+const FOLDING_LETTER =
+  /^(?:[\u0401\u0451]|(?=\p{L})[\p{sc=Latin}\p{sc=Greek}])$/u;
 /** A quick test for text with nothing to fold, the common case. */
-const MAY_FOLD = /[À-Å]/u;
+const MAY_FOLD = /[\u00c0-\u212b]/u;
 const FIRST = 0xc0;
 const LAST = 0x212b;
 

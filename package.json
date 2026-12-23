@@ -532,6 +532,21 @@
         "category": "VSCodian"
       },
       {
+        "command": "vscodian.markdown.followMenuLink",
+        "title": "%command.vscodian.markdown.followMenuLink.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.openMenuLinkInNewTab",
+        "title": "%command.vscodian.markdown.openMenuLinkInNewTab.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.openMenuLinkToSide",
+        "title": "%command.vscodian.markdown.openMenuLinkToSide.title%",
+        "category": "VSCodian"
+      },
+      {
         "command": "vscodian.markdown.toggleSourceMode",
         "title": "%command.vscodian.markdown.toggleSourceMode.title%",
         "category": "VSCodian"
@@ -632,6 +647,11 @@
       {
         "command": "vscodian.markdown.previewLink",
         "title": "%command.vscodian.markdown.previewLink.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.pasteAsPlainText",
+        "title": "%command.vscodian.markdown.pasteAsPlainText.title%",
         "category": "VSCodian"
       },
       {
@@ -1373,6 +1393,10 @@
       {
         "id": "vscodian.pdf.annotationColor",
         "label": "%submenu.vscodian.pdf.annotationColor.label%"
+      },
+      {
+        "id": "vscodian.pdf.pageView",
+        "label": "%submenu.vscodian.pdf.pageView.label%"
       }
     ],
     "keybindings": [
@@ -2147,6 +2171,18 @@
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links"
         },
         {
+          "command": "vscodian.markdown.followMenuLink",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.openMenuLinkInNewTab",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.openMenuLinkToSide",
+          "when": "false"
+        },
+        {
           "command": "vscodian.markdown.toggleSourceMode",
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.livePreview"
         },
@@ -2225,6 +2261,10 @@
         {
           "command": "vscodian.markdown.previewLink",
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.pagePreview"
+        },
+        {
+          "command": "vscodian.markdown.pasteAsPlainText",
+          "when": "false"
         },
         {
           "command": "vscodian.markdown.addProperty",
@@ -2702,9 +2742,29 @@
           "group": "1_heading@1"
         },
         {
+          "command": "vscodian.markdown.followMenuLink",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onLink",
+          "group": "0_link@1"
+        },
+        {
+          "command": "vscodian.markdown.openMenuLinkInNewTab",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onLink",
+          "group": "0_link@2"
+        },
+        {
+          "command": "vscodian.markdown.openMenuLinkToSide",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onLink",
+          "group": "0_link@3"
+        },
+        {
           "command": "vscodian.markdown.lookUp",
           "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.lookUp && isMac && webviewSection == 'markdownContent'",
           "group": "0_agent@4"
+        },
+        {
+          "command": "vscodian.markdown.pasteAsPlainText",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.pasteHtml && webviewSection == 'markdownContent'",
+          "group": "5_cutcopypaste@4"
         },
         {
           "submenu": "vscodian.markdown.menu.format",
@@ -2832,39 +2892,9 @@
           "group": "3_pdfView@2"
         },
         {
-          "command": "vscodian.pdf.singlePage",
+          "submenu": "vscodian.pdf.pageView",
           "when": "webviewId == 'vscodian.pdf.viewer'",
           "group": "3_pdfView@3"
-        },
-        {
-          "command": "vscodian.pdf.twoPageSpread",
-          "when": "webviewId == 'vscodian.pdf.viewer'",
-          "group": "3_pdfView@4"
-        },
-        {
-          "command": "vscodian.pdf.twoPageCover",
-          "when": "webviewId == 'vscodian.pdf.viewer'",
-          "group": "3_pdfView@5"
-        },
-        {
-          "command": "vscodian.pdf.continuousScroll",
-          "when": "webviewId == 'vscodian.pdf.viewer'",
-          "group": "3_pdfView@6"
-        },
-        {
-          "command": "vscodian.pdf.pageByPage",
-          "when": "webviewId == 'vscodian.pdf.viewer'",
-          "group": "3_pdfView@7"
-        },
-        {
-          "command": "vscodian.pdf.verticalScroll",
-          "when": "webviewId == 'vscodian.pdf.viewer'",
-          "group": "3_pdfView@8"
-        },
-        {
-          "command": "vscodian.pdf.horizontalScroll",
-          "when": "webviewId == 'vscodian.pdf.viewer'",
-          "group": "3_pdfView@9"
         }
       ],
       "vscodian.markdown.menu.format": [
@@ -3255,6 +3285,43 @@
           "command": "vscodian.pdf.historyForward",
           "when": "activeCustomEditorId == 'vscodian.pdf.viewer'",
           "group": "1_pdfPage@0.5"
+        }
+      ],
+      "vscodian.pdf.pageView": [
+        {
+          "command": "vscodian.pdf.singlePage",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "0_layout@1"
+        },
+        {
+          "command": "vscodian.pdf.twoPageSpread",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "0_layout@2"
+        },
+        {
+          "command": "vscodian.pdf.twoPageCover",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "0_layout@3"
+        },
+        {
+          "command": "vscodian.pdf.continuousScroll",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "1_scroll@1"
+        },
+        {
+          "command": "vscodian.pdf.pageByPage",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "1_scroll@2"
+        },
+        {
+          "command": "vscodian.pdf.verticalScroll",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "2_direction@1"
+        },
+        {
+          "command": "vscodian.pdf.horizontalScroll",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "2_direction@2"
         }
       ],
       "vscodian.pdf.annotationColor": [

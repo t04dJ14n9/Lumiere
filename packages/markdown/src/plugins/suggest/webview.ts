@@ -28,6 +28,7 @@ import type { LocalSuggestions, Suggest, SuggestionTrigger } from "./api";
 import { CancelToken } from "../../shared/rpc/lifecycle";
 import { protocol } from "./protocol";
 import { acceptSuggestion, type BlockIdHost } from "./accept";
+import { labelMatches } from "./rank";
 import { registerCompletionHooks } from "../../shared/completion-hooks";
 import {
   allowsSuggestions,
@@ -170,6 +171,8 @@ async function requestCompletions(
     return {
       from: trigger.from,
       filter: false,
+      getMatch: (option) =>
+        labelMatches(trigger.kind, trigger.query, option.label),
       options: items.map((item) => ({
         label: item.label,
         detail: item.detail,

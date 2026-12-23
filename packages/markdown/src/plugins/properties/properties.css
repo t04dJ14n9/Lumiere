@@ -545,6 +545,8 @@
 .property-name-suggestions [aria-selected="true"] {
   background: var(--vscode-list-activeSelectionBackground, var(--code));
   color: var(--vscode-list-activeSelectionForeground, inherit);
+  outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
 }
 .property-object {
   max-width: 100%;

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Compartment, EditorState, StateField } from "@codemirror/state";
 import { indentUnit } from "@codemirror/language";
+import { EditorView } from "@codemirror/view";
 import { config } from "./manifest";
 import { settingsExtensions } from "./settings";
 
@@ -35,4 +36,13 @@ test("editor indentation settings reconfigure without replacing document, select
   for (const tabSize of [0, 17, 1.5, NaN, "4"]) {
     assert.throws(() => config.parse({ tabSize }));
   }
+});
+
+test("right-to-left measures each line in its own direction, for the code lines that stay left to right", () => {
+  const perLine = (rightToLeft: boolean) =>
+    EditorState.create({
+      extensions: settingsExtensions(config.parse({ rightToLeft })),
+    }).facet(EditorView.perLineTextDirection);
+  assert.equal(perLine(true), true);
+  assert.equal(perLine(false), false);
 });

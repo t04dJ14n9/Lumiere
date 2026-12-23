@@ -2,17 +2,30 @@ import DOMPurify from "dompurify";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { Context, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
+import type {} from "../commands/api";
+import { pastePlainText } from "./paste-plain";
 import { markdownFromHtml } from "./conversion";
 import { pasteEditTracker } from "../../webview/ui/slow-insert";
 import { acceptsHtml, pasteTransformed } from "./paste";
 export const pasteHtmlWebview: Plugin = {
   name: "pasteHtml",
-  inject: { required: ["editor"] },
+  inject: { required: ["editor", "commands"] },
   apply(ctx) {
     registerHtmlTransform(ctx);
     registerPasteCapture(ctx);
+    registerPlainPaste(ctx);
   },
 };
+function registerPlainPaste(ctx: Context): void {
+  ctx.effect(() =>
+    ctx.commands.register("editor:paste-plain-text", () =>
+      pastePlainText(
+        ctx.bail("editor/activeView") ?? ctx.editor.view,
+        ctx.editor.clipboard.read,
+      ),
+    ),
+  );
+}
 function registerHtmlTransform(ctx: Context): void {
   ctx.on("paste/transform", (data) => {
     if (!data.html) {

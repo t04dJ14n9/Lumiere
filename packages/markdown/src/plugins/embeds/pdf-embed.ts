@@ -129,6 +129,7 @@ function buildPdfEmbedDom(
   const title = document.createElement("span");
   title.className = "pdf-embed-title";
   title.textContent = pdfFilename(target);
+  title.title = pdfFilename(target);
 
   const prevBtn = createNavButton(
     "pdf-prev-page",
@@ -175,6 +176,9 @@ function drawRenderedPdfPage(
   dom.canvas.dataset["pageNumber"] = String(rendered.page);
   dom.canvas.width = rendered.width;
   dom.canvas.height = rendered.height;
+  if (rendered.cssWidth !== undefined) {
+    dom.canvas.style.width = `${rendered.cssWidth}px`;
+  }
   const ctx2d = dom.canvas.getContext("2d");
   if (ctx2d) {
     const imageData = new ImageData(

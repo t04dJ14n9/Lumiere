@@ -14,6 +14,9 @@ code, the bold, italic and strikethrough office suites set in CSS (Google Docs) 
 list paragraphs. The paste
 applies only if the view, document and selection are still current.
 
+The note's right-click menu has **Paste as plain text** beside VS Code's Paste,
+as Obsidian's does: it inserts the clipboard's text with no conversion.
+
 ## Files
 
 - `manifest.ts`: default enablement.
@@ -24,14 +27,16 @@ applies only if the view, document and selection are still current.
 - `links.ts`: wiki/media destinations and unsafe-scheme filtering.
 - `paste.ts`: code-context guard, and the slow paste.
 - `../../webview/ui/slow-insert.ts`: placing a slow paste through the edits made meanwhile.
+- `paste-plain.ts`: the note menu's Paste as plain text.
+- `paste-plain.test.ts`: carets, line endings and read-only notes.
 - `webview.ts`: sanitization, focused-view routing and listener lifecycle.
 
 ## Services, events and settings
 
-Injects `editor`; provides no service. Emits and listens to the awaited
+Injects `editor` and `commands`; provides no service. Emits and listens to the awaited
 `paste/transform` pipeline; queries `editor/projectSelection` to preserve grid
-paste. `vscodian.markdown.plugins.pasteHtml.enabled` defaults to true. No palette
-command or bound verify shortcut.
+paste. `vscodian.markdown.plugins.pasteHtml.enabled` defaults to true. **Paste as Plain Text**
+is in the note menu only, with no key.
 
 ## Limits and differences from Obsidian
 

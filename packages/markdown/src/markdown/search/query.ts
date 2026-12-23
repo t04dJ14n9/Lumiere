@@ -1,3 +1,4 @@
+import { t } from "@workshop/l10n";
 export type SearchQuery =
   | { kind: "text"; value: string }
   | { kind: "regex"; value: string; flags: string }
@@ -50,17 +51,17 @@ class SearchParser {
   parse(): SearchQuery {
     this.space();
     if (this.at === this.source.length) {
-      return this.fail("Search query is empty");
+      return this.fail(t("Search query is empty"));
     }
     const result = this.expression("", true);
     this.space();
     if (this.at !== this.source.length) {
-      return this.fail("Unexpected query character");
+      return this.fail(t("Unexpected query character"));
     }
     return result;
   }
   private fail(message: string): never {
-    throw new Error(`${message} at character ${this.at + 1}.`);
+    throw new Error(t("{0} at character {1}.", message, this.at + 1));
   }
   private space(): void {
     while (
@@ -94,7 +95,7 @@ class SearchParser {
         text += char;
       }
     }
-    return this.fail("Unclosed quoted phrase");
+    return this.fail(t("Unclosed quoted phrase"));
   }
   private regex(): SearchQuery {
     this.at++;
@@ -118,13 +119,13 @@ class SearchParser {
         try {
           new RegExp(pattern, flags);
         } catch {
-          return this.fail("Invalid regular expression");
+          return this.fail(t("Invalid regular expression"));
         }
         return { kind: "regex", value: pattern, flags };
       }
       pattern += char;
     }
-    return this.fail("Unclosed regular expression");
+    return this.fail(t("Unclosed regular expression"));
   }
   private expression(
     stops: string,
@@ -144,7 +145,7 @@ class SearchParser {
         this.space();
       }
       if (!terms.length) {
-        return this.fail("Expected a search term");
+        return this.fail(t("Expected a search term"));
       }
       alternatives.push(
         terms.length === 1 ? terms[0]! : { kind: "and", terms },
@@ -218,7 +219,7 @@ class SearchParser {
       this.at++;
     }
     if (this.at === start) {
-      return this.fail("Expected a search term");
+      return this.fail(t("Expected a search term"));
     }
     return { kind: "text", value: this.source.slice(start, this.at) };
   }
@@ -226,7 +227,7 @@ class SearchParser {
     this.at++;
     const result = this.expression(")", scopes, propertyValue);
     if (this.source[this.at] !== ")") {
-      return this.fail("Unclosed group");
+      return this.fail(t("Unclosed group"));
     }
     this.at++;
     return result;
@@ -241,7 +242,7 @@ class SearchParser {
       value = this.expression("]", false, true);
     }
     if (this.source[this.at] !== "]") {
-      return this.fail("Unclosed property filter");
+      return this.fail(t("Unclosed property filter"));
     }
     this.at++;
     return value

@@ -8,7 +8,7 @@ import type {
   PluginDescriptor,
   PluginState,
 } from "./types";
-import { t } from "@workshop/l10n";
+import { t, translateDeclared } from "@workshop/l10n";
 
 /** What choosing a row of Show Plugin Status opens. */
 export interface PluginStatusTarget {
@@ -88,9 +88,9 @@ export function pluginStatusItems(
   return rows.map(({ state, descriptor }) => {
     const setting = settingOf(descriptor);
     return {
-      label: `${icons[state.state]} ${descriptor.title}`,
+      label: `${icons[state.state]} ${translateDeclared(descriptor.title)}`,
       description: t("{0} · {1}", stateText(state), kindText(descriptor.kind)),
-      detail: state.error ?? descriptor.description,
+      detail: state.error ?? translateDeclared(descriptor.description),
       value: setting ? { id: descriptor.id, setting } : { id: descriptor.id },
     };
   });
@@ -123,13 +123,15 @@ async function showPluginStatus(
   }
 }
 
-function filterItems<T>(
-  items: readonly PickItem<T>[],
+/** The plugin's ID is searched too: it stays English under a translated title. */
+function filterItems(
+  items: readonly PickItem<PluginStatusTarget>[],
   query: string,
-): PickItem<T>[] {
+): PickItem<PluginStatusTarget>[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return items.filter((item) => {
-    const text = `${item.label} ${item.description ?? ""}`.toLowerCase();
+    const text =
+      `${item.label} ${item.description ?? ""} ${item.value.id}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }

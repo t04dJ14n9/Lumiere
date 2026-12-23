@@ -203,6 +203,7 @@ arrive before the editor's own listener are kept and replayed by
 - `service.ts`: shared editor facade with caller-bound extension ownership.
 - `extensions.ts`: deterministic ordered extension registry.
 - `settings.ts`: CodeMirror editor settings, indentation and font presentation.
+- `right-to-left.ts`: with right-to-left on, code block lines (marked for the stylesheet, in Source mode too) and inline code stay left to right, and lines are measured each in its own direction.
 - `drag-scroll.ts`: configurable extra scroll motion for CodeMirror selection drags.
 - `drag-scroll.test.ts`: speed/schema validation, settings reconfiguration, gesture cleanup, the zone ramp and leaving the webview past an edge.
 - `clipboard.ts`: validated clipboard RPC client.

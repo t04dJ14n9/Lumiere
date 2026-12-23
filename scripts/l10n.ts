@@ -13,7 +13,9 @@
  *
  * The check also requires each language to translate every message the
  * source has and no message it no longer has, with the same `{0}`
- * placeholders, and every `t` call to name its message as a literal.
+ * placeholders, and every `t` call to name its message as a literal. A Markdown
+ * plugin manifest's title and description are messages too (`translateDeclared`
+ * shows them).
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -65,6 +67,43 @@ function translatorNames(file: ts.SourceFile): Set<string> {
   return names;
 }
 
+// Show Plugin Status is Markdown's: VSCodian PDF's manifests are not shown.
+const PLUGIN_MANIFEST =
+  /[\\/]markdown[\\/]src[\\/]plugins[\\/][^\\/]+[\\/]manifest\.ts$/u;
+
+/** The title and description of the manifest a plugin's `manifest.ts` defines. */
+function manifestTexts(file: ts.SourceFile): string[] {
+  const texts: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "defineManifest"
+    ) {
+      const [argument] = node.arguments;
+      // Some manifests are written `{ … } as const`.
+      const manifest =
+        argument && ts.isAsExpression(argument)
+          ? argument.expression
+          : argument;
+      if (manifest && ts.isObjectLiteralExpression(manifest)) {
+        for (const property of manifest.properties) {
+          if (
+            ts.isPropertyAssignment(property) &&
+            ["title", "description"].includes(property.name.getText()) &&
+            ts.isStringLiteralLike(property.initializer)
+          ) {
+            texts.push(property.initializer.text);
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return texts;
+}
+
 /** Every message the source translates, and the calls that name none. */
 export function collectMessages(files: readonly string[]): {
   messages: Map<string, string>;
@@ -74,6 +113,17 @@ export function collectMessages(files: readonly string[]): {
   const errors: string[] = [];
   for (const path of files) {
     const text = readFileSync(path, "utf8");
+    if (PLUGIN_MANIFEST.test(path)) {
+      const file = ts.createSourceFile(
+        path,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+      );
+      for (const message of manifestTexts(file)) {
+        messages.set(message, messages.get(message) ?? relative(root, path));
+      }
+    }
     if (!text.includes("l10n")) {
       continue;
     }

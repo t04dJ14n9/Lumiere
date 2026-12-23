@@ -5,12 +5,16 @@ import { protocol } from "./protocol";
 import { SearchWorker } from "./runner";
 import { searchVault } from "./query";
 import { resolveSearchOpen } from "./open";
+import { parseSearch } from "../../markdown/search/query";
 export const searchHost: Plugin<{ panel: PanelShell }> = {
   name: "search",
   inject: { required: ["rpc", "vault", "vaults", "extensions"] },
   apply(ctx) {
     ctx.effect(() =>
       ctx.rpc.handle(protocol, "query", async (request, token) => {
+        // A query that does not parse fails here: the worker has no
+        // translations for its message.
+        parseSearch(request.query);
         const worker = new SearchWorker(ctx.extensions.workers, request.query, {
           token,
         });

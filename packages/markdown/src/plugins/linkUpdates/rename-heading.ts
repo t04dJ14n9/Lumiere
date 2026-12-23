@@ -39,7 +39,7 @@ export function headingNameProblem(
 ): string | undefined {
   const name = value.trim();
   if (!name) {
-    return "A heading needs a name.";
+    return t("A heading needs a name.");
   }
   if (name === heading.name) {
     return undefined;

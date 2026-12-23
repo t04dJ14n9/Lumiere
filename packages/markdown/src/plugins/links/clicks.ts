@@ -150,7 +150,7 @@ function placeCaretToEditLink(
   selectRenderedSource(view, { from: at, to: at }, { settled: true });
 }
 
-function isWikiLink(link: HTMLElement): boolean {
+export function isWikiLink(link: HTMLElement): boolean {
   return (
     link.dataset.wiki === "true" || link.classList.contains("internal-link")
   );
@@ -175,7 +175,7 @@ export function placeOfClick(
 
 const LINK = "a, [data-href]";
 
-function clickedLink(event: MouseEvent): HTMLElement | null {
+export function clickedLink(event: MouseEvent): HTMLElement | null {
   if (!(event.target instanceof Element)) {
     return null;
   }

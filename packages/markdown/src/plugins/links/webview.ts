@@ -21,6 +21,7 @@ import { linkClickHandlers, type OpenLink } from "./clicks";
 import { bindFlashingLifecycle, flashingHighlights } from "./target-highlight";
 import { navigator, type Navigate } from "./navigate";
 import { registerCaretFollowing } from "./follow-caret";
+import { registerMenuLink } from "./menu-link";
 export { linkAt } from "./caret-link";
 
 export const linksWebview: Plugin = {
@@ -54,6 +55,7 @@ export const linksWebview: Plugin = {
     registerLinkClicks(ctx, open);
     registerInsertWikilink(ctx);
     registerCaretFollowing(ctx, open);
+    registerMenuLink(ctx, open);
   },
 };
 

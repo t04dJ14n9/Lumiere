@@ -115,6 +115,10 @@
   font-family: var(--code-font);
   font-size: var(--code-size);
 }
+.markdown-rendered :not(pre) > code {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
 .md-highlight,
 .markdown-rendered mark {
   border-radius: 2px;
@@ -315,6 +319,12 @@
   font-family: var(--code-font);
   font-size: var(--code-size);
 }
+/* Code reads left to right in a right-to-left note too, in Source mode as in
+ * Live Preview (editor/right-to-left.ts marks the lines). */
+#app .cm-line.md-ltr-line {
+  direction: ltr;
+  text-align: left;
+}
 /* CodeMirror draws selection at z-index -1. Keep opaque code surfaces below
  * that layer, rather than hiding selected code while its trailing gap glows. */
 #app .cm-line.md-code-line::before {
@@ -362,6 +372,24 @@
 /* Revealed: the dim `>` replaces the bar and the indent, as in Obsidian. */
 #app .cm-line.md-quote.is-revealed {
   padding-left: 2px;
+  background-image: none;
+}
+/* Right to left, the bars and their indent are on the right. Physical sides,
+   since a code line in a quote reads left to right and keeps its padding. */
+#app .cm-editor[dir="rtl"] .cm-line.md-quote {
+  padding-right: calc(var(--quote-depth, 1) * 14px + 2px);
+  background-image: repeating-linear-gradient(
+    to left,
+    var(--accent) 0 2px,
+    transparent 2px 14px
+  );
+  background-position: right;
+}
+#app .cm-editor[dir="rtl"] .cm-line.md-quote:not(.md-ltr-line) {
+  padding-left: 2px;
+}
+#app .cm-editor[dir="rtl"] .cm-line.md-quote.is-revealed {
+  padding-right: 2px;
   background-image: none;
 }
 /* A rounded box, filled with a check when done, at Obsidian's size and place. */
@@ -497,8 +525,8 @@ input[type="checkbox"]:focus-visible {
 }
 .markdown-rendered blockquote {
   margin: 0.6em 0;
-  padding-left: 16px;
-  border-left: 2px solid var(--accent);
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--accent);
 }
 .markdown-rendered pre {
   margin: 0.6em 0;
@@ -508,6 +536,8 @@ input[type="checkbox"]:focus-visible {
   overflow: auto;
   font-size: var(--code-size);
   line-height: 1.5;
+  direction: ltr;
+  text-align: left;
 }
 .markdown-rendered pre code {
   padding: 0;
