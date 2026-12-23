@@ -23,14 +23,14 @@ export function registerTextCompletions(
       async provideCompletionItems(document, position, token) {
         const line = document.lineAt(position.line).text;
         const before = line.slice(0, position.character);
+        const after = line.slice(position.character);
         const entries = await provider.complete(
-          { uri: document.uri.toString(), before },
+          { uri: document.uri.toString(), before, after },
           cancellation(token),
         );
         if (token.isCancellationRequested || entries.length === 0) {
           return undefined;
         }
-        const after = line.slice(position.character);
         // Incomplete, so that VS Code asks again at every keystroke instead of
         // filtering this list by its own rules.
         return new vscode.CompletionList(
@@ -61,12 +61,15 @@ function completionItem(
     vscode.CompletionItemKind.Reference,
   );
   item.insertText = entry.insert;
-  const absorbed = entry.absorbs ? absorbedLength(entry.absorbs, at.after) : 0;
+  const replaced = entry.replaceAfter ?? 0;
+  const absorbed = entry.absorbs
+    ? absorbedLength(entry.absorbs, at.after.slice(replaced))
+    : 0;
   item.range = new vscode.Range(
     at.position.line,
     entry.replaceFrom,
     at.position.line,
-    at.position.character + absorbed,
+    at.position.character + replaced + absorbed,
   );
   // The plugin has ranked and matched these already. Filtering by what was
   // typed makes every entry match it equally, so VS Code's own fuzzy match

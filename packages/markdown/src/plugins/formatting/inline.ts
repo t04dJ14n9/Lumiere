@@ -136,22 +136,18 @@ function toggleLines(
     candidate.every((part) => isWrapped(state, part, marker)),
   );
   const target = unwrap ?? parts;
-  const changes = target.flatMap((part): ChangeSpec[] =>
-    unwrap
-      ? [
-          { from: part.from, to: part.from + size },
-          { from: part.to - size, to: part.to },
-        ]
-      : [
-          { from: part.from, insert: marker },
-          { from: part.to, insert: marker },
-        ],
+  const changes = state.changes(
+    target.flatMap((part): ChangeSpec[] =>
+      unwrap
+        ? [
+            { from: part.from, to: part.from + size },
+            { from: part.to - size, to: part.to },
+          ]
+        : mergedWrap(part, spansOnItsLine(state, part, marker), marker),
+    ),
   );
-  const first = target[0]!.from;
-  const end = target.at(-1)!.to;
-  const [start, stop] = unwrap
-    ? [first, end - 2 * size * target.length]
-    : [first + size, end + size * (2 * target.length - 1)];
+  const start = changes.mapPos(target[0]!.from, 1);
+  const stop = changes.mapPos(target.at(-1)!.to, -1);
   return {
     changes,
     range:
@@ -170,7 +166,67 @@ function isWrapped(
   return (
     text.length >= marker.length * 2 &&
     text.startsWith(marker) &&
-    text.endsWith(marker)
+    text.endsWith(marker) &&
+    holdsOwnMarkers(text, marker) &&
+    canUnwrap(state, part, marker) &&
+    !holdsSeveralSpans(state, part, part, marker)
+  );
+}
+
+/**
+ * Whether `text` itself holds the italics to strip: in `*‹**a** and **b**›*`
+ * the italics are outside, and the `**` at the selection's ends are bold.
+ */
+function holdsOwnMarkers(text: string, marker: string): boolean {
+  return (
+    marker !== "*" ||
+    (/^\**/u.exec(text)![0].length % 2 === 1 &&
+      /\**$/u.exec(text)![0].length % 2 === 1)
+  );
+}
+
+/**
+ * Whether markers at the ends of `wrapped` belong to different spans, as in
+ * `**a** and **b**`: the spans in `selected` exist and none reaches both ends.
+ */
+function holdsSeveralSpans(
+  state: EditorState,
+  selected: { from: number; to: number },
+  wrapped: { from: number; to: number },
+  marker: string,
+): boolean {
+  const spans = markerSpans(state, marker, selected.from, selected.to);
+  // A span may start a marker's length in, as the bold inside `***a***` does.
+  return (
+    spans.length > 0 &&
+    !spans.some(
+      (span) =>
+        span.from - wrapped.from <= marker.length &&
+        wrapped.to - span.to <= marker.length,
+    )
+  );
+}
+
+/**
+ * Whether the markers at both ends of `from`–`to` are whole ones: a `*` in
+ * an even run of asterisks is half of a bold pair, not italics.
+ */
+function canUnwrap(
+  state: EditorState,
+  { from, to }: { from: number; to: number },
+  marker: string,
+): boolean {
+  if (marker !== "*") {
+    return true;
+  }
+  const before = state.sliceDoc(state.doc.lineAt(from).from, from);
+  const inside = state.sliceDoc(from, to);
+  const after = state.sliceDoc(to, state.doc.lineAt(to).to);
+  const trailing = (text: string) => /\**$/u.exec(text)![0].length;
+  const leading = (text: string) => /^\**/u.exec(text)![0].length;
+  return (
+    (trailing(before) + leading(inside)) % 2 === 1 &&
+    (trailing(inside) + leading(after)) % 2 === 1
   );
 }
 
@@ -183,6 +239,18 @@ function markerSpans(
 ): Span[] {
   return spansIn(state, MARKER_KINDS[marker]!, from, to).filter(
     (span) => state.sliceDoc(span.from, span.from + marker.length) === marker,
+  );
+}
+
+/** The spans `part` overlaps, leaving out any that runs over a line break. */
+function spansOnItsLine(
+  state: EditorState,
+  part: { from: number; to: number },
+  marker: string,
+): Span[] {
+  const line = state.doc.lineAt(part.from);
+  return markerSpans(state, marker, part.from, part.to).filter(
+    (span) => span.from >= line.from && span.to <= line.to,
   );
 }
 
@@ -243,16 +311,26 @@ function toggleOverSpans(
   if (!spans.length) {
     return undefined;
   }
-  const from = Math.min(range.from, spans[0]!.from);
-  const to = Math.max(range.to, spans.at(-1)!.to);
-  return keepingRange(state, range, [
-    { from, insert: marker },
+  return keepingRange(state, range, mergedWrap(range, spans, marker));
+}
+
+/** The edit that wraps `range` and the `spans` it overlaps in one pair. */
+function mergedWrap(
+  range: { from: number; to: number },
+  spans: Span[],
+  marker: string,
+): ChangeSpec[] {
+  return [
+    {
+      from: Math.min(range.from, spans[0]?.from ?? range.from),
+      insert: marker,
+    },
     ...spans.flatMap((span) => [
       { from: span.from, to: span.from + span.open },
       { from: span.to - span.close, to: span.to },
     ]),
-    { from: to, insert: marker },
-  ]);
+    { from: Math.max(range.to, spans.at(-1)?.to ?? range.to), insert: marker },
+  ];
 }
 
 function toggleSelectedText(
@@ -261,11 +339,7 @@ function toggleSelectedText(
   marker: string,
 ) {
   const selected = state.sliceDoc(range.from, range.to);
-  if (
-    selected.startsWith(marker) &&
-    selected.endsWith(marker) &&
-    selected.length >= marker.length * 2
-  ) {
+  if (isWrapped(state, range, marker)) {
     // A coloured highlight's emoji goes with its markers.
     const open =
       marker === "==" && highlightColourAt(selected, 2) ? 4 : marker.length;
@@ -278,7 +352,14 @@ function toggleSelectedText(
   if (
     state.sliceDoc(Math.max(0, range.from - marker.length), range.from) ===
       marker &&
-    state.sliceDoc(range.to, range.to + marker.length) === marker
+    state.sliceDoc(range.to, range.to + marker.length) === marker &&
+    canUnwrap(state, range, marker) &&
+    !holdsSeveralSpans(
+      state,
+      range,
+      { from: range.from - marker.length, to: range.to + marker.length },
+      marker,
+    )
   ) {
     return {
       changes: [

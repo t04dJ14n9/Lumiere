@@ -69,10 +69,10 @@ async function start(
     },
     complete: (
       before: string,
-      options: { uri?: string; token?: CancelToken } = {},
+      options: { uri?: string; token?: CancelToken; after?: string } = {},
     ) =>
       provider!.complete(
-        { uri: options.uri ?? home, before },
+        { uri: options.uri ?? home, before, after: options.after ?? "" },
         options.token ?? new CancelToken(),
       ),
   };
@@ -327,5 +327,27 @@ test("no list for a web link, a finished destination or text that is not a link"
   ]) {
     assert.deepEqual(await complete(before), [], before);
   }
+  await root.dispose();
+});
+
+test("picking inside an existing link replaces the rest of its target and keeps the alias", async () => {
+  const { root, complete } = await start();
+  const picked = async (after: string) => {
+    const [item] = await complete("[[Targ", { after });
+    return [item!.insert, item!.replaceAfter, item!.absorbs];
+  };
+  assert.deepEqual(await picked("old]] tail"), ["Target Note]]", 5, undefined]);
+  assert.deepEqual(await picked("old#Part|mine]]"), [
+    "Target Note|mine]]",
+    15,
+    undefined,
+  ]);
+  assert.deepEqual(await picked("]]"), ["Target Note]]", undefined, "]]"]);
+  // The brackets after the link are a footnote's, not the link's to absorb.
+  const [alias] = await complete("[[Target Note|the", { after: " goal]]]" });
+  assert.deepEqual(
+    [alias!.insert, alias!.replaceAfter, alias!.absorbs],
+    [" goal]]", 7, undefined],
+  );
   await root.dispose();
 });

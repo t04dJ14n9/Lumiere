@@ -104,7 +104,8 @@ dropped, so `New [[Target|Alias]]` gives `#New Alias` and `[Label](url)`
 gives `Label` (`renamedHeadingFragment`). They get it as Obsidian writes a
 subpath, with the characters a link cannot hold (`:`, `#`, `|`, `^`, `\`,
 `%%`, `[[`, `]]`) as spaces, which still reach the heading since links
-match headings with punctuation read as spaces (`headingSubpath`). A
+match headings with punctuation read as spaces (`headingSubpath` in
+`src/markdown/heading-subpath.ts`). A
 Markdown link's destination also has `%`, and a space or parenthesis
 (bare) or `<` and `>` (in `<…>`), percent-encoded so the link stays a link.
 

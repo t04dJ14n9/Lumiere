@@ -1,9 +1,14 @@
 import type { Context, Plugin } from "@workshop/core";
-import { linkTrigger, type LinkTrigger } from "../../markdown/link-trigger";
+import {
+  linkRest,
+  linkTrigger,
+  type LinkTrigger,
+} from "../../markdown/link-trigger";
 import type { TextCompletion, TextCompletionProvider } from "../../shared/host";
 import type { VaultIndex } from "../vault/api";
 import type {} from "../../shared/pdf-outlines";
 import type { Suggestion } from "./protocol";
+import { retarget } from "./retarget";
 import { SuggestionIndex } from "./sources";
 
 /**
@@ -27,7 +32,7 @@ export const nativeSuggestHost: Plugin = {
 
 function nativeCompletions(ctx: Context): TextCompletionProvider["complete"] {
   const indexOf = suggestionIndexes(ctx);
-  return async ({ uri, before }, token) => {
+  return async ({ uri, before, after }, token) => {
     const trigger = linkTrigger(before);
     if (!trigger) {
       return [];
@@ -54,7 +59,7 @@ function nativeCompletions(ctx: Context): TextCompletionProvider["complete"] {
     }
     return index
       .query(located.path, trigger, links?.config.useWikilinks !== false)
-      .map((item) => completion(item, { trigger, before }));
+      .map((item) => completion(item, { trigger, before, after }));
   };
 }
 
@@ -86,15 +91,16 @@ function suggestionIndexes(ctx: Context) {
 
 /**
  * Accepting works as in the VSCodian editor: the link is finished with `]]`
- * (`)` inside a Markdown link), reusing one that follows the caret; an alias
+ * (`)` inside a Markdown link), reusing one that follows the caret; inside an
+ * existing link the rest of its target goes (`retarget`); an alias
  * being typed stays and only the link is finished; a Markdown link replaces
  * the whole `[[…`.
  */
 function completion(
   item: Suggestion,
-  where: { trigger: LinkTrigger; before: string },
+  where: { trigger: LinkTrigger; before: string; after: string },
 ): TextCompletion {
-  const { trigger, before } = where;
+  const { trigger, before, after } = where;
   if (trigger.destination) {
     return {
       label: item.label,
@@ -106,11 +112,30 @@ function completion(
   }
   const entry = { label: item.label, detail: item.detail, absorbs: "]]" };
   if (trigger.keepTyped) {
-    return { ...entry, insert: "]]", replaceFrom: trigger.from };
+    const rest = linkRest(after);
+    if (!rest) {
+      return { ...entry, insert: "]]", replaceFrom: trigger.from };
+    }
+    // The link's own `]]` is replaced, so any `]` after it is not the link's.
+    return {
+      label: item.label,
+      detail: item.detail,
+      insert: after.slice(0, rest.length),
+      replaceFrom: trigger.from,
+      replaceAfter: rest.length,
+    };
+  }
+  const replaceFrom = item.replaceLink
+    ? before.slice(0, trigger.from).lastIndexOf("[[")
+    : trigger.from;
+  const inside = retarget(after, item, true);
+  if (inside) {
+    const { label, detail } = entry;
+    const { insert, replaced } = inside;
+    return { label, detail, insert, replaceFrom, replaceAfter: replaced };
   }
   if (item.replaceLink) {
-    const opening = before.slice(0, trigger.from).lastIndexOf("[[");
-    return { ...entry, insert: item.insert, replaceFrom: opening };
+    return { ...entry, insert: item.insert, replaceFrom };
   }
   return { ...entry, insert: `${item.insert}]]`, replaceFrom: trigger.from };
 }

@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import {
   headingAt,
   headingLinkEdits,
-  headingSubpath,
   renamedHeadingFragment,
   type HeadingToRename,
   type RenamedHeading,
 } from "../../../src/plugins/linkUpdates/heading-rename";
 import { metadata } from "../../../src/markdown/metadata";
+import { headingSubpath } from "../../../src/markdown/heading-subpath";
 import { noteFragment } from "../../../src/markdown/metadata/fragments";
 import { linkSyntax } from "../../../src/markdown/metadata/linkpaths";
 import {

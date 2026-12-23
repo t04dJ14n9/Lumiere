@@ -4,7 +4,10 @@ import type {
   Transaction,
   TransactionSpec,
 } from "@codemirror/state";
-import type { Query } from "./protocol";
+import type { SuggestionTrigger } from "./api";
+import type { Query, Suggestion } from "./protocol";
+import { linkRest } from "../../markdown/link-trigger";
+import { retarget } from "./retarget";
 
 /**
  * Whether an edit asks for suggestions. As in Obsidian, the commands that
@@ -56,6 +59,13 @@ export function allowsSuggestions(
   }
   return kind === "tag";
 }
+/** Where the `[[` before `at` on its line starts, or `at` without one. */
+function wikiOpening(state: EditorState, at: number): number {
+  const line = state.doc.lineAt(at);
+  const opening = state.sliceDoc(line.from, at).lastIndexOf("[[");
+  return opening < 0 ? at : line.from + opening;
+}
+
 /**
  * The edit that accepts a suggestion: `insert` over `range`, then `]]` (or
  * `closer`, the `)` of a Markdown link's destination) when `close` is set,
@@ -84,11 +94,7 @@ export function completionEdit(
     suffix = " ";
   }
   if (closeLink === "replace") {
-    const line = state.doc.lineAt(range.from);
-    const opening = state.sliceDoc(line.from, range.from).lastIndexOf("[[");
-    if (opening >= 0) {
-      range = { ...range, from: line.from + opening };
-    }
+    range = { ...range, from: wikiOpening(state, range.from) };
   }
   const reused =
     closeLink && state.sliceDoc(range.to, range.to + closer.length) === closer;
@@ -101,4 +107,61 @@ export function completionEdit(
     selection: { anchor: range.from + insert.length + suffix.length },
     userEvent: "input.complete",
   };
+}
+
+/**
+ * The edit for an accepted suggestion, as Obsidian makes it: Enter finishes
+ * a link (`]]`, or `)` inside a Markdown link) or adds the space after a tag;
+ * Tab only takes the text; with an alias typed, the typed text stays and only
+ * the link is finished. Inside an existing link, see `retarget`.
+ */
+export function acceptedEdit(
+  state: EditorState,
+  accepted: {
+    range: { from: number; to: number };
+    item: Pick<Suggestion, "insert" | "replaceLink">;
+    trigger: SuggestionTrigger;
+    tab: boolean;
+  },
+): TransactionSpec {
+  const { range, item, trigger, tab } = accepted;
+  const closer = trigger.destination ? ")" : "]]";
+  // The text after the caret, when the caret may be inside a wikilink.
+  const after =
+    trigger.closeLink && !trigger.destination
+      ? state.sliceDoc(range.to, state.doc.lineAt(range.to).to)
+      : "";
+  if (trigger.keepTyped) {
+    const rest = linkRest(after);
+    if (rest && !tab) {
+      return {
+        selection: { anchor: range.to + rest.length },
+        userEvent: "input.complete",
+      };
+    }
+    return completionEdit(state, { from: range.to, to: range.to }, "", {
+      close: !tab && trigger.closeLink,
+    });
+  }
+  const inside = retarget(after, item, !tab);
+  if (inside) {
+    const from = item.replaceLink ? wikiOpening(state, range.from) : range.from;
+    return {
+      changes: {
+        from,
+        to: range.to + inside.replaced,
+        insert: inside.insert,
+      },
+      selection: { anchor: from + inside.insert.length },
+      userEvent: "input.complete",
+    };
+  }
+  if (tab && !item.replaceLink) {
+    return completionEdit(state, range, item.insert, { close: false });
+  }
+  return completionEdit(state, range, item.insert, {
+    close: item.replaceLink ? "replace" : trigger.closeLink,
+    closer,
+    spaceAfter: trigger.spaceAfter === true,
+  });
 }

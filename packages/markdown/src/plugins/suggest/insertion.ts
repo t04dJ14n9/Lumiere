@@ -1,3 +1,4 @@
+import { headingSubpath } from "../../markdown/heading-subpath";
 import type { VaultFile, VaultIndex } from "../vault/api";
 import type { Candidate, Value } from "./candidates";
 import type { Suggestion } from "./protocol";
@@ -58,8 +59,11 @@ function wikiText(
   value: Value,
   globalBlock: boolean,
 ): string {
-  if (value.kind === "literal" || value.kind === "heading") {
+  if (value.kind === "literal") {
     return value.text;
+  }
+  if (value.kind === "heading") {
+    return writtenHeading(value.text);
   }
   if (value.kind === "pdfSection") {
     // The alias cannot hold brackets: `]]` would end the link early.
@@ -152,12 +156,16 @@ function lowerCasePaths(files: readonly VaultFile[]): Set<string> {
 /** The encoded text after `#` for a heading, block or PDF page; none for a note. */
 function fragmentOf(value: Value): string | undefined {
   if (value.kind === "heading") {
-    return encodeDestination(value.text);
+    return encodeDestination(writtenHeading(value.text));
   }
   if (value.kind === "pdfSection") {
     return `page=${value.page}`;
   }
   return value.kind === "block" ? `^${encodeDestination(value.id)}` : undefined;
+}
+/** A heading of only such characters has no written form but its own. */
+function writtenHeading(text: string): string {
+  return headingSubpath(text) || text;
 }
 function encodeDestination(value: string): string {
   return encodeURIComponent(value).replace(

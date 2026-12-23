@@ -53,12 +53,17 @@ Insert Link leaves the caret in the empty URL after a selected label (else in
 the empty label), and Toggle Comment wraps the selection or the word at the
 caret in `%%…%%` (no spaces, as in 1.14) with it selected, or inserts an empty comment
 (`comment.ts`). Pasting a URL (any `scheme:` text without spaces) over
-selected text on one line links the text and selects the link
-(`paste-link.ts`). Those keymaps stop the
+selected text on one line links the text and selects the link, except inside
+code, frontmatter, math, HTML, a wikilink or a link's address, where the URL
+pastes as it is (`paste-link.ts`). Those keymaps stop the
 keystroke there: VS Code forwards webview keystrokes that reach the window to
 its keybinding service, which would otherwise run the contributed binding a
 second time (Ctrl+B bolding then unbolding) or Cursor's own Ctrl+I. The
-contributed bindings still apply when focus is outside the editor text.
+contributed bindings still apply when focus is outside the editor text,
+except in the find bar, the inline title and property fields: there the chords
+bound to note edits (Ctrl/Cmd+B, I, K, L, / and Alt+0–6) stop, so VS Code does
+not edit the note's hidden selection (`format-keys.ts`). A property's checkbox
+takes no text, so there they still reach the note.
 Read-only views reject edits. The note's right-click menu holds the inline
 commands in submenus, as Obsidian's editor menu does: Format (bold, italics,
 strikethrough, highlight, inline code), Highlight (the six colours) and
@@ -70,7 +75,7 @@ Insert (link).
 - `api.ts`: injected formatting service contract.
 - `webview.ts`: service, command catalogue and keymap registrations.
 - `format-keys.ts`: capture-phase Ctrl/Cmd+B/I so Vim cannot page-back / jumplist-steal bold and italic; Vim host consume yields while formatting is on (BH-024).
-- `format-keys.test.ts`: Mod+B/I mapping and native-field skip.
+- `format-keys.test.ts`: Mod+B/I mapping and native-field handling.
 - `inline.ts`: inline clearing, caret/word wrapping and selection toggling.
 - `spans.ts`: the formatted spans around a selection.
 - `line-parts.ts`: the part of each selected line an inline format wraps.

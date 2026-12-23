@@ -12,7 +12,11 @@ requests ranked candidates over validated RPC, and
 installs CodeMirror completion keys in the suggestion priority slot. The host
 caches candidates by file, invalidates on index changes, materializes only 50
 link texts and honors source feature switches. Accepting a link reuses closing
-brackets. Aborted requests and plugin disposal cancel pending work. Typing opens
+brackets. A heading is written as Rename Heading writes it
+(`src/markdown/heading-subpath.ts`): the characters a link cannot carry, such as
+`#` and `|`, become spaces. Picked inside an existing `[[…]]`, a suggestion
+replaces the rest of the old target, `#heading` included, and keeps its
+`|alias` (with `links.useWikilinks` off, as the Markdown link's text). Aborted requests and plugin disposal cancel pending work. Typing opens
 suggestions; so does an edit marked `input.autocomplete`, as Insert Wikilink,
 Insert Embed and Insert Tag mark theirs, so their list opens at once, as in
 Obsidian.
@@ -118,6 +122,7 @@ nothing typed, notes come most recently changed first.
 - `native-host.ts`: window half for VS Code's text editor: `[[` and `[text](`
   completions over the host service `hostDocuments`, from the same index and
   ranking.
+- `retarget.ts`: what accepting inside an existing wikilink replaces.
 - `completion.ts`: code/frontmatter gating (tags allowed) and insertion
   transaction, closing with `]]` or a destination's `)`.
 - `webview.ts`: source service, asynchronous completion and key priority.
@@ -184,4 +189,5 @@ outside a workspace folder get nothing, and the Links and Suggestions switches
 apply as in the VSCodian editor. VS Code closes its list when nothing matches and
 opens it again at the next separator (`[`, `#`, `^`, `|`, a space, …) or on
 Ctrl+Space. Tab accepts like Enter, which finishes the link with `]]`, taking a
-`]]` after the caret, or the `]` of it.
+`]]` after the caret, or the `]` of it, and replaces the rest of an existing
+link's target as the VSCodian editor does.

@@ -32,8 +32,8 @@ import { labelMatches } from "./rank";
 import { registerCompletionHooks } from "../../shared/completion-hooks";
 import {
   allowsSuggestions,
+  acceptedEdit,
   asksForSuggestions,
-  completionEdit,
 } from "./completion";
 
 registerCompletionHooks({ completionStatus, moveCompletionSelection });
@@ -179,7 +179,7 @@ async function requestCompletions(
         apply: (view, _completion, from, to) =>
           acceptSuggestion({
             view,
-            edit: acceptance(view, { from, to }, item, trigger),
+            edit: accepted(view, { range: { from, to }, item, trigger }),
             blockId: item.blockId,
             host: blockIdHost(ctx),
           }),
@@ -237,6 +237,13 @@ function renderSwatch(completion: Completion): Node | null {
   return element;
 }
 
+function accepted(
+  view: EditorView,
+  suggestion: Omit<Parameters<typeof acceptedEdit>[1], "tab">,
+) {
+  return acceptedEdit(view.state, { ...suggestion, tab: acceptingWithTab });
+}
+
 /** Set while Tab accepts, which CodeMirror's apply callback cannot tell. */
 let acceptingWithTab = false;
 
@@ -254,33 +261,4 @@ function acceptWithTab(view: EditorView): boolean {
   } finally {
     acceptingWithTab = false;
   }
-}
-
-/**
- * The edit for an accepted suggestion, as Obsidian makes it: Enter finishes
- * a link (`]]`, or `)` inside a Markdown link) or adds the space after a tag;
- * Tab only takes the text; with an alias typed, the typed text stays and only
- * the link is finished.
- */
-function acceptance(
-  view: EditorView,
-  range: { from: number; to: number },
-  item: { insert: string; replaceLink?: boolean | undefined },
-  trigger: SuggestionTrigger,
-) {
-  const tab = acceptingWithTab;
-  const closer = trigger.destination ? ")" : "]]";
-  if (trigger.keepTyped) {
-    return completionEdit(view.state, { from: range.to, to: range.to }, "", {
-      close: !tab && trigger.closeLink,
-    });
-  }
-  if (tab) {
-    return completionEdit(view.state, range, item.insert, { close: false });
-  }
-  return completionEdit(view.state, range, item.insert, {
-    close: item.replaceLink ? "replace" : trigger.closeLink,
-    closer,
-    spaceAfter: trigger.spaceAfter === true,
-  });
 }

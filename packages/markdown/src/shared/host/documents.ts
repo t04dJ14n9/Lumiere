@@ -55,22 +55,24 @@ export interface TextCompletion {
   detail: string;
   /**
    * Replaces the line from column `replaceFrom` (UTF-16, as VS Code counts)
-   * up to the caret, and as much of `absorbs` as follows the caret.
+   * up to the caret, then the `replaceAfter` characters after it and as much
+   * of `absorbs` as comes next.
    */
   insert: string;
   replaceFrom: number;
   absorbs?: string;
+  replaceAfter?: number;
 }
 
 /** Answers for the caret of a text document. */
 export interface TextCompletionProvider {
   /**
    * The entries for a caret in the document at `uri` that follows `before`,
-   * the text of its line up to it. Best first; VS Code keeps this order and
+   * the text of its line up to it; `after` is the rest of the line. Best first; VS Code keeps this order and
    * asks again as the user types.
    */
   complete(
-    request: { uri: string; before: string },
+    request: { uri: string; before: string; after: string },
     token: Cancellation,
   ): Promise<readonly TextCompletion[]>;
 }

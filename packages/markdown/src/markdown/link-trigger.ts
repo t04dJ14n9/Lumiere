@@ -169,3 +169,23 @@ function withoutDirectoryPrefix(path: string): string {
   const name = path.replace(/^(?:\.{1,2}\/|\/)+/, "");
   return name === "." || name === ".." ? "" : name;
 }
+
+/** What follows the caret inside a wikilink that `]]` already closes. */
+export interface LinkRest {
+  /** What is left of the old target, up to `|` or `]]`. */
+  target: string;
+  /** The alias with its `|` (`\|` in a table), or empty. */
+  alias: string;
+  /** The length of both and the `]]`. */
+  length: number;
+}
+
+const LINK_REST = /^((?:(?!\\?\|)[^[\]])*)(\\?\|(?:(?!\[\[|\]\]).)*)?\]\]/u;
+
+/** `after` is the text of the caret's line from the caret on. */
+export function linkRest(after: string): LinkRest | undefined {
+  const match = LINK_REST.exec(after);
+  return match
+    ? { target: match[1]!, alias: match[2] ?? "", length: match[0].length }
+    : undefined;
+}
