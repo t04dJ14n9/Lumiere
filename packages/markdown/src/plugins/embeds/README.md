@@ -58,6 +58,9 @@ list or quote marker (Live Preview's `editingPreview`, as display math),
 inline after the source otherwise (a sentence, a task item) (`InlineContext.widgetAfter`, `image-reveal.ts`). The find bar's current
 match inside its source, a selection, shows the source, as Obsidian's
 search highlight does. An image has no Edit button.
+A note, PDF, media or other file embed is shown the same way, as in
+Obsidian: its source at the caret and the embed still drawn after it, kept
+as it is (not loaded again; a PDF keeps its page and scroll position).
 Arrow keys move through a shown source as through a link's. A click selects
 the image (as Obsidian 1.13), the caret at its start, so its source shows
 too: nothing moves while the button is down (the reveal waits for the
@@ -125,7 +128,7 @@ read past.
 - `resource-cache.ts`: what embeds resolved, so a block rendered again shows its files at once.
 - `note.ts`: note/heading/block selection, ancestry and source-line mapping.
 - `image.ts`: zoom toolbar, fit/actual sizing, pan and resize controls.
-- `image-reveal.ts`: when an image's source shows, and the image drawn in its place or just after it.
+- `image-reveal.ts`: when an embed's source shows, and the embed drawn in its place or just after it.
 - `image-selection.ts`: selecting an image by a click, and its keys.
 - `image-anchor.ts`: which embed a rendered image shows, from where CodeMirror reports it (a block over its whole line or below it, an image in place of its source or after it, abutting images told apart).
 - `image-click-pin.ts`: scrolls a clicked block image back under the pointer once its source shows above it; never against another scroll: it ends at the image's first drawing after the release, and corrects nothing once the note has scrolled since the press, whatever scrolled it.

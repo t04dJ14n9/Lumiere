@@ -8,60 +8,60 @@ interface Range {
 }
 
 /**
- * Whether an image's source shows, as Obsidian 1.12 and earlier showed it
- * (owner request 2026-11-21; 1.13 keeps images rendered): a selection
- * touches it, by the rule every inline element follows (its chain of
- * abutting elements included); the find bar's match is a selection.
+ * Whether an embed's source shows: a selection touches it, by the rule every
+ * inline element follows (its chain of abutting elements included); the find
+ * bar's match is a selection. Images show it too, as Obsidian 1.12 and
+ * earlier did (owner request 2026-11-21; 1.13 keeps images rendered).
  *
  * With or without the editor's focus, as links reveal, not only while
  * focused as display math does: an image's own controls take the focus
  * (its inspector, its ⤢ button), and a reveal that ended with the focus
  * would draw the image again under them, closing the inspector it opened.
  */
-export function isImageSourceShown(
+export function isEmbedSourceShown(
   cx: Pick<InlineContext, "revealed">,
   range: Range,
 ): boolean {
   return cx.revealed(range.from, range.to);
 }
 
-export interface ImageDrawing {
-  /** A rendered image of the embed, in place of its source or after it. */
-  image(isAfterSource: boolean): WidgetType;
+export interface EmbedDrawing {
+  /** The rendered embed, in place of its source or after it. */
+  widget(isAfterSource: boolean): WidgetType;
   /**
-   * Whether the image is alone on its line in a block whose source is
-   * revealed: Live Preview then draws the image below that source.
+   * Whether the embed is alone on its line in a block whose source is
+   * revealed: Live Preview then draws the embed below that source.
    */
   isInRevealedBlock(state: EditorState, range: Range): boolean;
 }
 
 /**
- * An image embed in a line of text: rendered in place of its source, or,
- * while its source shows, rendered again just after it. An image alone on
- * its line is a block, whose image Live Preview draws below the revealed
- * source; that block may reveal for a caret on its line's trailing spaces
- * too, so the line decides whether to ask.
+ * An embed in a line of text: rendered in place of its source, or, while its
+ * source shows, rendered again just after it. An embed alone on its line is
+ * a block, which Live Preview draws below the revealed source; that block
+ * may reveal for a caret on its line's trailing spaces too, so the line
+ * decides whether to ask.
  */
-export function decorateImage(
+export function decorateEmbed(
   cx: InlineContext,
   node: Range,
-  drawing: ImageDrawing,
+  drawing: EmbedDrawing,
 ): void {
   const { state } = cx;
-  const isShown = isImageSourceShown(cx, node);
+  const isShown = isEmbedSourceShown(cx, node);
   const lines = {
     from: state.doc.lineAt(node.from).from,
     to: state.doc.lineAt(node.to).to,
   };
   // Asking the block index costs a walk of it: only near a selection.
   const inBlock =
-    (isShown || isImageSourceShown(cx, lines)) &&
+    (isShown || isEmbedSourceShown(cx, lines)) &&
     drawing.isInRevealedBlock(state, node);
   if (inBlock) {
     return;
   }
   if (!isShown) {
-    cx.replace(node.from, node.to, drawing.image(false));
+    cx.replace(node.from, node.to, drawing.widget(false));
     return;
   }
   // A node across two visible ranges is decorated twice; draw it once.
@@ -69,5 +69,5 @@ export function decorateImage(
   if (visible && (node.to < visible.from || node.to > visible.to)) {
     return;
   }
-  cx.widgetAfter(node.to, drawing.image(true));
+  cx.widgetAfter(node.to, drawing.widget(true));
 }

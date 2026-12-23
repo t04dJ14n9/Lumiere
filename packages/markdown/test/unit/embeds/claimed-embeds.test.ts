@@ -87,7 +87,7 @@ function inlineWidget(
   embeds.inline.decorate(
     { from: 0, to: source.length, name: "Image" } as never,
     {
-      state: { sliceDoc: () => source },
+      state: EditorState.create({ doc: source }),
       revealed: () => false,
       replace: (_from: number, _to: number, widget: WidgetType) =>
         widgets.push(widget),

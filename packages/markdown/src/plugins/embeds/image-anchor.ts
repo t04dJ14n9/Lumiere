@@ -10,14 +10,14 @@ export interface Range {
 }
 
 /**
- * The class of an image drawn just after its shown source, in a line of
- * text. CodeMirror reports a drawn image at the start of its widget: the
- * embed's start for an image drawn in place of its source, the embed's end
+ * The class of an embed drawn just after its shown source, in a line of
+ * text. CodeMirror reports a drawn embed at the start of its widget: the
+ * embed's start for one drawn in place of its source, the embed's end
  * for one drawn after it. Two abutting images (`![[a.png]]![[b.png]]`)
  * share a position, the end of one being the start of the other, so the
  * class tells which is meant.
  */
-export const IMAGE_AFTER_SOURCE = "md-image-after-source";
+export const AFTER_SOURCE = "md-image-after-source";
 
 /**
  * The block Live Preview draws an embed alone on its line in (`hybrid-` and
@@ -90,6 +90,6 @@ export function embedOfImage(
   }
   return embedDrawnAt(view.state, at, {
     isBlock,
-    isAfterSource: Boolean(image.closest(`.${IMAGE_AFTER_SOURCE}`)),
+    isAfterSource: Boolean(image.closest(`.${AFTER_SOURCE}`)),
   });
 }

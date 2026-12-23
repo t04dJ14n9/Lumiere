@@ -117,7 +117,7 @@ setting; switched off, the links fall back to Embeds (a remote image).
   `www.twitter.com` and `www.x.com` links, which Obsidian's pattern does not
   match either, are not embedded.
 - Obsidian's widget selects its source when clicked; a frame takes the click
-  itself, so the caret reveals the source as for an image instead.
+  itself, so the caret reveals the source instead, the frame kept below it.
 - The theme is read when the tweet is drawn: a theme change shows after the note
   renders again.
 - A frame's height follows only a resize message that is an object, as Obsidian

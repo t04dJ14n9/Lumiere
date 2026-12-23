@@ -218,6 +218,7 @@ keep theirs the same way (owner request 2026-11-21, Obsidian 1.12's
 behaviour), with or without focus: an image alone on its line is a block
 with `editingPreview`, and an image in text is drawn again after its source
 through `widgetAfter` (embeds' `image-reveal.ts`); images join reveal chains.
+Note, PDF and media embeds are placed the same way, as in Obsidian.
 Up and Down enter a revealable block at its own start when a list, quote or
 indentation prefix comes before it on its line (`motion.ts`). Styled inline HTML (`kbd`, `mark`, `span`, `font`, …) hides both tags and paints the content even when the opener carries attributes (`<kbd class="…">`); self-closing and block tags stay source. Of those attributes only text styling shows: `color`, `background-color`, `font-weight`, `font-style` and `text-decoration` from `style`, and `<font color>`; Obsidian renders the whole element, so other styles and attributes apply there and not here. A click on a
 rendered math block reveals it as in Obsidian, selecting the formula. Callout

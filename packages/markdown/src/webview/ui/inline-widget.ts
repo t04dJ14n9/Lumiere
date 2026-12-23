@@ -98,12 +98,16 @@ export class MarkdownInline extends WidgetType {
     if (this.click === "none") {
       return;
     }
-    const start = view.posAtDOM(node);
+    const start = this.sourceStart(view, node);
     const span = this.click.select(this.source);
     selectRenderedSource(view, {
       from: start + span.from,
       to: start + span.to,
     });
+  }
+  /** Where the drawn source starts in the note. */
+  protected sourceStart(view: EditorView, node: HTMLElement): number {
+    return view.posAtDOM(node);
   }
   override destroy(node: HTMLElement): void {
     destroyElement(node);

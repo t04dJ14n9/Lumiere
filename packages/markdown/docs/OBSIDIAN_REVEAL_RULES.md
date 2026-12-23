@@ -66,7 +66,7 @@ Offsets are relative to the element's start; "touch" means `caret >= from && car
 | wikilink `[[A]]`, `[[A|alias]]`, `[[A#H]]`, `[[A^b]]` | | element only | same |
 | autolink `<https://…>` | | element only | "links" |
 | bare URL | `https://z.io` | nothing to hide | "links" |
-| embeds `![[x]]`, `![alt](x)`, `![[x|100]]` | | element only (images: 1.13+ never; VSCodian: element only, image kept after the source) | "embeds" |
+| embeds `![[x]]`, `![alt](x)`, `![[x|100]]` | | element only (images: 1.13+ never; VSCodian: element only; the embed, image or not, stays drawn after its source) | "embeds" |
 | math `$x$`, `$$x$$` inline | | element only | "math" |
 | inline HTML `<b>x</b>`, `<span>` | | element only | "misc" |
 | escapes `\*` `\[` | | **whole line** | "escapes" |
@@ -181,6 +181,12 @@ keeps its formula (rule 6). The rules, which the tests pin:
    indentation prefix (its source line first, then past the image).
 6. **Images in rendered blocks** (a callout, a table, an HTML block) belong
    to that block: a click on one is the block's, not an image selection.
-7. **Other embeds** are unchanged: an embedded note, PDF, base or other
-   file reveals its source on touch as before, with or without focus, and
-   keeps nothing drawn after it.
+7. **Other embeds** (a note, PDF, audio, video, base or other file) place
+   their drawing the same way (rule 3), as in Obsidian (read in Obsidian
+   1.16.2): the source shows on touch and the embed stays drawn after it,
+   as a block below a line that holds only the embed, inline otherwise. It
+   is moved, not drawn again, so it does not reload and a PDF keeps its page
+   and scroll position. A click on an embedded note's content selects its
+   source there too. VSCodian reveals with or without focus; Obsidian only
+   while the editor has focus. A fenced `html-embed` block shows its code
+   alone.

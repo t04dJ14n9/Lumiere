@@ -93,17 +93,21 @@ test("a tweet link becomes a sandboxed frame that takes its widget's height, fro
 test("the caret on a tweet link reveals its Markdown, like an image", async ({
   page,
 }) => {
-  await stubSites(page);
+  const requests = await stubSites(page);
   const source = `Intro\n\n![](https://x.com/jack/status/20)\n\nAfter`;
   await open(page, source, "obsidian", { trusted: true });
   await expect(page.locator(".cm-content .mw-embed iframe")).toHaveCount(1);
+  await expect(
+    page.frameLocator(".mw-embed-tweet iframe").getByText("tweet stub"),
+  ).toBeVisible();
   await page.evaluate((at) => window.harness.reveal(at), source.indexOf("!["));
-  await expect(page.locator(".cm-content .mw-embed")).toHaveCount(0);
   await expect(page.locator(".cm-content")).toContainText(
     "![](https://x.com/jack/status/20)",
   );
+  await expect(page.locator(".cm-content .mw-embed iframe")).toHaveCount(1);
   await page.evaluate(() => window.harness.reveal(0));
   await expect(page.locator(".cm-content .mw-embed iframe")).toHaveCount(1);
+  expect(requests).toHaveLength(1);
 });
 
 test("an untrusted workspace shows a link card and loads nothing", async ({
