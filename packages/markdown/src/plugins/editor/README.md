@@ -27,6 +27,9 @@ the additional velocity; CodeMirror's own timer continues extending the
 selection, preserving word/line drags, Shift/Mod selections and atomic ranges.
 The helper reads the current setting on every frame, in either editing mode,
 and releases its listeners and frames when the gesture or view ends.
+Alt-click adds a caret, and a Shift+Alt drag or a middle-button drag selects a
+column, as in Obsidian (`multiple-carets.ts`). On Linux the middle button pastes
+the selection clipboard instead, and only Shift+Alt selects a column.
 Tab and Shift+Tab never leave the note, as in Obsidian: on a list item they
 indent or outdent the item with its nested lines (renumbering the ordered
 lists it leaves and joins; an item that starts a new level counts from 1;
@@ -135,6 +138,7 @@ arrive before the editor's own listener are kept and replayed by
 
 ## Files
 
+- `multiple-carets.ts` / `multiple-carets.test.ts`: the presses that add a caret or select a column.
 - `selection.ts`: host-held frozen selection snapshots, source coordinates and stale validation.
 - `note-link.ts`: the host-only Copy Link for Notes command (clipboard only; it asks to save as Copy Link for Agents does); its text comes from `shared/note-link.ts`.
 

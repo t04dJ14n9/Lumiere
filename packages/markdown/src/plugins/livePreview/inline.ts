@@ -92,13 +92,24 @@ class InlineDecorations implements InlineContext {
       );
     }
   };
+  /**
+   * Line by line: a plugin may not replace a line break. CodeMirror throws, and
+   * nothing in the note is drawn any more.
+   */
   hide = (from: number, to: number): void => {
-    if (from < to) {
-      this.ranges.push(Decoration.replace({}).range(from, to));
+    for (let at = from; at < to;) {
+      const end = Math.min(to, this.state.doc.lineAt(at).to);
+      if (at < end) {
+        this.ranges.push(Decoration.replace({}).range(at, end));
+      }
+      at = end + 1;
     }
   };
+  /** The widget stands on the first line; the rest of the source is hidden. */
   replace = (from: number, to: number, widget: WidgetType): void => {
-    this.ranges.push(Decoration.replace({ widget }).range(from, to));
+    const end = Math.min(to, this.state.doc.lineAt(from).to);
+    this.ranges.push(Decoration.replace({ widget }).range(from, end));
+    this.hide(end, to);
   };
   widgetAfter = (at: number, widget: WidgetType): void => {
     this.ranges.push(Decoration.widget({ widget, side: 1 }).range(at));

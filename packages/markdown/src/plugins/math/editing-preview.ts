@@ -120,8 +120,11 @@ function inlineFormula(
   node: { from: number; to: number },
   render: RenderService,
 ): MarkdownInline {
-  const source = cx.state.sliceDoc(node.from, node.to);
-  return new MarkdownInline(source, render, SELECT_FORMULA);
+  const { doc } = cx.state;
+  const source = doc.sliceString(node.from, node.to);
+  const linePrefix = doc.sliceString(doc.lineAt(node.from).from, node.from);
+  const formula = unquotedBlock(source, linePrefix);
+  return new MarkdownInline(formula, render, SELECT_FORMULA);
 }
 
 /**

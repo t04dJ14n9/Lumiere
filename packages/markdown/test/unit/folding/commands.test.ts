@@ -88,3 +88,10 @@ test("Fold All folds nested sections too, so Fold less opens one level at a time
   assert.equal(visible(LIST, 1, ["all", "less"]), "1,2,4,5");
   assert.equal(visible(LIST, 5, ["all", "less"]), "1,5,6");
 });
+
+test("Toggle Fold reopens a Setext heading's section from its title line", () => {
+  // The fold starts at the end of the underline, one line below the title.
+  const doc = "Title\n=====\nbody\n# Next";
+  assert.equal(visible(doc, 1, ["toggle"]), "1,2,4");
+  assert.equal(visible(doc, 1, ["toggle", "toggle"]), "1,2,3,4");
+});

@@ -1,6 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
+import { documentRanges } from "./code-source";
 import { fenceInfo, fenceRevealed } from "./fence-flair";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -83,4 +84,31 @@ test("fence info reads the language word and the code, with or without a languag
     code: "plain",
   });
   assert.deepEqual(info("```ts\n```"), { language: "ts", code: "" });
+  // In a list item or quote the parser gives one piece of code per line.
+  for (const doc of [
+    "- item\n\n  ```js\n  a();\n\n  b();\n  ```",
+    "> ```js\n> a();\n>\n> b();\n> ```",
+    "> - ```js\n>   a();\n>\n>   b();\n>   ```",
+  ]) {
+    assert.deepEqual(info(doc), { language: "js", code: "a();\n\nb();" }, doc);
+  }
+});
+
+test("tokens of a quoted fence skip each line's markup", () => {
+  // "> a /*\n> b */": the code is "a /*\nb */" in two pieces.
+  const segments = [
+    { from: 2, to: 7 },
+    { from: 9, to: 13 },
+  ];
+  assert.deepEqual(
+    documentRanges(segments, [
+      { from: 0, to: 1, classes: "name" },
+      { from: 2, to: 9, classes: "comment" },
+    ]),
+    [
+      { from: 2, to: 3, classes: "name" },
+      { from: 4, to: 7, classes: "comment" },
+      { from: 9, to: 13, classes: "comment" },
+    ],
+  );
 });

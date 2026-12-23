@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EditorState } from "@codemirror/state";
+import { EditorSelection, EditorState } from "@codemirror/state";
 import { foldEffect, foldState } from "@codemirror/language";
 import { blockIndex } from "./blocks";
 import { blockRenderers } from "./registry";
@@ -162,4 +162,32 @@ test("nested folds expose one disjoint span without hiding a separate visible ta
   }).state;
   assert.deepEqual(foldedRanges(folded), [{ from: 8, to }]);
   assert.equal(renderedWidgets(folded, 0, source.length).length, 1);
+});
+
+test("with several carets, Up and Down are the editor's own, keeping them all", () => {
+  const source = "one\ntwo\n\n| a |\n|---|\n| b |";
+  const state = (carets: number[]) =>
+    EditorState.create({
+      doc: source,
+      selection: EditorSelection.create(
+        carets.map((at) => EditorSelection.cursor(at)),
+        carets.length - 1,
+      ),
+      extensions: [
+        EditorState.allowMultipleSelections.of(true),
+        documentTree,
+        blockIndex,
+        blockRenderers.of({
+          kind: "Table",
+          editing: "reveal",
+          match: (node) => node.name === "Table",
+          widget: () => {
+            throw new Error("Not mounted");
+          },
+        }),
+      ],
+    });
+  // The blank line beside the block: one caret enters it.
+  assert.equal(verticalBlock(state([8]), 1), source.indexOf("|"));
+  assert.equal(verticalBlock(state([0, 8]), 1), undefined);
 });

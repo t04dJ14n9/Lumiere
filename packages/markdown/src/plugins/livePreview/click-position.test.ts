@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import {
+  pointerDragPosition,
   shouldApplySettledPointerCorrection,
   shouldCorrectPointerClick,
 } from "./click-position";
@@ -134,4 +137,43 @@ test("settled correction skips when doc identity changed during the press", () =
     }),
     false,
   );
+});
+
+/** A line wrapped after offset 10, clicked past the end of its first row. */
+function rowEndSelection(domPos: number | undefined) {
+  const state = EditorState.create({
+    doc: "x".repeat(20),
+    extensions: [pointerDragPosition],
+  });
+  const view = {
+    state,
+    contentDOM: {
+      ownerDocument: {
+        caretRangeFromPoint: () =>
+          domPos === undefined ? null : { startContainer: {}, startOffset: 0 },
+      },
+      contains: () => true,
+    },
+    posAtDOM: () => domPos,
+    posAtCoords: () => 10,
+    posAndSideAtCoords: () => ({ pos: 10, assoc: -1 }),
+    coordsAtPos: (pos: number, side: number) => {
+      const top = pos > 10 || (pos === 10 && side > 0) ? 20 : 0;
+      return { top, bottom: top + 18, left: 0, right: 0 };
+    },
+  } as unknown as EditorView;
+  const press = { button: 0, detail: 1, clientX: 300, clientY: 9 };
+  const style = state.facet(EditorView.mouseSelectionStyle)[0]!(
+    view,
+    press as MouseEvent,
+  )!;
+  return style.get(press as MouseEvent, false, false).main;
+}
+
+test("a press past a wrapped row's end keeps the caret on that row", () => {
+  for (const domPos of [undefined, 10]) {
+    const caret = rowEndSelection(domPos);
+    assert.equal(caret.head, 10);
+    assert.equal(caret.assoc, -1);
+  }
 });

@@ -18,18 +18,27 @@ export function fenceRevealed(
   );
 }
 
+/**
+ * Where the fence's code is. In a list item or quote the parser gives one
+ * `CodeText` per line, leaving the markup before each line out.
+ */
+export function codeSegments(fence: SyntaxNodeRef) {
+  return fence.node.getChildren("CodeText");
+}
+
 /** The fence's language word and its code text. */
 export function fenceInfo(
   state: EditorState,
   node: SyntaxNodeRef,
 ): { language: string | undefined; code: string } {
   const info = node.node.getChild("CodeInfo");
-  const text = node.node.getChild("CodeText");
   return {
     language:
       (info && /^[\w-]+/.exec(state.sliceDoc(info.from, info.to))?.[0]) ||
       undefined,
-    code: text ? state.sliceDoc(text.from, text.to) : "",
+    code: codeSegments(node)
+      .map((text) => state.sliceDoc(text.from, text.to))
+      .join(""),
   };
 }
 

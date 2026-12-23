@@ -88,7 +88,8 @@ export function verticalBlock(
   state: EditorState,
   direction: -1 | 1,
 ): number | undefined {
-  if (!state.selection.main.empty) {
+  // One target would drop the other carets: the editor's motion moves them all.
+  if (state.selection.ranges.length > 1 || !state.selection.main.empty) {
     return undefined;
   }
   const line = state.doc.lineAt(state.selection.main.head);

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
+import { WidgetType } from "@codemirror/view";
 import { documentTree } from "./document-tree";
 import { inlineRenderers } from "./registry";
 import { bareUrlTarget, inlineDecorations, linkClass } from "./inline";
@@ -122,6 +123,43 @@ test("custom inline renderers can retain detached context functions and replace 
     classes.push(value.spec.class);
   });
   assert.deepEqual(classes, ["custom"]);
+});
+
+test("what spans lines is replaced line by line: a plugin may not replace a line break", () => {
+  const widget = new (class extends WidgetType {
+    toDOM(): HTMLElement {
+      throw new Error("No DOM");
+    }
+  })();
+  const drawn = (doc: string) => {
+    const state = EditorState.create({
+      doc,
+      selection: { anchor: doc.length },
+      extensions: [
+        documentTree,
+        inlineRenderers.of({
+          nodes: ["Emphasis"],
+          decorate: (node, cx) => cx.replace(node.from, node.to, widget),
+        }),
+      ],
+    });
+    const replaced: string[] = [];
+    inlineDecorations(state, [{ from: 0, to: doc.length }]).between(
+      0,
+      doc.length,
+      (from, to, value) => {
+        if (value.point && from < to) {
+          const text = state.sliceDoc(from, to);
+          replaced.push(value.spec.widget ? `<${text}>` : text);
+        }
+      },
+    );
+    return replaced;
+  };
+  assert.deepEqual(drawn("a *x\ny\nz* b\n\nend"), ["<*x>", "y", "z*"]);
+  assert.deepEqual(drawn('a [x](u\n"t") b\n\nend'), ["[", "](u", '"t")']);
+  assert.deepEqual(drawn("a [x](\nu) b\n\nend"), ["[", "](", "u)"]);
+  assert.deepEqual(drawn("a *x* b\n\nend"), ["<*x*>"]);
 });
 
 test("persistent inline renderers stay decorated outside the visible range", () => {

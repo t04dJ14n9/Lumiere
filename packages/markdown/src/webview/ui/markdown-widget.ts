@@ -140,12 +140,22 @@ function isShellReusable(
   );
 }
 
+/**
+ * A shell handed out leaves the pool until its block is destroyed: CodeMirror
+ * builds every widget of an update before inserting any, so an equal block
+ * would otherwise be given the same element.
+ */
 function takePooledShell(
   render: RenderService,
   key: string,
 ): RetainedShell | undefined {
-  const entry = blockDomPool.get(render)?.get(key);
-  return isShellReusable(entry, render) ? entry : undefined;
+  const pool = blockDomPool.get(render);
+  const entry = pool?.get(key);
+  if (!isShellReusable(entry, render)) {
+    return undefined;
+  }
+  pool?.delete(key);
+  return entry;
 }
 
 /** A pooled block that leaves the pool while out of the page is done for. */
@@ -282,7 +292,11 @@ export class MarkdownBlock extends WidgetType {
         rememberPooledShell(this.render, poolKey, entry);
       } else {
         entry.alive = false;
-        blockDomPool.get(this.render)?.delete(poolKey);
+        const pool = blockDomPool.get(this.render);
+        // An equal block may have pooled its own shell under this key.
+        if (pool?.get(poolKey) === entry) {
+          pool.delete(poolKey);
+        }
         void entry.pass?.dispose();
       }
     });

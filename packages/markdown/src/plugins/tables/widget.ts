@@ -4,6 +4,7 @@ import { TableController } from "./controller";
 import type { TableEnvironment } from "./environment";
 import { rememberTableHeight, tableEstimatedHeight } from "./estimated-height";
 import { resumeRetainedCell } from "./focus-lifetime";
+import { movesWithinLine } from "../../webview/ui/visual-row";
 import { entersTable } from "./navigation";
 import { activeTables } from "./state";
 
@@ -104,7 +105,7 @@ export function enterTable(view: EditorView, direction: -1 | 1): boolean {
     const controller = controllers.get(root);
     // In a read-only note no cell opens: the caret moves on past the table.
     if (controller && entersTable(view.state, controller.bounds(), direction)) {
-      return controller.enter(direction);
+      return !movesWithinLine(view, direction) && controller.enter(direction);
     }
   }
   return false;

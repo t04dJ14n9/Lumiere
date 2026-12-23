@@ -16,6 +16,7 @@ import type { CodeTokenRange } from "./code-highlight";
 import type * as CodeHighlighter from "./code-highlight";
 import {
   FenceFlair,
+  codeSegments,
   fenceInfo,
   fenceOpenLine,
   fenceRevealed,
@@ -69,15 +70,14 @@ export class CodeSource {
           if (!highlighted) {
             return false;
           }
-          const { code, cached } = highlighted;
+          const { segments, cached } = highlighted;
           next.set(node.from, cached);
-          for (const token of cached.tokens) {
-            const from = code.from + token.from;
-            const to = code.from + token.to;
+          for (const { from, to, classes } of documentRanges(
+            segments,
+            cached.tokens,
+          )) {
             if (to > visible.from && from < visible.to) {
-              marks.push(
-                Decoration.mark({ class: token.classes }).range(from, to),
-              );
+              marks.push(Decoration.mark({ class: classes }).range(from, to));
             }
           }
           return false;
@@ -146,16 +146,15 @@ export class CodeSource {
   }
 
   private highlightFence(view: EditorView, node: SyntaxNodeRef) {
-    const code = node.node.getChild("CodeText");
-    const { language } = fenceInfo(view.state, node);
-    if (!code || !language) {
+    const segments = codeSegments(node);
+    const { language, code: text } = fenceInfo(view.state, node);
+    if (segments.length === 0 || !language) {
       return undefined;
     }
     if (!this.highlighter || this.languageLoads.get(language) !== "ready") {
       this.loadHighlighter(view, language);
       return undefined;
     }
-    const text = view.state.sliceDoc(code.from, code.to);
     const previous = this.cache.get(node.from);
     const cached =
       previous?.text === text && previous.language === language
@@ -165,7 +164,7 @@ export class CodeSource {
             language,
             tokens: this.highlighter.tokenRanges(text, language),
           };
-    return { code, cached };
+    return { segments, cached };
   }
 
   private loadHighlighter(view: EditorView, language: string): void {
@@ -212,6 +211,57 @@ export class CodeSource {
   destroy(): void {
     this.destroyed = true;
   }
+}
+
+/**
+ * Token offsets within the joined code, as document ranges. A token that
+ * runs over a line end is split around the next line's list or quote markup.
+ */
+export function documentRanges(
+  segments: readonly { from: number; to: number }[],
+  tokens: readonly CodeTokenRange[],
+): CodeTokenRange[] {
+  const starts: number[] = [];
+  let length = 0;
+  for (const segment of segments) {
+    starts.push(length);
+    length += segment.to - segment.from;
+  }
+  const ranges: CodeTokenRange[] = [];
+  for (const token of tokens) {
+    for (
+      let index = segmentAt(starts, token.from);
+      index < segments.length && starts[index]! < token.to;
+      index++
+    ) {
+      const { from, to } = segments[index]!;
+      const offset = from - starts[index]!;
+      const range = {
+        from: Math.max(from, offset + token.from),
+        to: Math.min(to, offset + token.to),
+        classes: token.classes,
+      };
+      if (range.from < range.to) {
+        ranges.push(range);
+      }
+    }
+  }
+  return ranges;
+}
+
+/** The last segment starting at or before `offset`. */
+function segmentAt(starts: readonly number[], offset: number): number {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (starts[middle]! <= offset) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return low;
 }
 
 /**

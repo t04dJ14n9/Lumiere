@@ -44,6 +44,8 @@ import {
   revealedSourceBlocks,
   foldedRanges,
 } from "./motion";
+import { movesWithinLine } from "../../webview/ui/visual-row";
+import type { EditorView } from "@codemirror/view";
 import { sourceVisibleAt } from "./source-visibility";
 import { editorFocusTracking } from "./editor-focus-tracking";
 export const livePreviewWebview: Plugin<{
@@ -232,8 +234,14 @@ function engineExtensions(ctx: Context) {
     ),
     keymap.of([
       { key: "Escape", run: moveTo(escapeBlock) },
-      { key: "ArrowDown", run: moveTo((state) => verticalBlock(state, 1)) },
-      { key: "ArrowUp", run: moveTo((state) => verticalBlock(state, -1)) },
+      { key: "ArrowDown", run: enterBlock(1) },
+      { key: "ArrowUp", run: enterBlock(-1) },
     ]),
   ];
+}
+
+/** ArrowUp/ArrowDown into a rendered block, from the row beside it only. */
+function enterBlock(direction: -1 | 1) {
+  const enter = moveTo((state) => verticalBlock(state, direction));
+  return (view: EditorView) => !movesWithinLine(view, direction) && enter(view);
 }

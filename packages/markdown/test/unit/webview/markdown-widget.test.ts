@@ -1165,3 +1165,77 @@ test("a block rendered before it is in the page drops its reserve once mounted",
     (globalThis as unknown as { document: unknown }).document = prevDoc;
   }
 });
+
+test("two equal blocks redrawn in one update each get an element of their own", async () => {
+  clearMarkdownBlockPool();
+  const prevDoc = globalThis.document;
+  class StubElement {
+    className = "";
+    textContent = "";
+    isConnected = false;
+    style: Record<string, string> = {};
+    ownerDocument = {
+      addEventListener() {},
+      removeEventListener() {},
+      defaultView: { addEventListener() {}, removeEventListener() {} },
+    };
+    classList = { add() {}, contains: () => false };
+    setAttribute() {}
+    addEventListener() {}
+    append() {}
+    contains() {
+      return false;
+    }
+    querySelector() {
+      return null;
+    }
+    getBoundingClientRect() {
+      return { height: 40 };
+    }
+  }
+  (globalThis as unknown as { document: unknown }).document = {
+    createElement: () => new StubElement(),
+  };
+  try {
+    const source = "> [!todo] Todo";
+    const block: RenderBlock = {
+      from: 0,
+      to: source.length,
+      kind: "blockquote",
+      source,
+    };
+    const view = {
+      state: { doc: { lineAt: () => ({ number: 1 }) } },
+      requestMeasure() {},
+    } as unknown as EditorView;
+    const render: RenderService = {
+      trusted: true,
+      async into(container) {
+        return {
+          source,
+          container,
+          sourceLine: 0,
+          ancestry: [],
+          renderKey: source,
+          measure() {},
+          onDispose() {},
+          async dispose() {},
+        } as RenderPass;
+      },
+    };
+    const widget = new MarkdownBlock(block, render);
+    const drawn = widget.toDOM(view);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    widget.destroy(drawn);
+
+    // CodeMirror builds every widget of an update before it inserts any, so
+    // neither element is in the page when the second is asked for.
+    const first = new MarkdownBlock(block, render).toDOM(view);
+    const second = new MarkdownBlock(block, render).toDOM(view);
+    assert.equal(first, drawn);
+    assert.notEqual(second, first);
+  } finally {
+    clearMarkdownBlockPool();
+    (globalThis as unknown as { document: unknown }).document = prevDoc;
+  }
+});

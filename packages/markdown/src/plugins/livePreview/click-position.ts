@@ -163,8 +163,12 @@ class ClickPositionSync {
     ) {
       return;
     }
+    const { domPos } = active.candidate;
     this.view.dispatch({
-      selection: EditorSelection.cursor(active.candidate.domPos),
+      selection: EditorSelection.cursor(
+        domPos,
+        rowSide(this.view, domPos, active.y),
+      ),
       scrollIntoView: false,
     });
   }
@@ -215,6 +219,15 @@ class ClickPositionSync {
 export const clickPositionSync = ViewPlugin.fromClass(ClickPositionSync);
 
 /**
+ * The side of `pos` drawn on the row at `clientY`. At a wrap point one offset
+ * ends a row and starts the next, and only the caret's side tells them apart.
+ */
+function rowSide(view: EditorView, pos: number, clientY: number): -1 | 1 {
+  const after = view.coordsAtPos(pos, 1);
+  return after && clientY >= after.top && clientY <= after.bottom ? 1 : -1;
+}
+
+/**
  * Where a press or drag lands: the browser caret's offset when it is on the
  * same source line as CodeMirror's, else CodeMirror's. On a wrapped line whose
  * hidden markers are empty widgets (a heading with inline code), `posAtCoords`
@@ -223,19 +236,21 @@ export const clickPositionSync = ViewPlugin.fromClass(ClickPositionSync);
 function pointerPosition(
   view: EditorView,
   event: { clientX: number; clientY: number },
-): number {
-  const fallback = view.posAtCoords(
+): { pos: number; assoc: -1 | 1 } {
+  const fallback = view.posAndSideAtCoords(
     { x: event.clientX, y: event.clientY },
     false,
   );
   const domPos = domCaretPosition(view, event);
-  if (domPos === undefined) {
+  const { doc } = view.state;
+  if (
+    domPos === undefined ||
+    domPos === fallback.pos ||
+    doc.lineAt(domPos).number !== doc.lineAt(fallback.pos).number
+  ) {
     return fallback;
   }
-  const { doc } = view.state;
-  return doc.lineAt(domPos).number === doc.lineAt(fallback).number
-    ? domPos
-    : fallback;
+  return { pos: domPos, assoc: rowSide(view, domPos, event.clientY) };
 }
 
 /**
@@ -256,10 +271,16 @@ export const pointerDragPosition = EditorView.mouseSelectionStyle.of(
     ) {
       return null;
     }
-    let anchor = pointerPosition(view, event);
+    let anchor = pointerPosition(view, event).pos;
     return {
-      get: (current) =>
-        EditorSelection.single(anchor, pointerPosition(view, current)),
+      get: (current) => {
+        const { pos, assoc } = pointerPosition(view, current);
+        return EditorSelection.create([
+          pos === anchor
+            ? EditorSelection.cursor(pos, assoc)
+            : EditorSelection.range(anchor, pos),
+        ]);
+      },
       update: (update) => {
         if (update.docChanged) {
           anchor = update.changes.mapPos(anchor);

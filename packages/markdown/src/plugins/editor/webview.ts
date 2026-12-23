@@ -45,6 +45,7 @@ import { caretExtension } from "./caret-view";
 import { menuSelectionContext } from "./menu-context";
 import { reportWebviewFocus } from "./focus-report";
 import { selectionDragScroll } from "./drag-scroll";
+import { multipleCarets } from "./multiple-carets";
 import { focusOpensKeyboard } from "../../webview/ui/soft-keyboard";
 import { chromeInsetMargins } from "../../webview/ui/chrome-inset";
 import {
@@ -67,14 +68,6 @@ interface EditorConfig {
   /** Search match to show on the first paint, before a later reveal. */
   openingSelection?: OpeningSelection;
 }
-/** More than one caret, as in Obsidian and VS Code; Alt-click adds one. */
-const multipleCarets = [
-  EditorState.allowMultipleSelections.of(true),
-  EditorView.clickAddsSelectionRange.of(
-    (event) => event.altKey && !event.metaKey && !event.ctrlKey,
-  ),
-];
-
 export const editorWebview: Plugin<EditorConfig> = {
   name: "editor",
   inject: { required: ["document", "markdown", "rpc"] },

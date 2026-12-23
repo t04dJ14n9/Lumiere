@@ -421,8 +421,10 @@ input[type="checkbox"]:focus-visible {
  * rendered HTML must not inherit it, or the newlines between tags become
  * blank lines (tall table rows, gaps in embeds).
  */
-/* As in Obsidian, a rendered block takes only its own height. */
+/* As in Obsidian, a rendered block takes only its own height. CodeMirror
+   measures this box, so its content's margins must not collapse through it. */
 .hybrid-block {
+  display: flow-root;
   position: relative;
   max-width: 100%;
   white-space: normal;

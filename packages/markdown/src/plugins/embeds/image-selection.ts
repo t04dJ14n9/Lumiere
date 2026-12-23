@@ -5,7 +5,7 @@ import {
   StateField,
   type Extension,
 } from "@codemirror/state";
-import { ViewPlugin, keymap, type EditorView } from "@codemirror/view";
+import { EditorView, ViewPlugin, keymap } from "@codemirror/view";
 import { IMAGE_EMBED } from "./embed-actions";
 import {
   aliasRange,
@@ -235,6 +235,29 @@ function remove(view: EditorView): boolean {
 }
 
 /**
+ * Copy and Cut with an image selected take its source. The selection itself
+ * is an empty caret, for which CodeMirror would take the whole line.
+ */
+export function clipboardSelectedImage(
+  view: EditorView,
+  event: ClipboardEvent,
+  cut: boolean,
+): boolean {
+  const range = view.state.field(selectedImage);
+  if (!range || !event.clipboardData) {
+    return false;
+  }
+  event.clipboardData.setData(
+    "text/plain",
+    view.state.sliceDoc(range.from, range.to),
+  );
+  if (cut) {
+    remove(view);
+  }
+  return true;
+}
+
+/**
  * The inspect control Obsidian opens with Space on a selected image (REA
  * showSelectedImage → lightbox). VSCodian's frosted-bar ⤢ / inspector is the
  * host equivalent.
@@ -444,6 +467,12 @@ export function imageSelection(
     selectedImage,
     editingImage,
     selectedClass,
+    Prec.highest(
+      EditorView.domEventHandlers({
+        copy: (event, view) => clipboardSelectedImage(view, event, false),
+        cut: (event, view) => clipboardSelectedImage(view, event, true),
+      }),
+    ),
     Prec.highest(
       keymap.of(
         "+ = - 0 Space Enter Tab Backspace Delete Escape"

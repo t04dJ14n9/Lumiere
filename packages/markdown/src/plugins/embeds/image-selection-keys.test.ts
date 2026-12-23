@@ -5,6 +5,7 @@ import type { TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { IMAGE_EMBED } from "./embed-actions";
 import {
+  clipboardSelectedImage,
   editImage,
   editingImage,
   escapeImage,
@@ -298,4 +299,37 @@ test("imagesOf excludes CodeMirror cm-widgetBuffer and direct .cm-line images", 
   } as unknown as EditorView;
   const result = imagesOf(view, { from: 4, to: 14 });
   assert.deepEqual(result, [realImg]);
+});
+
+test("Copy and Cut take the selected image's source, not its line", () => {
+  const doc = "before ![[pic.png]] after";
+  const image = { from: 7, to: 19 };
+  for (const [cut, readOnly, left] of [
+    [false, false, doc],
+    [true, false, "before  after"],
+    [true, true, doc],
+  ] as const) {
+    let state = EditorState.create({
+      doc,
+      extensions: [selectedImage, EditorState.readOnly.of(readOnly)],
+    });
+    state = state.update({ effects: selectImage.of(image) }).state;
+    const view = {
+      get state() {
+        return state;
+      },
+      dispatch(spec: TransactionSpec) {
+        state = state.update(spec).state;
+      },
+    } as unknown as EditorView;
+    const written: Record<string, string> = {};
+    const event = {
+      clipboardData: {
+        setData: (type: string, value: string) => (written[type] = value),
+      },
+    } as unknown as ClipboardEvent;
+    assert.equal(clipboardSelectedImage(view, event, cut), true);
+    assert.deepEqual(written, { "text/plain": "![[pic.png]]" });
+    assert.equal(state.doc.toString(), left);
+  }
 });
