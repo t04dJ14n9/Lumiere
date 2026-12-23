@@ -1,5 +1,6 @@
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
+import { decodeMarkdownText } from "../../markdown/html/helpers";
 import type { InlineContext } from "./api";
 
 /** Inline HTML elements Live Preview draws in place, as Obsidian does. */
@@ -18,7 +19,24 @@ const STYLED_TAGS = new Set([
   "em",
   "small",
   "span",
+  "font",
 ]);
+
+/**
+ * The text styling an opening tag passes on. The content is the editor's own
+ * DOM, so nothing that could move or cover it, or fetch, may get through.
+ */
+const STYLE_PROPERTIES = new Set([
+  "color",
+  "background-color",
+  "font-weight",
+  "font-style",
+  "text-decoration",
+]);
+/** Colours, keywords and numbers; no quotes, escapes or addresses. */
+const STYLE_VALUE = /^(?!.*url\s*\()[\w\s#%(),.!+/-]+$/iu;
+const ATTRIBUTE =
+  /\s([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)))?/gu;
 
 /**
  * The element name of an opening tag such as `<kbd>` or `<kbd class="x">`.
@@ -34,10 +52,43 @@ function openingName(tag: string): string | undefined {
   return name && STYLED_TAGS.has(name) ? name : undefined;
 }
 
+function tagAttributes(tag: string): Map<string, string> {
+  const attributes = new Map<string, string>();
+  for (const [, name = "", double, single, bare] of tag.matchAll(ATTRIBUTE)) {
+    const key = name.toLowerCase();
+    // HTML keeps the first of a repeated attribute.
+    if (!attributes.has(key)) {
+      attributes.set(key, decodeMarkdownText(double ?? single ?? bare ?? ""));
+    }
+  }
+  return attributes;
+}
+
+/** The allowed part of a tag's `style`, after a `<font>`'s `color`. */
+function textStyle(name: string, tag: string): string {
+  const attributes = tagAttributes(tag);
+  const declarations = (attributes.get("style") ?? "").split(";");
+  const color = attributes.get("color");
+  if (name === "font" && color) {
+    // As HTML reads it, a bare six-digit colour needs no `#`.
+    declarations.unshift(`color:${color.replace(/^(?=[\da-f]{6}$)/iu, "#")}`);
+  }
+  return declarations
+    .flatMap((declaration) => {
+      const colon = declaration.indexOf(":");
+      const property = declaration.slice(0, colon).trim().toLowerCase();
+      const value = declaration.slice(colon + 1).trim();
+      return STYLE_PROPERTIES.has(property) && STYLE_VALUE.test(value)
+        ? [`${property}: ${value}`]
+        : [];
+    })
+    .join("; ");
+}
+
 /**
  * A `<kbd>…</kbd>`-style pair in a paragraph (attributes on the opener
- * allowed): its content takes the element's look and both tags hide until
- * the caret is in the pair.
+ * allowed): its content takes the element's look and the opener's text
+ * styling, and both tags hide until the caret is in the pair.
  */
 export function decorateInlineHtml(
   node: SyntaxNodeRef,
@@ -50,9 +101,16 @@ export function decorateInlineHtml(
   if (end === undefined) {
     return;
   }
-  const name = openingName(cx.state.sliceDoc(node.from, node.to))!;
+  const tag = cx.state.sliceDoc(node.from, node.to);
+  const name = openingName(tag)!;
   const closingFrom = end - name.length - 3;
-  cx.mark(node.to, closingFrom, `md-html md-html-${name}`);
+  const style = textStyle(name, tag);
+  cx.mark(
+    node.to,
+    closingFrom,
+    `md-html md-html-${name}`,
+    style ? { style } : undefined,
+  );
   if (!cx.revealed(node.from, end)) {
     cx.hide(node.from, node.to);
     cx.hide(closingFrom, end);

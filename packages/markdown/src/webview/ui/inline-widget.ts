@@ -135,7 +135,8 @@ function onControl(node: HTMLElement, target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
     node.contains(target) &&
-    target.closest("a, button, input, [data-href]") !== null
+    target.closest("a, button, input, [data-href]:not([data-missing-note])") !==
+      null
   );
 }
 

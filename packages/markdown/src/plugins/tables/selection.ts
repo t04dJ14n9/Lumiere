@@ -162,11 +162,7 @@ export class TableSelection {
     const insideCellEditor =
       event.target instanceof Node &&
       this.projection.inner?.dom.contains(event.target);
-    if (
-      event.target instanceof Element &&
-      (event.target.closest("button, a, input, select, .embed-actions") ||
-        (!insideCellEditor && event.target.closest("img, .image-embed")))
-    ) {
+    if (keepsOwnPress(event, !!insideCellEditor)) {
       return;
     }
     if (event.button !== 0 || !event.isPrimary) {
@@ -220,6 +216,24 @@ export class TableSelection {
       this.grid.outer.state.facet(tableSelectionChanges)(true);
     }
   }
+}
+
+/** Whether the press belongs to what it is on, not to the cell around it. */
+function keepsOwnPress(
+  event: PointerEvent,
+  insideCellEditor: boolean,
+): boolean {
+  if (!(event.target instanceof Element)) {
+    return false;
+  }
+  // A missing note's link is followed by a Mod-press only; a plain one opens
+  // the cell, as it reveals the source elsewhere (embed-errors.ts).
+  const followsLink = event.ctrlKey || event.metaKey;
+  return !!(
+    event.target.closest("button, a, input, select, .embed-actions") ||
+    (followsLink && event.target.closest("[data-missing-note]")) ||
+    (!insideCellEditor && event.target.closest("img, .image-embed"))
+  );
 }
 
 /** Grid range wins; otherwise the open cell editor still shows selection chrome. */

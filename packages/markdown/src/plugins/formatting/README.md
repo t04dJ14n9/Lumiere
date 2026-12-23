@@ -36,7 +36,9 @@ square one when merging highlights of its colour. Typing `==` that opens a highl
 Default and the six colours; taking one wraps an immediately following word,
 reuses its closing `==` if present, or opens an empty pair, with the caret
 inside after the colour (`highlight-suggest.ts`); Tab takes nothing, as in
-Obsidian. Line commands edit each selected line of every selection, the line a
+Obsidian. A plain click on the colour dot of the highlight being edited opens
+the same choices, with the present one checked, and Default removes the colour
+(`highlight-menu.ts`). Line commands edit each selected line of every selection, the line a
 selection ends at the start of included, and Insert Link, Insert Horizontal
 Rule and Insert Code Block act at every selection, as in Obsidian 1.15;
 selections that share a line share one code block (`src/markdown/fence-lines.ts`,
@@ -90,7 +92,7 @@ Insert (link).
 
 ## Services, events and settings
 
-Injects `editor` and `commands`; provides `formatting` with wrap and clear
+Injects `editor`, `commands` and `menu`; provides `formatting` with wrap and clear
 operations. Swap Line reads the `smartListsOn` facet
 (`src/markdown/smart-lists.ts`) that the smartLists plugin provides. Most palette commands query the `editor/activeView` bail event;
 the four guarded block commands use the outer view to check table syntax

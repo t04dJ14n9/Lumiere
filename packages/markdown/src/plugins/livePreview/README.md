@@ -31,7 +31,7 @@ before syntax is revealed.
 A coloured highlight (`==🔵text==`, Obsidian 1.14; the square `==🟦text==`
 too, as in 1.15) shows in its colour with
 the emoji hidden, or a swatch in its place while the caret is in it, as
-Obsidian shows it.
+Obsidian shows it. A click on the swatch is Formatting's colour menu.
 Emphasis around a highlight remains parsed inside a word, including its colour
 emoji, so moving the caret outside hides both pairs of syntax markers. The
 syntax parser and HTML renderer share the highlight-aware emphasis flanking rule.
@@ -219,7 +219,7 @@ behaviour), with or without focus: an image alone on its line is a block
 with `editingPreview`, and an image in text is drawn again after its source
 through `widgetAfter` (embeds' `image-reveal.ts`); images join reveal chains.
 Up and Down enter a revealable block at its own start when a list, quote or
-indentation prefix comes before it on its line (`motion.ts`). Styled inline HTML (`kbd`, `mark`, `span`, …) hides both tags and paints the content even when the opener carries attributes (`<kbd class="…">`); self-closing and block tags stay source. A click on a
+indentation prefix comes before it on its line (`motion.ts`). Styled inline HTML (`kbd`, `mark`, `span`, `font`, …) hides both tags and paints the content even when the opener carries attributes (`<kbd class="…">`); self-closing and block tags stay source. Of those attributes only text styling shows: `color`, `background-color`, `font-weight`, `font-style` and `text-decoration` from `style`, and `<font color>`; Obsidian renders the whole element, so other styles and attributes apply there and not here. A click on a
 rendered math block reveals it as in Obsidian, selecting the formula. Callout
 title/body clicks and Edit select the whole source; their fold buttons toggle disclosure.
 A click on a drawn horizontal rule selects its source (head at start) via the

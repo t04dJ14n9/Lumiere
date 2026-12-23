@@ -12,6 +12,7 @@ import { toggleComment } from "./comment";
 import { clearInlineFormatting, toggleInline, wrapSelection } from "./inline";
 import { toggleHighlightColour } from "./highlight-colour";
 import { highlightColourSuggestion } from "./highlight-suggest";
+import { highlightSwatchMenu } from "./highlight-menu";
 import type {} from "../suggest/api";
 import { HIGHLIGHT_COLOURS } from "../../markdown/dialect/highlight";
 import type { HighlightColour } from "../../markdown/dialect/highlight";
@@ -56,7 +57,7 @@ function refuseInTableCell(run: Command): Command {
 
 export const formattingWebview: Plugin = {
   name: "formatting",
-  inject: { required: ["editor", "commands"] },
+  inject: { required: ["editor", "commands", "menu"] },
   provides: ["formatting"],
   apply(ctx) {
     ctx.provide("formatting", {
@@ -69,6 +70,7 @@ export const formattingWebview: Plugin = {
     registerFormattingKeys(ctx, commands);
     registerFormatKeyOwnership(ctx, commands);
     ctx.effect(() => ctx.editor.extend(linkPasteHandler));
+    ctx.effect(() => ctx.editor.extend(highlightSwatchMenu(ctx.menu)));
     ctx.on("suggest/trigger", highlightColourSuggestion);
   },
 };

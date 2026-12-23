@@ -74,3 +74,53 @@ test("a data-attribute mark pair hides its tags off the caret", () => {
   assert.deepEqual(marks, ["md-html md-html-mark:there"]);
   assert.deepEqual(hidden, ["<mark data-x>", "</mark>"]);
 });
+
+function styles(doc: string): string[] {
+  const state = EditorState.create({ doc, extensions: [documentTree] });
+  const found: string[] = [];
+  inlineDecorations(state, [{ from: 0, to: doc.length }]).between(
+    0,
+    doc.length,
+    (from, to, value) => {
+      if (String(value.spec.class ?? "").startsWith("md-html")) {
+        const style = value.spec.attributes?.style ?? "";
+        found.push(`${doc.slice(from, to)}|${style}`);
+      }
+    },
+  );
+  return found;
+}
+
+test("a pair's content takes the text styling its opening tag asks for", () => {
+  assert.deepEqual(
+    styles(
+      "<span style=\"color:red\">红</span> <mark style='Background-Color: #ff0;'>b</mark>\n" +
+        '> - <b style="font-weight: 300; font-style: italic; text-decoration: underline wavy rgb(0, 0, 255)">c</b>\n' +
+        '<span title="style=&quot;color:red&quot;" data-x=1>d</span>',
+    ),
+    [
+      "红|color: red",
+      "b|background-color: #ff0",
+      "c|font-weight: 300; font-style: italic; text-decoration: underline wavy rgb(0, 0, 255)",
+      "d|",
+    ],
+  );
+});
+
+test("<font color> colours its content, and a style wins over it", () => {
+  assert.deepEqual(
+    styles(
+      '<font color="red">a</font> <font color=00ff00 size=5>b</font> <font color="red" style="color: blue">c</font>',
+    ),
+    ["a|color: red", "b|color: #00ff00", "c|color: red; color: blue"],
+  );
+});
+
+test("no other styling passes from an opening tag", () => {
+  assert.deepEqual(
+    styles(
+      '<span style="position:fixed; inset:0; z-index:9; background:url(x); background-color: url(x.png); color: u\\72l(x); display:none; color: green">a</span>',
+    ),
+    ["a|color: green"],
+  );
+});

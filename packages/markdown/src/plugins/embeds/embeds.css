@@ -240,6 +240,11 @@
   padding: 2px 32px 2px 16px;
   border-left: 2px solid var(--accent);
 }
+.note-embed-title {
+  color: var(--muted);
+  font-size: 0.875em;
+  font-weight: 600;
+}
 .open-embed {
   position: absolute;
   top: 0;

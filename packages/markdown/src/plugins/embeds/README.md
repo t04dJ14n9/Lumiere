@@ -17,6 +17,16 @@ A note, base or PDF embed far down a long rendered block loads only when it
 comes near the screen (`near-viewport.ts`), so a block with many of them
 renders the ones the reader can reach first.
 
+An embed's size is its last `|` part and what stands before it is its alt text:
+`![[a.png|My caption|300]]` is 300 wide.
+
+In the text for a missing note (no extension, or `.md`) the name is an unresolved
+link: Mod-click creates the note, and a plain click reveals the embed's source
+like a click beside it. Obsidian opens it on a plain click.
+
+A whole-note embed is titled with the note's base name, above its content, as in
+Obsidian; a heading or block embed has no title.
+
 A fenced `base` block (`base-block.ts`) holds a base's YAML, the same as a
 `.base` file's, and Obsidian draws it in place of the code with the note that
 holds it as the base's `this` (so `file.hasLink(this.file)` lists the note's
