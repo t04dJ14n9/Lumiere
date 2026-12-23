@@ -7,15 +7,9 @@ export interface ReclaimSetting {
   appName: string;
 }
 
-export function reclaimEnabled(
-  { mode, appName }: ReclaimSetting,
-  workspaceDefault = false,
-): boolean {
+export function reclaimEnabled({ mode, appName }: ReclaimSetting): boolean {
   if (mode === "off") {
     return false;
-  }
-  if (workspaceDefault) {
-    return true;
   }
   if (mode === "auto") {
     return /cursor/i.test(appName);
@@ -288,10 +282,7 @@ export function associatedWith(
   associations: unknown,
   uri: string,
   viewType: string,
-  {
-    workspaceDefault = false,
-    markdownIsDefault = false,
-  }: { workspaceDefault?: boolean; markdownIsDefault?: boolean } = {},
+  { markdownIsDefault = false }: { markdownIsDefault?: boolean } = {},
 ): boolean {
   const extension = /\.(md|markdown)$/i.exec(uri)?.[1]?.toLowerCase();
   if (extension === undefined) {
@@ -306,9 +297,7 @@ export function associatedWith(
     // No association: VS Code opens Markdown in VSCodian, its default editor.
     return markdownIsDefault;
   }
-  return (
-    associated === viewType || (workspaceDefault && associated === "default")
-  );
+  return associated === viewType;
 }
 
 /** Notes this extension may reclaim: Markdown files on disk. */

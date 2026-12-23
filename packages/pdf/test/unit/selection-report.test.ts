@@ -29,7 +29,7 @@ function open() {
     } as never,
     {
       extensionUri: vscode.Uri.file("/extension") as never,
-      toolbar: { mode: "chrome", dock: "bottom" },
+      toolbar: { mode: "chrome" },
       route: async () => undefined,
       files: vscodePdfFiles,
     } as never,

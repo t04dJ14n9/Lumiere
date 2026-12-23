@@ -56,7 +56,7 @@ const SENT: { [K in HostMessage["type"]]: Record<string, unknown> } = {
     expectedIntent: 3,
   },
   action: { type: "action", action: { action: "goToPage", page: 4 } },
-  toolbar: { type: "toolbar", toolbar: { mode: "chrome", dock: "bottom" } },
+  toolbar: { type: "toolbar", toolbar: { mode: "chrome" } },
   lookUp: { type: "lookUp", enabled: true },
   lookUpRequest: { type: "lookUpRequest" },
   reportSelection: { type: "reportSelection" },
@@ -183,7 +183,7 @@ test("a message with an unusable required field is refused whole", () => {
 test("a field the viewer reads with a default keeps that default", () => {
   assert.deepEqual(
     parseHostMessage({ type: "toolbar", toolbar: { mode: "bogus" } }),
-    { type: "toolbar", toolbar: { mode: "chrome", dock: "bottom" } },
+    { type: "toolbar", toolbar: { mode: "chrome" } },
   );
   assert.deepEqual(
     parseHostMessage({

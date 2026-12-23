@@ -45,7 +45,7 @@ function open(preferences: ViewPreferences) {
     } as never,
     {
       extensionUri: vscode.Uri.file("/extension") as never,
-      toolbar: { mode: "chrome", dock: "bottom" },
+      toolbar: { mode: "chrome" },
       settings: preferences.settings(uri),
       position: preferences.position(uri),
       savePosition: (position) => preferences.save(uri, position),
@@ -150,17 +150,14 @@ test("view settings follow editor.scrollPredominantAxis, which is on unless turn
   vscode.configuration.clear();
 });
 
-test("recreated webviews receive the current toolbar mode and dock after loading bytes", async () => {
+test("recreated webviews receive the current toolbar mode after loading bytes", async () => {
   const preferences = new ViewPreferences(
     memory() as never,
     { all: [] } as never,
   );
   const viewer = open(preferences);
   await viewer.receive({ type: "ready", mac: false });
-  for (const toolbar of [
-    { mode: "chrome", dock: "bottom" },
-    { mode: "none", dock: "right" },
-  ] as const) {
+  for (const toolbar of [{ mode: "chrome" }, { mode: "none" }] as const) {
     viewer.panel.setToolbar(toolbar);
     viewer.messages.length = 0;
     await viewer.receive({ type: "ready", mac: false });

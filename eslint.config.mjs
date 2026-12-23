@@ -191,7 +191,6 @@ export default tseslint.config(
           "./packages/markdown/src/plugins/tsconfig.host.json",
           "./packages/markdown/src/plugins/tsconfig.webview.json",
           "./packages/markdown/src/workers/tsconfig.json",
-          "./packages/markdown/src/workers/tsconfig.web.json",
           "./packages/pdf/tsconfig.json",
           "./packages/pdf/src/host/tsconfig.json",
           "./packages/pdf/src/extension/tsconfig.json",

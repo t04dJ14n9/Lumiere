@@ -1,8 +1,5 @@
 import { l10nLanguage, l10nMeta } from "@workshop/l10n";
-import {
-  DEFAULT_FLOATING_DOCK,
-  type ToolbarSettings,
-} from "./toolbar-settings";
+import type { ToolbarSettings } from "./toolbar-settings";
 
 /**
  * The toolbar of a viewer in a page of its own (the web and iPad apps, now
@@ -11,7 +8,6 @@ import {
  */
 export const PAGE_TOOLBAR: ToolbarSettings = {
   mode: "slim",
-  dock: DEFAULT_FLOATING_DOCK,
 };
 
 /** What a viewer page is made of where it runs. */
@@ -73,7 +69,7 @@ export function viewerPageHtml(parts: ViewerPageParts): string {
   <title>PDF</title>${before}
 </head>
 <body>
-  <div id="root" data-pdfium-wasm="${asset("embedpdf.wasm")}" data-toolbar="${toolbar.mode}" data-dock="${toolbar.dock}"></div>
+  <div id="root" data-pdfium-wasm="${asset("embedpdf.wasm")}" data-toolbar="${toolbar.mode}"></div>
   <script nonce="${nonce}" src="${asset("viewer.js")}"></script>
 </body>
 </html>`;

@@ -11,24 +11,16 @@ import { hasNativeOptOut } from "./reclaim-opt-out";
 
 const { viewType } = MARKDOWN_EDITOR;
 
-export function reclaimContext(
-  uri: string,
-  workspaceDefault: boolean,
-  after: TabKind = "text",
-) {
+export function reclaimContext(uri: string, after: TabKind = "text") {
   const target = vscode.Uri.parse(uri);
   const editor = vscode.workspace.getConfiguration("vscodian.markdown", target);
+  const mode = editor.get<"auto" | "on" | "off">(
+    "editor.reclaimTextEditor",
+    "auto",
+  );
   return {
-    enabled: reclaimEnabled(
-      {
-        mode: editor.get<"auto" | "on" | "off">(
-          "editor.reclaimTextEditor",
-          "auto",
-        ),
-        appName: vscode.env.appName,
-      },
-      workspaceDefault,
-    ),
+    enabled: reclaimEnabled({ mode, appName: vscode.env.appName }),
+    turnedOff: mode === "off",
     reclaimInPlace: editor.get("editor.reclaimInPlaceTextEditor", false),
     isNote: (value: string) =>
       isReclaimableNote(value) && !isMarkdownAbsentOnDisk(value),
@@ -39,10 +31,7 @@ export function reclaimContext(
           .get("editorAssociations"),
         value,
         viewType,
-        {
-          workspaceDefault,
-          markdownIsDefault: MARKDOWN_EDITOR.priority === "default",
-        },
+        { markdownIsDefault: MARKDOWN_EDITOR.priority === "default" },
       ),
     bypassed: (value: string) => hasNativeOptOut(value, after),
   };

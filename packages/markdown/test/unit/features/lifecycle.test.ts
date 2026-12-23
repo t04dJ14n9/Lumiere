@@ -20,7 +20,7 @@ import { features } from "../../../src/plugins/catalog";
 import { PluginGraph } from "../../../src/plugins/plugin-graph";
 import type { PluginDeclaration } from "../../../src/plugins/plugin-graph";
 import * as hostPlugins from "../../../src/plugins/host";
-import * as webviewPlugins from "../../../src/plugins/webview";
+import { webviewPlugins } from "../../support/webview-plugins";
 import {
   foldRange,
   foldingChanged,
@@ -179,7 +179,7 @@ test("the graph's service providers are the plugins that really provide them", a
   await f.configure(settingsFor(new Set(features.map((item) => item.id))));
   const graph = new PluginGraph([
     ...Object.values(hostPlugins),
-    ...Object.values(webviewPlugins),
+    ...(await webviewPlugins()),
   ] as PluginDeclaration[]);
   for (const [service, owner] of f.root.providers) {
     if (owner !== "root") {

@@ -426,8 +426,10 @@ src/plugins/<id>/
 └── README.md      purpose, Obsidian behaviour, services, events, limits
 ```
 
-`src/plugins/host.ts` and `src/plugins/webview.ts` list the halves for the two
-bundles. A unit test checks that every manifest's surfaces match those lists.
+`src/plugins/host.ts` lists the host halves. The webview bundle imports the
+core halves in `src/webview/bootstrap.ts` and loads each feature's through
+`src/webview/features.ts`. A unit test checks that every manifest's surfaces
+match them.
 ESLint `no-restricted-imports` forbids one plugin importing another plugin's
 files except `manifest.ts`, `protocol.ts` and `api.ts`, and forbids plugins
 importing `src/host` or `src/webview` except `src/webview/ui` (webview halves

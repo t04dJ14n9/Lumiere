@@ -7,6 +7,7 @@
   "exports": {
     "./ide-context": "./src/ide-context/index.ts",
     "./handoff": "./src/handoff.ts",
+    "./link-context": "./src/link-context.ts",
     "./testing": "./test/support/memory-temp-fs.ts"
   }
 }

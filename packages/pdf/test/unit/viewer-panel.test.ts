@@ -53,7 +53,7 @@ function open(
       },
     },
     {
-      toolbar: { mode: "chrome", dock: "bottom" },
+      toolbar: { mode: "chrome" },
       settings: parseViewSettings({}),
       position: undefined,
       savePosition: () => undefined,
@@ -295,7 +295,7 @@ test("a viewer message that is not well-formed changes nothing and is logged by 
   await receive({ type: "ready", mac: false });
   const secret = "SECRET-PAYLOAD";
   for (const bad of [
-    { type: "floatingDock", dock: secret },
+    { type: "zen", exit: secret },
     { type: "patch", version: "1", load: 1, patch: {} },
     { type: "openExternal", url: `javascript:${secret}` },
     { type: "constructor", note: secret },
@@ -311,7 +311,7 @@ test("a viewer message that is not well-formed changes nothing and is logged by 
   assert.deepEqual(errors, []);
   assert.equal(panel.view, undefined);
   assert.equal(logged.length, 9);
-  assert.match(logged[0]!, /floatingDock/);
+  assert.match(logged[0]!, /zen/);
   assert.equal(logged.join("\n").includes(secret), false);
   // A message that is fine still goes through.
   await receive({ type: "toggleOutline" });

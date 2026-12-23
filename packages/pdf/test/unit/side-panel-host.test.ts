@@ -43,7 +43,7 @@ function open(initial?: SidePanelState) {
       },
     },
     {
-      toolbar: { mode: "chrome", dock: "bottom" },
+      toolbar: { mode: "chrome" },
       settings: parseViewSettings({}),
       position: undefined,
       savePosition: () => undefined,

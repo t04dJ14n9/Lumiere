@@ -110,7 +110,9 @@ text tab, for notes the workspace association routes here; it does the
 same for a note switched into Cursor's own Markdown editor. Some tools
 (Claude Code `open_file`) replace a VSCodian tab in place with the text
 editor; that path is **not** reclaimed unless you opt in with
-`vscodian.markdown.editor.reclaimInPlaceTextEditor: true` (default off).
+`vscodian.markdown.editor.reclaimInPlaceTextEditor: true` (default off). It
+only applies while reclaim is on, so in VS Code also set
+`reclaimTextEditor` to `on`.
 Explicit native choice stays: **Open as Text**, **Toggle Text Editor**,
 and **Reopen Editor With… › Text Editor** when they set the bypass /
 reader-text keep, plus Cursor Edit/Chat handoff, until its last text tab

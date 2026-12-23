@@ -1,4 +1,4 @@
-import { nativeLinkContext } from "./native-link-context";
+import { nativeLinkContext } from "@workshop/agents/link-context";
 /** Conservative inline Markdown links. Unsupported syntax stays with the host. */
 export interface NativeLink {
   from: number;

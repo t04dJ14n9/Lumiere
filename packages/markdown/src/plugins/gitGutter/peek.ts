@@ -3,7 +3,6 @@ import { StateEffect, StateField } from "@codemirror/state";
 import type { EditorState, Extension } from "@codemirror/state";
 import { Decoration, EditorView, keymap } from "@codemirror/view";
 import type { DecorationSet } from "@codemirror/view";
-import { alignBlocks, rowMarkdown } from "../../shared/diff";
 import type { HunkRef } from "../../shared/git-diff";
 import type { DocHunk } from "./api";
 import { hunkAt, hunkField, revertChange } from "./hunks";
@@ -113,20 +112,6 @@ export function peekedHunk(state: EditorState): DocHunk | undefined {
   }
   const hunk = hunkAt(state.field(hunkField).hunks, at, at);
   return hunk && canPeek(hunk) ? hunk : undefined;
-}
-
-/** Old and new Markdown for each side of the peek, aligned by block. */
-export function peekMarkdown(
-  old: string,
-  current: string,
-): { before: string; after: string } {
-  const rows = alignBlocks(old, current).map((row) => rowMarkdown(row));
-  return {
-    before: rows
-      .flatMap((row) => (row.before ? [row.before] : []))
-      .join("\n\n"),
-    after: rows.flatMap((row) => (row.after ? [row.after] : [])).join("\n\n"),
-  };
 }
 
 /** The enclosing blocks of a change, before and now, for display only. */

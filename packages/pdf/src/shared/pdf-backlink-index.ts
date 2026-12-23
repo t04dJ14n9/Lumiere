@@ -3,7 +3,7 @@
  * Source of truth is the notes; this cache is never written to disk.
  */
 import type { ViewRect } from "./geometry";
-import { nativeLinkContext } from "./native-link-context";
+import { nativeLinkContext } from "@workshop/agents/link-context";
 import { escaped, readLinkDestination } from "./native-links";
 import {
   normalizePdfKey,

@@ -77,17 +77,6 @@ export class FileTable {
     return this.byKey.get(key) ?? EMPTY_FILES;
   }
 
-  /** True when a folder at this path contains at least one file. */
-  hasFolder(folder: string): boolean {
-    const prefix = folder.toLowerCase() + "/";
-    for (const path of this.byLowerPath.keys()) {
-      if (path.startsWith(prefix)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   set(file: VaultFile): void {
     this.delete(file.path);
     this.byPath.set(file.path, file);

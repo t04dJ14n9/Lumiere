@@ -254,15 +254,6 @@ test("unknown messages are ignored", () => {
     parseViewerMessage({ type: "toggleOutline", open: "ignored" }),
     { type: "toggleOutline" },
   );
-  assert.deepEqual(
-    parseViewerMessage({ type: "floatingDock", dock: "right" }),
-    { type: "floatingDock", dock: "right" },
-  );
-  assert.equal(
-    parseViewerMessage({ type: "floatingDock", dock: "center" }),
-    undefined,
-  );
-  assert.equal(parseViewerMessage({ type: "floatingDock" }), undefined);
   // A name Object.prototype has is not a message type.
   for (const type of [
     "constructor",

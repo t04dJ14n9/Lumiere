@@ -81,7 +81,10 @@ test("manifest surfaces match the host and webview registries", async () => {
   const { pathToFileURL } = await import("node:url");
   const { resolve } = await import("node:path");
   const host = readFileSync("src/plugins/host.ts", "utf8");
-  const webview = readFileSync("src/plugins/webview.ts", "utf8");
+  // The editor bundle starts the core halves and loads each feature's.
+  const webview = ["src/webview/bootstrap.ts", "src/webview/features.ts"]
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
   for (const directory of readdirSync("src/plugins", {
     withFileTypes: true,
   }).filter((entry) => entry.isDirectory())) {
@@ -98,7 +101,11 @@ test("manifest surfaces match the host and webview registries", async () => {
       ["webview", webview],
     ]) {
       assert.equal(
-        registry!.includes(`./${manifest.id}/${surface}`),
+        registry!.includes(
+          surface === "host"
+            ? `./${manifest.id}/host`
+            : `../plugins/${manifest.id}/webview"`,
+        ),
         manifest.surfaces.includes(surface!),
         `${manifest.id}/${surface}`,
       );

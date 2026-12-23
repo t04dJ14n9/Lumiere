@@ -12,10 +12,7 @@ export {
 export type { PdfFiles, PdfWebview } from "../shared/host";
 export type { HostMessage, PdfDelivery } from "../shared/messages";
 export type { ReadingPosition } from "../shared/reading-position";
-export {
-  DEFAULT_FLOATING_DOCK,
-  type ToolbarSettings,
-} from "../shared/toolbar-settings";
+export type { ToolbarSettings } from "../shared/toolbar-settings";
 export {
   DEFAULT_VIEW_CHOICES,
   type ViewSettings,

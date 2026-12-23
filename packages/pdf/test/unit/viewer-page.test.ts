@@ -6,7 +6,7 @@ const parts = {
   asset: (name: string) => `https://files.example/pdf/${name}`,
   cspSource: "https://files.example",
   nonce: "n0nce",
-  toolbar: { mode: "chrome", dock: "bottom" } as const,
+  toolbar: { mode: "chrome" } as const,
 };
 
 test("the viewer page loads its files with the nonce, and nothing else runs", () => {
@@ -24,7 +24,7 @@ test("the viewer page loads its files with the nonce, and nothing else runs", ()
     html,
     /data-pdfium-wasm="https:\/\/files\.example\/pdf\/embedpdf\.wasm"/,
   );
-  assert.match(html, /data-toolbar="chrome" data-dock="bottom"/);
+  assert.match(html, /data-toolbar="chrome"/);
   assert.equal(html.match(/<script/g)?.length, 1);
   // Besides the viewport, only the translations (VS Code's display language).
   assert.doesNotMatch(html, /<meta name="(?!viewport|vscodian-l10n)/);

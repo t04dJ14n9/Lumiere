@@ -62,11 +62,6 @@ test("auto reclaims only in Cursor; on and off are explicit", () => {
     true,
   );
   assert.equal(reclaimEnabled({ mode: "off", appName: "Cursor" }), false);
-  assert.equal(
-    reclaimEnabled({ mode: "auto", appName: "Visual Studio Code" }, true),
-    true,
-  );
-  assert.equal(reclaimEnabled({ mode: "off", appName: "Cursor" }, true), false);
 });
 
 test("in-place reclaim is opt-in (default off); none→text always; bypass still false", () => {
@@ -300,18 +295,7 @@ test("only notes the workspace routes to VSCodian are reclaimed", () => {
     false,
   );
   assert.equal(associatedWith(undefined, note, viewType), false);
-  assert.equal(
-    associatedWith({ "*.md": "default" }, note, viewType, {
-      workspaceDefault: true,
-    }),
-    true,
-  );
-  assert.equal(
-    associatedWith({ "*.md": "default" }, note, viewType, {
-      workspaceDefault: false,
-    }),
-    false,
-  );
+  assert.equal(associatedWith({ "*.md": "default" }, note, viewType), false);
   assert.equal(shouldReclaim(swap("none", "text"), context), true);
   assert.equal(
     shouldReclaim(swap("none", "text"), {

@@ -14,7 +14,6 @@
  *    │                                    (page and zoom)
  *    │  ◄──────────── copyLinkForAgent    Copy Link for Agent (legacy webview message; UI is context menu)
  *    │  ◄──────────── toggleOutline       the viewer bar's outline button
- *    │  ◄──────────── floatingDock        the floating bar dragged to an edge
  *    │  ◄──────────── openExternal        a web link clicked in the PDF
  *    │  goTo { location } ──────►         open a page (and box)
  *    │  action { action } ──────►         page, zoom, find or tool, from a command
@@ -83,11 +82,7 @@ import {
   type SidePanelHostMessage,
   type SidePanelViewerMessage,
 } from "./side-panel-messages";
-import {
-  isFloatingDock,
-  type FloatingDock,
-  type ToolbarSettings,
-} from "./toolbar-settings";
+import type { ToolbarSettings } from "./toolbar-settings";
 import {
   parseViewState,
   type ViewerAction,
@@ -160,8 +155,6 @@ export type ViewerMessage =
   | { type: "copyLinkForAgent" }
   /** The viewer's outline button: show or hide the PDF Outline view. */
   | { type: "toggleOutline" }
-  /** The floating bar was dragged to another edge. */
-  | { type: "floatingDock"; dock: FloatingDock }
   | { type: "openExternal"; url: string }
   /** macOS Look Up: `open` looks the word up now (a force click), else when the context menu asks. */
   | { type: "lookUp"; word: string | null; open: boolean }
@@ -290,10 +283,6 @@ const VIEWER_PARSERS: {
   copyLinkForAgent: () => ({ type: "copyLinkForAgent" }),
   toggleOutline: () => ({ type: "toggleOutline" }),
   patch: (message) => parsePatchMessage(message),
-  floatingDock: (message) =>
-    isFloatingDock(message.dock)
-      ? { type: "floatingDock", dock: message.dock }
-      : undefined,
   openExternal: (message) =>
     isWebUrl(message.url)
       ? { type: "openExternal", url: message.url }

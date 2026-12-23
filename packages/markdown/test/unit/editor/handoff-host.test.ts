@@ -515,6 +515,39 @@ test("a note already shown as text when the extension starts is reclaimed once",
   assert.equal(commands.length, 1, "a later tab event does not reopen it");
 });
 
+test("first activation in VS Code moves the note shown as text when the extension starts", async (t) => {
+  vscode.env.appName = "Visual Studio Code";
+  const tab = cursorTab();
+  tab.input = new TabInputText(Uri.parse(note));
+  tab.isDirty = false;
+  const state = memento();
+  const stop = host.reclaim.registerReclaim(undefined, state as never);
+  t.after(() => stop.dispose());
+  // The order services/editors.ts uses.
+  stop.adoptOpenTabs();
+  stop.reopenOnFirstActivation();
+  await tick();
+  assert.deepEqual(commands, [
+    ["vscode.openWith", note, viewType, { viewColumn: 1, preview: false }],
+  ]);
+  assert.equal(group.tabs.includes(tab), false, "the text tab is closed");
+  assert.equal(state.values.get("vscodian.reclaim.readerText"), undefined);
+});
+
+test("first activation leaves a note alone when reclaim is turned off", async (t) => {
+  vscode.env.appName = "Visual Studio Code";
+  settings.set("vscodian.markdown.editor.reclaimTextEditor", "off");
+  const tab = cursorTab();
+  tab.input = new TabInputText(Uri.parse(note));
+  tab.isDirty = false;
+  const stop = host.reclaim.registerReclaim(undefined, memento() as never);
+  t.after(() => stop.dispose());
+  stop.adoptOpenTabs();
+  stop.reopenOnFirstActivation();
+  await tick();
+  assert.deepEqual(commands, []);
+});
+
 test("a text tab without a matching materialized document still awaits warming", async (t) => {
   const release = delayWarm();
   t.after(release);
@@ -662,51 +695,6 @@ test("opt-in reclaimInPlace: workbench→text without bypass is reclaimed (Claud
   assert.equal(commands[0]?.[2], viewType);
   // vscodianTab starts dirty; dirty native tabs stay after openWith.
   assert.ok(group.tabs.includes(text));
-});
-
-test("opt-in reclaimInPlace: tab rebuild during Search wait still reclaims workbench→text", async (t) => {
-  // Host GUI PR #468: workspaceEditor enables the Search selection wait. Cursor
-  // rebuilds Tab objects after Reopen With / showTextDocument; the wait must
-  // not drop the transfer when the scheduled tab identity is stale.
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const state = memento();
-  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("workbench.editorAssociations", { "*.md": "default" });
-  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
-  const stop = host.reclaim.registerReclaim(undefined, state as never);
-  t.after(() => stop.dispose());
-  switchToText();
-  rebuildTabModel();
-  t.mock.timers.tick(250);
-  await tick();
-  assert.equal(commands.length, 1);
-  assert.equal(commands[0]?.[0], "vscode.openWith");
-  assert.equal(commands[0]?.[2], viewType);
-});
-
-test("opt-in reclaimInPlace: selection ready after tab rebuild reclaims without force timer", async (t) => {
-  // waiting/pending must be keyed by uri+column: after rebuild, selection-driven
-  // ready(liveTab) must hit the in-flight wait — not only the 250ms force path.
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const state = memento();
-  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("workbench.editorAssociations", { "*.md": "default" });
-  settings.set("vscodian.markdown.editor.reclaimInPlaceTextEditor", true);
-  const stop = host.reclaim.registerReclaim(undefined, state as never);
-  t.after(() => stop.dispose());
-  switchToText();
-  rebuildTabModel();
-  const live = group.activeTab!;
-  const editor = nativeHunkEditor(live, 947);
-  selectionChanged.fire({ textEditor: editor });
-  await tick();
-  assert.equal(
-    commands.length,
-    1,
-    "selection ready must open after Tab rebuild without waiting for force",
-  );
-  assert.equal(commands[0]?.[0], "vscode.openWith");
-  assert.equal(commands[0]?.[2], viewType);
 });
 
 test("opt-in reclaimInPlace: unbidden workbench skip does not write readerText", async (t) => {
@@ -3126,134 +3114,7 @@ test("a Search selection applied after text activation updates the in-flight ope
   );
 });
 
-test("a caret at the start does not reclaim before Search applies its range", async (t) => {
-  const state = memento();
-  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("workbench.editorAssociations", { "*.md": "default" });
-  const tab = cursorTab();
-  const destination = hunkDestination(tab);
-  const stop = host.reclaim.registerReclaim(
-    destination.navigation,
-    state as never,
-  );
-  t.after(() => stop.dispose());
-  tab.input = new TabInputText(Uri.parse(note));
-  const editor = nativeHunkEditor(tab, 0);
-  editor.selection = new Range(new Position(0, 0), new Position(0, 0));
-  destination.ready();
-
-  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
-  await tick();
-  assert.deepEqual(commands, [], "an initial caret is not the Search match");
-
-  const lines = editor.document.getText().split("\n");
-  const at = lines
-    .slice(0, 1)
-    .reduce((length, line) => length + line.length + 1, 0);
-  editor.selection = new Range(new Position(1, 0), new Position(1, 4));
-  selectionChanged.fire({ textEditor: editor });
-  await tick();
-
-  assert.deepEqual(destination.ranges, [{ at, to: at + 4 }]);
-});
-
-test("a plain open reclaims one settle after the text editor reports, not after the full wait", async (t) => {
-  // Quick Open, the Explorer and links apply no range: waiting the whole
-  // report timeout for one only delays the note's VSCodian tab.
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const state = memento();
-  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("workbench.editorAssociations", { "*.md": "default" });
-  const tab = cursorTab();
-  const destination = hunkDestination(tab);
-  const stop = host.reclaim.registerReclaim(
-    destination.navigation,
-    state as never,
-  );
-  t.after(() => stop.dispose());
-  tab.input = new TabInputText(Uri.parse(note));
-  const editor = nativeHunkEditor(tab, 0);
-  editor.selection = new Range(new Position(0, 0), new Position(0, 0));
-  destination.ready();
-
-  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
-  t.mock.timers.tick(0);
-  await tick();
-  assert.deepEqual(commands, [], "the range gets a settle first");
-  t.mock.timers.tick(39);
-  await tick();
-  assert.deepEqual(commands, [], "still inside the settle");
-  t.mock.timers.tick(1);
-  await tick();
-
-  assert.equal(commands.length, 1);
-  assert.equal(commands[0]?.[0], "vscode.openWith");
-  assert.deepEqual(destination.ranges, [{ at: 0 }], "a caret, not a match");
-});
-
-test("a Search range arriving inside the settle opens with that range", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const state = memento();
-  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("workbench.editorAssociations", { "*.md": "default" });
-  const tab = cursorTab();
-  const destination = hunkDestination(tab);
-  const stop = host.reclaim.registerReclaim(
-    destination.navigation,
-    state as never,
-  );
-  t.after(() => stop.dispose());
-  tab.input = new TabInputText(Uri.parse(note));
-  const editor = nativeHunkEditor(tab, 0);
-  editor.selection = new Range(new Position(0, 0), new Position(0, 0));
-  destination.ready();
-
-  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
-  t.mock.timers.tick(0);
-  await tick();
-  t.mock.timers.tick(30);
-  assert.deepEqual(commands, []);
-  editor.selection = new Range(new Position(947, 0), new Position(949, 4));
-  selectionChanged.fire({ textEditor: editor });
-  await tick();
-
-  const text = editor.document.getText();
-  assert.deepEqual(destination.ranges, [
-    { at: text.indexOf("Line 948\n"), to: text.indexOf("Line 950\n") + 4 },
-  ]);
-});
-
-test("a text tab whose editor never reports waits the full report timeout", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const state = memento();
-  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("workbench.editorAssociations", { "*.md": "default" });
-  const tab = cursorTab();
-  const destination = hunkDestination(tab);
-  const stop = host.reclaim.registerReclaim(
-    destination.navigation,
-    state as never,
-  );
-  t.after(() => stop.dispose());
-  tab.input = new TabInputText(Uri.parse(note));
-  nativeHunkEditor(tab, 0);
-  destination.ready();
-  vscode.window.activeTextEditor = undefined;
-
-  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
-  t.mock.timers.tick(249);
-  await tick();
-  assert.deepEqual(commands, []);
-  t.mock.timers.tick(1);
-  await tick();
-
-  assert.equal(commands.length, 1);
-  assert.equal(commands[0]?.[0], "vscode.openWith");
-});
-
-test("with VSCodian associated directly, a text tab is not held for a Search range", async (t) => {
-  // Use VSCodian for Markdown associates VSCodian itself: the flag stays set, but a
-  // text tab is one someone chose, so the Search selection wait must not run.
+test("where VSCodian is associated, a text tab is reclaimed at once", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const state = memento();
   await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
@@ -3264,6 +3125,21 @@ test("with VSCodian associated directly, a text tab is not held for a Search ran
   await tick();
   assert.equal(commands.length, 1, "reclaimed at once, with no 250 ms wait");
   assert.equal(commands[0]?.[2], viewType);
+});
+
+test("a text association set after the workspace command keeps new text tabs", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const state = memento();
+  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
+  settings.set("workbench.editorAssociations", { "*.md": "default" });
+  const tab = cursorTab();
+  tab.input = new TabInputText(Uri.parse(note));
+  const stop = host.reclaim.registerReclaim(undefined, state as never);
+  t.after(() => stop.dispose());
+  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
+  t.mock.timers.tick(250);
+  await tick();
+  assert.deepEqual(commands, []);
 });
 
 test("a default association without the workspace route keeps the text editor", async (t) => {
@@ -3306,39 +3182,6 @@ test("a note an association keeps as text does not permanently stick via readerT
   await tick();
   assert.deepEqual(commands, []);
   assert.equal(state.values.has("vscodian.reclaim.readerText"), false);
-});
-
-test("a new Search tab settles its selection before custom-editor handoff", async (t) => {
-  const state = memento();
-  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("workbench.editorAssociations", { "*.md": "default" });
-  const tab = cursorTab();
-  const destination = hunkDestination(tab);
-  const stop = host.reclaim.registerReclaim(
-    destination.navigation,
-    state as never,
-  );
-  t.after(() => stop.dispose());
-  tab.input = new TabInputText(Uri.parse(note));
-  nativeHunkEditor(tab, 0);
-  destination.ready();
-  vscode.window.activeTextEditor = undefined;
-
-  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
-  assert.deepEqual(
-    commands,
-    [],
-    "Search must finish applying its editor range",
-  );
-  const selected = nativeHunkEditor(tab, 947);
-  await new Promise<void>((resolve) => setTimeout(resolve, 10));
-
-  assert.deepEqual(destination.ranges, [
-    {
-      at: selected.document.getText().indexOf("Line 948\n"),
-      to: selected.document.getText().indexOf("Line 950\n") + 4,
-    },
-  ]);
 });
 
 test("hunk transfer leaves another clean native tab of the same note open", async (t) => {
@@ -3751,33 +3594,6 @@ test("hunk and search transfers preserve both start and end selection offsets [a
   const expectedAt = normalized.indexOf("Line 930\n");
   const expectedTo = normalized.indexOf("Line 932\n") + 4;
   assert.deepEqual(destination.ranges, [{ at: expectedAt, to: expectedTo }]);
-});
-
-test("the workspace default reclaims Search through text on VS Code", async (t) => {
-  const state = memento();
-  await state.update(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  settings.set("workbench.editorAssociations", { "*.md": "default" });
-  vscode.env.appName = "Visual Studio Code";
-  const tab = cursorTab();
-  const destination = hunkDestination(tab);
-  const stop = host.reclaim.registerReclaim(
-    destination.navigation,
-    state as never,
-  );
-  t.after(() => stop.dispose());
-  const editor = nativeHunkEditor(tab, 929, "\r\n");
-  destination.ready();
-
-  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
-  await tick();
-
-  const normalized = editor.document.getText().replaceAll("\r\n", "\n");
-  assert.deepEqual(destination.ranges, [
-    {
-      at: normalized.indexOf("Line 930\n"),
-      to: normalized.indexOf("Line 932\n") + 4,
-    },
-  ]);
 });
 
 test("a Search reclaim marks the custom panel after native focus has cleared", async (t) => {

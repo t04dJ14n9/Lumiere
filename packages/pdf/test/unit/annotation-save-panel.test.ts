@@ -111,7 +111,7 @@ function open(
       refocus: () => undefined,
     },
     {
-      toolbar: { mode: "chrome", dock: "bottom" },
+      toolbar: { mode: "chrome" },
       settings: parseViewSettings({}),
       position: undefined,
       savePosition: () => undefined,

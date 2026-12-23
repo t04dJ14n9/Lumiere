@@ -173,11 +173,12 @@ Git diff editor, the graph and the like; nearly all have no editor half).
 
 **Where a plugin is registered.** The catalog is `plugins/catalog.ts` (which
 manifests exist), `plugins/plugin-order.ts` (precedence: CodeMirror extension
-order, event rank and the order in Settings, not dependencies) and the barrels
-`plugins/host.ts` and `plugins/webview.ts`. A feature with an editor half also
-needs a loader in `webview/features.ts` (each is a dynamic `import()`, so
-Mermaid, MathJax or Vim load only when the feature is on), and a window or
-panel host half is started from `host/bootstrap.ts` or `host/features.ts`.
+order, event rank and the order in Settings, not dependencies) and the barrel
+`plugins/host.ts`. A feature with an editor half needs a loader in
+`webview/features.ts` (each is a dynamic `import()`, so Mermaid, MathJax or
+Vim load only when the feature is on; the core halves are imported by
+`webview/bootstrap.ts`), and a window or panel host half is started from
+`host/bootstrap.ts` or `host/features.ts`.
 Tests check that every catalog plugin appears exactly once in the order list.
 
 **Generated contributions.** `package.json`'s `contributes` (commands,

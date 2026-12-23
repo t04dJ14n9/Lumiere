@@ -98,34 +98,16 @@ function activate(t: test.TestContext, h: ReturnType<typeof harness>) {
   return root.settled();
 }
 
-test("activation moves VSCodian's text-editor route to the direct association", async (t) => {
-  const h = harness({
-    "*.pdf": "pdf.preview",
-    "*.md": "default",
-    "*.markdown": "default",
-  });
-  h.storage.set(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  await activate(t, h);
-  assert.deepEqual(h.writes, [
-    {
-      "*.pdf": "pdf.preview",
-      "*.md": "vscodian.markdown.editor",
-      "*.markdown": "vscodian.markdown.editor",
-    },
-  ]);
-  assert.deepEqual(h.messages, [], "migration is silent");
-});
-
-test("activation migrates a workspace that only routes *.md through text", async (t) => {
-  const h = harness({ "*.md": "default" });
-  h.storage.set(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
-  await activate(t, h);
-  assert.deepEqual(h.writes, [
-    {
-      "*.md": "vscodian.markdown.editor",
-      "*.markdown": "vscodian.markdown.editor",
-    },
-  ]);
+test("activation keeps a text association chosen after the workspace command", async (t) => {
+  for (const initial of [
+    { "*.md": "default" },
+    { "*.md": "default", "*.markdown": "default" },
+  ]) {
+    const h = harness(initial);
+    h.storage.set(MARKDOWN_WORKSPACE_EDITOR_KEY, true);
+    await activate(t, h);
+    assert.deepEqual(h.writes, [], JSON.stringify(initial));
+  }
 });
 
 test("activation leaves a text association VSCodian did not write", async (t) => {

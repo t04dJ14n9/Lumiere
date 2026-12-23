@@ -12,7 +12,6 @@ export type PluginMessage = Extract<
     type:
       | "copyLinkForAgent"
       | "toggleOutline"
-      | "floatingDock"
       | "lookUp"
       | "zen"
       | "historyJump"

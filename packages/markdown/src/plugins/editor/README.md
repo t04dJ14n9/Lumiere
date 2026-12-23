@@ -247,12 +247,12 @@ associations, keeping its other entries: a workspace that should open notes
 in VSCodian although the user settings keep text.
 
 The first time VSCodian starts in a workspace (`vscodian.markdown.firstActivationReopened`
-in workspace state), notes already open in the text editor move into it in
-place: a Codespace or a restored window may open one before VSCodian has
+in workspace state), the note in front, if open in the text editor, moves into
+it in place: a Codespace or a restored window may open one before VSCodian has
 installed or started, and reclaim only judges tab changes after activation.
 Only clean text tabs of Markdown files on disk that no association keeps as
-text and nobody opened as text on purpose move; the active one stays in front
-(`src/host/first-activation-policy.ts`). Later, a text tab is the reader's
+text and nobody opened as text on purpose move, and none with
+`editor.reclaimTextEditor` off (`src/host/first-activation-policy.ts`). Later, a text tab is the reader's
 choice and stays.
 
 `editor.reclaimTextEditor` (`auto`/`on`/`off`, auto meaning on in Cursor

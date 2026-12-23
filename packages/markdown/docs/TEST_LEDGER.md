@@ -36,12 +36,12 @@ Raw source runner output: [source-test-inventory](source-test-inventory/).
 | `unit/outline.test.ts` | fold ranges respect quote boundaries and repeated headings get distinct identities | rewritten | `test/unit/ported/outline.test.ts`; unified metadata/factory API (same behaviour) |
 | `unit/properties.test.ts` | recursive YAML properties render without throwing or mistaking shared aliases for cycles | ported | `test/unit/ported/properties.test.ts` |
 | `unit/properties.test.ts` | nested property values preserve links, empty lists and multiline text | ported | `test/unit/ported/properties.test.ts` |
-| `unit/properties.test.ts` | boolean property edits preserve anchors, comments, flow syntax and CRLF | ported | `test/unit/ported/properties.test.ts` |
+| `unit/properties.test.ts` | boolean property edits preserve anchors, comments, flow syntax and CRLF | rewritten | `test/unit/ported/properties.test.ts`; through `propertyChanges` set, which drops the edited value's anchor (inlining any alias) |
 | `unit/properties.test.ts` | property strings cannot introduce extra interactive property controls | ported | `test/unit/ported/properties.test.ts` |
 | `unit/properties.test.ts` | text property edits preserve quote style and string types | ported | `test/unit/ported/properties.test.ts` |
 | `unit/properties.test.ts` | numeric property edits preserve neighboring text and reject non-finite values | ported | `test/unit/ported/properties.test.ts` |
-| `unit/properties.test.ts` | boolean property edits reject aliases, strings and duplicate keys | ported | `test/unit/ported/properties.test.ts` |
-| `unit/properties.test.ts` | list edits preserve neighboring YAML, string types and line endings | ported | `test/unit/ported/properties.test.ts` |
+| `unit/properties.test.ts` | boolean property edits reject aliases, strings and duplicate keys | rewritten | `test/unit/ported/properties.test.ts`; the unused boolean writer is gone, and the sheet's `propertyChanges` set may replace an alias or a string but still refuses duplicate keys |
+| `unit/properties.test.ts` | list edits preserve neighboring YAML, string types and line endings | rewritten | `test/unit/ported/properties.test.ts`; through `propertyChanges` set, which edits lists with anchors or comments instead of refusing them |
 | `unit/property-editing.test.ts` | empty headers and new properties preserve the note body and line endings | ported | `test/unit/ported/property-editing.test.ts` |
 | `unit/property-editing.test.ts` | rename and removal preserve unrelated comments, multiline values and formatting | ported | `test/unit/ported/property-editing.test.ts` |
 | `unit/property-editing.test.ts` | property edits retain flow mappings and reject removal of a referenced anchor | ported | `test/unit/ported/property-editing.test.ts` |

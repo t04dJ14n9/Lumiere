@@ -33,26 +33,18 @@ test("status bar buttons show unless set to never", () => {
 });
 
 test("toolbar settings from a message fall back to the defaults", () => {
-  assert.deepEqual(parseToolbarSettings({ mode: "floating", dock: "left" }), {
+  assert.deepEqual(parseToolbarSettings({ mode: "floating" }), {
     mode: "chrome",
-    dock: "left",
   });
   assert.deepEqual(parseToolbarSettings({ mode: "slim" }), {
     mode: "slim",
-    dock: "bottom",
   });
-  assert.deepEqual(parseToolbarSettings({ mode: "none", dock: "top" }), {
+  assert.deepEqual(parseToolbarSettings({ mode: "none" }), {
     mode: "none",
-    dock: "top",
-  });
-  assert.deepEqual(parseToolbarSettings({ mode: "floating", dock: "middle" }), {
-    mode: "chrome",
-    dock: "bottom",
   });
   for (const value of [undefined, null, 3]) {
     assert.deepEqual(parseToolbarSettings(value), {
       mode: "chrome",
-      dock: "bottom",
     });
   }
 });

@@ -58,7 +58,7 @@ test("chrome stays chrome and none stays none in zen", async ({ page }) => {
 test("legacy floating migrates to chrome and stays chrome in zen", async ({
   page,
 }) => {
-  await open(page, "?toolbar=floating&dock=left");
+  await open(page, "?toolbar=floating");
   await expect(page.locator(".viewer")).toHaveClass(/toolbar-chrome/);
   await expect(bar(page)).toHaveCount(0);
   await hostSend(page, { type: "zen", on: true });

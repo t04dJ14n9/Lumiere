@@ -1,17 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as hostPlugins from "../../../src/plugins/host";
-import * as webviewPlugins from "../../../src/plugins/webview";
+import { webviewPlugins } from "../../support/webview-plugins";
 import { PluginGraph } from "../../../src/plugins/plugin-graph";
 import type { PluginDeclaration } from "../../../src/plugins/plugin-graph";
 
-const definitions = [
-  ...Object.values(hostPlugins),
-  ...Object.values(webviewPlugins),
-] as PluginDeclaration[];
+async function definitions(): Promise<PluginDeclaration[]> {
+  return [
+    ...(Object.values(hostPlugins) as PluginDeclaration[]),
+    ...(await webviewPlugins()),
+  ];
+}
 
-test("the built-in plugins form an acyclic graph in which every injected service has a provider", () => {
-  const graph = new PluginGraph(definitions);
+test("the built-in plugins form an acyclic graph in which every injected service has a provider", async () => {
+  const graph = new PluginGraph(await definitions());
   const order = graph.activationOrder();
   for (const node of graph.nodes.values()) {
     for (const dependency of [...node.requires, ...node.optional]) {
@@ -23,8 +25,8 @@ test("the built-in plugins form an acyclic graph in which every injected service
   }
 });
 
-test("dependencies come from injected services: tables needs the editor and optionally uses Vim and Links", () => {
-  const graph = new PluginGraph(definitions);
+test("dependencies come from injected services: tables needs the editor and optionally uses Vim and Links", async () => {
+  const graph = new PluginGraph(await definitions());
   const tables = graph.nodes.get("tables")!;
   assert.ok(tables.requires.has("editor"));
   assert.ok(tables.requires.has("livePreview"));

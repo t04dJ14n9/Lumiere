@@ -25,21 +25,12 @@ export const pdfToolbarPlugin: Plugin = {
   inject: { required: ["pdfPanels", "pdfSettings", "extensionContext"] },
   apply(ctx) {
     const panels = ctx.pdfPanels;
-    const preferences = ctx.own(
-      new ToolbarPreferences(ctx.extensionContext.globalState),
-      "preferences",
-    );
+    const preferences = ctx.own(new ToolbarPreferences(), "preferences");
     keepTitleActionsHidden(ctx);
     const statusBar = ctx.own(new StatusBar(panels), "statusBar");
     ctx.own(
       panels.provideViewerToolbar(() => preferences.settings),
       "viewer settings",
-    );
-    ctx.own(
-      panels.handle("floatingDock", (_panel, message) =>
-        preferences.setDock(message.dock),
-      ),
-      "message handler",
     );
     ctx.own(registerPanelControls(panels), "message handler");
     const follow = wireToolbarFollow(ctx, preferences, panels, statusBar);

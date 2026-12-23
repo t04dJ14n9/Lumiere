@@ -44,8 +44,6 @@ test("a sibling tab's activation and restored caret do not consume its later cha
     open: () => {
       opens.push(caret);
     },
-    readSelection: () => ({ at: caret }),
-    waitForTextSelection: () => false,
   });
   t.after(() => scheduler.dispose());
 
@@ -71,8 +69,6 @@ test("a sibling open without a selection report completes once, unless disposed"
     open: (_, target) => {
       opens.push(target);
     },
-    readSelection: () => undefined,
-    waitForTextSelection: () => false,
   });
 
   scheduler.schedule(tab, uri, "command");

@@ -33,7 +33,7 @@ const features: readonly Manifest[] = [
  * editor entry free of Vim, MathJax wiring, Mermaid registration, online-video
  * parsers and other feature modules until they are enabled.
  */
-const WEBVIEW_LOADERS: Record<string, () => Promise<Plugin<unknown>>> = {
+export const WEBVIEW_LOADERS: Record<string, () => Promise<Plugin<unknown>>> = {
   autoPair: () =>
     import("../plugins/autoPair/webview").then((m) => m.autoPairWebview),
   callouts: () =>

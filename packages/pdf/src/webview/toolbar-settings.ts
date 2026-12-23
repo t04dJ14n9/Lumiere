@@ -12,10 +12,7 @@ let latest: ToolbarSettings | undefined;
 
 export function currentToolbarSettings(): ToolbarSettings {
   const root = document.getElementById("root");
-  latest ??= parseToolbarSettings({
-    mode: root?.dataset.toolbar,
-    dock: root?.dataset.dock,
-  });
+  latest ??= parseToolbarSettings({ mode: root?.dataset.toolbar });
   return latest;
 }
 

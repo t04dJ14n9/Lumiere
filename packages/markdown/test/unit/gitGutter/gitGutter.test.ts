@@ -10,7 +10,6 @@ import {
   exceedsDiffLimits,
 } from "../../../src/shared/diff";
 import { createRoot } from "@workshop/core";
-import { createRenderer } from "../../../src/markdown/html";
 import { barTooltip, kindFor } from "../../../src/plugins/gitGutter/gutter";
 import {
   computeHunks,
@@ -26,7 +25,6 @@ import {
   endLifetime,
   peekContext,
   peekedHunk,
-  peekMarkdown,
   peekState,
   peekTargetAt,
   setPeek,
@@ -115,18 +113,6 @@ test("kindFor: one bar per block, changes outrank removals", () => {
   const end = computeHunks("x\ny", Text.of(["x"]));
   assert.equal(kindFor(end, 0, 1, 1), "deleted-end");
   assert.equal(hunkAt(end, 0, 1)?.kind, "deleted");
-});
-
-test("peekMarkdown renders changed words tinted on each side", () => {
-  const { before: old, after: now } = peekMarkdown(
-    "Report it monthly.",
-    "Report it per region.",
-  );
-  const render = createRenderer();
-  const html = (md: string) =>
-    render.renderMarkdown(md, { sanitize: (value) => value });
-  assert.match(html(old), /<del class="mw-gd-del">monthly<\/del>/);
-  assert.match(html(now), /<ins class="mw-gd-ins">per region<\/ins>/);
 });
 
 function fakeGit(

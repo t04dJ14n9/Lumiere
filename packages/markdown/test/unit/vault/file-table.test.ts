@@ -38,15 +38,13 @@ test("deleting one of two case-variant files leaves the other findable in any ca
   }
 });
 
-test("deleting the last case variant removes its lookup slot and its folder", () => {
+test("deleting the last case variant removes its lookup slot", () => {
   const table = new FileTable();
   table.set(vaultFile(entry("Dir/Note.md")));
   table.set(vaultFile(entry("dir/note.md")));
   table.delete("dir/note.md");
-  assert.equal(table.hasFolder("DIR"), true);
   table.delete("Dir/Note.md");
   assert.equal(table.find("DIR/NOTE.md"), undefined);
-  assert.equal(table.hasFolder("dir"), false);
   assert.equal(table.size, 0);
 });
 
