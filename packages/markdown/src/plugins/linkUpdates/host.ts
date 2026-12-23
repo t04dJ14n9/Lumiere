@@ -9,6 +9,7 @@ import { sourceText } from "./source-text";
 import { registerRenameHeading } from "./rename-heading";
 import { rewriteCanvas, wholeTextEdit } from "./canvas";
 import { t } from "@workshop/l10n";
+import { reportUnchecked } from "./unchecked";
 
 export { sourceText };
 import type { LinkFormat, RewriteContext } from "./rewrite";
@@ -92,39 +93,6 @@ async function renameEdits(
   });
   reportUnchecked(host, unchecked);
   return edits;
-}
-
-function reportUnchecked(
-  host: Pick<RenameHost, "dialogs">,
-  unchecked: readonly string[],
-): void {
-  if (unchecked.length > 0) {
-    host.dialogs.error(uncheckedMessage(unchecked));
-  }
-}
-
-/** Names what a rename could not check, so the user can fix those links. */
-function uncheckedMessage(unchecked: readonly string[]): string {
-  const shown = unchecked.slice(0, 5).join(", ");
-  if (unchecked.length === 1) {
-    return t(
-      "Links were not checked in 1 file still being indexed or unreadable: {0}. Check them for links to the renamed file.",
-      shown,
-    );
-  }
-  if (unchecked.length <= 5) {
-    return t(
-      "Links were not checked in {0} files still being indexed or unreadable: {1}. Check them for links to the renamed file.",
-      unchecked.length,
-      shown,
-    );
-  }
-  return t(
-    "Links were not checked in {0} files still being indexed or unreadable: {1} and {2} more. Check them for links to the renamed file.",
-    unchecked.length,
-    shown,
-    unchecked.length - 5,
-  );
 }
 
 /** Asks the user; "Always Update" also stops asking in this vault. */
@@ -250,15 +218,19 @@ function resolverAfterOf(
 
 /**
  * The notes a rename can change: the renamed ones, for their own links,
- * those linking to them, and every note the index has not parsed yet (the
- * settle gave up first), whose links only its text can tell. Canvases are
- * never in the index's backlinks, so each one is a candidate.
+ * those linking to them, those with a link a new name could catch, and every
+ * note the index has not parsed yet (the settle gave up first), whose links
+ * only its text can tell. Canvases are never in the index's backlinks, so each
+ * one is a candidate.
  */
 function candidateNotes(vault: Vault, paths: Map<string, string>): VaultFile[] {
   const sources = new Set<string>(paths.keys());
   for (const path of paths.keys()) {
     vault.index.backlinks(path).forEach((link) => sources.add(link.path));
   }
+  vault.index
+    .affectedBy(...paths.values())
+    .forEach((path) => sources.add(path));
   for (const file of vault.index.files()) {
     if (isUnparsedNote(vault, file) || file.extension === "canvas") {
       sources.add(file.path);
@@ -288,6 +260,16 @@ function needsText(vault: Vault, file: VaultFile): boolean {
   return file.extension === "canvas" || isUnparsedNote(vault, file);
 }
 
+/** Whether the rename changes a parsed note, told by the index's links. */
+function changesParsedNote(
+  vault: Vault,
+  file: VaultFile,
+  context: RewriteContext,
+): boolean {
+  const parsed = vault.index.metadata(file.path)!;
+  return changesLinkText(vaultLinks(parsed), file.path, context);
+}
+
 /**
  * How many notes the rename would change, and the files it could not read
  * to tell. Parsed notes are counted from the links the index already has,
@@ -305,15 +287,10 @@ async function affectedNoteCount(
   const { vault, paths } = plan;
   const candidates = candidateNotes(vault, paths);
   const context = rewriteContext(host, plan, renames);
-  const indexed = candidates.filter((file) => {
-    const parsed = needsText(vault, file)
-      ? undefined
-      : vault.index.metadata(file.path);
-    return (
-      parsed !== undefined &&
-      changesLinkText(vaultLinks(parsed), file.path, context)
-    );
-  }).length;
+  const indexed = candidates.filter(
+    (file) =>
+      !needsText(vault, file) && changesParsedNote(vault, file, context),
+  ).length;
   const read = candidates.filter((file) => needsText(vault, file));
   if (read.length === 0) {
     return { files: indexed, unchecked: [] };
@@ -388,7 +365,7 @@ function rewriteContext(
   };
 }
 
-/** Reads each file's current text and rewrites its links. */
+/** Rewrites the links in the current text of each file that may change. */
 async function textEdits(
   host: Pick<RenameHost, "settings" | "hostDocuments" | "vaults">,
   plan: RenamePlan,
@@ -403,7 +380,10 @@ async function textEdits(
   const result: LinkEditResult = { edits: [], unchecked: [] };
   for (const file of files) {
     try {
-      const text = await scannedText(host, vault, file, scan);
+      const text = await scannedText(file, { host, vault, context, scan });
+      if (text === null) {
+        continue;
+      }
       if (text === undefined) {
         result.unchecked.push(file.path);
         continue;
@@ -422,21 +402,34 @@ async function textEdits(
 }
 
 /**
- * A file's text for the rewrite, or `undefined` when the scan's time ran
- * out before a file only its text can answer for was read.
+ * A file's text for the rewrite; `null` for a closed note the index shows
+ * nothing to change in, and `undefined` when the scan's time ran out before
+ * a file only its text can answer for was read.
  */
 async function scannedText(
-  host: Pick<RenameHost, "hostDocuments" | "vaults">,
-  vault: Vault,
   file: VaultFile,
-  scan: RenameScan,
-): Promise<string | undefined> {
+  {
+    host,
+    vault,
+    context,
+    scan,
+  }: {
+    host: Pick<RenameHost, "hostDocuments" | "vaults">;
+    vault: Vault;
+    context: RewriteContext;
+    scan: RenameScan;
+  },
+): Promise<string | null | undefined> {
   const open = host.hostDocuments.text(file.uri);
   if (open !== undefined) {
     return open;
   }
   if (!needsText(vault, file)) {
-    return host.vaults.text(file.uri);
+    // Reading every note that only mentions a renamed file's name would not
+    // fit in VS Code's rename timeout.
+    return changesParsedNote(vault, file, context)
+      ? host.vaults.text(file.uri)
+      : null;
   }
   const read = scan.texts.get(file.path);
   if (read !== undefined) {

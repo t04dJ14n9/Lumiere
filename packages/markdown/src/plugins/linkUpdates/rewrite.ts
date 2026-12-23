@@ -13,6 +13,7 @@ import { linkRewriteEdits, pointLocator } from "./yaml-safe-edits";
 import {
   folderOf,
   isMarkdownPath,
+  linkLookupKey,
   lookupKey,
   nameOf,
   relativeLinkPath,
@@ -62,8 +63,9 @@ export interface LinkChange {
 
 /**
  * The links of a note that renaming files changes: those to a renamed file,
- * and, when the note itself moves to another folder, those that would name
- * another file (or none) from its new path with their text as it is.
+ * and those that would name another file (or none) with their text as it is,
+ * because a renamed file's new name catches them or because the note itself
+ * moves to another folder.
  * Even a bare name can change its target when a nearer file shadows it.
  * Testing the original spelling needs only link resolution,
  * so the index's parsed links answer it as well as a note's text does.
@@ -76,6 +78,7 @@ export function changedLinks(
   const newSource = context.renames.get(sourcePath) ?? sourcePath;
   const sourceMoved =
     newSource !== sourcePath && folderOf(newSource) !== folderOf(sourcePath);
+  const arriving = arrivingNames(context.renames);
   const changes: LinkChange[] = [];
   for (const link of links) {
     const linkpath = linkpathOf(link)!;
@@ -85,9 +88,11 @@ export function changedLinks(
       continue;
     }
     const newTarget = context.renames.get(target) ?? target;
+    const mayBeCaught =
+      sourceMoved || arriving.has(linkLookupKey(linkpath.replace(/\/+$/u, "")));
     if (
       newTarget !== target ||
-      (sourceMoved &&
+      (mayBeCaught &&
         context.resolveAfter(linkpath, newSource, syntax) !== newTarget)
     ) {
       changes.push({
@@ -99,6 +104,30 @@ export function changedLinks(
     }
   }
   return changes;
+}
+
+const arrivingNameSets = new WeakMap<
+  ReadonlyMap<string, string>,
+  Set<string>
+>();
+
+/**
+ * The names by which a link can reach a renamed file where it arrives: its
+ * own, and its folder's, which names it when it is the folder note. Only
+ * links by these names are resolved again, and each set is built once per
+ * rename.
+ */
+function arrivingNames(renames: ReadonlyMap<string, string>): Set<string> {
+  let names = arrivingNameSets.get(renames);
+  if (!names) {
+    names = new Set();
+    for (const path of renames.values()) {
+      names.add(lookupKey(path));
+      names.add(nameOf(folderOf(path)).toLowerCase());
+    }
+    arrivingNameSets.set(renames, names);
+  }
+  return names;
 }
 
 /**

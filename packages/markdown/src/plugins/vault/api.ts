@@ -90,6 +90,11 @@ export interface VaultIndex {
   resolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   unresolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   backlinks(targetPath: string): readonly Backlink[];
+  /**
+   * The parsed notes with a link that could resolve differently when a file
+   * appears or disappears at one of `paths`: by its name, or its folder's.
+   */
+  affectedBy(...paths: string[]): ReadonlySet<string>;
   tags(): ReadonlyMap<string, number>;
   onDidChange(listener: (change: VaultChange) => void): Disposer;
   onDidResolve(listener: () => void): Disposer;

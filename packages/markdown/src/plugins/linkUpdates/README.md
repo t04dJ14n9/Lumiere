@@ -8,7 +8,8 @@ links** setting.
 
 Before VS Code renames files, the plugin waits (up to five seconds) for the
 vault index to parse what is queued, finds every note that links to them
-(through the vault index's backlinks), re-reads each note's current text and
+(through the vault index's backlinks) or has a link the new name could catch
+(by the names its links use), re-reads each note's current text and
 rewrites only the path of each link. A note the index has still not parsed
 when the wait ends has no backlinks yet, so its text is read too. Every
 `.canvas` file in the vault is read as well. Reading those files has one
@@ -51,7 +52,12 @@ a folder-qualified or bare-name link that another folder's file now answers (an
 rooted, vault-path (`folder/Old.md`) or bare-name link that still names its
 file keeps its text, and so does a `../` link whose `..` above the vault root is
 dropped to the same file, as in Obsidian. A folder-qualified link can still
-reach its file by path suffix after a move. The directory links `.`, `..`, `./`
+reach its file by path suffix after a move. Likewise, in a note that
+stays put, a link to a file that was not renamed is lengthened when the
+renamed file's new name would catch it (`[[Plan]]` for `Plans/Plan.md`
+becomes `[[Plans/Plan]]` when `Draft.md` is renamed to a root `Plan.md`), as
+in Obsidian; only links by a new file or folder name are resolved again. The
+directory links `.`, `..`, `./`
 and `../` name no file and stay untouched. Folder renames cover every file
 inside. A link whose text
 would come out the same (a note moved to another folder and linked by its
@@ -138,6 +144,10 @@ reach the first heading with that text, as Obsidian's do.
 
 ## Limits and differences from Obsidian
 
+- Obsidian also lengthens a bare name that several files already shared when
+  another joins them, though the link still opens the same file; VSCodian
+  rewrites only a link that would open another file (read in Obsidian
+  1.16.2).
 - Only renames made in VS Code (Explorer, refactoring) are seen; a rename in
   another program looks like a delete and a create.
 - The default is Obsidian's: with `alwaysUpdateLinks: false` Obsidian asks

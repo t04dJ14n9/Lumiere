@@ -54,6 +54,7 @@ test("NoteResources classifies and resolves .markdown notes alongside .md notes"
       resolvedLinks: (sourcePath) => vault.resolvedLinks(sourcePath),
       unresolvedLinks: (sourcePath) => vault.unresolvedLinks(sourcePath),
       backlinks: (targetPath) => vault.backlinks(targetPath),
+      affectedBy: (...paths) => vault.affectedBy(...paths),
       tags: () => vault.tags(),
       onDidChange: (listener) => vault.onDidChange(listener),
       onDidResolve: (listener) => vault.onDidResolve(listener),

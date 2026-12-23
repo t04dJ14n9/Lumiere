@@ -152,6 +152,22 @@ export class MemoryVaultIndex implements VaultIndex {
     return this.links.backlinks(targetPath);
   }
 
+  /**
+   * Notes whose links could resolve differently after a file appears or
+   * disappears at these paths: links by the file's name, and links to its
+   * folder when it may be that folder's note.
+   */
+  affectedBy(...paths: string[]): Set<string> {
+    const keys = new Set<string>();
+    for (const path of paths) {
+      keys.add(lookupKey(path));
+      if (this.options.folderNote && nameOf(path) === this.options.folderNote) {
+        keys.add(nameOf(folderOf(path)).toLowerCase());
+      }
+    }
+    return this.links.sourcesMentioning(keys);
+  }
+
   /** Tag counts across the vault, keyed as written without `#` (`project/a`). */
   tags(): ReadonlyMap<string, number> {
     this.tagCounts ??= countTags(this.notes.values());
@@ -401,22 +417,6 @@ export class MemoryVaultIndex implements VaultIndex {
     ) {
       this.counters.properties++;
     }
-  }
-
-  /**
-   * Notes whose links could resolve differently after a file appears or
-   * disappears at these paths: links by the file's name, and links to its
-   * folder when it may be that folder's note.
-   */
-  private affectedBy(...paths: string[]): Set<string> {
-    const keys = new Set<string>();
-    for (const path of paths) {
-      keys.add(lookupKey(path));
-      if (this.options.folderNote && nameOf(path) === this.options.folderNote) {
-        keys.add(nameOf(folderOf(path)).toLowerCase());
-      }
-    }
-    return this.links.sourcesMentioning(keys);
   }
 
   private emit(change: VaultChange): void {
