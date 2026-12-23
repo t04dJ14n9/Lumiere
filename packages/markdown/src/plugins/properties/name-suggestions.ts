@@ -1,5 +1,6 @@
 import { validPropertyName } from "../../markdown/properties/types";
 import { t } from "@workshop/l10n";
+import { SuggestionPopup } from "./suggestion-popup";
 
 export function propertyNameSuggestions(
   names: readonly string[],
@@ -21,26 +22,27 @@ export function propertyNameSuggestions(
 export class PropertyNameSuggestions {
   private names: readonly string[] = [];
   private choices: string[] = [];
-  private selected = 0;
   /** The arrows moved to a row, so Tab and a save take it too. */
   private isChosen = false;
-  private readonly popup: HTMLElement;
+  private readonly popup: SuggestionPopup;
 
   constructor(
     private readonly input: HTMLInputElement,
-    private readonly accept: () => void,
+    accept: () => void,
     /** Escape dismisses the unfinished draft (BH-008), not only the list. */
     private readonly onEscape?: () => void,
   ) {
-    this.popup = input.ownerDocument.createElement("div");
-    this.popup.className = "property-name-suggestions";
-    this.popup.setAttribute("role", "listbox");
-    this.popup.setAttribute("aria-label", t("Vault property names"));
-    this.popup.id = `property-names-${crypto.getRandomValues(new Uint32Array(1))[0]}`;
-    input.setAttribute("aria-controls", this.popup.id);
-    input.parentElement!.append(this.popup);
+    this.popup = new SuggestionPopup(input, input.parentElement!, {
+      label: t("Vault property names"),
+      idPrefix: "property-names",
+      pick: (index) => {
+        this.popup.selected = index;
+        input.value = this.choices[index]!;
+        accept();
+      },
+    });
     input.addEventListener("input", () => this.filter());
-    input.addEventListener("focus", () => this.render());
+    input.addEventListener("focus", () => this.render(this.popup.selected));
     input.addEventListener("blur", () => this.hide());
     // Do not stopPropagation: form capture/bubble also dismisses the draft row.
     input.addEventListener("keydown", (event) => {
@@ -51,7 +53,6 @@ export class PropertyNameSuggestions {
       // Do not stopPropagation — form capture also dismisses; either path may win.
       this.onEscape();
     });
-    this.hide();
   }
 
   receive(names: readonly string[]): void {
@@ -65,7 +66,7 @@ export class PropertyNameSuggestions {
   /** The highlighted suggestion, which Enter accepts. */
   name(): string {
     return this.input.value.trim()
-      ? (this.choices[this.selected] ?? this.input.value.trim())
+      ? (this.choices[this.popup.selected] ?? this.input.value.trim())
       : "";
   }
 
@@ -79,47 +80,23 @@ export class PropertyNameSuggestions {
       return;
     }
     this.isChosen = true;
-    this.selected =
-      (this.selected + direction + this.choices.length) % this.choices.length;
-    this.render();
+    this.popup.move(direction);
   }
 
   hide(): void {
-    this.popup.hidden = true;
-    this.input.setAttribute("aria-expanded", "false");
-    this.input.removeAttribute("aria-activedescendant");
+    this.popup.hide();
   }
 
   private filter(): void {
     this.choices = propertyNameSuggestions(this.names, this.input.value);
-    this.selected = 0;
     this.isChosen = false;
-    this.render();
+    this.render(0);
   }
 
-  private render(): void {
-    this.popup.replaceChildren();
-    this.popup.hidden =
-      !this.choices.length ||
-      this.input.ownerDocument.activeElement !== this.input;
-    this.input.setAttribute("aria-expanded", String(!this.popup.hidden));
-    this.choices.forEach((name, index) => {
-      const option = this.input.ownerDocument.createElement("div");
-      option.id = `${this.popup.id}-${index}`;
-      option.setAttribute("role", "option");
-      option.setAttribute("aria-selected", String(index === this.selected));
-      option.textContent = name;
-      option.addEventListener("mousedown", (event) => {
-        event.preventDefault();
-        this.selected = index;
-        this.input.value = name;
-        this.accept();
-      });
-      this.popup.append(option);
-    });
-    const active = this.popup.children[this.selected];
-    if (active && !this.popup.hidden) {
-      this.input.setAttribute("aria-activedescendant", active.id);
-    }
+  private render(selected: number): void {
+    this.popup.show(
+      this.choices.map((label) => ({ label })),
+      Math.max(0, selected),
+    );
   }
 }

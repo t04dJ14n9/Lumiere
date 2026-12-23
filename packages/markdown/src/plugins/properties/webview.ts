@@ -11,6 +11,8 @@ import { protocol as actions } from "../commands/protocol";
 import { config } from "./manifest";
 import { listPreviewCount } from "../../markdown/properties/list-preview";
 import { protocol } from "./protocol";
+import { rpcValueSources } from "./value-sources";
+import { registerDraftFlush } from "./draft-flush";
 import { propertyLinkStatus, updatePropertyLinkStatus } from "./link-status";
 import { PropertyEditing } from "./editing";
 import { PropertyPresentation } from "./presentation";
@@ -24,7 +26,6 @@ import { registerPropertyFolding } from "./folding";
 import { propertyPaste } from "./paste";
 import type {} from "./renderers";
 import type { PropertyKind } from "../../markdown/properties/types";
-import { t } from "@workshop/l10n";
 
 const configurations = new WeakMap<
   Context,
@@ -44,6 +45,7 @@ export const propertiesWebview: Plugin<Infer<typeof config>> = {
   },
   inject: {
     required: ["editor", "commands", "livePreview", "rpc", "document", "menu"],
+    optional: ["suggest"],
   },
   apply(ctx, settings) {
     let refreshRenderers = () => {};
@@ -160,6 +162,7 @@ export function createEditing(
     },
     pageHeading: (backward) => navigation.pageHeading(backward),
     propertyNames: () => ctx.rpc.call(protocol, "names", {}),
+    valueSources: rpcValueSources(ctx),
     setCollapsed: (collapsed) => {
       void ctx.rpc
         .call(protocol, "setCollapsed", { collapsed })
@@ -367,6 +370,7 @@ function registerPreferences(
   ctx.effect(() =>
     ctx.rpc.on(protocol, "types", (types) => editing.receiveTypes({ types })),
   );
+  registerInferredTypes(ctx, editing, signal);
   void ctx.rpc
     .call(protocol, "types", {})
     .then((types) => {
@@ -379,30 +383,18 @@ function registerPreferences(
     );
 }
 
-function registerDraftFlush(ctx: Context): void {
-  const view = ctx.editor.view;
-  if (!ctx.document.beforeFlush) {
-    return;
-  }
+function registerInferredTypes(
+  ctx: Context,
+  editing: PropertyEditing,
+  signal: AbortSignal,
+): void {
   ctx.effect(() =>
-    ctx.document.beforeFlush!(() => {
-      const inputs = view.dom.querySelectorAll<HTMLElement>(
-        ".hybrid-properties input, .hybrid-properties textarea, .hybrid-properties [contenteditable]",
-      );
-      for (const input of inputs) {
-        if (
-          input.isConnected &&
-          !input.dispatchEvent(
-            new Event("property-commit", { cancelable: true }),
-          )
-        ) {
-          throw new Error(
-            t("Finish or cancel the invalid property draft before saving."),
-          );
-        }
-      }
-    }),
+    ctx.rpc.on(protocol, "inferred", (types) => editing.receiveInferred(types)),
   );
+  void ctx.rpc
+    .call(protocol, "inferred", {})
+    .then((types) => !signal.aborted && editing.receiveInferred(types))
+    .catch((err) => ctx.logger.warn("Vault property types unavailable", err));
 }
 
 function registerDisclosure(

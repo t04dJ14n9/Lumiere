@@ -113,20 +113,51 @@ test("long property names retain their full identity, accessible label and toolt
   assert.ok(html.includes(`aria-label="Property name: ${key}"`));
 });
 
-test("registry property types retain mismatch warnings and choose the expected control", () => {
-  const source = "---\ncount: abc\nflag: text\nempty:\n---\n";
-  const normal = renderProperties(source, {
+test("a mismatched value stays visible in its own control under the type's icon and warning", () => {
+  const source =
+    "---\ndue: next week\ncount: many\nflag: yes please\nsize: 5\nempty:\n---\n";
+  const types = {
+    due: "date",
     count: "number",
     flag: "checkbox",
+    size: "text",
     empty: "list",
-  });
-  assert.match(normal, /Type mismatch, expected Number/);
-  assert.match(normal, /type="number" data-property-input="count"/);
-  assert.match(normal, /type="checkbox" data-property="flag"/);
-  assert.doesNotMatch(normal, /data-property="flag"[^>]* checked/);
-  assert.match(normal, /Type mismatch, expected Checkbox/);
+  } as const;
+  const normal = renderProperties(source, types);
+  for (const [key, text] of [
+    ["due", "next week"],
+    ["count", "many"],
+    ["flag", "yes please"],
+  ]) {
+    assert.match(
+      normal,
+      new RegExp(
+        `data-property-input="${key}" data-property-kind="text">${text}<`,
+      ),
+    );
+  }
+  assert.match(normal, /type="number" data-property-input="size"/);
+  assert.match(normal, /data-lucide="calendar"/);
+  assert.match(normal, /Type mismatch, expected Date/);
+  assert.match(normal, /Type mismatch, expected Text/);
   assert.match(normal, /data-property-list="empty"/);
   assert.doesNotMatch(normal, /data-property-convert/);
+
+  const switched = renderProperties(source, types, {
+    showsAssigned: (key) => key === "due" || key === "flag",
+  });
+  assert.match(switched, /type="date" data-property-input="due"[^>]* value=""/);
+  assert.match(switched, /type="checkbox" data-property="flag"/);
+  assert.doesNotMatch(switched, /data-property="flag"[^>]* checked/);
+  assert.match(switched, /Type mismatch, expected Date/);
+  assert.match(switched, /data-property-kind="text">many</);
+});
+
+test("a tags or aliases value of another kind keeps that kind's control", () => {
+  const html = renderProperties("---\ntags: 5\naliases: true\n---\n");
+  assert.match(html, /type="number" data-property-input="tags"/);
+  assert.match(html, /type="checkbox" data-property="aliases"[^>]* checked/);
+  assert.match(html, /Type mismatch, expected Tags/);
 });
 
 test("property rendering bounds recursive aliases and leaves absent frontmatter alone", () => {
@@ -367,12 +398,27 @@ test("only a standalone safe link gets link controls in a text field or list", (
   }
 });
 
-test("a list with a Text type mismatch keeps its warning and text editor", () => {
+test("the sheet asks about a switched row while its value fits, so the switch can end", () => {
+  const asked: string[] = [];
+  renderProperties(
+    "---\ndue: 2026-01-02\n---\n",
+    { due: "date" },
+    {
+      showsAssigned: (key) => {
+        asked.push(key);
+        return false;
+      },
+    },
+  );
+  assert.deepEqual(asked, ["due"]);
+});
+
+test("a list with a Text type mismatch keeps its warning and list control", () => {
   const html = renderProperties('---\nlink: ["[PDF](./paper.pdf)"]\n---', {
     link: "text",
   });
   assert.match(html, /metadata-property-warning-icon" role=/);
-  assert.doesNotMatch(html, /class="metadata-link"/);
+  assert.match(html, /data-property-list="link"/);
 });
 
 test("HTML in Markdown link labels is escaped even before sheet sanitization", () => {
@@ -427,7 +473,7 @@ test("a checkbox with no value is marked indeterminate, unlike false", () => {
   for (const yaml of ["done:", "done: null", "done: ~"]) {
     assert.match(box(yaml), /data-indeterminate="true"/, yaml);
   }
-  for (const yaml of ["done: false", "done: true", "done: yes please"]) {
+  for (const yaml of ["done: false", "done: true"]) {
     assert.doesNotMatch(box(yaml), /data-indeterminate/, yaml);
   }
 });

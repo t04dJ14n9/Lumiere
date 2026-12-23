@@ -24,6 +24,8 @@ export const query = Schema.object({
    * is told from the same name written elsewhere.
    */
   line: Schema.number().min(0).optional(),
+  /** A link in a property is a wikilink whatever the setting for new links. */
+  wikilinks: Schema.boolean().optional(),
 });
 /**
  * The id a picked block without one gets, as in Obsidian: `insert` at `at`

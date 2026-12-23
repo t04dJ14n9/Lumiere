@@ -28,6 +28,7 @@ import {
   setInputText,
   setInputValidity,
 } from "./value-input";
+import { bindValueSuggestions } from "./value-suggestions";
 import { t } from "@workshop/l10n";
 
 /** Parsed frontmatter snapshot shared across property field bindings. */
@@ -263,6 +264,7 @@ export class PropertyField {
   }
 
   private registerEvents(): void {
+    this.registerSuggestions();
     this.input.addEventListener("focus", () => {
       // Retained idle rows keep their DOM input across reconciles; refresh the
       // conflict baseline when a new edit begins so earlier edits do not block it.
@@ -303,6 +305,23 @@ export class PropertyField {
         );
       }
     });
+  }
+
+  private registerSuggestions(): void {
+    const { valueLookup } = this.editor ?? {};
+    if (valueLookup && this.input.dataset.propertyKind === "text") {
+      bindValueSuggestions(this.input, {
+        lookup: () => valueLookup(this.key, []),
+        commit: () => this.commitAndLeave(),
+      });
+    }
+  }
+
+  private commitAndLeave(): void {
+    if (this.commit()) {
+      this.closeDisplay();
+      this.row()?.focus();
+    }
   }
 
   private keyDown(event: KeyboardEvent): void {
@@ -348,10 +367,7 @@ export class PropertyField {
     }
     event.preventDefault();
     event.stopPropagation();
-    if (this.commit()) {
-      this.closeDisplay();
-      this.row()?.focus();
-    }
+    this.commitAndLeave();
     return true;
   }
 }

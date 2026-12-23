@@ -4,6 +4,7 @@ import type {
   PropertyTypes,
 } from "../../markdown/properties/types";
 import type { MenuItem } from "../editor/api";
+import type { ValueLookup } from "./value-suggestions";
 export type Action =
   | "save"
   | "undo"
@@ -37,7 +38,13 @@ export interface PropertyContext {
     edit?(header: string, operation: PropertyEdit): boolean;
     isReadOnly?(): boolean;
     types?(): PropertyTypes;
+    /** The kinds names have elsewhere in the vault, for empty values only. */
+    inferredTypes?(): PropertyTypes;
     names?(): Promise<readonly string[]>;
+    valueLookup?(key: string, present: readonly string[]): ValueLookup;
+    /** Whether the reader switched this value to its type's control. */
+    showsAssigned?(key: string, value: unknown): boolean;
+    showAssigned?(key: string, value: unknown): void;
     collapsed?(): boolean;
     setCollapsed?(collapsed: boolean): void;
     setType?(key: string, kind: PropertyKind | null): void;

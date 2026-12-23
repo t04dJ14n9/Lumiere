@@ -2,6 +2,7 @@ import type { PropertyScalar } from "../../markdown/properties";
 import type { ChipActions } from "./chip-actions";
 import { itemOccurrence } from "./chip-values";
 import { refusesRepeats } from "./list-values";
+import { bindValueSuggestions } from "./value-suggestions";
 import { t } from "@workshop/l10n";
 
 interface ChipDraftOptions {
@@ -34,10 +35,21 @@ export class ChipDraft {
       t("Edit item {0} in {1}", index + 1, key),
     );
     this.input.value = this.initial;
+    this.registerSuggestions();
     this.registerEvents();
     chip.replaceWith(this.input);
     this.input.focus();
     this.input.select();
+  }
+
+  private registerSuggestions(): void {
+    const { lookup } = this.options.actions;
+    if (lookup) {
+      bindValueSuggestions(this.input, {
+        lookup,
+        commit: () => this.commit(true),
+      });
+    }
   }
 
   private cancel(refocus: boolean): void {

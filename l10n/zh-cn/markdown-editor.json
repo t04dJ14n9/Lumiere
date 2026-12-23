@@ -219,6 +219,8 @@
   "Use a tag without spaces or punctuation other than -, _ and /.": "标签中不能含有空格，也不能含有除 -、_ 和 / 之外的标点。",
   "Use the keyboard paste shortcut in this view.": "请在此视图中使用键盘粘贴快捷键。",
   "Vault property names": "仓库属性名称",
+  "Property value suggestions": "属性值建议",
+  "Automatic": "自动",
   "View in larger window": "在更大的窗口中查看",
   "WebM has no supported media tracks.": "WebM 中没有受支持的媒体轨道。",
   "WebM stream could not be appended.": "无法追加 WebM 流。",

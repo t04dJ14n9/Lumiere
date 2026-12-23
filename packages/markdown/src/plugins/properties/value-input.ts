@@ -62,3 +62,30 @@ export function focusInput(
   caret?.removeAllRanges();
   caret?.addRange(range);
 }
+
+/** How many characters of the field's text come before its caret. */
+export function caretOffset(input: HTMLElement): number {
+  if (isNativeInput(input)) {
+    return input.selectionStart ?? input.value.length;
+  }
+  const selection = input.ownerDocument.getSelection();
+  if (!selection?.focusNode || !input.contains?.(selection.focusNode)) {
+    return inputText(input).length;
+  }
+  const before = input.ownerDocument.createRange();
+  before.selectNodeContents(input);
+  before.setEnd(selection.focusNode, selection.focusOffset);
+  return before.toString().length;
+}
+
+/** Put the caret `offset` characters into a field holding plain text. */
+export function setCaret(input: HTMLElement, offset: number): void {
+  if (isNativeInput(input)) {
+    input.setSelectionRange(offset, offset);
+    return;
+  }
+  const text = input.firstChild;
+  if (text) {
+    input.ownerDocument.getSelection()?.collapse(text, offset);
+  }
+}

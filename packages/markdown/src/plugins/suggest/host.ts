@@ -52,6 +52,7 @@ export const suggestHost: Plugin<{ panel: PanelShell }> = {
           return [];
         }
         const useWikilinks =
+          request.wikilinks === true ||
           ctx.settings.forNote(panel.document).features?.links?.config
             .useWikilinks !== false;
         const items = index.query(source, request, useWikilinks);

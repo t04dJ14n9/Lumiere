@@ -155,12 +155,14 @@ as in Obsidian (a wikilink even with `links.useWikilinks` off).
 - `retarget.ts`: what accepting inside an existing wikilink replaces.
 - `completion.ts`: code/frontmatter gating (tags allowed) and insertion
   transaction, closing with `]]` or a destination's `)`.
+- `field.ts`: the link list and its accepted text for a field outside the note.
 - `webview.ts`: source service, asynchronous completion and key priority.
 - `suggest.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
 
 ## Services, events and settings
 
-Provides `suggest.register`; webview injects `editor` and `rpc`, host injects
+Provides `suggest.register` and `suggest.complete` (the link list for text
+typed in a field, such as a property value); webview injects `editor` and `rpc`, host injects
 `rpc`, `vault` and the host service `settings`, and optionally `vaults`,
 `hostDocuments`, `dialogs` (the message when a block id is not written) and
 `pdfOutlines` (`src/shared/pdf-outlines.ts`: the extension's root provides it

@@ -214,3 +214,30 @@ test("type conversion leaves nested objects in source but permits scalar lists",
     assert.equal(isNestedPropertyValue(value), true);
   }
 });
+
+test("a row switched to its type's control stays so only while its value and type are the same", () => {
+  let redraws = 0;
+  const editing = new PropertyEditing({
+    view: () => undefined,
+    refuseOnInvalidYaml: () => {},
+    action: () => {},
+    refresh: () => {},
+    sheetChanged: () => redraws++,
+    setType: () => {},
+    show: () => {},
+    focusTitle: () => {},
+    pageHeading: () => {},
+    signal: new AbortController().signal,
+  });
+  const sheet = editing.editor("current");
+  assert.equal(sheet.showsAssigned!("due", "next week"), false);
+  sheet.showAssigned!("due", "next week");
+  assert.equal(redraws, 1);
+  assert.equal(sheet.showsAssigned!("due", "next week"), true);
+  assert.equal(sheet.showsAssigned!("due", "next month"), false);
+  // A value that returns, by undo say, needs a new click.
+  assert.equal(sheet.showsAssigned!("due", "next week"), false);
+  sheet.showAssigned!("due", "next week");
+  sheet.setType!("due", "number");
+  assert.equal(sheet.showsAssigned!("due", "next week"), false);
+});

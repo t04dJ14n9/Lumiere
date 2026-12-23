@@ -33,8 +33,22 @@ export interface LocalSuggestions {
 export type SuggestionSource = (
   context: SuggestionContext,
 ) => SuggestionTrigger | LocalSuggestions | undefined;
+/** A field's whole text and caret once a suggestion is accepted. */
+export interface FieldEdit {
+  text: string;
+  caret: number;
+}
+export interface FieldSuggestion {
+  label: string;
+  detail: string;
+  /** As Enter accepts it in the editor, and as Tab does. */
+  enter: FieldEdit;
+  tab: FieldEdit;
+}
 export interface Suggest {
   register(source: SuggestionSource): Disposer;
+  /** The editor's list for `text` typed in a field outside the note's text. */
+  complete(text: string, caret: number): Promise<readonly FieldSuggestion[]>;
 }
 declare module "@workshop/core" {
   interface Services {

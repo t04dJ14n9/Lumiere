@@ -72,12 +72,22 @@ export function propertyMarkup(
   const listPreviewCount = context.listPreviewCount?.();
   const expandedLists = context.expandedLists?.();
   return renderProperties(source, context.propertyEditor?.types?.(), {
+    ...rowState(context.propertyEditor),
     collapsed: context.propertyEditor?.collapsed?.() ?? false,
     allowEmpty,
     ...(listPreviewCount !== undefined ? { listPreviewCount } : {}),
     ...(expandedLists ? { expandedLists } : {}),
     ...(context.renderProperty ? { renderValue: context.renderProperty } : {}),
   });
+}
+
+/** What the editor knows about rows beyond their types. */
+function rowState(editor: PropertyContext["propertyEditor"]) {
+  const { showsAssigned, inferredTypes } = editor ?? {};
+  return {
+    ...(showsAssigned && { showsAssigned }),
+    ...(inferredTypes && { inferredTypes: inferredTypes() }),
+  };
 }
 
 function nextPropertyRows(

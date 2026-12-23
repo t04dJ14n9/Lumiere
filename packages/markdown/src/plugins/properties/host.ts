@@ -6,7 +6,15 @@ import { joinContained } from "../../shared/workspace-path";
 import { PropertyTypeStore } from "./type-store";
 import { VaultPropertyTypes } from "./vault-types";
 import { PropertyCollapseStore } from "./collapse-store";
-import { vaultPropertyNames } from "./property-names";
+import {
+  inferredPropertyTypes,
+  vaultPropertyNames,
+  vaultPropertyValues,
+} from "./property-names";
+import {
+  samePropertyTypes,
+  type PropertyTypes,
+} from "../../markdown/properties/types";
 import { protocol } from "./protocol";
 import { loadVaultCssSnippets } from "./snippets";
 import { t } from "@workshop/l10n";
@@ -95,16 +103,41 @@ function registerInvalidYaml(ctx: Context): void {
 }
 
 function registerPropertyNames(ctx: Context, types: VaultPropertyTypes): void {
+  const frontmatters = () =>
+    ctx.vault.files().map((file) => ctx.vault.metadata(file.path)?.frontmatter);
   ctx.effect(() =>
     ctx.rpc.handle(protocol, "names", async () =>
-      vaultPropertyNames(
-        ctx.vault
-          .files()
-          .map((file) => ctx.vault.metadata(file.path)?.frontmatter),
-        await types.read(),
-      ),
+      vaultPropertyNames(frontmatters(), await types.read()),
     ),
   );
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "values", ({ key }) =>
+      vaultPropertyValues(frontmatters(), key),
+    ),
+  );
+  registerInferredTypes(ctx, () => inferredPropertyTypes(frontmatters()));
+}
+
+/** Tell the editor again only when the vault's notes change what it was told. */
+function registerInferredTypes(ctx: Context, read: () => PropertyTypes): void {
+  let told: PropertyTypes | undefined;
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  const tellIfChanged = () => {
+    const next = read();
+    if (told && !samePropertyTypes(told, next)) {
+      told = next;
+      ctx.rpc.notify(protocol, "inferred", next);
+    }
+  };
+  // Typing changes the index often, and reading it scans every note.
+  const schedule = () => {
+    clearTimeout(pending);
+    pending = setTimeout(tellIfChanged, 500);
+  };
+  ctx.effect(() => ctx.rpc.handle(protocol, "inferred", () => (told = read())));
+  ctx.effect(() => ctx.vault.onDidChange(schedule));
+  ctx.effect(() => ctx.vault.onDidResolve(schedule));
+  ctx.effect(() => () => clearTimeout(pending));
 }
 
 function registerDisclosure(

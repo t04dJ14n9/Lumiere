@@ -3,6 +3,7 @@ import { bindPropertyChips, itemOccurrence } from "./chips";
 import { frontmatter, type PropertyScalar } from "../../markdown/properties";
 import type { PropertyContext } from "./context";
 import { bindListInput } from "./list-input";
+import { bindValueSuggestions } from "./value-suggestions";
 import { listValues, normalizeListInput, refusesRepeats } from "./list-values";
 import {
   inputText,
@@ -112,6 +113,16 @@ class PropertyList {
       this.options;
     this.bindRemoveButtons();
     this.bindListMore();
+    const valueLookup = editor?.valueLookup;
+    const lookup =
+      valueLookup &&
+      (() => valueLookup(key, (this.values() ?? []).map(String)));
+    if (lookup) {
+      bindValueSuggestions(this.input, {
+        lookup,
+        commit: () => this.commit(true),
+      });
+    }
     const close = bindPropertyChips({
       container,
       list,
@@ -127,6 +138,7 @@ class PropertyList {
         refresh: () => editor?.refresh?.(),
         copy: (text) => copy?.(text),
         action: (action) => editor?.action?.(action),
+        ...(lookup && { lookup }),
       },
     });
     bindListInput(list, this.input, {

@@ -18,7 +18,9 @@ function note(paragraphs: number): string {
   return `${PROPERTIES}# Heading\n\n${body}\n`;
 }
 
-const rating = (page: Page) => page.locator('[data-property-input="rating"]');
+/** The row's type button: a number typed as text keeps the number's control. */
+const rating = (page: Page) =>
+  page.locator('[data-property-row="rating"] button[data-property-type]');
 
 /** How many times every block has been drawn again since the editor started. */
 const redraws = (page: Page) => page.evaluate(() => window.harness.redraws());
@@ -44,7 +46,7 @@ test("a vault's property types and a collapsed note show in the sheet without dr
     propertyTypes: { rating: "text" },
     propertiesCollapsed: true,
   });
-  await expect(rating(page)).toHaveAttribute("data-property-kind", "text");
+  await expect(rating(page)).toHaveAttribute("title", "Text");
   const sheet = page.locator(".hybrid-properties .properties");
   await expect(sheet).toHaveClass(/is-collapsed/);
   await expect(page.locator("[data-properties-heading]")).toHaveAttribute(
@@ -59,13 +61,13 @@ test("a change of the vault's property types reaches the sheet without drawing a
   page,
 }) => {
   await open(page, note(30));
-  await expect(rating(page)).toHaveAttribute("data-property-kind", "number");
+  await expect(rating(page)).toHaveAttribute("title", "Number");
   await answered(page);
   await page.evaluate(async () => {
     window.harness.changePropertyTypes({ rating: "text" });
     await window.harness.capture();
   });
-  await expect(rating(page)).toHaveAttribute("data-property-kind", "text");
+  await expect(rating(page)).toHaveAttribute("title", "Text");
   expect(await redraws(page)).toBe(0);
 });
 
@@ -96,7 +98,7 @@ test("a sheet scrolled out of the page shows a change of the types made meanwhil
       "#app, #app .cm-editor, #app .cm-scroller { height: 640px !important; max-height: 640px !important; } #app .cm-scroller { overflow: auto !important; }",
   });
   await page.evaluate(() => window.dispatchEvent(new Event("resize")));
-  await expect(rating(page)).toHaveAttribute("data-property-kind", "number");
+  await expect(rating(page)).toHaveAttribute("title", "Number");
   await answered(page);
   const scroller = page.locator(".cm-scroller");
   await scroller.evaluate((element) => {
@@ -110,6 +112,6 @@ test("a sheet scrolled out of the page shows a change of the types made meanwhil
   await scroller.evaluate((element) => {
     element.scrollTop = 0;
   });
-  await expect(rating(page)).toHaveAttribute("data-property-kind", "text");
+  await expect(rating(page)).toHaveAttribute("title", "Text");
   expect(await redraws(page)).toBe(0);
 });

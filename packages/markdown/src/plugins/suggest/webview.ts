@@ -33,6 +33,7 @@ import { CancelToken } from "../../shared/rpc/lifecycle";
 import { protocol, type Suggestion } from "./protocol";
 import { acceptSuggestion, type BlockIdHost } from "./accept";
 import { labelMatches } from "./rank";
+import { fieldSuggestions } from "./field";
 import { registerCompletionHooks } from "../../shared/completion-hooks";
 import {
   allowsSuggestions,
@@ -58,10 +59,14 @@ export const suggestWebview: Plugin = {
   },
 };
 function registerSources(ctx: Context): void {
+  const complete: Suggest["complete"] = (text, caret) =>
+    fieldSuggestions(ctx, text, caret);
   const service: Suggest & CallerBound<Suggest> = {
     register: (source) => ctx.on("suggest/trigger", source),
+    complete,
     [bindCaller]: (caller) => ({
       register: (source) => caller.on("suggest/trigger", source),
+      complete,
     }),
   };
   ctx.provide("suggest", service);

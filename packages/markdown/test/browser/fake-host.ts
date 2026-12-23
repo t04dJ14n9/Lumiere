@@ -348,6 +348,7 @@ export class BrowserHost {
       return collapsed;
     });
     host.handle(propertiesProtocol, "snippets", () => this.snippets);
+    host.handle(propertiesProtocol, "inferred", () => ({}));
     host.handle(gitGutterProtocol, "baseline", () =>
       this.gitBaseline === undefined
         ? { status: "unavailable" as const }

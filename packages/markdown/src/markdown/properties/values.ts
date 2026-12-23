@@ -1,6 +1,7 @@
 import type { Document } from "yaml";
 import { loadYaml } from "./load-yaml";
 import {
+  dateTextKind,
   isJsonProperty,
   type DisplayPropertyKind,
   type PropertyKind,
@@ -30,18 +31,7 @@ export function propertyInput(
       : undefined;
   }
   if (kind === "date" || kind === "datetime") {
-    const pattern =
-      kind === "date"
-        ? /^\d{4}-\d{2}-\d{2}$/
-        : /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
-    if (!pattern.test(text)) {
-      return undefined;
-    }
-    const date = new Date(text.slice(0, 10) + "T00:00:00Z");
-    if (
-      !Number.isFinite(date.valueOf()) ||
-      date.toISOString().slice(0, 10) !== text.slice(0, 10)
-    ) {
+    if (dateTextKind(text) !== kind) {
       return undefined;
     }
     // A datetime-local field leaves zero seconds out; Obsidian writes them.

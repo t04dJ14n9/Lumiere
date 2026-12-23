@@ -209,19 +209,6 @@ const isReadable = (
   value: Scalar,
 ): value is Exclude<Scalar, typeof UNREADABLE> => value !== UNREADABLE;
 
-function isDate(text: string): boolean {
-  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
-  if (!day) {
-    return false;
-  }
-  const date = new Date(`${day[1]}-${day[2]}-${day[3]}T00:00:00Z`);
-  return (
-    Number.isFinite(date.valueOf()) &&
-    date.toISOString().startsWith(day[0]) &&
-    /^(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?$/.test(text.slice(10))
-  );
-}
-
 function listValue(
   kind: "list" | "tags" | "aliases",
   values: Scalar[],
@@ -251,7 +238,7 @@ function scalarValue(
   }
   const text = value ?? "";
   if (kind === "date" || kind === "datetime") {
-    return isDate(text) ? { type: kind, text } : undefined;
+    return { type: kind, text };
   }
   if (text.startsWith("[[")) {
     const link = WIKILINK.exec(text);

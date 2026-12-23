@@ -111,7 +111,6 @@ test("a row the scan cannot read makes the sheet inexact and is drawn as one lin
     "inf: .inf",
     "big: 18446744073709551615",
     "title: A\ntitle: B",
-    "invalid: 2026-13-45",
     "mixed: x\n  - y",
     "tags:\n  -\n  - b",
     '"quoted key": 1',
@@ -127,6 +126,17 @@ test("a row the scan cannot read makes the sheet inexact and is drawn as one lin
     false,
     "an empty sheet is another height",
   );
+});
+
+test("a day the calendar has not is a text row, as in the sheet", () => {
+  assert.deepEqual(valueOf("due: 2026-13-45", "due"), {
+    type: "text",
+    text: "2026-13-45",
+  });
+  assert.deepEqual(valueOf("due: 2026-01-02 10:00", "due"), {
+    type: "datetime",
+    text: "2026-01-02 10:00",
+  });
 });
 
 test("a very long sheet or list draws a bounded skeleton", () => {

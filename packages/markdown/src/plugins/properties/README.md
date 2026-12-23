@@ -10,7 +10,13 @@ retaining focused draft inputs. Edits use the pure YAML operations and become on
 outer-document transaction. List and chip drafts resolve the selected occurrence
 against current values before committing, so a stale render cannot replace a
 concurrently edited list. Save participants commit drafts and reject invalid
-input. `sources` is a property like any other, as in Obsidian: a list of links is a List whose links open, a list of maps is JSON. Lists show every item, as in Obsidian; `properties.listPreviewCount` (default 0, off) caps them behind a disclosure. JSON is inferred from each value and stays out of the vault type registry. Blank row/value space
+input. `sources` is a property like any other, as in Obsidian: a list of links is a List whose links open, a list of maps is JSON. Lists show every item, as in Obsidian; `properties.listPreviewCount` (default 0, off) caps them behind a disclosure. JSON is inferred from each value and stays out of the vault type registry.
+As in Obsidian, a Text or List field lists, on focus and while typing, the
+values other notes have under the same property; a value starting `[[` lists
+the editor's own link suggestions, and Tags lists the vault's tags. Up and
+Down choose, Enter or Tab takes the row (in Tags and after `[[`, Tab only types
+it), Shift+Enter keeps what was typed, and Escape closes the list before it
+leaves the field. Blank row/value space
 focuses the value editor; native field, pill and link clicks keep their own actions.
 A Text value or List item containing a single `[label](destination)` or `[[wikilink]]` opens from its label.
 So does one that is only an `http(s)` or `mailto:` address or an email address, as in Obsidian, which also links addresses of other schemes; those stay text here.
@@ -26,8 +32,13 @@ with types chosen in VSCodian on top. Types are only read from
 storage, and Obsidian does not see it. (`vault-types.ts` asks
 `obsidianCompat` to write the registry when the vault has one, but every
 host refuses that write, having no atomic conditional write, so the change
-always lands in VSCodian's storage.) No `.obsidian` folder is ever created. Changing a type changes no YAML; a mismatched value
-retains its warning until edited. Collapse is remembered per note and
+always lands in VSCodian's storage.) No `.obsidian` folder is ever created. Changing a type changes no YAML. As in Obsidian, a value that does not fit
+the type is shown in the control that fits it, under the type's icon and a
+warning; a click on the warning switches the row to the type's control. An empty
+property with no assigned type takes the kind the same name has in other
+notes; the host sends those kinds apart from the types and never stores them.
+As in Obsidian, a string reads as a date only when the calendar has that day,
+and its time may follow a `T` or a space; editing it writes the `T` form. Collapse is remembered per note and
 shared by that note's panels. New rows remain drafts until their names are
 accepted.
 Before the sheet exists (the Properties chunk loads after the editor's first
@@ -55,7 +66,13 @@ note opens.
   and Unfold All.
 - `folding.test.ts`: the front matter's fold and both commands.
 - `property-names.ts`: vault metadata and registered-name suggestions.
-- `name-suggestions.ts`: one pending row’s accessible filtered popup.
+- `name-suggestions.ts`: one pending row’s filtered property names.
+- `suggestion-popup.ts`: the accessible list under a name or value field.
+- `value-suggestions.ts`: when a value field's list opens and what its keys do.
+- `value-choices.ts`: what a Text, List or Tags field offers.
+- `value-sources.ts`: those choices asked of the host and the `suggest` service.
+- `value-suggestions.test.ts`: fields, keys and ranking.
+- `draft-flush.ts`: commits drafts before a save.
 - `webview.ts`: named display, controls, preferences and draft-flush registrations.
 - `presentation.ts`: display changes and a sheet for notes without YAML.
 - `presentation.test.ts`: repeated Add/display calls retain pending rows.
@@ -81,7 +98,8 @@ note opens.
 - `controls.ts`: structural controls, retained panel bindings and ordering.
 - `control-edits.ts`: structural transactions and focus restoration.
 - `row-name.ts`: quiet name validation and rename-to-value focus.
-- `row-menu.ts`: checked type submenu and row clipboard/removal actions.
+- `row-menu.ts`: the type submenu (checked for one row, applied to every
+  selected one) and row clipboard/removal actions.
 - `row-navigation.ts`: row keyboard routing and focus movement.
 - `row-click.ts`: blank row/value click routing that preserves controls and links.
 - `row-click.test.ts`: pointer focus, field/link actions and modifier selection units.
@@ -115,7 +133,8 @@ note opens.
 
 The host injects `rpc`, `vault` and the host services `storage` and
 `dialogs`, and optionally `obsidianCompat` for `types.json`; the webview injects `editor`,
-`document`, `livePreview`, `commands`, `rpc` and `menu`. The webview provides
+`document`, `livePreview`, `commands`, `rpc` and `menu`, and optionally
+`suggest` for `[[` in a value. The webview provides
 `propertyRenderers`, so another feature can replace one property's markup.
 Widgets bind sheet content; heading interactions call `editor/focusTitle`.
 Edits emit `render/changed` and `editor/clearProjection`; RPC receives type
@@ -159,7 +178,9 @@ snapshot there.
 Native TextDocument save and undo are authoritative. Menus use the editor menu
 service; structured clipboard uses the `obsidian/properties` payload, which
 pasted into the note's text joins the note's properties, as in Obsidian. Type
-preferences follow the root supplied by the vault service. Source mode shows YAML; there, unlike Obsidian, the gutter and Fold All do
+preferences follow the root supplied by the vault service. A value's `[[` list leaves out blocks that have no id yet, which Obsidian
+offers and gives one. A click on a mismatch warning switches at once, and picking a type from the
+menu does not switch; Obsidian asks Update or Cancel for both. Source mode shows YAML; there, unlike Obsidian, the gutter and Fold All do
 not fold the front matter (only Toggle Fold Properties does). Removing the last
 property leaves a blank line where the fence was when the body opens with a
 `---` block, so that block stays body text rather than becoming the properties;

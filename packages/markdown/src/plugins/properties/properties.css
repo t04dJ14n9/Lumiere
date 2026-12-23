@@ -382,6 +382,7 @@
   display: flex;
   align-items: center;
   min-height: var(--property-row);
+  cursor: pointer;
 }
 .property-row:has(> .metadata-property-warning-icon:not([hidden]))
   > .metadata-property-value {
@@ -547,6 +548,10 @@
 .property-name-suggestions [role="option"] {
   padding: 4px 8px;
   cursor: pointer;
+}
+.property-suggestion-detail {
+  margin-left: 8px;
+  opacity: 0.6;
 }
 .property-name-suggestions [aria-selected="true"] {
   background: var(--vscode-list-activeSelectionBackground, var(--code));

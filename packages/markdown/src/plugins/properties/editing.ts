@@ -4,8 +4,10 @@ import type { EditorView } from "@codemirror/view";
 import { frontmatter, type PropertyEdit } from "../../markdown/properties";
 import { headerParts } from "../../markdown/properties/header-parts";
 import { editGroup } from "../document/api";
+import { propertyValueLookup, type ValueSources } from "./value-choices";
 import type { PropertyContext, Action } from "./context";
 import {
+  samePropertyTypes,
   type PropertyKind,
   type PropertyTypes,
 } from "../../markdown/properties/types";
@@ -24,6 +26,7 @@ interface PropertyEditingOptions {
   pageHeading(backward: boolean): void;
   signal: AbortSignal;
   propertyNames?(): Promise<readonly string[]>;
+  valueSources?: ValueSources;
   setCollapsed?(collapsed: boolean): void;
   /** Whether the sheet starts collapsed, as the host said when the panel opened. */
   collapsed?: boolean;
@@ -40,11 +43,23 @@ type PropertyEditor = NonNullable<PropertyContext["propertyEditor"]>;
  */
 export class PropertyEditing {
   private preferences: PropertyTypes = {};
+  private inferred: PropertyTypes = {};
   private collapsed: boolean;
+  /** The value each row had when the reader switched it to its type's control. */
+  private readonly switched = new Map<string, string>();
   private sequence = 0;
 
   constructor(private readonly options: PropertyEditingOptions) {
     this.collapsed = options.collapsed === true;
+  }
+
+  private isSwitched(key: string, value: unknown): boolean {
+    const isSameValue = this.switched.get(key) === JSON.stringify(value);
+    // A value that changed ends the switch, even if it later returns.
+    if (!isSameValue) {
+      this.switched.delete(key);
+    }
+    return isSameValue;
   }
 
   /** The `propertyEditor` capabilities handed to the rendered property sheet. */
@@ -65,10 +80,21 @@ export class PropertyEditing {
       edit: (expected, operation) => this.edit(expected, operation),
       isReadOnly: () => this.options.view()?.state.readOnly ?? false,
       types: () => this.preferences,
+      inferredTypes: () => this.inferred,
+      showsAssigned: (key, value) => this.isSwitched(key, value),
+      showAssigned: (key, value) => {
+        this.switched.set(key, JSON.stringify(value));
+        this.options.sheetChanged();
+      },
       setType: (key, kind) => {
+        this.switched.delete(key);
         this.options.setType(key, kind);
       },
       names: () => this.options.propertyNames?.() ?? Promise.resolve([]),
+      ...(this.options.valueSources && {
+        valueLookup: (key: string, present: readonly string[]) =>
+          propertyValueLookup(this.options.valueSources!, key, present),
+      }),
       collapsed: () => this.collapsed,
       setCollapsed: (collapsed) => this.setCollapsed(collapsed),
       action: this.options.action,
@@ -247,8 +273,15 @@ export class PropertyEditing {
    * panel made, so an answer the editor already holds changes nothing, and
    * one that differs changes only the sheet.
    */
+  receiveInferred(types: PropertyTypes): void {
+    if (!samePropertyTypes(this.inferred, types)) {
+      this.inferred = types;
+      this.options.sheetChanged();
+    }
+  }
+
   receiveTypes(message: { types: PropertyTypes }): void {
-    if (sameTypes(this.preferences, message.types)) {
+    if (samePropertyTypes(this.preferences, message.types)) {
       return;
     }
     this.preferences = message.types;
@@ -285,14 +318,6 @@ function copiedProperties(
   } catch {
     return undefined;
   }
-}
-
-function sameTypes(a: PropertyTypes, b: PropertyTypes): boolean {
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => a[key] === b[key])
-  );
 }
 
 export function isNestedPropertyValue(value: unknown): boolean {
