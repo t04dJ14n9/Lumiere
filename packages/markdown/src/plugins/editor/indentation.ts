@@ -9,6 +9,7 @@ import {
   textStart,
 } from "../../markdown/list-markup";
 import {
+  hasPreviousSibling,
   isQuoteListLine,
   itemLines,
   quoteItemLines,
@@ -161,68 +162,103 @@ function onListItem(state: EditorState): boolean {
   return listItem.test(text) || isQuoteListLine(text);
 }
 
+/**
+ * The selection starts on a list item with no sibling above it, which Obsidian
+ * does not indent: that would skip a level, or make the list a code block.
+ */
+function onFirstItem(state: EditorState): boolean {
+  if (state.selection.ranges.length !== 1 || onPlainQuote(state)) {
+    return false;
+  }
+  const line = state.doc.lineAt(state.selection.main.from);
+  return (
+    (listItem.test(line.text) || isQuoteListLine(line.text)) &&
+    !hasPreviousSibling(state, line)
+  );
+}
+
+/**
+ * The state the no-op rules judge. They look at a lone caret, so a selection
+ * within one quote line is judged by its cursor, and stays put like one.
+ */
+function guardState(state: EditorState): EditorState {
+  const { ranges, main } = state.selection;
+  const oneQuoteLine =
+    ranges.length === 1 &&
+    !main.empty &&
+    onPlainQuote(state) &&
+    state.doc.lineAt(main.from).number === state.doc.lineAt(main.to).number;
+  return oneQuoteLine
+    ? state.update({ selection: { anchor: main.head } }).state
+    : state;
+}
+
 /** Tab: HR/fence/math-fence no-op (BH-088/089/090), list (BH-057), footnote-def no-op (BH-067), link-ref no-op (BH-069), quoted-setext no-op (BH-068), quoted-ATX no-op (BH-070), nest quote (BH-058), setext no-op (BH-066), plain ATX no-op (BH-087), else indentMore. */
 export function indentTab(target: Target): boolean {
   if (caretOnLiteralLine(target.state)) {
     return indentMore(target);
   }
+  if (onFirstItem(target.state)) {
+    return true;
+  }
   return indentMarkdownLine(target);
 }
 
 function indentMarkdownLine(target: Target): boolean {
+  const state = guardState(target.state);
   // Before list: `- - -` / `* * *` look like list items but are thematic breaks;
   // indenting them into a CodeBlock destroys the HR (BH-088).
-  if (onThematicBreak(target.state)) {
+  if (onThematicBreak(state)) {
     return true;
   }
   // Fence opener/closer: indenting ≥4 spaces breaks the fence (BH-089).
-  if (onFenceLine(target.state)) {
+  if (onFenceLine(state)) {
     return true;
   }
   // Display-math $$ fence: indenting ≥4 spaces breaks the fence (BH-090).
-  if (onMathFence(target.state)) {
+  if (onMathFence(state)) {
     return true;
   }
   // Quoted HR before list (`> - - -`) and nestQuote (`> ---`) (BH-096).
-  if (onQuotedThematicBreak(target.state)) {
+  if (onQuotedThematicBreak(state)) {
     return true;
   }
-  if (onListItem(target.state)) {
+  if (onListItem(state)) {
     return reindent(target, 1);
   }
   // Footnote def (incl. quote-prefixed): no-op before nestQuote (BH-067).
-  if (onFootnoteDefinitionLine(target.state)) {
+  if (onFootnoteDefinitionLine(state)) {
     return true;
   }
   // Link ref def (incl. quote-prefixed): no-op before nestQuote (BH-069).
-  if (onLinkReferenceDefinitionLine(target.state)) {
+  if (onLinkReferenceDefinitionLine(state)) {
     return true;
   }
-  if (onQuotedSetextHeading(target.state)) {
+  if (onQuotedSetextHeading(state)) {
     return true; // BH-068: nestQuote would break the pair
   }
   // Quoted ATX before nestQuote — nesting `>` changes quote depth (BH-070).
-  if (onQuotedAtxHeading(target.state)) {
+  if (onQuotedAtxHeading(state)) {
     return true;
   }
   // Quoted fence before nestQuote — nesting `>` changes fence depth (BH-094).
-  if (onQuotedFenceLine(target.state)) {
+  if (onQuotedFenceLine(state)) {
     return true;
   }
   // Quoted $$ before nestQuote — nesting `>` changes fence depth (BH-095).
-  if (onQuotedMathFence(target.state)) {
+  if (onQuotedMathFence(state)) {
     return true;
   }
-  if (onPlainQuote(target.state)) {
+  if (onPlainQuote(state)) {
     return nestQuote(target);
   }
   // Setext title/underline: no-op like callout openers — indenting one line alone
   // destroys SetextHeading (BH-066).
-  if (onSetextHeading(target.state)) {
+  if (onSetextHeading(state)) {
     return true;
   }
   // Plain ATX: same CodeBlock break under a hard-tab indent unit (BH-087).
-  if (onPlainAtxHeading(target.state)) {
+  if (onPlainAtxHeading(state)) {
     return true;
   }
   return indentMore(target);
@@ -237,7 +273,7 @@ export function outdentTab(target: Target): boolean {
   if (onListItem(target.state)) {
     return reindent(target, -1);
   }
-  if (onQuotedSetextHeading(target.state)) {
+  if (onQuotedSetextHeading(guardState(target.state))) {
     return true; // BH-068: do not unwrap one `>`
   }
   if (onPlainQuote(target.state)) {

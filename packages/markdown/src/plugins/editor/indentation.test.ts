@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
+import { EditorSelection, EditorState } from "@codemirror/state";
 import { indentUnit } from "@codemirror/language";
 import {
   indentTab,
@@ -45,7 +45,52 @@ test("Tab indents a list item with its children, wherever the caret is", () => {
   assert.equal(apply("- one\n- |", indentTab), "- one\n\t- |");
   // A numbered item that starts a new level counts from 1, as in Obsidian.
   assert.equal(apply("1. one\n2. two|", indentTab), "1. one\n\t1. two|");
-  assert.equal(apply("- [ ] task|", indentTab, "  "), "  - [ ] task|");
+  assert.equal(
+    apply("- [ ] a\n- [ ] task|", indentTab, "  "),
+    "- [ ] a\n  - [ ] task|",
+  );
+});
+
+test("Tab leaves an item with no sibling above it, as in Obsidian", () => {
+  for (const text of [
+    "- a|\n- b",
+    "text\n\n- a|",
+    "- a\n\t- b|",
+    "- a\n  - b|",
+    "- a\n\t- b\n\t\t- c|",
+    "10. 甲\n    - 乙|",
+    "- a\n# Heading\n- b|",
+    "- a\n\ntext\n\n- b|",
+    "```\n- a\n```\n- b|",
+    "> - a|\n> - b",
+    "> - a\n>   - b|",
+    // Indented far enough to be code, not an item.
+    "\t- a\n- b|",
+    "- a\n\n      - code\n  - b|",
+    "  > - a\n- b|",
+    "- a\n> - b|",
+    "- «a»\n- b",
+    "«- a\n- b»",
+  ]) {
+    assert.equal(apply(text, indentTab), text.replace(/[«»]/g, ""), text);
+  }
+});
+
+test("Tab indents an item under an earlier sibling", () => {
+  for (const [before, after] of [
+    ["- a\n\n- b|", "- a\n\n\t- b|"],
+    // The sibling above may be indented further than the item.
+    ["  - a\n- b|", "  - a\n\t- b|"],
+    ["- a\n    - deep\n  - b|", "- a\n    - deep\n\t  - b|"],
+    ["text\n\n  - a\n- b|", "text\n\n  - a\n\t- b|"],
+    ["- a\n\t- x\n\n\t  more\n- b|", "- a\n\t- x\n\n\t  more\n\t- b|"],
+    ["- a\nlazy\n- b|", "- a\nlazy\n\t- b|"],
+    ["- a\n - b|", "- a\n\t - b|"],
+    ["> - a\n> - b|", "> - a\n>     - b|"],
+    ["- a\n\t- b\n\t- c|", "- a\n\t- b\n\t\t- c|"],
+  ] as const) {
+    assert.equal(apply(before, indentTab), after, before);
+  }
 });
 
 test("Shift+Tab outdents a list item with its children", () => {
@@ -135,16 +180,28 @@ test("Backspace at blockquote text start unwraps one quote level (BH-056)", () =
 });
 
 test("Tab indents a list under blockquote after the > (BH-057)", () => {
-  assert.equal(apply("> - |alpha", indentTab, "  "), ">   - |alpha");
-  assert.equal(apply("> - [ ] |task", indentTab, "  "), ">   - [ ] |task");
-  assert.equal(apply("> 1. |one", indentTab, "  "), ">   1. |one");
+  assert.equal(
+    apply("> - a\n> - |alpha", indentTab, "  "),
+    "> - a\n>   - |alpha",
+  );
+  assert.equal(
+    apply("> - a\n> - [ ] |task", indentTab, "  "),
+    "> - a\n>   - [ ] |task",
+  );
+  assert.equal(
+    apply("> 1. a\n> 2. |one", indentTab, "  "),
+    "> 1. a\n>   1. |one",
+  );
   // Children deepen with the parent.
   assert.equal(
-    apply("> - |parent\n>   - child", indentTab, "  "),
-    ">   - |parent\n>     - child",
+    apply("> - a\n> - |parent\n>   - child", indentTab, "  "),
+    "> - a\n>   - |parent\n>     - child",
   );
-  // Already nested: one more unit.
-  assert.equal(apply(">   - |child", indentTab, "  "), ">     - |child");
+  // Already nested: one more unit under its sibling.
+  assert.equal(
+    apply(">   - a\n>   - |child", indentTab, "  "),
+    ">   - a\n>     - |child",
+  );
 });
 
 test("Shift+Tab outdents a list under blockquote after the > (BH-057)", () => {
@@ -183,7 +240,10 @@ test("Tab nests a plain blockquote instead of tab-before-> (BH-058)", () => {
   // `[!note]text` is no callout in Obsidian: Tab nests the quote.
   assert.equal(apply("> |[!note]text", indentTab, "  "), "> > |[!note]text");
   // Quote-list still nests indent after > (BH-057), not another >.
-  assert.equal(apply("> - |item", indentTab, "  "), ">   - |item");
+  assert.equal(
+    apply("> - a\n> - |item", indentTab, "  "),
+    "> - a\n>   - |item",
+  );
 });
 
 test("Shift+Tab unwraps a plain blockquote level (BH-058)", () => {
@@ -861,7 +921,7 @@ test("Tab on plain ATX heading is a no-op (BH-087)", () => {
   assert.equal(apply("   # |Indented3", indentTab), "   # |Indented3");
   assert.equal(apply("# he|ading", indentTab, "  "), "# he|ading");
   // List-prefixed ATX still indents the list item (BH-057).
-  assert.equal(apply("- # |Title", indentTab, "  "), "  - # |Title");
+  assert.equal(apply("- a\n- # |Title", indentTab, "  "), "- a\n  - # |Title");
   // Plain paragraph still indents.
   assert.equal(apply("some| text", indentTab), "\tsome| text");
   // Setext still no-op (BH-066).
@@ -881,7 +941,7 @@ test("Tab on plain thematic break is a no-op (BH-088)", () => {
   // Setext underline still no-op via BH-066 (not HR).
   assert.equal(apply("Title\n---|", indentTab), "Title\n---|");
   // List item still indents (not a thematic break).
-  assert.equal(apply("- |item", indentTab, "  "), "  - |item");
+  assert.equal(apply("- a\n- |item", indentTab, "  "), "- a\n  - |item");
   // Plain paragraph still indents.
   assert.equal(apply("some| text", indentTab), "\tsome| text");
 });
@@ -899,7 +959,7 @@ test("Tab on plain fence opener/closer is a no-op (BH-089)", () => {
   // Inline code / paragraph still indents.
   assert.equal(apply("some| text", indentTab), "\tsome| text");
   // List still indents.
-  assert.equal(apply("- |item", indentTab, "  "), "  - |item");
+  assert.equal(apply("- a\n- |item", indentTab, "  "), "- a\n  - |item");
 });
 
 test("Tab on plain display-math $$ fence is a no-op (BH-090)", () => {
@@ -949,7 +1009,10 @@ test("Tab on quoted thematic break is a no-op (BH-096)", () => {
   // Plain thematic break also no-op (BH-088 #370).
   assert.equal(apply("---|", indentTab), "---|");
   // Quoted list item still indents.
-  assert.equal(apply("> - |item", indentTab, "  "), ">   - |item");
+  assert.equal(
+    apply("> - a\n> - |item", indentTab, "  "),
+    "> - a\n>   - |item",
+  );
   // Plain quote still nests.
   assert.equal(apply("> |quoted", indentTab, "  "), "> > |quoted");
 });
@@ -1006,4 +1069,106 @@ test("Shift+Tab on a top-level item leaves it and its children where they are", 
     apply("> - a|\n>   - b\n>     - c", outdentTab, "  "),
     "> - a|\n>   - b\n>     - c",
   );
+});
+
+/** The note and selection after `command` on the `«…»` or `|` selections. */
+function applyAll(text: string, command: Command, readOnly = false): string {
+  const ranges: { anchor: number; head: number }[] = [];
+  let doc = "";
+  for (const part of text.split(/([«»|])/u)) {
+    if (part === "«" || part === "|") {
+      ranges.push({ anchor: doc.length, head: doc.length });
+    } else if (part === "»") {
+      ranges[ranges.length - 1]!.head = doc.length;
+    } else {
+      doc += part;
+    }
+  }
+  let state = EditorState.create({
+    doc,
+    selection: EditorSelection.create(
+      ranges.map((r) => EditorSelection.range(r.anchor, r.head)),
+    ),
+    extensions: [
+      indentUnit.of("\t"),
+      EditorState.allowMultipleSelections.of(true),
+      EditorState.readOnly.of(readOnly),
+    ],
+  });
+  command({
+    state,
+    dispatch: (tr) => {
+      state = tr.state;
+    },
+  });
+  let result = state.doc.toString();
+  for (const range of [...state.selection.ranges].reverse()) {
+    const marks = range.empty ? ["|", ""] : ["«", "»"];
+    result =
+      result.slice(0, range.from) +
+      marks[0] +
+      result.slice(range.from, range.to) +
+      marks[1] +
+      result.slice(range.to);
+  }
+  return result;
+}
+
+test("Tab nests every selected quote line, as in Obsidian", () => {
+  for (const [before, after] of [
+    ["«> a\n> b»", "«> > a\n> > b»"],
+    ["> «甲»", "> > «甲»"],
+    ["> a|a\n> b\n> c|c", "> > a|a\n> b\n> > c|c"],
+    ["«> a\n>\n> - b\n\nplain\n> c»", "«> > a\n> >\n> > - b\n\nplain\n> > c»"],
+    ["«> [!note] T\n> body\n»> c", "«> > [!note] T\n> > body\n»> c"],
+    ["«> ```\n> x\n> ```»", "«> > ```\n> > x\n> > ```»"],
+    // The cursor's line decides: on plain text the lines indent.
+    ["«> a\nplain»", "\t«> a\n\tplain»"],
+    // One line keeps the guards a lone caret has.
+    ["> [!note] «T»", "> [!note] «T»"],
+    ["> # «T»", "> # «T»"],
+  ] as const) {
+    assert.equal(applyAll(before, indentTab), after, before);
+  }
+  assert.equal(applyAll("«> a\n> b»", indentTab, true), "«> a\n> b»");
+});
+
+test("Shift+Tab takes a level off every selected nested quote line", () => {
+  for (const [before, after] of [
+    ["«> > a\n> > b»", "«> a\n> b»"],
+    ["«> > > a\n> b\n> > c»", "«> > a\n> b\n> c»"],
+    ["> > «甲»", "> «甲»"],
+    // As in Obsidian, the caret's line decides: at one level nothing moves.
+    ["«> > a\n> b»", "«> > a\n> b»"],
+    ["> «top»", "> «top»"],
+  ] as const) {
+    assert.equal(applyAll(before, outdentTab), after, before);
+  }
+  assert.equal(applyAll("«> > a\n> > b»", outdentTab, true), "«> > a\n> > b»");
+});
+
+test("Shift+Tab from a one-level quote line outdents the indented lines", () => {
+  for (const [before, after] of [
+    ["«\t- a\n\t- b\n> quote»", "«- a\n- b\n> quote»"],
+    ["«\ttext\n\n> quote»", "«text\n\n> quote»"],
+    ["> quote|\n\t- a|", "> quote|\n- a|"],
+  ] as const) {
+    assert.equal(applyAll(before, outdentTab), after, before);
+  }
+});
+
+test("Changing quote levels writes each marker as `> ` and keeps the text", () => {
+  for (const [command, before, after] of [
+    [indentTab, ">a|", "> > a|"],
+    [indentTab, "«>>a\n>  b»", "«> > > a\n> >  b»"],
+    [outdentTab, "«>>a\n> > > b»", "«> a\n> > b»"],
+    [outdentTab, "«> >\n> >  c»", "«>\n>  c»"],
+  ] as const) {
+    assert.equal(applyAll(before, command), after, before);
+  }
+});
+
+test("A caret among the quote markers moves to the text", () => {
+  assert.equal(applyAll("|> a", indentTab), "> > |a");
+  assert.equal(applyAll(">| > a\n> > b|", outdentTab), "> |a\n> b|");
 });

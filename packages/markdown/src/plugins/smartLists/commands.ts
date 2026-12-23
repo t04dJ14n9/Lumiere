@@ -103,17 +103,22 @@ function matchSourceIndent(state: EditorState, tr: Transaction): Transaction {
   });
 }
 
-/** Empty bullet/number item (no task box): Enter outdents or leaves the list. */
+/**
+ * An empty item Enter outdents or removes: not a top-level task, which first
+ * loses its box.
+ */
 function isEmptyListItem(text: string): boolean {
-  const { marker, task } = lineMarkup(text);
+  const { quotes, marker, task } = lineMarkup(text);
   return (
-    marker !== "" && task === "" && text.slice(textStart(text)).trim() === ""
+    marker !== "" &&
+    (task === "" || /^[ \t]+$/u.test(quotes)) &&
+    text.slice(textStart(text)).trim() === ""
   );
 }
 
 /**
- * Enter on an empty nested item steps out one list level; on a top-level empty
- * item it leaves the list. Done here so a tab-indented empty sibling under a
+ * Enter on an empty nested item steps out one list level, keeping a task's box;
+ * on a top-level empty item it leaves the list. Done here so a tab-indented empty sibling under a
  * spaces-indented parent cannot become `\t--` via CodeMirror (BH-051).
  */
 function leaveEmptyListItem(
@@ -121,7 +126,7 @@ function leaveEmptyListItem(
   line: { from: number; to: number; number: number; text: string },
 ): boolean {
   const { state } = target;
-  const { quotes, marker } = lineMarkup(line.text);
+  const { quotes, marker, task } = lineMarkup(line.text);
   if (quotes.includes(">")) {
     return false;
   }
@@ -145,7 +150,7 @@ function leaveEmptyListItem(
         break;
       }
     }
-    insert = (newPad ?? "") + marker;
+    insert = (newPad ?? "") + marker + task;
   }
   target.dispatch(
     state.update({

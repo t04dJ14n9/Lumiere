@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
+import { EditorState, type Extension } from "@codemirror/state";
 import { ensureSyntaxTree, indentUnit } from "@codemirror/language";
 import { insertNewlineAndIndent } from "@codemirror/commands";
 import { markdownLanguageSupport } from "../../../src/markdown/dialect";
@@ -14,12 +14,16 @@ import { exitSetextHeading } from "../../../src/plugins/smartLists/setext-enter"
 type Command = typeof continueList;
 
 /** Applies `command` with the caret at `|` and returns the text with `|`. */
-function apply(text: string, command: Command): string {
+function apply(
+  text: string,
+  command: Command,
+  extensions: Extension[] = [],
+): string {
   const head = text.indexOf("|");
   let state = EditorState.create({
     doc: text.replace("|", ""),
     selection: { anchor: head },
-    extensions: [markdownLanguageSupport()],
+    extensions: [markdownLanguageSupport(), ...extensions],
   });
   // Parse it all; the state gives the finished tree after a transaction.
   ensureSyntaxTree(state, state.doc.length, 5000);
@@ -986,4 +990,17 @@ test("Enter after a closed comment on a continuation line starts the next item",
   for (const text of ["- item\n\n  %%\n  a|", "- item\n\n  <!--\n  a|"]) {
     assert.doesNotMatch(applyOrNewline(text, continueList), /\n- \|/u);
   }
+});
+
+test("Enter on an empty nested task outdents it and keeps the box", () => {
+  assert.equal(apply("- a\n\t- [ ] |", continueList), "- a\n- [ ] |");
+  assert.equal(apply("- a\n    - [x] |", continueList), "- a\n- [x] |");
+  assert.equal(
+    apply("- [ ] 甲\n  - [ ] 乙\n    - [ ] |", continueList),
+    "- [ ] 甲\n  - [ ] 乙\n  - [ ] |",
+  );
+  assert.equal(
+    apply("1. [ ] a\n\t1. [ ] |\n2. b", continueList, [renumberOnEdit]),
+    "1. [ ] a\n2. [ ] |\n3. b",
+  );
 });

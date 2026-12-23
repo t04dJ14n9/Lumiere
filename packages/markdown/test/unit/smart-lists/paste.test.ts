@@ -56,3 +56,37 @@ test("other pastes are left alone", () => {
   assert.equal(paste("- ", "-not a marker")[0], "- -not a marker");
   assert.equal(paste("- ", "text then\n- item")[0], "- text then\n- item");
 });
+
+/** `text` pasted over `«…»`, or at `|`, in `doc`. */
+function pasteAt(doc: string, text: string): string {
+  const from = doc.search(/[«|]/u);
+  const to = doc.includes("»") ? doc.indexOf("»") - 1 : from;
+  let state = EditorState.create({
+    doc: doc.replace(/[«»|]/gu, ""),
+    selection: { anchor: from, head: to },
+    extensions: [markdownLanguageSupport(), renumberOnEdit, pasteIntoListItem],
+  });
+  state = state.update({
+    ...state.replaceSelection(text),
+    userEvent: "input.paste",
+  }).state;
+  const at = state.selection.main.head;
+  return state.sliceDoc(0, at) + "|" + state.sliceDoc(at);
+}
+
+// Obsidian 1.16.2 keeps one marker whenever only a marker is before the paste.
+test("a list item pasted before or over an item's text keeps one marker", () => {
+  assert.equal(pasteAt("- |foo", "- bar "), "- bar |foo");
+  assert.equal(pasteAt("- «old»", "- new"), "- new|");
+  assert.equal(pasteAt("\t- «旧的» 尾", "* 新"), "\t- 新| 尾");
+  assert.equal(pasteAt("- «old\n- other»\n- z", "- new"), "- new|\n- z");
+  assert.equal(pasteAt("> - |foo", "- bar "), "> - bar |foo");
+  assert.equal(pasteAt("1. |b", "- a\n"), "1. a\n|b");
+  assert.equal(pasteAt("- [x] |foo", "- [ ] a "), "- [ ] a |foo");
+  assert.equal(pasteAt("- [x] «old»", "- new"), "- [x] new|");
+  // More than the marker before the paste: nothing is merged.
+  assert.equal(pasteAt("- a«b»", "- new"), "- a- new|");
+  assert.equal(pasteAt("«- old»", "- new"), "- new|");
+  // In code the marker is text.
+  assert.equal(pasteAt("```\n- |x\n```", "- y"), "```\n- - y|x\n```");
+});

@@ -7,8 +7,12 @@ Obsidian's Smart lists setting.
 
 The plugin registers an owned Enter/Shift+Enter keymap. Enter continues
 bullets, numbers (renumbering the rest of an ordered list), quotes and tasks
-(a new task starts unchecked), keeping the spaces before the caret; on an
-empty item it leaves the list, or moves a nested item out one level; on an
+(a new task starts unchecked), keeping the spaces before the caret; at the
+end of an item with sub-items it adds the first of them, or, while they are
+folded, the item's next sibling after them (as in Obsidian 1.16.2, a sub-item
+is at least one tab or four spaces deeper); on an
+empty item it leaves the list, or moves a nested item out one level (a task
+keeps its box); on an
 empty quoted line it steps out one quote level; on an item's continuation
 line it starts the next item (a quote, code, math or table inside the item
 goes on as itself instead). Inside code, math, frontmatter and HTML or comment
@@ -25,16 +29,19 @@ lang-markdown's language data. Disabling the plugin removes the keymap
 without changing the document. The list rules were measured in Obsidian
 (`docs/OBSIDIAN_KEYS.md`).
 
-Pasting a list item onto an empty one keeps one marker, as Obsidian 1.14
-does: the line's marker stays and the pasted one goes, a pasted checkbox
-takes the place of the line's, and the other pasted lines stay as they are,
-ordered ones numbered again (`paste.ts`).
+Pasting a list item where only a list marker is before the caret or selection
+keeps one marker, as in Obsidian 1.16.2: the line's marker stays and the pasted
+one goes, a pasted checkbox takes the place of the line's, and the other pasted
+lines stay as they are, ordered ones numbered again (`paste.ts`). Inside a fence,
+frontmatter and other literal blocks (not indented code) the paste is left as it
+is.
 
 ## Files
 
 - `manifest.ts`: enablement and empty configuration schema.
 - `commands.ts`: Enter and Shift+Enter commands.
 - `item-enter.ts`: the next item from an item's continuation line.
+- `child-enter.ts`: Enter at the end of an item with sub-items.
 - `vim-open.ts`: the line Vim's `o` and `O` open.
 - `webview.ts`: owned keymap registration.
 

@@ -1,5 +1,9 @@
 import type { EditorState, Line } from "@codemirror/state";
-import { isEmptyQuote, lineMarkup } from "../../markdown/list-markup";
+import {
+  isEmptyQuote,
+  isThematicBreakLine,
+  lineMarkup,
+} from "../../markdown/list-markup";
 
 export function width(state: EditorState, text: string): number {
   const space = /^\s*/.exec(text)?.[0] ?? "";
@@ -98,4 +102,55 @@ export function quoteItemLines(
       ? "blank"
       : quoteListNestIndent(state, next.quotes);
   });
+}
+
+/** Blocks that end a list when they start unindented. */
+const ENDS_LIST = /^(?:#{1,6}(?:\s|$)|>|```|~~~)/u;
+/** Columns past its parent's text from which a line is code, not an item. */
+const CODE_INDENT = 4;
+
+/**
+ * Whether an earlier item of the same list sits at the level of the item on
+ * `line`, within the same quotes: the one it would be indented under.
+ */
+export function hasPreviousSibling(state: EditorState, line: Line): boolean {
+  const { quotes } = lineMarkup(line.text);
+  const prefix = quotes.slice(0, quotes.lastIndexOf(">") + 1);
+  const unquoted = (text: string) =>
+    prefix === "" ? text : text.slice(prefix.length).replace(/^ /u, "");
+  const own = width(state, unquoted(line.text));
+  // The least indented of the deeper items passed on the way up. With no item
+  // at this level above them, it is the sibling.
+  let deeper = Infinity;
+  for (let n = line.number - 1; n >= 1; n--) {
+    const current = state.doc.line(n).text;
+    if (!current.startsWith(prefix)) {
+      break;
+    }
+    const text = unquoted(current);
+    const indent = width(state, text);
+    if (text.trim() === "") {
+      continue;
+    }
+    const { quotes: nested, marker } = lineMarkup(text);
+    // An item in a quote of its own belongs to that quote's list.
+    const isItem =
+      marker !== "" && !nested.includes(">") && !isThematicBreakLine(text);
+    if (indent > own) {
+      deeper = isItem ? Math.min(deeper, indent) : deeper;
+      continue;
+    }
+    if (isItem) {
+      // Under this item's text, it is the parent and `deeper` its child.
+      const column = indent + markerWidth(text);
+      return own < column || deeper < column + CODE_INDENT;
+    }
+    // An unindented paragraph after a blank line is outside the list.
+    const startsBlock =
+      n === 1 || unquoted(state.doc.line(n - 1).text).trim() === "";
+    if (indent === 0 && (startsBlock || ENDS_LIST.test(text))) {
+      break;
+    }
+  }
+  return deeper < CODE_INDENT;
 }
