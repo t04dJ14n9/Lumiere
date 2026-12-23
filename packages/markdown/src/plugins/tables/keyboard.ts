@@ -1,4 +1,5 @@
 import { editGroup } from "../document/api";
+import type { Command } from "@codemirror/view";
 import {
   insertRow,
   rectangle,
@@ -290,11 +291,7 @@ export class TableKeyboard {
     const edge =
       this.grid.start() + (direction > 0 ? this.grid.block.source.length : 0);
     const adjacent = doc.lineAt(edge).number + direction;
-    this.entryColumn =
-      this.projection.active?.column ?? this.selection.range?.head.column ?? 0;
-    this.projection.close();
-    delete this.selection.range;
-    this.actions.deactivate();
+    this.release();
     if (adjacent >= 1 && adjacent <= doc.lines) {
       outer.dispatch({
         selection: { anchor: doc.line(adjacent).from },
@@ -312,6 +309,38 @@ export class TableKeyboard {
     this.selection.highlight();
     outer.state.facet(tableSelectionChanges)(false);
     outer.focus();
+  }
+
+  /** Leave the grid, remembering the column for the way back in. */
+  private release(): void {
+    this.entryColumn =
+      this.projection.active?.column ?? this.selection.range?.head.column ?? 0;
+    this.projection.close();
+    delete this.selection.range;
+    this.actions.deactivate();
+  }
+
+  /**
+   * Leave the table for a motion through the note (see `noteMotionKeys`). One
+   * that ends at the caret inside the table, at the note's start or end, opens
+   * the corner cell there.
+   */
+  leaveFor(direction: -1 | 1, command: Command): boolean {
+    const outer = this.grid.outer;
+    const from = this.grid.start();
+    const to = from + this.grid.block.source.length;
+    this.release();
+    this.selection.highlight();
+    outer.focus();
+    outer.dispatch({ selection: { anchor: direction < 0 ? from : to } });
+    command(outer);
+    const { head, empty } = outer.state.selection.main;
+    if (empty && head >= from && head <= to) {
+      this.enterCorner(direction < 0 ? 1 : -1);
+    } else {
+      outer.state.facet(tableSelectionChanges)(!empty);
+    }
+    return true;
   }
 
   /** Open the first or last row's cell; false when none opens. */

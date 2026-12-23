@@ -1,3 +1,7 @@
+import { EditorView } from "@codemirror/view";
+import { isInTableCell } from "../../markdown/table-cell";
+import { activeTables } from "./state";
+
 /**
  * A focusout that left the table. CodeMirror detaching the widget because it
  * scrolled out of the viewport also blurs it, but is not that departure: the
@@ -52,6 +56,28 @@ function focusIsUnclaimed(
     active === editorRoot
   );
 }
+
+/**
+ * The note's caret follows the open cell. A change that leaves it in no table
+ * took this one away, as undo or an edit from outside does, and the keyboard
+ * with it: the note takes it back.
+ */
+export const focusAfterRemovedTable = EditorView.updateListener.of((update) => {
+  const { view, state, docChanged } = update;
+  const isUnclaimed = () => focusIsUnclaimed(view.dom.ownerDocument, view.dom);
+  if (
+    docChanged &&
+    activeTables.has(view) &&
+    isUnclaimed() &&
+    !isInTableCell(state)
+  ) {
+    queueMicrotask(() => {
+      if (isUnclaimed()) {
+        view.focus();
+      }
+    });
+  }
+});
 
 /** Put a retained cell editor back when its table scrolls into view. */
 export function resumeRetainedCell(

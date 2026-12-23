@@ -181,6 +181,7 @@ test("table menus preserve axis bounds, command focus and action order", () => {
       "Align left",
       "Align center",
       "Align right",
+      "Align default",
       "Duplicate column",
       "Delete column",
       "Sort by column (A to Z)",

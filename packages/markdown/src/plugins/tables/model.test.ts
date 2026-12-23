@@ -7,6 +7,7 @@ import {
   copyCellsObsidian,
   pastedCells,
   pastedMarkdownCells,
+  tabularCells,
 } from "../../markdown/tables/clipboard-formats";
 import {
   cellText,
@@ -264,4 +265,53 @@ test("a pasted quoted spreadsheet cell becomes one table cell with <br> and esca
       ["A", "x\\|y<br>z"],
     ],
   );
+});
+
+test("tabularCells reads Markdown tables, fenced rows and tab-separated text", () => {
+  const grid = [
+    ["a", "b"],
+    ["1", "2"],
+  ];
+  for (const text of [
+    "a | b\n--- | ---\n1 | 2",
+    "\n\n| a | b |\r\n| 1 | 2 |\r\n\r\n",
+    "  | a | b |  \r  | 1 | 2 |",
+    "a\tb\r\n1\t2\r\n",
+  ]) {
+    assert.deepEqual(tabularCells(text), grid, text);
+  }
+  assert.deepEqual(tabularCells("| a | b |"), [["a", "b"]]);
+  // A spreadsheet's empty rows and its text come as they are.
+  assert.deepEqual(tabularCells("\t\n a\tx\\|y\n\t\n"), [
+    ["", ""],
+    [" a", "x\\|y"],
+    ["", ""],
+  ]);
+  assert.deepEqual(tabularCells("| x\\|y | z |"), [["x|y", "z"]]);
+  assert.deepEqual(tabularCells("| a | b |\n| 1 |"), [
+    ["a", "b"],
+    ["1", ""],
+  ]);
+});
+
+test("tabularCells gives nothing for text that is not tabular", () => {
+  for (const text of [
+    "",
+    "word",
+    "one\ntwo",
+    "this | that",
+    "| a |\n\n| 1 |",
+    "a | b\n- | -\n\n1 | 2",
+  ]) {
+    assert.equal(tabularCells(text), undefined, text);
+  }
+});
+
+test("tabularCells drops an empty header row only from converted HTML", () => {
+  const text = "|   |   |\n| - | - |\n| 1 | 2 |";
+  assert.deepEqual(tabularCells(text, true), [["1", "2"]]);
+  assert.deepEqual(tabularCells(text), [
+    ["", ""],
+    ["1", "2"],
+  ]);
 });

@@ -109,11 +109,28 @@ export class TableGrid {
     if (from === undefined) {
       return false;
     }
+    const start = source ? from : this.removalStart(from);
     this.outer.dispatch({
-      changes: { from, to: from + this.block.source.length, insert: source },
+      // A removed table leaves the caret where it was.
+      ...(!source && { selection: { anchor: start } }),
+      changes: {
+        from: start,
+        to: from + this.block.source.length,
+        insert: source,
+      },
       annotations: editGroup.of(this.commandGroup()),
     });
     return true;
+  }
+
+  /**
+   * Where removing the table at `from` starts. The indent before a table in a
+   * list item is not part of the block, so a line holding only that goes too;
+   * a list or quote marker stays.
+   */
+  private removalStart(from: number): number {
+    const line = this.outer.state.doc.lineAt(from);
+    return line.text.slice(0, from - line.from).trim() ? from : line.from;
   }
 
   /** The block's source for `tableMarkdown` (see `replace`). */

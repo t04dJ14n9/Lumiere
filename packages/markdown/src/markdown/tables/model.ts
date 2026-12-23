@@ -69,6 +69,11 @@ function cells(line: string, offset: number): Cell[] {
   });
 }
 
+/** The texts of one line's cells, as a table's row reads them. */
+export function lineCells(line: string): string[] {
+  return cells(line, 0).map((cell) => cell.text);
+}
+
 export function parseTable(source: string): Table | undefined {
   const lines = source.split("\n");
   if (lines.length < 2 || boundaries(lines[0]!).length === 0) {

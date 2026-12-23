@@ -5,7 +5,7 @@ import {
 } from "../../markdown/tables/model";
 import type { Axis } from "../../markdown/tables/operations";
 import { tableSelectionChanges } from "./state";
-import type { TableGrid } from "./grid";
+import { sameCell, type TableGrid } from "./grid";
 import type { CellProjection } from "./projection";
 import type { TableEnvironment } from "./environment";
 import { TableSelectionDrag, type GestureFinish } from "./selection-drag";
@@ -172,9 +172,7 @@ export class TableSelection {
     if (!position) {
       return;
     }
-    if (event.shiftKey && this.range) {
-      this.range = { anchor: this.range.anchor, head: position };
-      this.highlight();
+    if (event.shiftKey && this.extendTo(position)) {
       event.preventDefault();
       return;
     }
@@ -190,6 +188,25 @@ export class TableSelection {
     if (!insideCellEditor) {
       event.preventDefault();
     }
+  }
+
+  /**
+   * A Shift press extends the grid selection, or, as in Obsidian, selects
+   * from the open cell to another one. False leaves the press to the cell.
+   */
+  private extendTo(position: CellPosition): boolean {
+    if (this.range) {
+      this.range = { anchor: this.range.anchor, head: position };
+      this.highlight();
+      return true;
+    }
+    const { active } = this.projection;
+    if (!active || sameCell(active, position)) {
+      return false;
+    }
+    this.select({ anchor: active, head: position });
+    this.grid.root.focus({ preventScroll: true });
+    return true;
   }
 
   highlight(): void {

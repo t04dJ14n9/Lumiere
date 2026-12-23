@@ -871,6 +871,11 @@
         "category": "VSCodian"
       },
       {
+        "command": "vscodian.markdown.tableAlignDefault",
+        "title": "%command.vscodian.markdown.tableAlignDefault.title%",
+        "category": "VSCodian"
+      },
+      {
         "command": "vscodian.markdown.tableSortAscending",
         "title": "%command.vscodian.markdown.tableSortAscending.title%",
         "category": "VSCodian"
@@ -878,6 +883,11 @@
       {
         "command": "vscodian.markdown.tableSortDescending",
         "title": "%command.vscodian.markdown.tableSortDescending.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.tableDeleteTable",
+        "title": "%command.vscodian.markdown.tableDeleteTable.title%",
         "category": "VSCodian"
       },
       {
@@ -2423,11 +2433,19 @@
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.tables"
         },
         {
+          "command": "vscodian.markdown.tableAlignDefault",
+          "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.tables"
+        },
+        {
           "command": "vscodian.markdown.tableSortAscending",
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.tables"
         },
         {
           "command": "vscodian.markdown.tableSortDescending",
+          "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.tables"
+        },
+        {
+          "command": "vscodian.markdown.tableDeleteTable",
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.tables"
         },
         {

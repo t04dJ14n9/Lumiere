@@ -108,6 +108,7 @@ async function startTables(before?: (root: Root) => void) {
   return {
     root,
     fiber,
+    view,
     renderers,
     extensions,
     commands,
@@ -239,5 +240,22 @@ test("a table menu action that fails is reported on the table", async () => {
   // The menu logs the rejection; the table shows its message.
   await assert.rejects(async () => paste.run!(), /Paste again/);
   assert.deepEqual(reported, ["The table changed. Paste again."]);
+  await tables.dispose();
+});
+
+test("Insert Table goes on into the new table only when the note has the focus", async () => {
+  const tables = await startTables();
+  const lookups: string[] = [];
+  Object.assign(tables.view.dom, {
+    querySelectorAll: (selector: string) => {
+      lookups.push(selector);
+      return [];
+    },
+  });
+  await tables.commands.get("editor:insert-table")!();
+  assert.deepEqual(lookups, []);
+  Object.assign(tables.view, { hasFocus: true });
+  await tables.commands.get("editor:insert-table")!();
+  assert.deepEqual(lookups, [".hybrid-table"]);
   await tables.dispose();
 });

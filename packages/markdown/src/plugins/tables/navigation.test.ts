@@ -9,6 +9,7 @@ import {
   type CellRange,
 } from "../../markdown/tables/model";
 import { TableKeyboard } from "./keyboard";
+import { noteMotionKeys } from "./note-motion-keys";
 import {
   cellArrow,
   entersTable,
@@ -337,4 +338,47 @@ test("sideways keys at a table's edge reach into it rather than its hidden sourc
   assert.equal(reaches(from, -1, true), true, "Backspace joins the header");
   assert.equal(reaches(to, 1, false), false, "Right leaves downwards");
   assert.equal(reaches(to, 1, true), true, "Delete joins the last row");
+});
+
+test("a note motion from a cell starts at the table's near edge", () => {
+  const table = "| a |\n| - |\n| 1 |";
+  let state = EditorState.create({ doc: `up\n\n${table}\n\ndown` });
+  const opened: unknown[] = [];
+  const outer = {
+    get state() {
+      return state;
+    },
+    dispatch(spec: TransactionSpec) {
+      state = state.update(spec).state;
+    },
+    focus() {},
+  } as unknown as EditorView;
+  const keyboard = new TableKeyboard(
+    {
+      outer,
+      start: () => 4,
+      block: { source: table },
+      model: parseTable(table)!,
+    } as unknown as TableGrid,
+    {
+      close() {},
+      open: (position: unknown) => opened.push(position) > 0,
+    } as unknown as CellProjection,
+    { highlight() {} } as TableSelection,
+    { request() {}, deactivate() {}, menu() {} },
+  );
+  const bindings = noteMotionKeys((direction, command) =>
+    keyboard.leaveFor(direction, command),
+  );
+  const press = (key: string) =>
+    bindings.find((binding) => binding.key === key)!.run!(outer);
+  press("Mod-Home");
+  assert.equal(state.selection.main.head, 0);
+  press("Mod-End");
+  assert.equal(state.selection.main.head, state.doc.length);
+  assert.deepEqual(opened, []);
+  // With nothing below the table, the note's end is its last cell's.
+  state = EditorState.create({ doc: `up\n\n${table}` });
+  press("Mod-End");
+  assert.deepEqual(opened, [{ row: 1, column: 0 }]);
 });

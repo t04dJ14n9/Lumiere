@@ -4,6 +4,7 @@ import type { InputGrouping } from "../document/api";
 import type { MenuItem } from "../editor/api";
 import type { VimService } from "../vim/api";
 import type { LinksService } from "../links/api";
+import type { PasteData } from "../pasteHtml/api";
 export type Action =
   | "save"
   | "undo"
@@ -56,4 +57,6 @@ export interface TableEnvironment {
   /** Writes text to the clipboard. Resolves false when the write failed; it never rejects. */
   copy(text: string): Promise<boolean>;
   paste(): Promise<string>;
+  /** Clipboard HTML as the note's paste converts it to Markdown. */
+  convertPaste?(data: PasteData): Promise<PasteData>;
 }

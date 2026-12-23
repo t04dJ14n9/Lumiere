@@ -20,6 +20,7 @@ import { cellNavKey, cellNavigation, type CellStep } from "./navigation";
 import { installCellWordNavigation } from "./word-navigation";
 import type { WordMotion } from "./word-motion";
 import { t } from "@workshop/l10n";
+import { noteMotionKeys, type NoteMotion } from "./note-motion-keys";
 
 export type CellSelection = number | "all" | { anchor: number; head: number };
 
@@ -40,6 +41,9 @@ interface CellEditorOptions {
   arrow(step: CellStep, extend: boolean): boolean;
   word(motion: WordMotion, count: number): boolean;
   documentLine(line: number | "last"): boolean;
+  noteMotion: NoteMotion;
+  /** True when the table takes the paste (it fills cells). */
+  paste(event: ClipboardEvent): boolean;
 }
 
 let session = 0;
@@ -266,6 +270,7 @@ export function cellKeymap(options: CellEditorOptions) {
   // run (BH-039). Insert-mode and Vim-off already reached the keymap path.
   return Prec.highest([
     EditorView.domEventHandlers({
+      paste: (event) => options.paste(event),
       keydown(event, view) {
         const nav = cellNavKey(event);
         if (!nav) {
@@ -283,6 +288,7 @@ export function cellKeymap(options: CellEditorOptions) {
     }),
     keymap.of([
       ...cellLinkKeys(options),
+      ...noteMotionKeys(options.noteMotion),
       {
         key: "Mod-s",
         run: () => options.action("save"),

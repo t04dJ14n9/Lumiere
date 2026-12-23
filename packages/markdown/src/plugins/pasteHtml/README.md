@@ -35,7 +35,7 @@ as Obsidian's does: it inserts the clipboard's text with no conversion.
 
 Injects `editor` and `commands`; provides no service. Emits and listens to the awaited
 `paste/transform` pipeline; queries `editor/projectSelection` to preserve grid
-paste. `vscodian.markdown.plugins.pasteHtml.enabled` defaults to true. **Paste as Plain Text**
+paste, and `paste/claim` so a table takes a paste that fills cells. `vscodian.markdown.plugins.pasteHtml.enabled` defaults to true. **Paste as Plain Text**
 is in the note menu only, with no key.
 
 ## Limits and differences from Obsidian
@@ -50,7 +50,7 @@ them, so `*a*` from a web page turns italic and `[[1]](#cite)` becomes a
 wikilink.
 
 Rectangular table paste retains TSV semantics; HTML conversion applies inside a
-focused cell. Menu paste receives plain text from VS Code's clipboard API. After
+focused cell, where a table in it fills cells (see the tables plugin). Menu paste receives plain text from VS Code's clipboard API. After
 conversion, the attachments plugin downloads or decodes remote and data-URI
 images, saves them under `files.attachmentFolder`, and rewrites embeds; failed
 images stay as in the pasted Markdown. Shift+Mod+V, code and property inputs

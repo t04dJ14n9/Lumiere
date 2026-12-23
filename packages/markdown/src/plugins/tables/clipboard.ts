@@ -26,7 +26,7 @@ interface CellSessionSnapshot {
   active: Partial<CellPosition>;
 }
 
-function isCurrentCellSession(
+export function isCurrentCellSession(
   projection: Pick<CellProjection, "sessionRevision" | "active">,
   snapshot: CellSessionSnapshot,
 ): boolean {
@@ -44,8 +44,20 @@ function isCurrentCellSession(
  */
 const lastCopies = new WeakMap<object, { text: string; rows: string[][] }>();
 
+/** The cells behind `text`, if it is what these tables copied last. */
+export function copiedRows(
+  copies: object,
+  text: string,
+): string[][] | undefined {
+  const own = lastCopies.get(copies);
+  return own?.text === text.replace(/\r\n/g, "\n") ? own.rows : undefined;
+}
+
 /** Clipboard and formatting operations over cell text or a rectangular range. */
 export class TableClipboard {
+  /** Cut removes whole rows or columns; false leaves them to be emptied. */
+  removeLines?: (range: CellRange, back: boolean) => boolean;
+
   constructor(
     private readonly grid: TableGrid,
     private readonly projection: CellProjection,
@@ -117,7 +129,7 @@ export class TableClipboard {
       "obsidian/table",
       JSON.stringify(copyCellsObsidian(model, range)),
     );
-    if (cut) {
+    if (cut && !this.removeLines?.(range, true)) {
       this.grid.replace(writeCells(model, range, [[""]]));
     }
   }
@@ -159,9 +171,9 @@ export class TableClipboard {
     if (!text) {
       return;
     }
-    const own = lastCopies.get(this.environment);
-    if (own?.text === text.replace(/\r\n/g, "\n")) {
-      this.grid.replace(writeCells(this.grid.model, range, own.rows));
+    const own = copiedRows(this.environment, text);
+    if (own) {
+      this.grid.replace(writeCells(this.grid.model, range, own));
       return;
     }
     const cells =
@@ -209,7 +221,14 @@ export class TableClipboard {
         t("The table or selection changed before Cut completed. Cut again."),
       );
     }
-    this.clearCells(range);
+    this.cutCells(range, grid !== undefined);
+  }
+
+  /** A cell the menu was opened on is emptied, never a whole row or column. */
+  private cutCells(range: CellRange, gridSelected: boolean): void {
+    if (!(gridSelected && this.removeLines?.(range, true))) {
+      this.clearCells(range);
+    }
   }
 
   /**

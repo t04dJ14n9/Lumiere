@@ -70,7 +70,8 @@ function registerPasteCapture(ctx: Context): void {
               return;
             }
             const html = clipboardHtml(event.clipboardData);
-            if (!html.trim()) {
+            // A table cell takes a paste that fills cells itself.
+            if (!html.trim() || ctx.bail("paste/claim", event)) {
               return;
             }
             event.preventDefault();

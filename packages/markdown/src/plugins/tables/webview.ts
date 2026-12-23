@@ -8,12 +8,15 @@ import type {} from "../commands/api";
 import type {} from "../formatting/api";
 import type { VimService } from "../vim/api";
 import type {} from "../links/api";
+import type { PasteData } from "../pasteHtml/api";
 import { protocol as editorProtocol } from "../editor/protocol";
 import { keymap, type KeyBinding } from "@codemirror/view";
+import type { Extension } from "@codemirror/state";
 import {
   TableWidget,
   enableTableRetention,
   enterTable,
+  enterTableAtSourcePosition,
   evictDisconnectedTables,
   stepIntoTable,
 } from "./widget";
@@ -28,12 +31,14 @@ import { TableContent } from "./content";
 import { tableCommands } from "./manifest";
 import { insertTable, tableOperation } from "./commands";
 import { vimTableEntry } from "./vim-entry";
+import { keepBlankLineAboveTables } from "./blank-line-above";
 import { listenForTableWheel } from "./scroll-input";
 import { cellPointerOffset } from "./cell-pointer";
 import { matchesEditableTable } from "./renderer-match";
 import { reportingFailures } from "./menu";
 import { cellsFollowNoteReadOnly } from "./cell-read-only";
 import { tableNoteEdges } from "./note-edges";
+import { focusAfterRemovedTable } from "./focus-lifetime";
 import { t } from "@workshop/l10n";
 export const tablesWebview: Plugin = {
   name: "tables",
@@ -123,7 +128,18 @@ function createEnvironment(ctx: Context): TableEnvironment {
         },
       ),
     paste: () => editor.clipboard.read(),
+    convertPaste: (data) => convertPaste(ctx, data),
   };
+}
+
+/** The note's HTML paste conversion; without it the data is as it came. */
+async function convertPaste(ctx: Context, data: PasteData): Promise<PasteData> {
+  try {
+    return await ctx.pipeline("paste/transform", data);
+  } catch (error) {
+    ctx.logger.warn("Paste failed", error);
+    return data;
+  }
 }
 
 function registerTableWheelInput(ctx: Context): void {
@@ -144,6 +160,7 @@ function registerTableExtensions(ctx: Context): void {
         ]),
         cellsFollowNoteReadOnly,
         tableNoteEdges,
+        blankLineAboveTables(ctx),
         tableActions.of((action) => {
           void ctx.commands.run(action);
         }),
@@ -155,10 +172,27 @@ function registerTableExtensions(ctx: Context): void {
             { coalesce: true },
           ),
         ),
+        focusAfterRemovedTable,
       ],
       { slot: "override" },
     ),
   );
+}
+
+/**
+ * Only where a table is drawn, and not for an input method's composition or a
+ * Vim operator.
+ */
+function blankLineAboveTables(ctx: Context): Extension {
+  const { livePreview, vim, editor } = ctx;
+  return keepBlankLineAboveTables(() => {
+    const mode = vim?.mode(editor.view);
+    return (
+      livePreview.mode === "livePreview" &&
+      !editor.view.composing &&
+      (!mode || mode.insertMode === true)
+    );
+  });
 }
 
 /** Every key that moves or deletes sideways across a line break. */
@@ -239,6 +273,12 @@ function registerTableSelection(ctx: Context): void {
     }
   });
   ctx.on("editor/projectSelection", () => tableSelection(view));
+  ctx.on(
+    "paste/claim",
+    (event) =>
+      activeTables.get(view)?.cellPaste.claims(event as ClipboardEvent) ||
+      undefined,
+  );
   ctx.on("editor/activeView", () => activeTables.get(view)?.editor);
   ctx.on("formatting/cellSelection", () => {
     const controller = activeTables.get(view);
@@ -258,7 +298,13 @@ function registerTableCommands(ctx: Context): void {
       if (view.state.readOnly) {
         return false;
       }
+      const typing = view.hasFocus;
       view.dispatch(insertTable(view.state));
+      // As in Obsidian, typing goes on in the first header cell. Source mode
+      // draws no table, and the caret stays before it.
+      if (typing) {
+        enterTableAtSourcePosition(view, view.state.selection.main.head);
+      }
       return true;
     }),
   );

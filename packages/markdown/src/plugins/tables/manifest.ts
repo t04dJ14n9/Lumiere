@@ -15,8 +15,10 @@ export const tableCommands = [
   ["align-left", "Align Left"],
   ["align-center", "Align Center"],
   ["align-right", "Align Right"],
+  ["align-default", "Align Default"],
   ["sort-ascending", "Sort Ascending"],
   ["sort-descending", "Sort Descending"],
+  ["delete-table", "Delete Table"],
 ] as const;
 export default defineManifest({
   id: "tables",

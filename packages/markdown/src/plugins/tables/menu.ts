@@ -182,12 +182,18 @@ function alignmentItems(
     left: t("Align left"),
     center: t("Align center"),
     right: t("Align right"),
+    default: t("Align default"),
   };
-  return (["left", "center", "right"] as const).map((alignment) => ({
-    label: labels[alignment],
+  return (["left", "center", "right", "default"] as const).map((name) => ({
+    label: labels[name],
     run: () =>
       actions.execute(
-        { type: "align", from: area.left, to: area.right, alignment },
+        {
+          type: "align",
+          from: area.left,
+          to: area.right,
+          alignment: name === "default" ? null : name,
+        },
         range.head,
       ),
   }));

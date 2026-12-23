@@ -1,4 +1,5 @@
 import {
+  lineCells,
   parseTable,
   rangeTexts,
   rectangle,
@@ -103,6 +104,60 @@ export function pastedMarkdownCells(text: string): string[][] {
   return table.rows.map((row) =>
     row.map((cell) => cell.text.replace(/\\\|/g, "|")),
   );
+}
+
+/**
+ * The grid of cells `text` stands for: a Markdown table, rows that each start
+ * and end with a pipe, or tab-separated text. Undefined when it is none of
+ * these. `fromHtml` marks text converted from HTML, where an empty header row
+ * stands for a table that had none.
+ */
+export function tabularCells(
+  text: string,
+  fromHtml = false,
+): string[][] | undefined {
+  const lines = contentLines(text);
+  const rows = pipeRows(lines);
+  if (!rows) {
+    const content = lines.join("\n");
+    return content.includes("\t") ? pastedCells(content) : undefined;
+  }
+  const hasEmptyHeader = rows.length > 1 && !rows[0]!.some(Boolean);
+  return fromHtml && hasEmptyHeader ? rows.slice(1) : rows;
+}
+
+/**
+ * The lines of `text`, without the blank ones before and after the content. A
+ * line of tabs is an empty row of a spreadsheet, not a blank line.
+ */
+function contentLines(text: string): string[] {
+  const lines = text.split(/\r\n?|\n/);
+  const hasText = (line: string) => !/^ *$/.test(line);
+  const first = lines.findIndex(hasText);
+  const end = lines.length - [...lines].reverse().findIndex(hasText);
+  return first < 0 ? [] : lines.slice(first, end);
+}
+
+/**
+ * The rows of a Markdown table, or of lines that each start and end with a
+ * pipe, the first of which sets the number of columns. A blank line makes it
+ * neither, so nothing after the gap is lost.
+ */
+function pipeRows(lines: string[]): string[][] | undefined {
+  if (lines.some((line) => !line.trim())) {
+    return undefined;
+  }
+  const unescaped = (cell = "") => cell.replace(/\\\|/g, "|");
+  const table = parseTable(lines.join("\n"));
+  if (table) {
+    return table.rows.map((row) => row.map((cell) => unescaped(cell.text)));
+  }
+  const isFenced = (line: string) => /^\|.*\|$/.test(line.trim());
+  if (lines.length === 0 || !lines.every(isFenced)) {
+    return undefined;
+  }
+  const rows = lines.map(lineCells);
+  return rows.map((row) => rows[0]!.map((_, column) => unescaped(row[column])));
 }
 
 /** Split tab-separated clipboard text into rows of cell values. */
