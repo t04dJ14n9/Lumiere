@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import * as vscode from "vscode";
 import type { Context, Plugin } from "@workshop/core";
-import { isTrustedBacklinkNoteUri } from "../../../shared/backlink-note-uri";
 import {
   MARKDOWN_GLOB,
   hiddenByExclude,
@@ -21,6 +20,7 @@ import type { PdfPanels } from "../pdf/panels";
 import type {} from "../services";
 import manifest from "./manifest";
 import { NoteReads, NoteRevisions } from "./note-reads";
+import { wireOpenBacklinkNote } from "./open-note";
 
 const SCAN_CHUNK = 40;
 
@@ -30,7 +30,10 @@ const PUSH_DELAY_MS = 250;
 /** Read open Markdown vaults on demand. A PDF-only vault uses the bounded scanner. */
 export const pdfBacklinksPlugin: Plugin = {
   name: manifest.id,
-  inject: { required: ["pdfPanels", "pdfVaults"] },
+  inject: {
+    required: ["pdfPanels", "pdfVaults"],
+    optional: ["pdfNoteOpener"],
+  },
   provides: ["pdfBacklinkIndex"],
   apply(ctx) {
     const panels = ctx.pdfPanels;
@@ -116,39 +119,6 @@ function debounced(ctx: Context, run: () => void, delayMs: number): () => void {
     clearTimeout(timer);
     timer = setTimeout(run, delayMs);
   };
-}
-
-function wireOpenBacklinkNote(ctx: Context, panels: PdfPanels): void {
-  ctx.own(
-    panels.handle("openBacklinkNote", async (_panel, message) => {
-      let uri: vscode.Uri;
-      try {
-        uri = vscode.Uri.parse(message.noteUri, true);
-      } catch {
-        return;
-      }
-      if (
-        !isTrustedBacklinkNoteUri({
-          noteUri: message.noteUri,
-          scheme: uri.scheme,
-          path: uri.path,
-          inWorkspace: vscode.workspace.getWorkspaceFolder(uri) !== undefined,
-        })
-      ) {
-        console.warn(`[pdfBacklinks] refused openBacklinkNote (${uri.scheme})`);
-        return;
-      }
-      const document = await vscode.workspace.openTextDocument(uri);
-      const editor = await vscode.window.showTextDocument(document);
-      const position = document.positionAt(message.linkOffset);
-      editor.selection = new vscode.Selection(position, position);
-      editor.revealRange(
-        new vscode.Range(position, position),
-        vscode.TextEditorRevealType.InCenterIfOutsideViewport,
-      );
-    }),
-    "open backlink note",
-  );
 }
 
 function wirePanelPush(

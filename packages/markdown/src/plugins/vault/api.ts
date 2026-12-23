@@ -222,7 +222,7 @@ export interface Vaults {
    * given (for example a heading or a link found in that text). A `fragment`
    * is forwarded to the native viewer for non-Markdown files (PDF `#page=`).
    * `side` opens it in the group beside; `tab` in a tab of its own that
-   * stays open (Obsidian's new tab).
+   * stays open (Obsidian's new tab); `column` in that editor group.
    */
   open(
     uri: string,
@@ -230,6 +230,7 @@ export interface Vaults {
       offset?: number;
       side?: boolean;
       tab?: boolean;
+      column?: number;
       fragment?: string;
     },
   ): Promise<void>;

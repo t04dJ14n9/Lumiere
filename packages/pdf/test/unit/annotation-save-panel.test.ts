@@ -144,6 +144,7 @@ test("the watcher delivers a replacement after an oversized export answers Save"
     {
       loadState: () => ({ load: 1, sha256: INITIAL_SHA }),
       keepStoreText: () => undefined,
+      forgetUndoSteps: () => undefined,
       post: (message) =>
         void Promise.resolve(receive(message)).then(handled.release),
     },

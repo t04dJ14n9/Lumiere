@@ -55,7 +55,8 @@ export class AnnotationSave {
       error: (message: string) => void;
       conflict: (payload: PdfWriteConflict) => void;
       failed: (message: string, load: number) => void;
-      saved: () => void;
+      /** The file of load `load` now hashes to `sha256`. */
+      saved: (load: number, sha256: string) => void;
     },
   ) {}
 
@@ -278,7 +279,7 @@ export class AnnotationSave {
       replaced = true;
       this.wrote(load, written.sha256);
       this.dirty = "clean";
-      this.deps.saved();
+      this.deps.saved(load, written.sha256);
       this.deps.post({
         type: "annotationSaveResult",
         load,

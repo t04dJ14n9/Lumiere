@@ -141,6 +141,12 @@ async function openPane(
       if (engineHooks.failDelete) {
         throw new Error("delete refused");
       }
+      const gone = present.get(ref.objectNumber)!;
+      // EmbedPDF records every delete for Undo; only an import can opt out.
+      undoSteps.push(() => {
+        present.set(ref.objectNumber, gone);
+        session.resynced();
+      });
       present.delete(ref.objectNumber);
       session.committed("delete", [refOn(ref.objectNumber)], {});
     },
@@ -169,6 +175,7 @@ async function openPane(
     },
   } as unknown as AnnotationCapability;
 
+  const undoSteps: Array<() => void> = [];
   const heldConfirmations: Array<() => void> = [];
 
   const pane = {
@@ -200,6 +207,9 @@ async function openPane(
     }),
     keepStoreText: (text) => {
       hostText = text;
+    },
+    forgetUndoSteps: () => {
+      undoSteps.length = 0;
     },
   };
   const store = new AnnotationStore("file:///paper.pdf", files, {
@@ -269,6 +279,8 @@ async function openPane(
     hostText: () => hostText,
     shown: () =>
       [...present.values()].map((mark) => `${mark.nm}=${mark.contents}`).sort(),
+    /** Undo of the newest step EmbedPDF still has. */
+    undo: () => undoSteps.pop()?.(),
     create: (mark: Mark) => session.committed("create", [add(mark)], {}),
     edit: (nm: string, contents: string) => {
       present.set(numberOf(nm), { nm, contents });
@@ -903,3 +915,22 @@ test("editing a note beside an image stamp exports the pane once", async () => {
   assert.deepEqual(await marksIn(file.text), ["stamp=", "uuid-m=updated"]);
   assert.equal(exports, 1);
 });
+
+for (const change of ["edited", "deleted"] as const) {
+  test(`undo cannot take back a mark the other pane ${change}`, async () => {
+    const { file, one, two } = await twoPanes();
+    one.create(M);
+    await settle();
+    if (change === "edited") {
+      two.edit(M.nm, "written in pane two");
+    } else {
+      two.remove(M.nm);
+    }
+    await settle();
+    const theirs = change === "edited" ? ["uuid-m=written in pane two"] : [];
+    one.undo();
+    await settle();
+    assert.deepEqual(one.shown(), theirs);
+    await assertAgree(file, one, two);
+  });
+}

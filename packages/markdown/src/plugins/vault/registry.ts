@@ -106,6 +106,7 @@ export class VaultRegistry implements Vaults {
       offset?: number;
       side?: boolean;
       tab?: boolean;
+      column?: number;
       fragment?: string;
     } = {},
   ): Promise<void> {
@@ -126,12 +127,18 @@ export class VaultRegistry implements Vaults {
       options.offset === undefined
         ? undefined
         : new SourceCoordinates(await this.text(uri)).toEditor(options.offset);
+    const intent =
+      options.column === undefined ? undefined : this.navigation.begin?.();
+    if (intent) {
+      intent.column = options.column!;
+    }
     await this.navigation.open(
       root,
       uri,
       options.fragment ?? "",
       openPlace(options),
       at,
+      ...(intent ? [intent] : []),
     );
   }
 

@@ -17,6 +17,8 @@ interface IncomingFile {
   deleting?: Set<string>;
   protects: (id: string, key?: string) => boolean;
   next: string | undefined;
+  /** Called when marks were deleted here because the file no longer has them so. */
+  removed?: () => void;
 }
 
 type Entries = NonNullable<ReturnType<typeof annotationEntries>>;
@@ -74,6 +76,7 @@ async function removeOutdated(
   after: Entries,
 ): Promise<number> {
   let refused = 0;
+  let deleted = 0;
   for (const [id, entry] of shown) {
     const untouched = !file.protects(
       id,
@@ -83,15 +86,16 @@ async function removeOutdated(
     if (untouched && theirs !== entry.content) {
       // Deleting it with its popup and replies; one of those may be gone already.
       if (
-        !(await deleteShown(
-          annotation,
-          entry.ref as AnnotationRef,
-          file.deleting,
-        ))
+        await deleteShown(annotation, entry.ref as AnnotationRef, file.deleting)
       ) {
+        deleted++;
+      } else {
         refused++;
       }
     }
+  }
+  if (deleted > 0) {
+    file.removed?.();
   }
   return refused;
 }

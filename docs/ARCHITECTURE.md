@@ -212,7 +212,7 @@ themselves; the code that creates a tree hands them over.
 ```text
 Root (src/extension.ts, createRoot)
 │  provides: extensionContext, outputChannel, noteSelections, pdfOutlines, pdfVaults,
-│            pdfLinkFragments
+│            pdfLinkFragments, pdfNoteOpener
 │
 ├─ PDF plugins (startPdf in packages/pdf)
 │
@@ -478,7 +478,8 @@ extension host                                       webview (React, EmbedPDF + 
   against the page text. PDF's derived hits are never written to disk.
   VSCodian's **Backlinks** view lists the same notes for the PDF in front, and
   names each link's page and passage with the viewer's own reader, which the
-  root provides as `pdfLinkFragments`.
+  root provides as `pdfLinkFragments`. A clicked overlay opens its note through
+  `pdfNoteOpener`, as the Backlinks view does.
 - **Annotations stay outside the PDF.** They are saved as
   EmbedPDF annotation bundles (`embedpdf/annotations`) named by the PDF’s SHA-256.
   VSCodian no longer reads files written by VSCodian 0.1.61 or earlier. It merges
@@ -486,8 +487,8 @@ extension host                                       webview (React, EmbedPDF + 
   when the user runs **Save Annotations
   into This PDF**, which refuses protected folders.
 - **Shared with Markdown** (section 12): the `noteSelections`, `pdfVaults`,
-  `pdfOutlines` and `pdfLinkFragments` root services. Neither product imports
-  the other.
+  `pdfOutlines`, `pdfLinkFragments` and `pdfNoteOpener` root services. Neither
+  product imports the other.
 
 ## 12. Agents
 

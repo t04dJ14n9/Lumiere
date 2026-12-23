@@ -20,6 +20,9 @@ class Uri {
   static joinPath(base: Uri, ...parts: string[]): Uri {
     return new Uri(path.posix.join(base.path, ...parts));
   }
+  get scheme(): string {
+    return "file";
+  }
   get fsPath(): string {
     return this.path;
   }
@@ -52,6 +55,12 @@ function launch(options: {
   folders?: string[];
   vaults?: string[];
   pdfVaults?: PdfVaults;
+  noteOpener?: {
+    open(uri: string, offset: number, column?: number): Promise<boolean>;
+  };
+  /** Editor groups, each the notes it has tabs for. */
+  /** Each group shows the last of its notes. */
+  groups?: { viewColumn: number; notes: string[] }[];
   notes: FakeNote[];
   files: string[];
   viewers: string[];
@@ -95,6 +104,15 @@ function launch(options: {
   const vscode = {
     Uri,
     RelativePattern,
+    window: {
+      tabGroups: {
+        all: (options.groups ?? []).map(({ viewColumn, notes }) => ({
+          viewColumn,
+          tabs: notes.map((note) => ({ input: { uri: new Uri(note) } })),
+          activeTab: { input: { uri: new Uri(notes.at(-1)!) } },
+        })),
+      },
+    },
     FileType: { File: 1, Directory: 2 },
     workspace: {
       workspaceFolders: folders,
@@ -189,6 +207,13 @@ function launch(options: {
       "../../workspace-files": workspaceFiles,
     },
   );
+  const openNote = loadModule(
+    new URL(
+      "../../src/extension/plugins/pdfBacklinks/open-note.ts",
+      import.meta.url,
+    ),
+    { vscode, "../../../shared/backlink-note-uri": backlinkNoteUri },
+  );
   const { pdfBacklinksPlugin } = loadModule(
     new URL(
       "../../src/extension/plugins/pdfBacklinks/plugin.ts",
@@ -197,7 +222,7 @@ function launch(options: {
     {
       vscode,
       "node:crypto": crypto,
-      "../../../shared/backlink-note-uri": backlinkNoteUri,
+      "./open-note": openNote,
       "../../../shared/markdown-scan": markdownScan,
       "../../../shared/pdf-backlink-index": backlinkIndex,
       "../../workspace-files": workspaceFiles,
@@ -234,6 +259,10 @@ function launch(options: {
       inFlight.now -= 1;
     }
   };
+  let click!: (
+    panel: unknown,
+    message: { noteUri: string; linkOffset: number },
+  ) => Promise<void>;
   let providedIndex!: Pick<backlinkIndex.PdfBacklinkIndex, "hitsFor">;
   pdfBacklinksPlugin.apply({
     logger: {
@@ -251,8 +280,12 @@ function launch(options: {
         openListeners.push(listener);
         return { dispose: () => undefined };
       },
-      handle: () => ({ dispose: () => undefined }),
+      handle: (_type: string, handler: typeof click) => {
+        click = handler;
+        return { dispose: () => undefined };
+      },
     },
+    pdfNoteOpener: options.noteOpener,
     provide: (_service: string, index: backlinkIndex.PdfBacklinkIndex) => {
       providedIndex = index;
     },
@@ -264,6 +297,9 @@ function launch(options: {
   return {
     panels,
     index: providedIndex,
+    /** The reader clicks a backlink overlay. */
+    clickBacklink: (note: string, linkOffset: number) =>
+      click(undefined, { noteUri: `file://${note}`, linkOffset }),
     searches,
     reads,
     inFlight,
@@ -882,5 +918,33 @@ test("the shared lookup takes a dirty note's saved links without scanning other 
   assert.deepEqual(app.searches, []);
   assert.deepEqual(app.reads, [NOTE.path]);
   assert.deepEqual(summary(app.panels[0]!), [["file:///A/notes/n.md", 1]]);
+  app.stop();
+});
+
+test("a clicked backlink opens its note where it already shows, else beside the PDF", async () => {
+  const opened: unknown[][] = [];
+  const app = launch({
+    notes: [],
+    files: [],
+    viewers: [],
+    groups: [
+      { viewColumn: 1, notes: ["/A/shown.md", "/A/behind.md", "/A/pdf.pdf"] },
+      { viewColumn: 2, notes: ["/A/shown.md"] },
+    ],
+    noteOpener: {
+      open: async (...args) => {
+        opened.push(args);
+        return true;
+      },
+    },
+  });
+  await app.clickBacklink("/A/shown.md", 7);
+  await app.clickBacklink("/A/behind.md", 3);
+  await app.clickBacklink("/A/other.md", 0);
+  assert.deepEqual(opened, [
+    ["file:///A/shown.md", 7, 2],
+    ["file:///A/behind.md", 3, 1],
+    ["file:///A/other.md", 0, undefined],
+  ]);
   app.stop();
 });

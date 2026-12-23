@@ -33,6 +33,11 @@ export interface SessionHost {
   loadState(): LoadState | undefined;
   /** The viewer shows this file text from the host now (another editor's save). */
   keepStoreText(text: string | undefined): void;
+  /**
+   * Empty the undo history. EmbedPDF records every delete in it, so Undo
+   * would take back a removal that was another editor's.
+   */
+  forgetUndoSteps(): void;
 }
 
 interface LoadState {
@@ -304,6 +309,7 @@ export class StoreSession {
           deleting: this.deleting,
           protects: (id, key) => this.resync || this.edits.protects(id, key),
           next,
+          removed: () => this.host.forgetUndoSteps(),
         },
         RESTORE_OP_ID,
       );

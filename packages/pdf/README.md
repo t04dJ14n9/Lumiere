@@ -88,7 +88,8 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   to highlight writes them; links written as `#page=N#:~:text=…` before still
   work): the viewer paints
   **backlink overlays** from those links (hover preview, click opens the
-  note; Del ignores overlays). **Copy Link for Notes** writes such a link for
+  note in VSCodian, beside the PDF or in the editor group that already has it;
+  Del ignores overlays). **Copy Link for Notes** writes such a link for
   a selection. The notes that link to the PDF in front, page-only links
   included, are listed by VSCodian's **Backlinks** view (in the VSCodian side
   bar, on by default; its status bar count follows the PDF tab too).
@@ -134,7 +135,9 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
     annotation file and shows the change when it lands on disk, merged with
     the marks it has not saved yet (a local annotation file only: a remote
     or virtual one shows it when the PDF is reopened). A mark changed in
-    two panes at once keeps the last save's version.
+    two panes at once keeps the last save's version. A mark another pane or
+    window changes or deletes empties this pane's Undo and Redo, which would
+    otherwise take that change back.
   - **PDF: Save Annotations into This PDF** writes them into the file after
     you confirm (its SHA-256 changes). It refuses PDFs in
     `vscodian.pdf.annotations.protectedFolders` (default `[".raw"]`). The
@@ -521,7 +524,9 @@ folders** and nothing else: a path outside them, a `..` or a symbolic link
 that leads out, and a file that is missing all get the same refusal, which
 does not say whether the file exists. Left out, `path` is the PDF you last
 viewed, wherever it is. A path in two folders of a multi-root workspace is
-refused as ambiguous (give an absolute path).
+refused as ambiguous (give an absolute path). A leading `/` that names no PDF
+of the workspace on disk is read from the workspace folders, as **Copy Link for
+Notes** writes it.
 
 `get_ide_context` reads the IDE context packet that **Copy IDE Context** builds
 (`packages/agents/src/ide-context`: scrubbed and truncated to its caps, 8,000

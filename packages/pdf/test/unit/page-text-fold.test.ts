@@ -45,3 +45,18 @@ test("readableText is the folded text with its case kept", () => {
   assert.equal(readableText(raw).toLowerCase(), foldText(raw).text);
   assert.equal(readableText(" \n\u200b "), "");
 });
+
+test("foldText ignores whitespace between characters of unspaced scripts", () => {
+  // A wrapped CJK line has no space in its sentence; a copied link may write one.
+  for (const raw of ["注意\r\n力机制", "注意\n力机制", "注意 力机制"]) {
+    assert.equal(foldText(raw).text, "注意力机制");
+  }
+  assert.equal(
+    foldText("かな\nカナ，\n\u{20000}\n字").text,
+    "かなカナ，\u{20000}字",
+  );
+  assert.deepEqual(foldText("意\r\n力").rawIndex, [0, 3]);
+  // Korean separates words with spaces, and so does CJK beside Latin text.
+  assert.equal(foldText("주의\n력").text, "주의 력");
+  assert.equal(foldText("用\nBERT\n模型").text, "用 bert 模型");
+});

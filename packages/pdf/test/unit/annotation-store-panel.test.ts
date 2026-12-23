@@ -654,6 +654,28 @@ test("a save over another window's write its watcher has not reported shows that
   );
 });
 
+test("after Save into This PDF the pane watches the annotation file of the new bytes", async () => {
+  const { watchers, first } = twoWindows();
+  const SAVED_SHA = "c".repeat(64);
+  const one = open(first, {
+    writeAtomic: async () => ({ sha256: SAVED_SHA }),
+  });
+  await one.receive({ type: "ready", mac: false });
+  await one.receive(openedViewReport(one.load().load, 1));
+  one.panel.writeAnnotations("pdf");
+  await one.receive({
+    type: "annotationSave",
+    write: 1,
+    load: one.load().load,
+    baseSha256: PDF_SHA,
+    data: new Uint8Array([1]).buffer,
+  });
+  assert.deepEqual(
+    [...watchers].map((watcher) => watcher.sha256),
+    [SAVED_SHA],
+  );
+});
+
 test("a closed pane stops watching its annotation file", async () => {
   const { watchers, first } = twoWindows();
   const one = open(first);

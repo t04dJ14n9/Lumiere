@@ -3,8 +3,10 @@ import {
   AnnotationToken,
   useAnnotationEvent,
   useAnnotationState,
+  type AnnotationCapability,
   type AnnotationRef,
 } from "@embedpdf/react/annotation";
+import { HistoryToken } from "@embedpdf/react/history";
 import { useDocuments, useOptionalCapability } from "@embedpdf/react/runtime";
 import { useCallback, useEffect, useMemo } from "react";
 import type { HostMessage } from "../shared/messages";
@@ -79,17 +81,7 @@ export function useAnnotationSaveSession(): {
   const annotation = useOptionalCapability(AnnotationToken);
   const status = useAnnotationState((state) => state.status);
   const documents = useDocuments();
-  const session = useMemo(
-    () =>
-      annotation
-        ? new StoreSession(annotation, {
-            post: postToHost,
-            loadState: annotationLoadState,
-            keepStoreText: rememberStoreText,
-          })
-        : undefined,
-    [annotation],
-  );
+  const session = useStoreSession(annotation);
 
   useEffect(() => {
     if (session && status !== "loading") {
@@ -132,6 +124,24 @@ export function useAnnotationSaveSession(): {
     [session],
   );
   return { retry, write, isOwn };
+}
+
+function useStoreSession(
+  annotation: AnnotationCapability | null,
+): StoreSession | undefined {
+  const history = useOptionalCapability(HistoryToken);
+  return useMemo(
+    () =>
+      annotation
+        ? new StoreSession(annotation, {
+            post: postToHost,
+            loadState: annotationLoadState,
+            keepStoreText: rememberStoreText,
+            forgetUndoSteps: () => history?.clear(),
+          })
+        : undefined,
+    [annotation, history],
+  );
 }
 
 /** Each committed change: save VSCodian's annotations, or say a PDF's own changed. */

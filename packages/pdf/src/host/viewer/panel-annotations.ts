@@ -68,9 +68,13 @@ export class PanelAnnotations implements Subscription {
         this.conflict.fire(payload);
       },
       failed: (message, load) => this.fail(load, message),
-      saved: () => {
+      saved: (load, sha256) => {
         this.retryTarget = "file";
         this.unwrittenKeep = undefined;
+        // No load follows this editor's own write: follow the new bytes here.
+        if (deps.loads.isCurrent(load)) {
+          this.store.watchFileOf(sha256);
+        }
       },
     });
     this.store = new AnnotationStore(fileUri, host.files, {

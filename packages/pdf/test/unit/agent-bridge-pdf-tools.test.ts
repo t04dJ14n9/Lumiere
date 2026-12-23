@@ -568,3 +568,29 @@ test("the new tools are read-only, and open_pdf_location is not", async () => {
     get_ide_context: true,
   });
 });
+
+test("a leading slash that is no file on disk is read from the workspace folder, as Copy Link for Notes writes it", async () => {
+  recordOpen(true);
+  const deps = fakeDeps();
+  for (const link of [
+    "/papers/a.pdf#page=3",
+    "[p. 3](/papers/a.pdf#page=3:~:text=hello)",
+  ]) {
+    const answer = await callTool(deps, "open_pdf_location", { link });
+    assert.equal(answer.text, "Opened papers/a.pdf at page 3.", link);
+  }
+  // A folder path that is a disk path names that file alone.
+  const second = await installWorkspace();
+  try {
+    vscode.workspace.workspaceFolders = [
+      { uri: vscode.Uri.file(workspace.root) },
+      { uri: vscode.Uri.file(second.root) },
+    ];
+    const answer = await callTool(deps, "open_pdf_location", {
+      link: path.join(workspace.root, "papers", "a.pdf"),
+    });
+    assert.equal(answer.isError, false, answer.text);
+  } finally {
+    await second.remove();
+  }
+});

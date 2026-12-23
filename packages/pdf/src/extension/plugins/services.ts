@@ -24,6 +24,15 @@ export interface PdfVaults {
   onChange(listener: () => void): Disposer;
 }
 
+/** Opens a note in VSCodian at an offset of its file text. */
+export interface PdfNoteOpener {
+  /**
+   * In editor group `column`, else beside the active group. False when
+   * VSCodian cannot open notes.
+   */
+  open(uri: string, offset: number, column?: number): Promise<boolean>;
+}
+
 /**
  * The services PDF plugins share. The extension's composition root provides
  * `extensionContext` and `outputChannel` (shared with VSCodian);
@@ -49,5 +58,7 @@ declare module "@workshop/core" {
     pdfBacklinkIndex: Pick<PdfBacklinkIndex, "hitsFor">;
     /** The composition root's read-only view of open Markdown vaults. */
     pdfVaults: PdfVaults;
+    /** The composition root: VSCodian's own way to open a note. */
+    pdfNoteOpener: PdfNoteOpener;
   }
 }

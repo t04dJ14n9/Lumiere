@@ -27,6 +27,7 @@ import {
   foldText,
   rawRangeOf,
   readableText,
+  UNSPACED,
   type FoldedText,
   type TextRange,
 } from "./page-text-fold";
@@ -46,13 +47,6 @@ const MAX_END_WEIGHT = 4 * END_WEIGHT;
 /** A passage whose ends fail is named whole only up to this much text. */
 const MAX_WHOLE_WEIGHT = 4 * END_WEIGHT;
 
-/**
- * The scripts written without spaces between words: CJK radicals, symbols and
- * punctuation, kana, Bopomofo, ideographs (and their extensions), compatibility
- * ideographs and the full-width forms.
- */
-const UNSPACED =
-  "\\u2E80-\\u2FDF\\u3000-\\u30FF\\u3100-\\u312F\\u3190-\\u31FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF\\uFF00-\\uFFEF\\u{20000}-\\u{323AF}";
 /** A character of those scripts is a unit of its own; any other run of non-space characters is a word. */
 const UNIT = new RegExp(`([${UNSPACED}])|[^\\s${UNSPACED}]+`, "gu");
 

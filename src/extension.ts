@@ -18,6 +18,7 @@ import {
   readPdfLinkFragment,
   startPdf,
 } from "@workshop/pdf/host";
+import { pdfNoteOpener } from "./pdf-note-opener";
 import { pdfVaults } from "./pdf-vaults";
 import { markdownNoteSelections } from "./note-selections";
 import { createOutlineHub } from "./outline/native";
@@ -71,6 +72,7 @@ export async function activate(
         .map((document) => document.uri.toString()),
     ),
   );
+  root.provide("pdfNoteOpener", pdfNoteOpener(root));
   // The one Outline view both products attach to. Created here, before
   // either product starts, so it exists whichever one opens first.
   const outlineHub = createOutlineHub();

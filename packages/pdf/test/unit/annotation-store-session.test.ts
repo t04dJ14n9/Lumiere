@@ -65,6 +65,7 @@ function open(
     keepStoreText: (text) => {
       hostText = text;
     },
+    forgetUndoSteps: () => undefined,
   };
   const annotation = {
     import: async (incoming: AnnotationBundle) => {
@@ -273,6 +274,7 @@ test("a save that fails tells the host, which can ask again", async () => {
       post: (message) => posted.push(message),
       loadState: () => ({ load: 3, sha256: SHA }),
       keepStoreText: () => undefined,
+      forgetUndoSteps: () => undefined,
     },
   );
   session.restore(true);
