@@ -2,6 +2,7 @@ import { keymap } from "@codemirror/view";
 import type { Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import { continueLine, continueList } from "./commands";
+import { continueBelow } from "./vim-open";
 import { renumberOnEdit } from "./renumber";
 import { pasteIntoListItem } from "./paste";
 import { setVimListContinueHandler } from "../../shared/vim-hooks";
@@ -10,7 +11,7 @@ export const smartListsWebview: Plugin = {
   name: "smartLists",
   inject: { required: ["editor"] },
   apply(ctx) {
-    ctx.effect(() => setVimListContinueHandler(continueList));
+    ctx.effect(() => setVimListContinueHandler(continueBelow));
     ctx.effect(() =>
       ctx.editor.extend([
         keymap.of([{ key: "Enter", run: continueList, shift: continueLine }]),

@@ -32,7 +32,9 @@ function setextAt(state: EditorState, caret: number): SyntaxNode | null {
  * Enter / Shift+Enter inside a setext heading exits below the underline
  * (BH-059 / BH-076) — instead of splitting the title from `===`/`---` and
  * breaking the heading. Quote prefixes are kept on the new line (BH-082:
- * `> Title|` / `> ===` → `> |` below the underline).
+ * `> Title|` / `> ===` → `> |` below the underline). A paragraph right above
+ * `---` is a heading of several lines too: on all but the last, a key press
+ * would move text past lines it has nothing to do with, so they just break.
  */
 export function exitSetextHeading(target: Target): boolean {
   const { state } = target;
@@ -42,9 +44,13 @@ export function exitSetextHeading(target: Target): boolean {
     return false;
   }
   const title = state.doc.lineAt(node.from);
+  const caretLine = state.doc.lineAt(caret).number;
+  if (caretLine < state.doc.lineAt(node.to).number - 1) {
+    return false;
+  }
   const quotes = quotePrefix.exec(title.text)?.[1] ?? "";
   const contentStart = title.from + quotes.length;
-  const onTitle = state.doc.lineAt(caret).number === title.number;
+  const onTitle = caretLine === title.number;
   // At/before title content start: leave heading intact and exit below.
   const suffix =
     onTitle && caret > contentStart ? title.text.slice(caret - title.from) : "";

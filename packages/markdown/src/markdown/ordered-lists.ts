@@ -8,6 +8,9 @@ import type { ChangeSpec, Text } from "@codemirror/state";
 
 const ORDERED = /^((?:[ \t]*>[ \t]?)*[ \t]*)(\d{1,9})([.)])(?=[ \t]|$)/u;
 
+/** Whether the number at `pos` is literal text, as in a code block. */
+type Literal = (pos: number) => boolean;
+
 interface OrderedItem {
   line: number;
   /** Indentation in columns, quotes included. */
@@ -35,6 +38,7 @@ function orderedItem(
   doc: Text,
   line: number,
   tabSize: number,
+  literal?: Literal,
 ): OrderedItem | undefined {
   const { text, from } = doc.line(line);
   const match = ORDERED.exec(text);
@@ -42,6 +46,9 @@ function orderedItem(
     return undefined;
   }
   const [, prefix = "", digits = "", delimiter = ""] = match;
+  if (literal?.(from + prefix.length)) {
+    return undefined;
+  }
   return {
     line,
     depth: columns(prefix, tabSize),
@@ -57,8 +64,9 @@ export function orderedRun(
   doc: Text,
   line: number,
   tabSize: number,
+  literal?: Literal,
 ): OrderedItem[] {
-  const item = orderedItem(doc, line, tabSize);
+  const item = orderedItem(doc, line, tabSize, literal);
   if (!item) {
     return [];
   }
@@ -73,7 +81,7 @@ export function orderedRun(
   };
   const items = [item];
   for (let n = line - 1; n >= 1; n--) {
-    const other = orderedItem(doc, n, tabSize);
+    const other = orderedItem(doc, n, tabSize, literal);
     if (sameRun(other)) {
       items.unshift(other!);
     } else if (!inside(n)) {
@@ -81,7 +89,7 @@ export function orderedRun(
     }
   }
   for (let n = line + 1; n <= doc.lines; n++) {
-    const other = orderedItem(doc, n, tabSize);
+    const other = orderedItem(doc, n, tabSize, literal);
     if (sameRun(other)) {
       items.push(other!);
     } else if (!inside(n)) {
@@ -116,6 +124,8 @@ export interface RunStarts {
   restart?: { first: number; last: number };
   /** Runs whose first item is on one of these lines count from its number. */
   kept?: ReadonlyMap<number, number>;
+  /** Lines that only look like items are left as they are. */
+  literal?: Literal;
 }
 
 /**
@@ -126,7 +136,7 @@ export function renumberRuns(
   doc: Text,
   candidates: Iterable<number>,
   tabSize: number,
-  { restart, kept }: RunStarts = {},
+  { restart, kept, literal }: RunStarts = {},
 ): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
   // Every item of a run has the same run, so a candidate inside one already
@@ -142,7 +152,7 @@ export function renumberRuns(
     ) {
       continue;
     }
-    const run = orderedRun(doc, candidate, tabSize);
+    const run = orderedRun(doc, candidate, tabSize, literal);
     const head = run[0];
     if (!head) {
       continue;
@@ -172,11 +182,12 @@ export function renumberAround(
   doc: Text,
   lines: { first: number; last: number },
   tabSize: number,
+  literal?: Literal,
 ): ChangeSpec[] {
   return renumberRuns(
     doc,
     [lines.first - 1, lines.first, lines.last + 1],
     tabSize,
-    { restart: lines },
+    { restart: lines, ...(literal && { literal }) },
   );
 }

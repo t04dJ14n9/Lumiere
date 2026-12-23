@@ -953,3 +953,57 @@ test("Tab on quoted thematic break is a no-op (BH-096)", () => {
   // Plain quote still nests.
   assert.equal(apply("> |quoted", indentTab, "  "), "> > |quoted");
 });
+
+test("Tab and Shift+Tab move a loose item whole, past its blank lines", () => {
+  const moves: [flat: string, nested: string][] = [
+    ["- a\n- p|\n\n  - child\n- z", "- a\n  - p|\n\n    - child\n- z"],
+    ["- a\n- p|\n\n  more\n\n- z", "- a\n  - p|\n\n    more\n\n- z"],
+    [
+      "- a\n- p|\n\n  ```\n  x\n\n  y\n  ```",
+      "- a\n  - p|\n\n    ```\n    x\n\n    y\n    ```",
+    ],
+    ["> - a\n> - p|\n>\n>   - child", "> - a\n>   - p|\n>\n>     - child"],
+  ];
+  for (const [flat, nested] of moves) {
+    assert.equal(apply(flat, indentTab, "  "), nested, flat);
+    assert.equal(apply(nested, outdentTab, "  "), flat, nested);
+  }
+  assert.equal(
+    apply("- a\n\t- p|\n\n\t\t- child", outdentTab),
+    "- a\n- p|\n\n\t- child",
+  );
+});
+
+test("Shift+Tab on an item nested by less than a unit keeps its lines inside it", () => {
+  for (const unit of ["\t", "    "]) {
+    for (const [nested, flat] of [
+      ["- a\n  - b|\n\n    c", "- a\n- b|\n\n  c"],
+      ["1. a\n   - b|\n\n     c", "1. a\n- b|\n\n  c"],
+      [
+        "- a\n  - b|\n\n    ```\n    x\n    ```",
+        "- a\n- b|\n\n  ```\n  x\n  ```",
+      ],
+      ["> - a\n>   - b|\n>\n>     c", "> - a\n> - b|\n>\n>   c"],
+    ] as const) {
+      assert.equal(apply(nested, outdentTab, unit), flat, nested);
+    }
+  }
+});
+
+test("a paragraph short of the item's text after a blank line stays put", () => {
+  assert.equal(
+    apply("- a\n1. p|\n\n  out", indentTab, "  "),
+    "- a\n  1. p|\n\n  out",
+  );
+});
+
+test("Shift+Tab on a top-level item leaves it and its children where they are", () => {
+  assert.equal(
+    apply("- a|\n\t- b\n\t\t- c\n- d", outdentTab),
+    "- a|\n\t- b\n\t\t- c\n- d",
+  );
+  assert.equal(
+    apply("> - a|\n>   - b\n>     - c", outdentTab, "  "),
+    "> - a|\n>   - b\n>     - c",
+  );
+});

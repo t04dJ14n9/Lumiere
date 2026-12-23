@@ -1,13 +1,20 @@
-import type {
-  ChangeSpec,
-  EditorState,
-  Line,
-  Transaction,
-} from "@codemirror/state";
+import type { ChangeSpec, EditorState, Transaction } from "@codemirror/state";
 import { getIndentUnit, indentString } from "@codemirror/language";
 import { indentLess, indentMore } from "@codemirror/commands";
 import { renumberAround } from "../../markdown/ordered-lists";
-import { lineMarkup, textStart } from "../../markdown/list-markup";
+import { inLiteralBlock } from "../../markdown/literal-blocks";
+import {
+  isEmptyQuote,
+  lineMarkup,
+  textStart,
+} from "../../markdown/list-markup";
+import {
+  isQuoteListLine,
+  itemLines,
+  quoteItemLines,
+  quoteListNestIndent,
+  width,
+} from "./item-lines";
 import {
   nestQuote,
   onPlainQuote,
@@ -35,88 +42,29 @@ interface Target {
 
 const listItem = /^\s*(?:[-*+]|\d+[.)])(?:\s|$)/;
 
-function width(state: EditorState, text: string): number {
-  const space = /^\s*/.exec(text)?.[0] ?? "";
-  let column = 0;
-  for (const char of space) {
-    column =
-      char === "\t"
-        ? column + state.tabSize - (column % state.tabSize)
-        : column + 1;
-  }
-  return column;
-}
-
-/** The list item on `line` and its nested lines, as a line-number range. */
-function itemLines(state: EditorState, line: Line): [number, number] {
-  if (isQuoteListLine(line.text)) {
-    return quoteItemLines(state, line);
-  }
-  const own = width(state, line.text);
-  let last = line.number;
-  for (let n = line.number + 1; n <= state.doc.lines; n++) {
-    const text = state.doc.line(n).text;
-    if (text.trim() === "" || width(state, text) <= own) {
-      break;
-    }
-    last = n;
-  }
-  return [line.number, last];
-}
-
-/** True when the line is a list/task under blockquote markup (`> - …`). */
-function isQuoteListLine(text: string): boolean {
-  const { quotes, marker } = lineMarkup(text);
-  return marker !== "" && quotes.includes(">");
-}
-
-/**
- * Nest indent under a blockquote: columns after `>` beyond the single
- * separator space before the list marker (`> -` → 0; `>   -` → 2).
- */
-function quoteListNestIndent(state: EditorState, quotes: string): number {
-  const gt = quotes.lastIndexOf(">");
-  return gt < 0 ? 0 : Math.max(0, width(state, quotes.slice(gt + 1)) - 1);
-}
-
-/** Quote-list item + deeper nest under the same `>` prefix (BH-057). */
-function quoteItemLines(state: EditorState, line: Line): [number, number] {
-  const { quotes } = lineMarkup(line.text);
-  const gt = quotes.lastIndexOf(">");
-  const prefix = quotes.slice(0, gt + 1);
-  const own = quoteListNestIndent(state, quotes);
-  let last = line.number;
-  for (let n = line.number + 1; n <= state.doc.lines; n++) {
-    const text = state.doc.line(n).text;
-    if (text.trim() === "") {
-      break;
-    }
-    const next = lineMarkup(text);
-    const nextGt = next.quotes.lastIndexOf(">");
-    if (nextGt < 0 || next.quotes.slice(0, nextGt + 1) !== prefix) {
-      break;
-    }
-    if (quoteListNestIndent(state, next.quotes) <= own) {
-      break;
-    }
-    last = n;
-  }
-  return [line.number, last];
-}
-
 function reindent(target: Target, delta: number): boolean {
   const { state } = target;
   const line = state.doc.lineAt(state.selection.main.head);
   if (isQuoteListLine(line.text)) {
     return reindentQuoteList(target, delta);
   }
+  // An item that cannot move out keeps its children where they are too.
+  if (delta < 0 && width(state, line.text) === 0) {
+    return true;
+  }
   const [first, last] = itemLines(state, line);
   const unit = getIndentUnit(state);
+  // Every line moves as far as the marker line can: an item nested by less than
+  // a unit would otherwise leave its continuation lines behind.
+  const shift = delta > 0 ? unit : -Math.min(unit, width(state, line.text));
   const changes: ChangeSpec[] = [];
   for (let n = first; n <= last; n++) {
     const current = state.doc.line(n);
+    if (current.text.trim() === "") {
+      continue;
+    }
     const space = /^\s*/.exec(current.text)?.[0] ?? "";
-    const next = Math.max(0, width(state, current.text) + delta * unit);
+    const next = Math.max(0, width(state, current.text) + shift);
     if (delta < 0 && space.length === 0) {
       continue;
     }
@@ -132,7 +80,9 @@ function reindent(target: Target, delta: number): boolean {
   // As in Obsidian, ordered lists the item leaves or joins count on again.
   const indented = state.update({ changes }).state;
   const numbers = indented.changes(
-    renumberAround(indented.doc, { first, last }, state.tabSize),
+    renumberAround(indented.doc, { first, last }, state.tabSize, (pos) =>
+      inLiteralBlock(indented, pos),
+    ),
   );
   target.dispatch(
     state.update({
@@ -148,21 +98,27 @@ function reindent(target: Target, delta: number): boolean {
 function reindentQuoteList(target: Target, delta: number): boolean {
   const { state } = target;
   const line = state.doc.lineAt(state.selection.main.head);
+  const { quotes: own } = lineMarkup(line.text);
+  if (delta < 0 && quoteListNestIndent(state, own) === 0) {
+    return true;
+  }
   const [first, last] = quoteItemLines(state, line);
   const unit = getIndentUnit(state);
+  const shift =
+    delta > 0 ? unit : -Math.min(unit, quoteListNestIndent(state, own));
   const changes: ChangeSpec[] = [];
   for (let n = first; n <= last; n++) {
     const current = state.doc.line(n);
     const { quotes } = lineMarkup(current.text);
     const gt = quotes.lastIndexOf(">");
-    if (gt < 0) {
+    if (gt < 0 || isEmptyQuote(current.text)) {
       continue;
     }
     const nest = quoteListNestIndent(state, quotes);
     if (delta < 0 && nest === 0) {
       continue;
     }
-    const nextNest = Math.max(0, nest + delta * unit);
+    const nextNest = Math.max(0, nest + shift);
     const prefix = quotes.slice(0, gt + 1);
     // Spaces after `>` (not indentString/tabs): keeps list under quote valid
     // Markdown when useTabs is on (BH-051 sibling; Host GUI `>   -` not `>\t-`).
@@ -178,7 +134,9 @@ function reindentQuoteList(target: Target, delta: number): boolean {
   }
   const indented = state.update({ changes }).state;
   const numbers = indented.changes(
-    renumberAround(indented.doc, { first, last }, state.tabSize),
+    renumberAround(indented.doc, { first, last }, state.tabSize, (pos) =>
+      inLiteralBlock(indented, pos),
+    ),
   );
   target.dispatch(
     state.update({

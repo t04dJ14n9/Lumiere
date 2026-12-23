@@ -4,6 +4,7 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import { orderedRun, renumberRuns } from "../../markdown/ordered-lists";
+import { inLiteralBlock } from "../../markdown/literal-blocks";
 
 /** Edits this large are left alone: numbering is for typing, not imports. */
 const MAX_LINES = 200;
@@ -28,7 +29,11 @@ export const renumberOnEdit = EditorState.transactionFilter.of((tr) => {
     tr.newDoc,
     changedLines(tr),
     tr.startState.tabSize,
-    { kept: keptStarts(tr) },
+    {
+      kept: keptStarts(tr),
+      // `tr.state` is read only when a line looks like an item.
+      literal: (pos) => inLiteralBlock(tr.state, pos),
+    },
   );
   return changes.length
     ? [tr, { changes, sequential: true } satisfies TransactionSpec]
@@ -49,6 +54,7 @@ function keptStarts(tr: Transaction): Map<number, number> {
       old,
       old.lineAt(fromA).number,
       tr.startState.tabSize,
+      (pos) => inLiteralBlock(tr.startState, pos),
     );
     const head = run[0];
     if (!head || old.line(head.line).from < fromA) {

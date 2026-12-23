@@ -29,8 +29,8 @@ The helper reads the current setting on every frame, in either editing mode,
 and releases its listeners and frames when the gesture or view ends.
 Tab and Shift+Tab never leave the note, as in Obsidian: on a list item they
 indent or outdent the item with its nested lines (renumbering the ordered
-lists it leaves and joins; an item that starts a new level counts from 1),
-and otherwise they indent or outdent the lines the selection touches, even
+lists it leaves and joins; an item that starts a new level counts from 1;
+Shift+Tab on a top-level item changes nothing), and otherwise they indent or outdent the lines the selection touches, even
 with the caret mid-line. Inside code (between a fence's lines, or indented)
 and frontmatter a line is text, so `# comment` or `---` there indents like
 any other line, and Backspace does not unwrap a `- ` or `> `. Home (Cmd+Left on macOS), with Shift to select, goes
@@ -181,6 +181,7 @@ arrive before the editor's own listener are kept and replayed by
   `snapshot-layout.ts` also says which gutter columns the settings give
   (`settledGutters`), for the opening's reserve.
 - `indentation.ts`: Tab and Shift+Tab commands (capture-phase for Vim NORMAL, BH-040).
+- `item-lines.ts`: the lines a list item takes with it when it moves.
 - `literal-lines.ts`: whether the caret's line is code or frontmatter text, where
   the Markdown indentation rules do not apply; `literal-lines.test.ts` covers it.
 - `find.ts`, `find-panel.ts`, `find-caret.ts`, `find-count.ts`, `find.css`: in-note find and replace.

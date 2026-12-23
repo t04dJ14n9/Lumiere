@@ -8,6 +8,8 @@ import {
   continueLine,
   continueList,
 } from "../../../src/plugins/smartLists/commands";
+import { renumberOnEdit } from "../../../src/plugins/smartLists/renumber";
+import { exitSetextHeading } from "../../../src/plugins/smartLists/setext-enter";
 
 type Command = typeof continueList;
 
@@ -249,6 +251,33 @@ test("Shift+Enter in a setext heading exits below the underline (BH-076)", () =>
   assert.equal(
     apply("> Title|\n> =========", continueLine),
     "> Title\n> =========\n> |",
+  );
+});
+
+test("Enter in a heading's earlier lines leaves its underline to the last", () => {
+  // A paragraph right above `---` is such a heading.
+  const doc = "First line\nsecond line\n---\n\nbody";
+  const exits = (anchor: number) => {
+    const state = EditorState.create({
+      doc,
+      selection: { anchor },
+      extensions: [markdownLanguageSupport()],
+    });
+    ensureSyntaxTree(state, doc.length, 5000);
+    let next = doc;
+    const isHandled = exitSetextHeading({
+      state: state.update({}).state,
+      dispatch: (tr) => {
+        next = tr.newDoc.toString();
+      },
+    });
+    return isHandled && next;
+  };
+  assert.equal(exits(5), false);
+  assert.equal(exits(10), false);
+  assert.equal(
+    exits(doc.indexOf(" line\n---")),
+    "First line\nsecond line\n---\n\n\nbody",
   );
 });
 
@@ -792,4 +821,169 @@ test("Shift+Enter mid-ATX opener exits below without splitting marker (BH-098)",
   assert.equal(apply("##| Hello world", continueLine), "## Hello world\n|");
   assert.equal(apply("> #| Title", continueLine), "> # Title\n> |");
   assert.equal(apply("- #| Title", continueLine), "- # Title\n  |");
+});
+
+/** `text` after typing `!` at `|`, with the list renumbering filter on. */
+function typeAt(text: string): string {
+  const head = text.indexOf("|");
+  const state = EditorState.create({
+    doc: text.replace("|", ""),
+    extensions: [markdownLanguageSupport(), renumberOnEdit],
+  });
+  ensureSyntaxTree(state, state.doc.length, 5000);
+  return state
+    .update({ changes: { from: head, insert: "!" }, userEvent: "input.type" })
+    .state.doc.toString();
+}
+
+test("typing does not renumber lines that only look like a list", () => {
+  const literal = [
+    "```text\n1. retry|\n1. backoff\n1. give up\n```",
+    "```diff\n10. ten|\n20. twenty\n```",
+    "> ```\n> 1. a|\n> 1. b\n> ```",
+    "$$\n1. a|\n1. b\n$$",
+    "<!--\n1. a|\n1. b\n-->",
+    "%%\n1. a|\n1. b\n%%",
+    "<div>\n1. a|\n1. b\n</div>",
+    "---\nnote: |-\n  1. a|\n  1. b\n---\n",
+    "para\n\n    1. a|\n    1. b",
+    "- item\n\n  ```\n  1. a|\n  1. b\n  ```",
+  ];
+  for (const text of literal) {
+    assert.equal(typeAt(text), text.replace("|", "!"), text);
+  }
+});
+
+test("a list keeps numbering around the literal blocks in its items", () => {
+  assert.equal(
+    typeAt("1. a|\n\n   ```\n   5. x\n   5. y\n   ```\n1. b"),
+    "1. a!\n\n   ```\n   5. x\n   5. y\n   ```\n2. b",
+  );
+  assert.equal(typeAt("> 1. a|\n> 1. b"), "> 1. a!\n> 2. b");
+});
+
+test("Enter before a heading's marker adds the line above it", () => {
+  const atColumn0 = "intro\n\n|# Title";
+  for (const command of [continueList, continueLine]) {
+    assert.equal(applyOrNewline(atColumn0, command), "intro\n\n\n|# Title");
+  }
+  // The spaces that indent a heading are before its marker too.
+  for (const command of [continueList, continueLine]) {
+    for (const before of ["- a\n  |# Title", " |  # Title"]) {
+      const after = applyOrNewline(before, command);
+      assert.match(after, /\|[ \t]*# Title$/u, before);
+    }
+  }
+});
+
+test("Enter on a '# comment' line of literal text only breaks the line", () => {
+  for (const [open, close] of [
+    ["```bash\n", "\n```"],
+    ["---\n", "\n---\n"],
+    ["$$\n", "\n$$"],
+  ]) {
+    for (const command of [continueList, continueLine]) {
+      assert.equal(
+        applyOrNewline(`${open}|# install${close}`, command),
+        `${open}\n|# install${close}`,
+      );
+      assert.equal(
+        applyOrNewline(`${open}# inst|all${close}`, command),
+        `${open}# inst\n|all${close}`,
+      );
+    }
+  }
+});
+
+/** Like `apply`, with the editor's own newline where the command passes. */
+function applyOrNewline(text: string, command: Command): string {
+  return apply(
+    text,
+    (target) => command(target) || insertNewlineAndIndent(target),
+  );
+}
+
+test("Enter in a quote, math or table inside a list item adds no bullet", () => {
+  for (const [before, after] of [
+    ["- item\n\n  > quoted|", "- item\n\n  > quoted\n  > |"],
+    [
+      "- item\n\n  $$\n  a = b |+ c\n  $$",
+      "- item\n\n  $$\n  a = b \n  |+ c\n  $$",
+    ],
+    ["- item\n\n  <!-- a| -->", undefined],
+    ["- item\n\n  <div>\n  a|\n  </div>", undefined],
+    ["1. item\n\n   a| | b |\n   | - | - |", undefined],
+  ] as const) {
+    const got = applyOrNewline(before, continueList);
+    if (after !== undefined) {
+      assert.equal(got, after, before);
+    }
+    const markers = /^[ \t]*(?:-|\d\.) /gmu;
+    assert.equal(got.match(markers)?.length, 1, got);
+  }
+});
+
+test("Enter on a lone marker in literal text only breaks the line", () => {
+  for (const [before, after] of [
+    ["```yaml\nitems:\n  - |\n```", "```yaml\nitems:\n  - \n  |\n```"],
+    ["```sh\n> |\n```", "```sh\n> \n|\n```"],
+    ["```sh\n- [ ] |\n```", "```sh\n- [ ] \n|\n```"],
+    ["$$\n- |\n$$", "$$\n- \n|\n$$"],
+    ["> ```\n> > |\n> ```", "> ```\n> > \n> |\n> ```"],
+    ["> ```\n>     x|\n> ```", "> ```\n>     x\n>     |\n> ```"],
+    ["- item\n\n  ```\n  - |\n  ```", "- item\n\n  ```\n  - \n  |\n  ```"],
+  ] as const) {
+    assert.equal(applyOrNewline(before, continueList), after, before);
+  }
+});
+
+test("Enter inside a multi-line HTML comment adds a line within it", () => {
+  for (const [command, before, after] of [
+    [continueList, "<!--\nfirst|\nsecond\n-->", "<!--\nfirst\n|\nsecond\n-->"],
+    [continueLine, "<!--\nfirst|\nsecond\n-->", "<!--\nfirst\n|\nsecond\n-->"],
+    [continueList, "<!--\n# note|\n-->", "<!--\n# note\n|\n-->"],
+    [continueList, "> <!--\n> a|\n> -->", "> <!--\n> a\n> |\n> -->"],
+    // Inside a marker a break would still end the comment.
+    [continueList, "<!|--\na\n-->", "<!--\na\n-->\n|"],
+    [continueList, "<!--\na\n-|->", "<!--\na\n-->\n|"],
+  ] as const) {
+    assert.equal(applyOrNewline(before, command), after, before);
+  }
+});
+
+test("Enter inside an inline comment spanning lines in a list item adds no bullet", () => {
+  for (const [before, after] of [
+    ["- a <!-- x\n  y|\n  z -->", "- a <!-- x\n  y\n  |\n  z -->"],
+    ["- a <!-- x|\n  y -->", "- a <!-- x\n  |\n  y -->"],
+    [
+      "> - a <!-- x\n>   y|\n>   z -->",
+      "> - a <!-- x\n>   y\n>   |\n>   z -->",
+    ],
+    ["- [ ] a <!-- x\n  y| -->", "- [ ] a <!-- x\n  y\n  | -->"],
+  ] as const) {
+    assert.equal(applyOrNewline(before, continueList), after, before);
+  }
+});
+
+test("Enter after a closed comment on a continuation line starts the next item", () => {
+  for (const line of [
+    "%%note%% more",
+    "<!--note--> more",
+    "%%note%%",
+    "<!--note-->",
+  ]) {
+    const before = `- item\n  ${line}|`;
+    assert.equal(
+      applyOrNewline(before, continueList),
+      `${before.slice(0, -1)}\n- |`,
+    );
+  }
+  assert.equal(
+    applyOrNewline("> <!--note--> more|", continueList),
+    "> <!--note--> more\n> |",
+  );
+  // Before the closer the text is still the comment's.
+  for (const text of ["- item\n\n  %%\n  a|", "- item\n\n  <!--\n  a|"]) {
+    assert.doesNotMatch(applyOrNewline(text, continueList), /\n- \|/u);
+  }
 });

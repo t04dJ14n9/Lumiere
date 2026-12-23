@@ -19,7 +19,8 @@ const prefixedAtx =
  * `##| Hello`) must not split the marker (`#\n| Title`). Exit below the
  * heading with the title intact (BH-098 / content-start BH-084 sibling).
  *
- * Only claims mid-opener carets (`atxFrom ≤ caret < contentStart`). Content
+ * Only claims mid-opener carets (after the first `#`, before the content): a break before the
+ * `#` splits nothing and belongs above the heading. Content
  * start / empty unwrap remain BH-084 (#366).
  */
 export function exitAtxHeadingMidOpener(
@@ -41,7 +42,8 @@ export function exitAtxHeadingMidOpener(
   const atx = match[3] ?? "";
   const atxFrom = line.from + keep.length;
   const contentStart = atxFrom + atx.length;
-  if (caret < atxFrom || caret >= contentStart) {
+  // `atx` starts with the spaces that indent the `#`.
+  if (caret <= atxFrom + atx.indexOf("#") || caret >= contentStart) {
     return false;
   }
   const below = soft ? continuationPrefix(line.text) : keep;

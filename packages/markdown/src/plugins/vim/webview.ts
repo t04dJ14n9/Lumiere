@@ -376,7 +376,7 @@ function installVimCloseCtrlW(ctx: Context): void {
 }
 
 /**
- * Vim's `o` and `O` continue a list, quote or task as Enter does. The hook is
+ * Vim's `o` and `O` continue a list, quote or task. The hook is
  * the one smart lists sets (`setVimListContinueHandler`); the test runs both.
  */
 export function installVimSmartListContinue(ctx: Context): void {

@@ -1,6 +1,7 @@
 import { EditorSelection } from "@codemirror/state";
 import type { ChangeSpec, EditorState, Transaction } from "@codemirror/state";
 import { continuationPrefix } from "../../markdown/list-markup";
+import { inLiteralBlock } from "../../markdown/literal-blocks";
 import { exitAtxHeadingMidOpener } from "./atx-mid-enter";
 
 interface Target {
@@ -42,6 +43,9 @@ export function exitAtxHeading(target: Target, soft: boolean): boolean {
   const keep = (match[1] ?? "") + (match[2] ?? "");
   const atx = match[3] ?? "";
   const contentStart = line.from + keep.length + atx.length;
+  if (inLiteralBlock(state, line.from + keep.length + atx.indexOf("#"))) {
+    return false;
+  }
   if (caret < contentStart) {
     return exitAtxHeadingMidOpener(target, soft);
   }

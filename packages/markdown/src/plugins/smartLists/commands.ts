@@ -1,7 +1,6 @@
 import { ChangeSet, EditorSelection } from "@codemirror/state";
 import type { ChangeSpec, EditorState, Transaction } from "@codemirror/state";
 import { insertNewlineContinueMarkupCommand } from "@codemirror/lang-markdown";
-import { syntaxTree } from "@codemirror/language";
 import type { SyntaxNode } from "@lezer/common";
 import {
   softBreakPrefix,
@@ -11,7 +10,7 @@ import {
   outerQuotes,
   textStart,
 } from "../../markdown/list-markup";
-import { renumberAround } from "../../markdown/ordered-lists";
+import { isPastComment, literalBlockAt } from "../../markdown/literal-blocks";
 import {
   continueFootnoteDefinition,
   softBreakFootnoteDefinition,
@@ -25,7 +24,8 @@ import {
 import { exitSetextHeading } from "./setext-enter";
 import { exitAtxHeading } from "./atx-enter";
 import { exitCalloutTitle } from "./callout-enter";
-import { exitHtmlComment } from "./html-comment-enter";
+import { breakInlineComment, exitHtmlComment } from "./html-comment-enter";
+import { continuedItem, newItemAfter } from "./item-enter";
 
 interface Target {
   state: EditorState;
@@ -228,15 +228,15 @@ export function continueList(target: Target): boolean {
   if (continueLinkReferenceDefinition(target)) {
     return true;
   }
-  const line = state.doc.lineAt(range.head);
-  if (isEmptyQuote(line.text)) {
-    return leaveQuoteLevel(target, line);
+  if (breakInlineComment(target)) {
+    return true;
   }
-  if (
-    isEmptyListItem(line.text) &&
-    range.head >= line.from + textStart(line.text) &&
-    leaveEmptyListItem(target, line)
-  ) {
+  const line = state.doc.lineAt(range.head);
+  const literal = literalBlockAt(state, line.from + line.text.search(/\S|$/u));
+  if (literal && !isPastComment(state, literal, range.head)) {
+    return breakInQuotedBlock(target, literal);
+  }
+  if (leaveEmptyMarker(target, line, range.head)) {
     return true;
   }
   const item = continuedItem(state, range.head);
@@ -244,6 +244,45 @@ export function continueList(target: Target): boolean {
     return newItemAfter(target, item);
   }
   return continueTaskOrMarkup(target, line, range.head);
+}
+
+/** Enter on an empty quoted line or list item leaves that level. */
+function leaveEmptyMarker(
+  target: Target,
+  line: { from: number; to: number; number: number; text: string },
+  head: number,
+): boolean {
+  if (isEmptyQuote(line.text)) {
+    return leaveQuoteLevel(target, line);
+  }
+  return (
+    isEmptyListItem(line.text) &&
+    head >= line.from + textStart(line.text) &&
+    leaveEmptyListItem(target, line)
+  );
+}
+
+/**
+ * A line break in literal text keeps the quotes the block sits in. Outside a
+ * quote the editor's plain newline does.
+ */
+function breakInQuotedBlock(target: Target, block: SyntaxNode): boolean {
+  const { state } = target;
+  const opener = state.doc.lineAt(block.from).text;
+  const depth = lineMarkup(opener).quotes.split(">").length - 1;
+  if (depth === 0) {
+    return false;
+  }
+  const line = state.doc.lineAt(state.selection.main.head);
+  const prefix = new RegExp(`^(?:[ \\t]*>[ \\t]?){${depth}}[ \\t]*`, "u");
+  const quotes = prefix.exec(line.text)?.[0] ?? "";
+  target.dispatch(
+    state.update(state.replaceSelection(state.lineBreak + quotes), {
+      scrollIntoView: true,
+      userEvent: "input",
+    }),
+  );
+  return true;
 }
 
 /** Task box continue / empty-task leave, else lang-markdown continueMarkup. */
@@ -327,53 +366,6 @@ function leaveQuoteLevel(
     state.update({
       changes: { from: line.from, to: line.to, insert },
       selection: EditorSelection.cursor(line.from + insert.length),
-      scrollIntoView: true,
-      userEvent: "input",
-    }),
-  );
-  return true;
-}
-
-/** The list item whose continuation line (not its marker line) holds `pos`. */
-function continuedItem(state: EditorState, pos: number): SyntaxNode | null {
-  for (
-    let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
-    node;
-    node = node.parent
-  ) {
-    if (node.name === "FencedCode" || node.name === "CodeBlock") {
-      return null;
-    }
-    if (node.name === "ListItem") {
-      const markerLine = state.doc.lineAt(node.from).number;
-      return markerLine === state.doc.lineAt(pos).number ? null : node;
-    }
-  }
-  return null;
-}
-
-/**
- * Enter on an item's continuation line starts the next item, as in
- * Obsidian: same marker (the next number, an open task box).
- */
-function newItemAfter(target: Target, item: SyntaxNode): boolean {
-  const { state } = target;
-  const caret = state.selection.main.head;
-  const markerLine = state.doc.lineAt(item.from);
-  const { quotes, marker, task: box } = lineMarkup(markerLine.text);
-  const number = /^(\d+)([.)])/u.exec(marker);
-  const next = number ? `${Number(number[1]) + 1}${number[2]} ` : marker;
-  const insert = state.lineBreak + quotes + next + (box ? "[ ] " : "");
-  const added = state.update({ changes: { from: caret, insert } }).state;
-  const line = added.doc.lineAt(caret + insert.length).number;
-  const numbers = added.changes(
-    renumberAround(added.doc, { first: line, last: line }, state.tabSize),
-  );
-  const changes = state.changes({ from: caret, insert }).compose(numbers);
-  target.dispatch(
-    state.update({
-      changes,
-      selection: EditorSelection.cursor(changes.mapPos(caret, 1)),
       scrollIntoView: true,
       userEvent: "input",
     }),
