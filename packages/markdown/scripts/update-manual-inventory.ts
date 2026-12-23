@@ -1,6 +1,7 @@
 /** Refreshes the generated manual inventory; existing owner parity observations are preserved. */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { contributions } from "./contributions";
+import { sectionProperties } from "./setting-sections";
 const escape = (value: string) =>
   value.replaceAll("|", "\\|").replaceAll("\n", " ");
 async function main() {
@@ -37,19 +38,19 @@ async function main() {
     }
     return `${values}; change at workspace-folder scope, verify the owning plugin scenario, then reset the override.`;
   };
-  const settings = Object.entries(generated.configuration.properties).map(
-    ([key, value]) => {
-      const entry = value as {
-        default?: unknown;
-        enum?: unknown[];
-        type?: string;
-      };
-      const values = entry.enum
-        ? entry.enum.map(String).join(" / ")
-        : (entry.type ?? "value");
-      return `| \`${key}\` | \`${escape(JSON.stringify(entry.default))}\` | ${escape(settingProcedure(key, values))} |`;
-    },
-  );
+  const settings = Object.entries(
+    sectionProperties(generated.configuration),
+  ).map(([key, value]) => {
+    const entry = value as {
+      default?: unknown;
+      enum?: unknown[];
+      type?: string;
+    };
+    const values = entry.enum
+      ? entry.enum.map(String).join(" / ")
+      : (entry.type ?? "value");
+    return `| \`${key}\` | \`${escape(JSON.stringify(entry.default))}\` | ${escape(settingProcedure(key, values))} |`;
+  });
   const section = [
     "<!-- command-setting-inventory:start -->",
     "## Complete command and setting acceptance inventory",
@@ -89,7 +90,7 @@ async function main() {
     const additions = [
       ...generated.commands.map((item) => `Command: ${item.command}`),
       ...generated.submenus.map((item) => `Submenu: ${item.id}`),
-      ...Object.keys(generated.configuration.properties).map(
+      ...Object.keys(sectionProperties(generated.configuration)).map(
         (key) => `Setting: ${key}`,
       ),
     ]
@@ -140,7 +141,7 @@ function writeParity(generated: Awaited<ReturnType<typeof contributions>>) {
   }
   actions.push(
     ...generated.commands.map((item) => `Command: ${item.command}`),
-    ...Object.keys(generated.configuration.properties).map(
+    ...Object.keys(sectionProperties(generated.configuration)).map(
       (key) => `Setting: ${key}`,
     ),
   );

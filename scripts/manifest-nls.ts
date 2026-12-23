@@ -6,7 +6,7 @@
  * `config.<setting>.description`), so a reworded string keeps its key.
  *
  * Brand names stay as they are: command categories ("VSCodian", "VSCodian
- * PDF", "PDF") and the settings sections' titles.
+ * PDF", "PDF") and a settings section titled with a product's name.
  */
 
 type Json = Record<string, unknown>;
@@ -64,7 +64,11 @@ function setting(collector: Collector, id: string, schema: Json): Json {
 }
 
 function configuration(collector: Collector, sections: unknown): unknown {
-  return (sections as Json[]).map((section) => {
+  return (sections as Json[]).map((entry) => {
+    const title = String(entry.title);
+    const section = title.startsWith("VSCodian")
+      ? entry
+      : collector.fields(entry, `configuration.${title}`, ["title"]);
     const properties = section.properties as Record<string, Json> | undefined;
     if (!properties) {
       return section;

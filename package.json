@@ -3286,348 +3286,19 @@
     },
     "configuration": [
       {
-        "title": "VSCodian",
+        "title": "%configuration.Editor.title%",
+        "order": 1,
         "properties": {
-          "vscodian.markdown.plugins.agentBridge.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.agentBridge.enabled.description%"
-          },
-          "vscodian.markdown.plugins.attachments.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.attachments.enabled.description%"
-          },
-          "vscodian.markdown.plugins.autoPair.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.autoPair.enabled.description%"
-          },
-          "vscodian.markdown.plugins.backlinks.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.backlinks.enabled.description%"
-          },
-          "vscodian.markdown.plugins.bridge.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.bridge.enabled.description%"
-          },
-          "vscodian.markdown.plugins.callouts.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.callouts.enabled.description%"
-          },
-          "vscodian.markdown.plugins.codeBlocks.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.codeBlocks.enabled.description%"
-          },
-          "vscodian.markdown.plugins.cursorBridge.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.cursorBridge.enabled.description%"
-          },
-          "vscodian.markdown.plugins.diagrams.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.diagrams.enabled.description%"
-          },
-          "vscodian.markdown.plugins.embeds.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.embeds.enabled.description%"
-          },
-          "vscodian.markdown.plugins.folding.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.folding.enabled.description%"
-          },
-          "vscodian.markdown.plugins.footnotes.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.footnotes.enabled.description%"
-          },
-          "vscodian.markdown.plugins.formatting.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.formatting.enabled.description%"
-          },
-          "vscodian.markdown.plugins.gitBlame.enabled": {
-            "type": "boolean",
-            "default": false,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.gitBlame.enabled.description%"
-          },
-          "vscodian.markdown.plugins.gitDiffEditor.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.gitDiffEditor.enabled.description%"
-          },
-          "vscodian.markdown.plugins.gitGutter.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.gitGutter.enabled.description%"
-          },
-          "vscodian.markdown.plugins.gitInline.enabled": {
-            "type": "boolean",
-            "default": false,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.gitInline.enabled.description%"
-          },
-          "vscodian.markdown.plugins.graph.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.graph.enabled.description%"
-          },
-          "vscodian.markdown.plugins.ideContext.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.ideContext.enabled.description%"
-          },
-          "vscodian.markdown.plugins.indentGuides.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.indentGuides.enabled.description%"
-          },
-          "vscodian.markdown.plugins.inlineTitle.enabled": {
-            "type": "boolean",
-            "default": false,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.inlineTitle.enabled.description%"
-          },
-          "vscodian.markdown.plugins.lineNumbers.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.lineNumbers.enabled.description%"
-          },
-          "vscodian.markdown.plugins.linkUpdates.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.linkUpdates.enabled.description%"
-          },
-          "vscodian.markdown.plugins.links.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.links.enabled.description%"
-          },
-          "vscodian.markdown.plugins.lookUp.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.lookUp.enabled.description%"
-          },
-          "vscodian.markdown.plugins.marp.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.marp.enabled.description%"
-          },
-          "vscodian.markdown.plugins.math.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.math.enabled.description%"
-          },
-          "vscodian.markdown.plugins.obsidianCompat.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.obsidianCompat.enabled.description%"
-          },
-          "vscodian.markdown.plugins.onlineVideos.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.onlineVideos.enabled.description%"
-          },
-          "vscodian.markdown.plugins.outgoingLinks.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.outgoingLinks.enabled.description%"
-          },
-          "vscodian.markdown.plugins.outline.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.outline.enabled.description%"
-          },
-          "vscodian.markdown.plugins.pagePreview.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.pagePreview.enabled.description%"
-          },
-          "vscodian.markdown.plugins.pasteHtml.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.pasteHtml.enabled.description%"
-          },
-          "vscodian.markdown.plugins.projects.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.projects.enabled.description%"
-          },
-          "vscodian.markdown.plugins.properties.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.properties.enabled.description%"
-          },
-          "vscodian.markdown.plugins.quickSwitcher.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.quickSwitcher.enabled.description%"
-          },
-          "vscodian.markdown.plugins.scratch.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.scratch.enabled.description%"
-          },
-          "vscodian.markdown.plugins.scrollAxisLock.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.scrollAxisLock.enabled.description%"
-          },
-          "vscodian.markdown.plugins.search.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.search.enabled.description%"
-          },
-          "vscodian.markdown.plugins.smartLists.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.smartLists.enabled.description%"
-          },
-          "vscodian.markdown.plugins.spellcheck.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.spellcheck.enabled.description%"
-          },
-          "vscodian.markdown.plugins.stickyScroll.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.stickyScroll.enabled.description%"
-          },
-          "vscodian.markdown.plugins.suggest.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.suggest.enabled.description%"
-          },
-          "vscodian.markdown.plugins.tables.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.tables.enabled.description%"
-          },
-          "vscodian.markdown.plugins.tags.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.tags.enabled.description%"
-          },
-          "vscodian.markdown.plugins.tasks.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.tasks.enabled.description%"
-          },
-          "vscodian.markdown.plugins.templates.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.templates.enabled.description%"
-          },
-          "vscodian.markdown.plugins.vim.enabled": {
-            "type": "boolean",
-            "default": false,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.vim.enabled.description%"
-          },
-          "vscodian.markdown.plugins.wordCount.enabled": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.wordCount.enabled.description%"
-          },
-          "vscodian.markdown.attachments.deleteUnlinkedAttachments": {
+          "vscodian.markdown.preset": {
+            "type": "string",
             "enum": [
-              "ask",
-              "always",
-              "never"
+              "obsidian",
+              "minimal"
             ],
-            "default": "ask",
-            "description": "%config.vscodian.markdown.attachments.deleteUnlinkedAttachments.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.autoPair.brackets": {
-            "type": "boolean",
-            "default": true,
-            "description": "%config.vscodian.markdown.autoPair.brackets.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.autoPair.markdown": {
-            "type": "boolean",
-            "default": true,
-            "description": "%config.vscodian.markdown.autoPair.markdown.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.backlinks.sortOrder": {
-            "enum": [
-              "alphabetical",
-              "alphabeticalReverse",
-              "byModifiedTime",
-              "byModifiedTimeReverse"
-            ],
-            "default": "alphabetical",
-            "description": "%config.vscodian.markdown.backlinks.sortOrder.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.backlinks.extraContext": {
-            "type": "boolean",
-            "default": false,
-            "description": "%config.vscodian.markdown.backlinks.extraContext.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.diagrams.zoom": {
-            "type": "number",
-            "minimum": 25,
-            "maximum": 400,
-            "default": 100,
-            "description": "%config.vscodian.markdown.diagrams.zoom.description%",
-            "scope": "resource"
+            "default": "obsidian",
+            "scope": "resource",
+            "markdownDescription": "%config.vscodian.markdown.preset.markdownDescription%",
+            "order": 1
           },
           "vscodian.markdown.editor.defaultMode": {
             "enum": [
@@ -3636,13 +3307,90 @@
             ],
             "default": "livePreview",
             "description": "%config.vscodian.markdown.editor.defaultMode.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 2
           },
           "vscodian.markdown.editor.readableLineLength": {
             "type": "boolean",
             "default": false,
             "description": "%config.vscodian.markdown.editor.readableLineLength.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 3
+          },
+          "vscodian.markdown.editor.fontSize": {
+            "type": "number",
+            "minimum": 8,
+            "maximum": 48,
+            "description": "%config.vscodian.markdown.editor.fontSize.description%",
+            "default": 16,
+            "scope": "resource",
+            "order": 4
+          },
+          "vscodian.markdown.editor.lineHeight": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3,
+            "description": "%config.vscodian.markdown.editor.lineHeight.description%",
+            "default": 1.5,
+            "scope": "resource",
+            "order": 5
+          },
+          "vscodian.markdown.editor.strictLineBreaks": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.vscodian.markdown.editor.strictLineBreaks.description%",
+            "scope": "resource",
+            "order": 6
+          },
+          "vscodian.markdown.editor.autosave": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.vscodian.markdown.editor.autosave.description%",
+            "scope": "resource",
+            "order": 7
+          },
+          "vscodian.markdown.editor.rightToLeft": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.vscodian.markdown.editor.rightToLeft.description%",
+            "scope": "resource",
+            "order": 8
+          },
+          "vscodian.markdown.editor.dragScrollSpeed": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 4,
+            "description": "%config.vscodian.markdown.editor.dragScrollSpeed.description%",
+            "scope": "resource",
+            "order": 9
+          },
+          "vscodian.markdown.vim.caretStyle": {
+            "enum": [
+              "obsidian",
+              "vscodevim",
+              "codemirror"
+            ],
+            "default": "obsidian",
+            "description": "%config.vscodian.markdown.vim.caretStyle.description%",
+            "scope": "resource",
+            "order": 10
+          },
+          "vscodian.markdown.stickyScroll.maxLines": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 6,
+            "default": 5,
+            "description": "%config.vscodian.markdown.stickyScroll.maxLines.description%",
+            "scope": "resource",
+            "order": 11
+          },
+          "vscodian.markdown.editor.firstPaintSnapshot": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.vscodian.markdown.editor.firstPaintSnapshot.description%",
+            "scope": "resource",
+            "order": 12
           },
           "vscodian.markdown.editor.reclaimTextEditor": {
             "enum": [
@@ -3652,168 +3400,21 @@
             ],
             "default": "auto",
             "description": "%config.vscodian.markdown.editor.reclaimTextEditor.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.reclaimInPlaceTextEditor": {
-            "type": "boolean",
-            "default": false,
-            "description": "%config.vscodian.markdown.editor.reclaimInPlaceTextEditor.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.warmTextDocument": {
-            "enum": [
-              "auto",
-              "on",
-              "off"
-            ],
-            "default": "auto",
-            "description": "%config.vscodian.markdown.editor.warmTextDocument.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.firstPaintSnapshot": {
+            "scope": "resource",
+            "order": 13
+          }
+        }
+      },
+      {
+        "title": "%configuration.Links and files.title%",
+        "order": 2,
+        "properties": {
+          "vscodian.markdown.links.useWikilinks": {
             "type": "boolean",
             "default": true,
-            "description": "%config.vscodian.markdown.editor.firstPaintSnapshot.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.strictLineBreaks": {
-            "type": "boolean",
-            "default": false,
-            "description": "%config.vscodian.markdown.editor.strictLineBreaks.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.rightToLeft": {
-            "type": "boolean",
-            "default": false,
-            "description": "%config.vscodian.markdown.editor.rightToLeft.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.dragScrollSpeed": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 10,
-            "default": 4,
-            "description": "%config.vscodian.markdown.editor.dragScrollSpeed.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.autosave": {
-            "type": "boolean",
-            "default": true,
-            "description": "%config.vscodian.markdown.editor.autosave.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.useTabs": {
-            "type": "boolean",
-            "default": true,
-            "description": "%config.vscodian.markdown.editor.useTabs.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.tabSize": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 16,
-            "default": 4,
-            "description": "%config.vscodian.markdown.editor.tabSize.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.fontSize": {
-            "type": "number",
-            "minimum": 8,
-            "maximum": 48,
-            "description": "%config.vscodian.markdown.editor.fontSize.description%",
-            "default": 16,
-            "scope": "resource"
-          },
-          "vscodian.markdown.editor.lineHeight": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 3,
-            "description": "%config.vscodian.markdown.editor.lineHeight.description%",
-            "default": 1.5,
-            "scope": "resource"
-          },
-          "vscodian.markdown.folding.heading": {
-            "type": "boolean",
-            "default": true,
-            "description": "%config.vscodian.markdown.folding.heading.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.folding.indent": {
-            "type": "boolean",
-            "default": true,
-            "description": "%config.vscodian.markdown.folding.indent.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.gitDiffEditor.diffEditor": {
-            "enum": [
-              "native",
-              "rendered"
-            ],
-            "default": "native",
-            "description": "%config.vscodian.markdown.gitDiffEditor.diffEditor.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.gitGutter.compareTo": {
-            "enum": [
-              "HEAD",
-              "index"
-            ],
-            "default": "HEAD",
-            "description": "%config.vscodian.markdown.gitGutter.compareTo.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.graph.maxNodes": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 2000,
-            "default": 2000,
-            "description": "%config.vscodian.markdown.graph.maxNodes.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.graph.maxEdges": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 20000,
-            "default": 20000,
-            "description": "%config.vscodian.markdown.graph.maxEdges.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.graph.defaultMode": {
-            "enum": [
-              "global",
-              "local"
-            ],
-            "default": "global",
-            "description": "%config.vscodian.markdown.graph.defaultMode.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.graph.localDepth": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 5,
-            "default": 1,
-            "description": "%config.vscodian.markdown.graph.localDepth.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.graph.colorBy": {
-            "enum": [
-              "type",
-              "folder",
-              "tag"
-            ],
-            "default": "type",
-            "description": "%config.vscodian.markdown.graph.colorBy.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.linkUpdates.mode": {
-            "enum": [
-              "prompt",
-              "always",
-              "never"
-            ],
-            "default": "prompt",
-            "description": "%config.vscodian.markdown.linkUpdates.mode.description%",
-            "scope": "resource"
+            "description": "%config.vscodian.markdown.links.useWikilinks.description%",
+            "scope": "resource",
+            "order": 1
           },
           "vscodian.markdown.links.newLinkFormat": {
             "enum": [
@@ -3823,167 +3424,103 @@
             ],
             "default": "shortest",
             "description": "%config.vscodian.markdown.links.newLinkFormat.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 2
           },
-          "vscodian.markdown.links.useWikilinks": {
-            "type": "boolean",
-            "default": true,
-            "description": "%config.vscodian.markdown.links.useWikilinks.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.links.folderNote": {
-            "type": "string",
-            "default": "index.md",
-            "description": "%config.vscodian.markdown.links.folderNote.description%",
-            "scope": "resource"
+          "vscodian.markdown.linkUpdates.mode": {
+            "enum": [
+              "prompt",
+              "always",
+              "never"
+            ],
+            "default": "prompt",
+            "description": "%config.vscodian.markdown.linkUpdates.mode.description%",
+            "scope": "resource",
+            "order": 3
           },
           "vscodian.markdown.links.focusNewTab": {
             "type": "boolean",
             "default": true,
             "description": "%config.vscodian.markdown.links.focusNewTab.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 4
+          },
+          "vscodian.markdown.links.folderNote": {
+            "type": "string",
+            "default": "index.md",
+            "description": "%config.vscodian.markdown.links.folderNote.description%",
+            "scope": "resource",
+            "order": 5
           },
           "vscodian.markdown.files.newNoteFolder": {
             "type": "string",
             "default": "",
             "description": "%config.vscodian.markdown.files.newNoteFolder.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 6
           },
           "vscodian.markdown.files.attachmentFolder": {
             "type": "string",
             "default": "",
             "description": "%config.vscodian.markdown.files.attachmentFolder.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 7
           },
-          "vscodian.markdown.marp.open": {
+          "vscodian.markdown.attachments.deleteUnlinkedAttachments": {
             "enum": [
-              "workbench",
-              "textEditor"
+              "ask",
+              "always",
+              "never"
             ],
-            "default": "workbench",
-            "description": "%config.vscodian.markdown.marp.open.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.math.macros": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 4096
-            },
-            "default": {},
-            "description": "%config.vscodian.markdown.math.macros.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.obsidianCompat.configFolder": {
-            "type": "string",
-            "default": ".obsidian",
-            "description": "%config.vscodian.markdown.obsidianCompat.configFolder.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.outgoingLinks.sortOrder": {
-            "enum": [
-              "alphabetical",
-              "alphabeticalReverse",
-              "byModifiedTime",
-              "byModifiedTimeReverse"
-            ],
-            "default": "alphabetical",
-            "description": "%config.vscodian.markdown.outgoingLinks.sortOrder.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.outgoingLinks.extraContext": {
-            "type": "boolean",
-            "default": false,
-            "description": "%config.vscodian.markdown.outgoingLinks.extraContext.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.outline.followCursor": {
-            "type": "boolean",
-            "default": true,
-            "description": "%config.vscodian.markdown.outline.followCursor.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.outline.expandMode": {
-            "enum": [
-              "accordion",
-              "all"
-            ],
-            "default": "accordion",
-            "description": "%config.vscodian.markdown.outline.expandMode.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.pagePreview.hoverWithoutModifier": {
-            "type": "boolean",
-            "default": false,
-            "description": "%config.vscodian.markdown.pagePreview.hoverWithoutModifier.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.properties.display": {
-            "enum": [
-              "visible",
-              "hidden",
-              "source"
-            ],
-            "default": "visible",
-            "description": "%config.vscodian.markdown.properties.display.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.properties.listPreviewCount": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 50,
-            "default": 0,
-            "description": "%config.vscodian.markdown.properties.listPreviewCount.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.scratch.folder": {
-            "type": "string",
-            "default": "scratch",
-            "description": "%config.vscodian.markdown.scratch.folder.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.stickyScroll.maxLines": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 6,
-            "default": 5,
-            "description": "%config.vscodian.markdown.stickyScroll.maxLines.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.tags.viewSort": {
-            "enum": [
-              "frequency",
-              "frequencyReverse",
-              "name",
-              "nameReverse"
-            ],
-            "default": "frequency",
-            "description": "%config.vscodian.markdown.tags.viewSort.description%",
-            "scope": "resource"
-          },
-          "vscodian.markdown.tags.viewNested": {
-            "type": "boolean",
-            "default": false,
-            "description": "%config.vscodian.markdown.tags.viewNested.description%",
-            "scope": "resource"
+            "default": "ask",
+            "description": "%config.vscodian.markdown.attachments.deleteUnlinkedAttachments.description%",
+            "scope": "resource",
+            "order": 8
           },
           "vscodian.markdown.templates.folder": {
             "type": "string",
             "default": "",
             "description": "%config.vscodian.markdown.templates.folder.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 9
           },
           "vscodian.markdown.templates.dateFormat": {
             "type": "string",
             "default": "YYYY-MM-DD",
             "description": "%config.vscodian.markdown.templates.dateFormat.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 10
           },
           "vscodian.markdown.templates.timeFormat": {
             "type": "string",
             "default": "HH:mm",
             "description": "%config.vscodian.markdown.templates.timeFormat.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 11
+          },
+          "vscodian.markdown.scratch.folder": {
+            "type": "string",
+            "default": "scratch",
+            "description": "%config.vscodian.markdown.scratch.folder.description%",
+            "scope": "resource",
+            "order": 12
+          },
+          "vscodian.markdown.vault.excludedFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "%config.vscodian.markdown.vault.excludedFiles.description%",
+            "scope": "resource",
+            "order": 13
+          },
+          "vscodian.markdown.vault.showUnsupportedFiles": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.vscodian.markdown.vault.showUnsupportedFiles.description%",
+            "scope": "resource",
+            "order": 14
           },
           "vscodian.markdown.vault.rootMarkers": {
             "type": "array",
@@ -3994,33 +3531,295 @@
               ".obsidian"
             ],
             "description": "%config.vscodian.markdown.vault.rootMarkers.description%",
-            "scope": "resource"
+            "scope": "resource",
+            "order": 15
           },
-          "vscodian.markdown.vault.excludedFiles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "default": [],
-            "description": "%config.vscodian.markdown.vault.excludedFiles.description%",
-            "scope": "resource"
+          "vscodian.markdown.obsidianCompat.configFolder": {
+            "type": "string",
+            "default": ".obsidian",
+            "description": "%config.vscodian.markdown.obsidianCompat.configFolder.description%",
+            "scope": "resource",
+            "order": 16
+          }
+        }
+      },
+      {
+        "title": "%configuration.Properties.title%",
+        "order": 3,
+        "properties": {
+          "vscodian.markdown.properties.display": {
+            "enum": [
+              "visible",
+              "hidden",
+              "source"
+            ],
+            "default": "visible",
+            "description": "%config.vscodian.markdown.properties.display.description%",
+            "scope": "resource",
+            "order": 1
           },
-          "vscodian.markdown.vault.showUnsupportedFiles": {
+          "vscodian.markdown.properties.listPreviewCount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50,
+            "default": 0,
+            "description": "%config.vscodian.markdown.properties.listPreviewCount.description%",
+            "scope": "resource",
+            "order": 2
+          }
+        }
+      },
+      {
+        "title": "%configuration.Lists and formatting.title%",
+        "order": 4,
+        "properties": {
+          "vscodian.markdown.editor.useTabs": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.vscodian.markdown.editor.useTabs.description%",
+            "scope": "resource",
+            "order": 1
+          },
+          "vscodian.markdown.editor.tabSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16,
+            "default": 4,
+            "description": "%config.vscodian.markdown.editor.tabSize.description%",
+            "scope": "resource",
+            "order": 2
+          },
+          "vscodian.markdown.autoPair.brackets": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.vscodian.markdown.autoPair.brackets.description%",
+            "scope": "resource",
+            "order": 3
+          },
+          "vscodian.markdown.autoPair.markdown": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.vscodian.markdown.autoPair.markdown.description%",
+            "scope": "resource",
+            "order": 4
+          },
+          "vscodian.markdown.folding.heading": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.vscodian.markdown.folding.heading.description%",
+            "scope": "resource",
+            "order": 5
+          },
+          "vscodian.markdown.folding.indent": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.vscodian.markdown.folding.indent.description%",
+            "scope": "resource",
+            "order": 6
+          }
+        }
+      },
+      {
+        "title": "%configuration.Views and side bar.title%",
+        "order": 5,
+        "properties": {
+          "vscodian.markdown.backlinks.sortOrder": {
+            "enum": [
+              "alphabetical",
+              "alphabeticalReverse",
+              "byModifiedTime",
+              "byModifiedTimeReverse"
+            ],
+            "default": "alphabetical",
+            "description": "%config.vscodian.markdown.backlinks.sortOrder.description%",
+            "scope": "resource",
+            "order": 1
+          },
+          "vscodian.markdown.backlinks.extraContext": {
             "type": "boolean",
             "default": false,
-            "description": "%config.vscodian.markdown.vault.showUnsupportedFiles.description%",
-            "scope": "resource"
+            "description": "%config.vscodian.markdown.backlinks.extraContext.description%",
+            "scope": "resource",
+            "order": 2
           },
-          "vscodian.markdown.vim.caretStyle": {
+          "vscodian.markdown.outgoingLinks.sortOrder": {
             "enum": [
-              "obsidian",
-              "vscodevim",
-              "codemirror"
+              "alphabetical",
+              "alphabeticalReverse",
+              "byModifiedTime",
+              "byModifiedTimeReverse"
             ],
-            "default": "obsidian",
-            "description": "%config.vscodian.markdown.vim.caretStyle.description%",
-            "scope": "resource"
+            "default": "alphabetical",
+            "description": "%config.vscodian.markdown.outgoingLinks.sortOrder.description%",
+            "scope": "resource",
+            "order": 3
           },
+          "vscodian.markdown.outgoingLinks.extraContext": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.vscodian.markdown.outgoingLinks.extraContext.description%",
+            "scope": "resource",
+            "order": 4
+          },
+          "vscodian.markdown.outline.followCursor": {
+            "type": "boolean",
+            "default": true,
+            "description": "%config.vscodian.markdown.outline.followCursor.description%",
+            "scope": "resource",
+            "order": 5
+          },
+          "vscodian.markdown.outline.expandMode": {
+            "enum": [
+              "accordion",
+              "all"
+            ],
+            "default": "accordion",
+            "description": "%config.vscodian.markdown.outline.expandMode.description%",
+            "scope": "resource",
+            "order": 6
+          },
+          "vscodian.markdown.tags.viewSort": {
+            "enum": [
+              "frequency",
+              "frequencyReverse",
+              "name",
+              "nameReverse"
+            ],
+            "default": "frequency",
+            "description": "%config.vscodian.markdown.tags.viewSort.description%",
+            "scope": "resource",
+            "order": 7
+          },
+          "vscodian.markdown.tags.viewNested": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.vscodian.markdown.tags.viewNested.description%",
+            "scope": "resource",
+            "order": 8
+          },
+          "vscodian.markdown.graph.defaultMode": {
+            "enum": [
+              "global",
+              "local"
+            ],
+            "default": "global",
+            "description": "%config.vscodian.markdown.graph.defaultMode.description%",
+            "scope": "resource",
+            "order": 9
+          },
+          "vscodian.markdown.graph.localDepth": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "default": 1,
+            "description": "%config.vscodian.markdown.graph.localDepth.description%",
+            "scope": "resource",
+            "order": 10
+          },
+          "vscodian.markdown.graph.colorBy": {
+            "enum": [
+              "type",
+              "folder",
+              "tag"
+            ],
+            "default": "type",
+            "description": "%config.vscodian.markdown.graph.colorBy.description%",
+            "scope": "resource",
+            "order": 11
+          },
+          "vscodian.markdown.graph.maxNodes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2000,
+            "default": 2000,
+            "description": "%config.vscodian.markdown.graph.maxNodes.description%",
+            "scope": "resource",
+            "order": 12
+          },
+          "vscodian.markdown.graph.maxEdges": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20000,
+            "default": 20000,
+            "description": "%config.vscodian.markdown.graph.maxEdges.description%",
+            "scope": "resource",
+            "order": 13
+          },
+          "vscodian.markdown.pagePreview.hoverWithoutModifier": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.vscodian.markdown.pagePreview.hoverWithoutModifier.description%",
+            "scope": "resource",
+            "order": 14
+          }
+        }
+      },
+      {
+        "title": "%configuration.Embeds, diagrams and math.title%",
+        "order": 6,
+        "properties": {
+          "vscodian.markdown.diagrams.zoom": {
+            "type": "number",
+            "minimum": 25,
+            "maximum": 400,
+            "default": 100,
+            "description": "%config.vscodian.markdown.diagrams.zoom.description%",
+            "scope": "resource",
+            "order": 1
+          },
+          "vscodian.markdown.math.macros": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "default": {},
+            "description": "%config.vscodian.markdown.math.macros.description%",
+            "scope": "resource",
+            "order": 2
+          },
+          "vscodian.markdown.marp.open": {
+            "enum": [
+              "workbench",
+              "textEditor"
+            ],
+            "default": "workbench",
+            "description": "%config.vscodian.markdown.marp.open.description%",
+            "scope": "resource",
+            "order": 3
+          }
+        }
+      },
+      {
+        "title": "%configuration.Git.title%",
+        "order": 7,
+        "properties": {
+          "vscodian.markdown.gitGutter.compareTo": {
+            "enum": [
+              "HEAD",
+              "index"
+            ],
+            "default": "HEAD",
+            "description": "%config.vscodian.markdown.gitGutter.compareTo.description%",
+            "scope": "resource",
+            "order": 1
+          },
+          "vscodian.markdown.gitDiffEditor.diffEditor": {
+            "enum": [
+              "native",
+              "rendered"
+            ],
+            "default": "native",
+            "description": "%config.vscodian.markdown.gitDiffEditor.diffEditor.description%",
+            "scope": "resource",
+            "order": 2
+          }
+        }
+      },
+      {
+        "title": "%configuration.Agents.title%",
+        "order": 8,
+        "properties": {
           "vscodian.markdown.copyLinkForAgent.target": {
             "type": "string",
             "enum": [
@@ -4041,13 +3840,375 @@
             ],
             "default": "auto",
             "scope": "window",
-            "markdownDescription": "%config.vscodian.markdown.copyLinkForAgent.target.markdownDescription%"
+            "markdownDescription": "%config.vscodian.markdown.copyLinkForAgent.target.markdownDescription%",
+            "order": 1
           },
-          "vscodian.markdown.debug.logging": {
+          "vscodian.markdown.editor.warmTextDocument": {
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "default": "auto",
+            "description": "%config.vscodian.markdown.editor.warmTextDocument.description%",
+            "scope": "resource",
+            "order": 2
+          },
+          "vscodian.markdown.editor.reclaimInPlaceTextEditor": {
             "type": "boolean",
             "default": false,
-            "scope": "window",
-            "description": "%config.vscodian.markdown.debug.logging.description%"
+            "description": "%config.vscodian.markdown.editor.reclaimInPlaceTextEditor.description%",
+            "scope": "resource",
+            "order": 3
+          }
+        }
+      },
+      {
+        "title": "%configuration.Plugin switches.title%",
+        "order": 9,
+        "properties": {
+          "vscodian.markdown.plugins.agentBridge.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.agentBridge.enabled.description%",
+            "order": 1
+          },
+          "vscodian.markdown.plugins.attachments.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.attachments.enabled.description%",
+            "order": 2
+          },
+          "vscodian.markdown.plugins.autoPair.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.autoPair.enabled.description%",
+            "order": 3
+          },
+          "vscodian.markdown.plugins.backlinks.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.backlinks.enabled.description%",
+            "order": 4
+          },
+          "vscodian.markdown.plugins.bridge.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.bridge.enabled.description%",
+            "order": 5
+          },
+          "vscodian.markdown.plugins.callouts.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.callouts.enabled.description%",
+            "order": 6
+          },
+          "vscodian.markdown.plugins.codeBlocks.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.codeBlocks.enabled.description%",
+            "order": 7
+          },
+          "vscodian.markdown.plugins.cursorBridge.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.cursorBridge.enabled.description%",
+            "order": 8
+          },
+          "vscodian.markdown.plugins.diagrams.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.diagrams.enabled.description%",
+            "order": 9
+          },
+          "vscodian.markdown.plugins.embeds.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.embeds.enabled.description%",
+            "order": 10
+          },
+          "vscodian.markdown.plugins.folding.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.folding.enabled.description%",
+            "order": 11
+          },
+          "vscodian.markdown.plugins.footnotes.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.footnotes.enabled.description%",
+            "order": 12
+          },
+          "vscodian.markdown.plugins.formatting.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.formatting.enabled.description%",
+            "order": 13
+          },
+          "vscodian.markdown.plugins.gitBlame.enabled": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.gitBlame.enabled.description%",
+            "order": 14
+          },
+          "vscodian.markdown.plugins.gitDiffEditor.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.gitDiffEditor.enabled.description%",
+            "order": 15
+          },
+          "vscodian.markdown.plugins.gitGutter.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.gitGutter.enabled.description%",
+            "order": 16
+          },
+          "vscodian.markdown.plugins.gitInline.enabled": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.gitInline.enabled.description%",
+            "order": 17
+          },
+          "vscodian.markdown.plugins.graph.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.graph.enabled.description%",
+            "order": 18
+          },
+          "vscodian.markdown.plugins.ideContext.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.ideContext.enabled.description%",
+            "order": 19
+          },
+          "vscodian.markdown.plugins.indentGuides.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.indentGuides.enabled.description%",
+            "order": 20
+          },
+          "vscodian.markdown.plugins.inlineTitle.enabled": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.inlineTitle.enabled.description%",
+            "order": 21
+          },
+          "vscodian.markdown.plugins.lineNumbers.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.lineNumbers.enabled.description%",
+            "order": 22
+          },
+          "vscodian.markdown.plugins.linkUpdates.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.linkUpdates.enabled.description%",
+            "order": 23
+          },
+          "vscodian.markdown.plugins.links.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.links.enabled.description%",
+            "order": 24
+          },
+          "vscodian.markdown.plugins.lookUp.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.lookUp.enabled.description%",
+            "order": 25
+          },
+          "vscodian.markdown.plugins.marp.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.marp.enabled.description%",
+            "order": 26
+          },
+          "vscodian.markdown.plugins.math.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.math.enabled.description%",
+            "order": 27
+          },
+          "vscodian.markdown.plugins.obsidianCompat.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.obsidianCompat.enabled.description%",
+            "order": 28
+          },
+          "vscodian.markdown.plugins.onlineVideos.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.onlineVideos.enabled.description%",
+            "order": 29
+          },
+          "vscodian.markdown.plugins.outgoingLinks.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.outgoingLinks.enabled.description%",
+            "order": 30
+          },
+          "vscodian.markdown.plugins.outline.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.outline.enabled.description%",
+            "order": 31
+          },
+          "vscodian.markdown.plugins.pagePreview.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.pagePreview.enabled.description%",
+            "order": 32
+          },
+          "vscodian.markdown.plugins.pasteHtml.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.pasteHtml.enabled.description%",
+            "order": 33
+          },
+          "vscodian.markdown.plugins.projects.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.projects.enabled.description%",
+            "order": 34
+          },
+          "vscodian.markdown.plugins.properties.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.properties.enabled.description%",
+            "order": 35
+          },
+          "vscodian.markdown.plugins.quickSwitcher.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.quickSwitcher.enabled.description%",
+            "order": 36
+          },
+          "vscodian.markdown.plugins.scratch.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.scratch.enabled.description%",
+            "order": 37
+          },
+          "vscodian.markdown.plugins.scrollAxisLock.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.scrollAxisLock.enabled.description%",
+            "order": 38
+          },
+          "vscodian.markdown.plugins.search.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.search.enabled.description%",
+            "order": 39
+          },
+          "vscodian.markdown.plugins.smartLists.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.smartLists.enabled.description%",
+            "order": 40
+          },
+          "vscodian.markdown.plugins.spellcheck.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.spellcheck.enabled.description%",
+            "order": 41
+          },
+          "vscodian.markdown.plugins.stickyScroll.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.stickyScroll.enabled.description%",
+            "order": 42
+          },
+          "vscodian.markdown.plugins.suggest.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.suggest.enabled.description%",
+            "order": 43
+          },
+          "vscodian.markdown.plugins.tables.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.tables.enabled.description%",
+            "order": 44
+          },
+          "vscodian.markdown.plugins.tags.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.tags.enabled.description%",
+            "order": 45
+          },
+          "vscodian.markdown.plugins.tasks.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.tasks.enabled.description%",
+            "order": 46
+          },
+          "vscodian.markdown.plugins.templates.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.templates.enabled.description%",
+            "order": 47
+          },
+          "vscodian.markdown.plugins.vim.enabled": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.vim.enabled.description%",
+            "order": 48
+          },
+          "vscodian.markdown.plugins.wordCount.enabled": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "description": "%config.vscodian.markdown.plugins.wordCount.enabled.description%",
+            "order": 49
           },
           "vscodian.markdown.plugins.external": {
             "type": "object",
@@ -4056,17 +4217,15 @@
               "type": "boolean"
             },
             "scope": "resource",
-            "description": "%config.vscodian.markdown.plugins.external.description%"
+            "description": "%config.vscodian.markdown.plugins.external.description%",
+            "order": 50
           },
-          "vscodian.markdown.preset": {
-            "type": "string",
-            "enum": [
-              "obsidian",
-              "minimal"
-            ],
-            "default": "obsidian",
-            "scope": "resource",
-            "description": "%config.vscodian.markdown.preset.description%"
+          "vscodian.markdown.debug.logging": {
+            "type": "boolean",
+            "default": false,
+            "scope": "window",
+            "description": "%config.vscodian.markdown.debug.logging.description%",
+            "order": 51
           }
         }
       },

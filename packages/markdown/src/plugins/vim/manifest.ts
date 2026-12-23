@@ -16,7 +16,8 @@ export const config = Schema.object({
 export default defineManifest({
   id: "vim",
   title: "Vim",
-  description: "Vim in the Markdown editor.",
+  description:
+    "Edit notes with Vim key bindings and Ex commands, in the note and in table cells.",
   kind: "feature",
   defaultEnabled: false,
   surfaces: ["host", "webview"],

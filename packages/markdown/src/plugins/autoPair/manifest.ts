@@ -15,7 +15,8 @@ export const config = Schema.object({
 export default defineManifest({
   id: "autoPair",
   title: "Auto pair",
-  description: "Auto pair in the Markdown editor.",
+  description:
+    "Close brackets, quotes and Markdown markers as you type, like Obsidian's Auto pair settings.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["webview"],

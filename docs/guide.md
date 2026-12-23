@@ -220,7 +220,10 @@ Settings** opens VS Code's Settings editor filtered to the Markdown settings,
 and **PDF: Open Settings** to the PDF ones. **VSCodian: Change Setting…** and
 **PDF: Change Setting…** list that product's settings in the Command Palette,
 grouped, and edit the one you pick by its type (a list or
-an object opens the Settings editor on that setting).
+an object opens the Settings editor on that setting). In the Settings editor
+the Markdown settings are in sections: Editor, Links and files, Properties,
+Lists and formatting, Views and side bar, Embeds, diagrams and math, Git,
+Agents, and Plugin switches.
 
 - **Every feature is a plugin you can switch off:**
   `vscodian.markdown.plugins.<id>.enabled`, for example `tables`, `graph` or

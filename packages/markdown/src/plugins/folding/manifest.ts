@@ -13,7 +13,8 @@ export const config = Schema.object({
 export default defineManifest({
   id: "folding",
   title: "Folding",
-  description: "Folding in the Markdown editor.",
+  description:
+    "Fold headings and indented blocks from the gutter or with commands, to hide what you are not working on.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host", "webview"],

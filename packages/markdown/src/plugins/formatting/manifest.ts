@@ -2,7 +2,8 @@ import { defineManifest } from "../../shared/manifest";
 export default defineManifest({
   id: "formatting",
   title: "Formatting",
-  description: "Markdown editing commands.",
+  description:
+    "Format text with commands, keys and the right-click menu: bold, highlight, headings, lists, links and moving lines.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["webview"],

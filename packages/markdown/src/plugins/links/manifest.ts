@@ -35,7 +35,8 @@ export const config = Schema.object({
 export default defineManifest({
   id: "links",
   title: "Links",
-  description: "Follow Markdown links and wikilinks.",
+  description:
+    "Click Markdown links and wikilinks to open the note, file or web page they point to.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host", "webview"],
