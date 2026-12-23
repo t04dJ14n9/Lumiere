@@ -12,9 +12,10 @@
  * The path is the PDF's path in its workspace folder behind a leading `/`,
  * which VSCodian's Markdown resolves from the vault root. Several pages are
  * several links on the one line (`[p. 4](…), [p. 5](…)`). A region adds
- * `&viewrect=…` when `regionsEnabled` is true, as the agent text does.
+ * `&viewrect=…` when `regionsEnabled` is true, as the agent text does, unless
+ * its link names a passage.
  *
- * A text selection's link also names its passage, so a click on it opens the
+ * A text selection's (or text mark's) link also names its passage, so a click on it opens the
  * PDF at the passage (scrolled to and flashed) and the PDF can paint it where
  * the note links to it (the backlink overlay): the WICG text directive right
  * after the page, `#page=4:~:text=…` (one `#`). Each page's link has its own
@@ -25,6 +26,7 @@
 import { boundingRect, toViewRect, type ViewRect } from "./geometry";
 import { blockquote, type PdfSource } from "./agent-text";
 import {
+  namesPassages,
   selectedPages,
   type PagePassage,
   type PdfSelection,
@@ -63,14 +65,18 @@ export function noteLinkText(
   options: { regionsEnabled?: boolean; passages?: readonly PagePassage[] } = {},
 ): string {
   const showRegion = selection.kind === "region" && options.regionsEnabled;
-  const passages = selection.kind === "text" ? (options.passages ?? []) : [];
+  const passages = namesPassages(selection) ? (options.passages ?? []) : [];
   const links = selectedPages(selection)
-    .map(({ page, rects }) =>
-      pageLink(source, page, {
-        ...(showRegion ? { viewRect: toViewRect(boundingRect(rects)) } : {}),
-        ...passageOf(passages, page),
-      }),
-    )
+    .map(({ page, rects }) => {
+      const named = passageOf(passages, page);
+      // A passage says where better than the box around it.
+      return pageLink(source, page, {
+        ...(showRegion && !named.passage
+          ? { viewRect: toViewRect(boundingRect(rects)) }
+          : {}),
+        ...named,
+      });
+    })
     .join(", ");
   const quote = selection.text?.trim() ?? "";
   if (!quote) {

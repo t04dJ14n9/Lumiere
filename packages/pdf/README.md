@@ -206,6 +206,9 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   [p. 3](/papers/paper.pdf#page=3:~:text=selected%20text)
   ```
 
+  On one of your text marks (highlight, underline and so on) it copies what
+  the mark covers, the same way.
+
   Pasted into a note, the link opens the PDF at the selected passage,
   scrolled to near the top and flashed, and shows as a backlink overlay on it
   (the link names the passage: `#page=3:~:text=…`, see below). With nothing selected, it copies the
@@ -353,6 +356,10 @@ editor has focus (not in a text field, the side bar or the panel):
 
 ⌥Arrow on macOS is what Preview does to turn pages keeping the zoom (confirmed by the user, not by Apple documentation). Plain Alt+←/→ stay VS Code's Go Back / Forward, which is why Windows and Linux use Ctrl+Alt+Arrow.
 
+As in other PDF readers, Space and Shift+Space move a screen forward and back
+like Page Down and Page Up (on a button Space presses it instead),
+and Home and End go to the first and the last page; Back returns from those.
+
 By default (`vscodian.pdf.view.arrowsKeepPlace`) plain ←/→ turn the page keeping the zoom and the place in it, and ⌥←/→ (Ctrl+Alt+←/→ on Windows and Linux) take the arrows' other meaning: pan a zoomed page and turn it at its edge, to the top of the next page. Turn the setting off to swap them back. ↑/↓ always pan, and ⌥↑/↓ always keep the place.
 
 While a PDF has focus, these take over the editor-wide meanings of the same
@@ -451,12 +458,13 @@ The quote is the one Copy Link for Agents writes (every line quoted with `> `,
 an empty line a bare `>`), then a blank line, then the link, then a newline.
 A selection across pages has one link per page on the one line, separated by
 `, ` (`[p. 4](…), [p. 5](…)`), each link with its own page's part of the text.
-A region adds `&viewrect=…` when regions are enabled, as the agent text does.
+A region adds `&viewrect=…` when regions are enabled, as the agent text does;
+a text mark whose link names its passage needs none.
 With nothing selected it is the reading page's link alone. A path with
 spaces, `#` or parentheses is percent-encoded, so the destination stays one
 token.
 
-A text selection's link ends in a WICG text directive, right after the page
+A text selection's link (and a text mark's) ends in a WICG text directive, right after the page
 (`#page=3:~:text=…`, one `#`), so the PDF can paint the passage as a backlink
 overlay where the note links to it. Notes written by older versions have
 `#page=3#:~:text=…`; both are read. The directive is short:

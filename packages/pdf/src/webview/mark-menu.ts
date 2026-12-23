@@ -77,7 +77,7 @@ export function useMarkMenu(options: MarkMenuOptions): MarkMenu {
         return;
       }
       target.current = mark;
-      latest.current.setAnnotationRegion(regionOf(mark, pageIndex));
+      latest.current.setAnnotationRegion(regionOf(mark, pageIndex), mark);
     },
     [documents, forget],
   );
@@ -215,8 +215,8 @@ function ownMarkAt(
 
 /**
  * A mark as the selection the extension is told about. Its note is the
- * quote Copy Link for Agent hands over until the page text in its box is
- * read, and stays the quote when the box has none (a figure, a scanned
+ * quote Copy Link for Agent hands over until the page text under the mark is
+ * read, and stays the quote when there is none (a figure, a scanned
  * page, a note or ink mark over blank paper).
  */
 function regionOf(mark: Annotation, pageIndex: number) {

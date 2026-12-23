@@ -107,7 +107,15 @@ test("PageDown/PageUp pan a screen along the reading direction, then turn the pa
     delta: -1,
   });
   assert.equal(keyMove("PageDown", view()), undefined);
-  assert.equal(keyMove("Home", view()), undefined);
+  assert.equal(keyMove("Tab", view()), undefined);
+});
+
+test("Home and End go to the first and the last page", () => {
+  assert.deepEqual(keyMove("Home", view()), { type: "end", delta: -1 });
+  assert.deepEqual(keyMove("End", view({ mode: "paged" })), {
+    type: "end",
+    delta: 1,
+  });
 });
 
 const keys = (modifiers: Partial<Modifiers> = {}): Modifiers => ({

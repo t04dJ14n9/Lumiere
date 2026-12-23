@@ -1,4 +1,8 @@
-import type { PagePassage, PdfSelection } from "../../shared/selection";
+import {
+  namesPassages,
+  type PagePassage,
+  type PdfSelection,
+} from "../../shared/selection";
 
 /** A selection with the version of the file it was made in. */
 export interface SelectionSnapshot {
@@ -9,7 +13,7 @@ export interface SelectionSnapshot {
   selectedAt: string;
   /** For a region: its PNG snapshot as a data URL, when the viewer rendered one. */
   image?: string;
-  /** For a text selection: how a note's link names its part on each page, when the viewer could say. */
+  /** For text, selected or marked: how a note's link names its part on each page, when the viewer could say. */
   passages?: PagePassage[];
 }
 
@@ -65,7 +69,7 @@ export class PdfSelectionState {
       sha256,
       selectedAt,
       ...(selection.kind === "region" && image ? { image } : {}),
-      ...(selection.kind === "text" && passages ? { passages } : {}),
+      ...(namesPassages(selection) && passages ? { passages } : {}),
     };
   }
 

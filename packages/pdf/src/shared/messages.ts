@@ -106,7 +106,7 @@ export interface SelectionReport {
   selection: PdfSelection | null;
   /** For a region, a PNG of the box as a `data:image/png;base64,` URL. */
   image?: string;
-  /** For a text selection, how a note's link names the part on each page (Copy Link for Notes). */
+  /** For text, selected or marked, how a note's link names the part on each page. */
   passages?: PagePassage[];
 }
 

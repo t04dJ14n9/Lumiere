@@ -144,7 +144,7 @@ export function parsePagePassages(
   value: unknown,
   selection: PdfSelection | null,
 ): PagePassage[] | undefined {
-  if (selection?.kind !== "text" || !Array.isArray(value)) {
+  if (!selection || !namesPassages(selection) || !Array.isArray(value)) {
     return undefined;
   }
   const passages: PagePassage[] = [];
@@ -152,7 +152,7 @@ export function parsePagePassages(
     const passage = parsePagePassage(candidate);
     if (
       passage &&
-      selection.pages.some(({ page }) => page === passage.page) &&
+      selectedPages(selection).some(({ page }) => page === passage.page) &&
       !passages.some(({ page }) => page === passage.page)
     ) {
       passages.push(passage);
@@ -167,6 +167,11 @@ function parsePagePassage(value: unknown): PagePassage | undefined {
   }
   const fragment = parseTextFragmentQuery(value.fragment);
   return fragment ? { page: value.page, fragment } : undefined;
+}
+
+/** Whether a note's link to it can name a passage: text, selected or marked. */
+export function namesPassages(selection: PdfSelection): boolean {
+  return selection.kind === "text" || selection.mark === true;
 }
 
 /** The pages a selection covers, first to last. */

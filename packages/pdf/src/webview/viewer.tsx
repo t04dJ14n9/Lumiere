@@ -250,6 +250,8 @@ function useDocumentInput(
     mode: choices.scrollMode,
     direction: choices.scrollDirection,
     step: navigation.step,
+    goToEnd: (delta) =>
+      navigation.goToPage(delta < 0 ? 1 : navigation.pageCount),
   });
   usePagedDragNavigate({
     mode: choices.scrollMode,

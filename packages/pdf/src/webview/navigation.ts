@@ -275,6 +275,7 @@ const NAVIGATION_KEYS = [
   "PageDown",
   "Home",
   "End",
+  " ",
   "Escape",
 ];
 
@@ -324,9 +325,17 @@ function isReadingInput(event: Event): boolean {
   if (!(event instanceof KeyboardEvent)) {
     return Boolean(target?.closest(".viewport"));
   }
+  // Shift+Space reads back a screen; Space on a button only presses it.
+  const space = event.key === " ";
   const modified =
-    event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-  return event.key !== "Escape" && !modified && !target?.closest(OWN_KEYS);
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    (event.shiftKey && !space);
+  const own = space
+    ? `${OWN_KEYS}, button, summary, [role="button"]`
+    : OWN_KEYS;
+  return event.key !== "Escape" && !modified && !target?.closest(own);
 }
 
 export type Navigation = ReturnType<typeof useNavigation>;

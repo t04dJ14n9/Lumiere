@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { PdfSelectionState } from "../../src/host/viewer/selection";
 import { noteLinkText, pageLinkText } from "../../src/shared/note-link-text";
 import { agentText } from "../../src/shared/agent-text";
-import type { PdfSelection } from "../../src/shared/selection";
+import {
+  parsePagePassages,
+  type PdfSelection,
+} from "../../src/shared/selection";
 import {
   extractPdfBacklinks,
   PdfBacklinkIndex,
@@ -213,4 +217,28 @@ test("a note's PDF backlink index reads the copied link back to the same PDF and
     index.lookup(spaced.path, "v").map((hit) => hit.page),
     [4, 5],
   );
+});
+
+// A copied highlight is a quote like any other: its link goes back to it.
+test("a text mark's link names its passage, in place of the box", () => {
+  const mark = {
+    kind: "region",
+    page: 9,
+    rect: [92, 126, 520, 387],
+    text: "base 6",
+    mark: true,
+  } as const;
+  const passages = [{ page: 9, fragment: { textStart: "base 6" } }];
+  for (const regionsEnabled of [false, true]) {
+    assert.equal(
+      noteLinkText(mark, source, { passages, regionsEnabled }),
+      "> base 6\n\n[p. 9](/papers/attention.pdf#page=9:~:text=base%206)\n",
+    );
+  }
+  // As reported by the viewer, and as the extension keeps it.
+  const report = parsePagePassages(passages, mark);
+  assert.deepEqual(report, passages);
+  const state = new PdfSelectionState();
+  state.set(mark, "file-hash", { passages: report! });
+  assert.deepEqual(state.snapshot()?.passages, passages);
 });
