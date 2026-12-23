@@ -1,5 +1,7 @@
+import type { Node } from "yaml";
 import { loadYaml } from "./load-yaml";
-import type { headerParts } from "./header-parts";
+import { blockListText, flowListText } from "./list-items";
+import { isFlowHeader, isJsonHeader, type headerParts } from "./header-parts";
 import { plainPropertyDates, type PropertyScalar } from "./values";
 
 export interface PropertyChange {
@@ -223,10 +225,12 @@ function afterColonPastComments(
 function commentedListChange(
   source: string,
   header: Header,
-  range: readonly number[],
+  list: { node: ListNode; end: number },
   value: readonly unknown[],
 ): PropertyChange | undefined {
   const { body, offset, eol } = header;
+  const { node, end } = list;
+  const { range } = node;
   const lineStart = body.lastIndexOf("\n", range[0]! - 1) + 1;
   if (
     afterColonPastComments(body, range[0]!) === undefined ||
@@ -234,41 +238,97 @@ function commentedListChange(
   ) {
     return undefined;
   }
-  const from = offset + lineStart;
-  const to = offset + range[1]!;
-  const items = valueAfterKey(value, eol).slice(eol.length);
-  const ends = source.slice(from, to).endsWith("\n") ? eol : "";
-  return { from, to, insert: items && items + ends };
+  // From the end of the line above, so an emptied list leaves no blank line.
+  const from = offset + lineStart - eol.length;
+  const lineEnd = body.indexOf("\n", end);
+  const to =
+    offset +
+    end +
+    body.slice(end, lineEnd < 0 ? undefined : lineEnd).trimEnd().length;
+  const items = blockListText({
+    body,
+    node,
+    values: value,
+    eol,
+    write: blockItem,
+  });
+  return { from, to, insert: items };
 }
+
+type ListNode = {
+  range: readonly number[];
+  anchor?: string | null | undefined;
+  tag?: string | null | undefined;
+};
+
+const isBlockList = (node: unknown): node is { items: ListNode[] } => {
+  const yaml = loadYaml();
+  return yaml.isSeq(node) && !node.flow && node.items.length > 0;
+};
+
+/**
+ * Where a value's own text ends. A block list's range runs on over the line
+ * break, and over indented comment lines, after its last item.
+ */
+function valueEnd(body: string, node: ListNode): number {
+  const last = isBlockList(node) ? node.items.at(-1)!.range : node.range;
+  return body.slice(0, last[1]!).trimEnd().length;
+}
+
+const isEmptyBeforeComment = (node: ListNode, rest: string): boolean =>
+  !node.anchor &&
+  !node.tag &&
+  node.range[0] === node.range[1] &&
+  rest.trimStart().startsWith("#");
 
 /** A list of scalars written as Obsidian writes it, from just after `key:`. */
 function blockListChange(
   source: string,
   header: Header,
-  node: { range: readonly number[]; anchor?: string | null | undefined },
+  node: ListNode,
   value: unknown,
 ): PropertyChange | undefined {
+  if (isFlowHeader(header.body)) {
+    return undefined;
+  }
   const colon = node.anchor
     ? undefined
     : afterColon(header.body, node.range[0]!);
   // A comment after the list stays where it is: the list keeps its style.
-  const lineEnd = header.body.indexOf("\n", node.range[1]!);
-  const rest = header.body.slice(
-    node.range[1]!,
-    lineEnd < 0 ? undefined : lineEnd,
-  );
-  if (!isScalarList(value) || rest.includes("#")) {
+  const end = valueEnd(header.body, node);
+  const lineEnd = header.body.indexOf("\n", end);
+  const rest = header.body.slice(end, lineEnd < 0 ? undefined : lineEnd);
+  if (isScalarList(value) && isEmptyBeforeComment(node, rest)) {
+    // The items go under the key's line, so the comment stays with the key.
+    const at = header.offset + end + rest.trimEnd().length;
+    const items = blockListText({
+      body: header.body,
+      node,
+      values: value,
+      eol: header.eol,
+      write: blockItem,
+    });
+    return { from: at, to: at, insert: items };
+  }
+  // A block item's own comment is written again with the item.
+  if (!isScalarList(value) || (!isBlockList(node) && rest.includes("#"))) {
     return undefined;
   }
   if (colon === undefined) {
     return node.anchor
       ? undefined
-      : commentedListChange(source, header, node.range, value);
+      : commentedListChange(source, header, { node, end }, value);
   }
   const from = header.offset + colon;
-  const to = header.offset + node.range[1]!;
-  const ends = source.slice(from, to).endsWith("\n") ? header.eol : "";
-  return { from, to, insert: valueAfterKey(value, header.eol) + ends };
+  const to = header.offset + end + rest.trimEnd().length;
+  const items = blockListText({
+    body: header.body,
+    node,
+    values: value,
+    eol: header.eol,
+    write: blockItem,
+  });
+  return { from, to, insert: items };
 }
 
 /** Include a leading `!!tag` so edits drop the tag with the scalar value. */
@@ -301,26 +361,13 @@ function taggedScalarStart(
   return at >= 0 ? Math.min(start, at) : start;
 }
 
-export function setPropertyChange(
-  source: string,
-  header: Header,
-  node: unknown,
-  value: unknown,
-): PropertyChange | undefined {
-  if (!loadYaml().isNode(node) || !node.range) {
-    return undefined;
-  }
-  const list = blockListChange(
-    source,
-    header,
-    { range: node.range, anchor: node.anchor },
-    value,
-  );
-  if (list) {
-    return list;
-  }
+/** A value written where `node` stands, in the node's own quoting. */
+function replacementText(header: Header, node: Node, value: unknown): string {
+  const write = isJsonHeader(header.body) ? JSON.stringify : yamlValue;
   // Complex sequences (list-of-maps) are replaced wholesale as YAML text.
-  let insert = yamlValue(value);
+  let insert = isScalarList(value)
+    ? flowListText({ body: header.body, node, values: value, write })
+    : write(value);
   if (typeof value === "string" && /[\r\n]/.test(value)) {
     // Mid-line replacements cannot use a plain multiline scalar.
     insert = JSON.stringify(value);
@@ -335,6 +382,23 @@ export function setPropertyChange(
       insert = JSON.stringify(value);
     }
   }
+  return insert;
+}
+
+export function setPropertyChange(
+  source: string,
+  header: Header,
+  node: unknown,
+  value: unknown,
+): PropertyChange | undefined {
+  if (!loadYaml().isNode(node) || !node.range) {
+    return undefined;
+  }
+  const list = blockListChange(source, header, node as ListNode, value);
+  if (list) {
+    return list;
+  }
+  let insert = replacementText(header, node, value);
   const contentStart = loadYaml().isScalar(node)
     ? taggedScalarStart(
         header.body,
@@ -350,6 +414,11 @@ export function setPropertyChange(
   }
   if (source.slice(from, to).endsWith("\n")) {
     insert += header.eol;
+  }
+  // An empty value sits right before its comment, which needs a space. A block
+  // value also ends before a "#", the one opening the next line.
+  if (node.range[0] === node.range[1] && source[to] === "#") {
+    insert += " ";
   }
   return { from, to, insert };
 }

@@ -53,3 +53,11 @@ export function headerParts(source: string) {
     eol: opening[0].endsWith("\r\n") ? "\r\n" : "\n",
   };
 }
+
+/** A header written as one `{…}` mapping, which cannot hold block style. */
+export const isFlowHeader = (body: string): boolean =>
+  /^\s*(?:#[^\n]*\n\s*)*\{/.test(body);
+
+/** A `{…}` header written as JSON, its keys in double quotes. */
+export const isJsonHeader = (body: string): boolean =>
+  /^\s*(?:#[^\n]*\n\s*)*\{\s*"/.test(body);
