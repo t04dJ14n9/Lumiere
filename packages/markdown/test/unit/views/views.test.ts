@@ -41,10 +41,10 @@ test("backlinks list linking notes with context lines, and unlinked mentions on 
   const { vaults } = memoryVaults(notes);
   const tree = new BacklinksTree(vaults);
   await tree.setTarget(uriOf("Target.md"));
-  assert.equal(tree.linkedCount(), 2);
+  assert.equal(tree.linkedCount(), 3);
   assert.deepEqual(await render(tree), [
     [
-      "Linked mentions (2)",
+      "Linked mentions (3)",
       [
         [
           "A (2)",
@@ -71,6 +71,22 @@ test("backlinks list linking notes with context lines, and unlinked mentions on 
   ]);
 });
 
+test("Unlinked mentions is counted once it has been searched, without a second search", async () => {
+  const { vaults } = memoryVaults(notes);
+  const tree = new BacklinksTree(vaults);
+  let counted = 0;
+  tree.onUnlinkedCounted = () => counted++;
+  await tree.setTarget(uriOf("Target.md"));
+  const unlinked = async () => (await tree.roots())[1]!;
+  assert.equal((await unlinked()).description, undefined);
+  await tree.children(await unlinked());
+  assert.equal((await unlinked()).description, "2");
+  await tree.children(await unlinked());
+  assert.equal(counted, 1);
+  await tree.setTarget(uriOf("D.md"));
+  assert.equal((await unlinked()).description, undefined);
+});
+
 test("a line opens its note at the mention", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new BacklinksTree(vaults);
@@ -82,6 +98,51 @@ test("a line opens its note at the mention", async () => {
     uriOf("A.md"),
     notes["A.md"].indexOf("[[Target]]"),
   ]);
+});
+
+test("linking and mentioning notes start open, and their names open them at the first mention", async () => {
+  const { vaults } = memoryVaults(notes);
+  const tree = new BacklinksTree(vaults);
+  await tree.setTarget(uriOf("Target.md"));
+  for (const group of await tree.roots()) {
+    const [file] = await tree.children(group);
+    assert.equal(file!.expanded, true);
+    const [first] = await tree.children(file!);
+    assert.deepEqual(file!.command, first!.command);
+  }
+  const forward = new OutgoingLinksTree(vaults);
+  await forward.setNote(uriOf("C.md"));
+  const unlinked = (await forward.roots()).find(
+    (node) => node.id === "unlinked",
+  )!;
+  assert.equal((await forward.children(unlinked))[0]!.expanded, true);
+});
+
+test("a note whose link is gone from its text opens without a position", async () => {
+  const { vaults, opened } = memoryVaults({
+    "Target.md": "",
+    "P.md": "[[Target]]",
+  });
+  // The index has yet to read the edit that took the link away.
+  vaults.text = async () => "";
+  const fake = fakeViews({ "plugins.backlinks.enabled": true });
+  const root = createRoot();
+  root.provide("vaults", vaults);
+  const host = hostWith(fake);
+  provideHostServices(root, host);
+  workbenchFeatures(root, host.settings, [
+    { manifest: backlinks, plugin: backlinksHost },
+  ]);
+  await root.settled();
+  await wait();
+  const tree = new BacklinksTree(vaults);
+  await tree.setTarget(uriOf("Target.md"));
+  const [linked] = await tree.roots();
+  const [file] = await tree.children(linked!);
+  assert.deepEqual(file!.command?.args, [uriOf("P.md")]);
+  await fake.commands.get(OPEN_COMMAND)!(...file!.command!.args!);
+  assert.deepEqual(opened, [{ uri: uriOf("P.md") }]);
+  await root.dispose();
 });
 
 test("outgoing links list resolved files, unresolved, and unlinked mentions", async () => {
@@ -129,20 +190,28 @@ test("an outgoing unlinked context line opens the active note at the mention", a
   ]);
 });
 
-test("outgoing unlinked mentions skip notes already linked from here", async () => {
+test("a note with a link and a bare mention is listed as linked and as unlinked", async () => {
   const { vaults } = memoryVaults({
     ...notes,
     "E.md": "Plain Target word and also [[Target]].",
   });
-  const tree = new OutgoingLinksTree(vaults);
-  await tree.setNote(uriOf("E.md"));
-  const unlinked = (await tree.roots()).find((node) => node.id === "unlinked")!;
-  const files = await tree.children(unlinked);
-  assert.deepEqual(
-    files.map((node) => node.label),
-    [],
-    "Target is already a resolved outbound link",
-  );
+  const forward = new OutgoingLinksTree(vaults);
+  await forward.setNote(uriOf("E.md"));
+  const backlinks = new BacklinksTree(vaults);
+  await backlinks.setTarget(uriOf("Target.md"));
+  for (const [tree, label] of [
+    [forward, "Target"],
+    [backlinks, "E"],
+  ] as const) {
+    const unlinked = (await tree.roots()).find(
+      (node) => node.id === "unlinked",
+    )!;
+    const row = (await tree.children(unlinked)).find(
+      (node) => node.label === label,
+    )!;
+    // The link itself is not a mention.
+    assert.equal((await tree.children(row)).length, 1);
+  }
 });
 
 test("outgoing unresolved links create and open the missing note", async () => {
@@ -258,7 +327,7 @@ test("view plugins follow the active note and their setting, and clean up when t
   fake.setActive(uriOf("Target.md"), MARKDOWN_EDITOR.viewType);
   await wait(400);
   assert.equal(view.message, undefined);
-  assert.equal(status.text, "2 backlinks");
+  assert.equal(status.text, "3 backlinks");
 
   // The view shows only beside a VSCodian note, so its count does too.
   fake.setActive(uriOf("Target.md"));
@@ -266,7 +335,7 @@ test("view plugins follow the active note and their setting, and clean up when t
   assert.equal(status.text, undefined);
   fake.setActive(uriOf("Target.md"), MARKDOWN_EDITOR.viewType);
   await wait(400);
-  assert.equal(status.text, "2 backlinks");
+  assert.equal(status.text, "3 backlinks");
 
   await fake.commands.get(OPEN_COMMAND)!(uriOf("A.md"), 6);
   assert.deepEqual(opened, [{ uri: uriOf("A.md"), offset: 6 }]);
@@ -387,10 +456,10 @@ test("overlapping setTarget calls keep the latest note, whichever lookup answers
   slow.open();
   await first;
   assert.equal(tree.hasTarget, true);
-  // Other.md is linked from Target.md only; Target.md itself has two.
-  assert.equal(tree.linkedCount(), 1);
+  // Other.md has two links, both in Target.md; Target.md itself has three.
+  assert.equal(tree.linkedCount(), 2);
   const [linked] = await tree.roots();
-  assert.equal(linked!.description, "1");
+  assert.equal(linked!.description, "2");
 });
 
 test("closing the active note while cached backlink rows are pending drops those rows", async () => {

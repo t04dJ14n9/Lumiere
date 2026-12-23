@@ -45,7 +45,11 @@ The `search/changed` RPC notification refreshes active queries.
 
 ## Limits and differences from Obsidian
 
-Uses the documented pure search grammar; no Dataview scripting. Worker startup
+Uses the documented pure search grammar; no Dataview scripting. As in Obsidian,
+words and phrases ignore accents (`resume` finds `Résumé`; regular expressions
+and tags do not),
+a word matches inside longer words, and a quoted phrase in a note's text starts
+and ends on a word boundary (Chinese, Japanese and Korean text has none). Worker startup
 has a 15-second deadline and each document has a 5-second evaluation deadline.
 A document past its deadline is skipped and named (the search does not stop), and
 a failed worker affects its query only, and the block keeps listing what it found

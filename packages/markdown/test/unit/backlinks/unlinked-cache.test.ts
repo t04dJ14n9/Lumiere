@@ -162,7 +162,8 @@ test("a typing pause reads no linking note again until it, or how its links reso
 
   live.edit("A.md", "Now links [[Target]] there");
   const changed = await refresh(tree, "Target.md");
-  assert.equal(linkingReads().length, 1);
+  // Once for its links' lines, once for its bare mentions.
+  assert.equal(linkingReads().length, 2);
   assert.match(JSON.stringify(changed), /there/);
 
   live.reads.length = 0;

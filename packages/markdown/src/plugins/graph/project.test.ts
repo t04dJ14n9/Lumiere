@@ -71,7 +71,8 @@ test("every note is a node, and link targets are classified", () => {
   const topic = graph.nodes.find(
     (node) => node.path === "wiki/metrics/topic.md",
   );
-  assert.equal(topic?.title, "Topic");
+  // Named by the file, as a link names it; the title property is not used.
+  assert.equal(topic?.title, "topic");
   assert.equal(topic?.type, "metric");
   assert.equal(topic?.indexing, false);
   assert.equal(topic?.unresolved, 1);
@@ -174,4 +175,24 @@ test("frontmatter wikilinks count as note edges like Obsidian", () => {
   const from = graph.nodes.find((node) => node.id === "notes/from.md");
   assert.equal(from?.degree, 1);
   assert.equal(from?.orphan, false);
+});
+
+test("the text filter still finds a note by its title property", () => {
+  const graph = buildNoteGraph({
+    notes: [
+      { path: "a1.md", metadata: metadata("---\ntitle: Quarterly\n---\n") },
+      { path: "a2.md", metadata: metadata("") },
+    ],
+    resolve: () => ({ status: "missing" }),
+  });
+  assert.deepEqual(
+    graph.nodes.map((node) => node.title),
+    ["a1", "a2"],
+  );
+  assert.deepEqual(
+    filterGraph(graph, { ...emptyFilters(), text: "quarter" }).nodes.map(
+      (node) => node.id,
+    ),
+    ["a1.md"],
+  );
 });

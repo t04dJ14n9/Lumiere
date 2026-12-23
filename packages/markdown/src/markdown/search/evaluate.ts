@@ -112,13 +112,6 @@ export function compileSearch(
   };
 }
 
-/** What a plain term is matched against: the text, and the file's name. */
-function textAndName(context: SearchContext): string[] {
-  return context.fileName === undefined
-    ? [context.text()]
-    : [context.text(), context.fileName];
-}
-
 /** Scope evaluation owns only one document's lazy content and metadata caches. */
 class DocumentSearch {
   readonly kind: NonNullable<SearchDocument["kind"]>;
@@ -165,17 +158,29 @@ class DocumentSearch {
         return !this.evaluate(term.term, context);
       case "text":
       case "regex":
-        return (
-          context.allowed &&
-          (context.values ?? textAndName(context)).some((value) =>
-            this.comparison.matches(term, value, context),
-          )
-        );
+        return context.allowed && this.evaluateValue(term, context);
       case "property":
         return this.evaluateProperty(term, context);
       case "scope":
         return this.evaluateScope(term, context);
     }
+  }
+
+  /** A term outside a tag or property matches the text, or the file's name. */
+  private evaluateValue(
+    term: Extract<SearchQuery, { kind: "text" | "regex" }>,
+    context: SearchContext,
+  ): boolean {
+    const matches = (value: unknown, where = context) =>
+      this.comparison.matches(term, value, where);
+    if (context.values) {
+      return context.values.some((value) => matches(value));
+    }
+    return (
+      matches(context.text()) ||
+      (context.fileName !== undefined &&
+        matches(context.fileName, { ...context, isName: true }))
+    );
   }
 
   private evaluateProperty(
@@ -224,6 +229,7 @@ class DocumentSearch {
       return this.evaluate(term.term, {
         ...plain,
         allowed: true,
+        isName: true,
         text: () =>
           term.scope === "file"
             ? this.document.path.split("/").at(-1)!

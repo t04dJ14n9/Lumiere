@@ -21,7 +21,10 @@ export interface ResolvedTarget {
 export interface NoteNode {
   id: string;
   path: string;
+  /** The file's name without extension, as Obsidian labels a node. */
   title: string;
+  /** The `title` property, which only the text filter reads. */
+  alternativeTitle?: string;
   description?: string;
   type?: string;
   folder: string;
@@ -94,10 +97,12 @@ export function noteNodes(notes: readonly GraphNote[]): NoteNode[] {
       const frontmatter = note.metadata?.frontmatter;
       const description = frontmatterText(frontmatter, "description");
       const type = frontmatterText(frontmatter, "type");
+      const alternativeTitle = frontmatterText(frontmatter, "title");
       return {
         id: note.path,
         path: note.path,
-        title: frontmatterText(frontmatter, "title") ?? stemOf(note.path),
+        title: stemOf(note.path),
+        ...(alternativeTitle ? { alternativeTitle } : {}),
         ...(description ? { description } : {}),
         ...(type ? { type } : {}),
         folder: folderOf(note.path),

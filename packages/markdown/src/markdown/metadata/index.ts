@@ -1,3 +1,4 @@
+import { headingTitle } from "./heading-title";
 import { Text } from "@codemirror/state";
 import { parseMarkdown, markdownParser } from "../dialect/parser";
 import { frontmatter } from "../properties";
@@ -50,11 +51,15 @@ function extractMetadata(doc: Text): NoteMetadata {
     links: [],
     embeds: [],
     tags: [],
-    headings: extractHeadings(source, tree).map((h) => ({
-      ...h,
-      heading: h.label,
-      position: position(h.from, h.to),
-    })),
+    headings: extractHeadings(source, tree).map((h) => {
+      const title = headingTitle(source.slice(h.from, h.to));
+      return {
+        ...h,
+        heading: h.label,
+        ...(title && title !== h.label && { title }),
+        position: position(h.from, h.to),
+      };
+    }),
     sections: [],
     blocks: Object.create(null) as NoteMetadata["blocks"],
     footnotes: footnoteRegistry(doc, tree),

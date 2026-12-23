@@ -176,7 +176,7 @@ export class OutgoingLinksTree implements TreeSource {
           `${folderOf(path)}  ${this.lines.get(id)?.length ?? 0}`.trim(),
         resourceUri: uri,
         command: { id: OPEN_COMMAND, args: [uri] },
-        expanded: false,
+        expanded: true,
       };
     });
   }
@@ -184,23 +184,19 @@ export class OutgoingLinksTree implements TreeSource {
   /**
    * Other vault notes whose basename/aliases appear as whole words in this
    * note outside any link (Obsidian Outgoing → Unlinked mentions). Parses the
-   * active note once; skips notes already linked from here.
+   * active note once.
    */
   private async computeUnlinked(): Promise<string[]> {
     const note = this.note!;
     const { index } = note.vault;
     const text = await this.vaults.text(note.uri);
-    const linked = new Set(index.resolvedLinks(note.path).keys());
     const paths: string[] = [];
     const mentionsOf = unlinkedSearch(text, {
       extraContext: this.extraContext(),
     });
     for (const file of index.files()) {
       const isCandidate =
-        isMarkdownPath(file.path) &&
-        !file.excluded &&
-        file.path !== note.path &&
-        !linked.has(file.path);
+        isMarkdownPath(file.path) && !file.excluded && file.path !== note.path;
       if (!isCandidate) {
         continue;
       }

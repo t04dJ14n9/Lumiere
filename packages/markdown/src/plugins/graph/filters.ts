@@ -118,7 +118,12 @@ function textMatches(node: NoteNode, text: string): boolean {
   if (!query) {
     return true;
   }
-  const haystack = [node.title, node.path, node.description ?? ""]
+  const haystack = [
+    node.title,
+    node.alternativeTitle ?? "",
+    node.path,
+    node.description ?? "",
+  ]
     .join("\n")
     .toLowerCase();
   return haystack.includes(query);

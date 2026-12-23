@@ -770,7 +770,8 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    `#Idea` are one tag; a parent tag includes its children.
 2. The VSCodian activity-bar container's **Tags** view (collapsed until you open
    it, and reading no vault until then) nests `area › tags › nested` with note
-   counts once nesting is on: the view starts as a flat list, most used first.
+   counts, parents open and most used first; turning nesting off gives a flat
+   list.
    `vscodian.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name`,
    `nameReverse`) and `vscodian.markdown.tags.viewNested` change it; the view
    title menu runs `vscodian.markdown.tags.sortByFrequency`,
@@ -1702,7 +1703,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.templates.timeFormat` | `"HH:mm"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.stickyScroll.maxLines` | `5` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.tags.viewSort` | `"frequency"` | frequency / frequencyReverse / name / nameReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.tags.viewNested` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.tags.viewNested` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.vault.rootMarkers` | `[".obsidian"]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.vault.excludedFiles` | `[]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.vault.showUnsupportedFiles` | `false` | boolean; in a vault with a `.csv` or `.zip` file, confirm the Quick Switcher finds it only when on; then reset the override. |

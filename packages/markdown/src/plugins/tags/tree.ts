@@ -153,7 +153,7 @@ export class TagsTree implements TreeSource {
       description: String(tag.count),
       tooltip: `#${tag.tag}`,
       icon: "tag",
-      ...(tag.children.length > 0 && { expanded: false }),
+      ...(tag.children.length > 0 && { expanded: true }),
       command: { id: SEARCH_COMMAND, args: [this.root, tag.tag] },
     };
   }

@@ -15,12 +15,19 @@ import type {
 import { UnlinkedCache } from "./unlinked-cache";
 import { linkedLines, unlinkedLines } from "../../markdown/mentions";
 import { versionStamp } from "../../shared/version-stamp";
-import { NAME_ORDER } from "../../shared/name-order";
 import { contributionId } from "../../shared/setting-schema";
 import type { MentionLine, MentionOptions } from "../../markdown/mentions";
 import type { PdfLinkFragments } from "../../shared/pdf-link-fragments";
+import {
+  parseSortOrder,
+  sortBacklinkPaths,
+  type BacklinkSortOrder,
+} from "./sort";
 import { linksToPdf, pdfBacklinks, pdfLinkDescription } from "./pdf-links";
 import { t } from "@workshop/l10n";
+
+export { parseSortOrder, sortBacklinkPaths, type BacklinkSortOrder };
+export { SORT_ORDERS } from "./sort";
 
 export const VIEW_ID = contributionId("backlinks");
 export const OPEN_COMMAND = contributionId("backlinks.open");
@@ -28,15 +35,6 @@ export const EXTRA_CONTEXT_SETTING = "backlinks.extraContext";
 export const EXTRA_CONTEXT_CONTEXT = `${VIEW_ID}.extraContext`;
 export const ENABLE_EXTRA_CONTEXT = `${VIEW_ID}.enableExtraContext`;
 export const DISABLE_EXTRA_CONTEXT = `${VIEW_ID}.disableExtraContext`;
-
-/** Obsidian BacklinkView.sortOrder values we can honour (vault index has mtime, not ctime). */
-export const SORT_ORDERS = [
-  "alphabetical",
-  "alphabeticalReverse",
-  "byModifiedTime",
-  "byModifiedTimeReverse",
-] as const;
-export type BacklinkSortOrder = (typeof SORT_ORDERS)[number];
 
 export const SORT_SETTING = "backlinks.sortOrder";
 export const SORT_ALPHABETICAL_CONTEXT = `${VIEW_ID}.sortAlphabetical`;
@@ -103,6 +101,10 @@ export class BacklinksTree implements TreeSource {
    * several of them.
    */
   private epoch = 0;
+  /** Mentions under Unlinked mentions, once the vault has been searched. */
+  private unlinkedCount?: number;
+  /** Told when `unlinkedCount` is known: the section's row is drawn by then. */
+  onUnlinkedCounted?: () => void;
 
   constructor(
     private readonly vaults: Vaults,
@@ -127,6 +129,7 @@ export class BacklinksTree implements TreeSource {
     this.epoch++;
     this.files.clear();
     this.lines.clear();
+    delete this.unlinkedCount;
     if (located && uri) {
       const pdfLinks =
         kind === "pdf" ? pdfBacklinks(located.vault.index, located.path) : [];
@@ -144,7 +147,7 @@ export class BacklinksTree implements TreeSource {
     return this.target?.kind;
   }
 
-  /** Notes linking to the active note or PDF, for the status bar. */
+  /** Links to the active note, or the notes linking to the active PDF. */
   linkedCount(): number {
     const target = this.target;
     if (!target) {
@@ -152,7 +155,9 @@ export class BacklinksTree implements TreeSource {
     }
     return target.kind === "pdf"
       ? target.pdfLinks.length
-      : target.vault.index.backlinks(target.path).length;
+      : target.vault.index
+          .backlinks(target.path)
+          .reduce((total, link) => total + link.count, 0);
   }
 
   roots(): TreeNode[] {
@@ -165,12 +170,17 @@ export class BacklinksTree implements TreeSource {
       description: String(this.linkedCount()),
       expanded: true,
     };
-    return this.target.kind === "pdf"
-      ? [linked]
-      : [
-          linked,
-          { id: "unlinked", label: t("Unlinked mentions"), expanded: false },
-        ];
+    if (this.target.kind === "pdf") {
+      return [linked];
+    }
+    const count = this.unlinkedCount;
+    const unlinked = {
+      id: "unlinked",
+      label: t("Unlinked mentions"),
+      ...(count !== undefined && { description: String(count) }),
+      expanded: false,
+    };
+    return [linked, unlinked];
   }
 
   async children(node: TreeNode): Promise<TreeNode[]> {
@@ -247,14 +257,19 @@ export class BacklinksTree implements TreeSource {
     );
     return paths.map((path) => {
       const id = `${group}:${path}`;
-      const count = this.lines.get(id)?.length ?? counts.get(path) ?? 0;
-      return {
+      const lines = this.lines.get(id);
+      const count = lines?.length ?? counts.get(path) ?? 0;
+      const uri = this.uriOf(target, path);
+      const row = {
         id,
         label: stemOf(path),
         description: `${folderOf(path)}  ${count}`.trim(),
-        resourceUri: this.uriOf(target, path),
-        expanded: false,
+        resourceUri: uri,
       };
+      // A PDF's rows stay closed: opening one reads its note.
+      return target.kind === "pdf"
+        ? { ...row, expanded: false }
+        : { ...row, expanded: true, command: openNote(uri, lines?.[0]) };
     });
   }
 
@@ -316,9 +331,6 @@ export class BacklinksTree implements TreeSource {
       stemOf(target.path),
       ...(index.metadata(target.path)?.aliases ?? []),
     ];
-    const linked = new Set(
-      index.backlinks(target.path).map((link) => link.path),
-    );
     const paths: string[] = [];
     const options = { extraContext: this.extraContext() };
     const key = JSON.stringify([names, options.extraContext]);
@@ -328,8 +340,7 @@ export class BacklinksTree implements TreeSource {
       const isCandidate =
         isMarkdownPath(file.path) &&
         !file.excluded &&
-        file.path !== target.path &&
-        !linked.has(file.path);
+        file.path !== target.path;
       if (!isCandidate) {
         continue;
       }
@@ -352,6 +363,11 @@ export class BacklinksTree implements TreeSource {
       }
     }
     cache.retain(visited);
+    this.unlinkedCount = paths.reduce(
+      (total, path) => total + this.lines.get(`unlinked:${path}`)!.length,
+      0,
+    );
+    this.onUnlinkedCounted?.();
     return this.sorted(target, paths);
   }
 
@@ -404,31 +420,9 @@ export class BacklinksTree implements TreeSource {
   }
 }
 
-export function parseSortOrder(value: unknown): BacklinkSortOrder {
-  return SORT_ORDERS.includes(value as BacklinkSortOrder)
-    ? (value as BacklinkSortOrder)
-    : "alphabetical";
-}
-
-/** Obsidian backlinks sortOrder (file name / modified time). */
-export function sortBacklinkPaths(
-  paths: readonly string[],
-  order: BacklinkSortOrder = "alphabetical",
-  mtimeOf: (path: string) => number = () => 0,
-): string[] {
-  const byName = (a: string, b: string) =>
-    NAME_ORDER.compare(stemOf(a), stemOf(b)) || a.localeCompare(b);
-  switch (order) {
-    case "alphabetical":
-      return [...paths].sort(byName);
-    case "alphabeticalReverse":
-      return [...paths].sort((a, b) => byName(b, a));
-    case "byModifiedTime":
-      // Obsidian labelSortNewToOld: newer mtime first, then name.
-      return [...paths].sort((a, b) => mtimeOf(b) - mtimeOf(a) || byName(a, b));
-    case "byModifiedTimeReverse":
-      return [...paths].sort((a, b) => mtimeOf(a) - mtimeOf(b) || byName(a, b));
-  }
+/** Opens a listed note, at its first mention when it has one. */
+function openNote(uri: string, first: MentionLine | undefined) {
+  return { id: OPEN_COMMAND, args: first ? [uri, first.offset] : [uri] };
 }
 
 /**

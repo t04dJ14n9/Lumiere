@@ -9,7 +9,10 @@ Pick while the VSCodian editor is active.
 ## How it works
 
 The view parses the active panel's authoritative document text into nested
-headings and refreshes after edits. Follow Cursor defaults to on; its checked
+headings and refreshes after edits. A row reads a heading as Obsidian renders
+it: without comments, highlight and footnote marks or image embeds, and with
+entities read (`src/markdown/metadata/heading-title.ts`); links still match the
+heading as metadata labels it. Follow Cursor defaults to on; its checked
 overflow action persists `outline.followCursor` through VS Code settings.
 When enabled, cursor movement, scrolling, panel changes and view visibility
 reveal and select the current section without taking focus. A scroll follows
@@ -162,6 +165,8 @@ Its title actions wait for the plugin, through the
 
 ## Limits and differences from Obsidian
 
+- Of the named HTML entities, a row reads only the common ones (`&amp;`,
+  `&copy;`, `&mdash;`, arrows, quotes and the like); numeric ones all read.
 - VS Code's TreeView API can select a row but not clear the selection, so
   there the last row stays highlighted while the caret or the top line is above
   the first heading.

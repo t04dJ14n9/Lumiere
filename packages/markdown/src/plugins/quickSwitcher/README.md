@@ -12,7 +12,8 @@ video, PDFs, canvases and bases, as Obsidian's default "Show attachments"),
 notes' aliases and links whose note does not exist yet with Obsidian's
 fuzzy scoring, accents folded as in 1.15.0 (`src/shared/fuzzy.ts`): a file matches on its name, or on its
 path a point lower, and an excluded file ranks 10 points lower. An empty query
-lists recently opened notes and attachments (mtime fallback for notes).
+lists recently opened notes and attachments (mtime fallback for notes), with
+the note or PDF in front second, so Enter goes back to the one before it.
 Choosing a missing note, or pressing Enter on a name no note has, creates it in
 the new-note folder.
 

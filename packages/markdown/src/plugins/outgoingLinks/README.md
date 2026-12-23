@@ -11,7 +11,7 @@ The view follows the active note, in this editor or the text editor, and says
 to open a note when the active tab is neither. It reads the note's resolved and
 unresolved links from the vault index, refreshing when indexing settles. Unlinked
 mentions scan the active note's text for other notes' basenames and aliases
-outside any link (same matcher as Backlinks), only when that section expands.
+outside any link, those of notes already linked included (same matcher as Backlinks), only when that section expands.
 **Show More Context** (title toggle) surrounds each unlinked match with the
 previous and next source lines.
 

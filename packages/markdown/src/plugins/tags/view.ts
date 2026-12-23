@@ -37,7 +37,7 @@ function wireTagRefresh(
     const vault = await currentVault(ctx.activeEditor, ctx.vaults);
     const isRebuilt = source.update(vault?.index, {
       sort: parseSortOrder(ctx.settings.get(SORT_SETTING, "frequency")),
-      nested: Boolean(ctx.settings.get(NESTED_SETTING, false)),
+      nested: Boolean(ctx.settings.get(NESTED_SETTING, true)),
     });
     tree.setMessage(message(vault, source.isEmpty));
     if (isRebuilt) {
@@ -207,6 +207,6 @@ async function syncTagViewContext(ctx: {
       candidate === order,
     );
   }
-  const nested = Boolean(ctx.settings.get(NESTED_SETTING, false));
+  const nested = Boolean(ctx.settings.get(NESTED_SETTING, true));
   await ctx.hostCommands.execute("setContext", NESTED_CONTEXT, nested);
 }

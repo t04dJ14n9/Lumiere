@@ -1,4 +1,6 @@
 import { parseSearch, type SearchQuery } from "../../markdown/search/query";
+import { comparable, indexOfPhrase } from "../../markdown/search/text-match";
+import { foldWithPositions, originalRanges } from "../../shared/fuzzy-fold";
 
 /** One content hit under a file result (Obsidian search-result-file-match). */
 export interface MatchLine {
@@ -12,7 +14,7 @@ const MAX_MATCHES = 25;
 const MAX_LINE = 200;
 
 type Needle =
-  | { kind: "text"; value: string; sensitive: boolean }
+  | { kind: "text"; value: string; quoted?: boolean; sensitive: boolean }
   | { kind: "regex"; value: string; flags: string; sensitive: boolean };
 
 /**
@@ -25,9 +27,7 @@ export function contentNeedles(
 ): Needle[] {
   switch (query.kind) {
     case "text":
-      return query.value
-        ? [{ kind: "text", value: query.value, sensitive }]
-        : [];
+      return query.value ? [{ ...query, sensitive }] : [];
     case "regex":
       return query.value
         ? [
@@ -148,15 +148,25 @@ function needleHit(
       return undefined;
     }
   }
-  const hay = needle.sensitive ? line : line.toLowerCase();
-  const needleText = needle.sensitive
-    ? needle.value
-    : needle.value.toLowerCase();
-  const at = hay.indexOf(needleText);
+  return textHit(line, needle);
+}
+
+/** A word or phrase, found without accents and marked in the line as written. */
+function textHit(
+  line: string,
+  needle: Extract<Needle, { kind: "text" }>,
+): { from: number; to: number } | undefined {
+  const folded = foldWithPositions(line);
+  const bare = folded?.text ?? line;
+  const hay = needle.sensitive ? bare : bare.toLowerCase();
+  const wanted = comparable(needle.value, needle.sensitive);
+  const at = needle.quoted ? indexOfPhrase(hay, wanted) : hay.indexOf(wanted);
   if (at < 0) {
     return undefined;
   }
-  return { from: at, to: at + needle.value.length };
+  const range: [number, number] = [at, at + wanted.length];
+  const [from, to] = folded ? originalRanges(folded, [range])[0]! : range;
+  return { from, to };
 }
 
 function clipLine(

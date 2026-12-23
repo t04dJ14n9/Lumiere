@@ -1,5 +1,6 @@
 import { tagMatches } from "../tags/grammar";
 import type { SearchQuery } from "./query";
+import { comparable, indexOfPhrase } from "./text-match";
 
 export interface SearchContext {
   text(): string;
@@ -12,6 +13,8 @@ export interface SearchContext {
    * as in Obsidian (`Alice` finds `people/Alice.md`; a folder is not matched).
    */
   fileName?: string;
+  /** `text` is a file's name or path, where a quoted phrase is any substring. */
+  isName?: boolean;
 }
 type ValueQuery = Extract<SearchQuery, { kind: "text" | "regex" }>;
 
@@ -51,11 +54,7 @@ export class SearchComparison {
     if (context.mode === "tag") {
       return tagMatches(candidate, term.value.replace(/^#/, ""));
     }
-    const left = context.sensitive ? candidate : candidate.toLowerCase();
-    const right = context.sensitive ? term.value : term.value.toLowerCase();
-    return context.mode === "name" || context.mode === "property"
-      ? left === right
-      : left.includes(right);
+    return compareText(term, candidate, context);
   }
 
   private expression(
@@ -75,6 +74,22 @@ export class SearchComparison {
     }
     return expression;
   }
+}
+
+/** Names and property values must be equal; a text only has to contain the term. */
+function compareText(
+  term: Extract<SearchQuery, { kind: "text" }>,
+  candidate: string,
+  context: SearchContext,
+): boolean {
+  const left = comparable(candidate, context.sensitive);
+  const right = comparable(term.value, context.sensitive);
+  if (context.mode === "name" || context.mode === "property") {
+    return left === right;
+  }
+  return term.quoted && !context.isName
+    ? indexOfPhrase(left, right) >= 0
+    : left.includes(right);
 }
 
 function compareProperty(query: string, value: unknown): boolean | undefined {

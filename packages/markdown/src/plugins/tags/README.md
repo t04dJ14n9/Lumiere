@@ -2,8 +2,8 @@
 
 Renders clickable tags and finds notes containing a tag or its descendants,
 corresponding to Obsidian's inline tags and tag search. The **Tags** view in
-the VSCodian activity-bar container lists every tag in the vault, as a flat list or nested by `/` when you turn
-nesting on, like Obsidian's Tags view;
+the VSCodian activity-bar container lists every tag in the vault, nested by `/` with parents open, or as a
+flat list when you turn nesting off, like Obsidian's Tags view;
 clicking a tag runs the same search, and **Find Tag…** on its title bar
 finds a tag by typing part of it.
 
@@ -76,7 +76,7 @@ and as Obsidian's commands do; the view listens to `vault/resolved`. Emits no
 kernel events. Settings: `vscodian.markdown.plugins.tags.enabled` (true),
 `vscodian.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name` or
 `nameReverse`, default `frequency`) and `vscodian.markdown.tags.viewNested`
-(false: a flat list, as in Obsidian; the title bar cycles the four orders). **Find Tag…**
+(true: nested, as in Obsidian; the title bar cycles the four orders). **Find Tag…**
 (`vscodian.markdown.tags.find`, no key) is on the view's title bar and, while
 a VSCodian editor is active, in the palette: a quick pick of every tag with its use count, most used first,
 narrowed by fuzzy match as you type (`pickTag` in `search.ts`); picking one

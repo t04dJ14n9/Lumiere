@@ -38,11 +38,12 @@ test("search parses quoted paths, escaped phrases, regexes and nested scopes", (
   assert.deepEqual(parseSearch('path:"Daily notes/2022"'), {
     kind: "scope",
     scope: "path",
-    term: { kind: "text", value: "Daily notes/2022" },
+    term: { kind: "text", value: "Daily notes/2022", quoted: true },
   });
   assert.deepEqual(parseSearch(String.raw`"they said \"hello\""`), {
     kind: "text",
     value: 'they said "hello"',
+    quoted: true,
   });
   assert.deepEqual(parseSearch("path:/\\d{4}[-/]\\d{2}/"), {
     kind: "scope",

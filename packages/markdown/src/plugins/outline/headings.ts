@@ -30,7 +30,7 @@ export function outlineOf(
     const siblings = parent ? parent.children : roots;
     const node: OutlineHeading = {
       id: parent ? `${parent.id}/${siblings.length}` : String(siblings.length),
-      title: heading.heading,
+      title: heading.title ?? heading.heading,
       level: heading.level,
       offset: heading.position.start.offset,
       ...(parent && { parent }),

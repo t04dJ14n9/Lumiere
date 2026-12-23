@@ -378,13 +378,13 @@ test("a container view's title actions appear only once its plugin has registere
   }
 });
 
-test("Tags nest nothing and sort most used first until the reader chooses, as Obsidian's pane does", async () => {
+test("Tags nest and sort most used first until the reader chooses, as Obsidian's pane does", async () => {
   const { configuration } = await contributions();
   const properties = sectionProperties(configuration) as Record<
     string,
     { default?: unknown; enum?: unknown[] }
   >;
-  assert.equal(properties["vscodian.markdown.tags.viewNested"]?.default, false);
+  assert.equal(properties["vscodian.markdown.tags.viewNested"]?.default, true);
   const sort = properties["vscodian.markdown.tags.viewSort"];
   assert.equal(sort?.default, "frequency");
   assert.deepEqual(sort?.enum, [

@@ -48,7 +48,7 @@ function activeTarget(editor: ActiveEditor): {
 }
 
 /**
- * The count of notes that link to the target. A note's count shows only
+ * The count of links to a note, or of notes that link to a PDF. A note's shows only
  * beside VSCodian's editor, as the view does, not beside a text editor of it;
  * a PDF has no text editor, so its count shows beside any tab of it.
  */
@@ -69,7 +69,7 @@ function showCount(
     count === 1 ? t("{0} backlink", count) : t("{0} backlinks", count),
     source.targetKind === "pdf"
       ? t("Notes that link to this PDF")
-      : t("Notes that link to this note"),
+      : t("Links to this note"),
     "vscodian.markdown.backlinks.focus",
   );
 }
@@ -110,7 +110,10 @@ function wireRefresh(
   ctx.effect(() => ctx.on("vault/resolved", schedule));
   ctx.effect(() =>
     ctx.hostCommands.register(OPEN_COMMAND, (uri, offset) =>
-      ctx.vaults.open(String(uri), { offset: Number(offset) }),
+      ctx.vaults.open(
+        String(uri),
+        offset === undefined ? {} : { offset: Number(offset) },
+      ),
     ),
   );
   return { refresh, schedule };
@@ -223,8 +226,12 @@ export const backlinksHost: Plugin = {
       () => wantsExtraContext(ctx.settings),
       ctx.pdfLinkFragments,
     );
-    const tree = ctx.views.tree(VIEW_ID, source, { publishReady: true });
+    const tree = ctx.views.tree(VIEW_ID, source, {
+      publishReady: true,
+      showCollapseAll: true,
+    });
     const status = ctx.views.status("vscodian.markdown.backlinks", 100);
+    source.onUnlinkedCounted = () => tree.refresh();
     ctx.effect(() => () => tree.dispose());
     ctx.effect(() => () => status.dispose());
     const { refresh, schedule } = wireRefresh(ctx, source, tree, status);

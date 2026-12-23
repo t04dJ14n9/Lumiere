@@ -30,7 +30,8 @@ export interface NoteMetadata {
   links: LinkMetadata[];
   embeds: LinkMetadata[];
   tags: TagMetadata[];
-  headings: (Heading & Positioned & { heading: string })[];
+  /** `title` is what an outline shows, where it differs from `heading`. */
+  headings: (Heading & Positioned & { heading: string; title?: string })[];
   sections: (Positioned & { type: string })[];
   blocks: Record<string, BlockMetadata>;
   footnotes: Footnotes;

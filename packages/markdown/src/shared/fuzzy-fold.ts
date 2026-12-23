@@ -17,6 +17,7 @@ const FOLDING_LETTER =
   /^(?:[\u0401\u0451]|(?=\p{L})[\p{sc=Latin}\p{sc=Greek}])$/u;
 /** A quick test for text with nothing to fold, the common case. */
 const MAY_FOLD = /[\u00c0-\u212b]/u;
+const FOLDABLE = /[\u00c0-\u212b]/gu;
 const FIRST = 0xc0;
 const LAST = 0x212b;
 
@@ -53,11 +54,9 @@ export function foldAccents(text: string): string {
   if (!MAY_FOLD.test(text)) {
     return text;
   }
-  let folded = "";
-  for (const unit of text.split("")) {
-    folded += foldedChar(unit);
-  }
-  return folded;
+  // Only the units in range are visited: a search folds whole notes, and in
+  // most of them that is a few curly quotes.
+  return text.replace(FOLDABLE, foldedChar);
 }
 
 /**

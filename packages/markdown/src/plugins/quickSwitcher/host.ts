@@ -66,6 +66,8 @@ async function runSwitcher(ctx: Context, keys: AcceptKeys): Promise<void> {
     ctx.dialogs.error(t("Open a folder to use the quick switcher."));
     return;
   }
+  // A PDF in front heads the recent order as a note does.
+  const inFront = active ?? ctx.activeEditor.pdf();
   // Keep the initiating note through the picker, even if focus changes.
   const source = active ?? `${vault.index.root}/`;
   await ctx.settings.effective.prepare(source);
@@ -80,7 +82,11 @@ async function runSwitcher(ctx: Context, keys: AcceptKeys): Promise<void> {
     result = await ctx.dialogs.pick({
       placeholder: t("Find or create a note…"),
       items: (query) =>
-        switcherItems(vault.index, query, { recent, showUnsupportedFiles }),
+        switcherItems(vault.index, query, {
+          recent,
+          active: inFront,
+          showUnsupportedFiles,
+        }),
     });
   } finally {
     acceptance = await keys.end();

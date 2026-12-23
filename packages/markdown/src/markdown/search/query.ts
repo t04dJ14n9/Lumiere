@@ -1,6 +1,6 @@
 import { t } from "@workshop/l10n";
 export type SearchQuery =
-  | { kind: "text"; value: string }
+  | { kind: "text"; value: string; quoted?: boolean }
   | { kind: "regex"; value: string; flags: string }
   | { kind: "and" | "or"; terms: SearchQuery[] }
   | { kind: "not"; term: SearchQuery }
@@ -195,7 +195,7 @@ class SearchParser {
       };
     }
     if (this.source[this.at] === '"') {
-      return { kind: "text", value: this.quoted() };
+      return { kind: "text", value: this.quoted(), quoted: true };
     }
     if (this.source[this.at] === "/") {
       return this.regex();

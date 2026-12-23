@@ -63,8 +63,9 @@ link among the nodes reached.
 
 - `manifest.ts`: caps, mode, depth, color and the two commands.
 - `protocol.ts`: snapshot, view, ready and open RPC.
-- `project.ts`: directed note graph, with title, description, `type` and tags
-  from frontmatter.
+- `project.ts`: directed note graph, each node named by its file as in
+  Obsidian, with description, `type`, tags and the `title` property (for the
+  text filter) from frontmatter.
 - `filters.ts`: facet filters and the local neighbourhood.
 - `admission.ts`: hard caps on nodes, edges and payload bytes.
 - `view.ts`: color, legend and the drawn view.

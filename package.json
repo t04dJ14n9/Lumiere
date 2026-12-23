@@ -3759,7 +3759,7 @@
           },
           "vscodian.markdown.tags.viewNested": {
             "type": "boolean",
-            "default": false,
+            "default": true,
             "description": "%config.vscodian.markdown.tags.viewNested.description%",
             "scope": "resource",
             "order": 8

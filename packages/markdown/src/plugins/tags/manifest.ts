@@ -22,7 +22,7 @@ export const config = Schema.object({
       "Order of the Tags view: `frequency` (most used first, as in Obsidian), `frequencyReverse` (least used first), `name` (A to Z) or `nameReverse` (Z to A).",
     ),
   viewNested: Schema.boolean()
-    .default(false)
+    .default(true)
     .description(
       "Show nested tags (`#a/b`) under their parent in the Tags view, rather than as a flat list.",
     ),

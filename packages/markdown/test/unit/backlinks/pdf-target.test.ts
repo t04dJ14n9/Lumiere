@@ -401,6 +401,11 @@ test("a PDF's notes are listed without reading any, and a note is read when its 
       ["N2", "1"],
     ],
   );
+  assert.deepEqual(
+    rows.map((row) => row.expanded),
+    [false, false],
+    "a PDF's rows stay closed: opening one reads its note",
+  );
   assert.deepEqual(live.reads, []);
   await tree.children(rows[1]!);
   assert.deepEqual(live.reads, [uriOf("N2.md")]);
