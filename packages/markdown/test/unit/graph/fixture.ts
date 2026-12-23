@@ -148,5 +148,11 @@ export async function graphFixture(
       await tick();
       return panels.at(-1)!;
     },
+    /** Choose Vault for Graph. The command returns while its picker is up. */
+    async choose(): Promise<FakeGraphPanel> {
+      commands.get(contributionId("graph.chooseVault"))!();
+      await tick();
+      return panels.at(-1)!;
+    },
   };
 }

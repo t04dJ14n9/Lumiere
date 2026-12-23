@@ -2,11 +2,12 @@ import type { Infer } from "@workshop/core";
 import { HARD_MAX_PAYLOAD_BYTES } from "./admission";
 import { DEFAULT_DEPTH } from "./depth";
 import { graphFacets } from "./facets";
+import { filterGraph } from "./filters";
 import type { GraphFilters } from "./filters";
 import type { protocol } from "./protocol";
-import { buildNoteGraph } from "./project";
+import { buildNoteGraph, noteNodes } from "./project";
 import type { LinkSyntax } from "../../shared/vault-path";
-import type { GraphNote, ResolvedTarget } from "./project";
+import type { GraphNote, NoteGraph, ResolvedTarget } from "./project";
 import type { GraphScope } from "./scope";
 import { drawGraph } from "./view";
 import type { DrawnNode } from "./view";
@@ -33,8 +34,11 @@ export interface SnapshotRequest {
   maxEdges: number;
 }
 
-/** A panel with nowhere to draw. The generation still moves so a stale graph clears. */
-export function emptySnapshot(generation: number): GraphSnapshot {
+/** A panel with nothing to draw. The generation still moves so a stale graph clears. */
+export function emptySnapshot(
+  generation: number,
+  hasVaults: boolean,
+): GraphSnapshot {
   return {
     scopeId: "",
     generation,
@@ -48,7 +52,9 @@ export function emptySnapshot(generation: number): GraphSnapshot {
     accepted: true,
     nodeCount: 0,
     edgeCount: 0,
-    reason: t("No vault folder is open. Open a folder to draw its notes."),
+    reason: hasVaults
+      ? t("Choose a vault to graph")
+      : t("No vault folder is open. Open a folder to draw its notes."),
     nodes: [],
     edges: [],
     legend: [],
@@ -56,12 +62,25 @@ export function emptySnapshot(generation: number): GraphSnapshot {
   };
 }
 
+/**
+ * Resolving links is most of the cost of a large vault, and a global graph
+ * refused for its note count shows none: it is projected without them. A
+ * local graph and hiding orphans need the links to know which notes count.
+ */
+function projectGraph(request: SnapshotRequest): NoteGraph {
+  if (request.mode === "global" && request.filters.showOrphans) {
+    const unlinked = { nodes: noteNodes(request.notes), edges: [] };
+    const shown = filterGraph(unlinked, request.filters);
+    if (shown.nodes.length > request.maxNodes) {
+      return unlinked;
+    }
+  }
+  return buildNoteGraph({ notes: request.notes, resolve: request.resolve });
+}
+
 /** Project the vault, draw the requested view, and refuse an oversized payload. */
 export function presentSnapshot(request: SnapshotRequest): GraphSnapshot {
-  const graph = buildNoteGraph({
-    notes: request.notes,
-    resolve: request.resolve,
-  });
+  const graph = projectGraph(request);
   const focusId =
     request.focusPath && request.focusPath.length <= 1024
       ? request.focusPath

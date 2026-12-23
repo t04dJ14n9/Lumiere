@@ -6,7 +6,7 @@ import { serveViewSize } from "../ui/view-size";
 import { mountCanvas, type GraphCanvas } from "./canvas";
 import { mountChrome, type GraphChrome } from "./chrome";
 import { graphLayout, pageEndpoint, report, type VsCodeApi } from "./page";
-import { readPersisted } from "./persist";
+import { readPersisted, rememberPositions } from "./persist";
 
 /** The vault graph panel's page: the whole vault or one note's neighbourhood. */
 export function startPanelGraph(app: HTMLElement, vscode: VsCodeApi): void {
@@ -14,15 +14,16 @@ export function startPanelGraph(app: HTMLElement, vscode: VsCodeApi): void {
   const { bar, canvasHost } = graphLayout(app);
   const chrome = mountChrome(bar, persisted);
   const canvas = mountCanvas(canvasHost, document.body.dataset.worker);
-  for (const [id, point] of Object.entries(persisted.positions)) {
-    canvas.positions().set(id, point);
-  }
+  const laidOut = new Map(Object.entries(persisted.positions));
   canvas.restoreCamera(persisted.camera);
   const rpc = pageEndpoint(vscode);
-  const persist = () => persistPanel(vscode, chrome, canvas);
+  const persist = () => {
+    rememberPositions(laidOut, canvas.positions());
+    persistPanel({ vscode, chrome, canvas, laidOut });
+  };
   // Before `ready`, so the host can measure the page as soon as it knows it.
   serveViewSize(rpc, window);
-  bindPanel({ rpc, chrome, canvas, persist });
+  bindPanel({ rpc, chrome, canvas, laidOut, persist });
   window.addEventListener("pagehide", () => canvas.destroy());
 
   void rpc
@@ -38,9 +39,11 @@ function bindPanel(page: {
   rpc: Endpoint;
   chrome: GraphChrome;
   canvas: GraphCanvas;
+  /** Every note's last position, drawn now or hidden by a filter. */
+  laidOut: Map<string, { x: number; y: number }>;
   persist: () => void;
 }): void {
-  const { rpc, chrome, canvas, persist } = page;
+  const { rpc, chrome, canvas, laidOut, persist } = page;
   let applied = 0;
   let latest: GraphSnapshot | undefined;
   rpc.on(protocol, "snapshot", (snapshot) => {
@@ -48,13 +51,21 @@ function bindPanel(page: {
       return;
     }
     applied = snapshot.generation;
+    // Another vault can reuse the same paths: its notes start afresh.
+    const isOtherVault =
+      latest !== undefined && latest.scopeId !== snapshot.scopeId;
     latest = snapshot;
-    const drawn = canvas.apply(
-      snapshot.nodes,
-      snapshot.edges,
-      canvas.positions(),
-    );
-    chrome.show(snapshot, drawn.needsRelayout);
+    if (isOtherVault) {
+      laidOut.clear();
+    } else {
+      rememberPositions(laidOut, canvas.positions());
+    }
+    const drawn = canvas.apply(snapshot.nodes, snapshot.edges, laidOut);
+    if (isOtherVault) {
+      canvas.relayout();
+    }
+    // Another vault was just laid out, so there is no old layout to mention.
+    chrome.show(snapshot, drawn.needsRelayout && !isOtherVault);
     persist();
   });
   rpc.on(protocol, "stopLayout", () => canvas.stop());
@@ -84,19 +95,17 @@ function bindPanel(page: {
   canvas.onCamera(() => persist());
 }
 
-function persistPanel(
-  vscode: VsCodeApi,
-  chrome: GraphChrome,
-  canvas: GraphCanvas,
-): void {
-  const positions: Record<string, { x: number; y: number }> = {};
-  for (const [id, point] of canvas.positions()) {
-    positions[id] = point;
-  }
+function persistPanel(page: {
+  vscode: VsCodeApi;
+  chrome: GraphChrome;
+  canvas: GraphCanvas;
+  laidOut: ReadonlyMap<string, { x: number; y: number }>;
+}): void {
+  const { vscode, chrome, canvas, laidOut } = page;
   vscode.setState({
     ...chrome.view(),
     saved: true,
     camera: canvas.camera(),
-    positions,
+    positions: Object.fromEntries(laidOut),
   });
 }

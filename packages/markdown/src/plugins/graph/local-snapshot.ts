@@ -27,7 +27,7 @@ const MAX_ID = 1100;
 export interface LocalRequest {
   index: Pick<
     VaultIndex,
-    "resolvedLinks" | "unresolvedLinks" | "backlinks" | "metadata"
+    "resolvedLinks" | "unresolvedLinks" | "backlinks" | "metadata" | "file"
   >;
   scopeId: string;
   focusPath: string;
@@ -61,7 +61,7 @@ export function localSnapshot(request: LocalRequest): LocalSnapshot {
   const found = neighbourhood(
     request.focusPath,
     options,
-    lookupOf(request.index),
+    lookupOf(request.index, request.focusPath),
     request.maxNodes,
   );
   const base = {
@@ -126,10 +126,15 @@ function refused(
   return { ...base, reason, nodes: [], edges: [] };
 }
 
-function lookupOf(index: LocalRequest["index"]): LinkLookup {
+/** Links to and from excluded files are not followed; the focus always is. */
+function lookupOf(index: LocalRequest["index"], focus: string): LinkLookup {
+  const isShown = (path: string) =>
+    path === focus || !index.file(path)?.excluded;
   return {
-    outgoing: (path) => index.resolvedLinks(path),
-    incoming: (path) => index.backlinks(path),
+    outgoing: (path) =>
+      new Map([...index.resolvedLinks(path)].filter(([to]) => isShown(to))),
+    incoming: (path) =>
+      index.backlinks(path).filter((source) => isShown(source.path)),
     unresolved: (path) => index.unresolvedLinks(path),
     isNote: isMarkdownPath,
     tags: (path) => [

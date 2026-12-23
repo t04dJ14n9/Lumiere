@@ -109,3 +109,118 @@ test("the first panel opens with the settings as they are then, not at startup",
   await settle();
   assert.equal(opened.snapshots.at(-1)?.depth, 4);
 });
+
+test("reopening a closed graph takes the note now in front, in Local mode too", async (t) => {
+  let front = "A.md";
+  const fixture = await graphFixture(
+    { ...NOTES, "C.md": "alone\n" },
+    undefined,
+    (host) => {
+      host.activeEditor.note = () => `memory:///vault/${front}`;
+    },
+  );
+  t.after(() => fixture.root.dispose());
+  const local = { ...VIEW, mode: "local" as const, saved: true };
+  const first = await fixture.open();
+  await first.page.call(protocol, "ready", local);
+  await settle();
+  const drawn = first.snapshots.at(-1)!;
+  // A clicked node becomes the focus while the panel lasts.
+  await first.page.call(protocol, "open", {
+    scopeId: drawn.scopeId,
+    nodeId: "B.md",
+    generation: drawn.generation,
+  });
+  await settle();
+  first.panel.dispose();
+  await settle();
+
+  front = "C.md";
+  const second = await fixture.open();
+  await second.page.call(protocol, "ready", local);
+  await settle();
+  assert.deepEqual(
+    second.snapshots.at(-1)!.nodes.map((node) => node.id),
+    ["C.md"],
+  );
+});
+
+test("a save while the panel is hidden draws nothing", async (t) => {
+  const fixture = await graphFixture(NOTES);
+  t.after(() => fixture.root.dispose());
+  const opened = await fixture.open();
+  await opened.page.call(protocol, "ready", VIEW);
+  await settle();
+  const drawn = opened.snapshots.length;
+  Object.assign(opened.panel, { visible: false });
+  const { index } = fixture.memory;
+  index.upsertFile({ ...index.file("A.md")!, mtime: 2 });
+  fixture.root.emit("vault/changed", "memory:///vault", {
+    type: "modify",
+    path: "A.md",
+  });
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  await settle();
+  assert.equal(opened.snapshots.length, drawn);
+});
+
+test("a vault picker that is up or dismissed does not claim that no folder is open", async (t) => {
+  const fixture = await graphFixture(NOTES, undefined, (host) => {
+    host.dialogs.pick = async () => undefined;
+  });
+  t.after(() => fixture.root.dispose());
+  const opened = await fixture.choose();
+  await opened.page.call(protocol, "ready", VIEW);
+  await settle();
+  assert.equal(opened.snapshots.at(-1)?.reason, "Choose a vault to graph");
+});
+
+test("a reopened graph does not apply the closed panel's filters", async (t) => {
+  const fixture = await graphFixture(NOTES);
+  t.after(() => fixture.root.dispose());
+  const first = await fixture.open();
+  await first.page.call(protocol, "ready", VIEW);
+  await first.page.call(protocol, "view", {
+    ...VIEW,
+    filters: { ...VIEW.filters, text: "no such note" },
+  });
+  await settle();
+  assert.equal(first.snapshots.at(-1)!.nodes.length, 0);
+  first.panel.dispose();
+  await settle();
+
+  const second = await fixture.open();
+  await second.page.call(protocol, "ready", VIEW);
+  await settle();
+  assert.equal(second.snapshots.at(-1)!.nodes.length, 2);
+});
+
+test("a vault picked after its panel was closed is not held for the next one", async (t) => {
+  let front = "A.md";
+  let pick = () => {};
+  const fixture = await graphFixture(NOTES, undefined, (host) => {
+    host.activeEditor.note = () => `memory:///vault/${front}`;
+    host.dialogs.pick = (options) =>
+      new Promise((resolve) => {
+        pick = () => resolve({ item: options.items("")[0]!, query: "" });
+      });
+  });
+  t.after(() => fixture.root.dispose());
+  const first = await fixture.choose();
+  await settle();
+  first.panel.dispose();
+  await settle();
+  pick();
+  await settle();
+
+  front = "B.md";
+  const second = await fixture.open();
+  await second.page.call(protocol, "ready", {
+    ...VIEW,
+    mode: "local",
+    saved: true,
+  });
+  await settle();
+  const focus = second.snapshots.at(-1)!.nodes.find((node) => node.focus);
+  assert.equal(focus?.id, "B.md");
+});

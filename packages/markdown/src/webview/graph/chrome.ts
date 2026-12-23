@@ -217,15 +217,35 @@ function syncFacets(
   snapshot: GraphSnapshot,
   selected: Map<string, Set<string>>,
 ): void {
-  root.replaceChildren(
-    facetGroup("type", t("Types"), snapshot.facets.types, selected.get("type")),
-    facetGroup("tag", t("Tags"), snapshot.facets.tags, selected.get("tag")),
-    facetGroup(
-      "folder",
-      t("Folders"),
-      snapshot.facets.folders,
-      selected.get("folder"),
-    ),
+  const facets = [
+    ["type", t("Types"), snapshot.facets.types],
+    ["tag", t("Tags"), snapshot.facets.tags],
+    ["folder", t("Folders"), snapshot.facets.folders],
+  ] as const;
+  for (const [name, title, values] of facets) {
+    const drawn = root.querySelector<HTMLElement>(`[data-facet="${name}"]`);
+    const chosen = selected.get(name);
+    // A new element would lose the list's scroll position and keyboard focus.
+    if (drawn && listsValues(drawn, values)) {
+      for (const box of drawn.querySelectorAll("input")) {
+        box.checked = chosen?.has(box.value) ?? false;
+      }
+      continue;
+    }
+    const group = facetGroup(name, title, values, chosen);
+    if (drawn) {
+      drawn.replaceWith(group);
+    } else {
+      root.append(group);
+    }
+  }
+}
+
+function listsValues(group: HTMLElement, values: readonly string[]): boolean {
+  const boxes = [...group.querySelectorAll("input")];
+  return (
+    boxes.length === values.length &&
+    boxes.every((box, index) => box.value === values[index])
   );
 }
 

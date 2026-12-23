@@ -13,6 +13,10 @@ function label(path: string): string {
       return t("Map");
     case "tasks.md":
       return t("Tasks");
+    case "todo.md":
+      return t("Todo");
+    case "log.md":
+      return t("Log");
     case "decisions.md":
       return t("Decisions");
     case "facts.md":

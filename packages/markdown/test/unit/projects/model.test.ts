@@ -92,3 +92,21 @@ test("one vault's resource map cannot turn another vault's loose tasks into a pr
   });
   assert.deepEqual(projectMap([]), { projects: [], archives: [] });
 });
+
+test("a project's todo and log follow its overview and map", () => {
+  const base = "projects/p/";
+  const files = listing(
+    base + "log.md",
+    base + "todo.md",
+    base + "moc.md",
+    base + "overview.md",
+  );
+  assert.deepEqual(projectMap(files).projects, [
+    {
+      name: "p",
+      files: ["overview.md", "moc.md", "todo.md", "log.md"].map(
+        (file) => base + file,
+      ),
+    },
+  ]);
+});

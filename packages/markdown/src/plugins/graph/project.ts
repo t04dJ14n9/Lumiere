@@ -87,7 +87,7 @@ export function buildNoteGraph(input: {
   return { nodes, edges: edgesFrom(counts) };
 }
 
-function noteNodes(notes: readonly GraphNote[]): NoteNode[] {
+export function noteNodes(notes: readonly GraphNote[]): NoteNode[] {
   return notes
     .filter((note) => isMarkdownPath(note.path))
     .map((note) => {

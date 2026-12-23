@@ -16,6 +16,8 @@ const PROJECT_FILES = [
   "overview.md",
   "moc.md",
   "tasks.md",
+  "todo.md",
+  "log.md",
   "decisions.md",
   "facts.md",
 ];

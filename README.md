@@ -38,7 +38,7 @@ Install [VSCodian from the Visual Studio Marketplace](https://marketplace.visual
 
 ![The Study plan map in VSCodian, with Projects and Outline open beside it](docs/media/projects.png)
 
-Open **View: Show VSCodian** and expand **Projects**. Pick a project to check its overview, jump to its map, or open its tasks, decisions and facts. **Resources** opens the shared map. Individual notes stay inside the maps, so the sidebar stays short as the vault grows.
+Open **View: Show VSCodian** and expand **Projects**. Pick a project to check its overview, jump to its map, or open its tasks, todo list, log, decisions and facts. **Resources** opens the shared map. Individual notes stay inside the maps, so the sidebar stays short as the vault grows.
 
 The view recognizes the [llm-wiki-para](https://github.com/t04dJ14n9/llm-wiki-para) folder layout. [See the expected paths](docs/guide.md#projects).
 

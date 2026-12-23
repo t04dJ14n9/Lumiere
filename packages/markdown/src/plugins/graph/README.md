@@ -8,7 +8,10 @@ pane, as Obsidian's local graph.
 
 **Open Vault Graph** draws the active note's vault. With no active note it
 uses the only open vault, or asks which one. **Choose Vault for Graph** always
-asks. The host builds a graph from every Markdown note in the vault and
+asks. An open panel keeps its vault; once closed, the next opening takes the
+note then in front again, with no filters. The host builds a graph from every Markdown note in the vault (files in
+Excluded files are left out of both graphs, except the note a local graph is
+drawn around) and
 aggregates body links, note embeds and frontmatter wikilinks. A worker lays
 the drawing out. The panel reads the worker script from the extension and
 starts it from a blob URL, which a webview is allowed to do. Filters narrow
@@ -19,8 +22,10 @@ Clicking a node asks the host to open that note. The host checks the scope, the
 snapshot generation and that the id is still in the drawing. The generation is
 that of the last drawing sent, so a click still opens while a refresh waits for
 the vault. A vault event draws again only when the graph's own inputs changed
-(the index's `files`, `paths`, `links` and `properties` counters): most typing pauses
-move none of them. A changed setting, a view change and a click always draw.
+(the index's `files`, `paths`, `links` and `properties` counters): a typing pause
+that saves nothing moves none of them, a save moves `files`. A hidden panel draws
+nothing until it is shown. A changed setting, a view change and a click always
+draw a visible one. A global graph refused for its note count, with **Orphans** on, resolves no links.
 
 The **Local Graph** pane is a webview view in the VSCodian container
 (`local-session.ts`). The plugin starts with the window, not with the first

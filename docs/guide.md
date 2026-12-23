@@ -83,7 +83,7 @@ for a topic that spans projects, or expand a project to see its own files.
 | Resources | `resources/moc.md` |
 | Overview | `projects/<name>/overview.md` |
 | Map | `projects/<name>/moc.md` |
-| Tasks, Decisions, Facts | The corresponding `tasks.md`, `decisions.md` or `facts.md` in that project |
+| Tasks, Todo, Log, Decisions, Facts | The corresponding `tasks.md`, `todo.md`, `log.md`, `decisions.md` or `facts.md` in that project |
 
 **Archives** groups projects under `archives/<name>/`. Only files that exist
 appear. The tree leaves out generated indexes and the contents of `notes/`.

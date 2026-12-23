@@ -49,6 +49,8 @@
   "Unclosed quoted phrase": "引号短语未闭合",
   "Unclosed regular expression": "正则表达式未闭合",
   "Unexpected query character": "查询中有意外的字符",
+  "Todo": "待办",
+  "Log": "日志",
   "VSCodian could not give the block an ID in {0}, because {1}. The link goes to the note.": "VSCodian 无法为 {0} 中的块添加 ID，原因是{1}。链接将指向该笔记。",
   "The Outline jumps to headings through the Links plugin, which is off for this note.": "大纲通过“链接”插件跳转到标题，而该插件在此笔记中已关闭。",
   "Mode": "模式",

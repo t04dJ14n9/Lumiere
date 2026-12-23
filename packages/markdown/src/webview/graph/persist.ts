@@ -1,3 +1,4 @@
+import { HARD_MAX_NODES } from "../../plugins/graph/admission";
 import { clampDepth, DEFAULT_DEPTH } from "../../plugins/graph/depth";
 
 export interface GraphViewState {
@@ -32,6 +33,28 @@ export function defaultView(): GraphViewState {
       showOrphans: true,
     },
   };
+}
+
+/**
+ * Merge a drawing's positions into all those laid out so far: a drawing holds
+ * only the notes its filters left, and the others must come back where they
+ * were. The page cannot tell a hidden note from a deleted one, so the ones
+ * drawn longest ago go once there are too many.
+ */
+export function rememberPositions(
+  laidOut: Map<string, { x: number; y: number }>,
+  drawn: ReadonlyMap<string, { x: number; y: number }>,
+): void {
+  for (const [id, point] of drawn) {
+    laidOut.delete(id);
+    laidOut.set(id, point);
+  }
+  for (const id of laidOut.keys()) {
+    if (laidOut.size <= 2 * HARD_MAX_NODES) {
+      break;
+    }
+    laidOut.delete(id);
+  }
 }
 
 /** Restore a previous panel. Anything unexpected falls back to a fresh view. */

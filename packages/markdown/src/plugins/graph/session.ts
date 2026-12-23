@@ -111,12 +111,14 @@ async function openPanel(
   explicit: boolean,
 ): Promise<void> {
   ensurePanel(state, state.ctx.views);
+  const endpoint = state.endpoint;
   const chosen = await resolveScope({
     ctx: state.ctx,
     explicit,
     ...(state.scope ? { current: state.scope } : {}),
   });
-  if (chosen === "dismissed") {
+  // A panel closed while the picker was up has dropped its scope: keep it so.
+  if (chosen === "dismissed" || state.endpoint !== endpoint) {
     return;
   }
   state.scope = chosen;
@@ -269,7 +271,11 @@ async function buildSnapshot(
   const generation = state.generation + 1;
   const scope = state.scope;
   if (!scope) {
-    return { snapshot: emptySnapshot(generation), from: undefined };
+    const hasVaults = state.ctx.vaults.all().length > 0;
+    return {
+      snapshot: emptySnapshot(generation, hasVaults),
+      from: undefined,
+    };
   }
   await scope.vault.settled();
   if (ticket !== state.ticket) {
@@ -277,7 +283,11 @@ async function buildSnapshot(
   }
   // Read in the same turn as the notes, so a change after it is seen later.
   const from = builtFrom(scope);
-  const collected = collectNotes(scope.vault);
+  const focus = focusOption(state, scope);
+  const collected = collectNotes(
+    scope.vault,
+    state.view.mode === "local" ? focus?.focusPath : undefined,
+  );
   const settings = readGraphSettings(state.ctx.settings);
   const snapshot = presentSnapshot({
     scope: scope.scope,
@@ -290,7 +300,7 @@ async function buildSnapshot(
     depth: state.view.depth,
     colorBy: state.view.colorBy,
     filters: state.view.filters,
-    ...(focusOption(state, scope) ?? {}),
+    ...(focus ?? {}),
     maxNodes: settings.maxNodes,
     maxEdges: settings.maxEdges,
   });
@@ -354,9 +364,9 @@ async function openNode(
 }
 
 function schedule(state: SessionState, force: boolean): void {
-  // With no panel open there is nothing to draw, and every typing pause in
-  // the vault calls this.
-  if (!state.endpoint) {
+  // With no panel on screen there is nothing to draw (showing it draws), and
+  // every typing pause in the vault calls this.
+  if (!state.endpoint || !state.panel?.visible) {
     return;
   }
   if (state.timer) {
@@ -390,6 +400,10 @@ function detach(state: SessionState, endpoint: Endpoint | undefined): void {
   }
   const release = state.release;
   state.built = undefined;
+  state.scope = undefined;
+  delete state.view.focusId;
+  // The next page starts with blank controls, and may draw another vault.
+  state.view.filters = emptyFilters();
   state.inspect.end();
   state.panel = undefined;
   state.endpoint = undefined;
