@@ -54,6 +54,23 @@ function field(placeholder: string, name: string): HTMLInputElement {
   return input;
 }
 
+/**
+ * The input method's own Enter or Escape. Safari reports the one that ends a
+ * composition after it, with only keyCode 229 to tell.
+ */
+function isInputMethodKey(event: KeyboardEvent): boolean {
+  return event.isComposing || event.keyCode === 229;
+}
+
+/** The query for what is typed in the bar: `\theta` is LaTeX, not a tab. */
+export function findQuery(
+  search: string,
+  replace: string,
+  caseSensitive: boolean,
+): SearchQuery {
+  return new SearchQuery({ search, replace, caseSensitive, literal: true });
+}
+
 /** Obsidian-style find bar: field, match count, previous/next, replace row. */
 export class FindPanel implements Panel {
   readonly dom = document.createElement("div");
@@ -135,12 +152,16 @@ export class FindPanel implements Panel {
   /** Focuses the find field, optionally with the replace row shown. */
   show(replace: boolean, useSelection = true): void {
     this.replaceRow.hidden = !replace;
-    const selected = this.view.state.sliceDoc(
-      this.view.state.selection.main.from,
-      this.view.state.selection.main.to,
-    );
+    const { from, to } = this.view.state.selection.main;
+    // A triple-clicked line comes with its line break; it is still one line.
+    const selected = this.view.state.sliceDoc(from, to).replace(/\n$/, "");
     if (useSelection && selected && !selected.includes("\n")) {
       this.find.value = selected;
+      this.commit(false);
+    } else if (getSearchQuery(this.view.state).search.includes("\n")) {
+      // CodeMirror took a selection of several lines as the query, which the
+      // field would show glued into one.
+      this.find.value = "";
       this.commit(false);
     }
     const target = replace && this.find.value ? this.replace : this.find;
@@ -149,11 +170,11 @@ export class FindPanel implements Panel {
   }
 
   private query(): SearchQuery {
-    return new SearchQuery({
-      search: this.find.value,
-      replace: this.replace.value,
-      caseSensitive: this.caseToggle.getAttribute("aria-pressed") === "true",
-    });
+    return findQuery(
+      this.find.value,
+      this.replace.value,
+      this.caseToggle.getAttribute("aria-pressed") === "true",
+    );
   }
 
   private commit(jump: boolean): void {
@@ -184,6 +205,9 @@ export class FindPanel implements Panel {
   }
 
   private keydown(event: KeyboardEvent): void {
+    if (isInputMethodKey(event)) {
+      return;
+    }
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
     if (event.altKey && findActionFor(event, isMac(this.view))) {

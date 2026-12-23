@@ -1,7 +1,15 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
-import { SearchQuery } from "@codemirror/search";
+import { EditorState, type TransactionSpec } from "@codemirror/state";
+import {
+  SearchQuery,
+  findPrevious,
+  getSearchQuery,
+  replaceAll,
+  setSearchQuery,
+} from "@codemirror/search";
+import type { EditorView } from "@codemirror/view";
 import {
   countLabel,
   countLimit,
@@ -9,6 +17,8 @@ import {
   selectedMatch,
   stillFound,
 } from "./find-count";
+import { findExtension } from "./find";
+import { FindPanel, findQuery } from "./find-panel";
 
 function state(doc: string, from = 0, to = from): EditorState {
   return EditorState.create({ doc, selection: { anchor: from, head: to } });
@@ -77,4 +87,165 @@ test("find stops counting at the limit", () => {
   assert.equal(count.total, countLimit);
   assert.equal(count.capped, true);
   assert.equal(countLabel(query, count), `${countLimit}+ results`);
+});
+
+test("a selection of several lines does not become a query the field cannot show", () => {
+  const state = EditorState.create({
+    doc: "one\ntwo",
+    selection: { anchor: 0, head: 7 },
+    extensions: findExtension(),
+  });
+  const find = { value: "onetwo", focus() {}, select() {} };
+  const committed: string[] = [];
+  Reflect.get(FindPanel.prototype, "show").call(
+    {
+      view: { state },
+      find,
+      replace: find,
+      replaceRow: {},
+      commit: () => committed.push(find.value),
+    },
+    false,
+  );
+  assert.deepEqual(committed, [""]);
+});
+
+test("a triple-clicked line prefills the field without its line break", () => {
+  const state = EditorState.create({
+    doc: "one\ntwo",
+    selection: { anchor: 0, head: 4 },
+    extensions: findExtension(),
+  });
+  const find = { value: "", focus() {}, select() {} };
+  const committed: string[] = [];
+  Reflect.get(FindPanel.prototype, "show").call(
+    {
+      view: { state },
+      find,
+      replace: find,
+      replaceRow: {},
+      commit: () => committed.push(find.value),
+    },
+    false,
+  );
+  assert.deepEqual(committed, ["one"]);
+});
+
+test("find and replace take backslashes literally, as LaTeX commands need", () => {
+  const view = {
+    state: state(""),
+    dispatch(spec: TransactionSpec) {
+      this.state = this.state.update(spec).state;
+    },
+  };
+  view.state = EditorState.create({
+    doc: "\\theta plain",
+    extensions: findExtension(),
+  });
+  view.dispatch({
+    effects: setSearchQuery.of(findQuery("plain", "\\tau", false)),
+  });
+  replaceAll(view as unknown as EditorView);
+  assert.equal(view.state.doc.toString(), "\\theta \\tau");
+  assert.equal(
+    findMatches(view.state, findQuery("\\theta", "", false)).ranges.length,
+    1,
+  );
+});
+
+test("a query prefilled from the selection is literal too", () => {
+  const selected = EditorState.create({
+    doc: "$\\theta$",
+    selection: { anchor: 1, head: 7 },
+    extensions: findExtension(),
+  });
+  assert.equal(
+    findMatches(selected, getSearchQuery(selected)).ranges.length,
+    1,
+  );
+});
+
+test("Enter and Escape that belong to an input method leave the bar alone", () => {
+  const keydown = Reflect.get(FindPanel.prototype, "keydown") as (
+    this: unknown,
+    event: unknown,
+  ) => void;
+  const ran: string[] = [];
+  const panel = {
+    close: () => ran.push("close"),
+  };
+  for (const composing of [
+    { isComposing: true, keyCode: 229 },
+    { isComposing: false, keyCode: 229 },
+  ]) {
+    keydown.call(panel, {
+      ...composing,
+      key: "Escape",
+      preventDefault: () => ran.push("preventDefault"),
+      stopPropagation: () => {},
+    });
+  }
+  assert.deepEqual(ran, []);
+});
+
+test("a match is revealed clear of the floating find bar", () => {
+  const view = {
+    state: EditorState.create({ doc: "one one", extensions: findExtension() }),
+    margins: [] as number[],
+    plugin: () => null,
+    dispatch(spec: TransactionSpec) {
+      const transaction = this.state.update(spec);
+      this.state = transaction.state;
+      for (const effect of transaction.effects) {
+        const target = effect.value as { yMargin?: number };
+        if (typeof target?.yMargin === "number") {
+          this.margins.push(target.yMargin);
+        }
+      }
+    },
+  };
+  view.dispatch({
+    effects: setSearchQuery.of(findQuery("one", "", false)),
+  });
+  findPrevious(view as unknown as EditorView);
+  // The bar with its replace row reaches 72px down the pane.
+  assert.equal(view.margins.length, 1);
+  assert.ok(view.margins[0]! >= 72, String(view.margins[0]));
+});
+
+test("a match is revealed clear of a find bar whose rows have wrapped", (t) => {
+  t.mock.method(FindPanel, "of", () => ({ dom: { offsetHeight: 120 } }));
+  const view = {
+    state: EditorState.create({ doc: "one one", extensions: findExtension() }),
+    margins: [] as number[],
+    plugin: () => null,
+    dispatch(spec: TransactionSpec) {
+      const transaction = this.state.update(spec);
+      this.state = transaction.state;
+      for (const effect of transaction.effects) {
+        const target = effect.value as { yMargin?: number };
+        if (typeof target?.yMargin === "number") {
+          this.margins.push(target.yMargin);
+        }
+      }
+    },
+  };
+  view.dispatch({
+    effects: setSearchQuery.of(findQuery("one", "", false)),
+  });
+  findPrevious(view as unknown as EditorView);
+  assert.ok(view.margins[0]! > 120, String(view.margins[0]));
+});
+
+test("the find bar's rows wrap before a field gets too narrow to type in", () => {
+  const css = readFileSync(new URL("./find.css", import.meta.url), "utf8");
+  assert.match(css, /\.mw-find-row \{[^}]*flex-wrap: wrap/);
+  assert.match(css, /\.mw-find input \{[^}]*flex: 1 1 60px/);
+});
+
+test("the find bar narrows with its pane, taking the width from the fields", () => {
+  const css = readFileSync(new URL("./find.css", import.meta.url), "utf8");
+  assert.match(css, /\.mw-find \{[^}]*max-width: calc\(100% - 32px\)/);
+  assert.match(css, /\.mw-find input \{[^}]*min-width: 0/);
+  assert.match(css, /\.mw-find button \{[^}]*flex-shrink: 0/);
 });

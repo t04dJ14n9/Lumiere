@@ -51,11 +51,25 @@ export const findKeymap: readonly KeyBinding[] = [
   },
 ];
 
+/**
+ * The bar floats over the top of the note: up to 72px with Replace, and more
+ * once its rows wrap in a narrow pane.
+ */
+function revealMargin(view: EditorView): number {
+  const barHeight = FindPanel.of(view)?.dom.offsetHeight ?? 0;
+  return Math.max(80, barHeight + 16);
+}
+
 export function findExtension(): Extension {
   return [
     search({
       top: true,
+      // SearchQuery.eq ignores `literal`, so the queries CodeMirror makes from
+      // a selection must be literal too or they outlive the bar's own.
+      literal: true,
       createPanel: (view) => new FindPanel(view),
+      scrollToMatch: (range, view) =>
+        EditorView.scrollIntoView(range, { yMargin: revealMargin(view) }),
     }),
     keymap.of(findKeymap),
     EditorView.domEventHandlers({
