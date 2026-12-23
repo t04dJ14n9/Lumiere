@@ -92,7 +92,9 @@ leaves the table, mounted or not.
 Grid Ctrl+C/Cmd+C snapshots the selected rectangle as TSV and writes through
 Editor's validated host clipboard service, preserving grid focus and selection.
 Native copy events and menu commands use the same TSV serialization; ordinary
-cell-text selection remains with CodeMirror. A menu Cut clears its cells only
+cell-text selection remains with CodeMirror. Pasting that same text back into a
+table of this editor writes the copied cells, so quotes and tabs inside a cell
+survive. A menu Cut clears its cells only
 after the clipboard has the text: a write that fails leaves them as they were.
 With Vim enabled, collapsed normal-mode outer source landings open the owning
 cell at its mapped offset after the outer update. Entry rejects stale work,
@@ -102,8 +104,16 @@ Padding and internal trailing pipes belong to the preceding cell; the leading
 and final pipes fall back to the first cell at offset zero.
 Render passes are cancelled before a cell editor takes over their DOM. All
 plugin registrations and widget lifetimes end when the plugin stops.
-A read-only note (sync failed for good) edits no table: no cell opens (Up
-and Down move the caret past the table, and a cell left open closes when
+From the text around a table, Left, Right, Backspace and Delete at its edge
+(with their word forms and macOS's Ctrl-B, F, H, D and K) open the near corner
+cell, so the caret never walks the
+hidden source and no line is joined onto a row. With several carets such a key
+does nothing.
+With cells selected in the grid, Bold, Italic, Strikethrough, Highlight, Code
+and Clear formatting act on each cell, and the formatting plugin's other
+commands refuse.
+A read-only note (sync failed for good) edits no table: no cell opens (the
+arrows move the caret past the table, and a cell left open closes when
 another is asked for). Where a key would open a cell (Tab, the arrows,
 leaving a grid selection) the cell is selected in the grid instead, with
 the focus on the grid, so the keys keep moving through the table, and a

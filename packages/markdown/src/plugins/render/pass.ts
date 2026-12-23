@@ -24,6 +24,7 @@ export function createRenderPass(options: {
     ...(context.taskLineCount === undefined
       ? {}
       : { taskLineCount: context.taskLineCount }),
+    sourceOffset: context.sourceOffset,
     container,
     sourceLine: context.sourceLine ?? 0,
     ancestry: context.ancestry ?? [],

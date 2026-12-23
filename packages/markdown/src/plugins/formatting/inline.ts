@@ -1,11 +1,14 @@
 import {
   EditorSelection,
+  EditorState,
   type ChangeSpec,
-  type EditorState,
   type SelectionRange,
 } from "@codemirror/state";
 import type { Command } from "@codemirror/view";
-import { markdownParser } from "../../markdown/dialect";
+import {
+  markdownLanguageSupport,
+  markdownParser,
+} from "../../markdown/dialect";
 import { highlightColourAt } from "../../markdown/dialect/highlight";
 import { MARKER_KINDS, spanContent, spansIn, type Span } from "./spans";
 import { formattableParts } from "./line-parts";
@@ -167,67 +170,52 @@ function isWrapped(
     text.length >= marker.length * 2 &&
     text.startsWith(marker) &&
     text.endsWith(marker) &&
-    holdsOwnMarkers(text, marker) &&
-    canUnwrap(state, part, marker) &&
-    !holdsSeveralSpans(state, part, part, marker)
+    ownsEnds(state, part, marker)
   );
 }
 
 /**
- * Whether `text` itself holds the italics to strip: in `*‹**a** and **b**›*`
- * the italics are outside, and the `**` at the selection's ends are bold.
+ * Whether the marker characters at the two ends of the range are free to
+ * strip: one span of the marker encloses it (inside other markers only, as in
+ * `***x***`), or no span's marker reaches either end. `**x**` for `*`, or
+ * `**x** and **y**`, only look wrapped.
  */
-function holdsOwnMarkers(text: string, marker: string): boolean {
-  return (
-    marker !== "*" ||
-    (/^\**/u.exec(text)![0].length % 2 === 1 &&
-      /\**$/u.exec(text)![0].length % 2 === 1)
-  );
-}
-
-/**
- * Whether markers at the ends of `wrapped` belong to different spans, as in
- * `**a** and **b**`: the spans in `selected` exist and none reaches both ends.
- */
-function holdsSeveralSpans(
-  state: EditorState,
-  selected: { from: number; to: number },
-  wrapped: { from: number; to: number },
-  marker: string,
-): boolean {
-  const spans = markerSpans(state, marker, selected.from, selected.to);
-  // A span may start a marker's length in, as the bold inside `***a***` does.
-  return (
-    spans.length > 0 &&
-    !spans.some(
-      (span) =>
-        span.from - wrapped.from <= marker.length &&
-        wrapped.to - span.to <= marker.length,
-    )
-  );
-}
-
-/**
- * Whether the markers at both ends of `from`–`to` are whole ones: a `*` in
- * an even run of asterisks is half of a bold pair, not italics.
- */
-function canUnwrap(
+function ownsEnds(
   state: EditorState,
   { from, to }: { from: number; to: number },
   marker: string,
 ): boolean {
-  if (marker !== "*") {
-    return true;
-  }
-  const before = state.sliceDoc(state.doc.lineAt(from).from, from);
-  const inside = state.sliceDoc(from, to);
-  const after = state.sliceDoc(to, state.doc.lineAt(to).to);
-  const trailing = (text: string) => /\**$/u.exec(text)![0].length;
-  const leading = (text: string) => /^\**/u.exec(text)![0].length;
-  return (
-    (trailing(before) + leading(inside)) % 2 === 1 &&
-    (trailing(inside) + leading(after)) % 2 === 1
+  const enclosing = markerSpans(state, marker, from, to).some(
+    (span) =>
+      span.from - from === to - span.to &&
+      /^[*_~=`$]*$/.test(state.sliceDoc(from, span.from)),
   );
+  return (
+    enclosing ||
+    !Object.values(MARKER_KINDS)
+      .flatMap((kind) => spansIn(state, kind, from, to))
+      .some(
+        (span) =>
+          (span.from <= from && from < span.from + span.open) ||
+          (span.to - span.close < to && to <= span.to),
+      )
+  );
+}
+
+/** `source`, a table cell's text, with the marker toggled over all of it. */
+export function toggleInline(source: string, marker: string): string {
+  if (!source) {
+    return "";
+  }
+  const state = EditorState.create({
+    doc: source,
+    selection: { anchor: 0, head: source.length },
+    extensions: markdownLanguageSupport(),
+  });
+  const { changes } = state.changeByRange((range) =>
+    toggleRange(state, range, marker),
+  );
+  return changes.apply(state.doc).toString();
 }
 
 /** The spans of `marker` overlapping `from`–`to` that open with it (not `_`). */
@@ -349,17 +337,14 @@ function toggleSelectedText(
       range: EditorSelection.range(range.from, range.from + insert.length),
     };
   }
+  const around = {
+    from: Math.max(0, range.from - marker.length),
+    to: Math.min(state.doc.length, range.to + marker.length),
+  };
   if (
-    state.sliceDoc(Math.max(0, range.from - marker.length), range.from) ===
-      marker &&
-    state.sliceDoc(range.to, range.to + marker.length) === marker &&
-    canUnwrap(state, range, marker) &&
-    !holdsSeveralSpans(
-      state,
-      range,
-      { from: range.from - marker.length, to: range.to + marker.length },
-      marker,
-    )
+    state.sliceDoc(around.from, range.from) === marker &&
+    state.sliceDoc(range.to, around.to) === marker &&
+    ownsEnds(state, around, marker)
   ) {
     return {
       changes: [

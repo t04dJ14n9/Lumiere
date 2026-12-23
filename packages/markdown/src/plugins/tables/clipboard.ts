@@ -10,7 +10,6 @@ import {
 import {
   parseTable,
   rangeTexts,
-  toggleMarker,
   writeCells,
   type CellPosition,
   type CellRange,
@@ -38,6 +37,13 @@ function isCurrentCellSession(
   );
 }
 
+/**
+ * The last TSV the tables of one editor copied, with its cells. The text goes
+ * out unquoted for other programs, so a quote or a tab inside a cell would be
+ * read as spreadsheet syntax if it were split again on the way back.
+ */
+const lastCopies = new WeakMap<object, { text: string; rows: string[][] }>();
+
 /** Clipboard and formatting operations over cell text or a rectangular range. */
 export class TableClipboard {
   constructor(
@@ -46,7 +52,12 @@ export class TableClipboard {
     private readonly selection: TableSelection,
     private readonly environment: Pick<
       TableEnvironment,
-      "copy" | "paste" | "wrap" | "clearFormatting" | "canFormat"
+      | "copy"
+      | "paste"
+      | "wrap"
+      | "toggleFormatting"
+      | "clearFormatting"
+      | "canFormat"
     >,
   ) {}
 
@@ -76,7 +87,14 @@ export class TableClipboard {
     // access in VS Code. Claim the key so forwarding cannot overwrite the TSV.
     event.preventDefault();
     event.stopPropagation();
-    void this.environment.copy(copyCells(this.grid.model, range));
+    void this.environment.copy(this.copiedText(range));
+  }
+
+  private copiedText(range: CellRange): string {
+    const text = copyCells(this.grid.model, range);
+    const { rows } = copyCellsObsidian(this.grid.model, range);
+    lastCopies.set(this.environment, { text, rows });
+    return text;
   }
 
   copy(event: ClipboardEvent, cut: boolean): void {
@@ -89,7 +107,7 @@ export class TableClipboard {
     // The four flavors Obsidian offers for a copied table: TSV as text/plain
     // for spreadsheets, Markdown and HTML for notes, and obsidian/table rows,
     // which a table paste reads back cell for cell.
-    event.clipboardData.setData("text/plain", copyCells(model, range));
+    event.clipboardData.setData("text/plain", this.copiedText(range));
     event.clipboardData.setData(
       "text/markdown",
       copyCellsMarkdown(model, range),
@@ -141,6 +159,11 @@ export class TableClipboard {
     if (!text) {
       return;
     }
+    const own = lastCopies.get(this.environment);
+    if (own?.text === text.replace(/\r\n/g, "\n")) {
+      this.grid.replace(writeCells(this.grid.model, range, own.rows));
+      return;
+    }
     const cells =
       !plainText && looksLikeMarkdownTable(text)
         ? pastedMarkdownCells(text)
@@ -167,7 +190,7 @@ export class TableClipboard {
       await this.cutCellText(inner, text);
       return;
     }
-    const text = copyCells(this.grid.model, range);
+    const text = this.copiedText(range);
     if (!cut) {
       void context.copy(text);
       (this.projection.inner ?? this.grid.outer).focus();
@@ -335,7 +358,7 @@ export class TableClipboard {
       row.map((text) =>
         marker === null
           ? this.environment.clearFormatting(text)
-          : toggleMarker(text, marker),
+          : this.environment.toggleFormatting(text, marker),
       ),
     );
     this.grid.replace(writeCells(this.grid.model, range, values));

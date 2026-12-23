@@ -327,6 +327,17 @@ export class TableKeyboard {
       direction < 0 ? "all" : 0,
     );
   }
+
+  /** Open the first cell at its start, or (-1) the last cell at its end. */
+  enterCorner(direction: -1 | 1): boolean {
+    const { rows, alignments } = this.grid.model;
+    const position =
+      direction < 0
+        ? { row: rows.length - 1, column: alignments.length - 1 }
+        : { row: 0, column: 0 };
+    const text = rows[position.row]![position.column]!.text;
+    return this.projection.open(position, direction < 0 ? text.length : 0);
+  }
 }
 
 function isGridArrow(event: KeyboardEvent): boolean {

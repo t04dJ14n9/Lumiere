@@ -138,8 +138,33 @@ test("tables always register a widget and own their document-entry keys and comm
     state
       .facet(keymap)
       .flatMap((bindings) => bindings.map((binding) => binding.key)),
-    ["ArrowUp", "ArrowDown"],
+    [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "Mod-ArrowLeft",
+      "Mod-ArrowRight",
+      "Backspace",
+      "Shift-Backspace",
+      "Mod-Backspace",
+      undefined, // Cmd-Backspace, bound on macOS only.
+      "Delete",
+      "Mod-Delete",
+      // The Emacs keys CodeMirror binds on macOS only.
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ],
   );
+  const macKeys = state
+    .facet(keymap)
+    .flatMap((bindings) => bindings.map((binding) => binding.mac));
+  for (const key of ["Ctrl-b", "Ctrl-f", "Ctrl-h", "Ctrl-d", "Ctrl-k"]) {
+    assert.ok(macKeys.includes(key), key);
+  }
   assert.ok(commands.has("editor:insert-table"));
   assert.equal(await commands.get("editor:insert-table")!(), true);
   const document = tables.document();

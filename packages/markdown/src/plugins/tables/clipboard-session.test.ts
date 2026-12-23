@@ -92,6 +92,7 @@ function retainedCellFixture() {
     paste: () => pending,
     wrap: () => false,
     clearFormatting: (text) => text,
+    toggleFormatting: (text: string) => text,
     canFormat: false,
   });
   const cm = new CodeMirror(view);

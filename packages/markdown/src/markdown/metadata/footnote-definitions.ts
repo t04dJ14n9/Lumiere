@@ -2,7 +2,14 @@ import type { Text } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
 import type { Footnote } from "./footnote-extract";
 const continuation = /^(?: {2,4}| {0,3}\t)/;
-const definitionStart = /^( {0,3})\[\^([^\]\s]+)\]:[ \t]*(.*)$/;
+// The first group is what precedes the marker: any blockquote prefix and indent.
+const definitionStart =
+  /^((?: {0,3}>[ \t]?)* {0,3})\[\^([^\]\s]+)\]:[ \t]*(.*)$/;
+
+/** Where the marker is on `line`, if a definition starts there. */
+export function definitionMarker(line: string): number | undefined {
+  return definitionStart.exec(line)?.[1]!.length;
+}
 
 /**
  * The definition that starts on line `number`, read as `footnoteDefinitions`
@@ -72,10 +79,22 @@ function readDefinition(doc: Text, number: number, match: RegExpExecArray) {
   ];
   let to = line.to;
   let length = match[3]!.length;
+  // A quoted definition continues only on lines quoted as deeply.
+  const depth = match[1]!.split(">").length - 1;
+  const quote = new RegExp(`^(?: {0,3}>[ \\t]?){${depth}}`);
+  const unquoted = (at: number) => {
+    const text = doc.line(at).text;
+    const prefix = quote.exec(text);
+    return prefix ? text.slice(prefix[0].length) : undefined;
+  };
   while (number < doc.lines) {
     const next = doc.line(number + 1);
-    if (continuation.test(next.text)) {
-      const text = next.text.replace(continuation, "");
+    const content = unquoted(number + 1);
+    if (content === undefined) {
+      break;
+    }
+    if (continuation.test(content)) {
+      const text = content.replace(continuation, "");
       segments.push({
         from: next.to - text.length,
         to: next.to,
@@ -86,9 +105,9 @@ function readDefinition(doc: Text, number: number, match: RegExpExecArray) {
       to = next.to;
       number++;
     } else if (
-      !next.text.trim() &&
+      !content.trim() &&
       number + 2 <= doc.lines &&
-      continuation.test(doc.line(number + 2).text)
+      continuation.test(unquoted(number + 2) ?? "")
     ) {
       parts.push("");
       length++;
@@ -106,6 +125,7 @@ function readDefinition(doc: Text, number: number, match: RegExpExecArray) {
     text: parts.join("\n"),
     references: [],
     segments,
+    ...(depth > 0 && { quoted: true as const }),
   };
   return { note, lastLine: number };
 }

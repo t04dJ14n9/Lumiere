@@ -41,6 +41,7 @@ export interface TableEnvironment {
   ): number | undefined;
   wrap(marker: string, view: EditorView): boolean;
   canFormat: boolean;
+  toggleFormatting(source: string, marker: string): string;
   clearFormatting(source: string): string;
   openMenu(
     owner: HTMLElement,

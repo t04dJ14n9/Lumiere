@@ -1,4 +1,9 @@
-import { findClusterBreak, Prec, type EditorState } from "@codemirror/state";
+import {
+  findClusterBreak,
+  Prec,
+  type EditorState,
+  type Text,
+} from "@codemirror/state";
 import { Direction, EditorView } from "@codemirror/view";
 import type { VimMode } from "../vim/api";
 
@@ -38,6 +43,32 @@ export function entersTable(
     !state.doc.line(line - 1).text &&
     !state.doc.sliceString(bounds.to).trim()
   );
+}
+
+/**
+ * Whether a horizontal move, or a one-sided delete, from the caret at `head`
+ * would reach into the table's hidden source or join a line onto its rows.
+ */
+export function reachesIntoTable(
+  doc: Text,
+  bounds: { from: number; to: number },
+  { head, direction, deletes }: CaretKey,
+): boolean {
+  const start = doc.lineAt(bounds.from).from;
+  const end = doc.lineAt(bounds.to).to;
+  if (direction < 0) {
+    // Backspace on the header's first position joins it to the line above.
+    const atStart = deletes && head === start && start > 0;
+    return head <= end + 1 && (head > start || atStart);
+  }
+  const atEnd = deletes && head === end && end < doc.length;
+  return head >= start - 1 && (head < end || atEnd);
+}
+
+export interface CaretKey {
+  head: number;
+  direction: -1 | 1;
+  deletes: boolean;
 }
 
 /** Tab / Enter cell hops (BH-039). Pure so unit tests do not need a DOM. */

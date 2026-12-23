@@ -77,7 +77,13 @@ export class MetadataCollector {
   }: CollectionSource): void {
     const isInDefinition = inDefinition
       ? () => false
-      : definitionLookup(this.result.footnotes.definitions);
+      : // From the marker: a quote around a definition is still a section.
+        definitionLookup(
+          this.result.footnotes.definitions.map(({ marker, to }) => ({
+            from: marker,
+            to,
+          })),
+        );
     syntax.iterate({
       enter: (node) => {
         if (isInDefinition(node.from, node.to)) {

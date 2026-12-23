@@ -9,7 +9,12 @@ import {
   type CellRange,
 } from "../../markdown/tables/model";
 import { TableKeyboard } from "./keyboard";
-import { cellArrow, entersTable, navigationKey } from "./navigation";
+import {
+  cellArrow,
+  entersTable,
+  navigationKey,
+  reachesIntoTable,
+} from "./navigation";
 import type { TableGrid } from "./grid";
 import type { CellProjection } from "./projection";
 import type { TableSelection } from "./selection";
@@ -311,4 +316,25 @@ test("collapsing a grid selection keeps Shift arrows extending a cell rectangle"
     head: { row: 2, column: 1 },
   });
   assert.equal(copyCells(model, selection.range!), "1\t2\n4\t5");
+});
+
+test("sideways keys at a table's edge reach into it rather than its hidden source", () => {
+  const prefix = "before\n\n";
+  const doc = EditorState.create({ doc: `${prefix}${source}\n\nafter` }).doc;
+  const bounds = { from: prefix.length, to: prefix.length + source.length };
+  const reaches = (head: number, direction: -1 | 1, deletes: boolean) =>
+    reachesIntoTable(doc, bounds, { head, direction, deletes });
+  const { from, to } = bounds;
+  for (const deletes of [false, true]) {
+    assert.equal(reaches(to + 1, -1, deletes), true, "line below");
+    assert.equal(reaches(from - 1, 1, deletes), true, "line above");
+    assert.equal(reaches(to + 2, -1, deletes), false);
+    assert.equal(reaches(from - 2, 1, deletes), false);
+    assert.equal(reaches(from - 1, -1, deletes), false);
+    assert.equal(reaches(to + 1, 1, deletes), false);
+  }
+  assert.equal(reaches(from, -1, false), false, "Left leaves upwards");
+  assert.equal(reaches(from, -1, true), true, "Backspace joins the header");
+  assert.equal(reaches(to, 1, false), false, "Right leaves downwards");
+  assert.equal(reaches(to, 1, true), true, "Delete joins the last row");
 });

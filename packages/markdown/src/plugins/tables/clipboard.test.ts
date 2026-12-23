@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { parseTable, type CellRange } from "../../markdown/tables/model";
+import {
+  parseTable,
+  serializeTable,
+  type CellRange,
+} from "../../markdown/tables/model";
 import type { MenuItem } from "../editor/api";
 import { TableClipboard } from "./clipboard";
 import { TableSelection } from "./selection";
@@ -56,6 +60,7 @@ function clipboardFixture() {
     paste: () => read(),
     wrap: () => false,
     clearFormatting: (text) => text,
+    toggleFormatting: (text: string) => text,
     canFormat: false,
   });
   return {
@@ -460,4 +465,29 @@ test("paste prefers obsidian/table rows over plain text", () => {
   assert.match(fixture.grid.block.source, /Zed/);
   assert.match(fixture.grid.block.source, /99/);
   assert.doesNotMatch(fixture.grid.block.source, /ignored/);
+});
+
+test("cells copied from a table paste back cell for cell, quotes and tabs included", async () => {
+  const fixture = clipboardFixture();
+  const row = (index: number) => ({
+    anchor: { row: index, column: 0 },
+    head: { row: index, column: 1 },
+  });
+  const texts = () =>
+    parseTable(fixture.grid.block.source)!.rows.map((cells) =>
+      cells.map((cell) => cell.text),
+    );
+  for (const values of [
+    ['"yes"', '""'],
+    ["x\ty", "z"],
+  ]) {
+    fixture.grid.replace(serializeTable([["a", "b"], values], [null, null]));
+    fixture.selection.range = row(1);
+    await fixture.clipboard.copyFromMenu(row(1), false);
+    const copied = fixture.copied.at(-1)!;
+    // Other programs still receive the cells as they are.
+    assert.equal(copied, values.join("\t"));
+    fixture.clipboard.pasteText(copied, row(2));
+    assert.deepEqual(texts()[2], values);
+  }
 });

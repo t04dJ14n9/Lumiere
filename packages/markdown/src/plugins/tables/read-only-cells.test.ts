@@ -129,6 +129,7 @@ function clipboard(
       },
       wrap: () => true,
       clearFormatting: (text: string) => text.replaceAll("**", ""),
+      toggleFormatting: (text: string) => text,
       canFormat: true,
     },
   );
@@ -340,6 +341,7 @@ test("Copy from the menu of a right-clicked cell copies that cell, not one left 
         paste: async () => "",
         wrap: () => true,
         clearFormatting: (text: string) => text,
+        toggleFormatting: (text: string) => text,
         canFormat: true,
       },
     );
@@ -392,6 +394,7 @@ test("Paste from the menu writes nothing when the note turns read-only while the
           },
           wrap: () => true,
           clearFormatting: (text: string) => text,
+          toggleFormatting: (text: string) => text,
           canFormat: true,
         },
       );
@@ -555,6 +558,7 @@ function wiredTable(openCell?: CellPosition) {
     paste: async () => "",
     wrap: () => true,
     clearFormatting: (text: string) => text,
+    toggleFormatting: (text: string) => text,
     canFormat: true,
     openMenu: (_root: unknown, items: never) => {
       menus.push({ focused, items });

@@ -95,6 +95,9 @@ operations. Swap Line reads the `smartListsOn` facet
 (`src/markdown/smart-lists.ts`) that the smartLists plugin provides. Most palette commands query the `editor/activeView` bail event;
 the four guarded block commands use the outer view to check table syntax
 through the shared `src/markdown/table-cell.ts`.
+Every command first asks the `formatting/cellSelection` bail event: with table
+cells selected, the inline formats and Clear formatting act on the cells and
+the rest refuse.
 `vscodian.markdown.plugins.formatting.enabled` defaults to true. Bold, italics
 Insert Link and Toggle Comment use Mod+B, Mod+I, Mod+K and Mod+/.
 

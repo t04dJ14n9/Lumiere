@@ -12,7 +12,6 @@ import {
   materializeCell,
   parseTable,
   rangeTexts,
-  toggleMarker,
   writeCells,
 } from "../../../src/markdown/tables/model";
 
@@ -107,14 +106,6 @@ test("range texts keep source escapes that copying removes", () => {
     ["20", "`code`"],
   ]);
   assert.equal(copyCells(table, range), "10\tA | pipe\n20\t`code`");
-});
-
-test("formatting markers toggle and leave empty cells empty", () => {
-  assert.equal(toggleMarker("bold", "**"), "**bold**");
-  assert.equal(toggleMarker("**bold**", "**"), "bold");
-  assert.equal(toggleMarker("==mark==", "=="), "mark");
-  assert.equal(toggleMarker("**half", "**"), "****half**");
-  assert.equal(toggleMarker("", "**"), "");
 });
 
 test("an offset inside a cell's padding finds that cell", () => {

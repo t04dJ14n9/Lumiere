@@ -277,18 +277,6 @@ export function rangeTexts(table: Table, range: CellRange): string[][] {
     );
 }
 
-/** Wrap a cell in an inline marker, or unwrap it if already wrapped. */
-export function toggleMarker(text: string, marker: string): string {
-  if (!text) {
-    return "";
-  }
-  return text.startsWith(marker) &&
-    text.endsWith(marker) &&
-    text.length >= marker.length * 2
-    ? text.slice(marker.length, -marker.length)
-    : marker + text + marker;
-}
-
 /** The cell whose raw source, including padding, contains an offset. */
 export function cellAtOffset(
   table: Table,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { markdownLanguageSupport } from "../../markdown/dialect";
-import { clearInlineFormatting, wrapSelection } from "./inline";
+import { clearInlineFormatting, toggleInline, wrapSelection } from "./inline";
 import { lineEdit, linkEdit } from "./lines";
 import { toggleComment } from "./comment";
 import { linkPaste } from "./paste-link";
@@ -269,4 +269,55 @@ test("pasting a URL over selected text links it, as in Obsidian", () => {
   assert.equal(paste("a\nb", 0, 3, "https://x.io"), "plain paste");
   assert.equal(paste("word", 2, 2, "https://x.io"), "plain paste");
   assert.equal(paste("word", 0, 4, "javascript:alert(1)"), "plain paste");
+});
+
+test("a toggle strips only markers that are its own, never part of a longer pair or of two spans", () => {
+  const cases: [string, string, string][] = [
+    ["*", "**bold**", "***bold***"],
+    ["*", "**x** and **y**", "***x** and **y***"],
+    ["*", "*x* and *y*", "*x and y*"],
+    ["**", "**x** and **y**", "**x and y**"],
+    ["*", "***both***", "**both**"],
+    ["**", "***both***", "*both*"],
+  ];
+  for (const [marker, source, expected] of cases) {
+    const state = EditorState.create({
+      doc: source,
+      selection: { anchor: 0, head: source.length },
+      extensions: markdownLanguageSupport(),
+    });
+    let next = state;
+    wrapSelection(marker)({
+      state,
+      dispatch(spec: Parameters<EditorState["update"]>[0]) {
+        next = state.update(spec).state;
+      },
+    } as unknown as EditorView);
+    assert.equal(next.doc.toString(), expected, `${marker} ${source}`);
+  }
+});
+
+test("italics on the text of a bold word keeps the bold", () => {
+  const state = EditorState.create({
+    doc: "a **bold** b",
+    selection: { anchor: 4, head: 8 },
+    extensions: markdownLanguageSupport(),
+  });
+  let next = state;
+  wrapSelection("*")({
+    state,
+    dispatch(spec: Parameters<EditorState["update"]>[0]) {
+      next = state.update(spec).state;
+    },
+  } as unknown as EditorView);
+  assert.equal(next.doc.toString(), "a ***bold*** b");
+});
+
+test("a table cell's text toggles as a selection of it would", () => {
+  assert.equal(toggleInline("bold", "**"), "**bold**");
+  assert.equal(toggleInline("**bold**", "**"), "bold");
+  assert.equal(toggleInline("**bold**", "*"), "***bold***");
+  assert.equal(toggleInline("==mark==", "=="), "mark");
+  assert.equal(toggleInline("**half", "**"), "****half**");
+  assert.equal(toggleInline("", "**"), "");
 });

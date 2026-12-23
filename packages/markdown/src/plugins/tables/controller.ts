@@ -34,7 +34,7 @@ export class TableController {
   private readonly projection: CellProjection;
   private selected!: TableSelection;
   private keyboard!: TableKeyboard;
-  private clipboard!: TableClipboard;
+  clipboard!: TableClipboard;
   private toolbar!: TableToolbar;
   private readonly handles: TableHandles;
   private readonly columnResize: ColumnResize;
@@ -155,6 +155,9 @@ export class TableController {
 
   enter(direction: -1 | 1): boolean {
     return this.keyboard.enter(direction);
+  }
+  enterCorner(direction: -1 | 1): boolean {
+    return this.keyboard.enterCorner(direction);
   }
   enterSourcePosition(head: number): boolean {
     if (this.active || this.range || !this.grid.root.isConnected) {

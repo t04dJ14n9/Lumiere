@@ -88,10 +88,15 @@ The feature switch is `vscodian.markdown.plugins.footnotes.enabled`.
 ## Limits and differences from Obsidian
 
 Editing and undo use the native TextDocument. Definition ranges include multiline
-continuations. Obsidian's Live Preview shows a reference as its own
+continuations. A definition inside a quote or callout counts as the note's own (an unquoted one
+with the same label wins), though a
+plain quote shows one whose body is a single word or link as raw source, and a
+rendered callout hides it. Obsidian's Live Preview shows a reference as its own
 `[^label]` source; this plugin shows numbers instead (owner decision). Like
 Obsidian's Live Preview there is no rendered footnotes
 section and no back-reference links. Obsidian's Reading view adds a
 footnotes section at the end of the note; it is declined with Reading view
-itself (owner decision, #699). Preview ancestry prevents recursive footnote enhancement. Rendered
+itself (owner decision, #699). An inline footnote already rendered in a table cell
+keeps its number and jump target when text above the table changes, until the
+cell renders again. Preview ancestry prevents recursive footnote enhancement. Rendered
 embedded-note links re-enter the host's authorized navigation path.

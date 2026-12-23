@@ -6,15 +6,16 @@ import type {} from "../livePreview/api";
 import type {} from "../render/api";
 import type {} from "../commands/api";
 import type {} from "../formatting/api";
-import type {} from "../vim/api";
+import type { VimService } from "../vim/api";
 import type {} from "../links/api";
 import { protocol as editorProtocol } from "../editor/protocol";
-import { keymap } from "@codemirror/view";
+import { keymap, type KeyBinding } from "@codemirror/view";
 import {
   TableWidget,
   enableTableRetention,
   enterTable,
   evictDisconnectedTables,
+  stepIntoTable,
 } from "./widget";
 import {
   activeTables,
@@ -94,6 +95,8 @@ function createEnvironment(ctx: Context): TableEnvironment {
       cellPointerOffset(source, element, point, livePreview.position),
     wrap: (marker, target) => formatting?.wrap(marker, target) ?? false,
     canFormat: formatting !== undefined,
+    toggleFormatting: (source, marker) =>
+      formatting?.toggle(source, marker) ?? source,
     clearFormatting: (source) => formatting?.clear(source) ?? source,
     openMenu: (owner, items, point, report) => {
       let live = true;
@@ -135,6 +138,7 @@ function registerTableExtensions(ctx: Context): void {
         keymap.of([
           { key: "ArrowUp", run: (view) => enterTable(view, -1) },
           { key: "ArrowDown", run: (view) => enterTable(view, 1) },
+          ...tableEdgeKeys(ctx.vim),
         ]),
         cellsFollowNoteReadOnly,
         tableActions.of((action) => {
@@ -152,6 +156,43 @@ function registerTableExtensions(ctx: Context): void {
       { slot: "override" },
     ),
   );
+}
+
+/** Every key that moves or deletes sideways across a line break. */
+function tableEdgeKeys(vim: VimService | undefined): KeyBinding[] {
+  const bind = (
+    keys: KeyBinding,
+    direction: -1 | 1,
+    deletes: boolean,
+  ): KeyBinding => ({
+    ...keys,
+    run: (view) => {
+      // Outside insert mode Vim moves the caret itself (vim-entry.ts).
+      const mode = vim?.mode(view);
+      if (mode && !mode.insertMode) {
+        return false;
+      }
+      return stepIntoTable(view, direction, deletes);
+    },
+  });
+  return [
+    bind({ key: "ArrowLeft" }, -1, false),
+    bind({ key: "ArrowRight" }, 1, false),
+    bind({ key: "Mod-ArrowLeft", mac: "Alt-ArrowLeft" }, -1, false),
+    bind({ key: "Mod-ArrowRight", mac: "Alt-ArrowRight" }, 1, false),
+    bind({ key: "Backspace" }, -1, true),
+    bind({ key: "Shift-Backspace" }, -1, true),
+    bind({ key: "Mod-Backspace", mac: "Alt-Backspace" }, -1, true),
+    bind({ mac: "Cmd-Backspace" }, -1, true),
+    bind({ key: "Delete" }, 1, true),
+    bind({ key: "Mod-Delete", mac: "Alt-Delete" }, 1, true),
+    // CodeMirror's Emacs-style keys on macOS move and delete the same way.
+    bind({ mac: "Ctrl-b" }, -1, false),
+    bind({ mac: "Ctrl-f" }, 1, false),
+    bind({ mac: "Ctrl-h" }, -1, true),
+    bind({ mac: "Ctrl-d" }, 1, true),
+    bind({ mac: "Ctrl-k" }, 1, true),
+  ];
 }
 
 function registerTableRenderer(
@@ -196,6 +237,15 @@ function registerTableSelection(ctx: Context): void {
   });
   ctx.on("editor/projectSelection", () => tableSelection(view));
   ctx.on("editor/activeView", () => activeTables.get(view)?.editor);
+  ctx.on("formatting/cellSelection", () => {
+    const controller = activeTables.get(view);
+    const range = controller?.range;
+    return (
+      range && {
+        format: (marker) => controller.clipboard.formatCells(range, marker),
+      }
+    );
+  });
 }
 
 function registerTableCommands(ctx: Context): void {

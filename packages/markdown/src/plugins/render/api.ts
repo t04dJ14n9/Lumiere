@@ -23,6 +23,8 @@ export interface RenderPass {
   taskLineCount?: number;
   container: Element;
   sourceLine: number;
+  /** Where a source that starts within a line, a table cell's, is in the note. */
+  sourceOffset?: number | undefined;
   ancestry: readonly string[];
   renderKey: string;
   measure(): void;
@@ -43,6 +45,7 @@ export interface RenderService {
       documentUri?: string;
       measure?: () => void;
       sourceLine?: number;
+      sourceOffset?: number | undefined;
       ancestry?: readonly string[];
     },
   ): Promise<RenderPass>;
