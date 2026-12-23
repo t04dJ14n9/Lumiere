@@ -10,7 +10,7 @@ import { prepareRenderedActions } from "../../webview/ui/rendered-interaction";
  * More accurate than CodeMirror's `posAtCoords` for soft-wrapped CJK / wide
  * glyphs when the line also carries Live Preview hide decorations.
  */
-function domCaretPosition(
+export function domCaretPosition(
   view: EditorView,
   point: { clientX: number; clientY: number },
 ): number | undefined {
@@ -19,11 +19,28 @@ function domCaretPosition(
   if (!caret || !view.contentDOM.contains(caret.startContainer)) {
     return undefined;
   }
+  if (isOutsideBlock(caret.startContainer, point.clientY)) {
+    return undefined;
+  }
   try {
     return view.posAtDOM(caret.startContainer, caret.startOffset);
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Above or below a rendered block the browser answers with the start of the
+ * block, on its own source line, which would put the caret before an embed.
+ */
+function isOutsideBlock(node: Node, clientY: number): boolean {
+  if (node.nodeType !== 1) {
+    return false;
+  }
+  const box = (node as Element)
+    .closest(".hybrid-block")
+    ?.getBoundingClientRect();
+  return box !== undefined && (clientY < box.top || clientY > box.bottom);
 }
 
 /** Whether a settled pointer click should adopt the browser caret offset. */

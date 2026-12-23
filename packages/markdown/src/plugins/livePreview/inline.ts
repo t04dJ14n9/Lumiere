@@ -169,6 +169,9 @@ class InlineDecorations implements InlineContext {
     if (name === "Escape" && !this.lineRevealed(from)) {
       this.hide(from, from + 1);
     }
+    if (name === "Comment" || name === "CommentBlock") {
+      this.markHtmlComments(from, to);
+    }
     decorateListItem(node, this, visible);
     decorateTaskHeading(node, this);
     decorateInlineHtml(node, this);
@@ -199,6 +202,18 @@ class InlineDecorations implements InlineContext {
     const isFirstLine = this.state.doc.lineAt(node.from).number === 1;
     const position = isFirstLine ? " is-first-line" : "";
     this.line(node.from, `md-heading md-h${level}${position}`);
+  }
+
+  /** A comment block also holds what follows `-->` on its last line. */
+  private markHtmlComments(from: number, to: number): void {
+    const source = this.state.sliceDoc(from, to);
+    for (const match of source.matchAll(/<!--[\s\S]*?(?:-->|$)/g)) {
+      this.mark(
+        from + match.index,
+        from + match.index + match[0].length,
+        "md-comment",
+      );
+    }
   }
 
   /**

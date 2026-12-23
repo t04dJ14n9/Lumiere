@@ -1,13 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState, Text } from "@codemirror/state";
+import { EditorState, Text, type TransactionSpec } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import { markdownParser } from "../../markdown/dialect";
 import { metadata } from "../../markdown/metadata";
 import {
   CLOSING_FENCE,
   headerParts,
 } from "../../markdown/properties/header-parts";
-import { frontmatterBodyStart, propertyCaretGuard } from "./caret-guard";
+import {
+  frontmatterBodyStart,
+  propertyCaretGuard,
+  startBodyLine,
+  textBelowHeader,
+} from "./caret-guard";
 
 const start = (source: string) =>
   frontmatterBodyStart(Text.of(source.split("\n")));
@@ -195,4 +201,67 @@ test("a header written above the caret leaves it at the start of the body", () =
     const { newSelection } = state.update({ changes: { from: 0, insert } });
     assert.equal(newSelection.main.head, insert.length, body);
   }
+});
+
+test("text inserted right after the header that ends a note starts a line of its own", () => {
+  const header = "---\ntitle: T\n---";
+  const insert = (doc: string, text: string, event?: string) => {
+    const state = EditorState.create({
+      doc,
+      selection: { anchor: doc.length },
+      extensions: textBelowHeader(() => true),
+    });
+    const next = state.update({
+      ...state.replaceSelection(text),
+      ...(event && { userEvent: event }),
+    }).state;
+    return [next.doc.toString(), next.selection.main.head];
+  };
+  assert.deepEqual(insert(header, "Hello", "input.paste"), [
+    `${header}\nHello`,
+    header.length + 6,
+  ]);
+  assert.deepEqual(insert(header, "[]()", "input"), [
+    `${header}\n[]()`,
+    header.length + 5,
+  ]);
+  assert.equal(insert(header, "\n", "input")[0], `${header}\n`);
+  assert.equal(insert(`${header}\n`, "a", "input")[0], `${header}\na`);
+  assert.equal(insert("no header", "a", "input")[0], "no headera");
+  // An edit from outside arrives as it is.
+  assert.equal(insert(header, "x")[0], `${header}x`);
+});
+
+test("a key typed in a note that is only a header adds the line to type on", () => {
+  const press = (
+    doc: string,
+    key: string,
+    { readOnly, ...held }: Record<string, unknown> = {},
+  ) => {
+    let state = EditorState.create({
+      doc,
+      extensions: EditorState.readOnly.of(readOnly === true),
+    });
+    const contentDOM = {};
+    const view = {
+      contentDOM,
+      get state() {
+        return state;
+      },
+      dispatch: (spec: TransactionSpec) => {
+        state = state.update(spec).state;
+      },
+    } as unknown as EditorView;
+    const event = { key, target: contentDOM, ...held };
+    startBodyLine(event as unknown as KeyboardEvent, view);
+    return state.doc.toString();
+  };
+  const header = "---\ntitle: T\n---";
+  assert.equal(press(header, "a"), `${header}\n`);
+  assert.equal(press(header, "Process", { keyCode: 229 }), `${header}\n`);
+  assert.equal(press(header, "ArrowDown"), header);
+  assert.equal(press(header, "b", { ctrlKey: true }), header);
+  assert.equal(press(header, "a", { target: "a property's field" }), header);
+  assert.equal(press(header, "a", { readOnly: true }), header);
+  assert.equal(press(`${header}\n`, "a"), `${header}\n`);
 });

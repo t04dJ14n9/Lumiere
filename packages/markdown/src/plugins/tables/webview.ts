@@ -33,6 +33,7 @@ import { cellPointerOffset } from "./cell-pointer";
 import { matchesEditableTable } from "./renderer-match";
 import { reportingFailures } from "./menu";
 import { cellsFollowNoteReadOnly } from "./cell-read-only";
+import { tableNoteEdges } from "./note-edges";
 import { t } from "@workshop/l10n";
 export const tablesWebview: Plugin = {
   name: "tables",
@@ -141,6 +142,7 @@ function registerTableExtensions(ctx: Context): void {
           ...tableEdgeKeys(ctx.vim),
         ]),
         cellsFollowNoteReadOnly,
+        tableNoteEdges,
         tableActions.of((action) => {
           void ctx.commands.run(action);
         }),

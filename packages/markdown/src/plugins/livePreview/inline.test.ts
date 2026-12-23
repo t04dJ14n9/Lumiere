@@ -529,3 +529,41 @@ test("a list item that is a heading sizes its text, not its line", () => {
     ["md-list-heading md-h1", "# one"],
   ]);
 });
+
+test("HTML comments are marked like %% comments, inline and as blocks", () => {
+  const doc = [
+    "a <!-- inline --> b",
+    "",
+    "<!-- block",
+    "of two lines -->",
+    "",
+    "<!-- one --> shown <!-- two -->",
+    "",
+    "`<!-- code -->` and %%note%%",
+    "",
+    "<!-- unterminated",
+  ].join("\n");
+  const state = EditorState.create({
+    doc,
+    selection: { anchor: 0 },
+    extensions: [documentTree],
+  });
+  const comments: string[] = [];
+  inlineDecorations(state, [{ from: 0, to: doc.length }]).between(
+    0,
+    doc.length,
+    (from, to, value) => {
+      if (value.spec.class === "md-comment") {
+        comments.push(doc.slice(from, to));
+      }
+    },
+  );
+  assert.deepEqual(comments, [
+    "<!-- inline -->",
+    "<!-- block\nof two lines -->",
+    "<!-- one -->",
+    "<!-- two -->",
+    "%%note%%",
+    "<!-- unterminated",
+  ]);
+});

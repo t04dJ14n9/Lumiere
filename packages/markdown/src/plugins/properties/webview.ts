@@ -16,7 +16,7 @@ import { PropertyEditing } from "./editing";
 import { PropertyPresentation } from "./presentation";
 import { refreshPropertySheets } from "./widget";
 import { propertyHeadingFocus } from "./heading";
-import { frontmatterBodyStart, propertyCaretGuard } from "./caret-guard";
+import { frontmatterBodyStart, headerGuards } from "./caret-guard";
 import { noteCssClassesExtension, registerVaultSnippets } from "./css-classes";
 import type { PropertyContext } from "./context";
 import { createPropertyRenderers } from "./renderers";
@@ -275,7 +275,7 @@ function registerEditorControls(
       noteCssClassesExtension(),
       options.heading,
       propertyPaste(options.editing),
-      propertyCaretGuard(() => presentation.isWidget),
+      headerGuards(() => presentation.isWidget),
       Prec.high(
         keymap.of([
           {

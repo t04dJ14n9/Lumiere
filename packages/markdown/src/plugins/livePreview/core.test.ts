@@ -106,12 +106,16 @@ function livePreviewKernel(doc: string) {
       return () => view.dispatch({ effects: compartment.reconfigure([]) });
     },
   } satisfies EditorService);
+  const commands = new Map<string, () => unknown>();
   root.provide("commands", {
-    register() {
-      return () => {};
+    register(id: string, run: () => unknown) {
+      commands.set(id, run);
+      return () => {
+        commands.delete(id);
+      };
     },
-    async run() {
-      return false;
+    async run(id: string) {
+      return commands.get(id)?.() !== undefined;
     },
   });
   root.provide("render", {
@@ -120,7 +124,7 @@ function livePreviewKernel(doc: string) {
     },
   });
   const fiber = root.plugin(livePreviewWebview, { mode: "livePreview" });
-  return { root, fiber, state: () => state };
+  return { root, fiber, view, commands, state: () => state };
 }
 
 test("kernel disposal and Source mode remove the engine; registry effects add and remove", async () => {
@@ -149,6 +153,39 @@ test("kernel disposal and Source mode remove the engine; registry effects add an
   assert.equal(kernel.state().field(blockIndex, false), undefined);
   assert.equal(kernel.state().facet(blockRenderers).length, 0);
   await root.dispose();
+});
+
+test("toggling the mode first lets the field of a block finish, then leaves the focus in the note", async () => {
+  const kernel = livePreviewKernel("text");
+  await kernel.root.settled();
+  const field = {};
+  const contentDOM = { contains: (element: object) => element === field };
+  const page = { activeElement: field as object };
+  const drawnWhenFieldLeft: boolean[] = [];
+  Object.assign(kernel.view, {
+    dom: { ownerDocument: page },
+    contentDOM,
+    // A property's field saves as it loses the focus, which an edit in the
+    // middle of the mode's own update could not.
+    focus() {
+      const isDrawn = kernel.state().field(blockIndex, false) !== undefined;
+      drawnWhenFieldLeft.push(isDrawn);
+      // A renamed property, once saved, takes the focus to its row.
+      page.activeElement = isDrawn ? field : contentDOM;
+    },
+  });
+  const toggle = kernel.commands.get("editor:toggle-source")!;
+  toggle();
+  assert.equal(drawnWhenFieldLeft[0], true);
+  assert.equal(kernel.state().field(blockIndex, false), undefined);
+  assert.equal(page.activeElement, contentDOM);
+  drawnWhenFieldLeft.length = 0;
+  toggle();
+  // The find bar's field is not in the note's text and keeps the focus.
+  page.activeElement = {};
+  toggle();
+  assert.equal(drawnWhenFieldLeft.length, 0);
+  await kernel.root.dispose();
 });
 
 test("an HTML block renders from the start of its line; code and rules stay source lines", async () => {

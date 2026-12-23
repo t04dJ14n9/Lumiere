@@ -1239,3 +1239,18 @@ test("two equal blocks redrawn in one update each get an element of their own", 
     (globalThis as unknown as { document: unknown }).document = prevDoc;
   }
 });
+
+test("a click above or below a block leaves the caret where it landed", () => {
+  assert.equal(
+    shouldGuardFenceMouseDown({
+      button: 0,
+      onControl: false,
+      targetInsideShell: false,
+      aboveOrBelow: true,
+      pos: 20,
+      blockFrom: 5,
+      blockTo: 20,
+    }),
+    false,
+  );
+});

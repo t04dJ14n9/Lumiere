@@ -81,6 +81,12 @@ the note's bottom edge; a ResizeObserver (does the table overflow?) and an
 IntersectionObserver (is the native bar on screen?) only decide whether it
 shows, so scrolling the note runs no table script.
 
+A table that starts or ends the note is drawn with no line beyond it. A press
+above or below it adds one there, as Obsidian does, and text typed or pasted at
+that edge of the note starts a block of its own, a blank line apart from the
+table, so it never becomes a row or lands on the other side of the table. In a
+note that is only a table the first key typed adds the line to type on.
+
 The selection and focus stay in place during scrolling. An open cell keeps
 the note's caret in its source, so CodeMirror keeps its table mounted however
 far the note scrolls. A table unmounted while active (with a grid selection,
@@ -143,6 +149,8 @@ cell, its selection and the grid selection as they were.
 - `projection.ts`: active cell lifetime and edits into outer source offsets.
 - `source-edits.ts`: aligned source edits that preserve unchanged cell anchors.
 - `cell-editor.ts`: temporary raw Markdown cell view, input groups and Vim transfer.
+- `note-edges.ts`: the lines around a table that starts or ends the note.
+- `note-edges.test.ts`: the press, typing below and above, and the read-only note.
 - `cell-read-only.ts`: open cells follow the note's read-only state (their copy of it comes from the editor's `noteReadOnly`).
 - `read-only.test.ts`: nothing in a table edits a read-only note.
 - `read-only-cells.test.ts`: an open cell drops edits, the menu, + strips and handles write nothing, and the keys keep moving through a read-only note's table.

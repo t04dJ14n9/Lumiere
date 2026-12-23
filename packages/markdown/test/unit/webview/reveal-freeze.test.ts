@@ -58,3 +58,15 @@ test("a whole-line reveal range still excludes the next line start", () => {
   assert.equal(range.from, 0);
   assert.equal(range.to, 3);
 });
+
+test("a selection inside text replaced at the note's start reveals where it lands", () => {
+  const state = stateWith(
+    "shopping list\n\nbody",
+    EditorSelection.single(3, 8),
+  );
+  const next = state.update({
+    changes: { from: 0, to: 13, insert: "Groceries" },
+  }).state;
+  const range = revealRanges(next)[0]!;
+  assert.deepEqual([range.from, range.to], [9, 9]);
+});

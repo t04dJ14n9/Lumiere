@@ -206,7 +206,20 @@ function modeReporter(ctx: Context) {
 function registerModeCommand(ctx: Context, service: LivePreview): void {
   ctx.effect(() =>
     ctx.commands.register("editor:toggle-source", () => {
+      const { view } = ctx.editor;
+      const focused = view.dom.ownerDocument.activeElement;
+      const isInBlock =
+        focused !== view.contentDOM && view.contentDOM.contains(focused);
+      // A table cell or property field goes with its block. It saves what was
+      // typed as it loses the focus, so the note takes it first, and again
+      // from the row that a renamed property then moves to.
+      if (isInBlock) {
+        view.focus();
+      }
       service.setMode(service.mode === "source" ? "livePreview" : "source");
+      if (isInBlock) {
+        view.focus();
+      }
       return true;
     }),
   );

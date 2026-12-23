@@ -10,6 +10,7 @@ import type { Cancellation } from "../../shared/rpc/lifecycle";
 import { protocol } from "./protocol";
 import { editGroup } from "./input-annotation";
 import { TypedBurst } from "./typed-burst";
+import { uprightSelection } from "../../webview/ui/upright-selection";
 import { t } from "@workshop/l10n";
 
 /** A function: the text is translated when shown, not when the module loads. */
@@ -160,15 +161,25 @@ export class Synchronizer {
   }
   private applyUpdates(message: UpdatesMessage): boolean {
     try {
-      this.view.dispatch(
-        receiveUpdates(
-          this.view.state,
-          message.updates.map((update) => ({
-            clientID: update.clientID,
-            changes: ChangeSet.fromJSON(update.changes),
-          })),
-        ),
+      const received = receiveUpdates(
+        this.view.state,
+        message.updates.map((update) => ({
+          clientID: update.clientID,
+          changes: ChangeSet.fromJSON(update.changes),
+        })),
       );
+      const { selection } = received.state;
+      const upright = uprightSelection(selection);
+      // In the same view update, so nothing draws or reads the inverted one.
+      // An array: separate arguments would be merged as specs of one edit.
+      if (upright === selection) {
+        this.view.dispatch(received);
+      } else {
+        this.view.dispatch([
+          received,
+          received.state.update({ selection: upright }),
+        ]);
+      }
     } catch (error) {
       this.fail(error);
       return false;

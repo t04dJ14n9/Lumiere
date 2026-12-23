@@ -8,6 +8,7 @@ import {
   renderedSelectionFilter,
   renderedTextSelection,
 } from "./rendered-text-selection";
+import { uprightSelection } from "./upright-selection";
 
 /**
  * Obsidian keeps a note rendered while the mouse button is down and reveals
@@ -114,11 +115,11 @@ export function isRevealFrozen(state: EditorState): boolean {
  * selection so a growing selection does not reflow the note mid-gesture.
  */
 export function revealRanges(state: EditorState): readonly SelectionRange[] {
-  const ranges = (
+  const { ranges } = uprightSelection(
     state.field(pointerSelection, false) ??
-    state.field(visualRevealFreeze, false) ??
-    state.selection
-  ).ranges;
+      state.field(visualRevealFreeze, false) ??
+      state.selection,
+  );
   return ranges.map((range) => {
     if (range.empty || range.to !== state.doc.lineAt(range.to).from) {
       return range;

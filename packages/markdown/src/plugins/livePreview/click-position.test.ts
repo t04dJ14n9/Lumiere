@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import {
+  domCaretPosition,
   pointerDragPosition,
   shouldApplySettledPointerCorrection,
   shouldCorrectPointerClick,
@@ -175,5 +176,27 @@ test("a press past a wrapped row's end keeps the caret on that row", () => {
     const caret = rowEndSelection(domPos);
     assert.equal(caret.head, 10);
     assert.equal(caret.assoc, -1);
+  }
+});
+
+test("a block's own DOM caret is ignored when the point is outside the block", () => {
+  const shell = {
+    nodeType: 1,
+    closest: () => shell,
+    getBoundingClientRect: () => ({ top: 100, bottom: 140 }),
+  };
+  const view = {
+    contentDOM: {
+      contains: () => true,
+      ownerDocument: {
+        caretRangeFromPoint: () => ({ startContainer: shell, startOffset: 0 }),
+      },
+    },
+    posAtDOM: () => 7,
+  } as unknown as EditorView;
+
+  assert.equal(domCaretPosition(view, { clientX: 0, clientY: 120 }), 7);
+  for (const clientY of [90, 160]) {
+    assert.equal(domCaretPosition(view, { clientX: 0, clientY }), undefined);
   }
 });

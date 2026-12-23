@@ -1,11 +1,14 @@
 import {
   EditorSelection,
   EditorState,
+  Prec,
   type Extension,
   type Text,
   type Transaction,
 } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { closingFenceOnLine } from "../../markdown/properties/header-parts";
+import { typesText } from "../../webview/ui/typed-key";
 
 const bodyStarts = new WeakMap<Text, number | undefined>();
 
@@ -107,4 +110,73 @@ export function propertyCaretGuard(active: () => boolean): Extension {
       },
     ];
   });
+}
+
+/** Whether the note ends with its header's closing `---`, with no line after. */
+function endsWithHeader(doc: Text): boolean {
+  const hasOpenLine = doc.line(doc.lines).length === 0;
+  return !hasOpenLine && frontmatterBodyStart(doc) === doc.length;
+}
+
+/**
+ * Text that a paste, a command or typing puts after the closing `---` of such
+ * a note goes on a line of its own: on the `---` it would break the header.
+ */
+export function textBelowHeader(active: () => boolean): Extension {
+  return EditorState.transactionFilter.of((transaction) => {
+    const { doc } = transaction.startState;
+    if (
+      !transaction.isUserEvent("input") ||
+      !endsWithHeader(doc) ||
+      !active()
+    ) {
+      return transaction;
+    }
+    let isOnFence = false;
+    transaction.changes.iterChanges((from, ...[, , , inserted]) => {
+      isOnFence ||= from === doc.length && inserted.line(1).length > 0;
+    });
+    return isOnFence
+      ? [{ changes: { from: doc.length, insert: "\n" } }, transaction]
+      : transaction;
+  });
+}
+
+/**
+ * Such a note has no line on the page either, and the browser types nowhere
+ * without one, so the first key adds it.
+ */
+export function startBodyLine(event: KeyboardEvent, view: EditorView): void {
+  const { doc, readOnly } = view.state;
+  if (
+    event.target === view.contentDOM &&
+    typesText(event) &&
+    !readOnly &&
+    endsWithHeader(doc)
+  ) {
+    view.dispatch({
+      changes: { from: doc.length, insert: "\n" },
+      selection: { anchor: doc.length + 1 },
+      userEvent: "input",
+    });
+  }
+}
+
+/** What keeps the caret and typed text out of the header while its sheet shows. */
+export function headerGuards(active: () => boolean): Extension {
+  return [
+    propertyCaretGuard(active),
+    textBelowHeader(active),
+    // After Vim, whose normal mode takes the key.
+    Prec.lowest(
+      EditorView.domEventHandlers({
+        keydown(event, view) {
+          if (active()) {
+            startBodyLine(event, view);
+          }
+          return false;
+        },
+      }),
+    ),
+  ];
 }
