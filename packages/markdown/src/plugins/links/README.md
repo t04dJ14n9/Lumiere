@@ -64,7 +64,8 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
 - `menu-link.ts`: Follow Link, Open Link in New Tab and Open Link to Side in
   the note's right-click menu, for the link right-clicked.
 - `webview.ts`: decoration (including unresolved styling), click
-  handling, navigation and Insert Wikilink.
+  handling, navigation and Insert Wikilink (in the note menu's Insert submenu as
+  Internal Link).
 - `navigate.ts`: webview fragment navigation (top-of-viewport jump).
 - `scroll-to-top.ts`: fragment / outline / Search-match jumps use `y: "start"`
   and hold the target there (`EditorService.holdAtTop`) while the layout

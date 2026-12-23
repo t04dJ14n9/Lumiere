@@ -44,22 +44,32 @@ test("the note's menu groups formatting into Format, Highlight and Insert submen
           ?.shortTitle,
     );
   assert.deepEqual(
-    shortTitles(generated.menus["vscodian.markdown.menu.format"] ?? []),
-    ["Bold", "Italics", "Strikethrough", "Highlight", "Inline Code"],
-  );
-  assert.deepEqual(
     shortTitles(generated.menus["vscodian.markdown.menu.highlight"] ?? []),
     COLOURS,
   );
-  // Obsidian 1.15's Insert items, after Link; VS Code orders by group.
-  const insert = [...(generated.menus["vscodian.markdown.menu.insert"] ?? [])];
-  insert.sort((left, right) =>
-    (left.group ?? "").localeCompare(right.group ?? "", "en", {
-      numeric: true,
-    }),
-  );
+  // VS Code orders a menu by group.
+  const sorted = (submenu: "format" | "insert") =>
+    [...(generated.menus[`vscodian.markdown.menu.${submenu}`] ?? [])].sort(
+      (left, right) =>
+        (left.group ?? "").localeCompare(right.group ?? "", "en", {
+          numeric: true,
+        }),
+    );
+  assert.deepEqual(shortTitles(sorted("format")), [
+    "Bold",
+    "Italics",
+    "Strikethrough",
+    "Highlight",
+    "Inline Code",
+    "Math",
+    "Comment",
+    "Clear Formatting",
+  ]);
+  // Obsidian's two link items, then its Insert items.
+  const insert = sorted("insert");
   assert.deepEqual(shortTitles(insert), [
-    "Link",
+    "Internal Link",
+    "External Link",
     "Footnote",
     "Table",
     "Callout",

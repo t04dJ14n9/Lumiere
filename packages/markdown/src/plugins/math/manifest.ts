@@ -22,6 +22,13 @@ export default defineManifest({
   contributes: {
     menus: [
       {
+        command: "toggleInlineMath",
+        location: "webview/context",
+        submenu: "format",
+        when: "webviewSection == 'markdownContent'",
+        group: "formatting@6",
+      },
+      {
         command: "insertMathBlock",
         location: "webview/context",
         submenu: "insert",
@@ -33,6 +40,7 @@ export default defineManifest({
       {
         id: "toggleInlineMath",
         title: "Toggle Inline Math",
+        shortTitle: "Math",
         editorCommand: "editor:toggle-inline-math",
       },
       {

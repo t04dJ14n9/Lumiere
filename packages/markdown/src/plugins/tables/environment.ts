@@ -39,7 +39,11 @@ export interface TableEnvironment {
     element: HTMLElement,
     point: { clientX: number; clientY: number },
   ): number | undefined;
-  wrap(marker: string, view: EditorView): boolean;
+  wrap(
+    marker: string,
+    view: EditorView,
+    options?: { fromKey?: boolean },
+  ): boolean;
   canFormat: boolean;
   toggleFormatting(source: string, marker: string): string;
   clearFormatting(source: string): string;

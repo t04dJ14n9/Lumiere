@@ -20,6 +20,7 @@ import { fenceLines, lineEdit, linkEdit, ruleEdit, tagEdit } from "./lines";
 import { addCursor } from "./cursors";
 import { swapLine } from "./swap-lines";
 import { linkPasteHandler } from "./paste-link";
+import { pendingPairs } from "./pending-pair";
 import { keepFormatKeys } from "./format-keys";
 import { selectAllOccurrences } from "./select-occurrences";
 import { selectionCoversTable } from "../../markdown/table-cell";
@@ -61,16 +62,21 @@ export const formattingWebview: Plugin = {
   provides: ["formatting"],
   apply(ctx) {
     ctx.provide("formatting", {
-      wrap: (marker, view) => wrapSelection(marker)(view),
+      wrap: (marker, view, options) => wrapSelection(marker, options)(view),
       clear: clearInlineFormatting,
       toggle: toggleInline,
     });
     const commands = actOnCellSelection(ctx, formattingCommands());
     registerFormattingCommands(ctx, commands);
-    registerFormattingKeys(ctx, commands);
-    registerFormatKeyOwnership(ctx, commands);
+    const keyed = new Map([
+      ...commands,
+      ...actOnCellSelection(ctx, hotkeyCommands()),
+    ]);
+    registerFormattingKeys(ctx, keyed);
+    registerFormatKeyOwnership(ctx, keyed);
     ctx.effect(() => ctx.editor.extend(linkPasteHandler));
     ctx.effect(() => ctx.editor.extend(highlightSwatchMenu(ctx.menu)));
+    ctx.effect(() => ctx.editor.extend(pendingPairs));
     ctx.on("suggest/trigger", highlightColourSuggestion);
   },
 };
@@ -98,6 +104,14 @@ function actOnCellSelection(
     });
   }
   return commands;
+}
+
+/** The commands as their keys run them, where that differs from the menu. */
+function hotkeyCommands(): Map<string, Command> {
+  return new Map([
+    ["editor:toggle-bold", wrapSelection("**", { fromKey: true })],
+    ["editor:toggle-italics", wrapSelection("*", { fromKey: true })],
+  ]);
 }
 
 export function formattingCommands(): Map<string, Command> {

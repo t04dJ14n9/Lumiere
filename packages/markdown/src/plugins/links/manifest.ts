@@ -53,6 +53,7 @@ export default defineManifest({
       {
         id: "insertWikilink",
         title: "Insert Wikilink",
+        shortTitle: "Internal Link",
         editorCommand: "editor:insert-wikilink",
       },
       // Obsidian 1.15.0's default keys (owner decision, 2026-11-21). The
@@ -97,13 +98,22 @@ export default defineManifest({
         palette: false,
       },
     ],
-    menus: ["followMenuLink", "openMenuLinkInNewTab", "openMenuLinkToSide"].map(
-      (command, index) => ({
-        command,
+    menus: [
+      {
+        command: "insertWikilink",
         location: "webview/context" as const,
-        when: "webviewSection == 'markdownContent' && vscodian.markdown.onLink",
-        group: `0_link@${index + 1}`,
-      }),
-    ),
+        submenu: "insert" as const,
+        when: "webviewSection == 'markdownContent'",
+        group: "insert@0",
+      },
+      ...["followMenuLink", "openMenuLinkInNewTab", "openMenuLinkToSide"].map(
+        (command, index) => ({
+          command,
+          location: "webview/context" as const,
+          when: "webviewSection == 'markdownContent' && vscodian.markdown.onLink",
+          group: `0_link@${index + 1}`,
+        }),
+      ),
+    ],
   },
 });

@@ -300,12 +300,12 @@ export function cellKeymap(options: CellEditorOptions) {
       },
       {
         key: "Mod-b",
-        run: (view) => options.environment.wrap("**", view),
+        run: (view) => options.environment.wrap("**", view, { fromKey: true }),
         stopPropagation: true,
       },
       {
         key: "Mod-i",
-        run: (view) => options.environment.wrap("*", view),
+        run: (view) => options.environment.wrap("*", view, { fromKey: true }),
         stopPropagation: true,
       },
     ]),

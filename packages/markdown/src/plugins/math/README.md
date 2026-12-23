@@ -61,7 +61,9 @@ is a name→replacement map, like the MathJax macros that Obsidian community plu
 add (Obsidian core has no macro setting); `#1`…`#9` mark arguments.
 Commands are Toggle Inline Math and Insert Math Block; neither has a default keybinding.
 Insert Math Block puts `$$` lines around the lines of every selection, one
-block for selections that share a line (`src/markdown/fence-lines.ts`). Both
+block for selections that share a line (`src/markdown/fence-lines.ts`); with
+the caret in a formula it removes that formula's `$$` instead, as Obsidian
+1.16 does (`src/markdown/unfence.ts`). Both
 refuse a read-only editor.
 
 ## Limits and differences from Obsidian

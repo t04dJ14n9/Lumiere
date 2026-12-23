@@ -29,6 +29,7 @@ import { registerViewPersistence } from "./persistence";
 import { createViewState } from "./view-state";
 import { indentationDom, indentationKeymap } from "./indent-capture";
 import { lineStartKeymap } from "./line-start";
+import { propertiesKeymap } from "../../markdown/move-lines";
 import { findExtension, openFind } from "./find";
 import { keepFindKey } from "./find-keys";
 import { keepSelectAllInEditor } from "./select-all";
@@ -237,6 +238,7 @@ function createEditorView(
           keymap.of([
             ...indentationKeymap,
             ...lineStartKeymap,
+            ...propertiesKeymap,
             ...defaultKeymap,
           ]),
         ),

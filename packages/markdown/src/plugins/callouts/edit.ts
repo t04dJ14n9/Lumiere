@@ -2,6 +2,7 @@ import type { EditorState, TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { opensWithCalloutMarker } from "../../markdown/callout-marker";
 import { selectionTouchesTableCell } from "../../markdown/table-cell";
+import { calloutRemoval } from "./remove";
 /** Whether a quote opens with a callout's `[!type]` (see `opensWithCalloutMarker`). */
 export function isCallout(source: string): boolean {
   return opensWithCalloutMarker(source);
@@ -14,9 +15,14 @@ export function isCallout(source: string): boolean {
  * wrap the selected lines in a note callout with a blank line between it and
  * any text above or below. The callout's type is selected. A wrapped
  * selection ending at the start of a line includes that line, as in
- * Obsidian.
+ * Obsidian. Inside a callout it removes the callout instead
+ * (`calloutRemoval`).
  */
 export function insertCallout(state: EditorState): TransactionSpec {
+  const removal = calloutRemoval(state);
+  if (removal) {
+    return { changes: removal, userEvent: "input.callout" };
+  }
   const { from, empty } = state.selection.main;
   const beforeCaret = state.sliceDoc(state.doc.lineAt(from).from, from);
   return empty && beforeCaret.trim() === ""

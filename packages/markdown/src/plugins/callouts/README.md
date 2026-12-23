@@ -1,7 +1,8 @@
 # Callouts
 
 Displays Obsidian-style callouts, including nested and foldable callouts, in Live
-Preview. Insert Callout wraps selected lines, or, with a collapsed caret that only
+Preview. Insert Callout inside a callout removes it (Obsidian 1.16);
+elsewhere it wraps selected lines, or, with a collapsed caret that only
 whitespace precedes on its line, inserts a Title/Contents callout template at
 the caret; the caret reveals callout source. As in Obsidian, a type is any
 text but `]` (`[!笔记]`, `[!my type]` as `my-type`), and what follows a `|` is
@@ -13,7 +14,10 @@ that select an alias match, as in Obsidian.
 ## How it works
 
 A block renderer recognizes callout blockquotes and uses the shared sanitized
-render service. `edit.ts` wraps selected lines with blank lines around adjacent
+render service. With every selected line in a callout, and the selection not
+exactly one whole callout, the command takes the `[!type]` and one level of
+`>` off it instead, a title staying as a paragraph of its own (`remove.ts`); a
+whole callout selected is nested in a new one. Otherwise `edit.ts` wraps selected lines with blank lines around adjacent
 text; a collapsed caret with only whitespace before it (column 0, indentation
 or an empty line) inserts `\n> [!NOTE] Title\n> Contents\n` at the caret, which
 leaves the rest of the line below the callout; whitespace before the caret
@@ -42,6 +46,7 @@ a caret.
 - `manifest.ts`: enablement and Insert Callout contribution.
 - `webview.ts`: renderer, disclosure and command registrations.
 - `edit.ts`: callout detection, pure insertion edits and the table-cell-guarded command.
+- `remove.ts`: turning a callout back into plain text.
 - `view-state.ts`: disclosure memory, live bindings and source remapping.
 - `callouts.test.ts`: recognition and insertion units.
 - `view-state.test.ts`: memory across renders, a second panel, and

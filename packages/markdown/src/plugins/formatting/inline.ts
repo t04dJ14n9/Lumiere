@@ -12,6 +12,8 @@ import {
 import { highlightColourAt } from "../../markdown/dialect/highlight";
 import { MARKER_KINDS, spanContent, spansIn, type Span } from "./spans";
 import { formattableParts } from "./line-parts";
+import { combineToggles } from "./combine";
+import { writtenPairs } from "./pending-pair";
 const formattingParser = markdownParser;
 export function clearInlineFormatting(source: string): string {
   const removed: { from: number; to: number }[] = [];
@@ -62,15 +64,37 @@ export function clearInlineFormatting(source: string): string {
   return result;
 }
 
-export function wrapSelection(marker: string): Command {
+/**
+ * `fromKey`: run by a hotkey, which steps out of the span from before its
+ * closing marks, as in Obsidian 1.16, where a menu item removes the format.
+ */
+export function wrapSelection(
+  marker: string,
+  { fromKey = false } = {},
+): Command {
   return (view) => {
     if (view.state.readOnly) {
       return false;
     }
-    const changes = view.state.changeByRange((range) =>
-      toggleRange(view.state, range, marker),
-    );
-    view.dispatch({ ...changes, userEvent: "input" });
+    const toggle = combineToggles(view.state, (range) => {
+      const past =
+        fromKey && range.empty
+          ? pastClosingMarks(view.state, range.from, marker)
+          : undefined;
+      const result =
+        past === undefined
+          ? toggleRange(view.state, range, marker)
+          : { changes: [], range: EditorSelection.cursor(past) };
+      return {
+        set: view.state.changes(result.changes ?? []),
+        range: result.range,
+      };
+    });
+    view.dispatch({
+      ...toggle,
+      effects: writtenPairs(view.state, toggle, { marker, keyed: fromKey }),
+      userEvent: toggle.changes.empty ? "select" : "input",
+    });
     return true;
   };
 }
@@ -265,6 +289,30 @@ function keepingRange(
       set.mapPos(range.head, forward ? -1 : 1),
     ),
   };
+}
+
+/**
+ * Where the closing marker right after a caret in a span ends (`__` and `_`
+ * spans included), if nothing but other markers is left of the span's text.
+ */
+function pastClosingMarks(
+  state: EditorState,
+  position: number,
+  marker: string,
+): number | undefined {
+  const closes = spansIn(state, MARKER_KINDS[marker]!, position, position).some(
+    (span) => {
+      const { from, to } = spanContent(span);
+      return (
+        position >= from &&
+        position <= to &&
+        /^[*_~=`$]*$/.test(state.sliceDoc(position, to)) &&
+        state.sliceDoc(position, position + span.close) ===
+          state.sliceDoc(to, span.to)
+      );
+    },
+  );
+  return closes ? position + marker.length : undefined;
 }
 
 function unwrapAtCaret(state: EditorState, position: number, marker: string) {

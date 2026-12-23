@@ -352,7 +352,8 @@
       {
         "command": "vscodian.markdown.toggleComment",
         "title": "%command.vscodian.markdown.toggleComment.title%",
-        "category": "VSCodian"
+        "category": "VSCodian",
+        "shortTitle": "%command.vscodian.markdown.toggleComment.shortTitle%"
       },
       {
         "command": "vscodian.markdown.insertLink",
@@ -380,7 +381,8 @@
       {
         "command": "vscodian.markdown.clearFormatting",
         "title": "%command.vscodian.markdown.clearFormatting.title%",
-        "category": "VSCodian"
+        "category": "VSCodian",
+        "shortTitle": "%command.vscodian.markdown.clearFormatting.shortTitle%"
       },
       {
         "command": "vscodian.markdown.deleteParagraph",
@@ -514,7 +516,8 @@
       {
         "command": "vscodian.markdown.insertWikilink",
         "title": "%command.vscodian.markdown.insertWikilink.title%",
-        "category": "VSCodian"
+        "category": "VSCodian",
+        "shortTitle": "%command.vscodian.markdown.insertWikilink.shortTitle%"
       },
       {
         "command": "vscodian.markdown.followLink",
@@ -579,7 +582,8 @@
       {
         "command": "vscodian.markdown.toggleInlineMath",
         "title": "%command.vscodian.markdown.toggleInlineMath.title%",
-        "category": "VSCodian"
+        "category": "VSCodian",
+        "shortTitle": "%command.vscodian.markdown.toggleInlineMath.shortTitle%"
       },
       {
         "command": "vscodian.markdown.insertMathBlock",
@@ -2922,6 +2926,21 @@
           "command": "vscodian.markdown.toggleCode",
           "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.formatting && webviewSection == 'markdownContent'",
           "group": "formatting@5"
+        },
+        {
+          "command": "vscodian.markdown.toggleComment",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.formatting && webviewSection == 'markdownContent'",
+          "group": "formatting@7"
+        },
+        {
+          "command": "vscodian.markdown.clearFormatting",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.formatting && webviewSection == 'markdownContent'",
+          "group": "formattingClear@1"
+        },
+        {
+          "command": "vscodian.markdown.toggleInlineMath",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.math && webviewSection == 'markdownContent'",
+          "group": "formatting@6"
         }
       ],
       "vscodian.markdown.menu.highlight": [
@@ -2981,6 +3000,11 @@
           "command": "vscodian.markdown.insertCodeBlock",
           "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.formatting && webviewSection == 'markdownContent'",
           "group": "insertBlock@1"
+        },
+        {
+          "command": "vscodian.markdown.insertWikilink",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent'",
+          "group": "insert@0"
         },
         {
           "command": "vscodian.markdown.insertMathBlock",

@@ -94,7 +94,8 @@ function createEnvironment(ctx: Context): TableEnvironment {
     moveContent: (element, offset) => content.moveContent(element, offset),
     position: (source, element, point) =>
       cellPointerOffset(source, element, point, livePreview.position),
-    wrap: (marker, target) => formatting?.wrap(marker, target) ?? false,
+    wrap: (marker, target, options) =>
+      formatting?.wrap(marker, target, options) ?? false,
     canFormat: formatting !== undefined,
     toggleFormatting: (source, marker) =>
       formatting?.toggle(source, marker) ?? source,

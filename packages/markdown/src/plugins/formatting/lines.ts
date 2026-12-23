@@ -4,8 +4,10 @@ import {
   type Line,
   type TransactionSpec,
 } from "@codemirror/state";
+import { emptyLinkRemoval } from "../../markdown/empty-link";
 import { selectedLines } from "../../markdown/selected-lines";
 import { fenceSelectedLines } from "../../markdown/fence-lines";
+import { removeFences } from "../../markdown/unfence";
 
 /**
  * A line's quote markers and indentation, which stay as they are, then its
@@ -13,8 +15,8 @@ import { fenceSelectedLines } from "../../markdown/fence-lines";
  */
 const LIST_ITEM = /^([>\s]*)((?:[-*+]|\d+[.)]) (?:\[.\] )?)?/u;
 
-/** A line's quote markers and indentation, then its heading marker. */
-const HEADING = /^([>\s]*)(#{1,6}[ \t]+)?/u;
+/** A line's heading marker, which follows the quotes and list markup. */
+const HEADING = /^(#{1,6}[ \t]+)?/u;
 
 type LineChange = { from: number; to?: number; insert?: string };
 
@@ -50,7 +52,8 @@ function isKind(text: string, prefix: string): boolean {
 
 /**
  * Headings, lists and quotes on the selected lines, as in Obsidian: a
- * heading replaces the line's heading; a list marker replaces another list's
+ * heading goes after the list marker and task box and replaces the one
+ * there; a list marker replaces another list's
  * (a task's checkbox goes too), or comes off when every line has it; a quote
  * marker goes on the lines without one, or one level comes off when every
  * line has one. Markers go after a line's quote markers and indentation, so
@@ -80,8 +83,9 @@ function lineChange(
   { all }: { all: boolean },
 ): LineChange {
   if (/^#{0,6} ?$/u.test(prefix)) {
-    const [, lead = "", old = ""] = HEADING.exec(line.text)!;
-    const from = line.from + lead.length;
+    const markup = LIST_ITEM.exec(line.text)![0].length;
+    const old = HEADING.exec(line.text.slice(markup))![1] ?? "";
+    const from = line.from + markup;
     return { from, to: from + old.length, insert: prefix };
   }
   if (prefix === "> ") {
@@ -100,9 +104,14 @@ function lineChange(
 /**
  * Insert Link, as in Obsidian: at every selection, the selected text becomes
  * the label and the caret goes into the empty URL; with no selection, into
- * the empty label.
+ * the empty label. Inside a still-empty link it removes it
+ * (`emptyLinkRemoval`).
  */
 export function linkEdit(state: EditorState): TransactionSpec {
+  const removal = emptyLinkRemoval(state);
+  if (removal) {
+    return removal;
+  }
   return {
     ...state.changeByRange(({ from, to }) => {
       const label = state.sliceDoc(from, to);
@@ -139,14 +148,17 @@ export function ruleEdit(state: EditorState): TransactionSpec {
 /**
  * Fence lines around the lines of every selection, each staying on its text,
  * as Obsidian's Insert Code Block does, including the line a selection ends
- * at the start of. Selections that share a line share one block.
+ * at the start of. Selections that share a line share one block. Inside a
+ * code block, its fences come off instead (`removeFences`).
  */
 export function fenceLines(
   state: EditorState,
   open: string,
   close: string,
 ): TransactionSpec {
-  return { ...fenceSelectedLines(state, open, close), userEvent: "input" };
+  const edit =
+    removeFences(state, "code") ?? fenceSelectedLines(state, open, close);
+  return { ...edit, userEvent: "input" };
 }
 
 /**

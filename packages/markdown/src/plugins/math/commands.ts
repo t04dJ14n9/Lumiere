@@ -1,5 +1,6 @@
 import type { EditorState, TransactionSpec } from "@codemirror/state";
 import { fenceSelectedLines } from "../../markdown/fence-lines";
+import { removeFences } from "../../markdown/unfence";
 
 /** Inline math around the selection, or off when `$` already surrounds it. */
 export function inlineMathEdit(state: EditorState): TransactionSpec {
@@ -30,8 +31,11 @@ export function inlineMathEdit(state: EditorState): TransactionSpec {
  * Insert Math Block, as in Obsidian: `$$` lines go around the lines of every
  * selection (an empty line becomes the formula's), and each selection stays
  * on its text. A selection ending at the start of a line includes that line,
- * as in Obsidian. Selections that share a line share one block.
+ * as in Obsidian. Selections that share a line share one block. Inside a
+ * formula, its `$$` come off instead.
  */
 export function mathBlockEdit(state: EditorState): TransactionSpec {
-  return { ...fenceSelectedLines(state, "$$", "$$"), userEvent: "input.math" };
+  const edit =
+    removeFences(state, "math") ?? fenceSelectedLines(state, "$$", "$$");
+  return { ...edit, userEvent: "input.math" };
 }

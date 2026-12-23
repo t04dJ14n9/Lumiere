@@ -1,6 +1,11 @@
 import type { EditorView } from "@codemirror/view";
 export interface Formatting {
-  wrap(marker: string, view: EditorView): boolean;
+  /** `fromKey`: run by a hotkey (see `wrapSelection`). */
+  wrap(
+    marker: string,
+    view: EditorView,
+    options?: { fromKey?: boolean },
+  ): boolean;
   clear(source: string): string;
   /** `source` with the marker toggled over all of it. */
   toggle(source: string, marker: string): string;
