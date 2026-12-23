@@ -28,6 +28,9 @@ written double-quoted, so the note's YAML stays valid. The path is written in
 the new-link format. A note renamed to a name a wikilink cannot spell (a `#`, `|`,
 `]]` or a trailing `]`) gets Markdown links instead, with the alias as their text and
 the destination percent-encoded, so no link is left naming another file.
+A link that opened a folder note by its folder's name
+(`[[Projects]]`) keeps naming the folder, by its new name or path, when the
+folder is renamed.
 As in Obsidian, text that only showed the renamed file's
 name follows it: a Markdown link's text equal to the note's name
 (`[Old](Old.md)`) or to its path when that has folders, and a wikilink alias

@@ -97,6 +97,7 @@
   "Live Preview. Click for Source mode.": "实时预览。点击切换到源码模式。",
   "Loading": "加载中",
   "VSCodian could not save \"Always Update\" ({0}). The links are updated this time.": "VSCodian 无法保存“始终更新”（{0}）。此次仍会更新链接。",
+  "VSCodian is still indexing this vault, so it did not create {0}. Try again in a moment.": "VSCodian 仍在为此仓库建立索引，因此没有创建 {0}。请稍后重试。",
   "VSCodian settings": "VSCodian 设置",
   "Manage Plugins": "管理插件",
   "Markdown agent reference URI is not valid.": "Markdown 代理引用的 URI 无效。",

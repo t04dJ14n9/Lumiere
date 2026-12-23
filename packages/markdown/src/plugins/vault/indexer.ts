@@ -60,8 +60,11 @@ export class VaultIndexer {
   private isExcluded: (path: string) => boolean;
   /** The settings the index was built with (`indexSettingsKey`). */
   private indexedWith: string;
-  /** Resolves as soon as the initial file list is in the index. */
-  private fileListReady: Promise<void>;
+  /**
+   * Resolves once the file system's first listing is in the index, or failed.
+   * A warm start's `ready` comes earlier, with the previous session's files.
+   */
+  readonly fileListReady: Promise<void>;
   private markFileListReady!: () => void;
   /** False until the initial vault listing (or cache) has populated the file table. */
   private listingReady = false;
@@ -76,6 +79,7 @@ export class VaultIndexer {
       options.fs,
       options.root,
       this.onFileEvent.bind(this),
+      (apply) => this.index.batch(apply),
     );
     const settings = options.settings();
     const { folderNote, linkFormat } = settings;
@@ -390,7 +394,10 @@ export class VaultIndexer {
       event.type === "delete" ? event.path : event.file.path,
     );
     if (event.type === "delete") {
-      this.deletePath(event.path);
+      // Nothing ignored is indexed, and an unknown path is read as a folder.
+      if (!isIgnoredPath(event.path)) {
+        this.deletePath(event.path);
+      }
       return;
     }
     if (isIgnoredPath(event.file.path) || this.fileLimit.refuses(event)) {
@@ -417,10 +424,8 @@ export class VaultIndexer {
           .files()
           .map((file) => file.path)
           .filter((other) => other.startsWith(prefix));
-    for (const deleted of paths) {
-      this.index.deleteFile(deleted);
-      this.snapshot.deleteFile(deleted);
-    }
+    this.index.deleteFiles(paths);
+    paths.forEach((deleted) => this.snapshot.deleteFile(deleted));
     this.scheduleSave();
   }
 

@@ -133,6 +133,8 @@ export interface VaultFileSystem {
     root: string,
     listener: (event: FileEvent) => void,
     limit?: number,
+    /** Wraps the events of a folder that appeared or moved, so they are taken as one. */
+    together?: (deliver: () => void) => void,
   ): Disposer;
 }
 /** Where one vault's snapshot files are kept between sessions. */
@@ -199,6 +201,11 @@ export interface Vault {
    * parses unsaved edits still in their typing pause.
    */
   settled(edits?: boolean): Promise<void>;
+  /**
+   * Resolves when the file system has been listed: links resolve to every
+   * file, though notes may still wait to be parsed.
+   */
+  listed(): Promise<void>;
   /** The vault path of a URI inside this vault, or `undefined`. */
   pathOf(uri: string): string | undefined;
 }

@@ -204,3 +204,16 @@ test("an unresolved wikilink with a colon is counted, not dropped as a scheme", 
     Missing: 1,
   });
 });
+
+test("a trailing-slash folder link follows its folder note's creation and deletion", () => {
+  const index = vault(
+    { "A.md": "[p](projects/) [[projects/]] [q](./projects/)" },
+    "index.md",
+  );
+  index.upsertFile(entry("projects/index.md"));
+  assert.deepEqual(counts(index.resolvedLinks("A.md")), {
+    "projects/index.md": 3,
+  });
+  index.deleteFile("projects/index.md");
+  assert.deepEqual(counts(index.resolvedLinks("A.md")), {});
+});

@@ -88,6 +88,7 @@ export async function compatFixture(options: CompatOptions = {}) {
       linkFormat: "shortest",
     }),
     settled: async () => {},
+    listed: async () => {},
     pathOf: (uri) =>
       uri.startsWith(`${root}/`) ? uri.slice(root.length + 1) : undefined,
   }));

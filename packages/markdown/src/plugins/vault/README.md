@@ -62,6 +62,7 @@ an editor, and when the editor closes, ahead of the parse that follows.
 - `listing-watch.ts`: the file watch the indexer starts before its first listing, with the held events; a stop drops them and no watch starts after one.
 - `parse-queue.ts`: sequential parsing with overlays and hash reuse.
 - `memory-index.ts`: the in-memory index behind `VaultIndex`, and its version counters.
+- `index-batch.ts`: many file changes as one, so each affected note is resolved once (a folder created, moved or deleted).
 - `file-table.ts`, `resolve.ts`, `link-text.ts`, `link-maps.ts`: files and
   `uniqueFileLookup`, link resolution, new-link text, resolved and unresolved
   links.

@@ -33,6 +33,33 @@ function wantsExtraContext(settings: HostSettings): boolean {
 
 type OutgoingCtx = Parameters<NonNullable<Plugin["apply"]>>[0];
 
+/** Opens the note an unresolved link names, creating it if there is none. */
+async function createLinkedNote(
+  ctx: OutgoingCtx,
+  sourceUri: string,
+  linkpath: string,
+): Promise<void> {
+  const located = await ctx.vaults.locate(sourceUri);
+  if (!located) {
+    return;
+  }
+  // A note the listing has yet to reach must not get an empty namesake.
+  await located.vault.listed();
+  const existing = located.vault.index.resolveLink(linkpath, located.path);
+  const uri =
+    existing?.uri ??
+    (await ctx.navigation.resolve({
+      root: located.vault.index.root,
+      source: sourceUri,
+      path: linkpath,
+      create: true,
+      folderNote: "",
+    }));
+  if (uri) {
+    await ctx.vaults.open(uri);
+  }
+}
+
 function wireRefresh(
   ctx: OutgoingCtx,
   source: OutgoingLinksTree,
@@ -70,22 +97,9 @@ function wireRefresh(
     ),
   );
   ctx.effect(() =>
-    ctx.hostCommands.register(CREATE_COMMAND, async (sourceUri, linkpath) => {
-      const located = await ctx.vaults.locate(String(sourceUri));
-      if (!located) {
-        return;
-      }
-      const uri = await ctx.navigation.resolve({
-        root: located.vault.index.root,
-        source: String(sourceUri),
-        path: String(linkpath),
-        create: true,
-        folderNote: "",
-      });
-      if (uri) {
-        await ctx.vaults.open(uri);
-      }
-    }),
+    ctx.hostCommands.register(CREATE_COMMAND, (sourceUri, linkpath) =>
+      createLinkedNote(ctx, String(sourceUri), String(linkpath)),
+    ),
   );
   return { refresh, schedule };
 }

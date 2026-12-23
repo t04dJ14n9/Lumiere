@@ -78,6 +78,8 @@ export function namesRenamedHeading(
   return (
     fragment !== "" &&
     !fragment.includes("#") &&
+    // A block id on the heading's line starts where the heading does.
+    !/^(?:\^|%5e)/iu.test(fragment) &&
     noteFragment(renamed.text, fragment)?.from === renamed.heading.from
   );
 }

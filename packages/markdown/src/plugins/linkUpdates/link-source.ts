@@ -22,10 +22,13 @@ const WIKILINK = /^(!?\[\[)(.*?)((?:\\?\|.*)?\]\])$/su;
  * `[text](destination "title")`, the destination bare or in `<…>`. Anchored
  * at both ends, so a bare destination may hold balanced parentheses and
  * quotes: only whitespace ends it, and `Old"note.md` is a valid file name.
- * A title may hold its own closing delimiter backslash-escaped.
+ * A title may hold its own closing delimiter backslash-escaped. The text may
+ * hold an image, whose `](` does not end it. An image is only ever read
+ * whole (the lookahead): were it also read character by character, a link
+ * that fails to match would backtrack exponentially in its images.
  */
 const MARKDOWN_LINK =
-  /^(!?\[.*?\]\(\s*)(<[^>\n]*>|\S+?)((?:\s+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\))$/su;
+  /^(!?\[(?:!\[(?:\\.|[^\]\\])*\]\([^)]*\)|(?!!\[(?:\\.|[^\]\\])*\]\([^)]*\)).)*?\]\(\s*)(<[^>\n]*>|\S+?)((?:\s+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\))$/su;
 
 /** The parts of a wikilink or inline Markdown link, or `undefined`. */
 export function linkSource(original: string): LinkSource | undefined {

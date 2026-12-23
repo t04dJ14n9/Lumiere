@@ -94,7 +94,7 @@ Listens to `suggest/trigger` for its own completion syntax: wikilinks and
 Markdown link destinations.
 
 Webview injects `editor`, `livePreview`, `commands` and `rpc`; host injects `rpc`,
-the host services `dialogs`, `settings`, `navigation` and `workspace`, `vault` and `resources`. Webview provides `links` for focused-editor
+the host services `dialogs`, `settings`, `navigation` and `workspace`, `vault`, `resources` and, optionally, `vaults`. Webview provides `links` for focused-editor
 caret following; host provides no service. Queries `link/click`,
 `links/open` and `links/followToken` with bail semantics: when Follow Link,
 Open Link in New Tab or Open Link to Side finds no link at the caret,
@@ -116,6 +116,10 @@ colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
 wikilink is not percent-decoded when deciding whether it is dimmed.
 Unresolved wikilinks can create notes. Basename Markdown destinations
 (`Note`, `Note.md`) create too; relative Markdown paths stay open-only.
+A click that would create a note the index does not know waits up to 5 seconds
+for the vault's files to be listed (not for its notes to be parsed), so it
+cannot duplicate a note not yet listed; if listing takes longer, nothing is
+created and a message says so.
 Markdown clicks try a bare name beside the note first, then at the vault
 root. A path like `assets/image.png` tries the vault root first, then the
 note's folder. If the direct paths miss, navigation checks the index's match

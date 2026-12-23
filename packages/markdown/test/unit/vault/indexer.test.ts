@@ -515,3 +515,81 @@ test("a note's revision rises the moment its unsaved text changes or its editor 
   assert.ok(index.revision("A.md") > typed, "closing the editor changes it");
   await indexer.dispose();
 });
+
+test("a delete in a hidden folder costs no scan of the vault", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "" });
+  const indexer = new VaultIndexer(indexerOptions(fs));
+  await indexer.settled();
+  let scans = 0;
+  const files = indexer.index.files.bind(indexer.index);
+  indexer.index.files = () => {
+    scans++;
+    return files();
+  };
+  fs.delete(".git/index.lock");
+  assert.equal(scans, 0);
+  await indexer.dispose();
+});
+
+/** How many link resolutions `change` costs the index. */
+function resolutions(index: VaultIndexer["index"], change: () => void) {
+  const links = (index as unknown as { links: { resolve: () => unknown } })
+    .links;
+  const resolve = links.resolve as (...args: unknown[]) => unknown;
+  let count = 0;
+  (links as { resolve: unknown }).resolve = (...args: unknown[]) => {
+    count++;
+    return resolve(...args);
+  };
+  change();
+  (links as { resolve: unknown }).resolve = resolve;
+  return count;
+}
+
+/** A file system whose watch keeps how to deliver a folder's events. */
+class FolderMoves extends MemoryFileSystem {
+  together!: (deliver: () => void) => void;
+  override watch(
+    root: string,
+    listener: Parameters<MemoryFileSystem["watch"]>[1],
+    _limit?: number,
+    together?: (deliver: () => void) => void,
+  ) {
+    this.together = together!;
+    return super.watch(root, listener);
+  }
+}
+
+test("moving or deleting a folder resolves a hub note's links once, not once per file", async () => {
+  const names = Array.from({ length: 50 }, (_, at) => `N${at}`);
+  const fs = new FolderMoves({
+    "Hub.md": names.map((name) => `[[${name}]]`).join(" "),
+    ...Object.fromEntries(names.map((name) => [`in/${name}.md`, ""])),
+  });
+  const indexer = new VaultIndexer(indexerOptions(fs));
+  await indexer.settled();
+  const changes: string[] = [];
+  indexer.index.onDidChange((change) =>
+    changes.push(
+      `${change.type} ${indexer.index.backlinks(change.path).length}`,
+    ),
+  );
+
+  const moved = resolutions(indexer.index, () =>
+    fs.together(() => {
+      for (const name of names) {
+        fs.rename(`in/${name}.md`, `out/${name}.md`);
+      }
+    }),
+  );
+  assert.ok(moved <= 50, `${moved}`);
+  // Each change is reported once the links are resolved.
+  assert.deepEqual(changes, Array(50).fill("rename 1"));
+
+  const deleted = resolutions(indexer.index, () =>
+    fs.emit({ type: "delete", path: "out" }),
+  );
+  assert.ok(deleted <= 50, `${deleted}`);
+  assert.equal(indexer.index.unresolvedLinks("Hub.md").size, 50);
+  await indexer.dispose();
+});

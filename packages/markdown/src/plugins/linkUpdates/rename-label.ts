@@ -48,11 +48,14 @@ function renamedText(
   const text = unescapeLabel(
     opening[2]!.replace(/\u00A0|\u202F/gu, " ").trim(),
   );
+  // A folder link may end in `/`, which its name and path are shown without.
+  const oldShown = oldPath.replace(/\/+$/u, "");
+  const newShown = newPath.replace(/\/+$/u, "");
   let renamed: string | undefined;
-  if (text === shownName(oldPath)) {
-    renamed = shownName(newPath);
-  } else if (text.includes("/") && text === shownPath(oldPath)) {
-    renamed = shownPath(newPath);
+  if (text === shownName(oldShown)) {
+    renamed = shownName(newShown);
+  } else if (text.includes("/") && text === shownPath(oldShown)) {
+    renamed = shownPath(newShown);
   }
   return renamed === undefined
     ? source

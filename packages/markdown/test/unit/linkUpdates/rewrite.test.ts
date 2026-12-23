@@ -6,9 +6,11 @@ import {
   linkpathOf,
   vaultLinks,
 } from "../../../src/markdown/metadata/linkpaths";
+import { linkSource } from "../../../src/plugins/linkUpdates/link-source";
 import { rewriteLinks } from "../../../src/plugins/linkUpdates/rewrite";
 import type { RewriteContext } from "../../../src/plugins/linkUpdates/rewrite";
 import { memoryVaults } from "../views/fakes";
+import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 
 /** Apply edits (line/col) to text, last first. */
 function apply(text: string, edits: ReturnType<typeof rewriteLinks>): string {
@@ -1408,5 +1410,100 @@ test("relative wikilinks keep the note extension when an attachment shadows the 
   assert.equal(
     apply(text, rewriteLinks(text, "folder/A.md", ctx)),
     "[[folder/B.pdf.md]]",
+  );
+});
+
+test("renaming a linked image's destination keeps the image, also when both move", () => {
+  const text =
+    "[![Cover](pic.png)](Old.md) [![b](https://x.io/b.svg)](Old.md) [![c (1)](pic.png)](Old.md)";
+  const notes = { ...vault, "A.md": text };
+  const outer = context(notes, { "Old.md": "New.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", outer)),
+    "[![Cover](pic.png)](New.md) [![b](https://x.io/b.svg)](New.md) [![c (1)](pic.png)](New.md)",
+  );
+  const both = context(notes, { "Old.md": "New.md", "pic.png": "art.png" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", both)),
+    "[![Cover](art.png)](New.md) [![b](https://x.io/b.svg)](New.md) [![c (1)](art.png)](New.md)",
+  );
+});
+
+/** As `context`, in a vault where a folder link opens its `index.md`. */
+function folderNoteContext(
+  notes: Record<string, string>,
+  renames: Record<string, string>,
+): RewriteContext {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "index.md",
+    linkFormat: "shortest",
+  });
+  index.replaceFiles(
+    Object.keys(notes).map((path) => ({
+      uri: `file:///vault/${path}`,
+      path,
+      mtime: 1,
+      size: 1,
+    })),
+  );
+  const map = new Map(Object.entries(renames));
+  const pathsAfter = Object.keys(notes).map((path) => map.get(path) ?? path);
+  const after = index.resolverFor(pathsAfter);
+  return {
+    renames: map,
+    resolve: (linkpath, source, syntax) =>
+      index.resolveLink(linkpath, source, syntax)?.path,
+    resolveAfter: (linkpath, source, syntax) =>
+      after(linkpath, source, syntax)?.path,
+    pathsAfter,
+    format: "shortest",
+  };
+}
+
+test("a link to a folder note keeps naming its folder when the folder is renamed", () => {
+  const text =
+    "[[Projects]] [[Projects|mine]] [p](Projects/) [q](Projects) [[Projects/index]] [[sub/Area]]";
+  const notes = {
+    "Projects/index.md": "",
+    "sub/Area/index.md": "",
+    "A.md": text,
+  };
+  const ctx = folderNoteContext(notes, {
+    "Projects/index.md": "Work/index.md",
+    "sub/Area/index.md": "sub/Zone/index.md",
+  });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "[[Work]] [[Work|mine]] [p](Work/) [q](Work) [[Work/index]] [[sub/Zone]]",
+  );
+});
+
+test("a link holding many images that fails to parse is given up at once", () => {
+  const original = `[${"![a](b)".repeat(24)} x`;
+  const started = performance.now();
+  assert.equal(linkSource(original), undefined);
+  assert.ok(performance.now() - started < 200);
+});
+
+test("a linked image with an escaped bracket in its alt text stays", () => {
+  const text = "[![a\\]](pic.png)](Old.md)";
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "New.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "[![a\\]](pic.png)](New.md)",
+  );
+});
+
+test("text naming a folder follows its rename whether or not the link ends in a slash", () => {
+  const text =
+    "[Projects](Projects/) [Projects](Projects) [mine](Projects/) [Projects/](Projects/)";
+  const notes = { "Projects/index.md": "", "A.md": text };
+  const ctx = folderNoteContext(notes, {
+    "Projects/index.md": "Work/index.md",
+  });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "[Work](Work/) [Work](Work) [mine](Work/) [Projects/](Work/)",
   );
 });

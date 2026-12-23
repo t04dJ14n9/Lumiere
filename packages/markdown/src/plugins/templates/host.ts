@@ -5,6 +5,7 @@ import {
 } from "../../markdown/templates";
 import { registerReportedCommands } from "../../shared/reported-command";
 import { contributionId } from "../../shared/setting-schema";
+import { withoutNoteExtension } from "../../shared/vault-path";
 import { baseName } from "../../shared/workspace-path";
 import { insertAtCaret, insertTemplate } from "./insert";
 import { templateFiles, templateFolder, templatePickItems } from "./list";
@@ -135,7 +136,7 @@ async function insert(ctx: Context): Promise<void> {
   const { text, unsupported } = expandTemplateWithReport(
     await ctx.vaults.text(file.uri),
     {
-      title: baseName(uri).replace(/\.md$/i, ""),
+      title: withoutNoteExtension(baseName(uri)),
       now: new Date(),
       dateFormat: get("dateFormat", ""),
       timeFormat: get("timeFormat", ""),

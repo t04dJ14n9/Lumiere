@@ -56,6 +56,8 @@ export interface LinkChange {
    * only the source note moved, so its own links keep their text.
    */
   oldPath: string | undefined;
+  /** The written path, when it names the folder of a folder note. */
+  folderPath: string | undefined;
 }
 
 /**
@@ -92,10 +94,45 @@ export function changedLinks(
         link,
         newTarget,
         oldPath: newTarget === target ? undefined : linkpath,
+        folderPath: namesFolderOf(linkpath, target) ? linkpath : undefined,
       });
     }
   }
   return changes;
+}
+
+/**
+ * Whether a link reached `target` by its folder's name (`[[Projects]]` opening
+ * `Projects/index.md`): the path ends in that name, not in the file's.
+ */
+function namesFolderOf(linkpath: string, target: string): boolean {
+  const written = nameOf(linkpath.replace(/\/+$/u, "")).toLowerCase();
+  return (
+    written === nameOf(folderOf(target)).toLowerCase() &&
+    withoutNoteExtension(written) !== lookupKey(target)
+  );
+}
+
+/**
+ * How to name a folder note's new folder, in the form the link had: by name or
+ * path, with its trailing slash. `undefined` when neither reaches the note.
+ */
+function folderSpelling(
+  written: string,
+  syntax: LinkSyntax,
+  target: string,
+  reaches: (path: string) => boolean,
+): string | undefined {
+  const folder = folderOf(target);
+  const slash = written.endsWith("/") ? "/" : "";
+  const hasPath = written.slice(0, written.length - slash.length).includes("/");
+  const spellings = hasPath
+    ? [folder, nameOf(folder)]
+    : [nameOf(folder), folder];
+  return spellings
+    .filter((path) => path && (syntax !== "wikilink" || fitsWikilink(path)))
+    .map((path) => path + slash)
+    .find(reaches);
 }
 
 /**
@@ -239,7 +276,7 @@ function lowerCasePaths(paths: readonly string[]): Set<string> {
  */
 function rewritten(
   original: string,
-  { newTarget: target, oldPath }: LinkChange,
+  { newTarget: target, oldPath, folderPath }: LinkChange,
   newSource: string,
   context: RewriteContext,
 ): string {
@@ -248,30 +285,34 @@ function rewritten(
     return original;
   }
   const isWikilink = source.opening.endsWith("[[");
+  const syntax = isWikilink ? "wikilink" : "markdown";
+  const labelledAs = (newPath: string) =>
+    oldPath === undefined ? source : withRenamedLabel(source, oldPath, newPath);
+  const folder =
+    folderPath === undefined
+      ? undefined
+      : folderSpelling(
+          folderPath,
+          syntax,
+          target,
+          (path) => context.resolveAfter(path, newSource, syntax) === target,
+        );
+  if (folder !== undefined) {
+    return formatLinkSource(labelledAs(folder), folder, source.subpath);
+  }
   const path = targetPath(target, newSource, context);
   const preferred =
     isWikilink && isMarkdownPath(target) ? withoutNoteExtension(path) : path;
   const resolution = { source: newSource, resolveAfter: context.resolveAfter };
   // Names containing wiki delimiters must be checked as Markdown destinations.
   if (isWikilink && !fitsWikilink(preferred)) {
-    const labelled =
-      oldPath === undefined
-        ? source
-        : withRenamedLabel(source, oldPath, preferred);
     const destination = context.format === "relative" ? path : target;
     return wikilinkAsMarkdown(
-      labelled,
+      labelledAs(preferred),
       verifiedPath(destination, "markdown", target, resolution),
       preferred,
     );
   }
-  const newPath = verifiedPath(
-    preferred,
-    isWikilink ? "wikilink" : "markdown",
-    target,
-    resolution,
-  );
-  const labelled =
-    oldPath === undefined ? source : withRenamedLabel(source, oldPath, newPath);
-  return formatLinkSource(labelled, newPath, source.subpath);
+  const newPath = verifiedPath(preferred, syntax, target, resolution);
+  return formatLinkSource(labelledAs(newPath), newPath, source.subpath);
 }

@@ -134,3 +134,15 @@ test("a rejected listing stops the watch once and applies no event held meanwhil
   await indexer.dispose();
   assert.equal(fs.stops, 1);
 });
+
+test("the file list is ready while its notes still wait to be parsed", async () => {
+  const fs = new MemoryFileSystem({ "A.md": "" });
+  const options = indexerOptions(fs);
+  options.parse = () => new Promise(() => {});
+  const indexer = new VaultIndexer(options);
+
+  await indexer.fileListReady;
+
+  assert.ok(indexer.index.file("A.md"));
+  await indexer.dispose();
+});

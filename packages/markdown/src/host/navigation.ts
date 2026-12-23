@@ -15,6 +15,7 @@ import type {
 } from "../shared/host";
 import { warmMarkdownDocument } from "./document-warm";
 import path from "node:path";
+import { isMarkdownPath } from "../shared/vault-path";
 import { contained, escapesVault } from "./navigation-containment";
 import { folderNoteIn } from "./folder-note";
 import { openExternalLink } from "./external-link";
@@ -314,7 +315,7 @@ async function createNote({
         : vscode.Uri.joinPath(base, folder);
     uri = vscode.Uri.joinPath(parent, link);
   }
-  if (!/\.md$/i.test(uri.path)) {
+  if (!isMarkdownPath(uri.path)) {
     uri = uri.with({ path: uri.path + ".md" });
   }
   await contained(base, uri);

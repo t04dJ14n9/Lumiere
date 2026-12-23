@@ -149,6 +149,7 @@ export async function fixture() {
         ? value.slice("file:///vault/".length)
         : undefined,
     settled: async () => {},
+    listed: async () => {},
   };
   root.provide("vaults", {
     all: () => [vault],

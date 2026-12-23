@@ -626,3 +626,78 @@ test("vault-system's watch drops what a folder rename's walk left behind under t
   await settled();
   assert.deepEqual(events, ["rename small/n0.md", "rename small/n1.md"]);
 });
+
+test("vault-system reports the files of a folder that appears as one change", async () => {
+  const FileType = { Unknown: 0, File: 1, Directory: 2, SymbolicLink: 64 };
+  const parseUri = (raw: string) => {
+    const url = new URL(raw);
+    return {
+      scheme: url.protocol.slice(0, -1),
+      path: decodeURIComponent(url.pathname),
+      toString: () => url.href,
+    };
+  };
+  const created: ((uri: unknown) => void)[] = [];
+  const disposable = () => ({ dispose() {} });
+  const { createVaultSystem } = loadVaultSystem({
+    FileType,
+    RelativePattern: class {},
+    Uri: {
+      parse: parseUri,
+      joinPath: (base: { toString(): string }, name: string) =>
+        parseUri(`${base.toString()}/${name}`),
+    },
+    workspace: {
+      getWorkspaceFolder: () => undefined,
+      createFileSystemWatcher: () => ({
+        onDidCreate: (listener: (uri: unknown) => void) => {
+          created.push(listener);
+          return disposable();
+        },
+        onDidChange: disposable,
+        onDidDelete: disposable,
+        dispose() {},
+      }),
+      onDidRenameFiles: disposable,
+      fs: {
+        async readDirectory() {
+          return [
+            ["a.md", FileType.File],
+            ["b.md", FileType.File],
+          ];
+        },
+        async stat(uri: { path: string }) {
+          const type = uri.path.endsWith(".md")
+            ? FileType.File
+            : FileType.Directory;
+          return { type, mtime: 1, size: 1 };
+        },
+      },
+    },
+  });
+  const system = createVaultSystem(
+    { storageUri: undefined } as never,
+    fakeConfiguration(),
+  );
+  const batches: string[][] = [];
+  let open: string[] | undefined;
+  system.watch(
+    "file:///repo",
+    (event) => {
+      if (event.type !== "delete") {
+        open?.push(event.file.path);
+      }
+    },
+    undefined,
+    (deliver) => {
+      batches.push((open = []));
+      deliver();
+      open = undefined;
+    },
+  );
+
+  created[0]!(parseUri("file:///repo/moved"));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(batches, [["moved/a.md", "moved/b.md"]]);
+});

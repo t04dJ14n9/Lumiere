@@ -51,6 +51,11 @@ function takeInline(
   if (code) {
     return code;
   }
+  // Math and bare addresses are text: their `_` and `*` mark nothing.
+  const literal = takeLiteral(text, index);
+  if (literal) {
+    return literal;
+  }
   const emphasis = takeEmphasis(text, index);
   if (emphasis) {
     return emphasis;
@@ -65,11 +70,9 @@ function takeInline(
   if (link) {
     return { text: stripInlineMarkup(link.text), index: link.index };
   }
-  if (text[index] === "<") {
-    const end = text.indexOf(">", index + 1);
-    if (end >= 0) {
-      return { text: "", index: end + 1 };
-    }
+  const angled = takeAngled(text, index);
+  if (angled) {
+    return angled;
   }
   if (text[index] === "\\" && index + 1 < text.length) {
     return { text: text[index + 1]!, index: index + 2 };
@@ -92,6 +95,67 @@ function takeWrapped(
   return { text: text.slice(index + 1, close), index: close + 1 };
 }
 
+const COMMENT = /<!--[\s\S]*?-->/y;
+const AUTOLINK = /<([A-Za-z][A-Za-z0-9+.-]+:[^\s<>]*|[^\s<>@]+@[^\s<>]+)>/y;
+const TAG = /<(\/?)([A-Za-z][A-Za-z0-9-]*)(?:\s[^<>]*?)?(\/?)>/y;
+const HTML_TAGS = new Set(
+  "a abbr audio b bdi bdo big br button cite code data del details dfn div em embed font h1 h2 h3 h4 h5 h6 hr i iframe img input ins kbd label mark meter nav p picture pre progress q rp rt ruby s samp script small source span strike strong style sub summary sup table td th tr svg time track tt u ul ol li var video wbr center".split(
+    " ",
+  ),
+);
+const VOID_TAGS = new Set("br embed hr img input source track wbr".split(" "));
+
+/**
+ * A comment or HTML tag, which the label drops, or an autolink, which it
+ * reads as its address. Any other `<` is text, as in `Vector<T>`.
+ */
+function takeAngled(
+  text: string,
+  index: number,
+): { text: string; index: number } | undefined {
+  if (text[index] !== "<") {
+    return undefined;
+  }
+  COMMENT.lastIndex = index;
+  if (COMMENT.test(text)) {
+    return { text: "", index: COMMENT.lastIndex };
+  }
+  AUTOLINK.lastIndex = index;
+  const autolink = AUTOLINK.exec(text);
+  if (autolink) {
+    return { text: autolink[1]!, index: AUTOLINK.lastIndex };
+  }
+  TAG.lastIndex = index;
+  const tag = TAG.exec(text);
+  if (!tag) {
+    return undefined;
+  }
+  const [, slash, written = "", selfClosing] = tag;
+  const name = written.toLowerCase();
+  // An opening tag nothing closes is a placeholder or a generic: `Vec<s>`.
+  const isTag =
+    HTML_TAGS.has(name) &&
+    (Boolean(slash || selfClosing) ||
+      VOID_TAGS.has(name) ||
+      text.toLowerCase().includes(`</${name}>`, TAG.lastIndex));
+  return isTag ? { text: "", index: TAG.lastIndex } : undefined;
+}
+
+const LITERAL = /\$(?!\s)(?:\\.|[^$\\])+(?<!\s)\$(?!\d)|https?:\/\/[^\s<>]+/y;
+
+function takeLiteral(
+  text: string,
+  index: number,
+): { text: string; index: number } | undefined {
+  LITERAL.lastIndex = index;
+  const match = LITERAL.exec(text);
+  return match ? { text: match[0], index: LITERAL.lastIndex } : undefined;
+}
+
+/**
+ * An emphasis pair without its markers, or a run of markers that opens none,
+ * by CommonMark's flanking rules: `MAX_BUFFER_SIZE` and `2 * 3 * 4` are text.
+ */
 function takeEmphasis(
   text: string,
   index: number,
@@ -100,19 +164,81 @@ function takeEmphasis(
   if (marker !== "*" && marker !== "_" && marker !== "~") {
     return undefined;
   }
-  let length = 1;
-  while (text[index + length] === marker) {
-    length++;
-  }
-  const close = text.indexOf(marker.repeat(length), index + length);
-  if (close < 0) {
-    return undefined;
+  const length = runLength(text, index);
+  const close = flanks(text, index, length).opens
+    ? closingRun(text, index + length, { marker, length })
+    : undefined;
+  if (close === undefined) {
+    return {
+      text: text.slice(index, index + length),
+      index: index + length,
+    };
   }
   return {
     text: stripInlineMarkup(text.slice(index + length, close)),
     index: close + length,
   };
 }
+
+function runLength(text: string, index: number): number {
+  let length = 1;
+  while (text[index + length] === text[index]) {
+    length++;
+  }
+  return length;
+}
+
+/**
+ * The first run that can close: one of the same length, else a longer one.
+ * A shorter one is not taken (known limit): `**a*` stays as written, where
+ * CommonMark reads `*a`.
+ */
+function closingRun(
+  text: string,
+  from: number,
+  opener: { marker: string; length: number },
+): number | undefined {
+  let longer: number | undefined;
+  for (let at = text.indexOf(opener.marker, from); at >= 0;) {
+    const length = runLength(text, at);
+    if (length >= opener.length && flanks(text, at, length).closes) {
+      if (length === opener.length) {
+        return at;
+      }
+      longer ??= at;
+    }
+    at = text.indexOf(opener.marker, at + length);
+  }
+  return longer;
+}
+
+/** Whether the run of markers at `index` can open or close emphasis. */
+function flanks(
+  text: string,
+  index: number,
+  length: number,
+): { opens: boolean; closes: boolean } {
+  const before = text[index - 1] ?? " ";
+  const after = text[index + length] ?? " ";
+  const isLeft =
+    !/\s/u.test(after) &&
+    (!PUNCTUATION.test(after) ||
+      /\s/u.test(before) ||
+      PUNCTUATION.test(before));
+  const isRight =
+    !/\s/u.test(before) &&
+    (!PUNCTUATION.test(before) || /\s/u.test(after) || PUNCTUATION.test(after));
+  if (text[index] !== "_") {
+    return { opens: isLeft, closes: isRight };
+  }
+  // An underscore inside a word emphasises nothing.
+  return {
+    opens: isLeft && (!isRight || PUNCTUATION.test(before)),
+    closes: isRight && (!isLeft || PUNCTUATION.test(after)),
+  };
+}
+
+const PUNCTUATION = /[\p{P}\p{S}]/u;
 
 /** `![alt](url)` or `[label](url)` — returns the inner label/alt span. */
 function takeDelimited(options: {
@@ -138,6 +264,15 @@ function takeDelimited(options: {
     text: text.slice(index + open.length, close),
     index: end + 1,
   };
+}
+
+/** A heading's text as written, without its `#` markers. */
+export function headingText(block: string): string {
+  return block
+    .split("\n")[0]!
+    .replace(/\r$/, "")
+    .replace(/^#{1,6}\s+/, "")
+    .replace(/\s+#+\s*$/, "");
 }
 
 export function extractHeadings(source: string, tree: Tree): Heading[] {
@@ -175,12 +310,7 @@ export function headingsIn(
     if (level === undefined) {
       continue;
     }
-    const text = slice(cursor.from, cursor.to)
-      .split("\n")[0]!
-      .replace(/\r$/, "")
-      .replace(/^#{1,6}\s+/, "")
-      .replace(/\s+#+\s*$/, "");
-    const label = headingLabel(text);
+    const label = headingLabel(headingText(slice(cursor.from, cursor.to)));
     result.push({
       from: cursor.from,
       to: cursor.to,

@@ -18,6 +18,7 @@ import type {
 } from "./api";
 import { FileTable, vaultFile } from "./file-table";
 import type { FileEntry } from "./file-table";
+import { IndexBatch } from "./index-batch";
 import { LinkMaps, outgoingLinks } from "./link-maps";
 import { linkText } from "./link-text";
 import type { LinkFormat } from "./link-text";
@@ -63,6 +64,11 @@ export class MemoryVaultIndex implements VaultIndex {
   );
   private readonly changeListeners = new Set<(change: VaultChange) => void>();
   private readonly resolveListeners = new Set<() => void>();
+  private readonly batching = new IndexBatch({
+    resolve: (sources) => this.links.resolveSources(sources),
+    has: (source) => this.notes.has(source),
+    report: (change) => this.emit(change),
+  });
   private tagCounts?: Map<string, number>;
 
   /** Rise as the index changes (see `IndexVersions`); read them, do not set them. */
@@ -216,6 +222,15 @@ export class MemoryVaultIndex implements VaultIndex {
     }
   }
 
+  /** Make many file changes, resolving each note they affect once. */
+  batch(apply: () => void): void {
+    this.batching.run(apply);
+  }
+
+  deleteFiles(paths: readonly string[]): void {
+    this.batch(() => paths.forEach((path) => this.deleteFile(path)));
+  }
+
   /** A file was created, or its size or time changed. */
   upsertFile(entry: FileEntry): void {
     const current = this.table.get(entry.path);
@@ -225,7 +240,7 @@ export class MemoryVaultIndex implements VaultIndex {
       this.storeFile(entry);
     }
     if (isNew) {
-      this.links.resolveSources(this.affectedBy(entry.path));
+      this.batching.resolve(this.affectedBy(entry.path));
     }
     this.emit({ type: isNew ? "create" : "modify", path: entry.path });
   }
@@ -235,7 +250,7 @@ export class MemoryVaultIndex implements VaultIndex {
       return;
     }
     this.forgetFile(path);
-    this.links.resolveSources(this.affectedBy(path));
+    this.batching.resolve(this.affectedBy(path));
     this.emit({ type: "delete", path });
   }
 
@@ -248,7 +263,7 @@ export class MemoryVaultIndex implements VaultIndex {
     }
     const affected = this.affectedBy(oldPath, entry.path);
     affected.add(entry.path);
-    this.links.resolveSources(affected);
+    this.batching.resolve(affected);
     this.emit({ type: "rename", path: entry.path, oldPath });
   }
 
@@ -405,6 +420,9 @@ export class MemoryVaultIndex implements VaultIndex {
   }
 
   private emit(change: VaultChange): void {
+    if (this.batching.holds(change)) {
+      return;
+    }
     for (const listener of [...this.changeListeners]) {
       listener(change);
     }

@@ -1,7 +1,7 @@
 import { Text } from "@codemirror/state";
 import { parseMarkdown } from "../dialect/parser";
 import { extractBlocks } from "./block-extract";
-import { extractHeadings } from "./heading-extract";
+import { extractHeadings, headingText } from "./heading-extract";
 import { positionIn } from "./position";
 import type { NoteMetadata } from "./types";
 export interface SourceRange {
@@ -10,7 +10,7 @@ export interface SourceRange {
   text: string;
 }
 
-type HeadingEntry = NoteMetadata["headings"][number];
+type HeadingEntry = NoteMetadata["headings"][number] & { written: string };
 
 /**
  * What a link's `#fragment` can name: the note's headings and block ids, as
@@ -27,6 +27,7 @@ function fragmentTargets(source: string): {
     headings: extractHeadings(source, tree).map((heading) => ({
       ...heading,
       heading: heading.label,
+      written: headingText(source.slice(heading.from, heading.to)),
       position: position(heading.from, heading.to),
     })),
     blocks: extractBlocks(source, tree, position),
@@ -98,9 +99,12 @@ function obsidianHeading(
   let matched = 0;
   let level = 0;
   for (const heading of headings) {
+    // Obsidian compares the text as written, where `## __init__` is not `init`.
     if (
       heading.level > level &&
-      obsidianKey(heading.heading) === parts[matched]
+      [heading.heading, heading.written].some(
+        (text) => obsidianKey(text) === parts[matched],
+      )
     ) {
       matched++;
       level = heading.level;

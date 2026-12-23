@@ -23,6 +23,7 @@ import {
   openedVaultTarget,
 } from "./target";
 import { openExternal } from "../../shared/link-policy";
+import { t } from "@workshop/l10n";
 export const linksHost: Plugin<{ panel: PanelShell }> = {
   name: "links",
   inject: {
@@ -35,6 +36,7 @@ export const linksHost: Plugin<{ panel: PanelShell }> = {
       "resources",
       "workspace",
     ],
+    optional: ["vaults"],
   },
   apply(ctx, { panel }) {
     registerNavigation(ctx, panel);
@@ -192,6 +194,7 @@ async function openInternal(
   const { path, fragment } = linkParts(request.href, request.wiki);
   const root = ctx.vault.root;
   const source = notePath(root, sourceUri);
+  const { create, isIndexing } = await creation(ctx, request, source);
   let uri = openedVaultTarget(ctx.vault, path, source, request.wiki);
   if (!uri) {
     uri = await navigation.resolve({
@@ -200,7 +203,7 @@ async function openInternal(
       ...(intent ? { intent } : {}),
       source: sourceUri,
       path,
-      create: request.wiki || mayCreateNote(path),
+      create,
       newNoteFolder: String(
         ctx.settings.forNote(panel.document).features?.links?.config
           .newNoteFolder ?? "",
@@ -211,6 +214,14 @@ async function openInternal(
       ),
     });
   }
+  if (!uri && isIndexing && liveIntent(ctx, intent)) {
+    ctx.dialogs.inform(
+      t(
+        "VSCodian is still indexing this vault, so it did not create {0}. Try again in a moment.",
+        path,
+      ),
+    );
+  }
   if (!uri || !liveIntent(ctx, intent)) {
     return false;
   }
@@ -220,6 +231,46 @@ async function openInternal(
     ...(request.text ? { asText: true } : {}),
   });
   return true;
+}
+
+/** How long a click waits for the vault's listing before it gives up creating a note. */
+const LISTING_LIMIT_MS = 5_000;
+
+/** Whether the note's vault is listed within `LISTING_LIMIT_MS`. */
+async function listsInTime(ctx: Context, source: string): Promise<boolean> {
+  const vault = await ctx.vaults?.forDocument(source);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), LISTING_LIMIT_MS);
+  });
+  try {
+    const listed = Promise.resolve(vault?.listed()).then(() => true);
+    return await Promise.race([listed, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Whether the click may create the note it names. A file the index has yet to
+ * list must not get an empty namesake, so an unknown one waits for the listing.
+ */
+async function creation(
+  ctx: Context,
+  request: { href: string; wiki: boolean; source: string },
+  source: string,
+): Promise<{ create: boolean; isIndexing: boolean }> {
+  const { path } = linkParts(request.href, request.wiki);
+  const wanted = {
+    create: request.wiki || mayCreateNote(path),
+    isIndexing: false,
+  };
+  const syntax = request.wiki ? "wikilink" : "markdown";
+  if (!wanted.create || ctx.vault.resolveLink(path, source, syntax)) {
+    return wanted;
+  }
+  const isIndexing = !(await listsInTime(ctx, request.source));
+  return { create: !isIndexing, isIndexing };
 }
 
 /**

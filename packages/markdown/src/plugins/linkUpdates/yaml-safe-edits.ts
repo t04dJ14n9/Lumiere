@@ -48,17 +48,21 @@ export function linkRewriteEdits(
   const scalars = frontmatterScalars(text);
   const edits: OffsetEdit[] = [];
   const byScalar = new Map<FrontmatterScalar, LinkRewrite[]>();
-  for (const rewrite of uniqueRanges(rewrites)) {
+  const unique = uniqueRanges(rewrites);
+  const nested = nestedRanges(unique);
+  for (const rewrite of unique) {
     const scalar = scalars.find(
       (candidate) =>
         candidate.from <= rewrite.from && rewrite.to <= candidate.to,
     );
     if (!scalar) {
-      edits.push({
+      const original = text.slice(rewrite.from, rewrite.to);
+      const edit = {
         from: rewrite.from,
         to: rewrite.to,
-        insert: rewrite.rewrite(text.slice(rewrite.from, rewrite.to)),
-      });
+        insert: rewrite.rewrite(original),
+      };
+      edits.push(nested.has(rewrite) ? changedPart(original, edit) : edit);
       continue;
     }
     const group = byScalar.get(scalar) ?? [];
@@ -69,6 +73,45 @@ export function linkRewriteEdits(
     edits.push(...scalarEdits(text, scalar, group));
   }
   return edits;
+}
+
+/**
+ * The ranges that hold, or lie in, another: a linked image is a link inside a
+ * link. Each replaces only what it changes, so their edits do not overlap.
+ */
+function nestedRanges(rewrites: readonly LinkRewrite[]): Set<LinkRewrite> {
+  const nested = new Set<LinkRewrite>();
+  let outer: LinkRewrite | undefined;
+  for (const rewrite of [...rewrites].sort((a, b) => a.from - b.from)) {
+    if (outer && rewrite.from < outer.to) {
+      nested.add(outer).add(rewrite);
+    } else {
+      outer = rewrite;
+    }
+  }
+  return nested;
+}
+
+/** `edit` of `original`, narrowed to where the two texts differ. */
+function changedPart(original: string, edit: OffsetEdit): OffsetEdit {
+  const { insert } = edit;
+  const limit = Math.min(original.length, insert.length);
+  let start = 0;
+  while (start < limit && original[start] === insert[start]) {
+    start++;
+  }
+  let end = 0;
+  while (
+    end < limit - start &&
+    original[original.length - 1 - end] === insert[insert.length - 1 - end]
+  ) {
+    end++;
+  }
+  return {
+    from: edit.from + start,
+    to: edit.to - end,
+    insert: insert.slice(start, insert.length - end),
+  };
 }
 
 /**

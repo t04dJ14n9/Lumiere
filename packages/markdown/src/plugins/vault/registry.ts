@@ -274,6 +274,7 @@ export class VaultRegistry implements Vaults {
     return {
       index: folder.index,
       settled: () => folder.listed,
+      listed: () => folder.listed,
       pathOf: (target) => pathInside(root, target, ignoreCase),
     };
   }
@@ -379,6 +380,10 @@ class IndexedVault implements Vault {
 
   settled(edits?: boolean): Promise<void> {
     return this.indexer.settled(edits);
+  }
+
+  listed(): Promise<void> {
+    return this.indexer.fileListReady;
   }
 
   pathOf(uri: string): string | undefined {

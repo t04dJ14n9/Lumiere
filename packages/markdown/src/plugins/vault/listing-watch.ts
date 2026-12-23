@@ -17,6 +17,7 @@ export class ListingWatch {
     private readonly fs: VaultFileSystem,
     private readonly root: string,
     apply: (event: FileEvent) => void,
+    private readonly batch: (changes: () => void) => void,
   ) {
     this.events = new HeldFileEvents(apply);
   }
@@ -30,6 +31,7 @@ export class ListingWatch {
       this.root,
       (event) => this.events.receive(event),
       limit,
+      this.batch,
     );
   }
 
@@ -43,7 +45,7 @@ export class ListingWatch {
 
   /** Applies what was held, in order; later events are applied as they come. */
   release(): void {
-    this.events.release();
+    this.batch(() => this.events.release());
   }
 
   /** Stops the watch and drops what it held. Idempotent: a second call stops nothing. */

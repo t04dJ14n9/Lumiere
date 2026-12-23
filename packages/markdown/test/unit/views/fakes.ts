@@ -45,6 +45,7 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
   const vault: Vault = {
     index,
     settled: async () => {},
+    listed: async () => {},
     pathOf: (uri) =>
       uri.startsWith(`${root}/`)
         ? decodeURI(uri.slice(root.length + 1))

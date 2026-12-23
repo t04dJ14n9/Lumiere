@@ -199,3 +199,15 @@ test("renaming a heading updates wikilinks to a file with a colon, not a Markdow
     "[[Meeting: notes#New Heading]] [app](<Meeting: notes#Heading>) [[100% done#Heading]]",
   );
 });
+
+test("renaming a heading leaves a link to its block id as it is", () => {
+  const text = "# Intro ^intro\n\nBody\n";
+  const heading = headingAt(text, 2)!;
+  const renamed = renaming(text, heading, "Overview ^intro");
+  const links =
+    "![[probe#^intro]] [a](probe.md#%5Eintro) [[probe#Intro ^intro]]";
+  assert.equal(
+    apply(links, headingLinkEdits(links, "other.md", renamed, resolve)),
+    "![[probe#^intro]] [a](probe.md#%5Eintro) [[probe#Overview intro]]",
+  );
+});

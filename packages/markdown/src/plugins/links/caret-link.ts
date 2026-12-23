@@ -29,7 +29,8 @@ export function linkAt(
       if (node.name === "Link") {
         const url = node.node.getChild("URL");
         if (url) {
-          found = { href: text.slice(url.from, url.to), wiki: false };
+          const href = linkDestination(text.slice(url.from, url.to));
+          found = { href, wiki: false };
         }
       }
       return undefined;
