@@ -5,6 +5,7 @@ import {
   noteFragment,
 } from "../../../src/markdown/metadata/fragments";
 import { metadata } from "../../../src/markdown/metadata";
+import { markdownParser } from "../../../src/markdown/dialect/parser";
 import { staticInputs } from "../../support/static-inputs";
 
 const headingAt = (source: string, fragment: string) => {
@@ -199,4 +200,15 @@ test("reaching a section needs no YAML runtime", async () => {
     inputs.filter((file) => file.startsWith("node_modules/yaml/")),
     [],
   );
+});
+
+test("many sections of one note parse it once, and an edit parses it again", (t) => {
+  const source = "# One\na ^x\n# Two\nb\n";
+  const parse = t.mock.method(markdownParser, "parse");
+  assert.equal(noteFragment(source, "One")?.from, 0);
+  assert.equal(noteFragment(source, "Two")?.text, "# Two\nb\n");
+  assert.equal(noteFragment(source, "^x")?.text, "a");
+  assert.equal(parse.mock.callCount(), 1);
+  assert.equal(noteFragment(`${source}c\n`, "Two")?.text, "# Two\nb\nc\n");
+  assert.equal(parse.mock.callCount(), 2);
 });

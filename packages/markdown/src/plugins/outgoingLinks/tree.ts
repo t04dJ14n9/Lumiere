@@ -1,8 +1,9 @@
 import type { TreeNode, TreeSource } from "../../shared/host";
 import { folderOf, isMarkdownPath, stemOf } from "../../shared/vault-path";
 import { contributionId } from "../../shared/setting-schema";
+import { NAME_ORDER } from "../../shared/name-order";
 import type { Vault, Vaults } from "../vault/api";
-import { unlinkedLines } from "../../markdown/mentions";
+import { unlinkedSearch } from "../../markdown/mentions";
 import type { MentionLine } from "../../markdown/mentions";
 import { t } from "@workshop/l10n";
 
@@ -182,7 +183,7 @@ export class OutgoingLinksTree implements TreeSource {
 
   /**
    * Other vault notes whose basename/aliases appear as whole words in this
-   * note outside any link (Obsidian Outgoing → Unlinked mentions). Scans the
+   * note outside any link (Obsidian Outgoing → Unlinked mentions). Parses the
    * active note once; skips notes already linked from here.
    */
   private async computeUnlinked(): Promise<string[]> {
@@ -191,7 +192,9 @@ export class OutgoingLinksTree implements TreeSource {
     const text = await this.vaults.text(note.uri);
     const linked = new Set(index.resolvedLinks(note.path).keys());
     const paths: string[] = [];
-    const options = { extraContext: this.extraContext() };
+    const mentionsOf = unlinkedSearch(text, {
+      extraContext: this.extraContext(),
+    });
     for (const file of index.files()) {
       const isCandidate =
         isMarkdownPath(file.path) &&
@@ -205,7 +208,7 @@ export class OutgoingLinksTree implements TreeSource {
         stemOf(file.path),
         ...(index.metadata(file.path)?.aliases ?? []),
       ];
-      const found = unlinkedLines(text, names, options);
+      const found = mentionsOf(names);
       if (found.length > 0) {
         this.lines.set(`unlinked:${file.path}`, found);
         paths.push(file.path);
@@ -236,9 +239,7 @@ export function compareOutgoingPaths(
   order: OutgoingSortOrder = "alphabetical",
   mtimeOf: (path: string) => number = () => 0,
 ): number {
-  const byName =
-    stemOf(a).localeCompare(stemOf(b), undefined, { sensitivity: "base" }) ||
-    a.localeCompare(b);
+  const byName = NAME_ORDER.compare(stemOf(a), stemOf(b)) || a.localeCompare(b);
   switch (order) {
     case "alphabetical":
       return byName;

@@ -40,6 +40,6 @@ previous and next source lines.
   Created-time sorts are omitted because the vault index
   stores mtime only. Unresolved linkpaths have no mtime and keep name order
   within modified-time modes.
-- Unlinked mentions read the active note once per expand; very large vaults
+- Unlinked mentions read and parse the active note once per expand; very large vaults
   still walk every candidate basename (same cost class as Backlinks unlinked,
   but only one file body is read).

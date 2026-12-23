@@ -79,3 +79,10 @@ test("title toggle cycles through Obsidian sort orders", () => {
 test("unknown sortOrder falls back to alphabetical", () => {
   assert.equal(parseSortOrder("byCreatedTime"), "alphabetical");
 });
+
+test("numbers in names compare as numbers, as in Backlinks", () => {
+  assert.deepEqual(
+    sortOutgoingPaths(["Note 10.md", "Note 2.md", "Note 1.md"]),
+    ["Note 1.md", "Note 2.md", "Note 10.md"],
+  );
+});

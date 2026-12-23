@@ -179,26 +179,20 @@ class SearchParser {
     if (this.source[this.at] === "[" && scopes) {
       return this.property();
     }
-    if (scopes) {
-      const operator = /^([a-zA-Z_][a-zA-Z0-9_-]*):/.exec(
-        this.source.slice(this.at),
-      );
-      if (operator) {
-        this.at += operator[0].length;
-        const name = operator[1]!;
-        if (searchScopes.has(name)) {
-          return {
-            kind: "scope",
-            scope: name,
-            term: this.unary(stops, scopes, propertyValue),
-          };
-        }
+    const operator = scopes ? this.operator() : undefined;
+    if (operator !== undefined) {
+      if (searchScopes.has(operator)) {
         return {
-          kind: "property",
-          name: { kind: "text", value: name },
-          value: this.unary(stops, false, true),
+          kind: "scope",
+          scope: operator,
+          term: this.unary(stops, scopes, propertyValue),
         };
       }
+      return {
+        kind: "property",
+        name: { kind: "text", value: operator },
+        value: this.unary(stops, false, true),
+      };
     }
     if (this.source[this.at] === '"') {
       return { kind: "text", value: this.quoted() };
@@ -207,6 +201,25 @@ class SearchParser {
       return this.regex();
     }
     return this.unquoted(stops);
+  }
+
+  /** Takes a leading `name:`: a search scope or the property shorthand. */
+  private operator(): string | undefined {
+    const match = /^([a-zA-Z_][a-zA-Z0-9_-]*):/.exec(
+      this.source.slice(this.at),
+    );
+    if (!match) {
+      return undefined;
+    }
+    const name = match[1]!;
+    // A URL, `std::vector` or `C:\dir` is text that happens to hold a colon.
+    const rest = this.source.slice(this.at + match[0].length);
+    const isDrive = name.length === 1 && rest.startsWith("\\");
+    if (!searchScopes.has(name) && (isDrive || /^(?:\/\/|:)/.test(rest))) {
+      return undefined;
+    }
+    this.at += match[0].length;
+    return name;
   }
 
   private unquoted(stops: string): SearchQuery {

@@ -5,9 +5,17 @@ import {
   type LinkSyntax,
 } from "../../shared/vault-path";
 import type { TreeNode, TreeSource } from "../../shared/host";
-import type { Backlink, Vault, VaultFile, Vaults } from "../vault/api";
+import type {
+  Backlink,
+  Vault,
+  VaultFile,
+  VaultIndex,
+  Vaults,
+} from "../vault/api";
 import { UnlinkedCache } from "./unlinked-cache";
 import { linkedLines, unlinkedLines } from "../../markdown/mentions";
+import { versionStamp } from "../../shared/version-stamp";
+import { NAME_ORDER } from "../../shared/name-order";
 import { contributionId } from "../../shared/setting-schema";
 import type { MentionLine, MentionOptions } from "../../markdown/mentions";
 import type { PdfLinkFragments } from "../../shared/pdf-link-fragments";
@@ -63,6 +71,13 @@ interface Target {
 
 type Group = "linked" | "unlinked";
 
+/** What each note's text said last time, for the refresh after every typing pause. */
+interface Kept {
+  mentions: UnlinkedCache;
+  /** The same for the lines of each linking note. */
+  linked: UnlinkedCache;
+}
+
 /**
  * The Backlinks view for the active note or PDF: notes that link to it, each
  * with the lines that do, and for a note on request the notes that mention it
@@ -74,8 +89,11 @@ export class BacklinksTree implements TreeSource {
   /** Files and lines under each group, computed when first expanded. */
   private readonly files = new Map<Group, Promise<string[]>>();
   private readonly lines = new Map<string, MentionLine[]>();
-  /** What each note's text said last time, for the refresh after every typing pause. */
-  private readonly mentions = new UnlinkedCache();
+  /**
+   * One per index, never shared: two copies of a folder have equal paths, and
+   * every index counts its revisions from the start.
+   */
+  private readonly kept = new WeakMap<VaultIndex, Kept>();
   /** Counts `setTarget` calls, so a lookup that answers late knows it was superseded. */
   private lastCall = 0;
   /**
@@ -251,17 +269,44 @@ export class BacklinksTree implements TreeSource {
     }
     const paths = index.backlinks(target.path).map((link) => link.path);
     const options = { extraContext: this.extraContext() };
+    // A note's lines also depend on what its links resolve to.
+    const resolution = versionStamp(index, "paths", "links");
+    const key =
+      resolution &&
+      JSON.stringify([target.path, options.extraContext, resolution]);
+    const cache = this.keptFor(index).linked;
     for (const path of paths) {
-      const text = await this.vaults.text(this.uriOf(target, path));
+      const lines = await this.linkedIn(target, path, { options, key, cache });
       if (epoch !== this.epoch) {
         return [];
       }
-      this.lines.set(
-        `linked:${path}`,
-        linkedLines(text, this.isTarget(target, path), options),
-      );
+      this.lines.set(`linked:${path}`, lines);
     }
+    cache.retain(new Set(paths));
     return this.sorted(target, paths);
+  }
+
+  /** A linking note's lines, read only when they may have changed. */
+  private async linkedIn(
+    target: Target,
+    path: string,
+    scan: {
+      options: MentionOptions;
+      key: string | undefined;
+      cache: UnlinkedCache;
+    },
+  ): Promise<MentionLine[]> {
+    const revision = target.vault.index.revision(path);
+    const kept = scan.key && scan.cache.find(path, revision, scan.key);
+    if (kept) {
+      return kept;
+    }
+    const text = await this.vaults.text(this.uriOf(target, path));
+    const lines = linkedLines(text, this.isTarget(target, path), scan.options);
+    if (scan.key) {
+      scan.cache.keep(path, revision, scan.key, lines);
+    }
+    return lines;
   }
 
   private async unlinkedFiles(target: Target): Promise<string[]> {
@@ -277,6 +322,7 @@ export class BacklinksTree implements TreeSource {
     const paths: string[] = [];
     const options = { extraContext: this.extraContext() };
     const key = JSON.stringify([names, options.extraContext]);
+    const cache = this.keptFor(index).mentions;
     const visited = new Set<string>();
     for (const file of index.files()) {
       const isCandidate =
@@ -292,6 +338,7 @@ export class BacklinksTree implements TreeSource {
         names,
         options,
         key,
+        cache,
       });
       if (epoch !== this.epoch) {
         return [];
@@ -304,7 +351,7 @@ export class BacklinksTree implements TreeSource {
         paths.push(file.path);
       }
     }
-    this.mentions.retain(visited);
+    cache.retain(visited);
     return this.sorted(target, paths);
   }
 
@@ -315,9 +362,14 @@ export class BacklinksTree implements TreeSource {
   private async mentionsIn(
     revision: number,
     file: VaultFile,
-    scan: { names: readonly string[]; options: MentionOptions; key: string },
+    scan: {
+      names: readonly string[];
+      options: MentionOptions;
+      key: string;
+      cache: UnlinkedCache;
+    },
   ): Promise<MentionLine[] | undefined> {
-    const kept = this.mentions.find(file.path, revision, scan.key);
+    const kept = scan.cache.find(file.path, revision, scan.key);
     if (kept) {
       return kept;
     }
@@ -326,8 +378,17 @@ export class BacklinksTree implements TreeSource {
       return undefined;
     }
     const lines = unlinkedLines(text, scan.names, scan.options);
-    this.mentions.keep(file.path, revision, scan.key, lines);
+    scan.cache.keep(file.path, revision, scan.key, lines);
     return lines;
+  }
+
+  private keptFor(index: VaultIndex): Kept {
+    let kept = this.kept.get(index);
+    if (!kept) {
+      kept = { mentions: new UnlinkedCache(), linked: new UnlinkedCache() };
+      this.kept.set(index, kept);
+    }
+    return kept;
   }
 
   private sorted(target: Target, paths: readonly string[]): string[] {
@@ -348,13 +409,6 @@ export function parseSortOrder(value: unknown): BacklinkSortOrder {
     ? (value as BacklinkSortOrder)
     : "alphabetical";
 }
-
-/** Obsidian compares names numerically: "Note 2" before "Note 10". */
-const NAME_ORDER = new Intl.Collator(undefined, {
-  usage: "sort",
-  sensitivity: "base",
-  numeric: true,
-});
 
 /** Obsidian backlinks sortOrder (file name / modified time). */
 export function sortBacklinkPaths(

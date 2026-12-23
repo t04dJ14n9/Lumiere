@@ -87,6 +87,7 @@ function wireRefresh(
   };
   ctx.effect(() => () => clearTimeout(timer));
   ctx.effect(() => ctx.activeEditor.onNoteChanged(schedule));
+  ctx.effect(() => ctx.settings.onChange(schedule));
   ctx.effect(() => ctx.on("vault/resolved", schedule));
   ctx.effect(() =>
     ctx.hostCommands.register(OPEN_COMMAND, (uri, offset) =>
@@ -130,9 +131,6 @@ function wireSortMenus(ctx: OutgoingCtx, schedule: () => void) {
       setSort(NEXT_SORT.byModifiedTimeReverse),
     ),
   );
-  // Do not call settings.onChange — leave-no-trace fakes keep a single
-  // listener for feature enablement. Sort context syncs on refresh /
-  // sort commands instead.
   ctx.effect(() => () => {
     void (async () => {
       for (const key of [
@@ -193,9 +191,6 @@ function wireExtraContext(ctx: OutgoingCtx, refresh: () => Promise<void>) {
       setExtraContext(false),
     ),
   );
-  // Do not call settings.onChange here — leave-no-trace fakes keep a
-  // single listener for feature enablement. Context syncs on refresh /
-  // enable-disable commands instead.
   seedExtraContext(ctx);
   ctx.effect(() => () => clearExtraContext(ctx));
 }

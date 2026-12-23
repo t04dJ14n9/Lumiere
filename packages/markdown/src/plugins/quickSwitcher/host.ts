@@ -27,6 +27,7 @@ export const quickSwitcherHost: Plugin = {
     ctx.on("editor/opened", (panel) => {
       void rememberOpen(ctx.storage, panel.document.uri);
     });
+    ctx.effect(() => trackViewedNote(ctx));
     ctx.effect(() => {
       const disposers = keys.register();
       return async () => {
@@ -40,6 +41,22 @@ export const quickSwitcherHost: Plugin = {
     );
   },
 };
+
+/**
+ * Keep the note in front first in the recent order: going back to an open tab
+ * opens no editor. The note already in front when the plugin starts counts.
+ */
+function trackViewedNote(ctx: Context) {
+  const remember = () => {
+    const note = ctx.activeEditor.note();
+    // Tabs also change on dirty and pin, so most events move nothing.
+    if (note && note !== readRecent(ctx.storage)[0]) {
+      void rememberOpen(ctx.storage, note);
+    }
+  };
+  remember();
+  return ctx.activeEditor.onNoteChanged(remember);
+}
 
 /** Ask for a note, then open or create it as the accepting key says. */
 async function runSwitcher(ctx: Context, keys: AcceptKeys): Promise<void> {

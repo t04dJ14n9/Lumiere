@@ -1,5 +1,6 @@
 import { Text } from "@codemirror/state";
 import { parseMarkdown } from "../dialect/parser";
+import { RecentlyUsed } from "../../shared/recently-used";
 import { extractBlocks } from "./block-extract";
 import { extractHeadings, headingText } from "./heading-extract";
 import { positionIn } from "./position";
@@ -12,14 +13,29 @@ export interface SourceRange {
 
 type HeadingEntry = NoteMetadata["headings"][number] & { written: string };
 
+interface Targets {
+  headings: HeadingEntry[];
+  blocks: NoteMetadata["blocks"];
+}
+
+// Many embeds of one note each ask for a section of the same text. Few are
+// kept, because each holds a whole note.
+const recentTargets = new RecentlyUsed<string, Targets>(4);
+
 /**
  * What a link's `#fragment` can name: the note's headings and block ids, as
  * `metadata()` finds them, without `metadata()`'s YAML runtime.
  */
-function fragmentTargets(source: string): {
-  headings: HeadingEntry[];
-  blocks: NoteMetadata["blocks"];
-} {
+function fragmentTargets(source: string): Targets {
+  let targets = recentTargets.get(source);
+  if (!targets) {
+    targets = readTargets(source);
+    recentTargets.set(source, targets);
+  }
+  return targets;
+}
+
+function readTargets(source: string): Targets {
   const doc = Text.of(source.split("\n"));
   const tree = parseMarkdown(doc);
   const position = positionIn(doc);

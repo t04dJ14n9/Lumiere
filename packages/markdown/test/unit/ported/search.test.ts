@@ -245,3 +245,16 @@ test("parser retains exact error offsets after groups and property values", () =
     message: "Expected a search term at character 7.",
   });
 });
+
+test("a colon in a URL, `::` or a Windows path is text, not the property shorthand", () => {
+  for (const value of [
+    "https://example.com/page",
+    "std::vector",
+    "C:\\Users",
+  ]) {
+    assert.deepEqual(parseSearch(value), { kind: "text", value });
+  }
+  assert.equal(parseSearch("status:/do.*/").kind, "property");
+  // Only a drive is one letter long; a longer name keeps its escaped value.
+  assert.equal(parseSearch("status:\\d+").kind, "property");
+});

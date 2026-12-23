@@ -146,3 +146,79 @@ test("an unsaved mention that is undone before the index parses it leaves no row
     await refresh(new BacklinksTree(live.vaults), "Target.md"),
   );
 });
+
+test("a typing pause reads no linking note again until it, or how its links resolve, changes", async () => {
+  const live = counted();
+  const tree = new BacklinksTree(live.vaults);
+  const linkingReads = () => live.reads.filter((uri) => uri === uriOf("A.md"));
+  await refresh(tree, "Target.md");
+  live.reads.length = 0;
+  live.edit(
+    "Target.md",
+    "---\naliases: [Big Map]\n---\nmore words, Target body [[Other]]",
+  );
+  await refresh(tree, "Target.md");
+  assert.deepEqual(linkingReads(), []);
+
+  live.edit("A.md", "Now links [[Target]] there");
+  const changed = await refresh(tree, "Target.md");
+  assert.equal(linkingReads().length, 1);
+  assert.match(JSON.stringify(changed), /there/);
+
+  live.reads.length = 0;
+  live.index.upsertFile({
+    uri: uriOf("sub/Target.md"),
+    path: "sub/Target.md",
+    mtime: 1,
+    size: 1,
+  });
+  await refresh(tree, "Target.md");
+  assert.equal(linkingReads().length, 1);
+});
+
+test("vaults with the same paths show their own lines, not each other's", async () => {
+  // Two copies of one notes folder: equal paths, revisions and counters.
+  const copy = (word: string) =>
+    memoryVaults(
+      {
+        "Target.md": "",
+        "A.md": `${word} linked [[Target]]`,
+        "C.md": `${word} mentions target`,
+      },
+      `memory:///${word}`,
+    );
+  const one = copy("one");
+  const two = copy("two");
+  const of = (uri: string) => (uri.startsWith("memory:///one/") ? one : two);
+  const tree = new BacklinksTree({
+    ...one.vaults,
+    locate: (uri) => of(uri).vaults.locate(uri),
+    text: (uri) => of(uri).vaults.text(uri),
+  });
+  for (const word of ["one", "two", "one"]) {
+    await tree.setTarget(`memory:///${word}/Target.md`);
+    const rows = JSON.stringify(await render(tree));
+    assert.ok(rows.includes(`${word} linked`), rows);
+    assert.ok(rows.includes(`${word} mentions`), rows);
+  }
+});
+
+test("a folder indexed again, its revisions starting over, is read again", async () => {
+  const folder = (word: string) =>
+    memoryVaults({
+      "Target.md": "",
+      "A.md": `${word} linked [[Target]]`,
+      "C.md": `${word} mentions target`,
+    });
+  let current = folder("first");
+  const tree = new BacklinksTree({
+    ...current.vaults,
+    locate: (uri) => current.vaults.locate(uri),
+    text: (uri) => current.vaults.text(uri),
+  });
+  await refresh(tree, "Target.md");
+  current = folder("second");
+  const rows = JSON.stringify(await refresh(tree, "Target.md"));
+  assert.ok(rows.includes("second linked"), rows);
+  assert.ok(rows.includes("second mentions"), rows);
+});

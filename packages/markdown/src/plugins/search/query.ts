@@ -1,7 +1,11 @@
+import { Text } from "@codemirror/state";
 import type { VaultIndex, VaultFile } from "../vault/api";
+import { parseMarkdown } from "../../markdown/dialect/parser";
+import { withoutCarriageReturns } from "../../markdown/metadata/source-offsets";
 import type { Cancellation } from "../../shared/rpc/lifecycle";
 import { RpcError } from "../../shared/rpc/lifecycle";
 import { folderOf, nameOf, relativeVaultPath } from "../../shared/vault-path";
+import { NAME_ORDER } from "../../shared/name-order";
 import {
   SearchTimeoutError,
   type SearchEvaluator,
@@ -55,7 +59,7 @@ export async function searchVault(input: SearchInput): Promise<SearchResponse> {
   const files = vault
     .files()
     .filter((file) => !file.excluded)
-    .sort((a, b) => a.path.localeCompare(b.path));
+    .sort((a, b) => byNumberedName(a.path, b.path));
   const documents = readAhead(
     files,
     (file) => prepareDocument(input, origin.path, file),
@@ -85,8 +89,8 @@ export async function searchVault(input: SearchInput): Promise<SearchResponse> {
   emit.flush();
   results.sort(
     (a, b) =>
-      nameOf(a.path).localeCompare(nameOf(b.path)) ||
-      a.path.localeCompare(b.path),
+      byNumberedName(nameOf(a.path), nameOf(b.path)) ||
+      byNumberedName(a.path, b.path),
   );
   return {
     results,
@@ -94,6 +98,10 @@ export async function searchVault(input: SearchInput): Promise<SearchResponse> {
     ...(skipped.length > 0 ? { skipped } : {}),
     ...(stopped ? { [stopped]: true } : {}),
   };
+}
+
+function byNumberedName(a: string, b: string): number {
+  return NAME_ORDER.compare(a, b) || a.localeCompare(b);
 }
 
 /** Why a search ends before its next note: a limit it has reached. */
@@ -267,9 +275,24 @@ async function searchDocument(
   };
 }
 
-function blankQueryFences(text: string): string {
-  return text.replace(
-    /^(`{3,}|~{3,})[ \t]*query\b[^\r\n]*\r?\n[\s\S]*?(?:^\1[ \t]*$|$)/gm,
-    (match) => match.replace(/[^\r\n]/g, " "),
-  );
+/** The note's text with its query blocks blanked, wherever they are nested. */
+function blankQueryFences(source: string): string {
+  // Lezer ends lines at `\n` and would read a `\r` as part of a fence.
+  const { text, toSource } = withoutCarriageReturns(source);
+  let blanked = source;
+  parseMarkdown(Text.of(text.split("\n"))).iterate({
+    enter({ name, from, to, node }) {
+      const info = name === "FencedCode" ? node.getChild("CodeInfo") : null;
+      if (!info || !/^query\b/i.test(text.slice(info.from, info.to))) {
+        return;
+      }
+      const start = toSource(from);
+      const end = toSource(to);
+      blanked =
+        blanked.slice(0, start) +
+        blanked.slice(start, end).replace(/[^\r\n]/g, " ") +
+        blanked.slice(end);
+    },
+  });
+  return blanked;
 }

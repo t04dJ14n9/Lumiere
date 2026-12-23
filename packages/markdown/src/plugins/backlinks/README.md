@@ -16,11 +16,14 @@ mentions come from the vault index (`vault.backlinks`), which inverts each
 note's resolved links; the lines are found by parsing each linking note's
 current text. Unlinked mentions are computed only when that section is
 expanded: every note that does not already link here is searched for the
-note's basename and aliases as whole words, outside links and properties.
+note's basename and aliases as whole words, outside links and properties
+(each Han or kana character counts as a word, so a Chinese or Japanese name is
+found inside running text; a one-character name must stand apart).
 The view refreshes after every typing pause, so each note's lines are kept
 while its text cannot have changed (its `VaultIndex.revision` is the one
-taken before the text was read) and for the same names; a pause reads and
-parses only what changed.
+taken before the text was read) and for the same names; the lines of linking
+notes are kept the same way until the vault's files or links change. A pause
+reads and parses only what changed.
 
 For a PDF, the linking notes come from the notes' parsed links, so listing
 them reads no note; a note's text is read when its row is expanded. Each line
@@ -49,7 +52,7 @@ first note or PDF is located.
 - `host.ts`: the plugin: view, status bar, refresh and the open command.
 - `tree.ts`: the view's tree for one note or PDF.
 - `pdf-links.ts`: the notes that link to a PDF and what each link says (page, quoted passage).
-- `unlinked-cache.ts`: the unlinked mentions found in each note, kept until its text may have changed.
+- `unlinked-cache.ts`: the mention lines found in each note, linked and unlinked, kept until they may have changed.
 - Linked/unlinked mention line matching lives in `src/markdown/mentions.ts` (shared with Forward links).
 - `manifest.ts`: the view contribution.
 

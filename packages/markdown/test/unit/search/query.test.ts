@@ -398,3 +398,83 @@ test("cancelling the search ends it, even when the evaluation then times out", a
     { code: "Cancelled" },
   );
 });
+
+test("results list numbered notes by number", async () => {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const path of ["Note 10.md", "Note 2.md", "source.md"]) {
+    index.upsertFile({
+      path,
+      uri: `file:///vault/${encodeURI(path)}`,
+      mtime: 0,
+      size: 10,
+    });
+  }
+  const result = await searchVault({
+    vault: index,
+    source: "file:///vault/source.md",
+    worker: {
+      ready: Promise.resolve(),
+      includesFiles: false,
+      requiresText: true,
+      requiresMetadata: false,
+      stopped: false,
+      matches: inWorker("word"),
+      dispose: async () => {},
+    },
+    token: new CancelToken(),
+    read: async (uri) => (uri.endsWith("source.md") ? "" : "word"),
+  });
+  assert.deepEqual(
+    result.results.map((item) => item.path),
+    ["Note 2.md", "Note 10.md"],
+  );
+});
+
+test("a note's own query blocks are not searched in a callout, a list or over several lines", async () => {
+  const fences = [
+    "```query\nzebra\nOR giraffe\n```",
+    "```Query\nzebra\n```",
+    "> [!todo]\n> ```query\n> zebra\n> ```",
+    "- item\n\n  ~~~query\n  zebra\n  ~~~",
+    "- ```query\r\n  zebra\r\n  ```",
+  ];
+  for (const fence of fences) {
+    const index = new MemoryVaultIndex({
+      root: "file:///vault",
+      folderNote: "",
+      linkFormat: "shortest",
+    });
+    for (const path of ["other.md", "source.md"]) {
+      index.upsertFile({
+        path,
+        uri: `file:///vault/${path}`,
+        mtime: 0,
+        size: 10,
+      });
+    }
+    const result = await searchVault({
+      vault: index,
+      source: "file:///vault/source.md",
+      worker: {
+        ready: Promise.resolve(),
+        includesFiles: false,
+        requiresText: true,
+        requiresMetadata: false,
+        stopped: false,
+        matches: inWorker("zebra OR giraffe"),
+        dispose: async () => {},
+      },
+      token: new CancelToken(),
+      read: async (uri) => (uri.endsWith("source.md") ? fence : "zebra"),
+    });
+    assert.deepEqual(
+      result.results.map((item) => item.path),
+      ["other.md"],
+      fence,
+    );
+  }
+});

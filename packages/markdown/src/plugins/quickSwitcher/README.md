@@ -58,7 +58,8 @@ switcher sets): its command notes how to open, then accepts the selected row
   `keybindings.json`:
   `{ "key": "ctrl+o", "mac": "cmd+o", "command": "vscodian.markdown.quickSwitcher", "when": "activeCustomEditorId == 'vscodian.markdown.editor'" }`.
 - An empty query lists recently opened files (workspace storage), then falls
-  back to recently modified for notes never opened here. Obsidian lists only
+  back to recently modified for notes never opened here. A note moves to the
+  front each time its tab comes to the front. Obsidian lists only
   recently opened files, attachments included; here an attachment counts as
   opened when it was opened from the switcher, since VS Code's image and PDF
   editors do not report opens to VSCodian.

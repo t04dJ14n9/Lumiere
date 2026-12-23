@@ -7,6 +7,7 @@ import {
 } from "./metadata/linkpaths";
 import type { LinkMetadata, Position } from "./metadata";
 import { splitLinktext, type LinkSyntax } from "../shared/vault-path";
+import { WIDE } from "../shared/fuzzy";
 
 /** One line of context for a mention, shown under its note. */
 export interface MentionLine {
@@ -57,53 +58,107 @@ function linkedLine(
 
 /**
  * Lines that mention one of the note's names (its basename and aliases) as a
- * whole word outside any link, as Obsidian's **Unlinked mentions**.
- * Properties are not searched.
+ * whole word outside any link, as Obsidian's **Unlinked mentions**. Each Han
+ * or kana character is a word of its own, except that a name of one character
+ * must stand apart. Properties are not searched.
  */
 export function unlinkedLines(
   text: string,
   names: readonly string[],
   options: MentionOptions = {},
 ): MentionLine[] {
-  const pattern = namePattern(names);
-  if (!pattern) {
-    return [];
-  }
-  const note = metadata(text);
-  const skipped = [...note.links, ...note.embeds].map((link) => [
-    link.position.start.offset,
-    link.position.end.offset,
-  ]);
-  const bodyStart = note.frontmatter ? frontmatterEnd(text) : 0;
-  const lines = text.split("\n");
-  const mentions: MentionLine[] = [];
-  for (const match of text.matchAll(pattern)) {
-    const offset = match.index;
-    const isInside = skipped.some(
-      ([from, to]) => offset >= from! && offset < to!,
-    );
-    if (offset >= bodyStart && !isInside) {
-      mentions.push(
-        contextLine(lines, positionAt(lines, offset), options.extraContext),
-      );
-    }
-  }
-  return mentions.sort((a, b) => a.offset - b.offset);
+  return unlinkedSearch(text, options)(names);
 }
 
-function namePattern(names: readonly string[]): RegExp | undefined {
-  const words = names
+/**
+ * `unlinkedLines` for one text and many sets of names: the text is parsed at
+ * most once, and not at all while no name matches it.
+ */
+export function unlinkedSearch(
+  text: string,
+  options: MentionOptions = {},
+): (names: readonly string[]) => MentionLine[] {
+  let parsed: ReturnType<typeof searchable> | undefined;
+  return (names) => {
+    const words = searchedNames(names);
+    const pattern = occursIn(text, words) ? namePattern(words) : undefined;
+    const matches = pattern ? [...text.matchAll(pattern)] : [];
+    if (matches.length === 0) {
+      return [];
+    }
+    const { skipped, bodyStart, lines } = (parsed ??= searchable(text));
+    const mentions: MentionLine[] = [];
+    for (const match of matches) {
+      const offset = match.index;
+      const isInside = skipped.some(
+        ([from, to]) => offset >= from! && offset < to!,
+      );
+      if (offset >= bodyStart && !isInside) {
+        mentions.push(
+          contextLine(lines, positionAt(lines, offset), options.extraContext),
+        );
+      }
+    }
+    return mentions.sort((a, b) => a.offset - b.offset);
+  };
+}
+
+/** Where a text can hold a mention: its lines, past properties, outside links. */
+function searchable(text: string) {
+  const note = metadata(text);
+  return {
+    skipped: [...note.links, ...note.embeds].map((link) => [
+      link.position.start.offset,
+      link.position.end.offset,
+    ]),
+    bodyStart: note.frontmatter ? frontmatterEnd(text) : 0,
+    lines: text.split("\n"),
+  };
+}
+
+/** The names worth looking for, longest first so that it wins at a position. */
+function searchedNames(names: readonly string[]): string[] {
+  return names
     .map((name) => name.trim())
     .filter((name) => name.length > 0)
-    .sort((a, b) => b.length - a.length)
-    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (words.length === 0) {
-    return undefined;
-  }
-  return new RegExp(
-    `(?<![\\p{L}\\p{N}])(?:${words.join("|")})(?![\\p{L}\\p{N}])`,
-    "giu",
+    .sort((a, b) => b.length - a.length);
+}
+
+/**
+ * Whether any name is in the text at all, ignoring case as `namePattern` does.
+ * That pattern opens with a lookbehind, which is tried at every position: over
+ * every name of a vault it blocks for seconds, and this far cheaper test rules
+ * out almost all of them.
+ */
+function occursIn(text: string, names: readonly string[]): boolean {
+  return (
+    names.length > 0 &&
+    new RegExp(names.map(escaped).join("|"), "iu").test(text)
   );
+}
+
+function namePattern(names: readonly string[]): RegExp {
+  return new RegExp(names.map(wholeWord).join("|"), "giu");
+}
+
+function escaped(name: string): string {
+  return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const LETTER = "[\\p{L}\\p{N}]";
+/** A letter or digit that makes one word with the one beside it. */
+const JOINING = `(?!${WIDE.source})${LETTER}`;
+
+/** `name` as a pattern that does not match inside a longer word. */
+function wholeWord(name: string): string {
+  const chars = [...name];
+  const literal = escaped(name);
+  if (chars.length === 1) {
+    return `(?<!${LETTER})${literal}(?!${LETTER})`;
+  }
+  const before = WIDE.test(chars[0]!) ? "" : `(?<!${JOINING})`;
+  const after = WIDE.test(chars.at(-1)!) ? "" : `(?!${JOINING})`;
+  return `${before}${literal}${after}`;
 }
 
 function frontmatterEnd(text: string): number {

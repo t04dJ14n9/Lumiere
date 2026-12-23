@@ -217,6 +217,18 @@ test("Backlinks and Forward Links stay off when turned off", async () => {
   await root.dispose();
 });
 
+/** Let `host` keep every settings listener; the answer calls them all. */
+function settingsListeners(host: ReturnType<typeof hostWith>): () => void {
+  const listeners = new Set<() => void>();
+  host.settings.onChange = (listener) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  return () => listeners.forEach((listener) => listener());
+}
+
 test("view plugins follow the active note and their setting, and clean up when turned off", async () => {
   const { vaults, opened } = memoryVaults(notes);
   const fake = fakeViews({
@@ -226,11 +238,7 @@ test("view plugins follow the active note and their setting, and clean up when t
   const root = createRoot();
   root.provide("vaults", vaults);
   const host = hostWith(fake);
-  let configure = () => {};
-  host.settings.onChange = (listener) => {
-    configure = listener;
-    return () => {};
-  };
+  const configure = settingsListeners(host);
   provideHostServices(root, host);
   workbenchFeatures(root, host.settings, [
     { manifest: backlinks, plugin: backlinksHost },
@@ -418,4 +426,33 @@ test("unlinked mentions skip a failed read and still list readable notes", async
     (await tree.children(group)).map((node) => node.label),
     ["Mention"],
   );
+});
+
+test("Backlinks and Forward Links take a changed sort or context setting at once", async () => {
+  const fake = fakeViews({});
+  const contexts = new Map<unknown, unknown>();
+  fake.host.hostCommands.execute = async (id, key, value) => {
+    if (id === "setContext") {
+      contexts.set(key, value);
+    }
+    return undefined;
+  };
+  const changed = settingsListeners(fake.host);
+  const root = createRoot();
+  root.provide("vaults", memoryVaults(notes).vaults);
+  provideHostServices(root, fake.host);
+  root.plugin(backlinksHost);
+  root.plugin(outgoingLinksHost);
+  await root.settled();
+  await wait();
+  fake.settings["backlinks.extraContext"] = true;
+  fake.settings["outgoingLinks.sortOrder"] = "byModifiedTime";
+  changed();
+  await wait(400);
+  assert.equal(contexts.get("vscodian.markdown.backlinks.extraContext"), true);
+  assert.equal(
+    contexts.get("vscodian.markdown.outgoingLinks.sortByModifiedTime"),
+    true,
+  );
+  await root.dispose();
 });

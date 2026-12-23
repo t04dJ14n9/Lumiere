@@ -81,3 +81,15 @@ test("extraContext surrounds the match with adjacent lines", () => {
   assert.equal(plain?.before, undefined);
   assert.equal(plain?.after, undefined);
 });
+
+test("a Han or kana name is mentioned inside running text, and so is a Latin one beside it", () => {
+  const found = (text: string, name: string) =>
+    unlinkedLines(text, [name]).map((line) => line.col);
+  assert.deepEqual(found("今天讨论了项目计划的进度。", "项目计划"), [5]);
+  assert.deepEqual(found("関連は東京大学です", "東京大学"), [3]);
+  assert.deepEqual(found("这个API很好", "api"), [2]);
+  assert.deepEqual(found("看API2和xAPI", "API"), []);
+  assert.deepEqual(found("第API章", "第API章"), [0]);
+  // One character would match nearly every line: it stays a word of its own.
+  assert.deepEqual(found("我的书，书。", "书"), [4]);
+});
