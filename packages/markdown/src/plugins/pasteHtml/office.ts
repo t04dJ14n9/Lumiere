@@ -1,8 +1,8 @@
 import type TurndownService from "turndown";
 
 /**
- * Rules for office suites, which say bold and italic in CSS rather than with
- * `<strong>` and `<em>`. Google Docs wraps a whole copy in
+ * Rules for office suites, which say bold, italic and struck through in CSS
+ * rather than with `<strong>`, `<em>` and `<s>`. Google Docs wraps a whole copy in
  * `<b style="font-weight:normal" id="docs-internal-guid-…">`.
  */
 export function registerStyledTextRules(converter: TurndownService): void {
@@ -14,11 +14,11 @@ export function registerStyledTextRules(converter: TurndownService): void {
   converter.addRule("styledText", {
     filter: (node) =>
       node.nodeName === "SPAN" &&
-      ((isBoldSpan(node) && !insideBold(node)) || isItalicSpan(node)),
+      (addsBold(node) || isItalicSpan(node) || addsStrike(node)),
     replacement: (content, node) => {
-      const bold = isBoldSpan(node) && !insideBold(node);
-      const italic = isItalicSpan(node);
-      return wrapped(wrapped(content, italic ? "_" : ""), bold ? "**" : "");
+      const italic = wrapped(content, isItalicSpan(node) ? "_" : "");
+      const bold = wrapped(italic, addsBold(node) ? "**" : "");
+      return wrapped(bold, addsStrike(node) ? "~~" : "");
     },
   });
 }
@@ -109,6 +109,45 @@ function fontWeight(node: HTMLElement): "bold" | "normal" | undefined {
 
 function isBoldSpan(node: HTMLElement): boolean {
   return fontWeight(node) === "bold";
+}
+
+function addsBold(node: HTMLElement): boolean {
+  return isBoldSpan(node) && !insideBold(node);
+}
+
+function isStruck(node: HTMLElement): boolean {
+  return /text-decoration(?:-line)?\s*:[^;]*line-through/i.test(style(node));
+}
+
+/** Struck through, and not already within an element written as `~~`. */
+function addsStrike(node: HTMLElement): boolean {
+  if (!isStruck(node) || isInStruckSpan(node)) {
+    return false;
+  }
+  for (
+    let parent = node.parentNode as HTMLElement | null;
+    parent?.getAttribute;
+    parent = parent.parentNode as HTMLElement | null
+  ) {
+    if (/^(S|DEL|STRIKE)$/.test(parent.nodeName)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Within a span struck through in CSS, which writes the `~~` for it. */
+export function isInStruckSpan(node: HTMLElement): boolean {
+  for (
+    let parent = node.parentNode as HTMLElement | null;
+    parent?.getAttribute;
+    parent = parent.parentNode as HTMLElement | null
+  ) {
+    if (parent.nodeName === "SPAN" && isStruck(parent)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function isItalicSpan(node: HTMLElement): boolean {

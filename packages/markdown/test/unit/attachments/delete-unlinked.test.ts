@@ -287,3 +287,27 @@ test("a note whose links could not be read frees nothing, since it may still use
   assert.deepEqual(run.removed, []);
   await run.dispose();
 });
+
+test("the confirmed attachment goes though the index has dropped the deleted note", async () => {
+  const run = await fixture({
+    answer: "Delete",
+    onAsk: (index) => index.deleteFile("A.md"),
+  });
+  await (await run.deleting(uriOf("A.md")))!();
+  assert.deepEqual(run.removed, [{ uri: uriOf("only-a.png"), trash: true }]);
+  await run.dispose();
+});
+
+test("a note restored while the question is open keeps its attachment", async () => {
+  const run = await fixture({
+    answer: "Delete",
+    onAsk: (index) => {
+      index.deleteFile("A.md");
+      index.upsertFile({ uri: uriOf("A.md"), path: "A.md", mtime: 2, size: 1 });
+      index.setMetadata("A.md", metadata("![[only-a.png]]"));
+    },
+  });
+  await (await run.deleting(uriOf("A.md")))!();
+  assert.deepEqual(run.removed, []);
+  await run.dispose();
+});

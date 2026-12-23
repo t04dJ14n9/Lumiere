@@ -217,3 +217,47 @@ test("a property link is always a wikilink, as Obsidian writes one", () => {
     "[[../assets/photo.png]]",
   );
 });
+
+test("in a table the embed's pipes are escaped, and a size is kept", () => {
+  const embed = (_url: string, alt: string) =>
+    embedFor({
+      path: "Image.gif",
+      notePath: "A.md",
+      format: "shortest",
+      isNameUnique: true,
+      useWikilinks: true,
+      alt,
+    });
+  const images = (text: string) =>
+    withDownloadedImages(text, embed).map((edit) => edit.insert);
+  const url = "https://ex.com/a.gif";
+  assert.deepEqual(
+    images(`| Pic |\n| --- |\n| ![Cat](${url}) |\n| ![Dog\\|100](${url}) |`),
+    ["![[Image.gif\\|Cat]]", "![[Image.gif\\|Dog\\|100]]"],
+  );
+  assert.deepEqual(images(`> | Pic |\n> | --- |\n> | ![Cat](${url}) |`), [
+    "![[Image.gif\\|Cat]]",
+  ]);
+  assert.deepEqual(images(`![Cat|100](${url}) | ![Dog](${url})`), [
+    "![[Image.gif|Cat|100]]",
+    "![[Image.gif|Dog]]",
+  ]);
+});
+
+test("a relative link that another vault file would answer starts with ./", () => {
+  const link = {
+    path: "notes/Image.gif",
+    notePath: "notes/A.md",
+    format: "relative" as const,
+    isNameUnique: false,
+    useWikilinks: true,
+    vaultPaths: ["image.gif", "notes/A.md"],
+  };
+  assert.equal(embedFor(link), "![[./Image.gif]]");
+  assert.equal(propertyLinkFor(link), "[[./Image.gif]]");
+  assert.equal(embedFor({ ...link, useWikilinks: false }), "![](./Image.gif)");
+  assert.equal(
+    embedFor({ ...link, vaultPaths: ["other/Image.gif"] }),
+    "![[Image.gif]]",
+  );
+});

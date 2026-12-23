@@ -15,13 +15,22 @@ than replace that file. The host half answers each note page's `save` (bytes)
 and `importUrl` (http(s) / file://) RPCs; a `file://` source is read only from
 inside a workspace folder or the note's vault (`local-source.ts`). The webview
 half handles drag-and-drop, binary image paste, and rewrites remote / data-URI
-images after HTML→Markdown paste.
+images after HTML→Markdown paste, leaving those written in code. A pasted image's embed replaces the
+selection and a dropped one goes where it was dropped, as ordinary text, as in
+Obsidian (on a rendered block, such as a table or callout, in a paragraph
+after it); typing while the file saves does not lose it
+(`src/webview/ui/slow-insert.ts`). An Explorer reclaim has no such place, so
+its embed gets a paragraph of its own.
 
 Drag-and-drop listens on the webview document (capture) and always
 `preventDefault`s file / uri-list drags so VS Code does not open the drop as a
 tab when the webview actually receives the event (OS drops; Explorer drops
 while holding Shift). Explorer drops that only carry URIs are imported on the
-host; OS `File` drops are read in the webview. A web address is imported only
+host; OS `File` drops are read in the webview. A file already in the note's
+vault is not copied: the note gets `![[image.png]]` or `[[Note]]`, as in
+Obsidian (`linkToFile`); a name holding `#`, `^`, `|`, `[` or `]` gets a
+Markdown link, and an image with `#` in its path is copied as before, since it
+would not render. A web address is imported only
 when it is an image's: an image dragged from a page (named by the dragged
 `<img>`) or an address whose path ends in an image extension. A link dragged
 from a browser is inserted as its text, as any dragged text is, and so is a link
@@ -43,7 +52,8 @@ editor in that column was a VSCodian note that is still open, it asks
 "Add image.png to note.md as an attachment?" and leaves the media tab open. It
 asks at most once per note and file in a window.
 Only **Add to Note** closes the tab, copies the file into
-`files.attachmentFolder` under a timestamp name, and inserts the embed. Such an
+`files.attachmentFolder` under a timestamp name (a file already in the vault
+is only linked), and inserts the embed. Such an
 open looks exactly like `code image.png` in a terminal, Quick Open or a
 double-click, which used to be inserted into the note without asking.
 Portable hosts omit the hook.
@@ -60,8 +70,8 @@ read. The files are found while the notes still exist, through the host
 service `hostDocuments.onWillDelete`, whose listener returns what to do once
 they are gone (`delete-unlinked.ts`). `always` then moves each attachment to
 the trash, through `workspace.files.remove` with `trash`, which honours VS
-Code's `files.enableTrash`. The list is worked out again once the question is
-answered, so a link added meanwhile keeps its file. `ask` first asks "Delete N
+Code's `files.enableTrash`. The list is checked again once the question is
+answered, so a link added or a note restored meanwhile keeps its file. `ask` first asks "Delete N
 attachments that no other note uses?" listing their paths: Delete, Always
 Delete and Never Delete
 (the last two also write the setting, as link updates' Always Update does);
@@ -83,7 +93,7 @@ is cut to its base name, loses control characters and what breaks a link, and
 keeps its extension only when that is an image's; anything else is saved under
 the extension the response implies, so a server cannot choose a `.php`. Each
 image becomes an embed in the Links format that keeps its alt text
-(`![[cat.png|A cat]]`), found again in the note as it is after the downloads,
+(`![[cat.png|A cat]]`, with `\|` in a table), found again in the note as it is after the downloads,
 in one edit. Only what is served as
 an image is saved: a response whose `Content-Type` is not `image/*` is skipped
 and its link stays, and when the type is missing or `application/octet-stream`

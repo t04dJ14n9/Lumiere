@@ -10,7 +10,7 @@ export {
   withDownloadedPropertyImages,
   type RemoteImage,
 } from "./download";
-export { embedFor, propertyLinkFor, type EmbedLink } from "./embed";
+export { embedFor, linkToFile, propertyLinkFor, type EmbedLink } from "./embed";
 export { insertEmbed } from "./insert";
 export {
   saveAttachment,

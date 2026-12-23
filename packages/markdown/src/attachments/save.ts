@@ -86,6 +86,7 @@ export async function saveAttachment(
       useWikilinks: input.useWikilinks,
       format: input.format,
       isNameUnique,
+      vaultPaths,
     }),
   };
 }

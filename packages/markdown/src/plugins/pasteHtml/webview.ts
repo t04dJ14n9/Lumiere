@@ -3,7 +3,8 @@ import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { Context, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import { markdownFromHtml } from "./conversion";
-import { acceptsHtml, pasteEditTracker, pasteTransformed } from "./paste";
+import { pasteEditTracker } from "../../webview/ui/slow-insert";
+import { acceptsHtml, pasteTransformed } from "./paste";
 export const pasteHtmlWebview: Plugin = {
   name: "pasteHtml",
   inject: { required: ["editor"] },
@@ -55,7 +56,7 @@ function registerPasteCapture(ctx: Context): void {
             if (target === outer && ctx.bail("editor/projectSelection")) {
               return;
             }
-            const html = event.clipboardData?.getData("text/html") ?? "";
+            const html = clipboardHtml(event.clipboardData);
             if (!html.trim()) {
               return;
             }
@@ -77,6 +78,19 @@ function registerPasteCapture(ctx: Context): void {
     ),
   );
 }
+/**
+ * The clipboard's HTML to convert. A VS Code or Cursor editor copy has none:
+ * its HTML is syntax highlighting, and its plain text is what was copied.
+ */
+export function clipboardHtml(
+  data: Pick<DataTransfer, "types" | "getData"> | null,
+): string {
+  if (!data || data.types.includes("vscode-editor-data")) {
+    return "";
+  }
+  return data.getData("text/html");
+}
+
 export function pasteView(
   event: ClipboardEvent,
   outer: EditorView,

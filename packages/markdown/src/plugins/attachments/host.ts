@@ -14,11 +14,15 @@ import type { Context, Plugin, PluginHandle } from "@workshop/core";
 import {
   decodeBase64,
   insertEmbed,
+  linkToFile,
   loadAttachmentSource,
   saveAttachment,
 } from "../../attachments";
 import type { EditorPanel } from "../editor/api";
 import type {} from "../vault/api";
+import { mediaKind } from "../../shared/media-kinds";
+import { extensionOf, lookupKey } from "../../shared/vault-path";
+import { relativeFilePath } from "../../shared/workspace-path";
 import { registerDeleteUnlinked } from "./delete-unlinked";
 import {
   noVaultMessage,
@@ -176,6 +180,10 @@ async function importUrlForPanel(
   url: string,
   { imagesOnly = false } = {},
 ): Promise<SaveResult> {
+  const linked = await linkInVault(ctx, panel, url);
+  if (linked) {
+    return linked;
+  }
   const loaded = await loadAttachmentSource(url, {
     imagesOnly,
     fetch: hostFetch,
@@ -195,6 +203,42 @@ async function importUrlForPanel(
     return fail(ctx, t("Could not download or read that image."));
   }
   return writeAttachment(ctx, panel, loaded.bytes, loaded.ext);
+}
+
+/**
+ * The link to `url` when it names a file of the note's vault, which is then
+ * not copied. Nothing is read, so the untrusted page may name any of them.
+ */
+async function linkInVault(
+  ctx: Context,
+  panel: EditorPanel,
+  url: string,
+): Promise<SaveResult | undefined> {
+  const target = await attachmentTarget(ctx, panel);
+  if (!target) {
+    return undefined;
+  }
+  // A remote window's drag names the host's files `vscode-remote:`.
+  const file = /^vscode-remote:/i.test(url)
+    ? `file://${new URL(url).pathname}`
+    : url;
+  const path = relativeFilePath(file, target.root);
+  const paths = target.vaultPaths ?? [];
+  if (path === undefined || !paths.includes(path)) {
+    return undefined;
+  }
+  // An image with `#` in its path is not rendered as one: copy it instead.
+  if (path.includes("#") && mediaKind(extensionOf(path)) === "image") {
+    return undefined;
+  }
+  const isNameUnique = !paths.some(
+    (other) => other !== path && lookupKey(other) === lookupKey(path),
+  );
+  return {
+    ok: true,
+    path,
+    embed: linkToFile({ ...target, path, isNameUnique }),
+  };
 }
 
 async function writeAttachment(

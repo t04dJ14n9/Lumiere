@@ -5,11 +5,12 @@ setting. It works in the note editor and focused table cell editors.
 
 ## How it works
 
-A capture listener finds the focused CodeMirror view, bypasses plain-text paste
-and literal code, then runs the awaited `paste/transform` pipeline. HTML is
+A capture listener finds the focused CodeMirror view, bypasses plain-text paste,
+literal code and copies from a VS Code or Cursor editor (their HTML is only
+syntax highlighting, so the plain text is pasted), then runs the awaited `paste/transform` pipeline. HTML is
 sanitized before conversion. Turndown handles ordinary blocks and literal escaping;
-custom rules preserve tables, tasks, wiki references, math, callouts, bare `<pre>`
-code, the bold and italic office suites set in CSS (Google Docs) and Word's
+custom rules preserve tables, tasks, wiki references, math, callouts, `<pre>`
+code, the bold, italic and strikethrough office suites set in CSS (Google Docs) and Word's
 list paragraphs. The paste
 applies only if the view, document and selection are still current.
 
@@ -18,10 +19,11 @@ applies only if the view, document and selection are still current.
 - `manifest.ts`: default enablement.
 - `api.ts`: typed paste data and transform event.
 - `conversion.ts`: conversion setup and semantic rules.
-- `special.ts`: math, callout, table and bare `<pre>` code-block conversion.
-- `office.ts`: bold and italic set in CSS, Google Docs' not-bold wrapper, and Word's list paragraphs as list items.
+- `special.ts`: math, callout, table and `<pre>` code-block conversion.
+- `office.ts`: bold, italic and strikethrough set in CSS, Google Docs' not-bold wrapper, and Word's list paragraphs as list items.
 - `links.ts`: wiki/media destinations and unsafe-scheme filtering.
-- `paste.ts`: code-context guard, and placing a slow paste through the edits made meanwhile.
+- `paste.ts`: code-context guard, and the slow paste.
+- `../../webview/ui/slow-insert.ts`: placing a slow paste through the edits made meanwhile.
 - `webview.ts`: sanitization, focused-view routing and listener lifecycle.
 
 ## Services, events and settings

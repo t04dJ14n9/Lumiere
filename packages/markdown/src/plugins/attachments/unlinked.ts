@@ -41,10 +41,22 @@ export function unlinkedAttachments(
       }
     }
   }
-  const candidates = [...linked.values()].filter((file) =>
-    index.backlinks(file.path).every((link) => going.has(link.path)),
+  return onlyLinkedFrom(index, [...linked.values()], going);
+}
+
+/**
+ * The files of `candidates` that no note outside `notes` links to and whose
+ * name no other file shares.
+ */
+export function onlyLinkedFrom(
+  index: VaultIndex,
+  candidates: readonly VaultFile[],
+  notes: ReadonlySet<string>,
+): VaultFile[] {
+  const unused = candidates.filter((file) =>
+    index.backlinks(file.path).every((link) => notes.has(link.path)),
   );
-  return withUniqueNames(index, candidates);
+  return withUniqueNames(index, unused);
 }
 
 function isAttachment(file: VaultFile): boolean {

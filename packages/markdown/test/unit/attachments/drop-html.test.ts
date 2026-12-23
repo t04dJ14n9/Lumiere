@@ -308,3 +308,18 @@ test("urisFromDataTransfer reads VS Code ResourceURLs JSON", () => {
   );
   assert.equal(isAttachmentDrag(transfer({ types: ["ResourceURLs"] })), true);
 });
+
+test("an image written inside code is an example, left as it is", async () => {
+  const code =
+    "`![a](https://ex.com/a.png)`\n\n```\n![b](https://ex.com/b.png)\n```";
+  const saved: string[] = [];
+  const out = await rewriteRemoteImages(
+    `---\n\n${code}\n\n[![c](https://ex.com/c.png "T")](https://ex.com)\n\n---`,
+    async (src) => {
+      saved.push(src);
+      return "![[c.png]]";
+    },
+  );
+  assert.deepEqual(saved, ["https://ex.com/c.png"]);
+  assert.equal(out, `---\n\n${code}\n\n[![[c.png]]](https://ex.com)\n\n---`);
+});

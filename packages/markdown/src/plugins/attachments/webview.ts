@@ -13,13 +13,16 @@ import {
   droppedLinkText,
   encodeBase64,
   filesFromDataTransfer,
-  insertEmbed,
   isHostSourceUrl,
   rewriteRemoteImages,
   shouldClaimEditorDrop,
 } from "../../attachments";
 import type {} from "../editor/api";
 import type {} from "../pasteHtml/api";
+import {
+  insertWhenReady,
+  pasteEditTracker,
+} from "../../webview/ui/slow-insert";
 import { IMPORT_URL_TIMEOUT_MS, protocol } from "./protocol";
 import { saveDropped, saveDroppedFile, type DropSaver } from "./drop-save";
 
@@ -46,6 +49,7 @@ function registerPasteTransform(ctx: Context): void {
 }
 
 function registerEditorCapture(ctx: Context): void {
+  ctx.effect(() => ctx.editor.extend(pasteEditTracker));
   ctx.effect(() =>
     ctx.editor.extend(
       ViewPlugin.define((view) => {
@@ -130,11 +134,16 @@ async function onDrop(
     }
     return;
   }
-  const embeds = await saveDropped(dropSaver(ctx), files, uris);
-  if (!isLive() || embeds.length === 0) {
-    return;
-  }
-  insertAt(target, pos, embeds.join("\n\n"));
+  await insertWhenReady({
+    view: target,
+    at: pos,
+    userEvent: "input.drop",
+    isLive,
+    make: async () => {
+      const embeds = await saveDropped(dropSaver(ctx), files, uris);
+      return embeds.length > 0 ? embeds.join("\n") : undefined;
+    },
+  });
 }
 
 function dropSaver(ctx: Context): DropSaver {
@@ -167,11 +176,12 @@ async function onPasteImage(
     return;
   }
   event.preventDefault();
-  const embed = await saveDroppedFile(dropSaver(ctx), file);
-  if (!isLive() || !embed) {
-    return;
-  }
-  insertAt(target, target.state.selection.main.head, embed);
+  await insertWhenReady({
+    view: target,
+    userEvent: "input.paste",
+    isLive,
+    make: () => saveDroppedFile(dropSaver(ctx), file),
+  });
 }
 
 function insertDroppedText(view: EditorView, pos: number, text: string): void {
@@ -179,18 +189,6 @@ function insertDroppedText(view: EditorView, pos: number, text: string): void {
     changes: { from: pos, insert: text },
     selection: { anchor: pos + text.length },
     userEvent: "input.drop",
-    scrollIntoView: true,
-  });
-}
-
-function insertAt(view: EditorView, pos: number, embed: string): void {
-  const edit = insertEmbed(view.state.doc.toString(), pos, embed);
-  view.dispatch({
-    changes: { from: edit.from, to: edit.to, insert: edit.insert },
-    selection: {
-      anchor: edit.from + edit.insert.length,
-    },
-    userEvent: "input",
     scrollIntoView: true,
   });
 }
@@ -203,7 +201,8 @@ async function saveSrc(ctx: Context, src: string): Promise<string | undefined> {
     }
     return saveBytes(ctx, decoded.bytes, decoded.ext);
   }
-  if (isHostSourceUrl(src)) {
+  // The host links a `vscode-remote:` file of the vault.
+  if (isHostSourceUrl(src) || src.startsWith("vscode-remote:")) {
     const result = await ctx.rpc.call(
       protocol,
       "importUrl",

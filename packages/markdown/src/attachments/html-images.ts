@@ -1,12 +1,9 @@
 import { decodeBase64 } from "./base64";
+import { remoteImages } from "./download";
 /**
  * Find remote / data-URI Markdown images and rewrite each successful save to
  * a vault embed. Failed items keep their original markdown (no broken links).
  */
-
-/** Markdown image whose destination is http(s) or a data URI. */
-const REMOTE_IMAGE =
-  /!\[([^\]]*)\]\((data:[^)\s]+|https?:[^)\s]+)(?:\s+"[^"]*")?\)/gi;
 
 export interface ImageCandidate {
   readonly full: string;
@@ -15,18 +12,15 @@ export interface ImageCandidate {
   readonly index: number;
 }
 
-/** Remote and data-URI images in Markdown produced by HTML paste. */
+/** Remote and data-URI images in Markdown produced by HTML paste; not those in code. */
 export function remoteImagesInMarkdown(markdown: string): ImageCandidate[] {
-  const found: ImageCandidate[] = [];
-  for (const match of markdown.matchAll(REMOTE_IMAGE)) {
-    found.push({
-      full: match[0]!,
-      alt: match[1] ?? "",
-      src: match[2]!,
-      index: match.index ?? 0,
-    });
-  }
-  return found;
+  // A pasted `---` rule at the start is not this note's frontmatter.
+  return remoteImages(`\n${markdown}`).map(({ url, alt, from, to }) => ({
+    full: markdown.slice(from - 1, to - 1),
+    alt,
+    src: url,
+    index: from - 1,
+  }));
 }
 
 /**
@@ -52,9 +46,13 @@ export async function rewriteRemoteImages(
       );
     }
   }
-  return markdown.replace(REMOTE_IMAGE, (full, _alt, src: string) => {
-    return embeds.get(src) ?? full;
-  });
+  let rewritten = "";
+  let end = 0;
+  for (const { full, src, index } of candidates) {
+    rewritten += markdown.slice(end, index) + (embeds.get(src) ?? full);
+    end = index + full.length;
+  }
+  return rewritten + markdown.slice(end);
 }
 
 /**
