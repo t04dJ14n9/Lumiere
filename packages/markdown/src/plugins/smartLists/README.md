@@ -21,9 +21,10 @@ Shift+Enter breaks the line inside the block:
 the new line keeps the quotes and lines up with a list item's text.
 Vim's `o` and `O` open a line that continues the list or quote, and leave the
 line they open from as it is, even where it is an empty item or quoted line.
-Backspace deletes one character, as in Obsidian. An edit inside an ordered
-list numbers it again (`renumber.ts`), in the same undo step; opening a note
-or editing elsewhere leaves its numbers alone. The list logic builds on
+Backspace right after a marker removes the marker, or moves a nested item out a
+level (`plugins/editor/indentation.ts`), where Obsidian deletes one character.
+An edit inside an ordered list numbers it again (`renumber.ts`), in the same
+undo step; opening a note or editing elsewhere leaves its numbers alone. The list logic builds on
 lang-markdown's continuation command, which works because the dialect shares
 lang-markdown's language data. Disabling the plugin removes the keymap
 without changing the document. The list rules were measured in Obsidian

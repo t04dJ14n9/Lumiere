@@ -13,6 +13,29 @@ The Status column says what evidence a row has and on which version:
 
 Line numbers cite `app.js` from the 1.15.0 `obsidian.asar` (SHA-256 `0e6383301078a798f0f3bdb42bdb606d904ada77eab8c8fc89da533573979248`), extracted with `npx @electron/asar extract` and formatted with Prettier 3.10.1 (`--parser babel`, 178,969 lines). The extraction is read in a scratch directory and never committed. Earlier rows citing `app.pretty.js` lines (2026-11-10) used a different formatting of the same file (153,208 lines).
 
+## Reference version: what changed from 1.15.1 to 1.16.2
+
+Checked 2026-12-23 by comparing the shipped code of the two public releases (the Linux `obsidian-1.15.1.asar` and `obsidian-1.16.2.asar` from the obsidianmd/obsidian-releases GitHub releases; 1.16.2's SHA-256 is `2cd0ee589c4870b25c59d722483d3bf3d210d9ff4c5775336ebf017586f48d84`, its `app.js` formatted as above has 199,212 lines) and by reading the 1.16.0 to 1.16.2 release notes. Nothing ran. Text that says "1.16.2 (read in code)" or "read in Obsidian 1.16.2" was compared on it; all other rows still describe the version they name.
+
+VSCodian follows these since the same day:
+
+- **Formats.** A hotkey right before the closing marks steps past them; the menu and the Command Palette remove the format there. With several selections or carets the format goes on unless every one of them has it, and carets in one word or span count once. Insert Code Block, Insert Math Block and Insert Callout inside a block of their kind turn it back into text, and Insert Link, Wikilink or Embed inside an empty one removes it.
+- **Lists, quotes and headings.** Set Heading writes the marks after the list marker and the task box. Tab and Shift+Tab change the quote level of every selected quote line. Lines pasted into a quote or callout stay in it. A heading on a task line is drawn as one. Moving a line never crosses the properties.
+- **Layout.** Callouts have 16px padding, 8px corners and a thin border, and their text starts under the title. Code blocks have 20px side padding and 8px corners.
+- **Tables and footnotes.** Align Default and Delete Table exist. Insert Footnote puts the reference after the selected text and does nothing in a table cell.
+- **Properties.** Property type acts on every selected property. An untyped date with a space before the time is a date and time, and an impossible date is text.
+
+VSCodian differs here, and nothing above covers it:
+
+- A format toggled with nothing selected is drawn as pending marks until something is typed. VSCodian writes the marks and takes them out again when the caret leaves them empty.
+- Footnote references are small rounded labels with their name. VSCodian numbers them (OBSIDIAN_REVEAL_RULES.md, the divergence for footnote references).
+- Dates have their own field with a calendar, a time list and settings for the format. VSCodian uses the browser's date and time fields.
+- Find ignores accents and treats a final sigma as a sigma.
+- The Tags view can rename a tag in every note, and `newFileTemplate` in `app.json` names a template for every new note.
+- An image embed may end in `#invert`, which inverts it on a dark theme.
+- The menu on a link also has Edit link and Copy link, and hides Cut, Copy, Paste, Format and Insert unless text is selected.
+- The callout menu changes a callout's type.
+
 ## Reference version: what changed from 1.13.7 to 1.15.0
 
 Checked 2026-11-21 by comparing 1.15.0's shipped files with the 1.13.7 bundle in `~/Code/obsidian-re/1.13.7` (static; 1.14.4 sits between them and was not available). What matters for VSCodian:
