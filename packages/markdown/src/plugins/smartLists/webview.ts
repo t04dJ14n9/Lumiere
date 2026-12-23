@@ -5,7 +5,7 @@ import { continueLine, continueList } from "./commands";
 import { enterBesideChildren } from "./child-enter";
 import { continueBelow } from "./vim-open";
 import { renumberOnEdit } from "./renumber";
-import { pasteIntoListItem } from "./paste";
+import { pasteIntoListItem, pasteIntoQuote } from "./paste";
 import { setVimListContinueHandler } from "../../shared/vim-hooks";
 import { smartListsOn } from "../../markdown/smart-lists";
 export const smartListsWebview: Plugin = {
@@ -23,7 +23,9 @@ export const smartListsWebview: Plugin = {
           },
         ]),
         renumberOnEdit,
-        // Filters run last first: the paste is merged before numbering.
+        // Filters run last first: the list paste is merged, then quoted,
+        // then numbered.
+        pasteIntoQuote,
         pasteIntoListItem,
         // Swap Line Up and Down move list items whole while this is on.
         smartListsOn.of(true),

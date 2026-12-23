@@ -64,7 +64,7 @@ definition.
 | Insert table | `te\|xt` | `text\n\n\|\|     \|     \|\n\| --- \| --- \|\n\|     \|     \|\n`: after the line |
 | Insert horizontal rule | `te\|xt` | `te\n\n---\n\|xt` |
 | Insert wikilink, Insert embed | `‹text›` | `[[text\|]]`: the caret after the text |
-| Insert footnote | `te\|xt` | `te[^1]\|xt\n\n[^1]: \n`: caret after the reference; popover edits the definition; before a selection, which stays |
+| Insert footnote | `te\|xt` | `te[^1]\|xt\n\n[^1]: \n`: caret after the reference; popover edits the definition; after a selection (read in Obsidian 1.16.2) |
 | Open link under cursor in new tab | | a tab VS Code keeps, as Cmd-click |
 | Insert code block | `te\|xt` | ` ```\nte\|xt\n``` `: around the selected lines |
 | Insert tag | `a ‹word› b` | `a #\|word b` |

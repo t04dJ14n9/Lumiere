@@ -10,6 +10,7 @@ import {
   revealed,
 } from "./registry";
 import { decorateListItem } from "./lists";
+import { decorateTaskHeading } from "./task-heading";
 import { decorateInlineHtml } from "./inline-html";
 import { bareUrlTarget, linkClass } from "./link-style";
 import { decorateBlockId } from "./block-id";
@@ -169,6 +170,7 @@ class InlineDecorations implements InlineContext {
       this.hide(from, from + 1);
     }
     decorateListItem(node, this, visible);
+    decorateTaskHeading(node, this);
     decorateInlineHtml(node, this);
     decorateBlockId(node, this);
     decorateHighlightColour(node, this);

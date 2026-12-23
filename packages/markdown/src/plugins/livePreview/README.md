@@ -81,6 +81,7 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `block-discovery.ts`: structural syntax cache and renderer candidate selection.
 - `block-discovery.test.ts`: registration cost, discovery parity and unrestricted renderers.
 - `inline.ts`: basic inline decoration builder.
+- `task-heading.ts`: draws a task whose text opens with `#` as a heading.
 - `inline-plugin.ts`: when inline decorations are built again, and their
   composition/drag lifetime.
 - `offscreen-reuse.ts`: while only the caret moves, persistent widgets off

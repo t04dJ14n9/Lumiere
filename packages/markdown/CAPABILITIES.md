@@ -44,7 +44,7 @@ product choices for VS Code, not parity claims.
 | diagrams | Mermaid | Theme follows VS Code light or dark; HTML labels off |
 | codeBlocks | Prism highlighting and a Copy button | Languages without a loaded grammar stay plain |
 | footnotes | References as superscript numbers in LaTeX paper style (an intentional departure from Obsidian), kept under selections, faint source only at the caret, hover previews, click to the definition, inline footnotes, Insert Footnote | Definitions stay editable text led by their number; no Reading view footnotes section (declined with Reading view, owner decision) |
-| tasks | Clickable checkboxes in notes, embeds and callouts; checklist commands | Any status but a space is checked, like Obsidian's default theme; `data-task` attributes let a snippet style custom statuses |
+| tasks | Clickable checkboxes in notes, embeds and callouts; checklist commands | Any status but a space is checked, like Obsidian's default theme; `- [ ] # Title` is drawn as a heading, not listed as one; `data-task` attributes let a snippet style custom statuses |
 | tags | Tag rendering and search, **Tags** view in the VSCodian side bar with **Find Tag…** | A clicked tag's notes are a quick pick, not a search pane |
 | suggest | `[[`, `[[#`, `[[^`, `[[^^` and `#` completions; a picked block without an id gets one, as in Obsidian | At most 50 results |
 | search | `query` blocks with Obsidian's search syntax | No Dataview. No search pane: VS Code's Find in Files searches the workspace, and the Tags view lists a tag's notes |

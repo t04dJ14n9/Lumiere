@@ -42,13 +42,15 @@ opaque placeholders; postprocessing mounts controls with pass-owned cleanup.
 Changing definitions invalidates rendered blocks. Plugin disposal removes all
 remaining references, render passes, listeners and commands.
 
-Insert Footnote works as in Obsidian 1.14: the reference goes before the
-selection (the caret after it) and the definition at the end of the note,
+Insert Footnote works as in Obsidian 1.16.2: the reference goes at the caret,
+or after the selected text, with the caret after it, and the definition at the
+end of the note,
 one blank line after the text (including when the caret is at EOF on trailing
 blanks — those blanks stay before the reference), and a popover under the
 reference edits the definition: what is typed goes there, Enter continues it
 on an indented line, and Escape or a click elsewhere closes it, back at the
 reference (`definition-popover.ts`).
+While a table cell is being edited the command does nothing.
 On an ATX or Setext heading, the reference goes in a new paragraph after the
 whole heading so its text and outline entry stay intact.
 

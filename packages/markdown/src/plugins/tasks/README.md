@@ -30,6 +30,10 @@ Inline checkbox mouse presses prevent native focus transfer. The click still
 activates the checkbox, but the editor retains its caret focus when the toggle
 replaces the widget. Toggle edits do not request selection or scrolling changes.
 
+As in Obsidian 1.16.2, a task whose text opens with `#` (`- [ ] # Title`) is
+drawn as a heading, in Live Preview and in rendered blocks. It is not one of
+the note's headings: the outline and links do not list it.
+
 ## Files
 
 - `manifest.ts`: enablement and checklist command contributions.

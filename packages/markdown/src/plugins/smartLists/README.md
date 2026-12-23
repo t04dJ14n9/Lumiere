@@ -36,12 +36,21 @@ lines stay as they are, ordered ones numbered again (`paste.ts`). Inside a fence
 frontmatter and other literal blocks (not indented code) the paste is left as it
 is.
 
+Lines pasted into a quote or callout stay in it, as in Obsidian 1.16.2: each
+line after the first gets as many `>` markers as come before the caret (a blank
+line gets them without a space), and text left after a final line break keeps
+its quote. Nothing is added where the `>` is text (in code outside a quote),
+where the later pasted lines carry their own markers and the first none, or
+where the selection reaches a line quoted to another depth. Obsidian does this
+whatever Smart lists says; here it is part of this plugin.
+
 ## Files
 
 - `manifest.ts`: enablement and empty configuration schema.
 - `commands.ts`: Enter and Shift+Enter commands.
 - `item-enter.ts`: the next item from an item's continuation line.
 - `child-enter.ts`: Enter at the end of an item with sub-items.
+- `paste.ts`: pasting into a list item or a quote.
 - `vim-open.ts`: the line Vim's `o` and `O` open.
 - `webview.ts`: owned keymap registration.
 

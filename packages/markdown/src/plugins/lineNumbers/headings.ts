@@ -13,6 +13,7 @@ import {
   markdownTree,
 } from "../livePreview/api";
 import type { SyntaxNode } from "@lezer/common";
+import { taskHeading } from "../../markdown/tasks";
 
 /**
  * Marks the gutter cells of heading, code and list item lines, so line
@@ -140,6 +141,15 @@ function markedLines(
         const line = state.doc.lineAt(node.from);
         const marker = headingMarker(state, node.node, Number(level));
         ranges.push(marker.range(line.from));
+        return false;
+      }
+      if (node.name === "Task") {
+        const line = state.doc.lineAt(node.from);
+        const heading = taskHeading(state.sliceDoc(node.from, line.to));
+        if (heading) {
+          const marker = headingMarker(state, node.node, heading.level);
+          ranges.push(marker.range(line.from));
+        }
         return false;
       }
       if (node.name === "ListItem") {

@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
-import { pasteIntoListItem } from "../../../src/plugins/smartLists/paste";
+import { EditorSelection, EditorState } from "@codemirror/state";
+import {
+  pasteIntoListItem,
+  pasteIntoQuote,
+} from "../../../src/plugins/smartLists/paste";
 import { renumberOnEdit } from "../../../src/plugins/smartLists/renumber";
 import { markdownLanguageSupport } from "../../../src/markdown/dialect";
 
@@ -64,7 +67,12 @@ function pasteAt(doc: string, text: string): string {
   let state = EditorState.create({
     doc: doc.replace(/[«»|]/gu, ""),
     selection: { anchor: from, head: to },
-    extensions: [markdownLanguageSupport(), renumberOnEdit, pasteIntoListItem],
+    extensions: [
+      markdownLanguageSupport(),
+      renumberOnEdit,
+      pasteIntoQuote,
+      pasteIntoListItem,
+    ],
   });
   state = state.update({
     ...state.replaceSelection(text),
@@ -89,4 +97,100 @@ test("a list item pasted before or over an item's text keeps one marker", () => 
   assert.equal(pasteAt("«- old»", "- new"), "- new|");
   // In code the marker is text.
   assert.equal(pasteAt("```\n- |x\n```", "- y"), "```\n- - y|x\n```");
+});
+
+// Obsidian 1.16.2: a paste of several lines stays in the quote it lands in.
+test("lines pasted into a quote or callout get its markers", () => {
+  const cases: [string, string, string][] = [
+    ["> quote |", "one\ntwo", "> quote one\n> two|"],
+    ["> [!note]\n> |", "一\n\n二", "> [!note]\n> 一\n>\n> 二|"],
+    ["> > |", "a\nb", "> > a\n> > b|"],
+    [">>|", "a\nb", ">>a\n>> b|"],
+    ["- item\n\n  > |", "a\nb", "- item\n\n  > a\n  > b|"],
+    // The rest of the line stays quoted after a trailing line break.
+    ["> a|b", "x\n", "> ax\n> |b"],
+    ["> a| b", "x\n", "> ax\n>| b"],
+    ["> «old\n> more» end", "a\nb", "> a\n> b| end"],
+    // Pasted text that is quoted itself nests under the caret's quote.
+    ["> |", "> a\n> b", "> > a\n> > b|"],
+    ["> - |", "- a\n- b", "> - a\n> - b|"],
+    ["> 1. |", "a\n5. b", "> 1. a\n> 2. b|"],
+    ["> ```\n> |\n> ```", "a\nb", "> ```\n> a\n> b|\n> ```"],
+  ];
+  for (const [doc, text, expected] of cases) {
+    assert.equal(pasteAt(doc, text), expected, JSON.stringify([doc, text]));
+  }
+});
+
+test("a paste that is not inside a quote's lines is left as it is", () => {
+  const cases: [string, string, string][] = [
+    // The text already carries the markers for its later lines.
+    ["> |", "a\n> b", "> a\n> b|"],
+    // Before the marker, and text that only looks like a quote.
+    ["|> q", "a\nb", "a\nb|> q"],
+    ["```\n> |\n```", "a\nb", "```\n> a\nb|\n```"],
+    ["a > |", "b\nc", "a > b\nc|"],
+    // The selection runs out of the quote.
+    ["> «a\nplain» end", "x\ny", "> x\ny| end"],
+    // A trailing line break over whole lines adds nothing.
+    ["> «a\n»> b", "x\n", "> x\n|> b"],
+  ];
+  for (const [doc, text, expected] of cases) {
+    assert.equal(pasteAt(doc, text), expected, JSON.stringify([doc, text]));
+  }
+});
+
+test("each of several pastes gets the markers of its own quote", () => {
+  const state = EditorState.create({
+    doc: "> \n\n> > ",
+    selection: EditorSelection.create([
+      EditorSelection.cursor(2),
+      EditorSelection.cursor(8),
+    ]),
+    extensions: [
+      markdownLanguageSupport(),
+      EditorState.allowMultipleSelections.of(true),
+      pasteIntoQuote,
+    ],
+  });
+  const after = state.update({
+    ...state.replaceSelection("a\nb"),
+    userEvent: "input.paste",
+  }).state;
+  assert.equal(after.doc.toString(), "> a\n> b\n\n> > a\n> > b");
+});
+
+test("which pasted lines get a space, and which selections stay in the quote", () => {
+  const cases: [string, string, string][] = [
+    ["> |", "a\n  b\n \nc", "> a\n>   b\n>  \n> c|"],
+    ["> |", "a\n\n\n", "> a\n>\n>\n> |"],
+    // Whole lines of the quote selected, the last one's break left out or in.
+    ["> «a\n> b» c", "x\ny", "> x\n> y| c"],
+    ["> «a\n»> b", "x\ny", "> x\n> y|> b"],
+    // The pasted first line is quoted too: it all nests.
+    ["> |", "> a\nb", "> > a\n> b|"],
+  ];
+  for (const [doc, text, expected] of cases) {
+    assert.equal(pasteAt(doc, text), expected, JSON.stringify([doc, text]));
+  }
+});
+
+test("the quote's depth decides, however its markers are written", () => {
+  const cases: [string, string, string][] = [
+    ["> > a|", "b\nc", "> > ab\n> > c|"],
+    // A quote opened on a list item's line: no new item for each line.
+    ["- > |", "a\nb", "- > a\n  > b|"],
+    // The same depth written another way, and a deeper line.
+    ["> > «a\n>> b» c", "x\ny", "> > x\n> > y| c"],
+    ["> «a\n> > b» c", "x\ny", "> x\ny| c"],
+    // The rest of the line has a marker already: only the other is added.
+    ["> > a|> b", "x\n", "> > ax\n> |> b"],
+    // Other blocks inside a quote.
+    ["> $$\n> |\n> $$", "a\nb", "> $$\n> a\n> b|\n> $$"],
+    ["> h\n> -\n> c«»", "a\nb", "> h\n> -\n> ca\n> b|"],
+    ["> %%\n> |\n> %%", "a\nb", "> %%\n> a\n> b|\n> %%"],
+  ];
+  for (const [doc, text, expected] of cases) {
+    assert.equal(pasteAt(doc, text), expected, JSON.stringify([doc, text]));
+  }
 });

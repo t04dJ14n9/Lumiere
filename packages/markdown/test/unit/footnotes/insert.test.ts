@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, type TransactionSpec } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import { insertFootnote } from "../../../src/plugins/footnotes/edit";
+import { insertFootnoteCommand } from "../../../src/plugins/footnotes/webview";
 
 function inserted(doc: string, caret: number) {
   const state = EditorState.create({ doc, selection: { anchor: caret } });
@@ -65,4 +67,36 @@ test("labels too large for exact arithmetic never repeat a label or print as an 
     "9007199254740991",
     "the largest safe successor is still one more than the highest",
   );
+});
+
+/** Insert Footnote run with `selection` in a note holding a table. */
+function inTable(
+  selection: { anchor: number; head?: number },
+  mode: "source" | "livePreview",
+) {
+  const doc = "Text\n\n| a | b |\n| - | - |\n| cell | 字 |\n\nAfter";
+  let state = EditorState.create({ doc, selection });
+  const view = {
+    get state() {
+      return state;
+    },
+    dispatch(spec: TransactionSpec) {
+      state = state.update(spec).state;
+    },
+  } as unknown as EditorView;
+  const opened: string[] = [];
+  const ran = insertFootnoteCommand(view, (label) => opened.push(label), mode);
+  return { ran, edited: state.doc.toString() !== doc, opened: opened.length };
+}
+
+// Obsidian 1.16.2: the command is not available in a table cell's editor.
+test("Insert Footnote does nothing while a table cell is being edited", () => {
+  const refused = { ran: false, edited: false, opened: 0 };
+  const inserted = { ran: true, edited: true, opened: 1 };
+  const cell = "Text\n\n| a | b |\n| - | - |\n| ce".length;
+  assert.deepEqual(inTable({ anchor: cell }, "livePreview"), refused);
+  assert.deepEqual(inTable({ anchor: 0, head: cell }, "livePreview"), refused);
+  assert.deepEqual(inTable({ anchor: 4 }, "livePreview"), inserted);
+  // Source mode has no cell editor.
+  assert.deepEqual(inTable({ anchor: cell }, "source"), inserted);
 });

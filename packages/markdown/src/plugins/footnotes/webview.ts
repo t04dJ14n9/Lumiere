@@ -11,6 +11,7 @@ import type { Footnote } from "../../markdown/metadata/footnotes";
 import type {} from "../editor/api";
 import type {} from "../commands/api";
 import { documentTree } from "../livePreview/api";
+import { selectionTouchesTableCell } from "../../markdown/table-cell";
 import type { RenderPass } from "../render/api";
 import { footnoteInline } from "./inline";
 import { insertFootnote } from "./edit";
@@ -97,12 +98,13 @@ function registerInsertFootnote(ctx: Context): void {
   const view = ctx.editor.view;
   let closePopover = () => {};
   ctx.effect(() => () => closePopover());
+  const openDefinition = (label: string, reference: number) => {
+    closePopover();
+    closePopover = editDefinition(view, label, reference);
+  };
   ctx.effect(() =>
     ctx.commands.register("editor:insert-footnote", () =>
-      insertFootnoteCommand(view, (label, reference) => {
-        closePopover();
-        closePopover = editDefinition(view, label, reference);
-      }),
+      insertFootnoteCommand(view, openDefinition, ctx.livePreview.mode),
     ),
   );
 }
@@ -110,13 +112,19 @@ function registerInsertFootnote(ctx: Context): void {
 /**
  * Insert Footnote as an editor command: the reference and its definition,
  * then `openDefinition` for the new definition. A read-only editor is left
- * alone, with no popover.
+ * alone, with no popover, and so is a table cell being edited (Live Preview
+ * only), as in Obsidian 1.16.2.
  */
 export function insertFootnoteCommand(
   view: EditorView,
   openDefinition: (label: string, reference: number) => void,
+  mode: "source" | "livePreview" = "livePreview",
 ): boolean {
-  if (view.state.readOnly) {
+  const { state } = view;
+  const inCell =
+    mode === "livePreview" &&
+    selectionTouchesTableCell(state, [state.selection.main]);
+  if (state.readOnly || inCell) {
     return false;
   }
   const { label, reference, ...edit } = insertFootnote(view.state);

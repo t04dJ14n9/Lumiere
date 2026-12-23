@@ -115,15 +115,20 @@ test("insertion uses an unused label, leaves the caret after the reference and s
     onBlank.update(insertFootnote(onBlank)).newDoc.toString(),
     "body\n[^1]\n\n[^1]: \n",
   );
-  // As in Obsidian, the reference goes before the selection, which stays.
-  const state = EditorState.create({
-    doc: "some text",
-    selection: { anchor: 0, head: 4 },
-  });
-  assert.equal(
-    state.update(insertFootnote(state)).newDoc.toString(),
-    "[^1]some text\n\n[^1]: \n",
-  );
+  // As in Obsidian 1.16.2, the reference goes after the selected text, with
+  // the caret after it, whichever way the selection was made.
+  for (const selection of [
+    { anchor: 0, head: 4 },
+    { anchor: 4, head: 0 },
+  ]) {
+    const state = EditorState.create({ doc: "some text", selection });
+    const next = state.update(insertFootnote(state)).state;
+    assert.equal(next.doc.toString(), "some[^1] text\n\n[^1]: \n");
+    assert.deepEqual(
+      [next.selection.main.anchor, next.selection.main.head],
+      [8, 8],
+    );
+  }
 });
 
 test("the popover writes a definition's continued lines with a tab, and reads them back", async () => {
