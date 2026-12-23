@@ -154,6 +154,17 @@ test("the skeleton's chrome is the sheet's own", () => {
   }
 });
 
+test("the skeleton marks a tags row as the sheet does, so its pills look the same", () => {
+  const frontmatter = "tags: [a, b]\naliases: [c]\nrefs: [d]";
+  const mark = /class="property-list multi-select-container is-tags"/g;
+  const sheet = renderProperties(`---\n${frontmatter}\n---\n`, {}, {});
+  assert.equal(sheet.match(mark)?.length, 1);
+  assert.equal(
+    skeletonMarkup(skeletonSheet(frontmatter)).match(mark)?.length,
+    1,
+  );
+});
+
 test("the skeleton is inert and escapes what it draws", () => {
   const markup = skeletonMarkup(
     skeletonSheet('"<img src=x onerror=1>": 1\nt: "<b>&\\"x"\nl: [a<b>]'),
@@ -176,7 +187,7 @@ test("the placeholder floors the height only for a skeleton that may differ from
   const nested = frontmatterPlaceholder("---\ntitle: A\nn:\n  a: 1\n---\n");
   assert.equal(nested.isExact, false);
   // n's JSON shows as three lines: {, "a": 1, }.
-  assert.equal(nested.minHeight, 208.5);
+  assert.equal(nested.minHeight, 214);
 });
 
 test("the skeleton never reaches the YAML runtime", () => {
@@ -246,10 +257,10 @@ test("a collapsed placeholder reserves no more than its heading, and an expanded
   const collapsed = frontmatterPlaceholder(source, true);
   assert.equal(collapsed.minHeight, 0);
   assert.match(collapsed.markup, /is-collapsed/);
-  assert.equal(frontmatterPlaceholderHeight(source, true), 69);
+  assert.equal(frontmatterPlaceholderHeight(source, true), 70);
   const expanded = frontmatterPlaceholder(source);
   assert.equal(expanded.minHeight, frontmatterPlaceholderHeight(source));
-  assert.ok(expanded.minHeight > 69);
+  assert.ok(expanded.minHeight > 70);
 });
 
 test("a nested mapping reserves its pretty-printed JSON lines up to the limit; plain lists keep one row", () => {
@@ -259,12 +270,12 @@ test("a nested mapping reserves its pretty-printed JSON lines up to the limit; p
   const nested = (items: string) =>
     frontmatterPlaceholderHeight(`---\ntitle: A\nsources:\n${items}\n---\n`) -
     scalar;
-  // Two YAML lines plus a pair of braces and the brackets, at 21px a line and 8px padding, in place of one 28.5px row.
-  assert.equal(nested("  - id: a\n    title: B"), (2 + 2 + 2) * 21 + 8 - 28.5);
+  // Two YAML lines plus a pair of braces and the brackets, at 22px a line and 8px padding, in place of one 30px row.
+  assert.equal(nested("  - id: a\n    title: B"), (2 + 2 + 2) * 22 + 8 - 30);
   // Ten lines are past the height limit, so the value scrolls.
   assert.equal(
     nested("  - id: a\n    title: B\n  - id: c\n    title: D"),
-    140 - 28.5,
+    140 - 30,
   );
   const plain = frontmatterPlaceholderHeight(
     '---\ntitle: A\nsources:\n  - "RFC 9293: TCP"\n  - https://example.test/a\n---\n',

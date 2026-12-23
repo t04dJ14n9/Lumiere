@@ -5,9 +5,21 @@ import {
   settablePropertyValue,
   type PropertyValue,
 } from "../../markdown/properties";
-import { jsonAsYamlDraft } from "../../markdown/properties/yaml-draft";
+import { propertyNode } from "../../markdown/properties/edits";
+import {
+  jsonAsYamlDraft,
+  propertyYamlSource,
+} from "../../markdown/properties/yaml-draft";
 import type { PropertyKind } from "../../markdown/properties/types";
 import type { PropertyEditor } from "./control-edits";
+import {
+  codeBoxOf,
+  codeProblem,
+  goToCodeProblem,
+  paintCode,
+  reviewCodeProblem,
+  showCodeProblem,
+} from "./code-box";
 import {
   focusInput,
   inputText,
@@ -30,6 +42,8 @@ export class PropertyField {
   private readonly input: HTMLElement;
   private readonly source: string;
   private readonly editor: PropertyEditor;
+  /** The header the draft was started from. */
+  private baseline: PropertyBaseline | undefined;
   /** Frontmatter bytes when editing started — reject commits if they change. */
   private expectedRaw = "";
   /** JSON snapshot of this property's value when editing started. */
@@ -74,17 +88,27 @@ export class PropertyField {
     delete this.input.dataset.propertyEditing;
     setInputText(this.input, this.original);
     setInputValidity(this.input, "");
+    showCodeProblem(this.input, "");
     this.closeDisplay();
     this.editor?.refresh?.();
   }
 
+  private display(): HTMLElement | null | undefined {
+    const value =
+      this.input.closest?.(".metadata-property-value") ??
+      this.input.parentElement;
+    return value?.querySelector<HTMLElement>("[data-property-display]");
+  }
+
   private closeDisplay(): void {
-    const display = this.input.parentElement?.querySelector<HTMLElement>(
-      "[data-property-display]",
-    );
+    const display = this.display();
     if (display) {
+      const scrollTop = codeBoxOf(this.input)?.scrollTop;
       this.input.hidden = true;
       display.hidden = false;
+      if (scrollTop !== undefined) {
+        display.scrollTop = scrollTop;
+      }
     }
   }
 
@@ -107,11 +131,17 @@ export class PropertyField {
 
   private reject(message: string): false {
     setInputValidity(this.input, message);
-    reportInputValidity(this.input);
+    // A code field says why in place; the browser's bubble would cover it.
+    if (showCodeProblem(this.input, codeProblem(this.input) ?? message)) {
+      goToCodeProblem(this.input);
+    } else {
+      reportInputValidity(this.input);
+    }
     return false;
   }
 
   private applyBaseline(header: PropertyBaseline | undefined): void {
+    this.baseline = header;
     this.expectedRaw = header?.raw ?? "";
     try {
       this.baselineValue = JSON.stringify(header?.values?.[this.key]);
@@ -125,6 +155,15 @@ export class PropertyField {
     source = this.editor?.currentSource?.() ?? this.source,
   ): void {
     this.applyBaseline(frontmatter(source));
+  }
+
+  /** This property's YAML as written, comments included. */
+  private ownSource(header: PropertyBaseline | undefined): string | undefined {
+    if (!header?.yaml) {
+      return undefined;
+    }
+    const { body, document } = header.yaml;
+    return propertyYamlSource(body, propertyNode(document, this.key), document);
   }
 
   private invalidMessage(): string {
@@ -171,6 +210,10 @@ export class PropertyField {
       return this.reject(this.invalidMessage());
     }
     const live = frontmatter(this.editor?.currentSource?.() ?? this.source);
+    // Other properties may have changed while a refused draft waited here.
+    if (live && this.ownSource(live) === this.ownSource(this.baseline)) {
+      this.expectedRaw = live.raw;
+    }
     if (this.conflicted(live) || !this.apply(value)) {
       this.input.dataset.propertyEditing = "true";
       return this.reject(t("The property changed. Reopen it and try again."));
@@ -183,9 +226,7 @@ export class PropertyField {
   }
 
   private registerLink(): void {
-    const display = this.input.parentElement?.querySelector<HTMLElement>(
-      "[data-property-display]",
-    );
+    const display = this.display();
     const edit = display?.querySelector<HTMLElement>("[data-property-edit]");
     if (!edit || !display) {
       return;
@@ -235,6 +276,8 @@ export class PropertyField {
       this.isDirty = true;
       this.input.dataset.propertyDirty = "true";
       setInputValidity(this.input, "");
+      paintCode(this.input);
+      reviewCodeProblem(this.input);
     });
     this.input.addEventListener("property-commit", (event) => {
       if (!this.commit()) {

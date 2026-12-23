@@ -8,6 +8,7 @@ import { bindPropertyLists } from "./lists";
 import { bindPropertyControls } from "./controls";
 import { applyPropertyCollapse } from "./form";
 import { inputText } from "./value-input";
+import { codeScrollTop, scrollCode } from "./code-box";
 
 const renderedRows = new WeakMap<HTMLElement, string>();
 
@@ -44,7 +45,8 @@ export function reconcileProperties(
       ? activeRow
       : undefined;
 
-  const rows = reconcileRows({ list, nextRows, keep, active });
+  const scrolled = new Map<HTMLElement, number>();
+  const rows = reconcileRows({ list, nextRows, keep, active, scrolled });
   const pending = [
     ...list.querySelectorAll<HTMLElement>("[data-property-new]"),
   ];
@@ -55,6 +57,7 @@ export function reconcileProperties(
   bindPropertyLists(container, source, context);
   bindPropertyControls(container, source, context);
   context.bindRenderedProperties?.(container);
+  scrolled.forEach((top, row) => scrollCode(row, top));
 
   restoreReplacedFocus(active, activeRow, rows);
   return true;
@@ -152,8 +155,10 @@ function reconcileRows(options: {
   nextRows: HTMLElement[];
   keep: HTMLElement | undefined;
   active: Element | null;
+  /** Filled with where a redrawn row's code was scrolled to. */
+  scrolled: Map<HTMLElement, number>;
 }): HTMLElement[] {
-  const { list, nextRows, keep, active } = options;
+  const { list, nextRows, keep, active, scrolled } = options;
   const existing = new Map(
     [...list.children].map((row) => [
       (row as HTMLElement).dataset.propertyRow,
@@ -192,6 +197,10 @@ function reconcileRows(options: {
     }
     if (previous && renderedRows.get(previous) === html) {
       return previous;
+    }
+    const top = previous ? codeScrollTop(previous) : 0;
+    if (top > 0) {
+      scrolled.set(row, top);
     }
     renderedRows.set(row, html);
     return row;

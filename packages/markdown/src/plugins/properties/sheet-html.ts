@@ -26,6 +26,7 @@ import { propertyIcon, propertyFlairIcon } from "../../webview/ui/icons";
 import { validTag } from "../../markdown/tags/grammar";
 import { attr, escape } from "../../markdown/html/helpers";
 import { propertyLink } from "./property-link";
+import { codeBox } from "./code-box";
 import { t } from "@workshop/l10n";
 
 interface PropertyRowOptions {
@@ -133,7 +134,7 @@ function propertyRow(
   const warning = mismatchWarning(kind, !matchesPropertyKind(kind, value));
   const body = propertyBody(key, value, options);
   const icon = propertyIcon(key, value, kind);
-  return `<div class="property-row metadata-property" tabindex="0"${attr("data-property-row", key)}${attr("data-property-key", key)}><div class="metadata-property-key"><button type="button" tabindex="-1" data-property-type${attr("title", typeLabel)}${attr("aria-label", t("Type of {0}: {1}", key, typeLabel))}><span class="metadata-property-icon">${icon}</span></button><input class="property-key metadata-property-key-input" tabindex="-1"${attr("data-property-name", key)}${attr("aria-label", t("Property name: {0}", key))}${attr("title", key)}${attr("value", key)}></div><div class="metadata-property-value"${attr("data-property-type", typeName)}>${body}</div>${warning}</div>`;
+  return `<div class="property-row metadata-property" tabindex="0"${attr("data-property-row", key)}${attr("data-property-key", key)}><div class="metadata-property-key"${attr("data-property-label", key)}><button type="button" tabindex="-1" data-property-type${attr("title", typeLabel)}${attr("aria-label", t("Type of {0}: {1}", key, typeLabel))}><span class="metadata-property-icon">${icon}</span></button><input class="property-key metadata-property-key-input" tabindex="-1"${attr("data-property-name", key)}${attr("aria-label", t("Property name: {0}", key))}${attr("title", key)}${attr("value", key)}></div><div class="metadata-property-value"${attr("data-property-type", typeName)}>${body}</div>${warning}</div>`;
 }
 
 export function pendingPropertyRow(): string {
@@ -205,7 +206,7 @@ function editableList(
     capped && values.length > previewCount
       ? `<button type="button" data-property-list-more>${escape(t("Showing {0} of {1}", previewCount, values.length))}</button>`
       : "";
-  return `<div class="property-list multi-select-container"${attr("data-property-list", key)}>${chips}${more}<div class="multi-select-input" contenteditable="true" role="textbox" tabindex="-1" data-property-list-input${attr("aria-label", t("Add item to {0}", key))}${values.length ? "" : attr("data-placeholder", t("Empty"))}></div></div>`;
+  return `<div class="property-list multi-select-container${kind === "tags" ? " is-tags" : ""}"${attr("data-property-list", key)}>${chips}${more}<div class="multi-select-input" contenteditable="true" role="textbox" tabindex="-1" data-property-list-input${attr("aria-label", t("Add item to {0}", key))}${values.length ? "" : attr("data-placeholder", t("Empty"))}></div></div>`;
 }
 
 function pillLabel(text: string, kind: DisplayPropertyKind): string {
@@ -244,5 +245,6 @@ function editableYaml(key: string, text: string): string {
   // textarea keeps Enter as real newlines (contenteditable textContent does not).
   const lines = text.replace(/\n$/, "").split("\n").length;
   const rows = Math.min(12, Math.max(3, lines));
-  return `<textarea class="metadata-input-longtext metadata-input-yaml" rows="${rows}" tabindex="-1"${attr("data-placeholder", t("Empty"))}${attr("aria-label", key)}${attr("data-property-input", key)} data-property-kind="yaml">${escape(text)}</textarea>`;
+  const textarea = `<textarea class="metadata-input-longtext metadata-input-yaml" rows="${rows}" spellcheck="false" tabindex="-1"${attr("data-placeholder", t("Empty"))}${attr("aria-label", key)}${attr("data-property-input", key)} data-property-kind="yaml">${escape(text)}</textarea>`;
+  return codeBox(textarea, text, "yaml");
 }

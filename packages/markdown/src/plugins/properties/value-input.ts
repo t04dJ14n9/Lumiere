@@ -1,3 +1,5 @@
+import { paintCode } from "./code-box";
+
 /** Both native typed controls and editable text share draft/focus operations. */
 export function isNativeInput(
   input: HTMLElement,
@@ -12,6 +14,7 @@ export function inputText(input: HTMLElement): string {
 export function setInputText(input: HTMLElement, text: string): void {
   if (isNativeInput(input)) {
     input.value = text;
+    paintCode(input);
   } else {
     input.textContent = text;
   }

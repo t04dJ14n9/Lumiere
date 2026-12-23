@@ -353,7 +353,7 @@ function valueMarkup(value: SkeletonValue): string {
       const empty = value.items.length
         ? ""
         : ` data-placeholder="${escape(t("Empty"))}"`;
-      return `<div class="property-list multi-select-container">${value.items.map((item) => chip(item, value.kind)).join("")}<div class="multi-select-input"${empty}></div></div>`;
+      return `<div class="property-list multi-select-container${value.kind === "tags" ? " is-tags" : ""}">${value.items.map((item) => chip(item, value.kind)).join("")}<div class="multi-select-input"${empty}></div></div>`;
     }
     case "opaque":
       return `<div class="mw-skeleton-opaque">${escape(value.text)}</div>`;

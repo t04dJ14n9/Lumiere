@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { withSheetWindow } from "../../../test/support/sheet-window";
-import { propertyChanges } from "../../markdown/properties";
+import { frontmatter, propertyChanges } from "../../markdown/properties";
 import { renderProperties } from "./sheet-html";
 import { sanitize } from "./sanitize";
 import {
@@ -81,8 +81,12 @@ function bindJsonProperty(source: string) {
     openMenu: () => () => {},
     propertyEditor: {
       source: "current",
-      set: (_, key, value, yaml) => {
-        const changes = propertyChanges(source, {
+      currentSource: () => result,
+      set: (expectedRaw, key, value, yaml) => {
+        if (expectedRaw !== frontmatter(result)?.raw) {
+          return false;
+        }
+        const changes = propertyChanges(result, {
           type: "set",
           key,
           value,
@@ -91,9 +95,9 @@ function bindJsonProperty(source: string) {
         assert.ok(changes);
         const change = changes[0]!;
         result =
-          source.slice(0, change.from) +
+          result.slice(0, change.from) +
           change.insert +
-          source.slice(change.to);
+          result.slice(change.to);
         return true;
       },
     },
@@ -102,7 +106,13 @@ function bindJsonProperty(source: string) {
   assert.equal(container.querySelector("textarea"), null);
   assert.ok(container.querySelector('[data-property-type="json"]'));
   assert.ok(container.querySelector('[data-property-type][title="JSON"]'));
-  return { display, result: () => result };
+  return {
+    display,
+    result: () => result,
+    rewrite: (from: string, to: string) => {
+      result = result.replace(from, to);
+    },
+  };
 }
 
 test("JSON opens on demand, cancels with Escape and commits on blur", () => {
@@ -132,6 +142,82 @@ test("JSON opens on demand, cancels with Escape and commits on blur", () => {
     assert.equal(result(), "---\nsources:\n  - id: a\n  - id: c\n---\n");
   });
 });
+
+test("a refused JSON draft says where it is wrong, and follows the typing from then on", () => {
+  withSheetWindow((window) => {
+    const { display } = bindJsonProperty("---\nsources: [{id: a}]\n---\n");
+    display.focus();
+    const field = document.querySelector("textarea")!;
+    const problem = () =>
+      document.querySelector(".property-code-problem")?.textContent ?? "";
+    const type = (text: string) => {
+      field.value = text;
+      field.dispatchEvent(new window.Event("input"));
+    };
+    type("[\n  bad\n]");
+    assert.equal(problem(), "", "nothing while the draft is being typed");
+    field.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Enter", ctrlKey: true }),
+    );
+    assert.match(problem(), /^Line 2, column 3: /);
+    assert.equal(field.getAttribute("aria-invalid"), "true");
+    const note = document.getElementById(
+      field.getAttribute("aria-describedby")!,
+    )!;
+    assert.equal(note.getAttribute("role"), "alert", "the refusal is said");
+    assert.equal(field.selectionStart, field.value.indexOf("bad"));
+    type("[\n  1,\n  worse\n]");
+    assert.match(problem(), /^Line 3, column 3: /);
+    assert.equal(note.hasAttribute("role"), false, "each key is not");
+    type("[1]");
+    assert.equal(problem(), "");
+    assert.equal(field.hasAttribute("aria-invalid"), false);
+    assert.equal(field.hasAttribute("aria-describedby"), false);
+    assert.equal(
+      document.querySelector("[data-property-invalid]"),
+      null,
+      "the box loses its mark with the reason",
+    );
+  });
+});
+
+for (const { changed, from, to, isSaved } of [
+  { changed: "another property", from: "Old", to: "New", isSaved: true },
+  {
+    changed: "the property itself",
+    from: "id: a",
+    to: "id: z",
+    isSaved: false,
+  },
+]) {
+  test(`a refused JSON draft, mended after ${changed} changed, is ${isSaved ? "saved" : "refused again"}`, () => {
+    withSheetWindow((window) => {
+      const { display, result, rewrite } = bindJsonProperty(
+        "---\nsources: [{id: a}]\ntitle: Old\n---\n",
+      );
+      display.focus();
+      const field = document.querySelector("textarea")!;
+      const commit = (text: string) => {
+        field.focus();
+        field.value = text;
+        field.dispatchEvent(new window.Event("input"));
+        field.blur();
+      };
+      commit("[1,]");
+      rewrite(from, to);
+      const changedNote = result();
+      commit("[1]");
+      assert.equal(
+        result(),
+        isSaved ? "---\nsources:\n  - 1\ntitle: New\n---\n" : changedNote,
+      );
+      assert.equal(
+        document.querySelector(".property-code-problem")?.textContent,
+        isSaved ? undefined : "The property changed. Reopen it and try again.",
+      );
+    });
+  });
+}
 
 test("pressing the scrollbar of a long JSON value does not open its editor", () => {
   withSheetWindow((window) => {

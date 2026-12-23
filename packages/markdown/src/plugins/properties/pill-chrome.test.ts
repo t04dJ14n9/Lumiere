@@ -20,16 +20,26 @@ test("pill labels use the full 1.5em inside the border", () => {
   assert.match(rule, /line-height:\s*1\.5;/);
 });
 
-test("pill content and remove use Obsidian --pill-padding-x margins", () => {
+test("only tags are padded pills; other lists are plain values, as in Obsidian", () => {
+  // Obsidian zeroes --pill-padding-x in a property value, except for tags.
   const content =
     /\.property-list \.multi-select-pill-content \{([^}]*)\}/.exec(css)?.[1] ??
     "";
-  assert.match(content, /margin-inline-start:\s*0\.65em;/);
-  const remove =
-    /\.property-list \.multi-select-pill-remove-button,\s*\.property-list button\[data-property-remove\] \{([^}]*)\}/.exec(
-      css,
-    )?.[1] ?? "";
-  assert.match(remove, /margin-inline-end:\s*0\.65em;/);
+  assert.ok(content);
+  assert.doesNotMatch(content, /margin|padding/);
+  assert.match(
+    css,
+    /\.property-list\.is-tags \.multi-select-pill-content \{ margin-inline-start: 0\.65em;/,
+  );
+  assert.match(
+    css,
+    /\.property-list\.is-tags \.multi-select-pill > :last-child \{ margin-inline-end: 0\.65em;/,
+  );
+  const tags =
+    /\.property-list\.is-tags \.multi-select-pill \{([^}]*)\}/.exec(css)?.[1] ??
+    "";
+  assert.match(tags, /background:\s*var\(--tag-background\);/);
+  assert.match(tags, /[^-]color:\s*var\(--tag-color\);/);
 });
 
 test("pill focus-visible uses Obsidian inset focus ring via ::after", () => {

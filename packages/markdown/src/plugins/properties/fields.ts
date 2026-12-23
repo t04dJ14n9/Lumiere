@@ -9,6 +9,7 @@ import { focusInput } from "./value-input";
 import type { PropertyEditor } from "./control-edits";
 import { PropertyField } from "./field-draft";
 import { isScrollbarPress } from "./row-click";
+import { highlightData, paintCode } from "./code-box";
 
 const bound = new WeakSet<HTMLElement>();
 
@@ -36,6 +37,8 @@ export function bindPropertyFields(
       }
       bound.add(input);
       if (input.dataset.propertyJson !== undefined) {
+        // Coloured here: the markup stays plain text, which estimates read.
+        input.innerHTML = highlightData(input.textContent ?? "", "json");
         if (editor) {
           bindJsonDisplay(input, container, source, editor);
         }
@@ -58,6 +61,7 @@ function bindJsonDisplay(
   editor: PropertyEditor,
 ): void {
   let input: HTMLTextAreaElement | undefined;
+  let pressed = 0;
   function open() {
     if (display.hidden) {
       return;
@@ -77,30 +81,75 @@ function bindJsonDisplay(
       return;
     }
     if (!input) {
-      input = display.ownerDocument.createElement("textarea");
-      input.className = "metadata-input-longtext metadata-input-yaml";
-      input.tabIndex = -1;
-      input.dataset.propertyInput = key;
-      input.setAttribute("aria-label", key);
-      display.after(input);
+      input = createCodeField(display, key);
       bound.add(input);
       new PropertyField({ container, input, source, editor, baseline });
     }
     input.dataset.propertyKind = asJson ? "json" : "yaml";
     input.value = text;
     input.rows = Math.min(12, Math.max(3, text.split("\n").length));
-    display.hidden = true;
-    input.hidden = false;
-    focusInput(input, "start");
+    paintCode(input);
+    showCodeField(display, input, asJson ? pressed : 0);
+    pressed = 0;
   }
   // Focus opens the editor in the display's place, which would end the drag.
   display.addEventListener("mousedown", (event) => {
     if (isScrollbarPress(event, display)) {
       event.preventDefault();
+    } else {
+      // Read before the focus this press brings hides the display.
+      pressed = textOffset(display, event.clientX, event.clientY);
     }
   });
   display.addEventListener("focus", open);
   display.addEventListener("click", open);
+}
+
+function createCodeField(
+  display: HTMLElement,
+  key: string,
+): HTMLTextAreaElement {
+  const box = display.ownerDocument.createElement("span");
+  box.className = "property-code";
+  const paint = display.ownerDocument.createElement("span");
+  paint.className = "property-code-paint";
+  paint.setAttribute("aria-hidden", "true");
+  const input = display.ownerDocument.createElement("textarea");
+  input.className = "metadata-input-longtext metadata-input-yaml";
+  input.tabIndex = -1;
+  input.spellcheck = false;
+  input.dataset.propertyInput = key;
+  input.setAttribute("aria-label", key);
+  box.append(paint, input);
+  display.after(box);
+  return input;
+}
+
+/** The field takes the display's place, scrolled alike, caret where pressed. */
+function showCodeField(
+  display: HTMLElement,
+  input: HTMLTextAreaElement,
+  caret: number,
+): void {
+  const box = input.parentElement!;
+  const { scrollTop } = display;
+  display.hidden = true;
+  input.hidden = false;
+  box.scrollTop = scrollTop;
+  focusInput(input, "start");
+  input.setSelectionRange(caret, caret);
+}
+
+/** How many characters of the element's text come before the point. */
+function textOffset(element: HTMLElement, x: number, y: number): number {
+  const at = element.ownerDocument.caretRangeFromPoint?.(x, y);
+  if (!at || !element.contains(at.startContainer)) {
+    return 0;
+  }
+  const before = element.ownerDocument.createRange();
+  before.selectNodeContents(element);
+  before.setEnd(at.startContainer, at.startOffset);
+  return before.toString().length;
 }
 
 function bindCheckboxes(

@@ -170,8 +170,8 @@ test("a collapsed note's placeholder is the heading alone, with the collapsed he
   };
   const collapsed = widgetOf(true);
   const expanded = widgetOf(false);
-  assert.equal(collapsed.estimatedHeight, 69);
-  assert.ok(expanded.estimatedHeight > 69);
+  assert.equal(collapsed.estimatedHeight, 70);
+  assert.ok(expanded.estimatedHeight > 70);
   assert.equal(
     collapsed.eq(expanded),
     false,

@@ -164,9 +164,9 @@ test("the block index follows a closing fence added or removed far below an uncl
 });
 
 test("placeholder reserves near expanded Properties height so body does not jump when the sheet mounts", () => {
-  // Two top-level keys: matches properties estimated-height floors (166).
+  // Two top-level keys: matches properties estimated-height floors (170).
   const doc = "---\ntitle: hi\nstatus: open\n---\n\n# Heading\n";
-  assert.equal(frontmatterPlaceholderHeight(doc), 166);
+  assert.equal(frontmatterPlaceholderHeight(doc), 170);
   const placeholder = frontmatterPlaceholderRenderer();
   const end = doc.indexOf("\n#") + 1;
   const widget = placeholder.widget({
@@ -175,44 +175,44 @@ test("placeholder reserves near expanded Properties height so body does not jump
     kind: "frontmatter-placeholder",
     source: doc.slice(0, end),
   });
-  assert.equal(widget.estimatedHeight, 166);
+  assert.equal(widget.estimatedHeight, 170);
 });
 
 test("placeholder ignores indented YAML continuations when counting rows", () => {
   const doc = "---\naliases:\n  - a\n  - b\n---\n";
-  // One top-level key only (continuations ignored) → 134.5
-  assert.equal(frontmatterPlaceholderHeight(doc), 134.5);
+  // One top-level key only (continuations ignored) → 138
+  assert.equal(frontmatterPlaceholderHeight(doc), 138);
 });
 
 test("placeholder collapsed floor applies when the fence has no property rows", () => {
-  assert.equal(frontmatterPlaceholderHeight("---\n---\n\n# Heading\n"), 69);
+  assert.equal(frontmatterPlaceholderHeight("---\n---\n\n# Heading\n"), 70);
 });
 
 test("placeholder does not count # comment lines as properties", () => {
   const doc =
     "---\n# a note about the keys\ntitle: hi\n# another\nstatus: open\n---\n";
-  // Same two rows as the comment-free fence (166).
-  assert.equal(frontmatterPlaceholderHeight(doc), 166);
+  // Same two rows as the comment-free fence (170).
+  assert.equal(frontmatterPlaceholderHeight(doc), 170);
   assert.equal(
     frontmatterPlaceholderHeight("---\n# only a comment\n---\n"),
-    69,
+    70,
   );
 });
 
 test("placeholder does not count flush `- item` lines as properties", () => {
   // YAML allows a sequence at its key's indentation: `tags:` is one row.
   const doc = "---\ntags:\n- a\n- b\n-\n- c\ntitle: hi\n---\n";
-  assert.equal(frontmatterPlaceholderHeight(doc), 166);
+  assert.equal(frontmatterPlaceholderHeight(doc), 170);
 });
 
 test("placeholder counts plain keys that only contain # or - characters", () => {
   // `-dash` and `a-b` are keys; `#` only comments out a whole line.
   const doc = "---\n-dash: 1\na-b: 2\n---\n";
-  assert.equal(frontmatterPlaceholderHeight(doc), 166);
+  assert.equal(frontmatterPlaceholderHeight(doc), 170);
 });
 
 test("placeholder counts CRLF fences by top-level key only", () => {
   const doc = "---\r\n# c\r\ntitle: hi\r\ntags:\r\n- a\r\n  \r\n---\r\n";
   // Two rows: title and tags.
-  assert.equal(frontmatterPlaceholderHeight(doc), 166);
+  assert.equal(frontmatterPlaceholderHeight(doc), 170);
 });

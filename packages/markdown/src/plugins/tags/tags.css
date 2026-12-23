@@ -1,19 +1,25 @@
+/* Obsidian's names, so a snippet that recolours tags does it everywhere. */
+:root {
+  --tag-color: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground, #888) 80%,
+    var(--accent)
+  );
+  --tag-background: color-mix(in srgb, var(--muted) 10%, transparent);
+  --tag-background-hover: color-mix(in srgb, var(--accent) 16%, transparent);
+}
 /* Tags as clickable pills. */
 .md-tag {
   padding: 0 0.35em;
   border: 0;
   border-radius: 1em;
-  color: color-mix(
-    in srgb,
-    var(--vscode-editor-foreground, #888) 80%,
-    var(--accent)
-  );
-  background: color-mix(in srgb, var(--muted) 10%, transparent);
+  color: var(--tag-color);
+  background: var(--tag-background);
   font: inherit;
   cursor: pointer;
 }
 .md-tag:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: var(--tag-background-hover);
 }
 
 .md-tag:focus-visible {

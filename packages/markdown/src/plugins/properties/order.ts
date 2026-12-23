@@ -222,7 +222,12 @@ export class PropertyOrder {
       ghost.inert = true;
       ghost.style.width = `${width}px`;
       ghost.style.font = getComputedStyle(drag.row).font;
-      ghost.append(drag.row.cloneNode(true));
+      const row = drag.row.cloneNode(true) as HTMLElement;
+      // Outside the sheet's grid the row has no columns of its own.
+      row.style.gridTemplateColumns = getComputedStyle(
+        drag.row.parentElement!,
+      ).gridTemplateColumns;
+      ghost.append(row);
       (this.panel.closest(".cm-editor") ?? document.body).append(ghost);
       drag.ghost = ghost;
       drag.row.classList.add("property-drag-placeholder");
