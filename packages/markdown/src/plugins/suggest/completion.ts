@@ -7,18 +7,26 @@ import type {
 import type { SuggestionTrigger } from "./api";
 import type { Query, Suggestion } from "./protocol";
 import { linkRest } from "../../markdown/link-trigger";
-import { retarget } from "./retarget";
+import { isInTableCell } from "../../markdown/table-cell";
+import { inRow, retarget } from "./retarget";
+import { labelMatches } from "./rank";
 
 /**
  * Whether an edit asks for suggestions. As in Obsidian, the commands that
  * insert `[[`, `![[` or `#` mark their edits `input.autocomplete` and the list
- * opens at once; typing is left to CodeMirror's own activation.
+ * opens at once, and a deletion asks again where `isTriggered` finds a link or
+ * tag being typed; typing is left to CodeMirror's own activation.
  */
 export function asksForSuggestions(
   transactions: readonly Transaction[],
+  isTriggered: () => boolean = () => false,
 ): boolean {
-  return transactions.some((transaction) =>
-    transaction.isUserEvent("input.autocomplete"),
+  return (
+    transactions.some((transaction) =>
+      transaction.isUserEvent("input.autocomplete"),
+    ) ||
+    (transactions.some((transaction) => transaction.isUserEvent("delete")) &&
+      isTriggered())
   );
 }
 
@@ -59,6 +67,22 @@ export function allowsSuggestions(
   }
   return kind === "tag";
 }
+/**
+ * Whether the list opens with no row selected: as in Obsidian, while nothing
+ * but `#` or `^` follows `[[`, so Enter does not link whichever note was
+ * changed last.
+ */
+export function startsUnselected(trigger: SuggestionTrigger): boolean {
+  const { kind, query, note, bare, destination } = trigger;
+  if (query || note || destination || kind === "tag") {
+    return false;
+  }
+  if (kind === "heading") {
+    return note === "";
+  }
+  return kind === "link" || bare === true;
+}
+
 /** Where the `[[` before `at` on its line starts, or `at` without one. */
 function wikiOpening(state: EditorState, at: number): number {
   const line = state.doc.lineAt(at);
@@ -89,7 +113,7 @@ export function completionEdit(
     suffix = closer;
   } else if (
     options.spaceAfter &&
-    !/^\s/u.test(state.sliceDoc(range.to, range.to + 1))
+    !/^[ \t]/u.test(state.sliceDoc(range.to, range.to + 1))
   ) {
     suffix = " ";
   }
@@ -110,40 +134,167 @@ export function completionEdit(
 }
 
 /**
+ * What Tab leaves selected, as Obsidian does: the display text of the link it
+ * wrote, to type over, else the caret after it.
+ */
+function tabSelection(from: number, insert: string) {
+  const bar = insert.indexOf("|");
+  const head = from + insert.length;
+  return { anchor: bar < 0 ? head : from + bar + 1, head };
+}
+
+/**
+ * `#` or `^` on a highlighted row, as Obsidian takes them: the row is written
+ * as Tab writes it, the character before its display text, and the list opens
+ * again on the headings or blocks inside.
+ */
+export function drillEdit(
+  state: EditorState,
+  accepted: Omit<Parameters<typeof acceptedEdit>[1], "tab">,
+  character: "#" | "^",
+): TransactionSpec {
+  const edit = acceptedEdit(state, { ...accepted, tab: true });
+  const change = edit.changes as { from: number; to: number; insert: string };
+  const bar = change.insert.search(/\\?\|/u);
+  const at = bar < 0 ? change.insert.length : bar;
+  const insert =
+    change.insert.slice(0, at) + character + change.insert.slice(at);
+  return {
+    changes: { ...change, insert },
+    selection: { anchor: change.from + at + 1 },
+    userEvent: "input.autocomplete",
+  };
+}
+
+/**
+ * Tab takes the text and leaves the link open, but closes one it gave a
+ * display text: a later pick would land before that text. Of a nested tag it
+ * takes one level past what was matched, as Obsidian does, and lists the next.
+ */
+function takenText(
+  state: EditorState,
+  range: { from: number; to: number },
+  taken: { insert: string; trigger: SuggestionTrigger; after: string },
+): TransactionSpec {
+  const { insert, trigger, after } = taken;
+  const text =
+    trigger.kind === "tag" ? tagLevel(insert, trigger.query) : insert;
+  const closer = text.includes("|") && !linkRest(after) ? "]]" : "";
+  return {
+    ...completionEdit(state, range, text + closer, { close: false }),
+    selection: tabSelection(range.from, text),
+    ...(text !== insert && { userEvent: "input.autocomplete" }),
+  };
+}
+
+/** `tag` up to the first `/` after the last character `query` matched. */
+function tagLevel(tag: string, query: string): string {
+  const matched = labelMatches("tag", query, tag).at(-1);
+  const slash = matched === undefined ? -1 : tag.indexOf("/", matched);
+  return slash < 0 ? tag : tag.slice(0, slash + 1);
+}
+
+/** The typed text stays; unless Tab took it, the link is finished. */
+function keptTypedEdit(
+  state: EditorState,
+  caret: number,
+  options: { after: string; close: boolean; tab: boolean },
+): TransactionSpec {
+  const rest = linkRest(options.after);
+  if (rest && !options.tab) {
+    return {
+      selection: { anchor: caret + rest.length },
+      userEvent: "input.complete",
+    };
+  }
+  return completionEdit(state, { from: caret, to: caret }, "", {
+    close: options.close,
+  });
+}
+
+/**
+ * Tab on an alias, as Obsidian takes it: it replaces the whole display text
+ * and stays selected, to type over.
+ */
+function takenDisplayText(
+  range: { from: number; to: number },
+  insert: string,
+  after: string,
+): TransactionSpec {
+  const rest = linkRest(after);
+  const to = range.to + (rest ? rest.length - "]]".length : 0);
+  return {
+    changes: { from: range.from, to, insert },
+    selection: { anchor: range.from, head: range.from + insert.length },
+    userEvent: "input.complete",
+  };
+}
+
+/**
+ * Shift+Enter in a `[[` list: the link is finished with the text as typed,
+ * whatever row is selected, as in Obsidian. Nothing for another list.
+ */
+export function typedLinkEdit(
+  state: EditorState,
+  trigger: SuggestionTrigger,
+  caret: number,
+): TransactionSpec | undefined {
+  if (!trigger.closeLink || trigger.destination) {
+    return undefined;
+  }
+  return acceptedEdit(state, {
+    range: { from: trigger.from, to: caret },
+    item: { insert: "", keepTyped: true },
+    trigger,
+    tab: false,
+  });
+}
+
+/** `item` as it is written at `pos`; only a `|` to escape needs a parse. */
+function writtenAt<Item extends Pick<Suggestion, "insert" | "replaceLink">>(
+  state: EditorState,
+  pos: number,
+  item: Item,
+): Item {
+  return item.insert.includes("|") && isInTableCell(state, pos)
+    ? inRow(item)
+    : item;
+}
+
+/**
  * The edit for an accepted suggestion, as Obsidian makes it: Enter finishes
  * a link (`]]`, or `)` inside a Markdown link) or adds the space after a tag;
- * Tab only takes the text; with an alias typed, the typed text stays and only
- * the link is finished. Inside an existing link, see `retarget`.
+ * Tab only takes the text; the row for a text with no match keeps what was
+ * typed and only finishes the link. Inside an existing link, see `retarget`.
  */
 export function acceptedEdit(
   state: EditorState,
   accepted: {
     range: { from: number; to: number };
-    item: Pick<Suggestion, "insert" | "replaceLink">;
+    item: Pick<Suggestion, "insert" | "replaceLink" | "keepTyped">;
     trigger: SuggestionTrigger;
     tab: boolean;
   },
 ): TransactionSpec {
-  const { range, item, trigger, tab } = accepted;
+  const { range, trigger, tab } = accepted;
+  const item = writtenAt(state, range.to, accepted.item);
   const closer = trigger.destination ? ")" : "]]";
   // The text after the caret, when the caret may be inside a wikilink.
   const after =
     trigger.closeLink && !trigger.destination
       ? state.sliceDoc(range.to, state.doc.lineAt(range.to).to)
       : "";
-  if (trigger.keepTyped) {
-    const rest = linkRest(after);
-    if (rest && !tab) {
-      return {
-        selection: { anchor: range.to + rest.length },
-        userEvent: "input.complete",
-      };
-    }
-    return completionEdit(state, { from: range.to, to: range.to }, "", {
+  if (item.keepTyped) {
+    return keptTypedEdit(state, range.to, {
+      after,
       close: !tab && trigger.closeLink,
+      tab,
     });
   }
   const inside = retarget(after, item, !tab);
+  if (tab && trigger.kind === "display") {
+    return takenDisplayText(range, item.insert, after);
+  }
   if (inside) {
     const from = item.replaceLink ? wikiOpening(state, range.from) : range.from;
     return {
@@ -152,12 +303,14 @@ export function acceptedEdit(
         to: range.to + inside.replaced,
         insert: inside.insert,
       },
-      selection: { anchor: from + inside.insert.length },
+      selection: tab
+        ? tabSelection(from, inside.insert)
+        : { anchor: from + inside.insert.length },
       userEvent: "input.complete",
     };
   }
   if (tab && !item.replaceLink) {
-    return completionEdit(state, range, item.insert, { close: false });
+    return takenText(state, range, { insert: item.insert, trigger, after });
   }
   return completionEdit(state, range, item.insert, {
     close: item.replaceLink ? "replace" : trigger.closeLink,

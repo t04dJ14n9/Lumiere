@@ -17,7 +17,12 @@ function accept(
   const next = state.update(
     acceptedEdit(state, {
       range: { from: trigger.from, to: caret },
-      item: { insert, ...(options.replaceLink && { replaceLink: true }) },
+      item: {
+        insert,
+        ...(options.replaceLink && { replaceLink: true }),
+        // The row for a display text that matches no alias.
+        ...(!insert && { keepTyped: true }),
+      },
       trigger,
       tab: options.tab === true,
     }),

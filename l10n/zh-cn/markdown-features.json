@@ -123,6 +123,7 @@
   "Unknown author": "未知作者",
   "Unlinked mentions": "未链接提及",
   "Unresolved link": "尚未创建的链接",
+  "No match found": "没有找到匹配项",
   "VS Code did not accept the edit": "VS Code 未接受该编辑",
   "Vault Graph": "仓库关系图谱",
   "Vim mode": "Vim 模式",

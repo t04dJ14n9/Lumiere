@@ -80,7 +80,7 @@ function scoreOf(query: string, entry: Candidate): number | undefined {
  * (CodeMirror's `getMatch`). A match on something else, a path, marks nothing.
  */
 export function labelMatches(
-  kind: "link" | "heading" | "block" | "tag",
+  kind: "link" | "heading" | "block" | "tag" | "display",
   query: string,
   label: string,
 ): number[] {

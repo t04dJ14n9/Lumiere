@@ -1,5 +1,15 @@
 import { linkRest } from "../../markdown/link-trigger";
 
+/** A table row ends a cell at `|`, so a link in one writes it `\|`. */
+export function inRow<Item extends { insert: string; replaceLink?: unknown }>(
+  item: Item,
+): Item {
+  // A Markdown link has no `|` of its own to separate a display text.
+  return item.replaceLink
+    ? item
+    : { ...item, insert: item.insert.replace("|", "\\|") };
+}
+
 /** How an accepted suggestion changes the wikilink the caret is inside. */
 export interface Retarget {
   insert: string;
@@ -29,7 +39,7 @@ export function retarget(
     };
   }
   // The link's own alias wins over an alias suggestion's.
-  const target = rest.alias ? item.insert.split("|")[0]! : item.insert;
+  const target = rest.alias ? item.insert.split(/\\?\|/u)[0]! : item.insert;
   return finish
     ? { insert: `${target}${rest.alias}]]`, replaced: rest.length }
     : { insert: target, replaced: rest.target.length };

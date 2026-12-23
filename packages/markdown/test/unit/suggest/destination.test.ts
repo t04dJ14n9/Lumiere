@@ -216,8 +216,8 @@ test("typing .md after a note's name still offers the note", () => {
     assert.deepEqual(
       inserts(suggest(before, { index, wikilinks: true }).slice(0, 2)),
       [
-        "wiki/projects/Another Project/progress",
-        "wiki/projects/Project Alpha Notes/progress",
+        "wiki/projects/Another Project/progress|progress",
+        "wiki/projects/Project Alpha Notes/progress|progress",
       ],
       before,
     );

@@ -135,13 +135,18 @@ test("[[Note# offers its headings and [[Note#^ only the blocks that have an id",
   await root.dispose();
 });
 
-test("an alias keeps the note offered, and accepting only finishes the link", async () => {
+test("a display text with no alias to match is kept, and accepting only finishes the link", async () => {
   const { root, complete } = await start();
   const before = "[[Target Note|the goal";
   const items = await complete(before);
-  assert.equal(items[0]?.label, "Target Note");
+  assert.equal(items[0]?.label, "No match found");
   assert.equal(items[0]?.insert, "]]");
   assert.equal(items[0]?.replaceFrom, before.length);
+  const [alias] = await complete("[[Target Note|go");
+  assert.deepEqual(
+    [alias?.label, alias?.insert, alias?.replaceFrom],
+    ["Goal", "Goal]]", "[[Target Note|".length],
+  );
   await root.dispose();
 });
 
@@ -349,5 +354,14 @@ test("picking inside an existing link replaces the rest of its target and keeps 
     [alias!.insert, alias!.replaceAfter, alias!.absorbs],
     [" goal]]", 7, undefined],
   );
+  await root.dispose();
+});
+
+test("in a table row the display text's | is written \\|", async () => {
+  const { root, complete } = await start({
+    extra: { "a/Twin.md": "", "b/Twin.md": "" },
+  });
+  const [item] = await complete("| [[Twin");
+  assert.equal(item?.insert, "a/Twin\\|Twin]]");
   await root.dispose();
 });

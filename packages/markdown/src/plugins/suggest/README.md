@@ -12,14 +12,17 @@ requests ranked candidates over validated RPC, and
 installs CodeMirror completion keys in the suggestion priority slot. The host
 caches candidates by file, invalidates on index changes, materializes only 50
 link texts and honors source feature switches. Accepting a link reuses closing
-brackets. A heading is written as Rename Heading writes it
+brackets. A note or file (not an image) whose link needs folders gets its name as
+display text (`[[a/Meeting|Meeting]]`), as in Obsidian; Tab leaves that text
+selected, in a link it closes. In a table row the `|` is written `\|`. A heading is written as Rename Heading writes it
 (`src/markdown/heading-subpath.ts`): the characters a link cannot carry, such as
 `#` and `|`, become spaces. Picked inside an existing `[[…]]`, a suggestion
 replaces the rest of the old target, `#heading` included, and keeps its
 `|alias` (with `links.useWikilinks` off, as the Markdown link's text). Aborted requests and plugin disposal cancel pending work. Typing opens
 suggestions; so does an edit marked `input.autocomplete`, as Insert Wikilink,
 Insert Embed and Insert Tag mark theirs, so their list opens at once, as in
-Obsidian.
+Obsidian. Deleting where a link or tag is being typed opens it again, as in
+Obsidian, even after it was closed.
 
 `[[Note#^` and `[[Note^` offer every block of the note, as Obsidian 1.14
 does (`src/markdown/metadata/note-blocks.ts`): headings, paragraphs, each list
@@ -74,7 +77,7 @@ extension, below the name and path matches.
 In VS Code's own text editor, for notes opened there (a vault with
 `"workbench.editorAssociations": {"*.md": "default"}`), typing `[[` lists the
 same notes, `[[Note#` its headings, `[[Note#^` its blocks that already have an
-id, and `[[Note|` keeps the note offered while an alias is typed; `[text](`
+id, and `[[Note|` the note's aliases; `[text](`
 lists them for a Markdown link's destination in the same way. The window
 half answers VS Code's completion provider, which the host service
 `hostDocuments.registerCompletions` registers for Markdown files on disk: it
@@ -98,9 +101,34 @@ text that keeps it 0.05 higher (`src/shared/fuzzy-fold.ts`). A note matches on i
 name, or on its path a point lower; an excluded note is still offered, 10
 points lower. Aliases, headings and unresolved links match their own text; a
 tag matches lower-cased, from every tag path in the vault (parents too),
-listed by name. A block matches when its text has every word of the query,
+listed by name. The unresolved link or the tag equal to what is typed is
+left out only when its one use in the vault is the one being typed, so a name
+written elsewhere stays in the list. A `[[` list with no match shows one row,
+"No match found", which keeps the typed text and finishes the link (as a
+Markdown link for a note with `links.useWikilinks` off; in VSCodian's editor,
+not VS Code's text editor). A block matches when its text has every word of the query,
 or its id does, which ranks first. Equal scores keep the vault's order. With
 nothing typed, notes come most recently changed first.
+
+While nothing but `#` or `^` follows `[[`, no row is selected, as in
+Obsidian: Down selects the first, and Enter and Tab do nothing.
+
+In a `[[` list, `#` takes the highlighted note or heading and `^` the
+highlighted note without closing the link, adds the character and lists what
+is inside, as in Obsidian; with nothing typed, or with `links.useWikilinks`
+off, they are only typed. A nested subpath (`[[Note#One#Sub`) lists the
+headings under `One` that match `Sub`.
+
+After `|`, the list offers the target note's frontmatter aliases that match
+what is typed, as in Obsidian; picking one replaces the display text. With no
+match, Enter keeps the typed text and finishes the link. After an image's `|`
+comes its size, so no list opens.
+
+Tab on a nested tag completes one level past what was matched
+(`#pro` to `#project/`) and lists the tags under it, as in Obsidian.
+
+Shift+Enter in a `[[` list finishes the link with the text exactly as typed,
+as in Obsidian (a wikilink even with `links.useWikilinks` off).
 
 ## Files
 
@@ -117,6 +145,8 @@ nothing typed, notes come most recently changed first.
   following a link looks for it.
 - `accept.ts`: the edit of an accepted suggestion, with the id of a picked block
   and the repair when the host cannot write it.
+- `typed-token.ts`: leaves out the suggestion that is only the text being typed.
+- `subheadings.ts`: the headings a nested subpath lists.
 - `rank.ts`: Obsidian's scoring, bounded best-50 selection, and the matched characters each label marks.
 - `host.ts`: per-panel RPC and source enablement checks.
 - `native-host.ts`: window half for VS Code's text editor: `[[` and `[text](`

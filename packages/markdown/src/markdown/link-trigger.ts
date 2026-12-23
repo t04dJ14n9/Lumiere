@@ -1,3 +1,4 @@
+import { mediaKind } from "../shared/media-kinds";
 import { decodeLinkPath, isExternalLink } from "../shared/vault-path";
 
 /**
@@ -7,7 +8,8 @@ import { decodeLinkPath, isExternalLink } from "../shared/vault-path";
  * Code's text editor (a line of the document) read a trigger the same way.
  */
 export interface LinkTrigger {
-  kind: "link" | "heading" | "block";
+  /** `display`: the text after `|`, for which `note`'s aliases are offered. */
+  kind: "link" | "heading" | "block" | "display";
   query: string;
   /** The note a heading or block belongs to; empty for the note being edited. */
   note?: string;
@@ -16,11 +18,6 @@ export interface LinkTrigger {
   /** Where accepting starts replacing: an offset in the text before the caret. */
   from: number;
   closeLink: true;
-  /**
-   * Accepting keeps what was typed and only finishes the link, as Obsidian
-   * does while an alias is typed after `|`.
-   */
-  keepTyped?: true;
   /**
    * The text is the destination of a Markdown link, so `)` finishes it, and
    * `query` and `note` are the typed text decoded (`%20` is a space). `root`:
@@ -43,15 +40,7 @@ function wikilinkTrigger(before: string): LinkTrigger | undefined {
   const end = before.length;
   const bar = typed.indexOf("|");
   if (bar >= 0) {
-    // An alias is being typed: the note stays offered, as in Obsidian, and
-    // accepting keeps what was typed and finishes the link.
-    return {
-      kind: "link",
-      query: typed.slice(0, bar),
-      from: end,
-      closeLink: true,
-      keepTyped: true,
-    };
+    return displayTrigger(typed, bar, end);
   }
   const base = { from: end - typed.length, closeLink: true } as const;
   if (typed.startsWith("^^")) {
@@ -84,6 +73,29 @@ function wikilinkTrigger(before: string): LinkTrigger | undefined {
     query,
     note: typed.slice(0, hash),
     from: end - query.length,
+  };
+}
+
+/**
+ * After `|` the note's aliases are offered; after an image's, its size is
+ * typed, so nothing is. A table writes the `|` as `\|`.
+ */
+function displayTrigger(
+  typed: string,
+  bar: number,
+  end: number,
+): LinkTrigger | undefined {
+  const note = typed.slice(0, bar).replace(/\\$/u, "").split("#")[0]!;
+  if (mediaKind(note) === "image") {
+    return undefined;
+  }
+  const query = typed.slice(bar + 1);
+  return {
+    kind: "display",
+    query,
+    note,
+    from: end - query.length,
+    closeLink: true,
   };
 }
 

@@ -8,10 +8,20 @@ import { tagSuggestion } from "../../../src/plugins/tags/suggestions";
 import {
   allowsSuggestions,
   asksForSuggestions,
+  acceptedEdit,
   completionEdit,
+  drillEdit,
+  startsUnselected,
+  typedLinkEdit,
 } from "../../../src/plugins/suggest/completion";
-import { suggestions } from "../../../src/plugins/suggest/sources";
-import { protocol } from "../../../src/plugins/suggest/protocol";
+import {
+  SuggestionIndex,
+  suggestions,
+} from "../../../src/plugins/suggest/sources";
+import { candidate } from "../../../src/plugins/suggest/candidates";
+import { underParents } from "../../../src/plugins/suggest/subheadings";
+import { noMatch } from "../../../src/plugins/suggest/insertion";
+import { protocol, type Query } from "../../../src/plugins/suggest/protocol";
 import { metadata } from "../../../src/markdown/metadata";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 import { createRoot } from "@workshop/core";
@@ -35,6 +45,49 @@ test("an edit marked input.autocomplete asks for suggestions; typing is CodeMirr
   assert.equal(asksForSuggestions([insert("input.type")]), false);
   assert.equal(asksForSuggestions([insert()]), false);
 });
+test("deleting in a link or tag being typed asks for suggestions again", () => {
+  const state = EditorState.create({ doc: "[[meetx" });
+  const remove = (userEvent: string) =>
+    state.update({ changes: { from: 6, to: 7 }, userEvent });
+  for (const userEvent of ["delete.backward", "delete.forward", "delete.cut"]) {
+    assert.equal(
+      asksForSuggestions([remove(userEvent)], () => true),
+      true,
+      userEvent,
+    );
+  }
+  // Nothing is being typed at the caret, or the edit is another kind.
+  assert.equal(
+    asksForSuggestions([remove("delete.backward")], () => false),
+    false,
+  );
+  assert.equal(
+    asksForSuggestions([remove("input.type")], () => true),
+    false,
+  );
+});
+test("only an empty [[ query opens with no row selected", () => {
+  const unselected = (doc: string) =>
+    startsUnselected(
+      (linkSuggestion(context(doc)) ?? tagSuggestion(context(doc)))!,
+    );
+  for (const doc of ["[[", "![[", "> - [[", "中文[[", "[[#", "[[^"]) {
+    assert.equal(unselected(doc), true, doc);
+  }
+  for (const doc of [
+    "[[a",
+    "[[#a",
+    "[[Note#",
+    "[[Note^",
+    "[[^^",
+    "[[#^",
+    "[[Note|",
+    "[x](",
+    "#",
+  ]) {
+    assert.equal(unselected(doc), false, doc);
+  }
+});
 test("link and tag sources recognize partial links, headings, local and global blocks", () => {
   assert.deepEqual(linkSuggestion(context("[[Note#^ab")), {
     kind: "block",
@@ -50,14 +103,13 @@ test("link and tag sources recognize partial links, headings, local and global b
     closeLink: true,
   });
   assert.equal(linkSuggestion(context("[[#Heading"))?.kind, "heading");
-  // As in Obsidian, the note stays offered while an alias is typed, and
-  // accepting keeps the typed text.
+  // As in Obsidian, the note's aliases are offered after `|`.
   assert.deepEqual(linkSuggestion(context("[[File|alias")), {
-    kind: "link",
-    query: "File",
-    from: 12,
+    kind: "display",
+    query: "alias",
+    note: "File",
+    from: 7,
     closeLink: true,
-    keepTyped: true,
   });
   assert.equal(linkSuggestion(context("[[Done]]")), undefined);
   assert.equal(tagSuggestion(context("# Heading")), undefined);
@@ -504,6 +556,19 @@ test("accepting a tag with Enter adds a space unless one follows, as in Obsidian
   ).state;
   assert.equal(spaced.doc.toString(), "#tag ");
   assert.equal(spaced.selection.main.head, 5);
+  // The end of a line is no space: what is typed next is no part of the tag.
+  const line = EditorState.create({ doc: "#ta\nnext" });
+  assert.equal(
+    line
+      .update(
+        completionEdit(line, { from: 1, to: 3 }, "tag", {
+          close: false,
+          spaceAfter: true,
+        }),
+      )
+      .state.doc.toString(),
+    "#tag \nnext",
+  );
   const before = EditorState.create({
     doc: "#ta next",
     selection: { anchor: 3 },
@@ -521,7 +586,7 @@ test("accepting a tag with Enter adds a space unless one follows, as in Obsidian
   );
 });
 
-test("an alias being typed keeps the note offered; accepting only finishes the link", () => {
+test("accepting a typed display text only finishes the link", () => {
   const state = EditorState.create({
     doc: "[[Other|ali]]",
     selection: { anchor: 11 },
@@ -587,6 +652,382 @@ test("BH-042: tag literal equal to the query is not offered (live overlay)", () 
   assert.ok(full.includes("fixture"), `got ${JSON.stringify(full)}`);
 });
 
+test("a tag written elsewhere stays in the list above its longer tags", () => {
+  const vault = index();
+  vault.setMetadata("Note.md", metadata("#work\n\n#workout/legs"));
+  const labels = (text: string, line: number) => {
+    vault.setMetadata("Home.md", metadata(text));
+    return suggestions(vault, "Home.md", {
+      kind: "tag",
+      query: "work",
+      line,
+    }).map((item) => item.label);
+  };
+  assert.deepEqual(labels("#work", 0), ["work", "workout", "workout/legs"]);
+  // Used once, on another line of the note being typed in: still a real tag.
+  vault.setMetadata("Note.md", metadata("#workout"));
+  assert.deepEqual(labels("#work\r\n\r\ntext", 2), ["work", "workout"]);
+  // Its only use is the one being typed: not offered.
+  assert.deepEqual(labels("text\r\n\r\n#work", 2), ["workout"]);
+  assert.deepEqual(labels("---\ntags:\n  - work\n---", 2), ["workout"]);
+});
+
+test("a wikilink list with no match offers the typed text, which finishes the link", () => {
+  const vault = index();
+  const rows = (request: Query, useWikilinks = true) =>
+    noMatch({ vault, source: "Home.md", request, useWikilinks });
+  const typed = [
+    { label: "No match found", detail: "", insert: "", keepTyped: true },
+  ];
+  assert.deepEqual(rows({ kind: "link", query: "Brand new" }), typed);
+  assert.deepEqual(rows({ kind: "heading", query: "z", note: "Note" }), typed);
+  assert.deepEqual(rows({ kind: "block", query: "", note: "Ghost" }), typed);
+  assert.deepEqual(rows({ kind: "block", query: "zzz" }), typed);
+  // Nothing typed, a tag, or a Markdown link's destination: no such row.
+  assert.deepEqual(rows({ kind: "heading", query: "", note: "" }), []);
+  assert.deepEqual(rows({ kind: "tag", query: "zzz" }), []);
+  assert.deepEqual(
+    rows({ kind: "link", query: "z", destination: "relative" }),
+    [],
+  );
+  // With Use Wikilinks off a note is written as a Markdown link.
+  const [markdown] = rows({ kind: "link", query: "Brand new" }, false);
+  assert.equal(markdown!.label, "No match found");
+  assert.equal(markdown!.insert, "[Brand new](Brand%20new.md)");
+  assert.equal(markdown!.replaceLink, true);
+  // Accepting closes the link and moves past it; Tab leaves it open.
+  for (const [doc, tab, head] of [
+    ["[[Brand new]] tail", false, 13],
+    ["[[Brand new tail", false, 13],
+    ["[[Brand new]] tail", true, 11],
+  ] as const) {
+    const state = EditorState.create({ doc, selection: { anchor: 11 } });
+    const next = state.update(
+      acceptedEdit(state, {
+        range: { from: 2, to: 11 },
+        item: { insert: "", keepTyped: true },
+        trigger: linkSuggestion({ state, pos: 11 })!,
+        tab,
+      }),
+    ).state;
+    assert.equal(next.selection.main.head, head, doc);
+    assert.equal(next.doc.toString(), "[[Brand new]] tail", doc);
+  }
+});
+
+test("the host answers a [[ list with no match with that row", async () => {
+  const root = createRoot();
+  const services = fakeHost({});
+  provideHostServices(root, services);
+  const pair = rpcPair();
+  root.provide("vault", index());
+  root.provide("rpc", pair.host);
+  const document = fakeDocument({ uri: "file:///vault/Home.md" });
+  await root.plugin(suggestHost, { panel: { document } as PanelShell });
+  const items = await pair.client.call(protocol, "query", {
+    kind: "link",
+    query: "Brand new",
+  });
+  assert.deepEqual(
+    items.map((item) => [item.label, item.keepTyped]),
+    [["No match found", true]],
+  );
+  await pair.dispose();
+});
+
+test("a link that needs a folder shows the file's name, except for an image", () => {
+  const vault = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const path of [
+    "a/Meeting.md",
+    "b/Meeting.md",
+    "a/plan.pdf",
+    "b/plan.pdf",
+    "a/shot.png",
+    "b/shot.png",
+    "Solo.md",
+  ]) {
+    vault.upsertFile({ path, uri: `file:///vault/${path}`, mtime: 0, size: 0 });
+  }
+  const inserts = (query: string) =>
+    suggestions(vault, "Home.md", { kind: "link", query }).map(
+      (item) => item.insert,
+    );
+  assert.deepEqual(inserts("meeting"), [
+    "a/Meeting|Meeting",
+    "b/Meeting|Meeting",
+  ]);
+  assert.deepEqual(inserts("plan"), ["a/plan.pdf|plan", "b/plan.pdf|plan"]);
+  assert.deepEqual(inserts("shot"), ["a/shot.png", "b/shot.png"]);
+  assert.deepEqual(inserts("solo"), ["Solo"]);
+  // The `./` VSCodian writes before a path is no folder.
+  const relative = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "relative",
+  });
+  for (const path of ["d/Home.md", "d/Near.md"]) {
+    relative.upsertFile({
+      path,
+      uri: `file:///vault/${path}`,
+      mtime: 0,
+      size: 0,
+    });
+  }
+  const [near] = suggestions(relative, "d/Home.md", {
+    kind: "link",
+    query: "Near",
+  });
+  assert.ok(!near!.insert.includes("|"), near!.insert);
+
+  // Tab leaves the added name selected, to type over, as in Obsidian.
+  for (const [doc, expected] of [
+    ["[[meet]]", "[[a/Meeting|Meeting]]"],
+    ["[[meet", "[[a/Meeting|Meeting]]"],
+    ["[[me¦et]]", "[[a/Meeting|Meeting]]"],
+  ] as const) {
+    const at = doc.includes("¦") ? doc.indexOf("¦") : "[[meet".length;
+    const state = EditorState.create({ doc: doc.replace("¦", "") });
+    const next = state.update(
+      acceptedEdit(state, {
+        range: { from: 2, to: at },
+        item: { insert: "a/Meeting|Meeting" },
+        trigger: linkSuggestion({ state, pos: at })!,
+        tab: true,
+      }),
+    ).state;
+    const { from, to } = next.selection.main;
+    assert.equal(next.doc.toString(), expected, doc);
+    assert.equal(next.sliceDoc(from, to), "Meeting", doc);
+  }
+});
+
+test("in a table row the display text's | is written \\|", () => {
+  const accept = (marked: string, how: "enter" | "tab" | "#") => {
+    const caret = marked.indexOf("¦");
+    const state = EditorState.create({ doc: marked.replace("¦", "") });
+    const trigger = linkSuggestion({ state, pos: caret })!;
+    const accepted = {
+      range: { from: trigger.from, to: caret },
+      item: { insert: "a/Meeting|Meeting" },
+      trigger,
+    };
+    const next = state.update(
+      how === "#"
+        ? drillEdit(state, accepted, how)
+        : acceptedEdit(state, { ...accepted, tab: how === "tab" }),
+    ).state;
+    return next.doc.line(1).text;
+  };
+  const table = (row: string) => `${row}\n| --- |`;
+  assert.equal(
+    accept(table("| [[meet¦ |"), "enter"),
+    "| [[a/Meeting\\|Meeting]] |",
+  );
+  assert.equal(
+    accept(table("| [[meet¦ |"), "tab"),
+    "| [[a/Meeting\\|Meeting]] |",
+  );
+  assert.equal(
+    accept(table("| [[meet¦]] |"), "#"),
+    "| [[a/Meeting#\\|Meeting]] |",
+  );
+  // Inside an existing link, its own alias stays the only one.
+  assert.equal(
+    accept(table("| [[me¦ta\\|x]] |"), "enter"),
+    "| [[a/Meeting\\|x]] |",
+  );
+});
+
+test("a nested subpath lists the headings under its parents", () => {
+  const vault = index();
+  vault.setMetadata(
+    "Note.md",
+    metadata("# One\n## Sub a\n### Deep\n## Sub b\n# Two\n## Sub c"),
+  );
+  const inserts = (query: string) =>
+    suggestions(vault, "Home.md", {
+      kind: "heading",
+      query,
+      note: "Note",
+    }).map((item) => item.insert);
+  assert.deepEqual(inserts("One#"), ["One#Sub a", "One#Deep", "One#Sub b"]);
+  assert.deepEqual(inserts("one#de"), ["one#Deep"]);
+  assert.deepEqual(inserts("One#Sub a#"), ["One#Sub a#Deep"]);
+  assert.deepEqual(inserts("Two#"), ["Two#Sub c"]);
+  assert.deepEqual(inserts("Three#"), []);
+  const [destination] = suggestions(vault, "Home.md", {
+    kind: "heading",
+    query: "One#Sub b",
+    note: "Note",
+    destination: "relative",
+  });
+  assert.equal(destination!.insert, "One#Sub%20b");
+});
+
+test("each parent of a nested subpath is looked for in the one before", () => {
+  const vault = index();
+  vault.setMetadata(
+    "Note.md",
+    metadata("# A\n## B\n### C\n## D\n# E\n## B\n# F | G\n## H"),
+  );
+  const inserts = (query: string) =>
+    suggestions(vault, "Home.md", {
+      kind: "heading",
+      query,
+      note: "Note",
+    }).map((item) => item.insert);
+  assert.deepEqual(inserts("A#"), ["A#B", "A#C", "A#D"]);
+  assert.deepEqual(inserts("A#B#"), ["A#B#C"]);
+  assert.deepEqual(inserts("A#C#"), []);
+  assert.deepEqual(inserts("A#B#c"), ["A#B#C"]);
+  assert.deepEqual(inserts("E#"), ["E#B"]);
+  assert.deepEqual(inserts("X#"), []);
+  // Only the first B counts, though the one under E is also a B.
+  assert.deepEqual(inserts("B#"), ["B#C"]);
+  // Empty pieces name no parent.
+  assert.deepEqual(inserts("A#C"), ["A#C"]);
+  assert.deepEqual(inserts("A##d"), ["A#D"]);
+  // The next parent must be inside the section of the one before.
+  assert.deepEqual(inserts("B#D#"), []);
+  // A parent is named by its text, or as a link writes it.
+  assert.deepEqual(inserts("f g#"), ["f g#H"]);
+  assert.deepEqual(inserts("F | G#"), ["F | G#H"]);
+});
+
+test("# and ^ take the highlighted row and go on inside the link", () => {
+  const drill = (marked: string, insert: string, character: "#" | "^") => {
+    const caret = marked.indexOf("¦");
+    const state = EditorState.create({ doc: marked.replace("¦", "") });
+    const trigger = linkSuggestion({ state, pos: caret })!;
+    const next = state.update(
+      drillEdit(
+        state,
+        { range: { from: trigger.from, to: caret }, item: { insert }, trigger },
+        character,
+      ),
+    ).state;
+    const text = next.doc.toString();
+    const head = next.selection.main.head;
+    return `${text.slice(0, head)}¦${text.slice(head)}`;
+  };
+  assert.equal(drill("[[mee¦]]", "Meet", "#"), "[[Meet#¦]]");
+  assert.equal(drill("> - [[mee¦", "Meet", "^"), "> - [[Meet^¦");
+  assert.equal(
+    drill("[[mee¦]]", "a/Meeting|Meeting", "#"),
+    "[[a/Meeting#¦|Meeting]]",
+  );
+  assert.equal(drill("[[Meet#Go¦]]", "Goals", "#"), "[[Meet#Goals#¦]]");
+  // A display text needs the link closed, or a later pick lands before it.
+  for (const character of ["#", "^"] as const) {
+    assert.equal(
+      drill("[[mee¦word", "a/Meeting|Meeting", character),
+      `[[a/Meeting${character}¦|Meeting]]word`,
+    );
+  }
+  // Inside an existing link, its alias stays.
+  assert.equal(drill("[[me¦ta|x]]", "Meet", "#"), "[[Meet#¦|x]]");
+});
+
+test("after | the note's aliases are offered as display text", () => {
+  const vault = index();
+  vault.setMetadata(
+    "Note.md",
+    metadata("---\naliases: [Alias, Another name]\n---\n"),
+  );
+  const rows = (query: string, note = "Note", useWikilinks = true) =>
+    new SuggestionIndex(vault)
+      .query("Home.md", { kind: "display", query, note }, useWikilinks)
+      .map((item) => item.insert);
+  assert.deepEqual(rows(""), ["Alias", "Another name"]);
+  assert.deepEqual(rows("anot"), ["Another name"]);
+  assert.deepEqual(rows("anot", "Note", false), ["Another name"]);
+  assert.deepEqual(rows("zzz"), []);
+  assert.deepEqual(rows("a", "Ghost"), []);
+  const [typed] = noMatch({
+    vault,
+    source: "Home.md",
+    request: { kind: "display", query: "", note: "" },
+    useWikilinks: false,
+  });
+  assert.equal(typed?.keepTyped, true);
+  // Accepting replaces the whole display text and finishes the link.
+  for (const [marked, tab, expected, selected] of [
+    ["[[Note|an¦]]", false, "[[Note|Another name]]", ""],
+    ["[[Note|an¦ld]] tail", false, "[[Note|Another name]] tail", ""],
+    ["| [[Note\\|an¦", false, "| [[Note\\|Another name]]", ""],
+    ["[[Note|an¦ld]]", true, "[[Note|Another name]]", "Another name"],
+  ] as const) {
+    const caret = marked.indexOf("¦");
+    const state = EditorState.create({ doc: marked.replace("¦", "") });
+    const trigger = linkSuggestion({ state, pos: caret })!;
+    const next = state.update(
+      acceptedEdit(state, {
+        range: { from: trigger.from, to: caret },
+        item: { insert: "Another name" },
+        trigger,
+        tab,
+      }),
+    ).state;
+    const { from, to } = next.selection.main;
+    assert.equal(next.doc.toString(), expected, marked);
+    assert.equal(next.sliceDoc(from, to), selected, marked);
+  }
+});
+
+test("Tab completes a nested tag one level past what was matched", () => {
+  const tab = (doc: string, insert: string) => {
+    const state = EditorState.create({ doc });
+    const trigger = tagSuggestion({ state, pos: doc.length })!;
+    const transaction = state.update(
+      acceptedEdit(state, {
+        range: { from: trigger.from, to: doc.length },
+        item: { insert },
+        trigger,
+        tab: true,
+      }),
+    );
+    const next = transaction.state;
+    assert.equal(next.selection.main.head, next.doc.length);
+    return [next.doc.toString(), asksForSuggestions([transaction])];
+  };
+  assert.deepEqual(tab("#pro", "project/alpha/one"), ["#project/", true]);
+  assert.deepEqual(tab("- #project/al", "project/alpha/one"), [
+    "- #project/alpha/",
+    true,
+  ]);
+  assert.deepEqual(tab("#alp", "project/alpha"), ["#project/alpha", false]);
+  assert.deepEqual(tab("#pro", "project"), ["#project", false]);
+  assert.deepEqual(tab("#", "project/alpha"), ["#project/alpha", false]);
+  assert.deepEqual(tab("#项", "项目/子"), ["#项目/", true]);
+});
+
+test("Shift+Enter finishes a [[ link with the text exactly as typed", () => {
+  const press = (marked: string) => {
+    const caret = marked.indexOf("¦");
+    const state = EditorState.create({ doc: marked.replace("¦", "") });
+    const trigger = (linkSuggestion({ state, pos: caret }) ??
+      tagSuggestion({ state, pos: caret }))!;
+    const edit = typedLinkEdit(state, trigger, caret);
+    if (!edit) {
+      return undefined;
+    }
+    const next = state.update(edit).state;
+    const head = next.selection.main.head;
+    const text = next.doc.toString();
+    return `${text.slice(0, head)}¦${text.slice(head)}`;
+  };
+  assert.equal(press("[[meet¦]]"), "[[meet]]¦");
+  assert.equal(press("> - ![[meet¦ tail"), "> - ![[meet]]¦ tail");
+  assert.equal(press("[[Note#Sec¦]]"), "[[Note#Sec]]¦");
+  assert.equal(press("[[Note|al¦]]"), "[[Note|al]]¦");
+  assert.equal(press("[x](me¦"), undefined);
+  assert.equal(press("#me¦"), undefined);
+});
+
 test("a note with a .MD or .markdown extension is offered by its name, as a note", () => {
   const index = new MemoryVaultIndex({
     root: "file:///vault",
@@ -629,7 +1070,31 @@ test("a .markdown suggestion opens the long-extension sibling", () => {
   });
   assert.equal(item?.label, "Topic.markdown");
   assert.equal(
-    index.resolveLink(item.insert, "Home.md")?.path,
+    index.resolveLink(item.insert.split("|")[0]!, "Home.md")?.path,
     "folder/Topic.markdown",
   );
+});
+
+test("a nested parent may be deeper than a child, and a mixed list is left alone", () => {
+  const heading = (text: string, level: number) =>
+    candidate(text, "", {
+      kind: "heading",
+      target: index().file("Note.md")!,
+      text,
+      level,
+    });
+  const entries = [heading("A", 1), heading("B", 2), heading("C", 3)];
+  entries.push(heading("D", 4));
+  assert.deepEqual(
+    underParents(entries, "a#c#").entries.map((entry) => entry.label),
+    ["D"],
+  );
+  const mixed = [
+    ...entries,
+    candidate("x", "", { kind: "literal", text: "x" }),
+  ];
+  assert.deepEqual(underParents(mixed, "A#b"), {
+    entries: mixed,
+    query: "A#b",
+  });
 });

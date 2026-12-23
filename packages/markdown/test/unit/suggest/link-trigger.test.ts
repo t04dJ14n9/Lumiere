@@ -53,7 +53,7 @@ test("what follows [[ asks for notes, headings or blocks, and where accepting re
   });
 });
 
-test("[[Note^ lists blocks with the # to come, and an alias keeps the note offered", () => {
+test("[[Note^ lists blocks with the # to come, and an alias asks for its display text", () => {
   assert.deepEqual(linkTrigger("[[Note^ab"), {
     kind: "block",
     query: "ab",
@@ -63,12 +63,18 @@ test("[[Note^ lists blocks with the # to come, and an alias keeps the note offer
     closeLink: true,
   });
   assert.deepEqual(linkTrigger("[[Note|an alias"), {
-    kind: "link",
-    query: "Note",
-    from: 15,
+    kind: "display",
+    query: "an alias",
+    note: "Note",
+    from: 7,
     closeLink: true,
-    keepTyped: true,
   });
+  // A subpath is not the note's name; in a table the `|` is written `\|`.
+  for (const before of ["[[Note#H1|a", "| [[Note\\|a"]) {
+    assert.equal(linkTrigger(before)?.note, "Note", before);
+  }
+  // After an image's `|` comes its size.
+  assert.equal(linkTrigger("![[shot.png|3"), undefined);
 });
 
 test("only an unfinished link on the line opens a list", () => {

@@ -1,7 +1,8 @@
 import { Schema, type Infer } from "@workshop/core";
 import { defineProtocol } from "../../shared/rpc/protocol";
 export const query = Schema.object({
-  kind: Schema.union(["link", "heading", "block", "tag"]),
+  /** `display` is the text after `|`: `note`'s aliases. */
+  kind: Schema.union(["link", "heading", "block", "tag", "display"]),
   query: Schema.string().max(4096),
   note: Schema.string().max(4096).optional(),
   /** `^` typed without `#` (`[[Note^`): the link gets its `#`. */
@@ -18,6 +19,11 @@ export const query = Schema.object({
    * is in is not offered, as in Obsidian.
    */
   caret: Schema.number().min(0).optional(),
+  /**
+   * The caret's line, counted from 0, for links and tags: what is typed there
+   * is told from the same name written elsewhere.
+   */
+  line: Schema.number().min(0).optional(),
 });
 /**
  * The id a picked block without one gets, as in Obsidian: `insert` at `at`
@@ -35,6 +41,8 @@ export const blockId = Schema.object({
 });
 export const suggestion = Schema.object({
   replaceLink: Schema.boolean().optional(),
+  /** Accepting keeps what was typed and only finishes the link. */
+  keepTyped: Schema.boolean().optional(),
   label: Schema.string().max(8192),
   insert: Schema.string().max(8192),
   detail: Schema.string().max(8192),

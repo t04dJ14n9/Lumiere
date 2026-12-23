@@ -8,8 +8,9 @@ import type { TextCompletion, TextCompletionProvider } from "../../shared/host";
 import type { VaultIndex } from "../vault/api";
 import type {} from "../../shared/pdf-outlines";
 import type { Suggestion } from "./protocol";
-import { retarget } from "./retarget";
+import { inRow, retarget } from "./retarget";
 import { SuggestionIndex } from "./sources";
+import { noMatch } from "./insertion";
 
 /**
  * Window half: the suggestions of `[[` in VS Code's text editor, from the
@@ -57,10 +58,45 @@ function nativeCompletions(ctx: Context): TextCompletionProvider["complete"] {
     if (token.cancelled || !ctx.isLive) {
       return [];
     }
-    return index
-      .query(located.path, trigger, links?.config.useWikilinks !== false)
-      .map((item) => completion(item, { trigger, before, after }));
+    const useWikilinks = links?.config.useWikilinks !== false;
+    const items = offered(index, { located, trigger, useWikilinks });
+    return writtenAt(before, items).map((item) =>
+      completion(item, { trigger, before, after }),
+    );
   };
+}
+
+/**
+ * The items as they are written after `before`. Only the line is known here,
+ * so a leading `|` marks a table row.
+ */
+function writtenAt(before: string, items: Suggestion[]): Suggestion[] {
+  return /^[ \t>]*\|/u.test(before) ? items.map(inRow) : items;
+}
+
+/**
+ * The index's suggestions; after `|`, with no alias to match, the row that
+ * keeps the typed text, so Enter finishes the link as in the editor.
+ */
+function offered(
+  index: SuggestionIndex,
+  where: {
+    located: { path: string; vault: { index: VaultIndex } };
+    trigger: LinkTrigger;
+    useWikilinks: boolean;
+  },
+): Suggestion[] {
+  const { located, trigger, useWikilinks } = where;
+  const items = index.query(located.path, trigger, useWikilinks);
+  if (items.length || trigger.kind !== "display") {
+    return items;
+  }
+  return noMatch({
+    vault: located.vault.index,
+    source: located.path,
+    request: trigger,
+    useWikilinks,
+  });
 }
 
 /**
@@ -92,8 +128,8 @@ function suggestionIndexes(ctx: Context) {
 /**
  * Accepting works as in the VSCodian editor: the link is finished with `]]`
  * (`)` inside a Markdown link), reusing one that follows the caret; inside an
- * existing link the rest of its target goes (`retarget`); an alias
- * being typed stays and only the link is finished; a Markdown link replaces
+ * existing link the rest of its target goes (`retarget`); a display text
+ * with no alias to match stays and only the link is finished; a Markdown link replaces
  * the whole `[[…`.
  */
 function completion(
@@ -111,17 +147,19 @@ function completion(
     };
   }
   const entry = { label: item.label, detail: item.detail, absorbs: "]]" };
-  if (trigger.keepTyped) {
+  if (item.keepTyped) {
+    // The typed text ends at the caret, where `from` is its start.
+    const caret = before.length;
     const rest = linkRest(after);
     if (!rest) {
-      return { ...entry, insert: "]]", replaceFrom: trigger.from };
+      return { ...entry, insert: "]]", replaceFrom: caret };
     }
     // The link's own `]]` is replaced, so any `]` after it is not the link's.
     return {
       label: item.label,
       detail: item.detail,
       insert: after.slice(0, rest.length),
-      replaceFrom: trigger.from,
+      replaceFrom: caret,
       replaceAfter: rest.length,
     };
   }

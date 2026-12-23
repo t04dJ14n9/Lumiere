@@ -1,8 +1,10 @@
 import { headingSubpath } from "../../markdown/heading-subpath";
+import { mediaKind } from "../../shared/media-kinds";
 import type { VaultFile, VaultIndex } from "../vault/api";
-import type { Candidate, Value } from "./candidates";
-import type { Suggestion } from "./protocol";
+import { candidate, type Candidate, type Value } from "./candidates";
+import type { Query, Suggestion } from "./protocol";
 import { folderOf, relativeLinkPath } from "../../shared/vault-path";
+import { t } from "@workshop/l10n";
 export function materialize(options: {
   vault: VaultIndex;
   source: string;
@@ -39,6 +41,38 @@ export function materialize(options: {
   return { ...base, insert: bare ? `#^${text}` : text };
 }
 
+/**
+ * What a `[[` list with no match offers, as Obsidian does: a row that takes
+ * what was typed and finishes the link, so Enter does not break the line
+ * inside it.
+ */
+export function noMatch(options: {
+  vault: VaultIndex;
+  source: string;
+  request: Query;
+  useWikilinks: boolean;
+}): Suggestion[] {
+  const { vault, source, request, useWikilinks } = options;
+  const { kind, query, note, destination } = request;
+  // A display text is always kept, so Enter finishes the link even when empty.
+  const isEmpty = !(query || note) && kind !== "display";
+  if (destination || kind === "tag" || isEmpty) {
+    return [];
+  }
+  const row = { label: t("No match found"), detail: "" };
+  if (useWikilinks || kind !== "link") {
+    return [{ ...row, insert: "", keepTyped: true }];
+  }
+  const link = materialize({
+    vault,
+    source,
+    entry: candidate(query, "", { kind: "literal", text: query }),
+    globalBlock: false,
+    useWikilinks,
+  });
+  return [{ ...link, ...row }];
+}
+
 /** The id a picked block without one gets, as Obsidian adds it. */
 function blockIdOf(entry: Candidate, source: string) {
   const value = entry.value;
@@ -63,7 +97,7 @@ function wikiText(
     return value.text;
   }
   if (value.kind === "heading") {
-    return writtenHeading(value.text);
+    return headingPath(value).join("#");
   }
   if (value.kind === "pdfSection") {
     // The alias cannot hold brackets: `]]` would end the link early.
@@ -78,7 +112,18 @@ function wikiText(
   const extension = value.target.extension;
   const written =
     extension.toLowerCase() === "markdown" ? `${path}.${extension}` : path;
-  return written + (value.alias ? `|${value.alias}` : "");
+  const alias = value.alias ?? nameForPath(value.target, path);
+  return written + (alias ? `|${alias}` : "");
+}
+/**
+ * The display text Obsidian adds to a link that needs folders: the file's
+ * name, so the path does not show. An image's `|` would be its size.
+ */
+function nameForPath(file: VaultFile, path: string): string | undefined {
+  const hasFolder = path.replace(/^\.\//u, "").includes("/");
+  return hasFolder && mediaKind(file.path) !== "image"
+    ? file.basename
+    : undefined;
 }
 function markdownLink(
   vault: VaultIndex,
@@ -156,12 +201,16 @@ function lowerCasePaths(files: readonly VaultFile[]): Set<string> {
 /** The encoded text after `#` for a heading, block or PDF page; none for a note. */
 function fragmentOf(value: Value): string | undefined {
   if (value.kind === "heading") {
-    return encodeDestination(writtenHeading(value.text));
+    return headingPath(value).map(encodeDestination).join("#");
   }
   if (value.kind === "pdfSection") {
     return `page=${value.page}`;
   }
   return value.kind === "block" ? `^${encodeDestination(value.id)}` : undefined;
+}
+/** A heading as written after `#`, below any parents typed before it. */
+function headingPath(value: Extract<Value, { kind: "heading" }>): string[] {
+  return [...(value.parents ?? []), writtenHeading(value.text)];
 }
 /** A heading of only such characters has no written form but its own. */
 function writtenHeading(text: string): string {
