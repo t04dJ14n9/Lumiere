@@ -228,32 +228,30 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   `packages/agents/docs/agent-handoff-format.md`.
 
 - **Copy Link for Notes.** The right-click menu's next item, for writing
-  your own notes rather than prompting an agent. With text selected, the
-  clipboard gets the quote first, then a Markdown link a note can follow, and
-  a newline:
+  your own notes rather than prompting an agent. With text selected (or on one
+  of your text marks) the clipboard gets the quote and a Markdown link a note
+  can follow; with nothing selected, the reading page's link alone. **Copy Link
+  for Notes in Color** does the same with a highlight color (Yellow, Red, Note,
+  Important, or any name in `vscodian.pdf.linkColors`), as PDF++ does in
+  Obsidian. See "What Copy Link for Notes puts on the clipboard" below.
+  Clipboard only: it never opens an agent chat. The path is the PDF's path in
+  its vault behind a leading `/`, which VSCodian's Markdown resolves from the
+  vault root. The vault is the nearest folder, from the PDF's own up to its
+  workspace folder, that holds a `.obsidian` folder; with none, it is the
+  workspace folder, so a vault nested below the workspace folder gets a link
+  that opens. The PDF must be inside a workspace folder (outside one, it says
+  so and copies nothing). Only the default `.obsidian` marker is looked for,
+  not a changed `vscodian.markdown.vault.rootMarkers`, and nothing checks that
+  the note you paste into is in the same vault.
 
-  ```text
-  > selected text
-
-  [p. 3](/papers/paper.pdf#page=3:~:text=selected%20text)
-  ```
-
-  On one of your text marks (highlight, underline and so on) it copies what
-  the mark covers, the same way.
-
-  Pasted into a note, the link opens the PDF at the selected passage,
-  scrolled to near the top and flashed, and shows as a backlink overlay on it
-  (the link names the passage: `#page=3:~:text=…`, see below). With nothing selected, it copies the
-  reading page's link alone. Clipboard only: it never opens an agent chat, and it has no setting
-  of its own. The path is the PDF's path in its vault behind a leading `/`,
-  which VSCodian's Markdown resolves from the vault root. The vault is the
-  nearest folder, from the PDF's own up to its workspace folder, that holds a
-  `.obsidian` folder; with none, it is the workspace folder, so a vault nested
-  below the workspace folder gets a link that opens. The PDF must be inside a
-  workspace folder (outside one, it says so and copies nothing). Only the
-  default `.obsidian` marker is looked for, not a changed
-  `vscodian.markdown.vault.rootMarkers`, and nothing checks that the note you
-  paste into is in the same vault.
+- **Add Quote to Note** (Ctrl+Alt+Enter, macOS ⌃⌘Return; also in the menu and
+  the command palette) puts the same text straight into the Markdown note you
+  used last, in VSCodian or in a text editor, whether or not it is showing,
+  and goes there with the cursor under the text. On a line with text it starts
+  a new paragraph after it. It is one undo step, keeps the note's line ends and
+  never writes inside the properties. When you have used no note, or closed
+  the one you used last, nothing is written: the text goes to the clipboard
+  and a message says so.
 
 - **Open Location.** **VSCodian PDF: Open Location…** takes a link an agent printed and
   opens that page with the box highlighted, or scrolls to and flashes the
@@ -506,25 +504,42 @@ for Agents itself does not put the image path on the clipboard. See
 
 ## What Copy Link for Notes puts on the clipboard
 
+`vscodian.pdf.noteLinkFormat` chooses the format. `quote`, the default:
+
 ```text
 > Scaled dot-product attention
 
-[p. 3](/papers/attention.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)
+[p. 3](/papers/attention.pdf#page=3&selection=4,0,5,20&%3A~%3Atext=Scaled%20dot%2Dproduct%20attention)
 ```
 
-The quote is the one Copy Link for Agents writes (every line quoted with `> `,
-an empty line a bare `>`), then a blank line, then the link, then a newline.
-A selection across pages has one link per page on the one line, separated by
-`, ` (`[p. 4](…), [p. 5](…)`), each link with its own page's part of the text.
-A region adds `&viewrect=…` when regions are enabled, as the agent text does;
-a text mark whose link names its passage needs none.
-With nothing selected it is the reading page's link alone. A path with
-spaces, `#` or parentheses is percent-encoded, so the destination stays one
-token.
+`callout` is PDF++'s "Quote in callout", ending on an empty line of the callout
+for your comment:
 
-A text selection's link (and a text mark's) ends in a WICG text directive, right after the page
-(`#page=3:~:text=…`, one `#`), so the PDF can paint the passage as a backlink
-overlay where the note links to it. The directive is short:
+```text
+> [!PDF|red] [p. 3](/papers/attention.pdf#page=3&selection=4,0,5,20&color=red&…)
+> > Scaled dot-product attention
+> 
+> 
+```
+
+`link` is the link alone. In the quote, lines the page wraps are joined, a word
+cut by a line-end hyphen is made whole, and Chinese and Japanese lines join
+without a space; the PDF engine does not say where paragraphs end, so a
+selection is usually one paragraph. A selection across pages has one link per
+page on the one line, separated by `, `.
+
+With regions on, a dragged region is PDF++'s cropped embed, in the PDF's own
+coordinates: `![p. 3](/papers/attention.pdf#page=3&rect=28,160,210,272)`.
+With regions off, a region is its text and the page's link. A path with spaces,
+`#` or parentheses is percent-encoded, so the destination stays one token.
+
+`selection=` is how Obsidian names the selected text. It is left out when it
+cannot be told within a second.
+
+A text selection's link (and a text mark's) also names its passage with a WICG
+text directive, its colons encoded (`&%3A~%3Atext=…`; Obsidian takes a
+Markdown link with a `:` for a web link), so the PDF can paint the passage as a
+backlink overlay where the note links to it. The directive is short:
 
 - A passage of up to about ten words is named whole: `text=<passage>`.
 - A longer one by its two ends, `text=<start>,<end>`, about five words of each
@@ -679,6 +694,7 @@ src/
 │   ├── place-boxes.ts    the boxes `rect=`, `annotation=` and `viewrect=` name
 │   ├── agent-text.ts     the text Copy Link for Agents hands over
 │   ├── note-link-text.ts the Markdown Copy Link for Notes copies
+│   ├── note-text-messages.ts  the extension asks the viewer for that text
 │   ├── agent-target.ts   the agent targets the copyLinkForAgent.target setting names
 │   ├── note-reference.ts the @note#lines text the agent bridge returns
 │   │                     (shared format: packages/agents/docs/agent-handoff-format.md)

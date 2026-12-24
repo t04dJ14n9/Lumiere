@@ -1791,6 +1791,23 @@ Attachment folder (`files.attachmentFolder`) is where dropped, pasted, and HTML-
 <!-- command-setting-inventory:end -->
 
 
+## Quotes from a PDF into a note
+
+1. Disposable vault with a PDF and two notes. Click in note A at the end of a
+   line, then go to the PDF, select text and press Ctrl+Alt+Enter: A shows,
+   the quote and its link are a paragraph of their own after that line, and
+   typing goes under them. Undo twice: the typing, then the whole quote.
+2. Repeat with A in VSCodian and in the text editor, visible beside the PDF
+   and hidden behind it, and with the cursor on an empty line.
+3. Close A (leave B open), add again: B is unchanged, a message says the
+   quote was copied, and pasting gives it.
+4. Right-click selected text: **Copy Link for Notes in Color** has Yellow, Red,
+   Note, Important and Other Color…; set `vscodian.pdf.noteLinkFormat` to
+   `callout` and `link` and paste each into Obsidian with PDF++: the link is in
+   the note's links and the passage is highlighted.
+5. With regions on, Alt-drag a figure and copy: pasted, it is the figure.
+   Select Chinese text across lines: the quote has no spaces at the wraps.
+
 ## Local precise-jump navigation and restore races
 
 `vscodian.markdown.jumpBack` (**Go Back in Note**) and
