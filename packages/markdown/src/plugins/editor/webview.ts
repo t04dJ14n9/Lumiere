@@ -48,6 +48,7 @@ import { reportWebviewFocus } from "./focus-report";
 import { selectionDragScroll } from "./drag-scroll";
 import { multipleCarets } from "./multiple-carets";
 import { focusOpensKeyboard } from "../../webview/ui/soft-keyboard";
+import { caretPlaced, gutterKeepsFocus } from "../../webview/ui/editor-focus";
 import {
   placeOpeningSelection,
   type OpeningSelection,
@@ -200,6 +201,9 @@ function createEditorView(
       doc: config.text,
       extensions: [
         pluginExtensions.of([]),
+        // Here, not with Live Preview: the caret is placed in either mode.
+        caretPlaced,
+        gutterKeepsFocus,
         settings.of(
           settingsExtensions(editorConfig.parse(config.editor ?? {})),
         ),

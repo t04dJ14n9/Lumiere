@@ -8,6 +8,7 @@ import {
 } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { closingFenceOnLine } from "../../markdown/properties/header-parts";
+import { restoredSelection } from "../../webview/ui/editor-focus";
 import { typesText } from "../../webview/ui/typed-key";
 
 const bodyStarts = new WeakMap<Text, number | undefined>();
@@ -111,6 +112,17 @@ export function propertyCaretGuard(active: () => boolean): Extension {
         sequential: true,
       },
     ];
+  });
+}
+
+/**
+ * A note opens with the caret at 0, inside the header: selecting it again has
+ * the guard move it below. Nobody placed it there, so it reveals nothing.
+ */
+export function keepCaretBelowHeader(view: EditorView): void {
+  view.dispatch({
+    selection: view.state.selection,
+    annotations: restoredSelection.of(true),
   });
 }
 

@@ -211,13 +211,14 @@ function registerEmbedRenderers(
   );
   registerHtmlEmbedBlock(ctx);
   // Obsidian 1.12 and earlier (owner request 2026-11-21): the caret on an
-  // image shows its source, with or without focus (`image-reveal.ts`), the
-  // image kept below it, as display math keeps its formula.
+  // image shows its source (`image-reveal.ts`), the image kept below it, as
+  // display math keeps its formula.
   ctx.effect(() =>
     ctx.livePreview.block({
       kind: "embed",
       nodes: ["Paragraph"],
       editing: "reveal",
+      revealsOnlyAtCaret: true,
       editingPreview: { sourceClass: "md-image-source" },
       actions: { selector: ".image-embed", prepare: prepareImage },
       match(node, state) {

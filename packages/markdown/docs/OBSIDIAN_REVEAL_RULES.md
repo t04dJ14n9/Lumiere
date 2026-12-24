@@ -5,7 +5,47 @@ For every case the caret was moved to every character offset (`editor.setCursor`
 
 ## Answer
 
-**Obsidian does not reveal the whole line. It reveals only the element the caret touches, with a few line-level and block-level exceptions.**
+**Obsidian does not reveal the whole line. It reveals only the element the caret touches, with a few line-level and block-level exceptions, and only while the note has the keyboard focus.**
+
+## Focus (read in Obsidian 1.16.2)
+
+Rules 1–12 say what a caret or selection touches. Without the focus it reveals
+nothing: the note is drawn as if there were no caret. VSCodian does the same.
+
+- **Focused** means the window is active and the note's own text has the
+  keyboard. A table cell, a property field, the find bar, a dialog, a sidebar
+  and Vim's `:` line all leave the note unfocused. An image's buttons and
+  inspector and VSCodian's own menus take the focus without ending the reveal.
+  VS Code's right-click menu takes it like anything else (the page cannot tell
+  when that menu closes elsewhere), so the source hides while it is open. A
+  press on a gutter (a fold arrow, the change bar) leaves the focus in the note.
+- **Just opened**, nothing is revealed until the caret or selection is first
+  set (a click, a key that moves it, a command) or the text is edited. A jump
+  that places the caret (a link to a heading, a search hit, the outline, Go
+  Back) does reveal, and so does a caret taken over from a text editor (Go to
+  Line, Go to Symbol); a position restored from last time or carried back from
+  Cursor's Edit mirror, or a change made elsewhere, does not. Obsidian still shows a callout or formula that starts a
+  note; VSCodian keeps blocks to the same rule as inline elements.
+- **Clicking into an unfocused note** never shows where the caret was before:
+  the source at the new caret appears on release. A press that brings the focus
+  but sets no caret (a drag over a callout's text) reveals nothing. One that
+  does neither (a Copy button, a drag over a diagram's label) leaves the note as
+  it was.
+- While the button is down nothing is revealed or hidden, a change of focus
+  included.
+- A change of focus is drawn at the next frame; a hop away and back before it
+  draws nothing. The line at the top of the view stays where it is.
+- The matches the find bar highlights (the current one, or all after Find all)
+  reveal what they touch with or without the focus, and show a table holding
+  one as source. Images stay drawn.
+- A click at the edge of hidden marks puts the caret outside them (`|**bold**`,
+  `**bold**|`, `a|\*b`; a heading's `##` excepted).
+- A drag or a Shift-click that selects the whole visible text of a span takes
+  its marks; part of it, and it stays inside them; none of it, and an end among
+  the marks leaves the span. Over several lines, an end at hidden marks moves
+  outside them.
+- **Up, Down and End from a caret inside a block still drawn** (restored, not placed yet)
+  move from the caret's own line: the source shows first.
 
 1. **Inline elements** (bold, italic, strike, highlight, inline code, links, wikilinks, embeds, math, inline HTML, autolinks): the raw syntax of an element shows when the caret or selection is inside it **or touching its first or last character** (inclusive on both ends). Other elements on the same line stay rendered. **Images** (embedded or Markdown, inline or alone on a line) are the exception since Obsidian 1.13: they stay rendered whatever the caret or selection does, and show their source only after Enter or Tab on a selected image, until the caret leaves it (measured on 1.14.4). Obsidian 1.12 and earlier revealed an image like any other element, the image kept after its source. **VSCodian follows 1.12 here** (owner request 2026-11-21, a deliberate difference from 1.13+; see "Intentional divergence: images" below).
 2. **Elements that directly abut each other** (zero characters between them, e.g. `**a**~~b~~` or `[x](y)[[z]]**c**`) are revealed **together as a chain**. One character or a space between them breaks the chain.
@@ -17,14 +57,14 @@ For every case the caret was moved to every character offset (`editor.setCursor`
    - the `>` of a quote line (only the line the caret is on; the other lines of the quote keep their bars);
    - horizontal rules (`---`, `***`): source replaces the rule.
 6. **Block-level exceptions** (revealed when the caret is anywhere in the block):
-   - fenced code: the opening fence line (with language) and the closing fence are both shown; the body is always raw;
+   - fenced code: the opening fence line (with language) and the closing fence are both shown; the body is always raw; a block with no closing fence hides nothing (read in Obsidian 1.16.2);
    - callouts: a rendered widget until the caret enters it; then every line becomes source (`> [!note] title`), with `>` shown only on the caret's line and inline elements still per-element;
-   - display math `$$ … $$`: widget until the caret is inside, then the whole source, with the rendered formula kept below it (measured 2026-10-17: same height as before, under the closing `$$`). Obsidian 1.15.0's code (read 2026-11-21, lines 142550–142592) does the same only while the editor has focus; the preview is a block under the closing `$$` when the `$$` stand on their own lines, and inline after the closing `$$` when text shares their line; it is typeset again as the TeX changes. VSCodian does the same since #698 item 23 (owner decision 2026-11-21, reversing #269's source-only reveal, BH-009 / BH-004), inline `$$…$$` in a paragraph included; an unclosed `$$` and inline `$…$` get no preview, and `$…$` still reveals without focus. One difference: `$$` after quote markers count as standing on their own line, so quoted display math, which VSCodian renders as a block, keeps a block preview (Obsidian renders it, and so previews it, inline in the quote);
-   - HTML blocks: widget until the caret is inside, then the whole source.
+   - display math `$$ … $$`: widget until the caret is inside, then the whole source, with the rendered formula kept below it (measured 2026-10-17: same height as before, under the closing `$$`). The preview is a block under the closing `$$` when the `$$` stand on their own lines, and inline after the closing `$$` when text shares their line; it is typeset again as the TeX changes (read in Obsidian 1.16.2). VSCodian does the same, inline `$$…$$` in a paragraph included; an unclosed `$$` and inline `$…$` get no preview. One difference: `$$` after quote markers count as standing on their own line, so quoted display math, which VSCodian renders as a block, keeps a block preview (Obsidian renders it, and so previews it, inline in the quote);
+   - HTML blocks: widget until the caret is inside, then the whole source; `embed`, `link`, `meta`, `object`, `script`, `style` and `webview` elements always stay source (read in Obsidian 1.16.2).
 7. **Task items**: `- [ ]` is revealed only when the caret touches that range (columns 0 to 5 inclusive, so not after the space); the item text never changes.
-8. **Footnote definitions** `[^1]: text`: the `[^1]:` marker is revealed when the caret is on the line (a rendered number otherwise); inline elements in it follow rule 1.
+8. **Footnote definitions** `[^1]: text`: the `[^1]:` marker is revealed when the caret touches it, `[` to `:` (read in Obsidian 1.16.2; a rendered number otherwise); inline elements in it follow rule 1.
 9. **Never hidden** (raw always visible): list bullets and numbers (drawn by CSS), tags `#tag`, comments `%%…%%` (the `%%` stay visible), footnote references `[^1]` and `^[inline]` (Obsidian 1.14.4 shows them raw; 1.16.2, read in code, draws `[^1]` as a small label with its name and hides the brackets until the caret reaches it; VSCodian draws a number, see the intentional divergence below).
-10. **Never raw in Live Preview**: tables (a widget; the caret reveals the raw text of the *cell* it is in only) and frontmatter (Properties widget; raw only in Source mode or `propertiesInDocument: source`).
+10. **Never raw in Live Preview**: tables (a widget; the caret reveals the raw text of the *cell* it is in only; a find match shows the table's source, read in Obsidian 1.16.2) and frontmatter (Properties widget; raw only in Source mode or `propertiesInDocument: source`).
 
 11. **Clicking a rendered block** (measured 2026-10-17 in a throwaway vault, by mouse clicks over the DevTools protocol): display math and callouts reveal on a click, which selects the formula (without the `$$` lines) or the whole callout, with the selection's head at its start. Inline math selects the formula without its `$`. Mermaid and other rendered code blocks stay rendered on a click or double-click; their "Edit this block" button reveals them with the code between the fences selected. The button does the same for math (the formula) and callouts (the whole block).
 
@@ -76,13 +116,13 @@ Offsets are relative to the element's start; "touch" means `caret >= from && car
 | heading `# x` | `## H **b**` | `##` anywhere on the line; `**b**` only when touching | `block.mjs` b1 |
 | list bullet / number | `- a`, `1. a` | never hidden | b1 |
 | task `- [ ]` | | caret 0..5 | b2 (per column) |
-| quote `> x` | 2 lines | `>` on the caret line only | b1 |
+| quote `> x` | 2 lines | `>` on the caret line only; no row of the text moves sideways (on a list item's line the bullet makes room for the `>`) | b1 |
 | callout | `> [!note] T`, `> body` | whole callout becomes source lines when the caret is in it; `>` only on the caret line | b3, c2, c3 |
 | code fence | ```` ```js … ``` ```` | both fences when the caret is anywhere in the block | f.md |
 | hr `---`, `***` | | that line | f.md |
 | table | | never (cell-level raw only) | t.md |
 | frontmatter | | never (Properties widget) | fm.md |
-| footnote definition | `[^1]: text` | `[^1]:` on the caret line | fn.md |
+| footnote definition | `[^1]: text` | caret from `[` to `:` | read in 1.16.2 |
 | `$$` block | | whole block when the caret is inside | mix.md |
 | HTML block `<div>` | | whole block when the caret is inside | mix.md |
 | `%% … %%` comment block | | `%%` always visible; inner formatting per element (VSCodian: the block, blank lines included, is one dimmed comment and its inner Markdown is not formatted, so a heading inside is not a heading) | mix.md |
@@ -144,12 +184,11 @@ keeps its formula (rule 6). The rules, which the tests pin:
    selection overlapping or touching it, each of several carets. Images
    join chains of abutting elements again (rule 2: `**b**![[a.png]]`
    reveals both) and reveal inside a revealed outer element (rule 3).
-2. **Focus.** With or without the editor's focus, as a link's source
-   shows (display math reveals only while focused, as everything does in
-   Obsidian). An image's own controls take the focus (its inspector, its
-   ⤢ button): a reveal that ended with the focus would draw the image
-   again under them and close the inspector it had just opened. The find
-   bar's current match is a selection, so it shows the source too.
+2. **Focus.** Only while the note has the focus, as everything else; without
+   it, and under a match of the find bar, the image is drawn only. An image's own
+   controls (its inspector, its size and zoom buttons, ⤢) take the focus
+   without ending the reveal: drawn again, the image would close the inspector
+   it had just opened.
 3. **Placement.** While its source shows, the image stays drawn just
    after it, where VSCodian draws it when the source is hidden. As a block
    below the source line when the embed is alone on its line, also after a
@@ -188,6 +227,4 @@ keeps its formula (rule 6). The rules, which the tests pin:
    as a block below a line that holds only the embed, inline otherwise. It
    is moved, not drawn again, so it does not reload and a PDF keeps its page
    and scroll position. A click on an embedded note's content selects its
-   source there too. VSCodian reveals with or without focus; Obsidian only
-   while the editor has focus. A fenced `html-embed` block shows its code
-   alone.
+   source there too. A fenced `html-embed` block shows its code alone.

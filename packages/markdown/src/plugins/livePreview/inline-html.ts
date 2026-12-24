@@ -12,6 +12,16 @@ export const htmlRenderer = Facet.define<
 >({ combine: (values) => values[0] });
 
 /**
+ * Whether HTML stays as source, focused or not, as in Obsidian: elements that
+ * would load or run something, or only describe a page, are never drawn.
+ */
+export function isLiteralHtml(source: string): boolean {
+  return /^\s*<(?:embed|link|meta|object|script|style|webview)(?=[\s/>]|$)/i.test(
+    source,
+  );
+}
+
+/**
  * Draws the element that starts at `node`. A styled one hides its tags and
  * paints the text between them until the caret is in it; an object stands for
  * the whole element. Returns the span nothing inside of which is to be read

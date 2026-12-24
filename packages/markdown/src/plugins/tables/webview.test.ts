@@ -14,6 +14,7 @@ import type { MarkdownService } from "../dialect/api";
 import type { BlockRenderer } from "../livePreview/api";
 import { tablesWebview } from "./webview";
 import { TableWidget } from "./widget";
+import { withFindBar } from "../../../test/unit/support/find-bar";
 
 type Root = ReturnType<typeof createRoot>;
 
@@ -128,12 +129,23 @@ const block = {
   to: 33,
 };
 
+test("only a table holding a match of the find bar shows its source, as in Obsidian", async () => {
+  const tables = await startTables();
+  const doc = `${block.source}\n\n3`;
+  const showsSource = (state: EditorState) =>
+    tables.renderers[0]!.showSource!(state, block);
+  const inCell = EditorState.create({ doc, selection: { anchor: 27 } });
+  assert.equal(showsSource(inCell), false);
+  assert.equal(showsSource(withFindBar(inCell, "2")), true);
+  assert.equal(showsSource(withFindBar(inCell, "3")), false);
+  await tables.root.dispose();
+});
+
 test("tables always register a widget and own their document-entry keys and commands", async () => {
   const tables = await startTables();
   const { renderers, extensions, commands } = tables;
   assert.equal(tables.fiber.state, "active");
   assert.equal(renderers[0]!.editing, "widget");
-  assert.equal(renderers[0]!.showSource, undefined);
   const state = EditorState.create({ extensions });
   assert.deepEqual(
     state

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withFindBar } from "../support/find-bar";
 import {
   EditorSelection,
   EditorState,
@@ -14,7 +15,7 @@ import { blockDecorations } from "../../../src/plugins/livePreview/viewport-deco
 import {
   editorFocus,
   setEditorFocus,
-} from "../../../src/plugins/livePreview/editor-focus";
+} from "../../../src/webview/ui/editor-focus";
 import {
   blockRenderers,
   inlineRenderers,
@@ -156,16 +157,41 @@ test("an image alone on its line shows its source, and the image as a block belo
     }
   }));
 
-test("an image's source stays shown when the focus leaves the editor (for its inspector), so its drawing is not replaced", () =>
+test("without the focus an image is drawn only", () =>
   withRenderers((renderers) => {
     for (const doc of ["aa ![[a.png]] zz", "![[a.png]]"]) {
       const at = doc.indexOf("a.png");
-      const focused = editorState(renderers, doc, EditorSelection.single(at));
-      const unfocused = focused.update({
-        effects: setEditorFocus.of(false),
-      }).state;
-      assert.deepEqual(drawing(unfocused), drawing(focused), doc);
-      assert.equal(drawing(unfocused).text, doc, doc);
+      const unfocused = editorState(
+        renderers,
+        doc,
+        EditorSelection.single(at),
+        {
+          hasFocus: false,
+        },
+      );
+      assert.equal(drawing(unfocused).text.includes("a.png"), false, doc);
+    }
+  }));
+
+test("the find bar's match leaves an image drawn and shows any other embed's source", () =>
+  withRenderers((renderers) => {
+    for (const [raw, isSource] of [
+      ["![[a.png]]", false],
+      ["![[note]]", true],
+      ["![[paper.pdf]]", true],
+      ["![[talk.mp3]]", true],
+    ] as const) {
+      for (const doc of [`aa ${raw} zz`, `aa\n\n${raw}`]) {
+        for (const hasFocus of [false, true]) {
+          const found = withFindBar(
+            editorState(renderers, doc, EditorSelection.single(0), {
+              hasFocus,
+            }),
+            raw.slice(3, 7),
+          );
+          assert.equal(drawing(found).text.includes(raw), isSource, doc);
+        }
+      }
     }
   }));
 

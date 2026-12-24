@@ -1,3 +1,9 @@
+import {
+  caretPlaced,
+  editorFocus,
+  restoredSelection,
+  setEditorFocus,
+} from "../../webview/ui/editor-focus";
 import { config as editorConfig } from "../editor/manifest";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -14,24 +20,31 @@ import { editingDecorations } from "./revealed-block";
 import { blockDecorations } from "./viewport-decorations";
 import { blockRenderers, revealed } from "./registry";
 import { documentTree } from "./document-tree";
-import { escapeBlock, verticalBlock } from "./motion";
+import {
+  escapeBlock,
+  revealCaretBlock,
+  typeInCaretBlock,
+  verticalBlock,
+} from "./motion";
+
+const codeBlocks = [
+  documentTree,
+  blockIndex,
+  blockRenderers.of({
+    kind: "code",
+    editing: "reveal",
+    match: (node) => node.name === "FencedCode",
+    widget: () => {
+      throw new Error("Not mounted in a unit test");
+    },
+  }),
+];
 
 function sourceState(doc: string, anchor = 0) {
   return EditorState.create({
     doc,
     selection: { anchor },
-    extensions: [
-      documentTree,
-      blockIndex,
-      blockRenderers.of({
-        kind: "code",
-        editing: "reveal",
-        match: (node) => node.name === "FencedCode",
-        widget: () => {
-          throw new Error("Not mounted in a unit test");
-        },
-      }),
-    ],
+    extensions: codeBlocks,
   });
 }
 
@@ -370,6 +383,7 @@ test("HTML blocks reveal whole source at every offset, including leading indenta
     let state = kernel
       .state()
       .update({ effects: StateEffect.appendConfig.of(decorations) }).state;
+    state = state.update({ effects: setEditorFocus.of(true) }).state;
     const block = state.field(blockIndex)[0]!;
     assert.equal(state.field(decorations).size, 1);
     for (let at = block.from; at <= block.to; at++) {
@@ -380,6 +394,57 @@ test("HTML blocks reveal whole source at every offset, including leading indenta
     assert.equal(state.field(decorations).size, 1);
   } finally {
     await kernel.root.dispose();
+  }
+});
+
+test("vertical motion from inside a block still drawn goes on from the caret's line", () => {
+  const doc = "```\none\ntwo\n```\n\nafter";
+  for (const anchor of [0, doc.indexOf("two")]) {
+    // Unfocused, or a caret restored: the block is drawn with the caret in it.
+    let state = sourceState(doc, anchor);
+    state = state.update({
+      effects: StateEffect.appendConfig.of(editorFocus),
+    }).state;
+    const block = state.field(blockIndex)[0]!;
+    assert.equal(revealed(state, block.from, block.to), false);
+    // Not to the block's own first or last line: the editor's line motion runs.
+    assert.equal(verticalBlock(state, 1), undefined);
+    assert.equal(verticalBlock(state, -1), undefined);
+  }
+});
+
+test("an arrow or a letter from inside a drawn block shows its source first", () => {
+  const doc = "```\none\ntwo\n```\n\nafter";
+  for (const [anchor, isShown, run] of [
+    [doc.indexOf("two"), true, "move"],
+    [doc.indexOf("two"), true, "type"],
+    [doc.length, false, "move"],
+    [doc.length, false, "type"],
+  ] as const) {
+    let state = EditorState.create({
+      doc,
+      extensions: [editorFocus, caretPlaced, codeBlocks],
+    });
+    state = state.update({
+      effects: setEditorFocus.of(true),
+      selection: { anchor },
+      annotations: restoredSelection.of(true),
+    }).state;
+    const view = {
+      get state() {
+        return state;
+      },
+      dispatch(spec: TransactionSpec) {
+        state = state.update(spec).state;
+      },
+    } as unknown as EditorView;
+    const typed = (key: string, held = {}) =>
+      typeInCaretBlock({ key, keyCode: 0, ...held } as KeyboardEvent, view);
+    assert.equal(typed("s", { ctrlKey: true }), false);
+    assert.equal(state.field(caretPlaced), false, "a shortcut types nothing");
+    // False: the key goes on to the motion, or to the browser, itself.
+    assert.equal(run === "type" ? typed("s") : revealCaretBlock(view), false);
+    assert.equal(state.field(caretPlaced), isShown);
   }
 });
 

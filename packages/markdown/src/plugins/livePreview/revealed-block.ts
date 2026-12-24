@@ -1,40 +1,16 @@
 import type { EditorState, Range } from "@codemirror/state";
 import { Decoration, type WidgetType } from "@codemirror/view";
 import type { BlockRenderer, RenderBlock } from "./api";
-import { hasEditorFocus } from "./editor-focus";
-import { findMatchTouches } from "./find-match";
-import { revealed } from "./registry";
+import { revealed, revealedAtCaret } from "./registry";
 
-/**
- * Obsidian's reveal rule, which VSCodian applies to display math: a
- * selection touches `from`–`to` while the editor has focus, or the find
- * bar's current match does (the find field has the focus then).
- */
-function revealedWhileFocused(
-  state: EditorState,
-  from: number,
-  to: number,
-): boolean {
-  return (
-    (hasEditorFocus(state) && revealed(state, from, to)) ||
-    findMatchTouches(state, from, to)
-  );
-}
-
-/**
- * Whether a `reveal` block shows its source: a selection touches it (only
- * while the editor has focus, for a renderer that asks for that).
- */
+/** Whether a `reveal` block shows its source. */
 export function isSourceRevealed(
   state: EditorState,
   block: RenderBlock & { renderer: BlockRenderer },
 ): boolean {
-  if (block.renderer.editing !== "reveal") {
-    return false;
-  }
-  return block.renderer.revealsOnlyWhileFocused
-    ? revealedWhileFocused(state, block.from, block.to)
-    : revealed(state, block.from, block.to);
+  const { editing, revealsOnlyAtCaret } = block.renderer;
+  const isRevealed = revealsOnlyAtCaret ? revealedAtCaret : revealed;
+  return editing === "reveal" && isRevealed(state, block.from, block.to);
 }
 
 /**

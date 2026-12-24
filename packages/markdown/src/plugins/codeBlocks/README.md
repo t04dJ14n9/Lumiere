@@ -7,7 +7,9 @@ language label and Copy button, like Obsidian's code block editing.
 
 Code stays editable source lines in Live Preview, so the caret entering or
 leaving a block never moves a line (Live Preview's `code-lines.ts` gives every
-line its class and hides only the fence text). This plugin highlights fences
+line its class and hides only the fence text; an unclosed fence hides
+nothing). The fences show while the caret is in the block and the note has the
+focus. This plugin highlights fences
 whether or not the caret is in them, and puts the language label and Copy
 button (`fence-flair.ts`) in the hidden opening fence line, positioned so the
 line keeps the height of the text it replaces. Only fences of a language a code

@@ -18,7 +18,11 @@ import { PropertyEditing } from "./editing";
 import { PropertyPresentation } from "./presentation";
 import { refreshPropertySheets } from "./widget";
 import { propertyHeadingFocus } from "./heading";
-import { frontmatterBodyStart, headerGuards } from "./caret-guard";
+import {
+  frontmatterBodyStart,
+  headerGuards,
+  keepCaretBelowHeader,
+} from "./caret-guard";
 import { noteCssClassesExtension, registerVaultSnippets } from "./css-classes";
 import type { PropertyContext } from "./context";
 import { createPropertyRenderers } from "./renderers";
@@ -304,10 +308,9 @@ function registerEditorControls(
         },
       ]),
     ]);
-    // A note opens with the caret at 0, which is inside the block.
     if (frontmatterBodyStart(view.state.doc) !== undefined) {
       ctx.editor.flush?.();
-      view.dispatch({ selection: view.state.selection });
+      keepCaretBelowHeader(view);
     }
     return stop;
   });

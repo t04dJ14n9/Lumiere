@@ -1,5 +1,6 @@
 import type { EditorState } from "@codemirror/state";
 import type { WidgetType } from "@codemirror/view";
+import { embedsImage } from "../../markdown/images";
 import type { InlineContext } from "../livePreview/api";
 
 interface Range {
@@ -8,21 +9,17 @@ interface Range {
 }
 
 /**
- * Whether an embed's source shows: a selection touches it, by the rule every
- * inline element follows (its chain of abutting elements included); the find
- * bar's match is a selection. Images show it too, as Obsidian 1.12 and
- * earlier did (owner request 2026-11-21; 1.13 keeps images rendered).
- *
- * With or without the editor's focus, as links reveal, not only while
- * focused as display math does: an image's own controls take the focus
- * (its inspector, its ⤢ button), and a reveal that ended with the focus
- * would draw the image again under them, closing the inspector it opened.
+ * Whether an embed's source shows, by the rule every inline element follows
+ * (its chain of abutting elements included). An image shows it at the caret,
+ * as Obsidian 1.12 and earlier did (owner request 2026-11-21; 1.13 keeps
+ * images rendered), but stays drawn under the find bar's matches.
  */
-export function isEmbedSourceShown(
-  cx: Pick<InlineContext, "revealed">,
-  range: Range,
+function isEmbedSourceShown(
+  cx: InlineContext,
+  { from, to }: Range,
+  isImage: boolean,
 ): boolean {
-  return cx.revealed(range.from, range.to);
+  return isImage ? cx.revealedAtCaret(from, to) : cx.revealed(from, to);
 }
 
 export interface EmbedDrawing {
@@ -48,14 +45,15 @@ export function decorateEmbed(
   drawing: EmbedDrawing,
 ): void {
   const { state } = cx;
-  const isShown = isEmbedSourceShown(cx, node);
+  const isImage = embedsImage(state.sliceDoc(node.from, node.to));
+  const isShown = isEmbedSourceShown(cx, node, isImage);
   const lines = {
     from: state.doc.lineAt(node.from).from,
     to: state.doc.lineAt(node.to).to,
   };
   // Asking the block index costs a walk of it: only near a selection.
   const inBlock =
-    (isShown || isEmbedSourceShown(cx, lines)) &&
+    (isShown || isEmbedSourceShown(cx, lines, isImage)) &&
     drawing.isInRevealedBlock(state, node);
   if (inBlock) {
     return;

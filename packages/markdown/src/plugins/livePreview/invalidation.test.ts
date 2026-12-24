@@ -7,9 +7,10 @@ import type { DecorationSet } from "@codemirror/view";
 import { blockIndex, refreshRender, renderRevision } from "./blocks";
 import { blockDecorations } from "./viewport-decorations";
 import { documentTree } from "./document-tree";
+import { revealRanges } from "../../webview/ui/pointer-selection";
 import { renderInvalidations } from "./invalidation";
 import { blockRenderers } from "./registry";
-import { editorFocus, setEditorFocus } from "./editor-focus";
+import { editorFocus, setEditorFocus } from "../../webview/ui/editor-focus";
 import type { RenderBlock } from "./api";
 
 class SourceWidget extends WidgetType {
@@ -38,7 +39,7 @@ const extensions: Extension[] = [
     editing: "widget",
     match: (node) => node.name === "Table",
     showSource: (state, block) =>
-      state.selection.ranges.some(
+      revealRanges(state).some(
         (range) => range.from <= block.to && range.to >= block.from,
       ),
     widget,
@@ -246,7 +247,6 @@ test("a focus change invalidates the selection's lines only, and decorations tha
     blockRenderers.of({
       kind: "math",
       editing: "reveal",
-      revealsOnlyWhileFocused: true,
       editingPreview: { sourceClass: "is-editing" },
       match: (node) => node.name === "MathBlock",
       widget,
@@ -260,8 +260,8 @@ test("a focus change invalidates the selection's lines only, and decorations tha
     selection: { anchor: doc.indexOf("x") },
     extensions: focusExtensions,
   });
+  // Without the focus nothing was revealed, so only the caret's lines of now.
   assert.deepEqual(renderInvalidations(withFocus(state, true)), [
-    { fromLine: 4, toLine: 4, reason: "selection" },
     { fromLine: 4, toLine: 4, reason: "selection" },
   ]);
   for (let seed = 1; seed <= 60; seed++) {

@@ -409,10 +409,24 @@
   background-repeat: no-repeat;
   background-size: calc(var(--quote-depth, 1) * 14px - 12px) 100%;
 }
-/* Revealed: the dim `>` replaces the bar and the indent, as in Obsidian. */
+/* Revealed: the dim `>` replaces the bar. The marks hang into their level's
+   indent (on a list item's line, past the item's own hang), so no row of the
+   line moves sideways. */
 #app .cm-line.md-quote.is-revealed {
-  padding-left: 2px;
+  text-indent: calc(
+    -1 * var(--list-hang, 0px) - var(--quote-marks, var(--quote-depth, 1)) *
+      14px
+  );
   background-image: none;
+}
+/* What stands in the line as a box would inherit the hang. */
+#app .cm-line.md-quote.is-revealed > * {
+  text-indent: 0;
+}
+#app .cm-line.md-quote.is-revealed .md-quote-mark {
+  display: inline-block;
+  width: 14px;
+  white-space: pre;
 }
 /* Right to left, the bars and their indent are on the right. Physical sides,
    since a code line in a quote reads left to right and keeps its padding. */
@@ -429,7 +443,6 @@
   padding-left: 2px;
 }
 #app .cm-editor[dir="rtl"] .cm-line.md-quote.is-revealed {
-  padding-right: 2px;
   background-image: none;
 }
 /* A rounded box, filled with a check when done, at Obsidian's size and place. */

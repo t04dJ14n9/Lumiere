@@ -16,6 +16,7 @@ import {
   setVisualRevealFreeze,
   visualRevealFreeze,
 } from "../../webview/ui/pointer-selection";
+import { editorFocus } from "../../webview/ui/editor-focus";
 import { CodeSource, codeSource } from "./code-source";
 
 function fixture(freeze: "visual" | "pointer") {
@@ -96,9 +97,12 @@ for (const freeze of ["visual", "pointer"] as const) {
     assert.equal(f.source.decorations, decorations);
   });
 
-  test(`${freeze} freeze rebuilds when the syntax tree changes`, () => {
+  test(`${freeze} freeze rebuilds when the syntax tree changes`, (t) => {
     const f = fixture(freeze);
     f.view.visibleRanges = [{ from: 8, to: 20 }];
+    // The new language parses on a time budget, which a loaded machine can
+    // spend before the fence: stop the clock it reads.
+    t.mock.method(Date, "now", () => 0);
     const update = f.update({
       effects: StateEffect.reconfigure.of([
         markdown(),
@@ -215,4 +219,24 @@ test("an edit above a fence reuses its highlighting instead of tokenising it aga
   const inside = view.state.doc.toString().indexOf("1;");
   apply({ changes: { from: inside, insert: "4" } });
   assert.deepEqual(tokenised, ["let x = 1;", "let x = 41;"]);
+});
+
+test("a fence with no closing line hides nothing, so it has no label", () => {
+  for (const [doc, labels] of [
+    ["```js\nx\n```", 1],
+    ["```js\nx", 0],
+    ["```js", 0],
+  ] as const) {
+    const state = EditorState.create({
+      doc,
+      extensions: [markdown(), editorFocus],
+    });
+    ensureSyntaxTree(state, state.doc.length, 10_000);
+    const view = {
+      state: state.update({}).state,
+      visibleRanges: [{ from: 0, to: doc.length }],
+    } as unknown as EditorView;
+    const source = new CodeSource(view, () => {});
+    assert.equal(source.decorations.size, labels, doc);
+  }
 });

@@ -377,7 +377,12 @@ test("labelled links leaving the vault are marked external once rendered", () =>
     linkClass(true, "Missing.md", true),
     "md-link md-link-rendered is-unresolved",
   );
-  assert.equal(linkClass(false, "https://example.com"), "md-link");
+  // Revealed, an address keeps its mark, as in Obsidian.
+  assert.equal(
+    linkClass(false, "https://example.com"),
+    "md-link md-link-external",
+  );
+  assert.equal(linkClass(false, "Target.md"), "md-link");
 });
 
 test("lazy quote continuation lines keep the quote bar (Obsidian LP / CommonMark)", () => {

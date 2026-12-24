@@ -36,6 +36,8 @@ export interface InlineContext {
   readonly visible?: { from: number; to: number } | undefined;
   /** Inclusive selection touch, extended through inline ancestors and abutting elements. */
   revealed(from: number, to: number): boolean;
+  /** As `revealed`, for the caret and selection only, not a find match. */
+  revealedAtCaret(from: number, to: number): boolean;
   mark(
     from: number,
     to: number,
@@ -71,13 +73,17 @@ export interface BlockRenderer {
   nodes?: readonly string[];
   match(node: SyntaxNodeRef, state: EditorState): boolean;
   editing: "reveal" | "widget";
+  /**
+   * Show the source in place of the widget. It may depend on the reveal
+   * ranges or the find matches: only the lines of the selection are decorated
+   * again when it or the focus changes.
+   */
   showSource?(state: EditorState, block: RenderBlock): boolean;
   /**
-   * Reveal the source only while the editor has focus (or under the find
-   * bar's current match), as Obsidian reveals everything; without focus the
-   * block stays rendered wherever the caret is. Display math uses it.
+   * Only the caret or selection reveals the source, not a match of the find
+   * bar: images stay drawn under one, as in Obsidian.
    */
-  revealsOnlyWhileFocused?: boolean;
+  revealsOnlyAtCaret?: boolean;
   /**
    * While a block's source is revealed, mark its lines with `sourceClass`
    * and keep the rendered result just after it, as Obsidian does for
@@ -110,6 +116,8 @@ export interface LivePreview {
   /** Disjoint folded spans in source order, for source-line motion policy. */
   foldedRanges?(state: EditorState): readonly { from: number; to: number }[];
   verticalPosition?(state: EditorState, direction: -1 | 1): number | undefined;
+  /** Before a line motion: shows the source of a drawn block holding the caret. */
+  revealCaretBlock?(view: EditorView): false;
   /** False where a rendered block hides the source (inline decorations would be misplaced). */
   sourceVisibleAt?(state: EditorState, position: number): boolean;
   visiblePosition?(
@@ -248,4 +256,3 @@ export function markdownTree(state: EditorState): Tree {
 export { editTouches, isPlainTextEdit } from "./plain-edit";
 export { changedBlocks } from "./changed-region";
 export { findMatchTouches } from "./find-match";
-export { hasEditorFocus } from "./editor-focus";

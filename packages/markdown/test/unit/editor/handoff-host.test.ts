@@ -1437,6 +1437,40 @@ test("dismiss→VSCodian preserves selection and exact top visible line", async 
   );
 });
 
+test("dismiss carries the mirror's caret back as a position, not a jump", async () => {
+  const { nativeOpeningSelection } =
+    await import("../../../src/host/native-selection-open");
+  const surface = host.cursorHandoff.createCursorHandoffSurface();
+  const claim = await openMirror(surface);
+  const caret = new Position(0, 3);
+  vscode.window.activeTextEditor = {
+    document: {
+      uri: Uri.parse(note),
+      isDirty: false,
+      version: 1,
+      getText: () => "Line 0",
+      positionAt: (offset) => new Position(0, offset),
+      offsetAt: (position) => position.character,
+    },
+    selection: new Range(caret, caret),
+    visibleRanges: [new Range(new Position(0, 0), new Position(0, 6))],
+  };
+
+  let during: ReturnType<typeof nativeOpeningSelection>;
+  afterCommand = () => {
+    during = nativeOpeningSelection(note, 1);
+  };
+
+  await surface.dismiss(note, { restore: true, claim });
+
+  assert.deepEqual(during, {
+    anchor: 3,
+    head: 3,
+    topLine: 0,
+    isCarried: true,
+  });
+});
+
 test("dismiss captures mirror range when Chat stole focus but mirror tab remains", async () => {
   const { nativeOpeningSelection } =
     await import("../../../src/host/native-selection-open");

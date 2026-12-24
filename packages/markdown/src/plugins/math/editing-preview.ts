@@ -4,11 +4,7 @@ import {
   type InlineClick,
 } from "../../webview/ui/inline-widget";
 import { unquotedBlock } from "../../markdown/quoted-block";
-import {
-  findMatchTouches,
-  hasEditorFocus,
-  type InlineContext,
-} from "../livePreview/api";
+import type { InlineContext } from "../livePreview/api";
 import type { RenderService } from "../render/api";
 import { delimiters, mathBlockRange, mathBody } from "./source";
 import { markMathSource } from "./source-marks";
@@ -79,10 +75,9 @@ const SELECT_FORMULA_BEFORE: InlineClick = {
 const SELECT_FORMULA: InlineClick = { select: mathBody };
 
 /**
- * Inline math, and the revealed source of display math. A `$$` formula
- * reveals only while the editor has focus, and then is typeset again after
- * its source (the block renderer draws the preview below a block); `$…$`
- * reveals whenever the selection touches it and has no preview.
+ * Inline math, and the revealed source of display math. A revealed `$$`
+ * formula is typeset again after its source (the block renderer draws the
+ * preview below a block); `$…$` has no preview.
  */
 export function decorateMath(
   cx: InlineContext,
@@ -104,10 +99,7 @@ export function decorateMath(
   // A display block reveals over all it replaces: the text after its
   // closing `$$` too (`mathBlockRange`), as the block renderer does.
   const to = isDisplay ? mathBlockRange(node, state.doc).to : node.to;
-  const isRevealed =
-    (hasEditorFocus(state) && cx.revealed(node.from, to)) ||
-    findMatchTouches(state, node.from, to);
-  if (isRevealed) {
+  if (cx.revealed(node.from, to)) {
     markMathSource(cx, node);
     addInlinePreview(cx, node, render);
   } else if (!isDisplay) {

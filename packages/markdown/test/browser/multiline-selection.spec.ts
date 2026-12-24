@@ -125,7 +125,9 @@ test("revealed HTML keeps its colours, quotes show a dim > and lists a dim -", a
   const quote = line(page, 10);
   await expect(quote).toHaveClass(/is-revealed/);
   await expect(quote).toHaveCSS("background-image", "none");
-  await expect(quote).toHaveCSS("padding-left", "2px");
+  // The line keeps its indent and the `>` hangs into it, on the first row only.
+  await expect(quote).toHaveCSS("padding-left", "16px");
+  await expect(quote).toHaveCSS("text-indent", "-14px");
   await expect(quote.locator(".md-syntax-mark").first()).toHaveText(">");
 
   // The revealed `-` is dim and the item's text stays where it was.

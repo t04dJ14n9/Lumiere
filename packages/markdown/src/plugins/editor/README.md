@@ -18,7 +18,11 @@ compartment. Persistence captures source identity and feature-owned contribution
 transfers flush first and reject a moving document version. A checkpoint
 150 ms after the last caret move, edit, fold or scroll (and at once on
 pagehide) saves the view with its geometric anchors, so no keypress captures
-or measures it. Settings update a
+or measures it. A position restored from it, or carried over with the view, is
+not a placed caret, so nothing is revealed there until the reader places one
+(`restoredSelection`, `webview/ui/editor-focus.ts`); Back and Forward do place
+it, and so does a caret taken over from a text editor (Cursor's Edit mirror marks
+the one it hands back `isCarried`). Settings update a
 separate compartment so user state survives reconfiguration.
 Text-selection edge scrolling uses `vscodian.markdown.editor.dragScrollSpeed`,
 a multiplier from 1 to 10 (default 4; 1 restores CodeMirror's original speed).

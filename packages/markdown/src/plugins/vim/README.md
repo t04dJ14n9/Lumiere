@@ -131,7 +131,8 @@ and half-page scrolling retain the dependency's layout behavior and pixel
 goal. Fold-hidden tables do not contribute to correction. Inside a block whose
 source is revealed (Live Preview's `revealedSourceBlocks`), `j`/`k` move one
 source line at a time; a caret outside it keeps native motion and enters it
-through the single-step reveal above. Rendered widgets, including one the caret
+through the single-step reveal above. A caret not yet placed inside a drawn
+block has its source shown before the motion (`revealCaretBlock`). Rendered widgets, including one the caret
 starts on, keep the dependency's existing behavior.
 
 Inside a table cell, normal-mode vertical boundary hops ignore counts and the

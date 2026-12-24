@@ -61,14 +61,13 @@ in such an embed is matched to its source line ignoring that indentation.
 
 As in Obsidian 1.12 and earlier (owner request 2026-11-21; 1.13 and later
 keep images rendered), the caret or a selection touching an image shows its
-source, with or without the editor's focus (as a link's; its inspector
-takes the focus), by the rule other inline elements follow
+source while the note has the focus (an image's buttons and inspector take the
+focus without ending that; without it, and under a match of the find bar, the
+image is drawn only), by the rule other inline elements follow
 (chains of abutting elements included), and the image stays drawn just after
 it: below the source line when the embed is alone on its line, after any
 list or quote marker (Live Preview's `editingPreview`, as display math),
-inline after the source otherwise (a sentence, a task item) (`InlineContext.widgetAfter`, `image-reveal.ts`). The find bar's current
-match inside its source, a selection, shows the source, as Obsidian's
-search highlight does. An image has no Edit button.
+inline after the source otherwise (a sentence, a task item) (`InlineContext.widgetAfter`, `image-reveal.ts`). An image has no Edit button.
 A note, PDF, media or other file embed is shown the same way, as in
 Obsidian: its source at the caret and the embed still drawn after it, kept
 as it is (not loaded again; a PDF keeps its page and scroll position).

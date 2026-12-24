@@ -224,6 +224,7 @@ cell, its selection and the grid selection as they were.
 - `blank-line-above.ts`: typing and deleting keep a blank line above a table.
 - `blank-line-above.test.ts`: the same, and the edits left alone.
 - `commands.ts`: command IDs to table operations on every selected row or column, as the context menu acts.
+- `find-exit.ts` / `find-exit.test.ts`: opens the caret's cell when a table shown as source for the find bar is drawn again.
 - `state.ts`: active-table registry, projection annotation and selection/action facets.
 - `interactions.test.ts`: source projection, navigation, selection and menu unit tests.
 - `table.test.ts`: cell-source and operation unit tests.
@@ -272,7 +273,10 @@ is `vscodian.markdown.plugins.tables.enabled`; it has no separate configuration.
 
 Save, undo and redo belong to VS Code's TextDocument. Cell selections map to
 Markdown offsets for consumers of the editor selection API. Live Preview always
-keeps tables rendered; only the focused cell reveals raw Markdown. A table
+keeps tables rendered, and only the focused cell reveals raw Markdown, but for
+a table holding a match the find bar highlights, which shows its source as in
+Obsidian (`showSource` in `webview.ts`); drawn again, it opens the cell a caret
+was left in (`find-exit.ts`). A table
 inside a block quote is not: its `> ` markers are part of every row, which
 the table editor cannot read, so it stays Markdown text (`renderer-match.ts`). A click on
 the cell's padding (outside the rendered glyphs) opens the editor at the

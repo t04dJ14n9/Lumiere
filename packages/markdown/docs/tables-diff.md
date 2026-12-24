@@ -18,7 +18,7 @@ re-measures them on 1.15.0 in a disposable vault.
 
 | Obsidian behaviour | ours today | action (fix / reject+why / defer+why) |
 | --- | --- | --- |
-| Table stays a widget in Live Preview, even with the caret in its source range. | Normally a widget, but “Edit table source” reveals the whole table. | Fix: remove that action and its disclosure state; Source mode remains the way to edit the full Markdown. |
+| Table stays a widget in Live Preview, even with the caret in its source range. | Normally a widget, but “Edit table source” reveals the whole table. | Fix: remove that action and its disclosure state; Source mode remains the way to edit the full Markdown. A table holding the find bar's match shows its source (read in Obsidian 1.16.2). |
 | Focus gives the table `has-focus`. | Uses `:focus-within`; an editor can survive keyboard focus leaving the table. | Fix: track table focus and close the cell projection when focus leaves. |
 | Clicking a cell puts the caret at the clicked text. | Already maps rendered text to source offsets and opens a cell editor. | Fix: keep and pin with a focused-cell interaction test. |
 | Only the focused cell shows all its raw inline Markdown. | Other cells render, but the focused cell still hides syntax away from its caret. | Fix: use raw Markdown in the cell editor throughout its session; restore rendering on exit. |

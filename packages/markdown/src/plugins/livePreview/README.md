@@ -51,6 +51,9 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `find-match.ts`: whether a match the find bar highlights
   (`shared/note-find.ts`) touches a range, which reveals source where a
   selection would not; `find-match.test.ts` covers it.
+- `hidden-marks.ts`: where a click or drag over hidden marks lands;
+  `test/unit/livePreview/hidden-marks.test.ts` covers it.
+- `block-lines.ts`: line classes of quotes, with a bar for each level, code blocks and tables shown as source.
 - `document-tree.ts`: pushes CodeMirror's parse past the viewport when the
   viewport outruns the tree, and finishes a large note in idle slices.
 - `../../markdown/dialect/language.ts`: the parser CodeMirror's language
@@ -72,12 +75,8 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `block-estimate.ts`: updates one offscreen block's stored height without
   rebuilding the other block decorations.
 - `quoted-block.test.ts`: quote markers stay out of a quoted block's render.
-- `revealed-block.ts`: whether a block shows its source (for a renderer
-  that asks, only while the editor has focus or under the find bar's match),
-  and the editing preview after a revealed block's source.
-- `editor-focus.ts`: the editor's focus as a state field, which block
-  decorations read; `editor-focus-tracking.ts` sets it from CodeMirror's
-  focus-change transactions, and once when installed into a focused editor.
+- `revealed-block.ts`: whether a block shows its source, and the editing
+  preview after a revealed block's source.
 - `block-discovery.ts`: structural syntax cache and renderer candidate selection.
 - `block-discovery.test.ts`: registration cost, discovery parity and unrestricted renderers.
 - `inline.ts`: basic inline decoration builder.
@@ -141,9 +140,9 @@ Each transaction yields `RenderInvalidation`s (`invalidation.ts`):
 text change may have altered: every top-level syntax node, before or after
 the change, that touches it or the region found so far, widened to whole
 lines until stable), `selection` (lines the caret left or
-entered, and the selection's lines when the editor gains or loses focus) or `metadata` (an effect, a reconfiguration or a renderer change:
+entered, and the selection's lines when the caret starts or stops revealing) or `metadata` (an effect, a reconfiguration or a renderer change:
 every line). An effect counts as `metadata` unless it is the editor's focus or
-its plugin registered it as decoration-only (`decorationOnlyEffect`, in
+the caret's placement, or its plugin registered it as decoration-only (`decorationOnlyEffect`, in
 `src/webview/ui/decoration-only-effects.ts`, called from the state field that
 consumes it): `setHunks`, `setPeek`, `setBlame`, `setBlameIdentity`,
 `setFlashing` and `setMarkers`, which feed only their own decorations, so the
@@ -258,19 +257,24 @@ the caret in the note's text, selects nothing.
 ### Reveal rules
 
 Follows the measured [Obsidian rules](../../../docs/OBSIDIAN_REVEAL_RULES.md).
-Any selection touching an inline element (inclusive endpoints) reveals its
+Nothing is revealed unless the note has the keyboard focus and its caret has
+been placed (`webview/ui/editor-focus.ts`); `revealRanges`, which every reveal
+test reads, is empty otherwise but for the matches the find bar highlights. A block renderer
+whose `showSource` depends on the caret reads those ranges too.
+While focused, any selection touching an inline element (inclusive endpoints) reveals its
 outermost ancestor and the transitive chain of directly abutting elements;
 one character or space breaks the chain. Escapes and heading/quote marks reveal
 on selected lines. Tasks reveal only through the checkbox end (columns 0–5
 for `- [ ]`). Both code fences reveal anywhere in the block. Callouts reveal
 source with quote marks per line and inline syntax per element. Definition
-markers reveal on their first line; math and HTML blocks reveal whole.
-Display math (a renderer with `revealsOnlyWhileFocused`) reveals only while
-the editor has focus, as everything does in Obsidian, and keeps its formula
+markers reveal when the selection touches `[` to `:`; math and HTML blocks
+reveal whole (`script`, `style` and their like always stay source); an
+unclosed code fence hides nothing. Display math keeps its formula
 typeset just after the source (`editingPreview`: a block below it, or the
 math plugin's own inline preview when the `$$` share a line with text). Images
 keep theirs the same way (owner request 2026-11-21, Obsidian 1.12's
-behaviour), with or without focus: an image alone on its line is a block
+behaviour; a renderer with `revealsOnlyAtCaret`, so a match of the find
+bar leaves them drawn): an image alone on its line is a block
 with `editingPreview`, and an image in text is drawn again after its source
 through `widgetAfter` (embeds' `image-reveal.ts`); images join reveal chains.
 Note, PDF and media embeds are placed the same way, as in Obsidian.
@@ -287,12 +291,19 @@ Tables and Properties retain their widgets; bullets, numbers, tags and comment
 markers stay visible. Footnote references deliberately retain superscript
 rendering except when a caret touches the reference itself.
 The matches the find bar highlights (the current one, and all after Find all)
-reveal the source around them, as Obsidian's search highlight does. They are
-not the selection: while the bar is open `revealed` and `revealRanges` count
-them beside the selection, so the rules above apply, and footnote references
-and display math, which keep rendering under a selection or without focus, ask
-`findMatchTouches` (provided through `api.ts`). Tables and Properties keep
-their widgets for a match too.
+reveal the source around them, as Obsidian's search highlight does, with or
+without focus. They are not the selection: while the bar is open `revealed`
+and `revealRanges` count them beside it, so the rules above apply. Footnote
+references, which keep rendering under a selection, and tables, which the
+caret never turns into source, ask `findMatchTouches` (provided through
+`api.ts`); images stay drawn under a match (`revealedAtCaret`). Properties keep
+their widget for a match too.
+A click at the edge of hidden marks puts the caret outside them; a drag or a
+Shift-click takes a span's marks with its whole visible text, and otherwise
+leaves an end among them at the text's edge or outside the span
+(`hidden-marks.ts`). Before a line motion, a caret not yet placed inside a
+drawn block has that block's source shown (`revealCaretBlock`, which Vim calls
+too), so the motion goes on from its own line.
 
 `reveal-rules.test.ts` documents the inline and line rules as caret-offset tables;
 `test/unit/livePreview/reveal-plugins.test.ts` checks feature renderer composition.

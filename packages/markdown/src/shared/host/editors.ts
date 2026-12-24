@@ -23,6 +23,8 @@ export interface PanelShell {
     readonly anchor: number;
     readonly head: number;
     readonly topLine?: number;
+    /** A caret only left there, not one the reader asked to go to. */
+    readonly isCarried?: boolean;
   };
   active(): boolean;
   reveal(): void;

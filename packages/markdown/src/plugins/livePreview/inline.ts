@@ -8,12 +8,14 @@ import {
   inlineRenderers,
   inlineRevealRange,
   revealed,
+  revealedAtCaret,
 } from "./registry";
 import { decorateListItem } from "./lists";
 import { decorateTaskHeading } from "./task-heading";
 import { decorateInlineHtml } from "./inline-html";
 import { bareUrlTarget, linkClass } from "./link-style";
 import { decorateBlockId } from "./block-id";
+import { decorateBlockLines } from "./block-lines";
 import { decorateHighlightColour, highlightClass } from "./highlight-colour";
 import { decorateCodeLines } from "./code-lines";
 import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
@@ -35,17 +37,6 @@ function isInListItem(node: SyntaxNode): boolean {
     }
   }
   return false;
-}
-
-/** The number of quotes around a node, counting the node itself. */
-function quoteDepth(node: SyntaxNode | null): number {
-  let depth = 0;
-  for (let current = node; current; current = current.parent) {
-    if (current.name === "Blockquote") {
-      depth++;
-    }
-  }
-  return depth;
 }
 
 export function inlineDecorations(
@@ -88,6 +79,10 @@ class InlineDecorations implements InlineContext {
   revealed = (from: number, to: number): boolean => {
     const range = inlineRevealRange(this.state, from, to);
     return revealed(this.state, range.from, range.to);
+  };
+  revealedAtCaret = (from: number, to: number): boolean => {
+    const range = inlineRevealRange(this.state, from, to);
+    return revealedAtCaret(this.state, range.from, range.to);
   };
   mark = (
     from: number,
@@ -183,7 +178,7 @@ class InlineDecorations implements InlineContext {
     decorateBlockId(node, this);
     decorateHighlightColour(node, this);
     this.decorateHeading(node);
-    this.decorateBlockLines(node, visible);
+    decorateBlockLines(node, this, visible);
     decorateCodeLines(node, this, visible);
     this.decorateRule(node);
     this.decorateLink(node);
@@ -236,49 +231,6 @@ class InlineDecorations implements InlineContext {
     }
     this.line(node.from, "md-hr-line");
     this.hide(node.from, node.to);
-  }
-
-  private decorateBlockLines(
-    node: SyntaxNodeRef,
-    visible: { from: number; to: number },
-  ): void {
-    const classes: Readonly<Record<string, string>> = {
-      Blockquote: "md-quote",
-      FencedCode: "md-code-line",
-      Table: "md-table-source",
-    };
-    const cls = classes[node.name];
-    // A nested quote's lines are decorated with the outermost quote.
-    if (!cls || (node.name === "Blockquote" && quoteDepth(node.node) > 1)) {
-      return;
-    }
-    for (
-      let pos = Math.max(node.from, visible.from);
-      pos <= Math.min(node.to, visible.to);
-    ) {
-      const current = this.state.doc.lineAt(pos);
-      // A revealed quote line shows its dim `>` in place of the bar.
-      const revealedQuote =
-        node.name === "Blockquote" && this.lineRevealed(pos);
-      this.line(
-        pos,
-        revealedQuote ? `${cls} is-revealed` : cls,
-        this.lineAttributes(node.name, current.to),
-      );
-      pos = current.to + 1;
-    }
-  }
-
-  /** Each quote level draws its own bar, as in Obsidian. */
-  private lineAttributes(
-    name: string,
-    lineEnd: number,
-  ): Record<string, string> | undefined {
-    if (name !== "Blockquote") {
-      return undefined;
-    }
-    const inner = this.state.field(documentTree).resolveInner(lineEnd, -1);
-    return { style: `--quote-depth: ${Math.max(1, quoteDepth(inner))}` };
   }
 
   private decorateLink(node: SyntaxNodeRef): void {
@@ -425,6 +377,11 @@ class InlineDecorations implements InlineContext {
     parent: SyntaxNodeRef["node"],
   ): void {
     this.mark(from, to, "md-syntax-mark");
+    // A shown `> ` is as wide as one level's indent (markdown.css).
+    if (name === "QuoteMark") {
+      const trail = this.state.sliceDoc(to, to + 1) === " " ? 1 : 0;
+      this.mark(from, to + trail, "md-quote-mark");
+    }
     // Obsidian atxHeaderRE = /^(#+)(?: |$)/ includes at most one delimiter space.
     if (
       name === "HeaderMark" &&

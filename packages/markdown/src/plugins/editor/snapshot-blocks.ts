@@ -16,31 +16,18 @@ const CODE_LANGUAGES = new Set(
   ),
 );
 
-/** The text of a heading's line; line 1 shows its `#`, where the caret starts. */
+/** The text of a heading's line; one with only its `#` is not drawn. */
 function headingHtml(
   src: Source,
   node: SyntaxNode,
   line: number,
 ): string | undefined {
-  const marks = node.getChildren("HeaderMark");
-  const first = marks[0]!;
+  const first = node.getChildren("HeaderMark")[0]!;
   const end = src.end(line);
   if (!src.text.slice(first.to, end).trim()) {
     return undefined;
   }
-  if (line > 0) {
-    return inline(src, node, src.starts[line]!, end);
-  }
-  const space = src.text[first.to] === " ";
-  const rest = inline(src, node, first.to + (space ? 1 : 0), end);
-  if (rest === undefined || marks.length !== 1 || first.from !== 0) {
-    return undefined;
-  }
-  return (
-    span("md-syntax-mark", escape(src.text.slice(0, first.to))) +
-    (space ? span("md-header-space", " ") : "") +
-    rest
-  );
+  return inline(src, node, src.starts[line]!, end);
 }
 
 export function heading(src: Source, node: SyntaxNode, lines: Lines): boolean {
@@ -62,10 +49,6 @@ export function paragraph(
   node: SyntaxNode,
   lines: Lines,
 ): boolean {
-  // An element at offset 0 shows its syntax: the caret starts there.
-  if (node.from === 0 && node.firstChild?.from === 0) {
-    return false;
-  }
   for (let at = src.line(node.from); at <= src.line(node.to); at++) {
     const html = inline(src, node, src.starts[at]!, src.end(at));
     if (html === undefined) {
@@ -77,9 +60,6 @@ export function paragraph(
 }
 
 export function list(src: Source, node: SyntaxNode, lines: Lines): boolean {
-  if (node.from === 0) {
-    return false;
-  }
   for (let item = node.firstChild; item; item = item.nextSibling) {
     if (item.name !== "ListItem" || !listItem(src, item, lines)) {
       return false;
@@ -132,7 +112,7 @@ export function quote(src: Source, node: SyntaxNode, lines: Lines): boolean {
   const isPlain = (child: SyntaxNode) =>
     child.name === "QuoteMark" || child.name === "Paragraph";
   for (let child = node.firstChild; child; child = child.nextSibling) {
-    if (!isPlain(child) || node.from === 0) {
+    if (!isPlain(child)) {
       return false;
     }
   }
@@ -160,7 +140,7 @@ export function fence(src: Source, node: SyntaxNode, lines: Lines): boolean {
   const isClosed = node.getChildren("CodeMark").length > 1 && close > open;
   const isIndented = src.starts[open] !== node.from;
   const isPlain = !language || CODE_LANGUAGES.has(language.toLowerCase());
-  if (node.from === 0 || !isClosed || isIndented || !isPlain) {
+  if (!isClosed || isIndented || !isPlain) {
     return false;
   }
   const code = "cm-line md-code-line";
@@ -174,6 +154,7 @@ export function fence(src: Source, node: SyntaxNode, lines: Lines): boolean {
 
 /** A thematic break is one empty line with the rule drawn on it. */
 export function rule(src: Source, node: SyntaxNode, lines: Lines): boolean {
+  // A `---` at the start may open Properties longer than what was read.
   if (node.from === 0) {
     return false;
   }

@@ -29,8 +29,8 @@ export interface SnapshotLayout {
 }
 
 /**
- * Whether the note opens at its top with the caret at the start, as the
- * snapshot draws it; a search match or a transferred line pins another place.
+ * Whether the note opens at its top with no caret placed, as the snapshot
+ * draws it; a search match or a transferred line pins another place.
  */
 export function opensAtTop(
   selection: { anchor: number; head: number; topLine?: number } | undefined,

@@ -7,7 +7,6 @@ import {
 import { blockDecoration, blockIndex, redecorate } from "./blocks";
 import { resizeBlockDecoration } from "./block-estimate";
 import { changesMetadata } from "./invalidation";
-import { editorFocusToggled } from "./editor-focus";
 
 /**
  * Decorations for Live Preview blocks.
@@ -36,7 +35,6 @@ export function blockDecorations(report: (error: unknown) => void) {
       if (
         !tr.docChanged &&
         !moved &&
-        !editorFocusToggled(tr) &&
         (isRevealFrozen(tr.state) || !tr.selection)
       ) {
         return value;

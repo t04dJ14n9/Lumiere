@@ -97,7 +97,9 @@ export class CodeSource {
     node: SyntaxNodeRef,
     marks: Range<Decoration>[],
   ): void {
-    if (fenceRevealed(view.state, node)) {
+    // With no closing fence nothing is hidden, so nothing stands in for it.
+    const isClosed = node.node.getChildren("CodeMark").length > 1;
+    if (!isClosed || fenceRevealed(view.state, node)) {
       return;
     }
     const language = fenceLanguage(view.state, node);

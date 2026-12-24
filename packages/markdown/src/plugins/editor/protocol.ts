@@ -67,6 +67,7 @@ export const protocol = defineProtocol("editor", {
           anchor: offset,
           head: offset,
           topLine: Schema.number().min(0).optional(),
+          isCarried: Schema.boolean().optional(),
         }).optional(),
       }),
     },

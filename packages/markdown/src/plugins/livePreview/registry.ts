@@ -43,19 +43,26 @@ export function cachedRevealRanges(
 }
 
 /**
- * Whether the selection or a highlighted find match touches `from`–`to`.
- * Inclusive endpoints keep source visible at a block's last character.
+ * Whether the selection touches `from`–`to` and reveals it. Inclusive
+ * endpoints keep source visible at a block's last character.
  */
+export function revealedAtCaret(
+  state: EditorState,
+  from: number,
+  to: number,
+): boolean {
+  return cachedRevealRanges(state).some(
+    (range) => range.from <= to && range.to >= from,
+  );
+}
+
+/** Whether the selection or a highlighted find match reveals `from`–`to`. */
 export function revealed(
   state: EditorState,
   from: number,
   to: number,
 ): boolean {
-  return (
-    cachedRevealRanges(state).some(
-      (range) => range.from <= to && range.to >= from,
-    ) || findMatchTouches(state, from, to)
-  );
+  return revealedAtCaret(state, from, to) || findMatchTouches(state, from, to);
 }
 
 const inlineElements = new Set([

@@ -821,8 +821,8 @@ interface BlockRenderer {
   match(node: SyntaxNodeRef, state: EditorState): boolean;
   /** 'reveal' shows source while selected; 'widget' stays rendered (tables, properties). */
   editing: 'reveal' | 'widget';
-  /** Reveal only while the editor has focus (display math, as in Obsidian). */
-  revealsOnlyWhileFocused?: boolean;
+  /** Only the caret reveals it, not the find bar's match (images). */
+  revealsOnlyAtCaret?: boolean;
   /** While revealed, mark the source lines and keep the render after them. */
   editingPreview?: { sourceClass: string; isBlock?(state, block): boolean };
   widget(block: RenderBlock): WidgetType;
@@ -851,6 +851,12 @@ rendered by the engine itself.
 
 One function, `revealed(state, from, to, kind)`, used by every renderer:
 
+- Nothing is revealed unless the note has the keyboard focus and the caret has
+  been placed since it opened, as in Obsidian 1.16.2
+  (`webview/ui/editor-focus.ts`; docs/OBSIDIAN_REVEAL_RULES.md, "Focus"). The
+  focus is a state field kept from the page's own focus events, so block
+  decorations can read it; a change redraws only the blocks the selection
+  touches.
 - A range is revealed when any selection range touches it. Blocks include the
   end of their last line, so the caret after the last character keeps source.
   This is the source's `editing()` rule, which prevents lost input at a block's
@@ -861,22 +867,20 @@ One function, `revealed(state, from, to, kind)`, used by every renderer:
 - While composing (IME) or dragging with the mouse, decorations are mapped,
   not rebuilt (Obsidian skips rebuilds in both cases). Add the drag case; the
   source handles only composition.
-- The matches the find bar highlights reveal the source around them, as
+- The matches the find bar highlights (the current one, and all after Find
+  all) reveal the source around them, with or without the note's focus, as
   Obsidian's search highlight does. They are not the selection, so the reveal
-  rules count them beside the selection while the bar is open (`revealed`,
-  `revealRanges`); the renderers that keep rendering under a selection or
-  without focus (footnote references, display math) also reveal for them
-  (`findMatchTouches`, `livePreview/find-match.ts`).
-- Display math (`$$…$$`, as a block or inline) reveals only while the editor
-  has focus, as everything does in Obsidian; without focus it stays rendered
-  wherever the caret is. While revealed, the formula is typeset again just
-  after its closing `$$`: a block below the source when the `$$` have their
-  lines to themselves, otherwise inline after the `$$` (Obsidian 1.15.0;
-  #698 item 23). The focus is a state field (`livePreview/editor-focus.ts`),
-  set from CodeMirror's focus-change transactions, so block decorations can
-  read it; a focus change redraws only the blocks the selection touches.
-- Images (`![[a.png]]`, `![alt](a.png)`) reveal as links do, with or
-  without focus (their inspector takes it), and keep the image just after
+  rules count them beside it while the bar is open (`revealed`,
+  `revealRanges`); what the selection does not reveal (footnote references,
+  tables) asks for them alone (`findMatchTouches`, `livePreview/find-match.ts`),
+  and images do not count them (`revealedAtCaret`).
+- Display math (`$$…$$`, as a block or inline): while revealed, the formula is
+  typeset again just after its closing `$$`: a block below the source when the
+  `$$` have their lines to themselves, otherwise inline after the `$$` (read in
+  Obsidian 1.16.2; #698 item 23).
+- Images (`![[a.png]]`, `![alt](a.png)`) reveal as links do, at the caret
+  (their buttons and inspector take the focus without ending that), not under
+  a match of the find bar, and keep the image just after
   the source as display math keeps its formula: a block below it when the
   embed is alone on its line (after any list or quote marker), inline
   after it otherwise. This is Obsidian

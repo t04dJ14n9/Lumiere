@@ -2,6 +2,7 @@ import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { SelectionRange, StateEffect } from "@codemirror/state";
 import type { BaseContext, Infer } from "@workshop/core";
 import type {} from "./api";
+import { restoredSelection } from "../../webview/ui/editor-focus";
 import type { ScrollHold } from "./api";
 import { keepTextBelowStill } from "./keep-below-still";
 import type { viewState } from "./protocol";
@@ -356,8 +357,15 @@ class ViewState {
     };
   }
 
-  /** Restore presentation without the unfolding and centering of source navigation. */
-  restoreViewState(view: EditorView, saved: EditorViewState): void {
+  /**
+   * Restore presentation without the unfolding and centering of source
+   * navigation. `isJump`: the reader asked to go there (Go Back).
+   */
+  restoreViewState(
+    view: EditorView,
+    saved: EditorViewState,
+    { isJump = false } = {},
+  ): void {
     const length = view.state.doc.length;
     const effects: StateEffect<unknown>[] = [];
     if (saved.scrollAnchor) {
@@ -378,6 +386,7 @@ class ViewState {
         head: Math.min(saved.head, length),
       },
       effects,
+      annotations: restoredSelection.of(!isJump),
     });
     if (!saved.scrollAnchor) {
       view.scrollDOM.scrollTop = saved.scrollTop;

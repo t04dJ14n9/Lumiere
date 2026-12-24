@@ -3,6 +3,7 @@ import type { EditorState, Extension, SelectionRange } from "@codemirror/state";
 import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import { isNativeSelectableLabelTarget } from "./block-pointer";
+import { caretReveals, focusChange, pressPlacement } from "./editor-focus";
 import {
   renderedProseShell,
   renderedSelectionFilter,
@@ -25,6 +26,19 @@ import {
  */
 const press = StateEffect.define<EditorSelection | null>();
 
+/** Whether the caret revealed when the press began: the press holds that too. */
+const pressReveals = StateField.define<boolean | null>({
+  create: () => null,
+  update(value, tr) {
+    for (const effect of tr.effects) {
+      if (effect.is(press)) {
+        return effect.value && caretReveals(tr.startState);
+      }
+    }
+    return value;
+  },
+});
+
 export const pointerSelection = StateField.define<EditorSelection | null>({
   create: () => null,
   update(value, tr) {
@@ -35,7 +49,17 @@ export const pointerSelection = StateField.define<EditorSelection | null>({
     }
     return value && tr.docChanged ? value.map(tr.changes) : value;
   },
+  provide: () => pressReveals,
 });
+
+/**
+ * Whether the caret and selection reveal the source under them: the note has
+ * the focus and the caret was placed (`editor-focus.ts`), as of the press
+ * while the button is down.
+ */
+export function caretShowsSource(state: EditorState): boolean {
+  return state.field(pressReveals, false) ?? caretReveals(state);
+}
 
 /** Whether a pointer selection (mouse drag) is freezing reveal. */
 export function isPointerSelecting(state: EditorState): boolean {
@@ -91,6 +115,17 @@ function visualRevealFreezeToggled(
 }
 
 /**
+ * Whether a transaction makes the caret start or stop revealing: the note
+ * gained or lost the focus, or the caret was first placed.
+ */
+export function caretRevealToggled(
+  startState: EditorState,
+  state: EditorState,
+): boolean {
+  return caretShowsSource(startState) !== caretShowsSource(state);
+}
+
+/**
  * Whether a transaction starts or ends any reveal freeze (pointer or Vim
  * visual).
  */
@@ -106,14 +141,16 @@ export function revealFreezeToggled(
 
 /**
  * Whether what is revealed may differ for a reason other than the selection:
- * a reveal freeze starts or ends, or the find bar highlights other matches.
- * Call sites that rebuild decorations use this.
+ * the caret starts or stops revealing, a reveal freeze starts or ends, or the
+ * find bar highlights other matches. Call sites that rebuild decorations use
+ * this.
  */
 export function revealMovedWithoutSelection(
   startState: EditorState,
   state: EditorState,
 ): boolean {
   return (
+    caretRevealToggled(startState, state) ||
     revealFreezeToggled(startState, state) ||
     currentFindMatch(startState) !== currentFindMatch(state) ||
     findAllMatches(startState) !== findAllMatches(state)
@@ -130,7 +167,8 @@ export function isRevealFrozen(state: EditorState): boolean {
 
 /**
  * The ranges that decide what is revealed: the selection, and the matches the
- * find bar highlights, under which Obsidian shows the source too.
+ * find bar highlights, under which Obsidian shows the source too, with or
+ * without the note's focus.
  */
 export function revealRanges(state: EditorState): readonly SelectionRange[] {
   const selected = revealedSelection(state);
@@ -141,15 +179,19 @@ export function revealRanges(state: EditorState): readonly SelectionRange[] {
 }
 
 /**
- * The selection's share of `revealRanges`. A non-empty range that ends
- * exactly at a line start (a whole-line selection, its break included) does
- * not touch that next line, so a fence or widget there stays rendered.
- * Pointer freeze wins over Vim visual freeze; either wins over the live
- * selection so a growing selection does not reflow the note mid-gesture.
+ * The selection's share of `revealRanges`: none while the caret does not
+ * reveal (`caretShowsSource`). A non-empty range that ends exactly at a line
+ * start (a whole-line selection, its break included) does not touch that next
+ * line, so a fence or widget there stays rendered. Pointer freeze wins over
+ * Vim visual freeze; either wins over the live selection so a growing
+ * selection does not reflow the note mid-gesture.
  */
 export function revealedSelection(
   state: EditorState,
 ): readonly SelectionRange[] {
+  if (!caretShowsSource(state)) {
+    return [];
+  }
   const { ranges } = uprightSelection(
     state.field(pointerSelection, false) ??
       state.field(visualRevealFreeze, false) ??
@@ -287,6 +329,34 @@ function pressStartsFreeze(event: MouseEvent): boolean {
   });
 }
 
+/**
+ * Starts the freeze for a press and returns what its release does to the
+ * caret's placement; undefined when the press freezes nothing.
+ */
+function freezeOnPress(view: EditorView, event: MouseEvent) {
+  const placement = pressPlacement(view, event);
+  if (!pressStartsFreeze(event)) {
+    if (placement.press.length > 0) {
+      view.dispatch({ effects: placement.press });
+      // Nothing is frozen, so nothing thaws: settle the placement on release.
+      const settle = () => {
+        const effects = placement.release();
+        if (effects.length > 0) {
+          view.dispatch({ effects });
+        }
+      };
+      view.dom.ownerDocument.addEventListener("mouseup", settle, {
+        once: true,
+      });
+    }
+    return undefined;
+  }
+  view.dispatch({
+    effects: [press.of(view.state.selection), ...placement.press],
+  });
+  return placement.release;
+}
+
 export const pointerSelectionTracking: Extension = [
   pointerSelection,
   renderedTextSelection,
@@ -308,6 +378,7 @@ export const pointerSelectionTracking: Extension = [
       }
     };
     events.signal.addEventListener("abort", clearThaw);
+    let onRelease: ReturnType<typeof pressPlacement>["release"] = () => [];
     const release = () => {
       if (
         !view.state.field(pointerSelection, false) ||
@@ -329,7 +400,10 @@ export const pointerSelectionTracking: Extension = [
         ) {
           return;
         }
-        view.dispatch({ effects: press.of(null) });
+        // With the focus as it is now, so the note is drawn once.
+        view.dispatch({
+          effects: [press.of(null), ...focusChange(view), ...onRelease()],
+        });
       }, 0);
     };
     const gestureEnd = onGestureEnd(doc, release, events.signal, () =>
@@ -338,15 +412,16 @@ export const pointerSelectionTracking: Extension = [
     view.dom.addEventListener(
       "mousedown",
       (event) => {
-        if (!pressStartsFreeze(event)) {
+        const release = freezeOnPress(view, event);
+        if (!release) {
           return;
         }
         // Invalidate idle buttons-up and deferred thaw from an earlier gesture
-        // before this press takes ownership of the freeze.
+        // as this press takes ownership of the freeze.
         gestureEnd.cancelPending();
         clearThaw();
         gestureGeneration += 1;
-        view.dispatch({ effects: press.of(view.state.selection) });
+        onRelease = release;
       },
       { capture: true, signal: events.signal },
     );

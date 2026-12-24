@@ -40,6 +40,8 @@ import {
 import { markdownBlockWidthTracker } from "../../webview/ui/markdown-block-height";
 import {
   escapeBlock,
+  revealCaretBlock,
+  typeInCaretBlock,
   verticalBlock,
   moveTo,
   renderedWidgets,
@@ -47,9 +49,10 @@ import {
   foldedRanges,
 } from "./motion";
 import { movesWithinLine } from "../../webview/ui/visual-row";
-import type { EditorView } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import { sourceVisibleAt } from "./source-visibility";
-import { editorFocusTracking } from "./editor-focus-tracking";
+import { isLiteralHtml } from "./inline-html";
+import { editorFocusTracking } from "../../webview/ui/editor-focus";
 export const livePreviewWebview: Plugin<{
   mode: "source" | "livePreview";
   /** Kinds of block whose renderers are still to load: their places are held until they do. */
@@ -114,6 +117,7 @@ function registerEngine(
     updateBlockEstimate: (at, kind) => updateBlockEstimate(view, at, kind),
     visiblePosition,
     verticalPosition: verticalBlock,
+    revealCaretBlock,
     renderedWidgets,
     revealedSourceBlocks,
     foldedRanges,
@@ -171,7 +175,9 @@ function registerFallbackBlocks(ctx: Context): void {
         kind: "HTMLBlock",
         nodes: ["HTMLBlock"],
         editing: "reveal",
-        match: (node) => node.name === "HTMLBlock",
+        match: (node, state) =>
+          node.name === "HTMLBlock" &&
+          !isLiteralHtml(state.sliceDoc(node.from, node.to)),
         // Replace whole lines, including up to three spaces of indentation.
         range: (node, state) => ({
           from: state.doc.lineAt(node.from).from,
@@ -260,14 +266,20 @@ function engineExtensions(ctx: Context) {
     ),
     keymap.of([
       { key: "Escape", run: moveTo(escapeBlock) },
-      { key: "ArrowDown", run: enterBlock(1) },
-      { key: "ArrowUp", run: enterBlock(-1) },
+      { key: "ArrowDown", run: enterBlock(1), shift: revealCaretBlock },
+      { key: "ArrowUp", run: enterBlock(-1), shift: revealCaretBlock },
+      // A line's end is read off the rows too.
+      { key: "End", run: revealCaretBlock, shift: revealCaretBlock },
     ]),
+    EditorView.domEventHandlers({ keydown: typeInCaretBlock }),
   ];
 }
 
 /** ArrowUp/ArrowDown into a rendered block, from the row beside it only. */
 function enterBlock(direction: -1 | 1) {
   const enter = moveTo((state) => verticalBlock(state, direction));
-  return (view: EditorView) => !movesWithinLine(view, direction) && enter(view);
+  return (view: EditorView) => {
+    revealCaretBlock(view);
+    return !movesWithinLine(view, direction) && enter(view);
+  };
 }

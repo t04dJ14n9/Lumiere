@@ -32,8 +32,11 @@ test("off-viewport HTML img rebuild keeps painted height in the map", async ({
   await page.setViewportSize({ width: 1100, height: 760 });
   await open(page, note(), "obsidian", { trusted: true });
   await constrain(page);
+  // Not the hidden images CodeMirror puts beside hidden syntax.
   await expect(
-    page.locator(".hybrid-HTMLBlock img, .cm-content img").first(),
+    page
+      .locator(".hybrid-HTMLBlock img, .cm-content img:not(.cm-widgetBuffer)")
+      .first(),
   ).toBeVisible({
     timeout: 10000,
   });
@@ -49,7 +52,7 @@ test("off-viewport HTML img rebuild keeps painted height in the map", async ({
     const from = window.harness.text.indexOf("<img");
     const measured = view.lineBlockAt(from).height;
     const imgH = document
-      .querySelector(".cm-content img")
+      .querySelector(".cm-content img:not(.cm-widgetBuffer)")
       ?.getBoundingClientRect().height;
     window.harness.reveal(window.harness.text.indexOf("Filler paragraph 25"));
     await new Promise((resolve) =>

@@ -1,4 +1,5 @@
 import type { EditorView } from "@codemirror/view";
+import { focusChange } from "./editor-focus";
 import { CLICK_SELECT, setPointerSelection } from "./pointer-selection";
 
 /** Hand a rendered click to the editor, with the selection head at its start. */
@@ -16,6 +17,11 @@ export function selectRenderedSource(
     effects: options.settled ? setPointerSelection(null) : [],
   });
   view.focus();
+  // Now rather than when the focus settles, so the first key meets the source.
+  const effects = focusChange(view);
+  if (effects.length > 0) {
+    view.dispatch({ effects });
+  }
   const anchor = view.domAtPos(span.to, -1);
   const head = view.domAtPos(span.from, 1);
   // A widget can retain its native caret while CM's observer still caches the

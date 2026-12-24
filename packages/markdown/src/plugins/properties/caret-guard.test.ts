@@ -9,7 +9,15 @@ import {
   headerParts,
 } from "../../markdown/properties/header-parts";
 import {
+  caretPlaced,
+  caretReveals,
+  editorFocus,
+  restoredSelection,
+  setEditorFocus,
+} from "../../webview/ui/editor-focus";
+import {
   frontmatterBodyStart,
+  keepCaretBelowHeader,
   propertyCaretGuard,
   startBodyLine,
   textBelowHeader,
@@ -264,4 +272,30 @@ test("a key typed in a note that is only a header adds the line to type on", () 
   assert.equal(press(header, "a", { target: "a property's field" }), header);
   assert.equal(press(header, "a", { readOnly: true }), header);
   assert.equal(press(`${header}\n`, "a"), `${header}\n`);
+});
+
+test("moving the opening caret below the header places no caret", () => {
+  const doc = "---\ntags: a\n---\naa **bold** bb";
+  let state = EditorState.create({
+    doc,
+    extensions: [editorFocus, caretPlaced, propertyCaretGuard(() => true)],
+  });
+  const view = {
+    get state() {
+      return state;
+    },
+    dispatch(spec: TransactionSpec) {
+      state = state.update(spec).state;
+    },
+  } as unknown as EditorView;
+  keepCaretBelowHeader(view);
+  assert.equal(state.selection.main.head, frontmatterBodyStart(state.doc));
+  // Then the reading position is restored into the bold text.
+  view.dispatch({
+    selection: { anchor: doc.indexOf("bold") + 2 },
+    annotations: restoredSelection.of(true),
+  });
+  keepCaretBelowHeader(view);
+  view.dispatch({ effects: setEditorFocus.of(true) });
+  assert.equal(caretReveals(state), false);
 });

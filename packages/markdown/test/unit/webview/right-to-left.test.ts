@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { readFileSync } from "node:fs";
 import { EditorState } from "@codemirror/state";
 import { markdownLanguageSupport } from "../../../src/markdown/dialect";
@@ -34,10 +35,14 @@ test("code stays left to right in a right-to-left note", () => {
 test("code block lines are marked without Live Preview, so in Source mode too", () => {
   const doc =
     "שלום\n\n```js\n(a)->b();\n```\n\n    indented();\n\n> ```\n> quoted();\n> ```\n\ntext";
-  const state = EditorState.create({
+  const created = EditorState.create({
     doc,
     extensions: [markdownLanguageSupport()],
   });
+  // CodeMirror cuts its first parse off after a few milliseconds, which on a
+  // busy machine is part of the note: finish it, and take the finished tree.
+  ensureSyntaxTree(created, doc.length, 1e9);
+  const state = created.update({}).state;
   const marked: number[] = [];
   const view = { state, visibleRanges: [{ from: 0, to: doc.length }] };
   codeBlockLines(view).between(0, doc.length, (from) => {

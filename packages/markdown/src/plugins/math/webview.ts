@@ -93,9 +93,6 @@ function registerMathRenderers(ctx: Context): void {
       kind: "math",
       nodes: ["MathBlock"],
       editing: "reveal",
-      // As in Obsidian (#698 item 23): the source shows only while the editor
-      // has focus, and the formula is typeset again after it as it is edited.
-      revealsOnlyWhileFocused: true,
       editingPreview: {
         sourceClass: "md-math-source",
         isBlock: (state, block) =>

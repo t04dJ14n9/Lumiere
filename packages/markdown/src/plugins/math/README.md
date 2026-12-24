@@ -2,8 +2,9 @@
 
 Renders inline and display TeX formulas with MathJax, like Obsidian's math in
 Live Preview. Moving the caret into a formula reveals its source, which reads
-as code with its `$` delimiters in the accent colour. As in Obsidian 1.15.0,
-a `$$` formula reveals only while the editor has focus, and then is typeset
+as code with its `$` delimiters in the accent colour, only while the note has
+the focus, as everything in Live Preview. As read in Obsidian 1.16.2, a
+revealed `$$` formula is typeset
 again just after its closing `$$` as you edit it: below the source when the
 `$$` have their lines to themselves, inline after the `$$` otherwise.
 Clicking a formula reveals it with the formula selected, without its
@@ -78,7 +79,6 @@ markers count as starting their line, so quoted display math, which VSCodian
 renders as a block, keeps a block preview (Obsidian renders it, and its
 preview, inline in the quote); a `$$` formula whose later lines are quoted
 and whose closing line carries text gets no inline preview, since a click on
-it could not map back to the note; `$…$` still reveals without focus (only
-`$$` formulas follow Obsidian's focus rule) and, as in Obsidian, has no
-preview. While the find field has focus, the find bar's match still reveals
-a formula, as Obsidian's search highlight does.
+it could not map back to the note. `$…$` has no preview, as in Obsidian. The
+matches the find bar highlights reveal a formula, with or without the note's
+focus, as Obsidian's search highlight does.

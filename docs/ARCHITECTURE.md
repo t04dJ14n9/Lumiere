@@ -338,10 +338,10 @@ needs more of it) and turns it into decorations:
   turning a plugin off removes its renderers and its widgets fall back to source.
   The engine itself draws basic syntax (emphasis, headings, quotes, list bullets).
 - **The reveal rule.** One function decides whether a construct shows its source:
-  true when any selection range touches it. The exceptions follow Obsidian
-  (display math reveals only while the editor has focus, the find bar's current
-  match reveals) or a recorded decision (an image reveals its source and keeps
-  the image after it). Reveal rules and their evidence are in
+  true when any selection range touches it, while the note has the keyboard focus
+  and its caret has been placed. The exceptions follow Obsidian (the find bar's
+  current match reveals without focus) or a recorded decision (an image reveals
+  its source and keeps the image after it). Reveal rules and their evidence are in
   `packages/markdown/docs/OBSIDIAN_REVEAL_RULES.md`.
 - **Modes.** Live Preview or Source mode, per view
   (`vscodian.markdown.editor.defaultMode`, **Toggle Live Preview/Source Mode**).

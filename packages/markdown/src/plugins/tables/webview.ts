@@ -2,7 +2,7 @@ import type { Context, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../document/api";
 import type {} from "../dialect/api";
-import type {} from "../livePreview/api";
+import { findMatchTouches } from "../livePreview/api";
 import type {} from "../render/api";
 import type {} from "../commands/api";
 import type {} from "../formatting/api";
@@ -30,6 +30,7 @@ import type { TableEnvironment } from "./environment";
 import { TableContent } from "./content";
 import { tableCommands } from "./manifest";
 import { insertTable, tableOperation } from "./commands";
+import { openCellAfterFind } from "./find-exit";
 import { vimTableEntry } from "./vim-entry";
 import { keepBlankLineAboveTables } from "./blank-line-above";
 import { listenForTableWheel } from "./scroll-input";
@@ -69,6 +70,7 @@ export const tablesWebview: Plugin = {
 
 function registerVimTableEntry(ctx: Context): void {
   ctx.effect(() => ctx.editor.extend(vimTableEntry(ctx.vim)));
+  ctx.effect(() => ctx.editor.extend(openCellAfterFind));
 }
 
 function createEnvironment(ctx: Context): TableEnvironment {
@@ -303,6 +305,8 @@ function registerTableRenderer(
       kind: "Table",
       nodes: ["Table"],
       editing: "widget",
+      // As in Obsidian: neither the caret nor the focus does that.
+      showSource: (state, { from, to }) => findMatchTouches(state, from, to),
       match: matchesEditableTable,
       widget: (block) => new TableWidget(block, revision, environment),
     }),

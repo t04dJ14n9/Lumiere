@@ -165,6 +165,7 @@ class JumpRecorder {
     this.presentation.restoreViewState(
       view,
       savedAnchor(this.editor, target.anchor),
+      { isJump: true },
     );
     const appliedGeneration = this.generation;
     const applied =

@@ -6,13 +6,13 @@ superscript number in the text colour, numbered in order of first reference
 (named labels too; a repeated reference reuses its number), in Live Preview
 and inside rendered blocks. An inline `^[text]` keeps its body visible after
 the number (brackets hide; Obsidian shows the whole `^[text]` as superscript).
-Selections, Ctrl+A included, keep it rendered; only a caret inside its source
-(or the find bar's current match, as Obsidian's search highlight reveals)
-shows the faint `[^label]` for editing. Hovering or focusing it previews the
+Selections, Ctrl+A included, keep it rendered; only a caret inside its source,
+in a focused note (or a match the find bar highlights, as Obsidian's search
+highlight reveals), shows the faint `[^label]` for editing. Hovering or focusing it previews the
 footnote; clicking jumps to the definition (an inline footnote puts the caret
 in itself). A definition shows the same number before its text, set a little
-smaller; a selection touching its first line shows the faint `[^label]:`
-source. Insert Footnote adds a reference and definition in one edit.
+smaller; a selection touching its marker (`[` to `:`) shows the faint
+`[^label]:` source, as in Obsidian. Insert Footnote adds a reference and definition in one edit.
 
 ## How it works
 
@@ -35,7 +35,7 @@ inline renderer replaces each reference with a numbered widget unless a caret
 (`md-syntax-mark`). It marks definition lines (`mw-footnote-def`,
 `is-continued` for indented lines) and replaces a definition's `[^label]: `
 with its number (`mw-footnote-number`), or marks the marker
-(`mw-footnote-marker`) while a selection touches the first line. Inline widgets and
+(`mw-footnote-marker`) while a selection touches the marker. Inline widgets and
 references inside rendered blocks mount the same accessible control.
 Render preprocessing resolves references against the owning note and substitutes
 opaque placeholders; postprocessing mounts controls with pass-owned cleanup.
