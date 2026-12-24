@@ -24,6 +24,7 @@ import { openExternalLink } from "./external-link";
 import { registerNativeLinks } from "./native-links";
 import { MARKDOWN_EDITOR } from "../shared/editor-provider";
 import { openedInIntegratedBrowser } from "./integrated-browser-route";
+import { ownOpens } from "./reclaim-opt-out";
 import { linkPlaces } from "../shared/link-location";
 import { createNote } from "./new-note";
 import { t } from "@workshop/l10n";
@@ -325,7 +326,10 @@ async function openNavigation(options: OpenNavigation): Promise<void> {
       show,
     );
     await revealOpenedNote(options, before, activeColumn);
-  } else if (/\.pdf$/i.test(uri.path)) {
+    return;
+  }
+  ownOpens.allow(uri.toString());
+  if (/\.pdf$/i.test(uri.path)) {
     await openPdf(uri, options.fragment, column);
   } else if (!(await openedInIntegratedBrowser(uri, options))) {
     await vscode.commands.executeCommand(

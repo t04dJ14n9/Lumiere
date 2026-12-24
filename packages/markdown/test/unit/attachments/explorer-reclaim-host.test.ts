@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import Module, { createRequire } from "node:module";
 import type * as Reclaim from "../../../src/host/attachments-explorer-reclaim";
+import type * as OptOut from "../../../src/host/reclaim-opt-out";
 import { MARKDOWN_EDITOR } from "../../../src/shared/editor-provider";
 import { forgetModules } from "../../support/module-cache";
 
@@ -69,9 +70,12 @@ function harness(answer: string | undefined, linked: string[] = []) {
   const require = createRequire(import.meta.url);
   forgetModules(require, "/src/host/");
   let reclaim: typeof Reclaim;
+  let ownOpens: typeof OptOut.ownOpens;
   try {
     reclaim =
       require("../../../src/host/attachments-explorer-reclaim.ts") as typeof Reclaim;
+    ({ ownOpens } =
+      require("../../../src/host/reclaim-opt-out.ts") as typeof OptOut);
   } finally {
     loader._load = originalLoad;
   }
@@ -98,6 +102,7 @@ function harness(answer: string | undefined, linked: string[] = []) {
   };
   return {
     open,
+    ownOpens,
     showNote,
     closed,
     asked,
@@ -120,6 +125,13 @@ test("a file the note links already is opened by its link, without a question", 
   h.showNote();
   await h.open("/v/other.pdf");
   assert.equal(h.asked.length, 1);
+});
+
+test("a file opened from a base or a view is not asked about", async () => {
+  const h = harness("Add to Note");
+  h.ownOpens.allow("file:///v/paper.pdf");
+  await h.open("/v/paper.pdf");
+  assert.deepEqual([h.asked, h.closed, h.reclaimed], [[], [], []]);
 });
 
 test("Add to Note closes the image tab and inserts it, as an Explorer drop did", async () => {

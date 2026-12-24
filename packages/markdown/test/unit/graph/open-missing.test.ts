@@ -65,10 +65,10 @@ test("a click on a missing note creates it from the vault root and opens it", as
   assert.equal(requests.length, 2, "only dots on screen are created");
 });
 
-test("a missing note named like a folder is made, not the folder shown", async (t) => {
+test("a missing note named like a folder, or a base, is made and not something else", async (t) => {
   const requests: Parameters<Navigation["resolve"]>[0][] = [];
   const fixture = await graphFixture(
-    { "A.md": "[[Projects]] [[drafts/]]\n", "Projects/x.md": "" },
+    { "A.md": "[[Projects]] [[drafts/]] [[all.base]]\n", "Projects/x.md": "" },
     undefined,
     creating(requests, ["Projects", "drafts", "drafts/"]),
   );
@@ -80,6 +80,7 @@ test("a missing note named like a folder is made, not the folder shown", async (
   for (const [name, file] of [
     ["Projects", "Projects.md"],
     ["drafts/", "drafts.md"],
+    ["all.base", "all.base"],
   ]) {
     await panel.page.call(protocol, "open", {
       scopeId: drawn.scopeId,

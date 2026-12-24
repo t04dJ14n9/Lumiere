@@ -7,14 +7,15 @@
  * reaching the page. That open cannot be told apart from any other pinned
  * open in the note's group (`code image.png` in a terminal, Quick Open, a
  * double-click), so the tab stays open and the reader is asked; only
- * "Add to Note" closes it and inserts the embed. A file the note links already
- * is not asked about: following the link opened it.
+ * "Add to Note" closes it and inserts the embed. A file that VSCodian opened
+ * itself, or that the note links already, is not asked about.
  */
 import * as vscode from "vscode";
 import type { Disposer } from "@workshop/core";
 import { shouldReclaimExplorerOpen } from "../attachments";
 import { MARKDOWN_EDITOR } from "../shared/editor-provider";
 import type { ExplorerAttachmentReclaimHandlers } from "../shared/host";
+import { ownOpens } from "./reclaim-opt-out";
 import { t } from "@workshop/l10n";
 
 /**
@@ -91,6 +92,7 @@ function reclaimOffer(
   const vscodianUri = vscodianTab ? tabUri(vscodianTab)?.toString() : undefined;
   if (
     !vscodianUri ||
+    ownOpens.has(resource.toString()) ||
     !shouldReclaimExplorerOpen({
       openedPath: resource.fsPath || resource.path,
       isPreview: tab.isPreview,

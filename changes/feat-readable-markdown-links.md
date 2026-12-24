@@ -26,8 +26,8 @@
   the same rule, which now covers `?`, `\` and backticks too.
 - Markdown: a PDF's Backlinks lists a Markdown link that names it by file name
   from any folder, as a click on the link opens it.
-- PDF: a passage shows its overlay for every link that opens the PDF when
-  clicked, one that names it by file name from another folder included.
+- PDF: a passage shows its overlay for every Markdown link that opens the PDF
+  when clicked, one that names it by file name from another folder included.
 - Markdown: deleting a note also offers the attachments its Markdown links name
-  by file name alone, and opening a PDF or picture through a link no longer
-  asks whether to add it to the note.
+  by file name alone, and opening a PDF or picture through a link, a base or a
+  view no longer asks whether to add it to the note.

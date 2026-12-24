@@ -123,15 +123,16 @@ export function creationLocation(link: string): {
 
 /**
  * What to ask navigation for when the index has no file for `link` and a click
- * is to make one: the note file itself, so that a folder of the link's name is
- * not taken for it. A link that only names a folder (`./`, `/`) stays as it is.
+ * is to make one: the note, base or canvas itself, so that a folder of the
+ * link's name is not taken for it. A link that only names a folder (`./`, `/`)
+ * stays as it is.
  */
 export function missingNoteFile(link: string): string {
   const name = link.replace(/\/+$/u, "");
   if (!name || isDirectoryLink(name) || isMarkdownPath(name)) {
     return link;
   }
-  return `${name}.md`;
+  return /\.(?:base|canvas)$/iu.test(name) ? name : `${name}.md`;
 }
 
 /**
