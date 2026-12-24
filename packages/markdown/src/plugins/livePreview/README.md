@@ -48,7 +48,8 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `protocol.ts`: the panel's `mode` notification, sent when it starts and when it changes.
 - `webview.ts`: engine/service, invalidation, fallback and mode registrations.
 - `registry.ts`: renderer facets and reveal rules.
-- `find-match.ts`: the find bar's current match, which reveals source where a
+- `find-match.ts`: whether a match the find bar highlights
+  (`shared/note-find.ts`) touches a range, which reveals source where a
   selection would not; `find-match.test.ts` covers it.
 - `document-tree.ts`: pushes CodeMirror's parse past the viewport when the
   viewport outruns the tree, and finishes a large note in idle slices.
@@ -228,11 +229,13 @@ queries, processed code) only from its Edit button, selecting the code
 Tables and Properties retain their widgets; bullets, numbers, tags and comment
 markers stay visible. Footnote references deliberately retain superscript
 rendering except when a caret touches the reference itself.
-The find bar's current match reveals the source around it, as Obsidian's
-search highlight does: Find selects each match, so the rules above apply, and
-footnote references and display math, which keep rendering under a
-selection or without focus, ask `findMatchTouches` (provided through `api.ts`) while the bar is open. Tables
-and Properties keep their widgets for a match too.
+The matches the find bar highlights (the current one, and all after Find all)
+reveal the source around them, as Obsidian's search highlight does. They are
+not the selection: while the bar is open `revealed` and `revealRanges` count
+them beside the selection, so the rules above apply, and footnote references
+and display math, which keep rendering under a selection or without focus, ask
+`findMatchTouches` (provided through `api.ts`). Tables and Properties keep
+their widgets for a match too.
 
 `reveal-rules.test.ts` documents the inline and line rules as caret-offset tables;
 `test/unit/livePreview/reveal-plugins.test.ts` checks feature renderer composition.

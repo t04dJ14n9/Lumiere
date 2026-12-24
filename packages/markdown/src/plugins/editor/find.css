@@ -91,13 +91,7 @@
 .mw-find-row:last-child button {
   white-space: nowrap;
 }
+/* The current match, or all after Find all, outlined as in Obsidian. */
 .mw-editor .cm-searchMatch {
-  background: var(
-    --vscode-editor-findMatchHighlightBackground,
-    rgba(255, 210, 0, 0.35)
-  );
-  outline: none;
-}
-.mw-editor .cm-searchMatch-selected {
-  background: var(--vscode-editor-findMatchBackground, rgba(255, 150, 0, 0.6));
+  outline: 2px solid var(--accent);
 }

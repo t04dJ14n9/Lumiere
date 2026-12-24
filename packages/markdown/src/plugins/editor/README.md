@@ -54,16 +54,47 @@ leading white space) with no list, quote or heading rule, as in Obsidian
 1.16.2. Home (Cmd+Left on macOS), with Shift to select, goes first to the start
 of a list item's, task's or quote's text, then to the line start
 (`line-start.ts`).
-Ctrl/Cmd+F opens an in-note find bar at the top right, like Obsidian's (capture-phase ownership so Vim cannot treat it as page-forward, BH-023; Ctrl/Cmd+H opens Replace the same way, BH-025): it
-shows "N / M" for the selected match (counting stops at 1000; a caret move
+Ctrl/Cmd+F opens an in-note find bar at the top right, like Obsidian's
+(capture-phase ownership so Vim cannot treat it as page-forward, BH-023;
+Ctrl/Cmd+H opens Replace the same way, BH-025). It searches the Markdown
+source for the typed text as it stands (no patterns), ignoring case and, as
+Obsidian 1.16.2 does (read in 1.16.2), accents:
+- an accented Latin or Greek letter, or `ё`, is its plain letter, and so is
+  `ø`, `ł`, `đ`, `ð`, `ħ` or `ı`; final sigma and Greek symbol forms are their
+  letters;
+- `ß`, `æ`, `œ` and `þ` are `ss`, `ae`, `oe` and `th`, and match only as a
+  whole (`ss` finds `ß`, `s` does not);
+- combining accents after a letter belong to the match, so Replace takes them;
+- other scripts compare as written (`か` does not find `が`), except that kana
+  and Hangul stored decomposed match their precomposed forms.
+
+**Aa** makes case count and leaves accents ignored (Obsidian's bar has no such
+button). Typing finds the first match from the caret, not from the previous
+match; Enter and Shift+Enter (or F3, Ctrl/Cmd+G) move between matches,
+wrapping, and the field keeps its caret. Alt+Enter or the ≡ button (Find all)
+highlights every match until the next step, scrolls to the first and leaves
+the current one as it is. As in Obsidian 1.16, otherwise only the current
+match is highlighted, with an accent outline, and the selection stays where it
+was while the bar is open: a highlighted match shows its source in Live
+Preview, the one scrolled to opens a fold that hides it, and the current one
+stays when you click elsewhere (the next step still goes on from it); an edit
+inside it lets it go, one just before or after it does not. The counter reads
+`current / total` over matches that do not overlap, stopping at 9999 (a step
 looks the match up among those found, and an edit to the note is searched
-again 150 ms after typing pauses), typing extends
-the query at the caret even when the current query already has matches
-(CodeMirror's findNext would otherwise select-all the field), Enter and
-Shift+Enter (or F3, Ctrl/Cmd+G) move between matches, Aa toggles case,
+again 150 ms after typing pauses); Shift+Enter walks those same matches. The
+field is empty when the bar opens. A selection goes into it then, or on
+Ctrl/Cmd+F again after a new one, without its line breaks, and the match after
+it becomes current.
 Ctrl/Cmd+H (on macOS, where Cmd+H hides the application, Cmd+Option+F,
-Obsidian's and VS Code's key there) or the ⇄ button shows the replace row (Enter replaces one,
-Ctrl/Cmd+Enter or Replace all replaces all), and Escape closes it.
+Obsidian's and VS Code's key there) or the ⇄ button shows the replace row:
+Enter replaces the current match and moves to the next (with an empty field it
+only moves; the button deletes), Ctrl/Cmd+Enter or Replace all replaces all in
+one undo step, the Properties' matches included, and then steps on; Shift+Enter
+and Alt+Enter do there what they do in the find field. Escape in the bar closes
+it, selecting the current match; with the bar closed, F3 and Ctrl/Cmd+G repeat
+the last search from the caret and select each match they go to.
+A rendered table or Properties is not redrawn for a match inside it, so such a
+match is counted, scrolled to and replaced but shows no outline.
 The note has its own size, `vscodian.markdown.editor.fontSize` (8 to 48, default
 16: Obsidian 1.14.4's body size, measured in
 `docs/obsidian-measurements/font-size.mjs`), and its own line height,
@@ -205,7 +236,12 @@ arrive before the editor's own listener are kept and replayed by
 - `item-lines.ts`: the lines a list item takes with it when it moves.
 - `literal-lines.ts`: whether the caret's line is code or frontmatter text, where
   the Markdown indentation rules do not apply; `literal-lines.test.ts` covers it.
-- `find.ts`, `find-panel.ts`, `find-caret.ts`, `find-count.ts`, `find.css`: in-note find and replace.
+- `find.ts`, `find-panel.ts`, `find.css`: the in-note find and replace bar, its
+  keys and highlights. Its state and matching are `shared/note-find.ts` and
+  `shared/find-text.ts`, which Live Preview reads too.
+- `find-commands.ts`: stepping, Find all, replacing and closing.
+- `find-count.ts`: the `current / total` counter.
+- `find-accents.test.ts`: what Find takes as equal.
 - `find-keys.ts`: capture-phase Ctrl/Cmd+F Find and Ctrl/Cmd+H (macOS also Cmd+Option+F) Replace (BH-023 / BH-025).
 - `find-keys.test.ts`: Mod+F/H mapping, native-field skip, and Vim INSERT's Ctrl+H-only backspace exception.
 - `select-all.ts`: stops VS Code's own Select All from undoing the

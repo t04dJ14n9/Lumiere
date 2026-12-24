@@ -1,55 +1,20 @@
 import {
   foldAccents,
-  foldedChar,
   foldWithPositions,
   originalRanges,
 } from "../../shared/fuzzy-fold";
 
 export type Range = [from: number, to: number];
 
-/**
- * Letters that do not decompose, under the plain spelling a search also finds
- * them by.
- */
-const READ_AS: Record<string, string> = {
-  d: "đð",
-  D: "ĐÐ",
-  h: "ħ",
-  H: "Ħ",
-  i: "ı",
-  l: "ł",
-  L: "Ł",
-  o: "ø",
-  O: "Ø",
-  ae: "æ",
-  AE: "Æ",
-  oe: "œ",
-  OE: "Œ",
-  ss: "ß",
-  SS: "ẞ",
-  th: "þ",
-  TH: "Þ",
-};
-const PLAIN_SPELLINGS = new Map(
-  Object.entries(READ_AS).flatMap(([plain, letters]) =>
-    Array.from(letters, (letter) => [letter, plain] as const),
-  ),
-);
-
-function plainSpelling(char: string): string {
-  const bare = foldedChar(char);
-  return PLAIN_SPELLINGS.get(bare) ?? bare;
-}
-
 /** A text as a search compares it: without accents, and case unless it counts. */
 export function comparable(text: string, sensitive: boolean): string {
-  const bare = foldAccents(text, plainSpelling);
+  const bare = foldAccents(text);
   return sensitive ? bare : bare.toLowerCase();
 }
 
 /** `ranges` of `comparable(text)` as ranges of `text` itself. */
 export function writtenRanges(text: string, ranges: Range[]): Range[] {
-  const folded = foldWithPositions(text, plainSpelling);
+  const folded = foldWithPositions(text);
   return folded ? originalRanges(folded, ranges) : ranges;
 }
 

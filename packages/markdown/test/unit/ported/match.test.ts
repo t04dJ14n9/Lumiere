@@ -151,3 +151,13 @@ test("a query typed with an accent ranks the accented text higher", () => {
   assert.equal(Math.round((accented - plain) * 1e4) / 1e4, 0.05);
   assert.equal(accented, fuzzyMatch("cafe", "cafe")!.score);
 });
+
+test("special letters are plain letters in the pickers, and one half of a pair is enough", () => {
+  assert.deepEqual(fuzzyMatch("lodz", "\u0141\u00F3d\u017A")?.matches, [
+    [0, 4],
+  ]);
+  assert.deepEqual(fuzzyMatch("s", "\u00DF")?.matches, [[0, 1]]);
+  assert.deepEqual(fuzzyMatch("aether", "\u00C6ther")?.matches, [[0, 5]]);
+  assert.deepEqual(fuzzyMatch("th", "\u00DEing")?.matches, [[0, 1]]);
+  assert.deepEqual(fuzzyMatch("\u00F8", "o")?.matches, [[0, 1]]);
+});

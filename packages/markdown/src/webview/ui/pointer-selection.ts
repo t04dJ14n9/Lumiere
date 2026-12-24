@@ -9,6 +9,11 @@ import {
   renderedTextSelection,
 } from "./rendered-text-selection";
 import { uprightSelection } from "./upright-selection";
+import {
+  currentFindMatch,
+  findAllMatches,
+  highlightedMatches,
+} from "../../shared/note-find";
 
 /**
  * Obsidian keeps a note rendered while the mouse button is down and reveals
@@ -87,7 +92,7 @@ function visualRevealFreezeToggled(
 
 /**
  * Whether a transaction starts or ends any reveal freeze (pointer or Vim
- * visual). Call sites that rebuild decorations on freeze changes use this.
+ * visual).
  */
 export function revealFreezeToggled(
   startState: EditorState,
@@ -96,6 +101,22 @@ export function revealFreezeToggled(
   return (
     pointerSelectionToggled(startState, state) ||
     visualRevealFreezeToggled(startState, state)
+  );
+}
+
+/**
+ * Whether what is revealed may differ for a reason other than the selection:
+ * a reveal freeze starts or ends, or the find bar highlights other matches.
+ * Call sites that rebuild decorations use this.
+ */
+export function revealMovedWithoutSelection(
+  startState: EditorState,
+  state: EditorState,
+): boolean {
+  return (
+    revealFreezeToggled(startState, state) ||
+    currentFindMatch(startState) !== currentFindMatch(state) ||
+    findAllMatches(startState) !== findAllMatches(state)
   );
 }
 
@@ -108,13 +129,27 @@ export function isRevealFrozen(state: EditorState): boolean {
 }
 
 /**
- * The ranges that decide what is revealed. A non-empty range that ends
+ * The ranges that decide what is revealed: the selection, and the matches the
+ * find bar highlights, under which Obsidian shows the source too.
+ */
+export function revealRanges(state: EditorState): readonly SelectionRange[] {
+  const selected = revealedSelection(state);
+  const found = highlightedMatches(state).map(({ from, to }) =>
+    EditorSelection.range(from, to),
+  );
+  return found.length ? [...selected, ...found] : selected;
+}
+
+/**
+ * The selection's share of `revealRanges`. A non-empty range that ends
  * exactly at a line start (a whole-line selection, its break included) does
  * not touch that next line, so a fence or widget there stays rendered.
  * Pointer freeze wins over Vim visual freeze; either wins over the live
  * selection so a growing selection does not reflow the note mid-gesture.
  */
-export function revealRanges(state: EditorState): readonly SelectionRange[] {
+export function revealedSelection(
+  state: EditorState,
+): readonly SelectionRange[] {
   const { ranges } = uprightSelection(
     state.field(pointerSelection, false) ??
       state.field(visualRevealFreeze, false) ??

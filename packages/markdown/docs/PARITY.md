@@ -22,6 +22,7 @@ VSCodian follows these since the same day:
 - **Formats.** A hotkey right before the closing marks steps past them; the menu and the Command Palette remove the format there. With several selections or carets the format goes on unless every one of them has it, and carets in one word or span count once. Insert Code Block, Insert Math Block and Insert Callout inside a block of their kind turn it back into text, and Insert Link, Wikilink or Embed inside an empty one removes it.
 - **Lists, quotes and headings.** Set Heading writes the marks after the list marker and the task box. Tab and Shift+Tab change the quote level of every selected quote line, and move every caret's list item. Backspace deletes one character after a marker, and Enter with several carets continues the list at every caret or at none (read in Obsidian 1.16.2). Lines pasted into a quote or callout stay in it. A heading on a task line is drawn as one. Moving a line never crosses the properties.
 - **Layout.** Callouts have 16px padding, 8px corners and a thin border, and their text starts under the title. Code blocks have 20px side padding and 8px corners.
+- **Find.** The find bar ignores case and accents (`ß` is `ss` as a whole, `ø` is `o`, a final sigma is a sigma; read in 1.16.2), highlights only the current match with an accent outline (Alt+Enter or the ≡ button all) and leaves the selection where it was until Escape, counts `current / total` to 9999 and finds from the caret. Its **Aa** button is VSCodian's own, and accent folding stays on for typed text over 1000 characters.
 - **Tables and footnotes.** Copied cells are a Markdown table (with HTML and `obsidian/table` flavours), Cut and Delete remove by the block's shape, pastes over cells repeat and align, and Shift+Tab in the first header cell adds a row above. Align Default and Delete Table exist. Insert Footnote puts the reference after the selected text and does nothing in a table cell.
 - **Properties.** Property type acts on every selected property. An untyped date with a space before the time is a date and time, and an impossible date is text.
 - **Tags** (followed since 2026-12-24). A tag can be renamed or moved across the vault from the Tags view, with a question before a merge; the `tags` property is read under any capitalisation.
@@ -31,7 +32,6 @@ VSCodian differs here, and nothing above covers it:
 - A format toggled with nothing selected is drawn as pending marks until something is typed. VSCodian writes the marks and takes them out again when the caret leaves them empty.
 - Footnote references are small rounded labels with their name. VSCodian numbers them (OBSIDIAN_REVEAL_RULES.md, the divergence for footnote references).
 - Dates have their own field with a calendar, a time list and settings for the format. VSCodian uses the browser's date and time fields.
-- Find ignores accents and treats a final sigma as a sigma.
 - An image embed may end in `#invert`, which inverts it on a dark theme.
 - The menu on a link also has Edit link and Copy link, and hides Cut, Copy, Paste, Format and Insert unless text is selected.
 - The callout menu changes a callout's type.

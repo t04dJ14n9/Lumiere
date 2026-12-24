@@ -1,21 +1,25 @@
 import { runNavigation } from "./navigation";
-import type { Extension } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
-import type { Command, KeyBinding } from "@codemirror/view";
+import type { EditorState, Extension } from "@codemirror/state";
+import { Decoration, EditorView, keymap, showPanel } from "@codemirror/view";
+import type {
+  Command,
+  DecorationSet,
+  KeyBinding,
+  Panel,
+} from "@codemirror/view";
 import {
-  closeSearchPanel,
-  findNext,
-  findPrevious,
-  openSearchPanel,
-  search,
-  searchPanelOpen,
-} from "@codemirror/search";
+  currentFindMatch,
+  noteFind,
+  noteFindState,
+  setFindOpen,
+} from "../../shared/note-find";
+import { closeFind, stepFind } from "./find-commands";
 import { FindPanel } from "./find-panel";
 
 /** Open the in-note Find (or Replace) bar; used by Mod-f/h keymaps and BH-023/025 capture. */
 export function openFind(view: EditorView, replace = false): boolean {
-  if (!searchPanelOpen(view.state)) {
-    openSearchPanel(view);
+  if (!noteFindState(view.state).isOpen) {
+    view.dispatch({ effects: setFindOpen.of(true) });
   }
   FindPanel.of(view)?.show(replace);
   return true;
@@ -25,10 +29,16 @@ function open(replace: boolean): Command {
   return (view) => openFind(view, replace);
 }
 
+/** With the bar closed, the last search again; with none yet, the bar. */
+function repeatFind(view: EditorView, reverse: boolean): boolean {
+  return noteFindState(view.state).query.search
+    ? runNavigation(view, () => stepFind(view, reverse))
+    : openFind(view);
+}
+
 function step(reverse = false): Command {
   return (view) =>
-    FindPanel.of(view)?.next(reverse) ??
-    runNavigation(view, () => (reverse ? findPrevious : findNext)(view));
+    FindPanel.of(view)?.next(reverse) ?? repeatFind(view, reverse);
 }
 
 /** Find and replace bindings; Escape is handled by the bar itself. */
@@ -51,31 +61,37 @@ export const findKeymap: readonly KeyBinding[] = [
   },
 ];
 
-/**
- * The bar floats over the top of the note: up to 72px with Replace, and more
- * once its rows wrap in a narrow pane.
- */
-function revealMargin(view: EditorView): number {
-  const barHeight = FindPanel.of(view)?.dom.offsetHeight ?? 0;
-  return Math.max(80, barHeight + 16);
+const matchMark = Decoration.mark({ class: "cm-searchMatch" });
+const currentMark = Decoration.mark({
+  class: "cm-searchMatch cm-searchMatch-selected",
+});
+
+/** The current match, and after Find all every other one. */
+function highlights(state: EditorState): DecorationSet {
+  const { all } = noteFindState(state);
+  const current = currentFindMatch(state);
+  const others = all.filter((match) => match.from !== current?.from);
+  return Decoration.set(
+    [
+      ...others.map(({ from, to }) => matchMark.range(from, to)),
+      ...(current ? [currentMark.range(current.from, current.to)] : []),
+    ],
+    true,
+  );
 }
+
+const createFindPanel = (view: EditorView): Panel => new FindPanel(view);
 
 export function findExtension(): Extension {
   return [
-    search({
-      top: true,
-      // SearchQuery.eq ignores `literal`, so the queries CodeMirror makes from
-      // a selection must be literal too or they outlive the bar's own.
-      literal: true,
-      createPanel: (view) => new FindPanel(view),
-      scrollToMatch: (range, view) =>
-        EditorView.scrollIntoView(range, { yMargin: revealMargin(view) }),
-    }),
+    noteFind,
+    showPanel.from(noteFind, ({ isOpen }) => (isOpen ? createFindPanel : null)),
+    EditorView.decorations.compute([noteFind], highlights),
     keymap.of(findKeymap),
     EditorView.domEventHandlers({
       keydown(event, view) {
-        if (event.key === "Escape" && searchPanelOpen(view.state)) {
-          closeSearchPanel(view);
+        if (event.key === "Escape" && noteFindState(view.state).isOpen) {
+          closeFind(view, false);
           return true;
         }
         return false;

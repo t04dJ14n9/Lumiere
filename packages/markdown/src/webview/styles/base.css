@@ -349,12 +349,6 @@ body.vscode-light {
   background: var(--vscode-input-background, transparent);
   background-image: none;
 }
-#app .cm-searchMatch {
-  background: var(--vscode-editor-findMatchHighlightBackground, #ea5c0055);
-}
-#app .cm-searchMatch-selected {
-  background: var(--vscode-editor-findMatchBackground, #515c6a);
-}
 #app .cm-tooltip {
   border: 1px solid var(--vscode-editorHoverWidget-border, var(--line));
   border-radius: 6px;

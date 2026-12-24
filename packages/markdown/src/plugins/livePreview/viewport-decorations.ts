@@ -2,7 +2,7 @@ import { StateField, type EditorState } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import {
   isRevealFrozen,
-  revealFreezeToggled,
+  revealMovedWithoutSelection,
 } from "../../webview/ui/pointer-selection";
 import { blockDecoration, blockIndex, redecorate } from "./blocks";
 import { resizeBlockDecoration } from "./block-estimate";
@@ -32,10 +32,10 @@ export function blockDecorations(report: (error: unknown) => void) {
       if (changesMetadata(tr) || !tr.startState.field(blockIndex, false)) {
         return build(tr.state);
       }
-      const freeze = revealFreezeToggled(tr.startState, tr.state);
+      const moved = revealMovedWithoutSelection(tr.startState, tr.state);
       if (
         !tr.docChanged &&
-        !freeze &&
+        !moved &&
         !editorFocusToggled(tr) &&
         (isRevealFrozen(tr.state) || !tr.selection)
       ) {

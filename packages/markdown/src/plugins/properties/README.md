@@ -213,7 +213,8 @@ widget (`caret-guard.ts`): every selection endpoint in it moves to the start of 
 typing, deleting or moving lines never touches it (Backspace at the body start does
 nothing). Text put after the closing `---` of a note that ends there goes on a line of
 its own, and the first key typed adds that line. Property edits are not user input
-events, so they pass. ArrowUp on the first
+events, so they pass, and so do Find's Replace and Replace all, which change the
+header's matches like any other. ArrowUp on the first
 body line focuses the Add property button (`heading.ts` `enter`), and the Add button
 walks back up the rows or down to the text. Measurements:
 `docs/obsidian-measurements/properties/`.

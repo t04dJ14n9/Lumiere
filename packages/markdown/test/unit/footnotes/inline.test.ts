@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorSelection, EditorState } from "@codemirror/state";
-import { search } from "@codemirror/search";
 import { withFindBar } from "../support/find-bar";
 import { documentTree } from "../../../src/plugins/livePreview/document-tree";
 import { inlineDecorations } from "../../../src/plugins/livePreview/inline";
@@ -34,11 +33,9 @@ function decorate(selection: EditorSelection, find?: string) {
     extensions: [
       documentTree,
       inlineRenderers.of(footnoteInline({} as RenderService)),
-      search(),
     ],
   });
-  const state =
-    find === undefined ? created : withFindBar(created, { search: find });
+  const state = find === undefined ? created : withFindBar(created, find);
   const references: string[] = [];
   const numbers: string[] = [];
   const faint: string[] = [];

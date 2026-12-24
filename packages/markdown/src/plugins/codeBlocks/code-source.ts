@@ -1,7 +1,7 @@
 import { syntaxTree } from "@codemirror/language";
 import {
   isRevealFrozen,
-  revealFreezeToggled,
+  revealMovedWithoutSelection,
 } from "../../webview/ui/pointer-selection";
 import type { SyntaxNodeRef } from "@lezer/common";
 import { StateEffect, type ChangeDesc, type Range } from "@codemirror/state";
@@ -197,7 +197,7 @@ export class CodeSource {
     if (
       update.docChanged ||
       (update.selectionSet && !isRevealFrozen(update.state)) ||
-      revealFreezeToggled(update.startState, update.state) ||
+      revealMovedWithoutSelection(update.startState, update.state) ||
       update.viewportChanged ||
       syntaxTree(update.startState) !== syntaxTree(update.state) ||
       update.transactions.some((transaction) =>

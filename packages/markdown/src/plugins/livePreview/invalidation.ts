@@ -1,7 +1,7 @@
 import type { Transaction } from "@codemirror/state";
 import {
-  revealFreezeToggled,
-  revealRanges,
+  revealedSelection,
+  revealMovedWithoutSelection,
 } from "../../webview/ui/pointer-selection";
 import { decorationOnlyEffects } from "../../webview/ui/decoration-only-effects";
 import { treeReached } from "./api";
@@ -74,12 +74,15 @@ export function renderInvalidations(tr: Transaction): RenderInvalidation[] {
     tr.selection ||
     tr.docChanged ||
     editorFocusToggled(tr) ||
-    revealFreezeToggled(tr.startState, tr.state)
+    revealMovedWithoutSelection(tr.startState, tr.state)
   ) {
-    const before = revealRanges(tr.startState).map((range) =>
+    // Not the find bar's matches: other ones come with an effect, which
+    // counts every line above, and an edit only moves them with their text.
+    // After Find all there can be thousands.
+    const before = revealedSelection(tr.startState).map((range) =>
       range.map(tr.changes),
     );
-    for (const range of [...before, ...revealRanges(tr.state)]) {
+    for (const range of [...before, ...revealedSelection(tr.state)]) {
       result.push({
         fromLine: doc.lineAt(range.from).number,
         toLine: doc.lineAt(range.to).number,

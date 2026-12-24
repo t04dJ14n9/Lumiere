@@ -6,7 +6,8 @@ import {
 } from "@codemirror/state";
 import type { Decoration } from "@codemirror/view";
 import type { OffscreenDrawing, OffscreenReuse } from "./offscreen-reuse";
-import { revealRanges } from "../../webview/ui/pointer-selection";
+import { revealedSelection } from "../../webview/ui/pointer-selection";
+import { findMatchTouches } from "./find-match";
 import type { EditorState, SelectionRange } from "@codemirror/state";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { documentTree } from "./document-tree";
@@ -22,10 +23,11 @@ export const inlineRenderers = Facet.define<
   combine: (values) => values,
 });
 /**
- * Reveal ranges are a pure function of an immutable EditorState. The opening
- * frame asks `revealed()` once per block and inline element, so compute them
- * once per state instead of mapping the selection into a fresh array on every
- * call. This also shaves every redecoration and scroll frame.
+ * The selection's reveal ranges are a pure function of an immutable
+ * EditorState. The opening frame asks `revealed()` once per block and inline
+ * element, so compute them once per state instead of mapping the selection
+ * into a fresh array on every call. This also shaves every redecoration and
+ * scroll frame.
  */
 const revealRangesCache = new WeakMap<EditorState, readonly SelectionRange[]>();
 
@@ -34,20 +36,25 @@ export function cachedRevealRanges(
 ): readonly SelectionRange[] {
   let ranges = revealRangesCache.get(state);
   if (!ranges) {
-    ranges = revealRanges(state);
+    ranges = revealedSelection(state);
     revealRangesCache.set(state, ranges);
   }
   return ranges;
 }
 
-/** Inclusive endpoints keep source visible at a block's last character. */
+/**
+ * Whether the selection or a highlighted find match touches `from`–`to`.
+ * Inclusive endpoints keep source visible at a block's last character.
+ */
 export function revealed(
   state: EditorState,
   from: number,
   to: number,
 ): boolean {
-  return cachedRevealRanges(state).some(
-    (range) => range.from <= to && range.to >= from,
+  return (
+    cachedRevealRanges(state).some(
+      (range) => range.from <= to && range.to >= from,
+    ) || findMatchTouches(state, from, to)
   );
 }
 

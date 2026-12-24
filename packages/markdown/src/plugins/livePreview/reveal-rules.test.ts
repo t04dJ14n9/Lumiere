@@ -6,10 +6,10 @@ import {
   type Extension,
 } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
-import { search } from "@codemirror/search";
 import { documentTree } from "./document-tree";
 import { inlineDecorations } from "./inline";
 import { withFindBar } from "../../../test/unit/support/find-bar";
+import { showAllMatches } from "../../shared/note-find";
 
 function stateFor(
   doc: string,
@@ -347,9 +347,24 @@ for (const [name, doc, query, expected] of [
   test(`Obsidian find match reveals hidden source: ${name}`, () => {
     const at = doc.indexOf(query);
     const state = withFindBar(
-      stateFor(doc, EditorSelection.single(at, at + query.length), search()),
-      { search: query },
+      stateFor(doc, EditorSelection.single(at, at + query.length)),
+      query,
     );
     assert.equal(visibleSource(state), expected);
   });
 }
+
+test("Find all reveals the source under every match it highlights", () => {
+  const doc = "z\n\n[x](http://foo.com)\n[y](http://foo.org)";
+  const matches = [...doc.matchAll(/foo/g)].map(({ index }) => ({
+    from: index,
+    to: index + 3,
+  }));
+  const searching = withFindBar(
+    stateFor(doc, EditorSelection.single(0)),
+    "foo",
+  );
+  assert.equal(visibleSource(searching), "z\n\n[x](http://foo.com)\ny");
+  const all = searching.update({ effects: showAllMatches.of(matches) }).state;
+  assert.equal(visibleSource(all), doc);
+});

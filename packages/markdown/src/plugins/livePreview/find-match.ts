@@ -1,49 +1,40 @@
-import type { EditorState, SelectionRange } from "@codemirror/state";
-import { getSearchQuery, searchPanelOpen } from "@codemirror/search";
+import type { EditorState } from "@codemirror/state";
+import {
+  currentFindMatch,
+  findAllMatches,
+  type Match,
+} from "../../shared/note-find";
 
-const currentMatches = new WeakMap<EditorState, SelectionRange | null>();
+const touches = (match: Match | undefined, from: number, to: number) =>
+  match !== undefined && match.from <= to && match.to >= from;
 
 /**
- * The find bar's current match: while the bar is open, the main selection
- * when it is exactly a match of its query, as Find leaves it after each step.
- * Obsidian reveals the source under its search highlight; every Live Preview
- * renderer already reveals a selection, and the ones that keep rendering
- * under a selection, or without the editor's focus (footnote references,
- * display math), ask this as well.
- *
- * Only while the bar is open: CodeMirror keeps the query after it closes, and
- * its first query is whatever text was selected when the search state was
- * created, so a later selection of the same text is no find match.
+ * Whether a match the find bar highlights touches `from`–`to`, ends included.
+ * Obsidian reveals the source under its search highlight. A renderer that
+ * reveals a selection gets the match with it (`revealed`, `revealRanges`);
+ * the ones that keep rendering under a selection, or without the editor's
+ * focus (footnote references, display math), ask this as well.
  */
-export function currentFindMatch(state: EditorState): SelectionRange | null {
-  let match = currentMatches.get(state);
-  if (match === undefined) {
-    match = selectedMatch(state);
-    currentMatches.set(state, match);
-  }
-  return match;
-}
-
-function selectedMatch(state: EditorState): SelectionRange | null {
-  const main = state.selection.main;
-  const query = getSearchQuery(state);
-  if (main.empty || !searchPanelOpen(state) || !query.valid) {
-    return null;
-  }
-  const first = query.getCursor(state, main.from, main.to).next();
-  return !first.done &&
-    first.value.from === main.from &&
-    first.value.to === main.to
-    ? main
-    : null;
-}
-
-/** Whether the find bar's current match touches `from`–`to`, ends included. */
 export function findMatchTouches(
   state: EditorState,
   from: number,
   to: number,
 ): boolean {
-  const match = currentFindMatch(state);
-  return match !== null && match.from <= to && match.to >= from;
+  // Find all can leave tens of thousands, asked about for every element: they
+  // are in order and apart, so only the first ending at or after `from` counts.
+  const all = findAllMatches(state);
+  let low = 0;
+  let high = all.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (all[middle]!.to < from) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return (
+    touches(all[low], from, to) ||
+    touches(currentFindMatch(state) ?? undefined, from, to)
+  );
 }

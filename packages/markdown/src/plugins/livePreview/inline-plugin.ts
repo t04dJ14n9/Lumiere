@@ -7,7 +7,7 @@ import { inlineRenderers } from "./registry";
 import { inlineDecorations } from "./inline";
 import {
   isPointerSelecting,
-  revealFreezeToggled,
+  revealMovedWithoutSelection,
 } from "../../webview/ui/pointer-selection";
 import { unresolvedLinks } from "../links/api";
 import {
@@ -49,7 +49,7 @@ function shouldRebuildInline(update: ViewUpdate): boolean {
     startState.field(renderRevision, false) !==
       state.field(renderRevision, false) ||
     startState.field(editorFocus, false) !== state.field(editorFocus, false) ||
-    revealFreezeToggled(startState, state)
+    revealMovedWithoutSelection(startState, state)
   );
 }
 

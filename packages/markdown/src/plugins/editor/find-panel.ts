@@ -1,24 +1,25 @@
 import { FindNavigation, findNavigationStep } from "./find-navigation";
-import { EditorSelection } from "@codemirror/state";
 import type { EditorView, Panel, ViewUpdate } from "@codemirror/view";
 import {
-  SearchQuery,
-  closeSearchPanel,
-  findNext,
-  findPrevious,
-  getSearchQuery,
-  replaceAll,
-  replaceNext,
-  setSearchQuery,
-} from "@codemirror/search";
+  noteFindState,
+  setFindMatch,
+  setFindQuery,
+} from "../../shared/note-find";
 import {
   countLabel,
   findMatches,
-  selectedMatch,
+  matchCount,
   stillFound,
   type FoundMatches,
 } from "./find-count";
-import { readFindCaret, restoreFindCaret } from "./find-caret";
+import {
+  closeFind,
+  findAll,
+  previewFind,
+  replaceAll,
+  replaceNext,
+  stepFind,
+} from "./find-commands";
 import { findActionFor } from "./find-keys";
 import { t } from "@workshop/l10n";
 
@@ -62,15 +63,6 @@ function isInputMethodKey(event: KeyboardEvent): boolean {
   return event.isComposing || event.keyCode === 229;
 }
 
-/** The query for what is typed in the bar: `\theta` is LaTeX, not a tab. */
-export function findQuery(
-  search: string,
-  replace: string,
-  caseSensitive: boolean,
-): SearchQuery {
-  return new SearchQuery({ search, replace, caseSensitive, literal: true });
-}
-
 /** Obsidian-style find bar: field, match count, previous/next, replace row. */
 export class FindPanel implements Panel {
   readonly dom = document.createElement("div");
@@ -84,6 +76,8 @@ export class FindPanel implements Panel {
   private readonly inputLifetime = new AbortController();
   private found?: FoundMatches;
   private pendingCount: ReturnType<typeof setTimeout> | undefined;
+  /** The selection was offered to the field and has not been set since. */
+  private isSelectionOffered = false;
 
   static of(view: EditorView): FindPanel | undefined {
     return panels.get(view);
@@ -92,7 +86,7 @@ export class FindPanel implements Panel {
   constructor(private readonly view: EditorView) {
     this.navigation = new FindNavigation(view);
     panels.set(view, this);
-    const query = getSearchQuery(view.state);
+    const { query } = noteFindState(view.state);
     this.find.value = query.search;
     this.replace.value = query.replace;
     this.find.setAttribute("main-field", "true");
@@ -131,6 +125,7 @@ export class FindPanel implements Panel {
       this.caseToggle,
       button("↑", t("Previous match (Shift+Enter)"), () => this.next(true)),
       button("↓", t("Next match (Enter)"), () => this.next()),
+      button("≡", t("Find all (Alt+Enter)"), () => findAll(this.view)),
       button("⇄", t("Toggle replace"), () =>
         this.show(this.replaceRow.hidden !== false, false),
       ),
@@ -152,56 +147,69 @@ export class FindPanel implements Panel {
   /** Focuses the find field, optionally with the replace row shown. */
   show(replace: boolean, useSelection = true): void {
     this.replaceRow.hidden = !replace;
-    const { from, to } = this.view.state.selection.main;
-    // A triple-clicked line comes with its line break; it is still one line.
-    const selected = this.view.state.sliceDoc(from, to).replace(/\n$/, "");
-    if (useSelection && selected && !selected.includes("\n")) {
-      this.find.value = selected;
-      this.commit(false);
-    } else if (getSearchQuery(this.view.state).search.includes("\n")) {
-      // CodeMirror took a selection of several lines as the query, which the
-      // field would show glued into one.
-      this.find.value = "";
-      this.commit(false);
+    if (useSelection) {
+      this.takeSelection();
     }
     const target = replace && this.find.value ? this.replace : this.find;
     target.focus();
     target.select();
   }
 
-  private query(): SearchQuery {
-    return findQuery(
-      this.find.value,
-      this.replace.value,
-      this.caseToggle.getAttribute("aria-pressed") === "true",
-    );
+  /**
+   * Puts a selection the reader made in the field and finds it from there. One
+   * already offered leaves the field alone.
+   */
+  private takeSelection(): void {
+    if (this.isSelectionOffered) {
+      return;
+    }
+    this.isSelectionOffered = true;
+    const { from, to } = this.view.state.selection.main;
+    // The field holds one line: a selection over several loses its breaks.
+    const selected = this.view.state.sliceDoc(from, to).replaceAll("\n", "");
+    if (selected) {
+      this.find.value = selected;
+      this.commit(true);
+    }
   }
 
   private commit(jump: boolean): void {
-    const query = this.query();
-    if (query.eq(getSearchQuery(this.view.state))) {
-      return;
-    }
-    // Capture before findNext's selectSearchInput select-alls the field.
-    const caret = readFindCaret(this.find);
-    this.view.dispatch({ effects: setSearchQuery.of(query) });
-    if (jump && query.valid) {
-      // Search from where the current match starts, so typing more of the
-      // query keeps the match it is extending, as in Obsidian.
-      this.navigation.preview(() => {
-        const from = this.view.state.selection.main.from;
-        this.view.dispatch({ selection: EditorSelection.cursor(from) });
-        findNext(this.view);
-      });
-      // findNext selects [main-field] while focused; restore so typing appends.
-      restoreFindCaret(this.find, this.view.root.activeElement, caret);
+    const caseSensitive =
+      this.caseToggle.getAttribute("aria-pressed") === "true";
+    this.view.dispatch({
+      effects: setFindQuery.of({
+        search: this.find.value,
+        replace: this.replace.value,
+        caseSensitive,
+      }),
+    });
+    if (jump) {
+      this.navigation.preview(() => previewFind(this.view));
     }
   }
 
   private toggleCase(): void {
     const pressed = this.caseToggle.getAttribute("aria-pressed") === "true";
     this.caseToggle.setAttribute("aria-pressed", String(!pressed));
-    this.commit(false);
+    this.commit(true);
+  }
+
+  /**
+   * Enter in one of the two fields. Shift and Alt mean the same in both, and
+   * neither changes the note.
+   */
+  private enter(event: KeyboardEvent): void {
+    const inReplace = event.target === this.replace;
+    if (inReplace && (event.ctrlKey || event.metaKey)) {
+      replaceAll(this.view);
+    } else if (event.altKey) {
+      findAll(this.view);
+    } else if (inReplace && !event.shiftKey && this.replace.value) {
+      replaceNext(this.view);
+    } else {
+      // Enter alone never deletes; the buttons do.
+      this.next(event.shiftKey);
+    }
   }
 
   private keydown(event: KeyboardEvent): void {
@@ -217,12 +225,13 @@ export class FindPanel implements Panel {
       this.show(key === "h", false);
     } else if (event.key === "Escape") {
       this.close();
-    } else if (event.key === "Enter" && event.target === this.find) {
-      this.next(event.shiftKey);
     } else if (findNavigationStep(event)) {
       this.next(findNavigationStep(event) === "previous");
-    } else if (event.key === "Enter" && event.target === this.replace) {
-      (mod ? replaceAll : replaceNext)(this.view);
+    } else if (
+      event.key === "Enter" &&
+      (event.target === this.find || event.target === this.replace)
+    ) {
+      this.enter(event);
     } else {
       return;
     }
@@ -231,29 +240,27 @@ export class FindPanel implements Panel {
   }
 
   private close(): void {
-    closeSearchPanel(this.view);
+    closeFind(this.view, true);
     this.view.focus();
   }
 
   next(reverse = false): boolean {
-    return this.navigation.accept(() =>
-      (reverse ? findPrevious : findNext)(this.view),
-    );
+    return this.navigation.accept(() => stepFind(this.view, reverse));
   }
 
   private refresh(): void {
     clearTimeout(this.pendingCount);
     this.pendingCount = undefined;
     const { state } = this.view;
-    const query = getSearchQuery(state);
+    const { query, current } = noteFindState(state);
     if (!stillFound(this.found, state, query)) {
       this.found = findMatches(state, query);
     }
-    const match = selectedMatch(this.found, state.selection.main);
-    this.count.textContent = countLabel(query, match);
+    const count = matchCount(this.found, current);
+    this.count.textContent = countLabel(query, count);
     this.dom.classList.toggle(
       "is-empty",
-      Boolean(query.search) && match.total === 0,
+      Boolean(query.search) && count.total === 0,
     );
   }
 
@@ -264,27 +271,21 @@ export class FindPanel implements Panel {
     ) {
       this.navigation.cancel();
     }
-    const changed = update.transactions.some((tr) =>
-      tr.effects.some((effect) => effect.is(setSearchQuery)),
-    );
-    if (changed) {
-      const query = getSearchQuery(update.state);
-      if (document.activeElement !== this.find) {
-        this.find.value = query.search;
-      }
-      if (document.activeElement !== this.replace) {
-        this.replace.value = query.replace;
-      }
+    // Find's own steps set no selection while the bar is open.
+    if (update.selectionSet) {
+      this.isSelectionOffered = false;
     }
-    if (changed) {
+    const isFindChange = update.transactions.some((transaction) =>
+      transaction.effects.some(
+        (effect) => effect.is(setFindMatch) || effect.is(setFindQuery),
+      ),
+    );
+    if (isFindChange) {
       this.refresh();
     } else if (update.docChanged) {
       // Typing in the note searches it again once the typing pauses, not
       // on every keystroke.
       this.pendingCount ??= setTimeout(() => this.refresh(), 150);
-    } else if (update.selectionSet) {
-      // Only which match is selected changed: no new search.
-      this.refresh();
     }
   }
 

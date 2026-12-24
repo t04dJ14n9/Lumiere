@@ -32,3 +32,21 @@ test("match rows mark the accented word as written", () => {
     [{ text, offset: 3, marks: [{ from: 3, to: 11 }] }],
   );
 });
+
+test("special letters are plain letters; a quoted phrase needs the whole of a pair", () => {
+  assert.ok(matches("lodz", "\u0141\u00F3d\u017A"));
+  assert.ok(matches("s", "\u00DF"));
+  assert.ok(matches("stras", "Stra\u00DFe"));
+  assert.ok(!matches('"stras"', "Stra\u00DFe"));
+  assert.ok(matches('"strasse"', "Stra\u00DFe"));
+  assert.ok(matches("match-case:ss", "\u00DF"));
+  assert.ok(!matches("match-case:ss", "\u1E9E"));
+  assert.ok(!matches("match-case:Ae", "\u00C6"));
+  assert.ok(!matches("tag:#o", "#\u00F8"));
+  const text = "die Stra\u00DFe";
+  assert.deepEqual(
+    searchVerdict(parseSearch("strasse"), { path: "Note.md", text }).details
+      ?.rows,
+    [{ text, offset: 4, marks: [{ from: 4, to: 10 }] }],
+  );
+});

@@ -1,93 +1,69 @@
 import type { EditorState, Text } from "@codemirror/state";
-import type { SearchQuery } from "@codemirror/search";
-import { t } from "@workshop/l10n";
+import {
+  matchesIn,
+  sameSearch,
+  type FindQuery,
+  type Match,
+} from "../../shared/note-find";
 
-/** Counting stops here so a one-letter query in a huge note stays cheap. */
-export const countLimit = 1000;
+/** Counting stops here, as in Obsidian. */
+export const countLimit = 9999;
 
 export interface MatchCount {
-  /** 1-based index of the selected match, or 0 when no match is selected. */
+  /** How many counted matches start at or before the current one, or 0. */
   current: number;
   total: number;
-  /** True when the note has more matches than were counted. */
-  capped: boolean;
 }
 
 /**
- * The first `countLimit` matches of `query` in `doc`. A caret move asks
- * which one is selected without searching the note again.
+ * The first `countLimit` matches of `query` in `doc`. A step through them asks
+ * which one is current without searching the note again.
  */
 export interface FoundMatches {
   doc: Text;
-  query: SearchQuery;
-  ranges: readonly { from: number; to: number }[];
-  capped: boolean;
+  query: FindQuery;
+  ranges: readonly Match[];
 }
 
 export function findMatches(
   state: EditorState,
-  query: SearchQuery,
+  query: FindQuery,
 ): FoundMatches {
-  const ranges: { from: number; to: number }[] = [];
-  const found = { doc: state.doc, query, ranges, capped: false };
-  if (!query.valid) {
-    return found;
-  }
-  const cursor = query.getCursor(state);
-  for (let next = cursor.next(); !next.done; next = cursor.next()) {
-    if (ranges.length === countLimit) {
-      found.capped = true;
-      break;
-    }
-    ranges.push({ from: next.value.from, to: next.value.to });
-  }
-  return found;
+  const ranges = matchesIn(state.doc, query).all(countLimit);
+  return { doc: state.doc, query, ranges };
 }
 
 /** Whether `found` still holds the matches of `query` in `state`. */
 export function stillFound(
   found: FoundMatches | undefined,
   state: EditorState,
-  query: SearchQuery,
+  query: FindQuery,
 ): found is FoundMatches {
-  return Boolean(found && found.doc === state.doc && found.query.eq(query));
+  return Boolean(
+    found && found.doc === state.doc && sameSearch(found.query, query),
+  );
 }
 
-/** Which of the found matches `selection` is on, by binary search. */
-export function selectedMatch(
+/** Where `current` stands among the found matches, by binary search. */
+export function matchCount(
   found: FoundMatches,
-  selection: { from: number; to: number },
+  current: Match | null,
 ): MatchCount {
-  const { ranges, capped } = found;
+  const { ranges } = found;
   let low = 0;
-  let high = ranges.length;
+  let high = current ? ranges.length : 0;
   while (low < high) {
     const middle = (low + high) >> 1;
-    if (ranges[middle]!.from < selection.from) {
+    if (ranges[middle]!.from <= current!.from) {
       low = middle + 1;
     } else {
       high = middle;
     }
   }
-  // Matches never overlap, so at most one starts where the selection does.
-  const match = ranges[low];
-  const current =
-    match && match.from === selection.from && match.to === selection.to
-      ? low + 1
-      : 0;
-  return { current, total: ranges.length, capped };
+  return { current: low, total: ranges.length };
 }
 
 /** Text shown beside the find field, as in Obsidian's find bar. */
-export function countLabel(query: SearchQuery, count: MatchCount): string {
-  if (!query.search) {
-    return "";
-  }
-  if (count.total === 0) {
-    return t("No results");
-  }
-  const total = count.capped ? `${countLimit}+` : String(count.total);
-  return count.current
-    ? `${count.current} / ${total}`
-    : t("{0} results", total);
+export function countLabel(query: FindQuery, count: MatchCount): string {
+  return query.search ? `${count.current} / ${count.total}` : "";
 }

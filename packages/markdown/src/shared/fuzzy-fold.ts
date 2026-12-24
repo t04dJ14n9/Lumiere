@@ -1,25 +1,49 @@
 /**
- * Accent folding for fuzzy matching, as Obsidian 1.15.0 folds its
- * suggestions and quick switcher: `cafe` finds `café`, and `café` finds
- * `cafe` a little lower than `café`.
+ * Accent folding for Find, search and fuzzy matching, as Obsidian 1.16.2
+ * folds (read in 1.16.2): `cafe` finds `café`, and `café` finds `cafe` a
+ * little lower than `café`.
  *
  * A Latin or Greek letter, or Cyrillic `ё`, between U+00C0 and U+212B folds
  * to its canonical decomposition without the combining marks U+0300–U+036F
  * (`é` → `e`, `Å` → `A`); the marks themselves fold to nothing, so a
- * decomposed `é` folds as `é` does. Anything else is kept as written:
- * a ligature such as `ﬃ` stays its own text.
+ * decomposed `é` folds as a precomposed one does. The letters of `SPECIAL`,
+ * which have no decomposition, fold to plain letters too, keeping their case.
+ * Anything else is kept as written: a ligature such as `ﬃ` stays its own text.
  */
 
 const COMBINING_MARKS = /[\u0300-\u036f]/gu;
 const COMBINING_MARK = /^[\u0300-\u036f]$/u;
-/** Letters that fold: Latin and Greek, and Cyrillic `Ё`/`ё` only. */
-const FOLDING_LETTER =
-  /^(?:[\u0401\u0451]|(?=\p{L})[\p{sc=Latin}\p{sc=Greek}])$/u;
+const LETTER = /^\p{L}/u;
+const LATIN_OR_GREEK = /^[\p{Script=Latin}\p{Script=Greek}]/u;
+/** `ё` taken apart: the one Cyrillic letter that loses its mark. */
+const YO_PARTS = /^[Ее]\u0308$/u;
 /** A quick test for text with nothing to fold, the common case. */
 const MAY_FOLD = /[\u00c0-\u212b]/u;
 const FOLDABLE = /[\u00c0-\u212b]/gu;
 const FIRST = 0xc0;
 const LAST = 0x212b;
+
+const SPECIAL: Readonly<Record<string, string>> = {
+  ø: "o",
+  Ø: "O",
+  ł: "l",
+  Ł: "L",
+  đ: "d",
+  Đ: "D",
+  ð: "d",
+  Ð: "D",
+  ħ: "h",
+  Ħ: "H",
+  ı: "i",
+  ß: "ss",
+  ẞ: "SS",
+  æ: "ae",
+  Æ: "AE",
+  œ: "oe",
+  Œ: "OE",
+  þ: "th",
+  Þ: "TH",
+};
 
 const folds = new Map<string, string>();
 
@@ -41,22 +65,33 @@ function foldOf(char: string): string {
   if (COMBINING_MARK.test(char)) {
     return "";
   }
-  if (!FOLDING_LETTER.test(char)) {
+  const plain = unaccented(char);
+  return SPECIAL[plain] ?? plain;
+}
+
+/**
+ * `char` without its accent: what is left of its decomposition once a mark is
+ * dropped, where that starts with a Latin or Greek letter or `char` is `ё`.
+ * Anything else stays as written, so the Kelvin sign is not `K` here.
+ */
+function unaccented(char: string): string {
+  const parts = char.normalize("NFD");
+  const bare = parts.replace(COMBINING_MARKS, "");
+  if (bare === parts) {
     return char;
   }
-  const decomposed = char.normalize("NFD");
-  const bare = decomposed.replace(COMBINING_MARKS, "");
-  return bare === decomposed ? char : bare;
+  const isAccentedLetter = LETTER.test(bare) && LATIN_OR_GREEK.test(bare);
+  return isAccentedLetter || YO_PARTS.test(parts) ? bare : char;
 }
 
 /** `text` with its accents folded, case kept. */
-export function foldAccents(text: string, fold = foldedChar): string {
+export function foldAccents(text: string): string {
   if (!MAY_FOLD.test(text)) {
     return text;
   }
   // Only the units in range are visited: a search folds whole notes, and in
   // most of them that is a few curly quotes.
-  return text.replace(FOLDABLE, fold);
+  return text.replace(FOLDABLE, foldedChar);
 }
 
 /**
@@ -75,10 +110,7 @@ export interface FoldedText {
 }
 
 /** `text` folded with its positions, or undefined when nothing folds. */
-export function foldWithPositions(
-  text: string,
-  fold = foldedChar,
-): FoldedText | undefined {
+export function foldWithPositions(text: string): FoldedText | undefined {
   if (!MAY_FOLD.test(text)) {
     return undefined;
   }
@@ -86,7 +118,7 @@ export function foldWithPositions(
   const starts: number[] = [];
   const ends: number[] = [];
   for (let at = 0; at < text.length; at++) {
-    const piece = fold(text[at]!);
+    const piece = foldedChar(text[at]!);
     if (piece === "") {
       // A dropped mark belongs to the letter just before it.
       for (let last = ends.length - 1; ends[last] === at; last--) {
@@ -123,15 +155,28 @@ export function originalRanges(
 }
 
 /**
- * The query's words that carry an accent, lower-cased. A match that does not
- * contain each of them as written ranks a little lower than one that does.
+ * The query's words that carry an accent, lower-cased and precomposed. A match
+ * that does not contain each of them as written ranks a little lower than one
+ * that does.
  */
 export function accentedWords(query: string): string[] {
-  return query
-    .normalize("NFC")
-    .toLowerCase()
-    .split(/\s+/u)
-    .filter((word) => word !== "" && foldAccents(word) !== word);
+  const words: string[] = [];
+  let word = "";
+  let isAccented = false;
+  // The space added at the end closes the last word.
+  for (const char of `${query} `) {
+    if (!/\s/u.test(char)) {
+      word += char;
+      isAccented ||= foldedChar(char) !== char;
+      continue;
+    }
+    if (isAccented) {
+      words.push(word.toLowerCase().normalize("NFC"));
+    }
+    word = "";
+    isAccented = false;
+  }
+  return words;
 }
 
 /** Whether the matched text, joined, holds every accented word as written. */

@@ -59,7 +59,9 @@ export function keepsHeader(transaction: Transaction): boolean {
 }
 
 const typed = (transaction: Transaction) =>
-  transaction.isUserEvent("input") ||
+  // Find's Replace is a command, not typing: it replaces in the header too.
+  (transaction.isUserEvent("input") &&
+    !transaction.isUserEvent("input.replace")) ||
   transaction.isUserEvent("delete") ||
   transaction.isUserEvent("move");
 

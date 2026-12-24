@@ -861,12 +861,12 @@ One function, `revealed(state, from, to, kind)`, used by every renderer:
 - While composing (IME) or dragging with the mouse, decorations are mapped,
   not rebuilt (Obsidian skips rebuilds in both cases). Add the drag case; the
   source handles only composition.
-- The find bar's current match reveals the source around it, as Obsidian's
-  search highlight does. Find selects each match, so the selection rule above
-  covers most syntax; the renderers that keep rendering under a selection
-  or without focus (footnote references, display math) also reveal
-  for the match while the bar is open (`findMatchTouches`,
-  `livePreview/find-match.ts`).
+- The matches the find bar highlights reveal the source around them, as
+  Obsidian's search highlight does. They are not the selection, so the reveal
+  rules count them beside the selection while the bar is open (`revealed`,
+  `revealRanges`); the renderers that keep rendering under a selection or
+  without focus (footnote references, display math) also reveal for them
+  (`findMatchTouches`, `livePreview/find-match.ts`).
 - Display math (`$$…$$`, as a block or inline) reveals only while the editor
   has focus, as everything does in Obsidian; without focus it stays rendered
   wherever the caret is. While revealed, the formula is typeset again just

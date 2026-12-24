@@ -9,7 +9,7 @@ import {
 } from "@codemirror/state";
 import { WidgetType } from "@codemirror/view";
 import { ensureSyntaxTree } from "@codemirror/language";
-import { SearchQuery, search, setSearchQuery } from "@codemirror/search";
+import { noteFind, setFindQuery } from "../../../src/shared/note-find";
 import {
   blockIndex,
   renderRevision,
@@ -147,8 +147,12 @@ test("an effect is exempt only where the field that consumes it is installed", (
 });
 
 test("Find's query effect redraws every block: it can change display math's source without moving the selection", () => {
-  const { visited, tr } = visitsFor(noteWith(search()), {
-    effects: setSearchQuery.of(new SearchQuery({ search: "quote" })),
+  const { visited, tr } = visitsFor(noteWith(noteFind), {
+    effects: setFindQuery.of({
+      search: "quote",
+      replace: "",
+      caseSensitive: false,
+    }),
   });
   assert.ok(visited >= BLOCKS, `${visited} visits for a query change`);
   assert.equal(renderInvalidations(tr)[0]?.reason, "metadata");

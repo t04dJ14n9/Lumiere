@@ -6,7 +6,6 @@ import {
   type Extension,
 } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
-import { search } from "@codemirror/search";
 import { withFindBar } from "../support/find-bar";
 import { documentTree } from "../../../src/plugins/livePreview/document-tree";
 import { inlineDecorations } from "../../../src/plugins/livePreview/inline";
@@ -158,7 +157,6 @@ test("an image's source shows for a selection, with or without focus, and for th
       const state = stateFor(doc, match, [
         renderers,
         editorFocus,
-        search(),
         blockIndex,
         blocks,
       ]);
@@ -167,7 +165,7 @@ test("an image's source shows for a selection, with or without focus, and for th
       assert.equal(shown(focused(state, false)), true, doc);
       // The find field has the focus while the find bar's match shows it.
       assert.equal(
-        shown(withFindBar(focused(state, false), { search: "image" })),
+        shown(withFindBar(focused(state, false), "image")),
         true,
         doc,
       );
@@ -239,7 +237,6 @@ test("display math, as in Obsidian 1.15.0: focused, the whole source with the fo
     const closing = doc.lastIndexOf("$$") + 2;
     let state = stateFor(doc, EditorSelection.single(0), [
       editorFocus,
-      search(),
       blockIndex,
       blocks,
       f.view.state.facet(blockRenderers).map((r) => blockRenderers.of(r)),
@@ -273,7 +270,7 @@ test("display math, as in Obsidian 1.15.0: focused, the whole source with the fo
     // The find bar's match in it reveals it while the find field has focus.
     state = withFindBar(
       state.update({ selection: EditorSelection.single(11, 12) }).state,
-      { search: "x" },
+      "x",
     );
     assert.equal(visibleSource(state, state.field(blocks)), doc);
   } finally {
