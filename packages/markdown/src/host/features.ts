@@ -14,7 +14,6 @@ import {
   searchHost,
   cursorBridgePanelHost,
   lookUpHost,
-  vimPanelHost,
 } from "../plugins/host";
 
 type PanelHost = Plugin<{ panel: PanelShell }>;
@@ -27,7 +26,6 @@ const CRITICAL_PANEL_HOSTS: readonly PanelHost[] = [
   foldingHost,
   tagsHost,
   cursorBridgePanelHost,
-  vimPanelHost,
 ];
 
 /**

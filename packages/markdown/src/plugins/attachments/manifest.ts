@@ -19,8 +19,6 @@ export default defineManifest({
   surfaces: ["host", "webview"],
   capabilities: ["editing", "clipboard", "fileWrites", "commands"],
   config,
-  // Only VS Code and Cursor report the deletions made in their Explorer.
-  settingNeeds: { deleteUnlinkedAttachments: ["workbench"] },
   contributes: {
     commands: [
       {

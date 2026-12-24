@@ -122,7 +122,7 @@ export class VaultRegistry implements Vaults {
     if (!root || !this.navigation) {
       this.events.error(
         root
-          ? "Could not open a note: this host cannot navigate"
+          ? "Could not open a note: navigation is not available"
           : "Could not open a note outside its vault",
         uri,
       );
@@ -134,7 +134,7 @@ export class VaultRegistry implements Vaults {
         ? undefined
         : new SourceCoordinates(await this.text(uri)).toEditor(options.offset);
     const intent =
-      options.column === undefined ? undefined : this.navigation.begin?.();
+      options.column === undefined ? undefined : this.navigation.begin();
     if (intent) {
       intent.column = options.column!;
     }
@@ -353,7 +353,7 @@ export class VaultRegistry implements Vaults {
   }
 
   private ignoresCase(root: string): boolean {
-    return this.system.ignoresCase?.(root) ?? false;
+    return this.system.ignoresCase(root);
   }
 
   /** The nearest opened vault containing a URI. */

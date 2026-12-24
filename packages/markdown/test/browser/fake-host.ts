@@ -61,8 +61,6 @@ export class BrowserHost {
   pdfs: Record<string, string> = {};
   /** The git baseline the change bars compare with; undefined: no repository. */
   gitBaseline: string | undefined;
-  /** Whether the host has a status bar that shows Vim's mode; set before `open`. */
-  vimStatusBar = false;
   /** Vim status texts the editor reported. */
   readonly vimStatus: string[] = [];
   private readonly saves = new Set<(doc: HostDocument) => void>();
@@ -150,6 +148,7 @@ export class BrowserHost {
         return self.text !== self.saved;
       },
       isUntitled: false,
+      tabs: 0,
       get eol() {
         return self.text.includes("\r\n") ? "\r\n" : "\n";
       },
@@ -279,7 +278,6 @@ export class BrowserHost {
       };
     });
     host.handle(jumpProtocol, "record", () => true);
-    host.handle(vimProtocol, "statusBar", () => this.vimStatusBar);
     host.on(vimProtocol, "status", ({ text }) => {
       this.vimStatus.push(text);
     });

@@ -9,7 +9,6 @@ export default defineManifest({
   defaultEnabled: true,
   surfaces: ["host"],
   capabilities: ["agentHandoff", "clipboard", "commands"],
-  needs: ["workbench"],
   contributes: {
     commands: [
       {

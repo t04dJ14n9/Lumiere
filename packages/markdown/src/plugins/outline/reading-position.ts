@@ -1,7 +1,6 @@
 import type { Extension } from "@codemirror/state";
 import { ViewPlugin, type EditorView } from "@codemirror/view";
 import type { Disposer } from "@workshop/core";
-import { chromeInsetTop } from "../../webview/ui/chrome-inset";
 
 /** A scroll is reported once it has paused this long. */
 export const READING_REPORT_MS = 100;
@@ -16,8 +15,8 @@ const READER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /**
  * Where the reader is for scroll follow: the start of the first line they
- * can see at the top of the editor viewport, below the embedder's controls
- * and the sticky headings that overlay the note. Caret follow stays on
+ * can see at the top of the editor viewport, below the sticky headings that
+ * overlay the note. Caret follow stays on
  * `followCaret` / `editor/selectionChanged`; this offset is only for scroll
  * reporting. A 1px inset avoids picking the previous line when the boundary
  * sits exactly on a line edge.
@@ -29,16 +28,13 @@ export function readingOffset(view: EditorView): number {
 /**
  * Viewport Y of the first line the reader can see. Sticky scroll probes below
  * its own overlay for the same reason: the viewport's top edge is under the
- * pins and the controls, so a heading a jump put right below them would read
- * as the section before it.
+ * pins, so a heading a jump put right below them would read as the section
+ * before it.
  */
 function visibleTop(view: EditorView): number {
   const scroller = view.scrollDOM;
-  const controls =
-    scroller.getBoundingClientRect().top +
-    scroller.clientTop +
-    chromeInsetTop(view.dom.ownerDocument);
-  return Math.max(controls, stickyBottom(view));
+  const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+  return Math.max(top, stickyBottom(view));
 }
 
 /**

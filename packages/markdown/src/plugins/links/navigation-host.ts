@@ -20,16 +20,14 @@ export function registerNavigation(ctx: Context, panel: PanelShell): void {
       return true;
     }),
   );
-  if (ctx.navigation) {
-    ctx.effect(() =>
-      ctx.navigation!.registerReveal({
-        id: panel.id,
-        uri: panel.document.uri,
-        active: () => panel.active(),
-        reveal: (target, token) => navigation.reveal(target, token),
-      }),
-    );
-  }
+  ctx.effect(() =>
+    ctx.navigation.registerReveal({
+      id: panel.id,
+      uri: panel.document.uri,
+      active: () => panel.active(),
+      reveal: (target, token) => navigation.reveal(target, token),
+    }),
+  );
 }
 
 class PanelNavigation {

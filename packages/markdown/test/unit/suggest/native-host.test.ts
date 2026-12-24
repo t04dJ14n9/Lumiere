@@ -24,7 +24,6 @@ const home = uriOf("Home.md");
 
 async function start(
   options: {
-    registers?: boolean;
     extra?: Record<string, string>;
     outlines?: PdfOutlines;
   } = {},
@@ -44,17 +43,14 @@ async function start(
   provideHostServices(
     root,
     fakeHost({
-      hostDocuments:
-        options.registers === false
-          ? {}
-          : {
-              registerCompletions: (given) => {
-                provider = given;
-                return () => {
-                  provider = undefined;
-                };
-              },
-            },
+      hostDocuments: {
+        registerCompletions: (given) => {
+          provider = given;
+          return () => {
+            provider = undefined;
+          };
+        },
+      },
       settings: { forNote: () => note },
     }),
   );
@@ -224,12 +220,6 @@ test("a cancelled request answers nothing, and stopping withdraws the provider",
   assert.ok((await complete("[[Targ")).length);
   await root.dispose();
   assert.equal(registered(), false);
-});
-
-test("a host without a text editor of its own starts the plugin and registers nothing", async () => {
-  const { root, registered } = await start({ registers: false });
-  assert.equal(registered(), false);
-  await root.dispose();
 });
 
 test("[[paper.pdf# offers the PDF's bookmarks where the host can read them", async () => {

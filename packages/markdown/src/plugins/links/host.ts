@@ -142,8 +142,8 @@ async function openLink(
   token: Cancellation,
 ): Promise<boolean> {
   const navigation = ctx.navigation;
-  const intent = navigation.begin?.();
-  const stop = token.onCancel(() => intent?.token.cancel());
+  const intent = navigation.begin();
+  const stop = token.onCancel(() => intent.token.cancel());
   try {
     const sourceUri = request.source ?? panel.document.uri;
     if (sourceUri !== panel.document.uri) {
@@ -152,7 +152,7 @@ async function openLink(
       }
       await ctx.resources.authorize(sourceUri);
     }
-    if (intent?.token.cancelled || !ctx.isLive) {
+    if (intent.token.cancelled || !ctx.isLive) {
       return false;
     }
     const claimed = ctx.bail("links/open", {
@@ -187,7 +187,7 @@ async function openInternal(
   ctx: Context,
   panel: PanelShell,
   request: Infer<typeof requestSchema> & { source: string },
-  intent?: NavigationIntent,
+  intent: NavigationIntent,
 ): Promise<boolean> {
   const navigation = ctx.navigation;
   const sourceUri = request.source;
@@ -200,7 +200,7 @@ async function openInternal(
     uri = await navigation.resolve({
       ...markdownFallback(ctx.vault, path, source, request.wiki),
       root,
-      ...(intent ? { intent } : {}),
+      intent,
       source: sourceUri,
       path,
       create,
@@ -297,6 +297,6 @@ function placeOf(request: { side: boolean; tab?: boolean }): OpenPlace {
   return request.tab ? "tab" : "here";
 }
 
-function liveIntent(ctx: Context, intent?: NavigationIntent): boolean {
-  return ctx.isLive && !intent?.token.cancelled;
+function liveIntent(ctx: Context, intent: NavigationIntent): boolean {
+  return ctx.isLive && !intent.token.cancelled;
 }

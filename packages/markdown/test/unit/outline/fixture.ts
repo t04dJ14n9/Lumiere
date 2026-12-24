@@ -28,18 +28,6 @@ export async function outlineFixture(
   notes: Record<string, string> = {
     "A.md": "# Title\nintro\n## Part\nbody\n",
   },
-  {
-    /**
-     * VS Code's tree: a native collapse-all, and rows that stay open across
-     * a refresh. Otherwise rows close one by one, and a refresh lays the
-     * tree out again from the nodes' flags, as in the other hosts.
-     */
-    native = true,
-    /**
-     * Whether the tree can unselect a row, as VS Code's cannot.
-     */
-    clearsSelection = false,
-  }: { native?: boolean; clearsSelection?: boolean } = {},
 ) {
   const fake = fakeViews();
   const { vaults, texts, opened } = memoryVaults(notes);
@@ -48,22 +36,13 @@ export async function outlineFixture(
     options: Parameters<TreeHandle["reveal"]>[1];
   }[] = [];
   const expands: TreeNode[] = [];
-  const collapses: TreeNode[] = [];
   let collapseAllCount = 0;
-  let clearCount = 0;
   let refreshCount = 0;
   let expandHold: Promise<void> | undefined;
   let failNextExpand = false;
-  // VS Code keeps a node open when refresh does not change collapsibleState.
-  // Reveal-expand opens it visually; only expand() records the provider flag
-  // that a later collapse can change.
-  const providerExpanded = new Map<string, boolean>();
+  // VS Code keeps a node open across a refresh, until the tree collapses all.
   const visuallyOpen = new Set<string>();
   const openLabels = new Map<string, string>();
-  const providerFlag = (node: TreeNode) =>
-    providerExpanded.has(node.id)
-      ? providerExpanded.get(node.id) === true
-      : node.expanded === true;
   const warnings: unknown[] = [];
   const informs: string[] = [];
   /** The Links plugin's switch for every note, as `settings.forNote` reports it. */
@@ -88,10 +67,6 @@ export async function outlineFixture(
       ...base,
       refresh() {
         refreshCount++;
-        if (!native) {
-          visuallyOpen.clear();
-          providerExpanded.clear();
-        }
         originalRefresh();
       },
       async reveal(node, options) {
@@ -109,31 +84,13 @@ export async function outlineFixture(
         await expandHold;
         expands.push(node);
         openLabels.set(node.id, node.label);
-        providerExpanded.set(node.id, true);
         visuallyOpen.add(node.id);
       },
-      async collapse(node) {
-        collapses.push(node);
-        openLabels.set(node.id, node.label);
-        const wasExpanded = providerFlag(node);
-        providerExpanded.set(node.id, false);
-        if (wasExpanded) {
-          visuallyOpen.delete(node.id);
-        }
+      async collapseAll() {
+        collapseAllCount++;
+        visuallyOpen.clear();
       },
-      ...(clearsSelection && {
-        async clearSelection() {
-          clearCount++;
-        },
-      }),
-      ...(native && {
-        async collapseAll() {
-          collapseAllCount++;
-          visuallyOpen.clear();
-          providerExpanded.clear();
-        },
-        keepsExpansion: true,
-      }),
+      keepsExpansion: true,
       get visible() {
         return visible;
       },
@@ -258,16 +215,11 @@ export async function outlineFixture(
     links,
     reveals,
     expands,
-    collapses,
     get refreshCount() {
       return refreshCount;
     },
     get collapseAllCount() {
       return collapseAllCount;
-    },
-    /** How many times the tree was told to unselect its row. */
-    get clearCount() {
-      return clearCount;
     },
     /** Hold every expand of the tree until the returned function runs. */
     holdExpands(): () => void {

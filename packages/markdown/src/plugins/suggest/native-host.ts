@@ -23,11 +23,8 @@ export const nativeSuggestHost: Plugin = {
     optional: ["pdfOutlines"],
   },
   apply(ctx) {
-    if (!ctx.hostDocuments.registerCompletions) {
-      return;
-    }
     const complete = nativeCompletions(ctx);
-    ctx.effect(() => ctx.hostDocuments.registerCompletions!({ complete }));
+    ctx.effect(() => ctx.hostDocuments.registerCompletions({ complete }));
   },
 };
 

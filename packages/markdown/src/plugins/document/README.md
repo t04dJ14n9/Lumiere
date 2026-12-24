@@ -138,10 +138,4 @@ Only a note with a panel open is autosaved, and an untitled note never is,
 since saving it asks where to put it.
 
 A note with unsaved text whose file another program rewrites is not reloaded by
-VS Code: it keeps the unsaved text and reports a conflict when saving. A host
-that owns the files can merge instead, as Obsidian does, with
-`mergeDiskChange` (`shared/document/merge.ts`), a line-based three-way merge
-in which the unsaved lines win where both changed the same lines
-(`diskChangeConflicts` says when); the session then only records the merged
-text as the document's. No host on `main` does: the one that did is on the
-`hosts-snapshot-2026-11-21` branch.
+VS Code: it keeps the unsaved text and reports a conflict when saving.

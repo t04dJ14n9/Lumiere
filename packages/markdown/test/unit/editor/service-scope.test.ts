@@ -7,7 +7,7 @@ import { editorHost } from "../../../src/plugins/editor/host";
 import type { PanelShell } from "../../../src/shared/host";
 import type { DocumentSession } from "../../../src/plugins/document/api";
 import type { Vaults } from "../../../src/plugins/vault/api";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 
 test("independent panel kernels share the injected vault registry before feature configuration", async () => {
   const root = createRoot();
@@ -47,6 +47,7 @@ test("independent panel kernels share the injected vault registry before feature
       id,
       column: undefined,
       document: fakeDocument(),
+      ...quietShell,
       cspSource: "test",
       trusted: false,
       transport: { send() {}, listen: () => () => {} },

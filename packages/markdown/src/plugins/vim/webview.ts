@@ -24,7 +24,7 @@ import { vimLineKeyboard } from "./keyboard";
 import { insertIntoClickedSource } from "./click-insert";
 import { protocol } from "./protocol";
 import { vimStatusReporter, vimStatusText } from "./status";
-import { setHostShowsMode, vimStatusPanel } from "./status-panel";
+import { vimStatusPanel } from "./status-panel";
 import {
   getVimListContinueHandler,
   setVimInsertCtrlWHandler,
@@ -36,9 +36,6 @@ const caretProfiles = new WeakMap<
   Context,
   { profile: Infer<typeof config>["caretStyle"] }
 >();
-
-/** Whether the host's status bar shows the mode, per webview. */
-const hostStatus = new WeakMap<Context, { shown: boolean }>();
 
 /** Each webview has one editor; restore the library hooks when its fiber stops. */
 export const vimWebview: Plugin<Infer<typeof config>> = {
@@ -73,7 +70,7 @@ export const vimWebview: Plugin<Infer<typeof config>> = {
     // Real Vim accepts `: 123`; vim-core does not — eat spaces after `:`.
     ctx.effect(() => installExAddressLeadingSpaceFix());
     registerVimExtension(ctx);
-    registerHostStatus(ctx);
+    reportOpeningStatus(ctx);
     // BH-021: default <C-p>→k steals Quick Open and races suggest Ctrl+P.
     releaseQuickOpenFromVim(ctx);
     // BH-029: default <C-a> increment steals Select All.
@@ -234,44 +231,14 @@ function registerVimExtension(ctx: Context): void {
   );
 }
 
-/**
- * Ask whether the host shows Vim's mode in its status bar. If it does, close
- * the note's Vim panel between prompts (status-panel.ts) and report the mode.
- */
-function registerHostStatus(ctx: Context): void {
-  const { rpc } = ctx;
-  if (!rpc) {
-    return;
-  }
-  const state = { shown: false };
-  hostStatus.set(ctx, state);
-  ctx.effect(() => {
-    let live = true;
-    const view = ctx.editor.view;
-    void rpc.call(protocol, "statusBar", {}).then(
-      (shown) => {
-        if (!live || !shown) {
-          return;
-        }
-        state.shown = true;
-        view.dispatch({ effects: setHostShowsMode.of(true) });
-        const cm = getCM(view);
-        rpc.notify(
-          protocol,
-          "status",
-          { text: vimStatusText(cm?.state.vim ?? undefined) },
-          { coalesce: true },
-        );
-      },
-      // Where the host cannot answer, Vim keeps its own panel.
-      () => {},
-    );
-    return () => {
-      live = false;
-      hostStatus.delete(ctx);
-      state.shown = false;
-    };
-  });
+/** The status bar shows the mode before the first key or focus reports it. */
+function reportOpeningStatus(ctx: Context): void {
+  const vim = getCM(ctx.editor.view)?.state.vim ?? undefined;
+  reportStatus(ctx, vimStatusText(vim));
+}
+
+function reportStatus(ctx: Context, text: string): void {
+  ctx.rpc?.notify(protocol, "status", { text }, { coalesce: true });
 }
 
 /** `isNote`: the note editor, which owns the Vim panel; else a table cell. */
@@ -279,11 +246,7 @@ function vimExtensions(ctx: Context, isNote: boolean) {
   return [
     // Neither uses codemirror-vim's always-mounted status panel.
     vim({ status: false }),
-    vimStatusReporter((_view, text) => {
-      if (hostStatus.get(ctx)?.shown) {
-        ctx.rpc?.notify(protocol, "status", { text }, { coalesce: true });
-      }
-    }),
+    vimStatusReporter((_view, text) => reportStatus(ctx, text)),
     // Cells share the note's panel so : / ? dialogs mount there instead of
     // in a tiny in-cell panel (H1).
     isNote ? vimStatusPanel() : shareOuterStatusForCellDialogs(ctx.editor.view),

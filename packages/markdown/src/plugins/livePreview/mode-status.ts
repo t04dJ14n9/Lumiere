@@ -28,7 +28,7 @@ export function modeStatusText(mode: Mode): { text: string; tooltip: string } {
  */
 export function registerModeStatus(ctx: Context): void {
   const views = ctx.views;
-  if (!views?.statusBar) {
+  if (!views) {
     return;
   }
   const status = views.status("vscodian.markdown.mode", 98);

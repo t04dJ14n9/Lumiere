@@ -117,9 +117,7 @@ button {
   font-variation-settings: var(--text-variations, normal);
 }
 #app .cm-content {
-  /* --vscodian-inset-top: the embedder's controls over the page (chrome-inset.ts). */
-  padding: calc(var(--file-margin-top) + var(--vscodian-inset-top, 0px))
-    var(--file-margins) 40vh;
+  padding: var(--file-margin-top) var(--file-margins) 40vh;
   caret-color: var(--vscode-editorCursor-foreground, currentColor);
   /*
    * .cm-content is a flex item of .cm-scroller, so with min-width: auto one

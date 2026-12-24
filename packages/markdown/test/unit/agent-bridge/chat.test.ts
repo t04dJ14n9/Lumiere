@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { agentPayload } from "../../../src/plugins/agentBridge/reference";
 import {
   openAgentChat,
+  type AgentChatOptions,
   type AgentEnvironment,
 } from "../../../src/plugins/agentBridge/chat";
 
@@ -32,9 +33,15 @@ function host(commands: string[]) {
 }
 
 test("VS Code's chat opens first, then gets the passage prefilled with the question left to type", async () => {
-  const h = host(["workbench.action.chat.open"]);
+  const commands = ["workbench.action.chat.open"];
+  const h = host(commands);
   assert.equal(
-    await openAgentChat(h.execute, h.copy, "@A.md#1\n\n> a"),
+    await openAgentChat(
+      h.execute,
+      h.copy,
+      "@A.md#1\n\n> a",
+      options(environment(commands, true)),
+    ),
     "chat",
   );
   assert.deepEqual(h.ran, [
@@ -48,14 +55,23 @@ test("VS Code's chat opens first, then gets the passage prefilled with the quest
 });
 
 test("Cursor's agent chat opens with the passage on the clipboard; no chat only copies", async () => {
-  const cursor = host(["composer.newAgentChat", "workbench.action.chat.open"]);
+  const commands = ["composer.newAgentChat", "workbench.action.chat.open"];
+  const cursor = host(commands);
   assert.equal(
-    await openAgentChat(cursor.execute, cursor.copy, "p"),
+    await openAgentChat(
+      cursor.execute,
+      cursor.copy,
+      "p",
+      options(environment(commands)),
+    ),
     "chatWithClipboard",
   );
   assert.deepEqual(cursor.copied, ["p"]);
   const none = host([]);
-  assert.equal(await openAgentChat(none.execute, none.copy, "p"), "clipboard");
+  assert.equal(
+    await openAgentChat(none.execute, none.copy, "p", options(environment([]))),
+    "clipboard",
+  );
   assert.deepEqual(none.copied, ["p"]);
 });
 
@@ -74,6 +90,17 @@ function environment(
   };
 }
 
+function options(
+  environment: AgentEnvironment,
+  extra: Partial<AgentChatOptions> = {},
+): AgentChatOptions {
+  return {
+    environment,
+    writeScratchFile: async () => "file:///tmp/unused.md",
+    ...extra,
+  };
+}
+
 const CLAUDE = "claude-vscode.editor.open";
 const CODEX = ["chatgpt.openSidebar", "chatgpt.addFileToThread"];
 
@@ -81,9 +108,12 @@ test("VS Code's chat opens when an extension answers there and it is the only ag
   const commands = ["workbench.action.chat.open"];
   const h = host(commands);
   assert.equal(
-    await openAgentChat(h.execute, h.copy, "p", {
-      environment: environment(commands, true),
-    }),
+    await openAgentChat(
+      h.execute,
+      h.copy,
+      "p",
+      options(environment(commands, true)),
+    ),
     "chat",
   );
 });
@@ -114,9 +144,12 @@ test("auto never guesses between agents: with Claude Code or Codex installed it 
   for (const [commands, participant, extra] of cases) {
     const h = host(commands);
     assert.equal(
-      await openAgentChat(h.execute, h.copy, "p", {
-        environment: environment(commands, participant, extra),
-      }),
+      await openAgentChat(
+        h.execute,
+        h.copy,
+        "p",
+        options(environment(commands, participant, extra)),
+      ),
       "clipboard",
       commands.join(","),
     );
@@ -129,9 +162,12 @@ test("copyLinkForAgent.target = claudeCode gives Claude Code the passage as its 
   const commands = ["workbench.action.chat.open", CLAUDE, ...CODEX];
   const h = host(commands);
   assert.equal(
-    await openAgentChat(h.execute, h.copy, "@A.md#1-2\n\n> a", {
-      environment: environment(commands, true, { target: "claudeCode" }),
-    }),
+    await openAgentChat(
+      h.execute,
+      h.copy,
+      "@A.md#1-2\n\n> a",
+      options(environment(commands, true, { target: "claudeCode" })),
+    ),
     "claudeCode",
   );
   assert.deepEqual(h.ran, [
@@ -148,14 +184,18 @@ test("copyLinkForAgent.target = codex attaches the passage as a file, and copies
   const h = host(commands);
   const written: string[] = [];
   assert.equal(
-    await openAgentChat(h.execute, h.copy, "@A.md#1\n\n> a", {
-      environment: environment(commands, true, { target: "codex" }),
-      writeScratchFile: async (text) => {
-        written.push(text);
-        return "file:///tmp/markdown-workshop-agent/A.md-1.md";
-      },
-      codexRetryDelaysMs: [0],
-    }),
+    await openAgentChat(
+      h.execute,
+      h.copy,
+      "@A.md#1\n\n> a",
+      options(environment(commands, true, { target: "codex" }), {
+        writeScratchFile: async (text) => {
+          written.push(text);
+          return "file:///tmp/markdown-workshop-agent/A.md-1.md";
+        },
+        codexRetryDelaysMs: [0],
+      }),
+    ),
     "codex",
   );
   await new Promise((resolve) => setTimeout(resolve, 10));
@@ -178,36 +218,50 @@ test("copyLinkForAgent.target = codex attaches the passage as a file, and copies
 test("a forced target that is unavailable only copies; chat and cursor can be forced past other agents", async () => {
   const missing = host(["workbench.action.chat.open"]);
   assert.equal(
-    await openAgentChat(missing.execute, missing.copy, "p", {
-      environment: environment(["workbench.action.chat.open"], true, {
-        target: "claudeCode",
-      }),
-    }),
+    await openAgentChat(
+      missing.execute,
+      missing.copy,
+      "p",
+      options(
+        environment(["workbench.action.chat.open"], true, {
+          target: "claudeCode",
+        }),
+      ),
+    ),
     "clipboard",
   );
   assert.deepEqual(missing.copied, ["p"]);
   const chatCommands = ["workbench.action.chat.open", CLAUDE];
   const chat = host(chatCommands);
   assert.equal(
-    await openAgentChat(chat.execute, chat.copy, "p", {
-      environment: environment(chatCommands, true, { target: "chat" }),
-    }),
+    await openAgentChat(
+      chat.execute,
+      chat.copy,
+      "p",
+      options(environment(chatCommands, true, { target: "chat" })),
+    ),
     "chat",
   );
   const cursorCommands = ["composer.newAgentChat", CLAUDE];
   const cursor = host(cursorCommands);
   assert.equal(
-    await openAgentChat(cursor.execute, cursor.copy, "p", {
-      environment: environment(cursorCommands, false, { target: "cursor" }),
-    }),
+    await openAgentChat(
+      cursor.execute,
+      cursor.copy,
+      "p",
+      options(environment(cursorCommands, false, { target: "cursor" })),
+    ),
     "chatWithClipboard",
   );
   const copyOnlyCommands = ["workbench.action.chat.open"];
   const copyOnly = host(copyOnlyCommands);
   assert.equal(
-    await openAgentChat(copyOnly.execute, copyOnly.copy, "p", {
-      environment: environment(copyOnlyCommands, true, { target: "clipboard" }),
-    }),
+    await openAgentChat(
+      copyOnly.execute,
+      copyOnly.copy,
+      "p",
+      options(environment(copyOnlyCommands, true, { target: "clipboard" })),
+    ),
     "clipboard",
   );
   assert.deepEqual(copyOnly.ran, []);
@@ -217,9 +271,7 @@ test("with no agent but VS Code's empty chat, the passage is only copied", async
   const commands = ["workbench.action.chat.open"];
   const h = host(commands);
   assert.equal(
-    await openAgentChat(h.execute, h.copy, "p", {
-      environment: environment(commands),
-    }),
+    await openAgentChat(h.execute, h.copy, "p", options(environment(commands))),
     "clipboard",
   );
   assert.deepEqual(h.ran, []);
@@ -267,6 +319,7 @@ test("a chat that opens but refuses the passage still gets it on the clipboard",
         copied.push(text);
       },
       "p",
+      options(environment(["workbench.action.chat.open"], true)),
     ),
     "chatWithClipboard",
   );

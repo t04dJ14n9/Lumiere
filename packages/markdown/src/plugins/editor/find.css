@@ -5,7 +5,7 @@
 }
 .mw-find {
   position: absolute;
-  top: calc(6px + var(--vscodian-inset-top, 0px));
+  top: 6px;
   right: 16px;
   z-index: 20;
   display: flex;

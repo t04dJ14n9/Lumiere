@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { open } from "./harness";
 
 const TEXT = `| alpha | beta  |
@@ -6,7 +6,10 @@ const TEXT = `| alpha | beta  |
 | gamma | delta |
 `;
 
-test("cell : dialog mounts on the outer bar and Esc restores --NORMAL--", async ({
+const lastStatus = (page: Page) =>
+  page.evaluate(() => window.harness.vimStatus.at(-1));
+
+test("cell : dialog mounts on the outer bar and Esc restores -- NORMAL --", async ({
   page,
 }) => {
   await open(page, TEXT, "obsidian", {
@@ -24,11 +27,12 @@ test("cell : dialog mounts on the outer bar and Esc restores --NORMAL--", async 
   await expect(page.locator(".table-cell-content .cm-editor")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(prompt).toHaveCount(0);
-  await expect(panel).toContainText("--NORMAL--");
+  await expect(panel).toBeHidden();
+  await expect.poll(() => lastStatus(page)).toBe("-- NORMAL --");
   expect(await page.evaluate(() => window.harness.text)).toBe(TEXT);
 });
 
-test("prose : Esc still restores --NORMAL--", async ({ page }) => {
+test("prose : Esc still restores -- NORMAL --", async ({ page }) => {
   await open(page, "hello prose\n\n" + TEXT, "obsidian", {
     features: { vim: { enabled: true, config: {} } },
   });
@@ -39,7 +43,6 @@ test("prose : Esc still restores --NORMAL--", async ({ page }) => {
   await expect(prompt).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(prompt).toHaveCount(0);
-  await expect(page.locator(".cm-vim-panel").first()).toContainText(
-    "--NORMAL--",
-  );
+  await expect(page.locator(".cm-vim-panel")).toBeHidden();
+  await expect.poll(() => lastStatus(page)).toBe("-- NORMAL --");
 });

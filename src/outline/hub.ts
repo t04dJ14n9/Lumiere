@@ -167,7 +167,7 @@ export class OutlineHubImpl implements OutlineHub {
   /** The row commands of a side: they act only while its tab is in front. */
   private rowActions(
     side: OutlineSide,
-  ): Pick<TreeHandle, "reveal" | "expand" | "collapse" | "collapseAll"> {
+  ): Pick<TreeHandle, "reveal" | "expand" | "collapseAll"> {
     const isCurrent = () => this.current === side;
     return {
       reveal: async (node, options) => {
@@ -180,14 +180,9 @@ export class OutlineHubImpl implements OutlineHub {
           await this.tree.expand(withSide(side, node));
         }
       },
-      collapse: async (node) => {
-        if (isCurrent()) {
-          await this.tree.collapse(withSide(side, node));
-        }
-      },
       collapseAll: async () => {
         if (isCurrent()) {
-          await this.tree.collapseAll?.();
+          await this.tree.collapseAll();
         }
       },
     };

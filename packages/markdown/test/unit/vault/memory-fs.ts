@@ -184,6 +184,7 @@ export function memorySystem(fs: MemoryFileSystem, markers: string[] = []) {
     workspaceFolder: (uri) =>
       uri.startsWith("memory:///vault/") ? "memory:///vault" : undefined,
     workspaceFolders: () => ["memory:///vault"],
+    ignoresCase: () => false,
     exists: async (uri) => markers.includes(uri),
     store: () => undefined,
     settings: () => ({

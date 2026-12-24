@@ -31,7 +31,7 @@ export class TitleRenames {
     focus,
     token,
   }: RenameOptions): Promise<string> {
-    if (panel.document.isUntitled || !this.host.hostDocuments.rename) {
+    if (panel.document.isUntitled) {
       throw new Error(t("Save the note before renaming it."));
     }
     const target = renameTarget(panel.document.uri, title);

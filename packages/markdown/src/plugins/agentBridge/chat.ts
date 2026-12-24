@@ -17,10 +17,9 @@ export const AGENT_COMMANDS = {
 } as const;
 
 export interface AgentChatOptions {
-  /** Without it (other hosts, tests) Cursor's and VS Code's chats are tried blind. */
-  environment?: AgentEnvironment;
+  environment: AgentEnvironment;
   /** Saves the passage as a file Codex can attach; returns its URI. */
-  writeScratchFile?(text: string): Promise<string>;
+  writeScratchFile(text: string): Promise<string>;
   /**
    * Codex drops a file added before its view has loaded, and adds the same
    * file only once, so the attachment is repeated after these delays.
@@ -59,12 +58,10 @@ export async function openAgentChat(
   execute: Execute,
   copy: (text: string) => Promise<void>,
   payload: string,
-  options: AgentChatOptions = {},
+  options: AgentChatOptions,
 ): Promise<ChatTarget> {
   const { environment } = options;
-  const target = environment?.target ?? "auto";
   const routes: Record<CopyLinkTarget, Route[]> = {
-    // Without an environment (other hosts), the editor's chats are tried blind.
     auto: hasOtherAgent(environment) ? [] : [openCursor, openChat],
     cursor: [openCursor],
     chat: [openChat],
@@ -73,7 +70,7 @@ export async function openAgentChat(
     clipboard: [],
   };
   const context = { execute, copy, payload, options };
-  for (const route of routes[target]) {
+  for (const route of routes[environment.target]) {
     const opened = await route(context);
     if (opened) {
       return opened;
@@ -100,7 +97,7 @@ async function openCursor({
   options,
 }: RouteContext): Promise<ChatTarget | undefined> {
   if (
-    options.environment?.commands.has(AGENT_COMMANDS.cursorChat) === false ||
+    !options.environment.commands.has(AGENT_COMMANDS.cursorChat) ||
     !(await tryCommand(execute, AGENT_COMMANDS.cursorChat))
   ) {
     return undefined;
@@ -110,10 +107,7 @@ async function openCursor({
 }
 
 /** Claude Code or Codex is installed: the user may be working in it. */
-function hasOtherAgent(environment: AgentEnvironment | undefined): boolean {
-  if (!environment) {
-    return false;
-  }
+function hasOtherAgent(environment: AgentEnvironment): boolean {
   const { commands } = environment;
   return (
     environment.agentExtensions.size > 0 ||
@@ -128,8 +122,7 @@ async function openClaudeCode({
   options,
 }: RouteContext): Promise<ChatTarget | undefined> {
   const opened =
-    options.environment?.commands.has(AGENT_COMMANDS.claudeCodeOpen) !==
-      false &&
+    options.environment.commands.has(AGENT_COMMANDS.claudeCodeOpen) &&
     // (viewColumn, initialPrompt): a new conversation with the prompt typed in, not sent.
     (await tryCommand(
       execute,
@@ -141,12 +134,11 @@ async function openClaudeCode({
 }
 
 /** VS Code registers its chat command even with no chat extension to answer. */
-function chatAnswers(environment: AgentEnvironment | undefined): boolean {
+function chatAnswers(environment: AgentEnvironment): boolean {
   return (
-    !environment ||
-    (environment.hasChatParticipant &&
-      !environment.chatDisabled &&
-      environment.commands.has(AGENT_COMMANDS.chatOpen))
+    environment.hasChatParticipant &&
+    !environment.chatDisabled &&
+    environment.commands.has(AGENT_COMMANDS.chatOpen)
   );
 }
 
@@ -189,8 +181,6 @@ async function attachToCodex({
 }: RouteContext): Promise<ChatTarget | undefined> {
   const { environment, writeScratchFile } = options;
   if (
-    !environment ||
-    !writeScratchFile ||
     !environment.commands.has(AGENT_COMMANDS.codexAddFile) ||
     !environment.commands.has(AGENT_COMMANDS.codexOpen)
   ) {

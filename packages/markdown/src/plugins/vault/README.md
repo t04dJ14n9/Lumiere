@@ -29,10 +29,10 @@ seconds, not 2, because a write lists every file of the vault.
 
 `vaults.open` opens a note at an offset or fragment through the `navigation`
 host service, from its vault's root, or its own folder's for a note outside the
-workspace. A note it cannot place, or a host without navigation, is logged as a
-warning rather than ignored. Where the host says file names ignore case
-(`VaultSystem.ignoresCase`: VS Code on Windows and macOS for `file:` URIs), a
-note's URI is inside its workspace folder whatever the case of the folder part.
+workspace. A note it cannot place is logged as a warning rather than ignored.
+Where file names ignore case (`VaultSystem.ignoresCase`: `file:` URIs on
+Windows and macOS), a note's URI is inside its workspace folder whatever the
+case of the folder part.
 
 Link resolution follows Obsidian's `getLinkpathDest` (DESIGN §12.3). When a
 file appears, disappears or is renamed, only notes whose links mention its

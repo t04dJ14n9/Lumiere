@@ -8,6 +8,7 @@ const ROOT = "file:///project";
 
 function memoryFiles(written: Map<string, string>): WorkspaceFiles {
   return {
+    async authorize() {},
     async readText(uri) {
       return written.get(uri);
     },

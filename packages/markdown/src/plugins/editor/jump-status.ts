@@ -24,7 +24,7 @@ export function createJumpStatus(views: WorkbenchViews | undefined): {
   update(state: JumpStatusState): void;
   dispose(): void;
 } {
-  if (!views?.statusBar) {
+  if (!views) {
     return { update() {}, dispose() {} };
   }
   const arrows: Array<{

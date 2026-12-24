@@ -167,8 +167,7 @@ typed in a field, such as a property value); webview injects `editor` and `rpc`,
 `hostDocuments`, `dialogs` (the message when a block id is not written) and
 `pdfOutlines` (`src/shared/pdf-outlines.ts`: the extension's root provides it
 from VSCodian PDF; the editor host hands it to each panel). The window half injects `vaults`, the host services `settings` and
-`hostDocuments`, and optionally `pdfOutlines`, and does nothing where
-`hostDocuments` has no `registerCompletions`. Emits the
+`hostDocuments`, and optionally `pdfOutlines`. Emits the
 `suggest/trigger` bail event; Links and
 Tags listen independently. `vscodian.markdown.plugins.suggest.enabled` defaults
 to true. No palette commands or assigned verify shortcuts.

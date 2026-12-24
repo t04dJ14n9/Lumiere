@@ -74,8 +74,7 @@ export function registerCaretFollowing(ctx: Context, open: OpenLink): void {
     );
   }
   // The same keys are VS Code keybindings too; stopping propagation keeps
-  // VS Code from running a key the editor handled a second time. Hosts
-  // without VS Code's keybindings have only these.
+  // VS Code from running a key the editor handled a second time.
   const bindings = LINK_COMMANDS.map(({ key, place }) => ({
     key,
     run: (view: EditorView) => follow(view, place),

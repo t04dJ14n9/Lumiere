@@ -138,7 +138,8 @@ export function fakeViews(
         setMessage: (message) => (record.message = message),
         async reveal() {},
         async expand() {},
-        async collapse() {},
+        async collapseAll() {},
+        keepsExpansion: true,
         get visible() {
           return record.visible;
         },

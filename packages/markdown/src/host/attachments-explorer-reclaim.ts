@@ -1,14 +1,13 @@
 /**
- * VS Code-only: offer to add a media file opened over a note as an
- * attachment, for Explorer drops without Shift.
+ * Offer to add a media file opened over a note as an attachment, for Explorer
+ * drops without Shift.
  *
  * Workbench disables pointer events on custom-editor webviews during Explorer
  * drags unless Shift is held, so the drop opens a pinned tab instead of
  * reaching the page. That open cannot be told apart from any other pinned
  * open in the note's group (`code image.png` in a terminal, Quick Open, a
  * double-click), so the tab stays open and the reader is asked; only
- * "Add to Note" closes it and inserts the embed. Portable hosts omit this
- * hook (no `tabGroups`).
+ * "Add to Note" closes it and inserts the embed.
  */
 import * as vscode from "vscode";
 import type { Disposer } from "@workshop/core";

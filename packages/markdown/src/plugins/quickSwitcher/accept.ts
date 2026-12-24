@@ -68,7 +68,7 @@ export class AcceptKeys {
     return acceptance;
   }
 
-  /** Hosts without context keys ignore it; never fail the switcher. */
+  /** Never fail the switcher over a context key. */
   private async setOpen(isOpen: boolean): Promise<void> {
     await this.commands
       .execute("setContext", SWITCHER_OPEN_CONTEXT, isOpen)

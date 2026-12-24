@@ -1,9 +1,6 @@
 import type { Context } from "@workshop/core";
 import type { SourceRead } from "../../attachments";
-import {
-  relativeFilePath,
-  walksSymbolicLink,
-} from "../../shared/workspace-path";
+import { relativeFilePath } from "../../shared/workspace-path";
 
 type Services = Pick<Context, "workspace" | "vaults">;
 
@@ -20,8 +17,8 @@ export function containedReader(
 ): SourceRead {
   return async (uri) => {
     try {
-      const inside = await containingRoot(services, noteUri, uri);
-      if (!inside || (await leavesThroughLink(services, inside, uri))) {
+      const root = await containingRoot(services, noteUri, uri);
+      if (!root || !(await services.workspace.realContains(root, uri))) {
         return undefined;
       }
       return await services.workspace.read(uri);
@@ -32,16 +29,12 @@ export function containedReader(
   };
 }
 
-interface Inside {
-  readonly root: string;
-  readonly relative: string;
-}
-
+/** The workspace folder or vault root that holds `uri` as written. */
 async function containingRoot(
   { workspace, vaults }: Services,
   noteUri: string,
   uri: string,
-): Promise<Inside | undefined> {
+): Promise<string | undefined> {
   // An encoded slash could name a different file to the host than to this check.
   if (/%(?:2f|5c)/iu.test(uri)) {
     return undefined;
@@ -51,25 +44,5 @@ async function containingRoot(
     ...workspace.folders(),
     ...(vault ? [vault.vault.index.root] : []),
   ];
-  for (const root of roots) {
-    const relative = relativeFilePath(uri, root);
-    if (relative !== undefined) {
-      return { root, relative };
-    }
-  }
-  return undefined;
-}
-
-/** Whether a symbolic link on the way, resolved where the host can, ends outside the root. */
-async function leavesThroughLink(
-  { workspace }: Services,
-  { root, relative }: Inside,
-  uri: string,
-): Promise<boolean> {
-  if (workspace.realContains) {
-    return !(await workspace.realContains(root, uri));
-  }
-  return walksSymbolicLink(relative, root, (link) =>
-    workspace.files.isSymbolicLink(link),
-  );
+  return roots.find((root) => relativeFilePath(uri, root) !== undefined);
 }

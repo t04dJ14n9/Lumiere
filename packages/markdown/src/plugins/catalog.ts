@@ -1,4 +1,3 @@
-import { unavailableSettings, unavailableSwitches } from "../shared/host-needs";
 import publicApi from "./publicApi/manifest";
 import document from "./document/manifest";
 import editor from "./editor/manifest";
@@ -10,7 +9,6 @@ import resources from "./resources/manifest";
 import vault from "./vault/manifest";
 import markers from "./markers/manifest";
 import inspectLayout from "./inspectLayout/manifest";
-import type { HostNeed } from "../shared/manifest";
 import agentBridge from "./agentBridge/manifest";
 import ideContext from "./ideContext/manifest";
 import cursorBridge from "./cursorBridge/manifest";
@@ -154,25 +152,4 @@ export const coreManifests: readonly Manifest[] = [
 /** Every plugin's manifest: the core, then the features. */
 export function allManifests(): readonly Manifest[] {
   return [...coreManifests, ...features, ...workbenchFeatures];
-}
-
-/** The settings a host offering `offered` should not show (shared/host-needs.ts). */
-export function settingsUnavailableIn(
-  offered: readonly HostNeed[],
-): ReadonlySet<string> {
-  return unavailableSettings(allManifests(), offered);
-}
-
-/** The switches of the plugins a host offering `offered` keeps off (shared/host-needs.ts). */
-export function switchesUnavailableIn(
-  offered: readonly HostNeed[],
-): ReadonlySet<string> {
-  return unavailableSwitches(allManifests(), offered);
-}
-
-/** Each plugin's title by its id ("lineNumbers" → "Line Numbers"), for settings pages. */
-export function pluginTitles(): ReadonlyMap<string, string> {
-  return new Map(
-    allManifests().map((manifest) => [manifest.id, manifest.title]),
-  );
 }

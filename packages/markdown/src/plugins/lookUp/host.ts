@@ -25,7 +25,7 @@ export const lookUpHost: Plugin<{ panel: PanelShell }> = {
   inject: { required: ["rpc", "navigation"] },
   apply(ctx) {
     const host: DictionaryHost = {
-      platform: hostPlatform(),
+      platform: process.platform,
       navigation: ctx.navigation,
     };
     ctx.effect(() =>
@@ -49,16 +49,4 @@ export async function openInDictionary(
     return false;
   }
   return host.navigation.external(lookUpUrl(request.word));
-}
-
-/**
- * The OS of the process the plugins run in. VS Code's extension host is
- * Node; a host that runs the plugins in a browser has no `process` (and no
- * Dictionary app to open), so there it is "". Read through `globalThis` so
- * the plugins also compile without Node's types.
- */
-function hostPlatform(): string {
-  const runtime = (globalThis as unknown as { process?: { platform?: string } })
-    .process;
-  return runtime?.platform ?? "";
 }

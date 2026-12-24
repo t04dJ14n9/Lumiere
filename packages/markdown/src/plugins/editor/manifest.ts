@@ -115,14 +115,6 @@ export default defineManifest({
     "statusBar",
     "clipboard",
   ],
-  // They decide how the note shares its file with VS Code's text editor.
-  settingNeeds: {
-    reclaimTextEditor: ["workbench"],
-    reclaimInPlaceTextEditor: ["workbench"],
-    warmTextDocument: ["workbench"],
-    // A host without VS Code's window saves notes itself, a moment after typing pauses.
-    autosave: ["workbench"],
-  },
   contributes: {
     commands: [
       { id: "jumpBack", title: "Go Back in Note", icon: "$(arrow-left)" },

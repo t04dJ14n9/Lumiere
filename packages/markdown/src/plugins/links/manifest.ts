@@ -46,8 +46,6 @@ export default defineManifest({
     newNoteFolder: "files.newNoteFolder",
     attachmentFolder: "files.attachmentFolder",
   },
-  // Only VS Code and Cursor open links in tabs of their own.
-  settingNeeds: { focusNewTab: ["workbench"] },
   contributes: {
     commands: [
       {

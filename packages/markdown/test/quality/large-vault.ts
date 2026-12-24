@@ -9,7 +9,7 @@ import type {} from "../../src/plugins/vault/api";
 import { protocol as editorProtocol } from "../../src/plugins/editor/protocol";
 import type { PanelShell } from "../../src/shared/host";
 import { Endpoint } from "../../src/shared/rpc/endpoint";
-import { fakeDocument, fakeHost } from "../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../support/vscode-fake";
 import { fakeViews } from "../unit/views/fakes";
 import { MemoryFileSystem, memorySystem, wait } from "../unit/vault/memory-fs";
 
@@ -103,6 +103,7 @@ export async function openVault(
     id: "panel",
     column: undefined,
     document: fakeDocument({ uri: NOTE }),
+    ...quietShell,
     cspSource: "test",
     trusted: true,
     transport: {

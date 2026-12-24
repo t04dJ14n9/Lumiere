@@ -1,32 +1,14 @@
 import type { Plugin } from "@workshop/core";
-import type { PanelPort, PanelShell } from "../../shared/host";
+import type { PanelPort } from "../../shared/host";
 import type {} from "../editor/api";
 import { protocol } from "./protocol";
 import { t } from "@workshop/l10n";
-
-/**
- * The panel's side: tells the editor whether the window's status bar will
- * show Vim's mode, so the editor can hide its own mode line.
- */
-export const vimPanelHost: Plugin<{ panel: PanelShell }> = {
-  name: "vim",
-  inject: { required: ["rpc", "views"] },
-  apply(ctx) {
-    const { rpc, views } = ctx;
-    ctx.effect(() =>
-      rpc.handle(protocol, "statusBar", async () => Boolean(views.statusBar)),
-    );
-  },
-};
 
 /** Vim's mode for the active VSCodian editor, in the window's status bar. */
 export const vimHost: Plugin = {
   name: "vim",
   inject: { required: ["views", "editors"] },
   apply(ctx) {
-    if (!ctx.views.statusBar) {
-      return;
-    }
     const status = ctx.views.status("vscodian.markdown.vim", 100, {
       alignment: "left",
     });

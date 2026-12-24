@@ -54,8 +54,8 @@ export interface BootstrapOptions {
 
 /**
  * Start VSCodian's plugins in `root` (the extension's plugin tree;
- * tests get a fresh one). Nothing here may import `vscode`: other editors
- * start the same plugins over their own host services.
+ * tests get a fresh one). Nothing here may import `vscode`: unit tests start
+ * the same plugins over fake host services.
  */
 export async function bootstrap(
   host: HostServices,

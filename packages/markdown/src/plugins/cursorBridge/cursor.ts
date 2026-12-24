@@ -52,16 +52,16 @@ export async function openCursorChat(
   execute: Execute,
   copy: (text: string) => Promise<void>,
   selectionText: string,
-  commands?: ReadonlySet<string>,
+  commands: ReadonlySet<string>,
 ): Promise<CursorChatTarget> {
   if (
-    commands?.has(CURSOR_COMMANDS.chat) !== false &&
+    commands.has(CURSOR_COMMANDS.chat) &&
     (await tryCommand(execute, CURSOR_COMMANDS.chat))
   ) {
     return "chat";
   }
   if (
-    commands?.has(CURSOR_COMMANDS.chatFallback) !== false &&
+    commands.has(CURSOR_COMMANDS.chatFallback) &&
     (await tryCommand(execute, CURSOR_COMMANDS.chatFallback))
   ) {
     if (selectionText) {
@@ -87,10 +87,10 @@ export async function openCursorChat(
  */
 export async function openCursorEdit(
   execute: Execute,
-  commands?: ReadonlySet<string>,
+  commands: ReadonlySet<string>,
   target?: CursorEditInvocation,
 ): Promise<CursorEditTarget> {
-  if (commands?.has(CURSOR_COMMANDS.edit) === false) {
+  if (!commands.has(CURSOR_COMMANDS.edit)) {
     return undefined;
   }
   const args = target ? [editArgs(target)] : [];
@@ -103,10 +103,8 @@ export async function openCursorEdit(
 }
 
 /** Whether the Cursor Edit command id is present in a discovered command set. */
-export function cursorEditAvailable(
-  commands: ReadonlySet<string> | undefined,
-): boolean {
-  return commands?.has(CURSOR_COMMANDS.edit) !== false;
+export function cursorEditAvailable(commands: ReadonlySet<string>): boolean {
+  return commands.has(CURSOR_COMMANDS.edit);
 }
 
 function editArgs(target: CursorEditInvocation): {

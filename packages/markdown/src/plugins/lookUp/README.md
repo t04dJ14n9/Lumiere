@@ -52,9 +52,7 @@ per note, injects `rpc` and the host service `navigation`. Neither provides
 a service or listens to or emits kernel events. The webview command is
 `editor:look-up`, behind `vscodian.markdown.lookUp` (context menu only; not in
 the palette). `vscodian.markdown.plugins.lookUp.enabled` defaults to true. The
-plugin needs VS Code's window (`needs: ["workbench"]`): its menu item
-depends on VS Code's `isMac` context key, so a host without that window
-keeps the plugin off.
+menu item depends on VS Code's `isMac` context key.
 
 ## Limits and differences from Obsidian
 

@@ -75,8 +75,7 @@ export interface SettingsAccess {
    * the user's settings). With `scope: "workspaceFolder"`, a key the user's
    * settings would hold goes to `resource`'s workspace folder instead (or
    * the workspace, when `resource` is in no folder), so the value stays
-   * with that vault, as Obsidian keeps it in the vault's `app.json`. Hosts
-   * with a single settings store ignore `scope`.
+   * with that vault, as Obsidian keeps it in the vault's `app.json`.
    */
   update(
     key: string,

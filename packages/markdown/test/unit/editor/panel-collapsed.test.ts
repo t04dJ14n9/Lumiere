@@ -9,7 +9,7 @@ import type {
 } from "../../../src/plugins/document/api";
 import { COLLAPSED_NOTES_KEY } from "../../../src/shared/properties-collapse";
 import { Endpoint } from "../../../src/shared/rpc/endpoint";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 
 const URI = "file:///notes/a.md";
 const TEXT =
@@ -39,6 +39,7 @@ async function open(collapsed: Record<string, true>) {
     id: "panel",
     column: undefined,
     document: fakeDocument({ uri: URI, getText: () => TEXT }),
+    ...quietShell,
     cspSource: "test",
     trusted: true,
     transport: {

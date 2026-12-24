@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { RuntimePluginState } from "../../../src/shared/plugin-state";
 import { bootstrap } from "../../../src/host/bootstrap";
 import type { PanelShell } from "../../../src/shared/host";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 import { fakeViews } from "../views/fakes";
 import { MemoryFileSystem, memorySystem, wait } from "../vault/memory-fs";
 
@@ -28,6 +28,7 @@ function shell(uri: string): PanelShell {
     id: "panel",
     column: undefined,
     document: fakeDocument({ uri }),
+    ...quietShell,
     cspSource: "test",
     trusted: false,
     transport: { send() {}, listen: () => () => {} },

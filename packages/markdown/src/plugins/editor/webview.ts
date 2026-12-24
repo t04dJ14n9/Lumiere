@@ -48,7 +48,6 @@ import { reportWebviewFocus } from "./focus-report";
 import { selectionDragScroll } from "./drag-scroll";
 import { multipleCarets } from "./multiple-carets";
 import { focusOpensKeyboard } from "../../webview/ui/soft-keyboard";
-import { chromeInsetMargins } from "../../webview/ui/chrome-inset";
 import {
   placeOpeningSelection,
   type OpeningSelection,
@@ -230,7 +229,6 @@ function createEditorView(
           }),
         }),
         menuSelectionContext,
-        chromeInsetMargins,
         Prec.lowest(EditorView.contentAttributes.of({ spellcheck: "false" })),
         // BH-040/047: Tab/Shift+Tab and Mod-[/] via DOM so Vim cannot swallow indent.
         indentationDom(),

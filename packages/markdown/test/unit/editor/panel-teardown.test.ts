@@ -5,7 +5,7 @@ import { createRoot } from "@workshop/core";
 import { editorHost } from "../../../src/plugins/editor/host";
 import type { PanelShell } from "../../../src/shared/host";
 import type { DocumentSession } from "../../../src/plugins/document/api";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 
 function gate() {
   let open!: () => void;
@@ -62,6 +62,7 @@ async function hostWithPanel() {
     id: "one",
     column: undefined,
     document: fakeDocument(),
+    ...quietShell,
     cspSource: "test",
     trusted: false,
     transport: { send() {}, listen: () => () => {} },

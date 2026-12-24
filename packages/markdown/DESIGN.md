@@ -1209,8 +1209,7 @@ Rules:
   Mod+Enter and Mod+Alt+Enter are contributed (Mod+K and Mod+L not in
   Cursor), each scoped to the focused note. All but Mod+; are also handled in
   the editor's own keymap, which stops the event so VS Code does not run them
-  twice and which works in hosts without VS Code's keybindings; Find and
-  Replace are the editor's own keys. A second owner decision (2026-11-21)
+  twice; Find and Replace are the editor's own keys. A second owner decision (2026-11-21)
   gave Alt+Enter and Mod+Enter back to Obsidian's link commands: until then
   Alt+Enter was VSCodian's Page Preview key and Mod+Enter followed in place.
   The link keys act on the caret of the editor that has the focus, a table

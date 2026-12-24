@@ -311,10 +311,9 @@ export class NoteResources implements Resources {
     const { host, vault } = this.options;
     const { workspace } = host;
     const stat = await workspace.stat(source);
-    const realContains = workspace.realContains?.bind(workspace);
     await containedResource(vault.root, source, stat.symbolicLink, {
       inspect: (uri) => workspace.stat(uri),
-      ...(realContains ? { realContains } : {}),
+      realContains: (root, uri) => workspace.realContains(root, uri),
     });
     return stat;
   }

@@ -18,7 +18,7 @@ When enabled, cursor movement, scrolling, panel changes and view visibility
 reveal and select the current section without taking focus. A scroll follows
 where the reader is (`reading-position.ts`, the plugin's webview half): the
 first line visible at the top of the editor viewport, below the sticky
-headings and the embedder's controls (`--vscodian-inset-top`), so a heading a
+headings, so a heading a
 jump put right under the pins is the one read. Caret moves still follow via
 `followCaret`, and the caret wins: a scroll the caret caused (an arrow past
 the bottom, Page Down, Ctrl+End, find next) is not reported, so the caret's
@@ -39,8 +39,7 @@ them and collapses nothing. Rows stay open across the refresh an edit makes
 (VS Code keeps them by id), so typing does not flash the tree either. A
 follow that is superseded while only opening rows (common while scrolling)
 keeps that model too, so the next follow does not Collapse All. Follows
-change the tree one at a time; hosts without the native collapse close the
-other rows one by one whenever the path changes. `all` starts every parent
+change the tree one at a time. `all` starts every parent
 expanded and follow only selects. Version and panel identity guards discard stale captures. Collapse All uses VS Code's native tree action;
 Expand All reveals every node in order so deeply nested headings also expand.
 Clicking a heading opens the note at its offset; the links plugin's `navigate` then
@@ -61,9 +60,9 @@ so the last one held back is applied when the window ends (scroll on to
 another section within the second and stop, and the outline moves there a
 moment later), unless a caret move or another click came after it. The
 accordion applies again once the caret or the reading position moves on.
-Above the first heading (frontmatter or a preamble) no section is current, and
-Obsidian clears the highlight; the view does the same through the tree's
-optional `clearSelection`, leaving the open rows as they are.
+Above the first heading (frontmatter or a preamble) no section is current.
+Obsidian clears the highlight; VS Code's tree cannot unselect a row, so the
+last one stays selected.
 
 Dragging a heading's row moves its section: the heading, its text and its
 subheadings, up to the next heading of the same or a higher level. Dropped

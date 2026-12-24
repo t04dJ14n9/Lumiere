@@ -8,7 +8,7 @@
  * (EditorDropTarget sets pinned:true); the VS Code adapter reclaim hook
  * (`customEditors.registerExplorerAttachmentReclaim`) converts matching
  * pinned media tabs back into timestamp attachments. Preview (single-click)
- * opens are left alone. Portable hosts omit the hook.
+ * opens are left alone.
  */
 import type { Context, Plugin, PluginHandle } from "@workshop/core";
 import {
@@ -50,8 +50,8 @@ export const attachmentsHost: Plugin = {
       "dialogs",
       "hostDocuments",
       "hostCommands",
+      "customEditors",
     ],
-    optional: ["customEditors"],
   },
   apply(ctx) {
     answerNotePages(ctx);
@@ -102,16 +102,12 @@ function answerNotePages(ctx: Context): void {
 }
 
 /**
- * When the VS Code adapter offers Explorer drop reclaim, convert matching
- * pinned media tabs into attachments on the prior VSCodian note.
+ * Explorer drop reclaim: convert matching pinned media tabs into attachments
+ * on the prior VSCodian note.
  */
 function reclaimExplorerOpens(ctx: Context): void {
-  const register = ctx.customEditors?.registerExplorerAttachmentReclaim;
-  if (!register) {
-    return;
-  }
   ctx.effect(() =>
-    register({
+    ctx.customEditors.registerExplorerAttachmentReclaim({
       reclaim: async ({ resourceUri, column, vscodianUri }) => {
         const panel = ctx.editors
           .all()

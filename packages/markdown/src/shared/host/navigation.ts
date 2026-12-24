@@ -33,8 +33,7 @@ export type OpenPlace = "here" | "tab" | "side";
 
 /**
  * How the destination takes the reader's attention. `preserveFocus` opens it
- * without moving the keyboard focus to it (VS Code's own option of that name);
- * hosts with no tabs of their own ignore it.
+ * without moving the keyboard focus to it (VS Code's own option of that name).
  */
 export interface OpenOptions {
   preserveFocus?: boolean;
@@ -47,7 +46,7 @@ export interface OpenOptions {
 
 /** Opening notes, links and locations in VS Code. */
 export interface Navigation {
-  begin?(): NavigationIntent;
+  begin(): NavigationIntent;
   registerReveal(panel: RevealPanel): Disposer;
   /** VS Code's document link provider for notes opened as text. */
   registerNativeLinks(): Disposer;

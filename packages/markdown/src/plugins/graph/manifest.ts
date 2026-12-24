@@ -39,7 +39,6 @@ export default defineManifest({
   defaultEnabled: true,
   surfaces: ["host"],
   capabilities: ["commands", "vaultIndex", "navigation", "views"],
-  needs: ["panels"],
   config,
   contributes: {
     commands: [

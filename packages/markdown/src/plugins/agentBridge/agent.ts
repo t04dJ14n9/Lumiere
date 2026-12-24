@@ -111,14 +111,12 @@ export class AgentHandoff {
       payload,
       {
         signal: this.stopped.signal,
-        ...(environment && { environment }),
-        ...(host.agentHost.writeScratchFile && {
-          writeScratchFile: (content: string) =>
-            host.agentHost.writeScratchFile(
-              scratchName(reference.text),
-              scratchText(content, reference),
-            ),
-        }),
+        environment,
+        writeScratchFile: (content) =>
+          host.agentHost.writeScratchFile(
+            scratchName(reference.text),
+            scratchText(content, reference),
+          ),
       },
     );
     const notice = copiedNotice(target, isShortEnoughToQuote(text));

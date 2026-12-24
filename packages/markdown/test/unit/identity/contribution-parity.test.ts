@@ -221,7 +221,7 @@ function activePanel(): EditorPanel {
     rpc: {
       handle: () => () => {},
       notify() {},
-      call: async () => undefined,
+      call: async () => ({ mode: "source" }),
       on: () => () => {},
     },
   } as unknown as EditorPanel;
@@ -390,7 +390,8 @@ function viewHostWorkbench(
           setMessage() {},
           reveal: async () => {},
           expand: async () => {},
-          collapse: async () => {},
+          collapseAll: async () => {},
+          keepsExpansion: true,
           visible: false,
           onVisibilityChanged: () => () => {},
           dispose() {},

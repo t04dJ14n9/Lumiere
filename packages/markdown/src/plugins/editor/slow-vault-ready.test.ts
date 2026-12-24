@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fakeDocument, fakeHost } from "../../../test/support/vscode-fake";
+import {
+  fakeDocument,
+  fakeHost,
+  quietShell,
+} from "../../../test/support/vscode-fake";
 import type { PanelShell } from "../../shared/host";
 import { Endpoint } from "../../shared/rpc/endpoint";
 import type { Documents, DocumentSession } from "../document/api";
@@ -32,6 +36,7 @@ test("createPanel ready resolves promptly when panel plugins settle without a va
     id: "panel-ceph",
     column: undefined,
     document: fakeDocument({ uri: NOTE_URI, getText: () => NOTE_TEXT }),
+    ...quietShell,
     cspSource: "test",
     trusted: true,
     transport: {

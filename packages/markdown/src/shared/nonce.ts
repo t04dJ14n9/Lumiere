@@ -1,6 +1,6 @@
 /**
- * Script nonces for webview pages, from the Web Crypto global that Node and
- * browsers both have, so a host without `node:crypto` can render pages.
+ * Script nonces for webview pages, from the Web Crypto global: shared code may
+ * not import `node:crypto`.
  */
 
 // The pure layer has no DOM or Node types; both runtimes define these.

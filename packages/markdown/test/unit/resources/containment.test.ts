@@ -9,6 +9,7 @@ import {
   containedResource,
 } from "../../../src/plugins/resources/containment";
 import { realContains } from "../../../src/host/real-contains";
+const unlinked = async () => ({ symbolicLink: false });
 test("resource containment rejects sibling prefixes, traversal and different authorities", () => {
   assert.equal(contains("file:///vault", "file:///vault/note.md"), true);
   for (const uri of [
@@ -32,31 +33,23 @@ test("realpath checks reject symlink escapes while permitting contained files", 
       pathToFileURL(join(temp, "vault")).href,
       pathToFileURL(join(temp, "vault/note.md")).href,
       false,
-      { realContains },
+      { inspect: unlinked, realContains },
     );
     await assert.rejects(
       containedResource(
         pathToFileURL(join(temp, "vault")).href,
         pathToFileURL(join(temp, "vault/escape.md")).href,
         true,
-        { realContains },
+        { inspect: unlinked, realContains },
       ),
       /symlink escapes/,
-    );
-    // Without real paths (a browser host), any link is refused.
-    await assert.rejects(
-      containedResource(
-        pathToFileURL(join(temp, "vault")).href,
-        pathToFileURL(join(temp, "vault/escape.md")).href,
-        true,
-      ),
-      /Virtual symbolic/,
     );
     await assert.rejects(
       containedResource(
         "vscode-remote://host/vault",
         "vscode-remote://host/vault/file",
         true,
+        { inspect: unlinked, realContains },
       ),
       /Virtual symbolic/,
     );
@@ -70,7 +63,10 @@ test("virtual resource checks reject symlinked ancestor directories", async () =
       "vscode-remote://host/vault",
       "vscode-remote://host/vault/link/note.md",
       false,
-      { inspect: async (uri) => ({ symbolicLink: uri.endsWith("/link") }) },
+      {
+        inspect: async (uri) => ({ symbolicLink: uri.endsWith("/link") }),
+        realContains,
+      },
     ),
     /Virtual symbolic/,
   );

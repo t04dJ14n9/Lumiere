@@ -56,7 +56,6 @@ Only **Add to Note** closes the tab, copies the file into
 is only linked), and inserts the embed. Such an
 open looks exactly like `code image.png` in a terminal, Quick Open or a
 double-click, which used to be inserted into the note without asking.
-Portable hosts omit the hook.
 
 ### Delete attachments when deleting files
 
@@ -192,8 +191,7 @@ A Markdown link frees only the file a click opens (the order of
 file whose name another file in the vault shares is never offered, since a link
 may name either. A note whose links could not be parsed, and a vault listing
 past the 50,000-file limit, offer nothing. Each vault decides for the notes it
-owns (the nearest one, when vaults nest). A host that does not report deletions
-hides the setting.
+owns (the nearest one, when vaults nest).
 
 Single-click preview media while a VSCodian note is focused is left alone
 (preview tabs are not offered). Any other pinned open of media in the note's
@@ -203,10 +201,8 @@ file; ignoring it keeps the image open and the note unchanged. Open-to-the-side 
 
 Download Attachments differs from Obsidian's: Obsidian shows a gallery of
 thumbnails to untick; we show a checklist of file names, hosts and URLs, because
-the host services draw no images (VS Code's multi-select quick pick; outside VS
-Code, a checkbox list in the page). A host may show only the first 256 rows, so
-a note with more than that offers the first 256 only. Read from Obsidian
-1.15.0's code, the other differences are:
+the host services draw no images (VS Code's multi-select quick pick). Read from
+Obsidian 1.15.0's code, the other differences are:
 
 - A URL that serves no image is skipped here and named in the summary;
   Obsidian saves the answer as `Image.jpg`.

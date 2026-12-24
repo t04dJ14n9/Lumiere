@@ -30,29 +30,28 @@ export interface PanelShell {
   setHTML(html: string): void;
   asset(relative: string): string;
   /**
-   * The PDF engine (embedpdf.wasm) for PDF embeds, when the host serves it
-   * from elsewhere than `asset("webview/embedpdf.wasm")`: the VS Code
-   * extension ships one copy, the PDF viewer's.
+   * The PDF engine (embedpdf.wasm) for PDF embeds: the extension ships one
+   * copy, the PDF viewer's.
    */
-  readonly pdfEngine?: string;
+  readonly pdfEngine: string;
   /**
    * Files under the extension's dist/markdown the page will fetch right
    * after its entry, so the page can ask for them all at once.
    */
-  readonly preload?: readonly string[];
+  readonly preload: readonly string[];
   /**
    * The files in `preload` that only a note with a frontmatter fence fetches
    * before first paint (the Properties sheet's YAML runtime): the page leaves
    * their hints out for a note without one.
    */
-  readonly preloadWithFrontmatter?: readonly string[];
+  readonly preloadWithFrontmatter: readonly string[];
   resource(uri: string): string;
   onDispose(listener: () => void): Disposer;
   onState(listener: () => void): Disposer;
   /** Report the editor's current selection offsets to VS Code's CustomTextEditorNavigation. */
-  reportSelection?(selection: { anchor: number; head: number }): void;
+  reportSelection(selection: { anchor: number; head: number }): void;
   /** Bind view state capture/restore handlers for VS Code's CustomTextEditorNavigation. */
-  bindViewState?(handlers: {
+  bindViewState(handlers: {
     capture(): Promise<unknown>;
     restore(state: unknown): Promise<void>;
   }): Disposer;
@@ -74,8 +73,7 @@ export interface PanelPort {
 
 /**
  * Handlers for reclaiming Explorer drop-without-Shift media tabs as
- * attachments. Implemented by the attachments host; wired only where the
- * adapter has `tabGroups` (VS Code).
+ * attachments. Implemented by the attachments host.
  */
 export interface ExplorerAttachmentReclaimHandlers {
   reclaim(args: {
@@ -93,10 +91,10 @@ export interface CustomEditors {
     open: (panel: PanelShell) => void,
   ): Disposer;
   /**
-   * VS Code only: watch Explorer open-on-drop pinned media tabs and turn them
-   * into attachments. Portable hosts omit this.
+   * Watch Explorer open-on-drop pinned media tabs and turn them into
+   * attachments.
    */
-  registerExplorerAttachmentReclaim?(
+  registerExplorerAttachmentReclaim(
     handlers: ExplorerAttachmentReclaimHandlers,
   ): Disposer;
 }

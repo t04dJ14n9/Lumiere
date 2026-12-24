@@ -171,6 +171,8 @@ test("loadVaultCssSnippets loads only the snippets appearance.json enables", asy
 
   const workspace: HostWorkspace = {
     folders: () => ["file:///vault"],
+    onDidChangeFolders: () => () => {},
+    realContains: async () => true,
     isTrusted: () => true,
     onDidGrantTrust: () => () => {},
     read: async () => new Uint8Array(),

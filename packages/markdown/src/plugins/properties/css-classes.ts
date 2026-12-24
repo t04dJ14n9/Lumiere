@@ -109,6 +109,6 @@ export function registerVaultSnippets(ctx: Context, signal: AbortSignal): void {
     .call(protocol, "snippets", {})
     .then(applySnippets)
     .catch(() => {
-      // Optional on hosts that do not provide vault snippets.
+      // Snippets are optional: the note is drawn without them.
     });
 }

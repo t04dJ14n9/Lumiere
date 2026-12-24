@@ -11,10 +11,10 @@ const vim = { vim: { enabled: true, config: {} } };
 const lastStatus = (page: Page) =>
   page.evaluate(() => window.harness.vimStatus.at(-1));
 
-test("with a host status bar the mode goes there and the panel opens only for prompts", async ({
+test("the mode goes to the status bar and the panel opens only for prompts", async ({
   page,
 }) => {
-  await open(page, TEXT, "obsidian", { features: vim, vimStatusBar: true });
+  await open(page, TEXT, "obsidian", { features: vim });
   const editor = page.getByRole("textbox", { name: "Markdown content" });
   await editor.click();
   await page.keyboard.press("Escape");
@@ -47,7 +47,7 @@ test("with a host status bar the mode goes there and the panel opens only for pr
 test("a table cell's : prompt still shows on the hidden note panel", async ({
   page,
 }) => {
-  await open(page, TEXT, "obsidian", { features: vim, vimStatusBar: true });
+  await open(page, TEXT, "obsidian", { features: vim });
   await page.locator(".hybrid-table .table-cell-content").first().click();
   await page.keyboard.press("Escape");
   await page.keyboard.type(":w");
@@ -59,16 +59,4 @@ test("a table cell's : prompt still shows on the hidden note panel", async ({
   await expect(
     page.locator(".cm-editor > .cm-panels-bottom").first(),
   ).toBeHidden();
-});
-
-test("without a host status bar Vim's own panel keeps the mode", async ({
-  page,
-}) => {
-  await open(page, TEXT, "obsidian", { features: vim });
-  await page.getByRole("textbox", { name: "Markdown content" }).click();
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".cm-vim-panel").first()).toContainText(
-    "--NORMAL--",
-  );
-  expect(await page.evaluate(() => window.harness.vimStatus.length)).toBe(0);
 });

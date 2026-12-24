@@ -306,15 +306,14 @@ test("keeping the place leaves a view at the top, and a restore on its way, alon
 });
 
 /**
- * A note whose line at 40 starts 5000 px down, scrolled to the top, with the
- * embedder's controls `inset` px tall, and `spaceAbove` px of space above the
- * line's text (a heading's), unless its row is not drawn (`drawn: false`). A
+ * A note whose line at 40 starts 5000 px down, scrolled to the top, with
+ * `spaceAbove` px of space above the line's text (a heading's), unless its row is not drawn (`drawn: false`). A
  * scroll to a line goes through the view's scroll handler, as CodeMirror's
  * measuring does it.
  */
 function jumpedPanel(
   presentation: ReturnType<typeof createViewState>,
-  { inset = 0, spaceAbove = 0, drawn: initiallyDrawn = true } = {},
+  { spaceAbove = 0, drawn: initiallyDrawn = true } = {},
 ) {
   let drawn = initiallyDrawn;
   let state = EditorState.create({
@@ -334,12 +333,8 @@ function jumpedPanel(
     },
     dom: {
       ownerDocument: {
-        documentElement: {},
         defaultView: {
-          getComputedStyle: () => ({
-            getPropertyValue: () => `${inset}px`,
-            paddingTop: `${spaceAbove}px`,
-          }),
+          getComputedStyle: () => ({ paddingTop: `${spaceAbove}px` }),
         },
       },
     },
@@ -472,16 +467,6 @@ test("a line not drawn yet is held by its line's top, and by its text once drawn
   panel.line.top += 40;
   await panel.measure();
   assert.equal(panel.lineOnScreen, 5, "text at the margin");
-  await root.dispose();
-});
-
-test("a held line is placed below the embedder's controls too", async () => {
-  const root = createRoot();
-  const presentation = createViewState(root);
-  const panel = jumpedPanel(presentation, { inset: 48 });
-  presentation.holdAtTop(panel.view, 40, 22);
-  panel.scroll(40);
-  assert.equal(panel.lineOnScreen, 70, "inset 48 plus the sticky bar's 22");
   await root.dispose();
 });
 

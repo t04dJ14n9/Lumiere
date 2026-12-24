@@ -1,8 +1,7 @@
 import { Facet } from "@codemirror/state";
-import { Direction, EditorView, ViewPlugin } from "@codemirror/view";
-import type { ViewUpdate } from "@codemirror/view";
+import { Direction, ViewPlugin } from "@codemirror/view";
+import type { EditorView, ViewUpdate } from "@codemirror/view";
 import type { Heading } from "../../markdown/metadata/heading-extract";
-import { chromeInsetTop } from "../../webview/ui/chrome-inset";
 import { pinnedChromeHeight } from "../editor/api";
 import { headingIndex, stickyHeadings } from "./model";
 import { t } from "@workshop/l10n";
@@ -179,11 +178,7 @@ export class StickyScrollView {
     const scroll = view.scrollDOM.getBoundingClientRect();
     const content = view.contentDOM.getBoundingClientRect();
     const rowHeight = view.defaultLineHeight;
-    // Below the embedder's controls, where they float over the page.
-    const top =
-      scroll.top +
-      view.scrollDOM.clientTop +
-      chromeInsetTop(view.dom.ownerDocument);
+    const top = scroll.top + view.scrollDOM.clientTop;
     const limit = rowLimit(view, rowHeight);
     const index = view.state.field(headingIndex);
     // Probe the first line still visible *below* the sticky chrome. The
@@ -370,11 +365,8 @@ export function stickyScrollExtension(navigate: (position: number) => void) {
     pinnedChromeHeight.of(
       (view, position) => view.plugin(chrome)?.heightAt(position) ?? 0,
     ),
-    EditorView.scrollMargins.of((view) => ({
-      // Host chrome only. Sticky pin height is applied as scrollIntoView
-      // yMargin on pin click (see webview.ts) so resizing pins does not
-      // retarget scrollTop mid-read.
-      top: chromeInsetTop(view.dom.ownerDocument),
-    })),
+    // No scroll margin for the pins: their height is applied as
+    // scrollIntoView yMargin on a pin click (see webview.ts), so resizing
+    // pins does not retarget scrollTop mid-read.
   ];
 }

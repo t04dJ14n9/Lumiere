@@ -158,8 +158,7 @@ VS Code's `preserveFocus`, and a heading or block it names is scrolled to
 without moving the focus either. The tab is not opened in the background (a
 heading it names needs its page to exist), so it still becomes the visible one
 in its group, unlike Obsidian, where the old tab stays in front; a PDF always takes the focus
-(VSCodian PDF's Open Location command has no such option), and hosts with no tabs
-of their own ignore the setting.
+(VSCodian PDF's Open Location command has no such option).
 
 A reused side-open destination must be unambiguous among same-note panes;
 otherwise navigation fails clearly rather than choosing another pane. Ordinary

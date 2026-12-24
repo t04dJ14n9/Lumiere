@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { NoteResources } from "../../../src/plugins/resources/note-resources";
+import { realContains } from "../../../src/host/real-contains";
 import type { VaultIndex } from "../../../src/plugins/vault/api";
 import { MARKDOWN_EDITOR } from "../../../src/shared/editor-provider";
 import { diskNavigation, loadNavigation } from "../../support/disk-navigation";
@@ -697,6 +698,7 @@ function previewOver(root: string, source: string) {
           const found = await stat(fromUri(uri));
           return { mtime: found.mtimeMs, symbolicLink: false };
         },
+        realContains,
       },
       hostDocuments: {
         async open(uri: string) {

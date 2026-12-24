@@ -71,7 +71,6 @@
   "IDE context copied": "已复制 IDE 上下文",
   "IDE context copied (Codex temp FS unavailable)": "已复制 IDE 上下文（Codex 临时文件系统不可用）",
   "IDE context copied; Codex attach failed": "已复制 IDE 上下文；附加到 Codex 失败",
-  "IDE context is not available in this editor": "此编辑器中无法使用 IDE 上下文",
   "Images from the web are downloaded only in a trusted workspace.": "仅在受信任的工作区中才会下载来自网络的图片。",
   "Index": "暂存区",
   "Inline git changes": "内联 Git 更改",

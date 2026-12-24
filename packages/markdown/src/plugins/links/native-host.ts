@@ -4,8 +4,6 @@ export const nativeLinksHost: Plugin = {
   name: "links",
   inject: { required: ["dialogs", "settings", "navigation"] },
   apply(ctx) {
-    if (ctx.navigation.registerNativeLinks) {
-      ctx.effect(() => ctx.navigation.registerNativeLinks!());
-    }
+    ctx.effect(() => ctx.navigation.registerNativeLinks());
   },
 };

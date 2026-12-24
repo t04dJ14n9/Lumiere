@@ -1,6 +1,6 @@
 import { t } from "@workshop/l10n";
 import type { HostWorkspace, Navigation, NavigationIntent } from "./host";
-import { relativeFilePath, walksSymbolicLink } from "./workspace-path";
+import { relativeFilePath } from "./workspace-path";
 
 /**
  * Split a link into its path and `#fragment` before the host resolves it.
@@ -89,11 +89,7 @@ async function workspaceFileLink(
       }
       const relative = relativeFilePath(target, folder);
       if (relative !== undefined) {
-        return workspace.realContains
-          ? await workspace.realContains(root, uri)
-          : !(await walksSymbolicLink(relative, root, (file) =>
-              workspace.files.isSymbolicLink(file),
-            ));
+        return await workspace.realContains(root, uri);
       }
     }
   } catch {

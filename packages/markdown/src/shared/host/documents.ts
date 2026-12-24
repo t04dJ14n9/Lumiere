@@ -10,9 +10,9 @@ export interface HostDocument {
   readonly isUntitled: boolean;
   /**
    * How many editor tabs show the document, in every group and as text or a
-   * custom editor; undefined where the host cannot tell.
+   * custom editor.
    */
-  readonly tabs?: number;
+  readonly tabs: number;
   readonly eol: "\n" | "\r\n";
   getText(): string;
   save(): Promise<boolean>;
@@ -106,16 +106,13 @@ export interface HostDocuments {
    * Before files are deleted in VS Code, from the Explorer or by a workspace
    * edit (not by another program, which only the file watchers see). The
    * listener sees the files while they still exist and may return what to do
-   * once they are gone. Hosts that report no deletions never call it.
+   * once they are gone.
    */
   onWillDelete(
     listener: (
       uris: readonly string[],
     ) => AfterDelete | undefined | Promise<AfterDelete | undefined>,
   ): Disposer;
-  /**
-   * VS Code's suggest list for Markdown notes opened as text. Hosts without
-   * a text editor of their own leave it out.
-   */
-  registerCompletions?(provider: TextCompletionProvider): Disposer;
+  /** VS Code's suggest list for Markdown notes opened as text. */
+  registerCompletions(provider: TextCompletionProvider): Disposer;
 }

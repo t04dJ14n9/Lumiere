@@ -9,6 +9,12 @@ import type { VaultFile, VaultIndex } from "../vault/api";
 import { linksHost } from "./host";
 import { protocol } from "./protocol";
 
+/** The one intent these navigations begin, as `open` then receives it. */
+const intent = {
+  requestId: 0,
+  token: { cancelled: false, onCancel: () => () => {}, cancel() {} },
+};
+
 test("links host owns handlers, fixes source identity, confirms schemes and routes side and tab opens", async () => {
   let a: (value: unknown) => void = () => {};
   let b: (value: unknown) => void = () => {};
@@ -45,6 +51,7 @@ test("links host owns handlers, fixes source identity, confirms schemes and rout
   const confirms: string[] = [];
   const navigation: Navigation = {
     scheme: "vscode",
+    begin: () => intent,
     registerReveal: () => () => {},
     registerNativeLinks: () => () => {},
     external: async (href) => {
@@ -117,7 +124,7 @@ test("links host owns handlers, fixes source identity, confirms schemes and rout
     "Heading",
     "side",
     undefined,
-    undefined,
+    intent,
     { preserveFocus: false },
   ]);
   assert.equal((opens.at(-2) as { source: string }).source, panel.document.uri);
@@ -226,6 +233,7 @@ test("a wikilink with a colon or a bare percent opens or creates that note", asy
   const confirms: string[] = [];
   const navigation: Navigation = {
     scheme: "vscode",
+    begin: () => intent,
     registerReveal: () => () => {},
     registerNativeLinks: () => () => {},
     external: async (href) => {
@@ -293,7 +301,7 @@ test("a wikilink with a colon or a bare percent opens or creates that note", asy
       "",
       "here",
       undefined,
-      undefined,
+      intent,
       { preserveFocus: false },
     ],
   ]);
@@ -312,7 +320,7 @@ test("a wikilink with a colon or a bare percent opens or creates that note", asy
       "",
       "side",
       undefined,
-      undefined,
+      intent,
       { preserveFocus: false },
     ],
   ]);
@@ -427,6 +435,7 @@ async function linksOn(
   const confirms: string[] = [];
   const navigation: Navigation = {
     scheme,
+    begin: () => intent,
     registerReveal: () => () => {},
     registerNativeLinks: () => () => {},
     external: async (href) => {

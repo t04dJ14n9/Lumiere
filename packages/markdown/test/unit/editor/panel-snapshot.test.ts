@@ -7,7 +7,7 @@ import type {
   Documents,
   DocumentSession,
 } from "../../../src/plugins/document/api";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 
 const TEXT = "# Title\n\nFirst paragraph.\n";
 const NOTE: NoteSettings = { preset: "obsidian", mode: "livePreview" };
@@ -30,6 +30,7 @@ async function pageFor(
     id: "panel",
     column: undefined,
     document: fakeDocument({ uri: "file:///notes/a.md", getText: () => text }),
+    ...quietShell,
     cspSource: "test",
     trusted: true,
     ...(options.opening ? { openingSelection: options.opening } : {}),

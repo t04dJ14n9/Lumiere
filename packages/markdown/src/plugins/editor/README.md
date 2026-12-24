@@ -290,8 +290,8 @@ so the toggle leaves one tab rather than VSCodian + Text Editor side by side
 (BH-011 / BH-003). This is **not** Obsidian's Ctrl/Cmd+E (Live Preview ↔
 Source). In VS Code and Cursor the unbound **Toggle Live Preview/Source
 Mode** command runs this toggle too, so Source mode there is the host's text
-editor; a note already in VSCodian's Source mode goes back to Live Preview,
-and hosts without a text editor keep VSCodian's Source mode. Selection and
+editor; a note already in VSCodian's Source mode goes back to Live Preview.
+Selection and
 caret are not restored across the switch (`vscode.openWith` carries no
 range). In a text editor the key is bound only where the toggle acts, a `.md`
 file's own editor: a diff editor, an untitled buffer or a notebook cell keeps

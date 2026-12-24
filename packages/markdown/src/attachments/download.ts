@@ -204,8 +204,7 @@ const cut = (text: string, length: number): string =>
 
 /**
  * What a checklist of downloads shows for an image URL: its name, where it
- * is from, and the URL itself. Cut short, since a data URI can be megabytes
- * and a host may refuse to show a row that long.
+ * is from, and the URL itself. Cut short, since a data URI can be megabytes.
  */
 export function imageChoice(url: string): {
   label: string;

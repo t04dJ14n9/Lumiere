@@ -118,7 +118,10 @@ test("Edit returns the prompt id from aipopup.action.modal.generate with Monaco 
 
 test("Edit without overrides preserves the prompt id and passes no arguments", async () => {
   const h = host([CURSOR_COMMANDS.edit], { editResult: "retry-prompt-id" });
-  assert.equal(await openCursorEdit(h.execute), "retry-prompt-id");
+  assert.equal(
+    await openCursorEdit(h.execute, new Set([CURSOR_COMMANDS.edit])),
+    "retry-prompt-id",
+  );
   assert.deepEqual(h.args, [[]]);
 });
 
@@ -156,8 +159,7 @@ test("Edit returns undefined when the command set excludes Edit", async () => {
   assert.deepEqual(h.ran, []);
 });
 
-test("cursorEditAvailable is true when the command set is unknown or includes Edit", () => {
-  assert.equal(cursorEditAvailable(undefined), true);
+test("cursorEditAvailable is true only when the command set includes Edit", () => {
   assert.equal(cursorEditAvailable(new Set([CURSOR_COMMANDS.edit])), true);
   assert.equal(cursorEditAvailable(new Set()), false);
   assert.equal(cursorEditAvailable(new Set([CURSOR_COMMANDS.chat])), false);

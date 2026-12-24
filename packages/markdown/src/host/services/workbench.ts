@@ -54,7 +54,6 @@ export function createDialogs(): Dialogs {
 export function createWorkbenchViews(extensionUri: vscode.Uri): WorkbenchViews {
   return {
     tree: createTree,
-    statusBar: true,
     status: createStatus,
     panel: createVSCodianPanel(extensionUri),
     webviewView: createWebviewViews(extensionUri),
@@ -79,7 +78,6 @@ export function createActiveEditor(): ActiveEditor {
       ),
     closeSiblingTabs: closeToggleSiblingTabs,
     customEditorViewType: activeCustomEditorViewType,
-    hasTextEditor: true,
   };
 }
 
@@ -137,33 +135,28 @@ function textEditor(uri: string) {
 
 function treeDataProvider(
   source: TreeSource,
-  expansion: Map<string, boolean>,
   onDidChangeTreeData: vscode.Event<TreeNode | undefined>,
 ): vscode.TreeDataProvider<TreeNode> {
   return {
     onDidChangeTreeData,
     getChildren: (node) => (node ? source.children(node) : source.roots()),
     getParent: (node) => source.parent?.(node),
-    getTreeItem: (node) => treeItem(withExpansion(node, expansion)),
+    getTreeItem: treeItem,
   };
 }
 
 export const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
   const changed = new vscode.EventEmitter<TreeNode | undefined>();
-  const expansion = new Map<string, boolean>();
   const dragAndDropController = dragWithin(viewId, source);
   const { publishReady, ...treeOptions } = options ?? {};
   const view = vscode.window.createTreeView<TreeNode>(viewId, {
     ...treeOptions,
     ...(dragAndDropController && { dragAndDropController }),
-    treeDataProvider: treeDataProvider(source, expansion, changed.event),
+    treeDataProvider: treeDataProvider(source, changed.event),
   });
   const ready = publishReady ? markViewReady(viewId) : undefined;
   return {
-    refresh: () => {
-      expansion.clear();
-      changed.fire(undefined);
-    },
+    refresh: () => changed.fire(undefined),
     setMessage: (message) => {
       // VS Code removes the message when it is set to undefined; its typing
       // (`message?: string`) does not say so, and deleting the property
@@ -174,30 +167,15 @@ export const createTree: WorkbenchViews["tree"] = (viewId, source, options) => {
       if (!view.visible) {
         return;
       }
-      // A parent opened by reveal must be recorded. Collapse refreshes this
-      // node, and VS Code applies the new collapsibleState only when it
-      // changed. Leaves omit `expanded` and stay non-collapsible.
-      if (options?.expand && node.expanded !== undefined) {
-        expansion.set(node.id, true);
-      }
       await view.reveal(node, { select: true, focus: false, ...options });
     },
     expand: async (node) => {
       if (!view.visible) {
         return;
       }
-      expansion.set(node.id, true);
       await view.reveal(node, { expand: true, select: false, focus: false });
     },
-    collapse: async (node) => {
-      if (!view.visible) {
-        return;
-      }
-      expansion.set(node.id, false);
-      // Element-scoped refresh preserves the stable TreeItem id.
-      changed.fire(node);
-    },
-    collapseAll: () => collapseAll(view, expansion, viewId),
+    collapseAll: () => collapseAll(view, viewId),
     // TreeItem.id "is used to preserve the selection and expansion state of
     // the tree item" (VS Code API), and treeItem() sets it.
     keepsExpansion: true,
@@ -257,13 +235,11 @@ function dragWithin(
 
 async function collapseAll(
   view: vscode.TreeView<TreeNode>,
-  expansion: Map<string, boolean>,
   viewId: string,
 ): Promise<void> {
   if (!view.visible) {
     return;
   }
-  expansion.clear();
   await vscode.commands.executeCommand(
     `workbench.actions.treeView.${viewId}.collapseAll`,
   );
@@ -276,18 +252,6 @@ function collapsibleState(node: TreeNode): vscode.TreeItemCollapsibleState {
   return node.expanded
     ? vscode.TreeItemCollapsibleState.Expanded
     : vscode.TreeItemCollapsibleState.Collapsed;
-}
-
-/** `expanded` follows an accordion override when one was recorded. */
-function withExpansion(
-  node: TreeNode,
-  expansion: Map<string, boolean>,
-): TreeNode {
-  const override = expansion.get(node.id);
-  if (override === undefined) {
-    return node;
-  }
-  return { ...node, expanded: override };
 }
 
 function treeItem(node: TreeNode): vscode.TreeItem {
