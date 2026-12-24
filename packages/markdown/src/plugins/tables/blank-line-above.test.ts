@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { keepBlankLineAboveTables } from "./blank-line-above";
 
 const table = "| a |\n| - |\n| 1 |";
@@ -22,6 +23,8 @@ function edit(
       keepBlankLineAboveTables(() => applies),
     ],
   });
+  // On a busy machine the first parse can stop at its time limit.
+  ensureSyntaxTree(state, doc.length, 1e9);
   const next = state.update({
     changes: change,
     selection: { anchor: change.from + (change.insert?.length ?? 0) },
@@ -89,6 +92,7 @@ test("each caret of a multiple selection is kept apart from its table", () => {
       keepBlankLineAboveTables(() => true),
     ],
   });
+  ensureSyntaxTree(state, doc.length, 1e9);
   const typed = state.update(state.replaceSelection("x"), {
     userEvent: "input.type",
   }).state;
