@@ -4564,3 +4564,28 @@ test("an editor panel runs its scripts by nonce only, never by the webview's sou
     /script-src 'nonce-[^']+' 'wasm-unsafe-eval';/,
   );
 });
+
+test("revealing an editor keeps it in its own group, not the active one", () => {
+  const revealed: unknown[] = [];
+  const shells: PanelShell[] = [];
+  host.editorPanels.registerEditor(
+    MARKDOWN_EDITOR,
+    {
+      extensionUri: Uri.parse("file:///extension") as unknown as NativeUri,
+      documents: { wrap: () => ({}) } as never,
+    },
+    (shell) => shells.push(shell),
+  );
+  const { provider } = registeredProviders.at(-1)!;
+  const panel = {
+    viewColumn: 1,
+    webview: { cspSource: "", asWebviewUri: (uri: Uri) => uri },
+    onDidDispose: () => ({ dispose() {} }),
+    reveal: (column?: number) => revealed.push(column),
+  };
+  (
+    provider as { resolveCustomTextEditor(a: unknown, b: unknown): void }
+  ).resolveCustomTextEditor({ uri: Uri.parse(note) }, panel);
+  shells[0]!.reveal();
+  assert.deepEqual(revealed, [1]);
+});
