@@ -7,7 +7,7 @@ Markdown code, and the owner reviewing it. What the owner decided later is in
 VSCodian is a VS Code and Cursor extension that edits Markdown the
 way Obsidian does: one CodeMirror 6 surface in Live Preview, where Markdown
 renders in place and reveals its syntax around the caret. It is extracted from
-LLM Wiki for VS Code (`~/Code/human-learning`), as PDF Workbench
+LLM Wiki for VS Code (`~/Code/human-learning`), as VSCodian PDF
 (`~/Code/vscode-embedPDF`) was. It is rebuilt around one idea taken from
 [DeepSeek Harness](https://deepseek.com/harness/en/) and its
 [Cordis](https://github.com/cordiverse/cordis) kernel: **everything is a
@@ -26,7 +26,7 @@ plugin**.
 | Vault model | One host-side vault index (Obsidian's MetadataCache) replaces the three link resolvers and four whole-workspace scans in the source |
 | Host/webview contract | Typed RPC with validated schemas both ways. Plugins get namespaced channels; no hand-rolled request-ID maps |
 | Outside extensions | API v1: host plugins loaded through the API into an isolated context, plus data-only webview contributions (markers, actions, rendered code blocks). Webview code modules from other extensions are a designed v2 extension point |
-| Template | Mirror PDF Workbench: single package, `pnpm`, esbuild, `pnpm check` / `test:browser` / `test:vscode`, generated `contributes`, frozen versioned API, `API.md`, `CAPABILITIES.md` |
+| Template | Mirror VSCodian PDF: single package, `pnpm`, esbuild, `pnpm check` / `test:browser` / `test:vscode`, generated `contributes`, frozen versioned API, `API.md`, `CAPABILITIES.md` |
 | LLM Wiki | Not migrated in this project. LLM Wiki keeps its editor until a separate migration decision. Its Query badges and source links map onto API v1 (§18.4) |
 
 Open questions for the owner are in §25. Each has a recommended default, so
@@ -502,9 +502,9 @@ VS Code needs static `contributes`. `scripts/generate-contributions.ts` builds
 
 ### 6.5 Plugin management UI
 
-As in PDF Workbench: **VSCodian: Manage Plugins** opens Settings
-filtered to `vscodian.markdown.plugins`, and **Show Plugin Status** shows a
-quick pick of states for the active editor. `setPluginEnabled` and
+**VSCodian: Manage Plugins** opens Settings filtered to
+`vscodian.markdown.plugins`, and **Show Plugin Status** shows a quick pick of
+states for the active editor. `setPluginEnabled` and
 `resetPluginOverride` take an explicit scope (user, workspace, folder).
 
 ## 7. Services
@@ -662,8 +662,8 @@ Split `vscode-extension/src/markdown/provider.ts` (752 lines) into:
 
 The editor is described by an `EditorProvider` (`src/shared/editor-provider.ts`:
 view type, display name, file patterns, document kind, panel options);
-`workshop.registerEditor(provider, open)` and `src/host/editor-panels.ts`
-register whatever provider they are given and know nothing about Markdown.
+`registerEditor(provider, host, open)` in `src/host/editor-panels.ts`
+registers whatever provider it is given and knows nothing about Markdown.
 `MARKDOWN_EDITOR` is the single source of the view type and patterns for
 associations, reclaiming, navigation, renames and generated contributions.
 
@@ -1028,7 +1028,7 @@ only where a raw character would break the link.
 
 `NoteResources` keeps its containment checks: a resource must lie inside the
 vault root, `realpath` must not escape it on `file:` URIs, and on virtual file
-systems symbolic links are refused. It no longer searches; it asks
+systems symbolic links are refused. It does not search; it asks
 `vault.resolveLink`. Webview URLs carry `?v=<mtime>` to defeat caching, as now.
 
 ## 13. Plugin catalogue
@@ -1430,7 +1430,7 @@ The host `links` plugin owns one pipeline:
        (`#Heading`) moves in place whatever the key, except to the side:
        VS Code shows a note once in a group;
      - folders: §12.3;
-     - other files: `vscode.open`, so PDFs use PDF Workbench when it is the
+     - other files: `vscode.open`, so PDFs use VSCodian PDF when it is the
        default;
      - unresolved wikilinks: create the note in the new-note folder
        (`vscodian.markdown.files.newNoteFolder`), with the text of the
@@ -1440,19 +1440,14 @@ The host `links` plugin owns one pipeline:
 
 ## 17. Copy Link for Agents (`agentBridge` plugin)
 
-Owner decision (2026-10-09): the Copy for Agent command, Mod+Alt+C, its
-title button and menu items are removed; plain Ctrl/Cmd+C copies text.
-The single remaining action was then renamed **Copy Link for Agent** (it
-was Ask Agent about Selection; its title is now Copy Link for Agents); it keeps producing the text below, copies
+Owner decision (2026-10-09): no separate command copies the text alone; plain
+Ctrl/Cmd+C does that. **Copy Link for Agents** produces the text below, copies
 it, and opens a chat only when the editor's own chat is the only agent or
-`copyLinkForAgent.target` forces one. Nothing was published, so the
-command and setting are `copyLinkForAgent` (formerly `copyForAgent`,
-`askAgentAboutSelection`, `askAgent.target`) with no migration, and the
-public API has no agent methods or service. Review fixes (round 1) settled the names
-shared with Agent PDF Viewer: plugin `agentBridge`, service class
-`AgentHandoff`, command `copyLinkForAgent`; the plugin setting is now
+`copyLinkForAgent.target` forces one. The public API has no agent methods or
+service. The names are shared with VSCodian PDF: plugin `agentBridge`, service
+class `AgentHandoff`, command `copyLinkForAgent`; the plugin setting is
 `vscodian.markdown.plugins.agentBridge.enabled`. The text format is shared with
-Agent PDF Viewer and specified in `docs/agent-handoff-format.md`.
+VSCodian PDF and specified in `docs/agent-handoff-format.md`.
 
 Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
 
@@ -1464,8 +1459,7 @@ Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
   reference uses the full URI. Lines are 1-based, from source offsets (a
   selection ending at column 0 excludes that line, as now).
 - Line numbers must match the file on disk. With unsaved changes, interactive
-  Copy Link for Agents offers **Save and Copy**, **Copy Text Only** or **Cancel**, as
-  PDF Workbench does.
+  Copy Link for Agents offers **Save and Copy**, **Copy Text Only** or **Cancel**.
 - The selection is captured from the webview with `editor.captureSelection`
   after a flush, and is rejected if the document version moved (as
   `captureActiveSelectionContext` does). A table cell selection maps to its
@@ -1574,7 +1568,7 @@ export interface MarkdownWorkshopApi {
 
 `SelectionSnapshot` is frozen and host-held: `{ id, editorId, documentId,
 version, isDirty, sourceSha256?, from, to, startLine, endLine, text }`.
-Errors use PDF Workbench's codes (`EditorNotFound`, `InvalidArgument`,
+Errors use these codes (`EditorNotFound`, `InvalidArgument`,
 `PluginDisabled`, `StaleSelection`, `DocumentDirty`, `SourceChanged`,
 `Cancelled`, `DuplicateContribution`, …).
 
@@ -1607,8 +1601,7 @@ context.subscriptions.push(wiki);
 - They follow the same lifecycle, gating and error isolation. Enablement
   comes from `vscodian.markdown.plugins.external`.
 - IDs are namespaced under an installed owner extension; namespaces prevent
-  accidents but do not authenticate extensions sharing a host (same caveat as
-  PDF Workbench).
+  accidents but do not authenticate extensions sharing a host.
 
 ### 18.3 Markers
 
@@ -1634,7 +1627,7 @@ become an external plugin that resolves its anchors and sets markers.
 
 ### 18.4 Data-only webview contributions
 
-- **Selection and title actions**, as in PDF Workbench: plain labels and IDs;
+- **Selection and title actions**: plain labels and IDs;
   the callback runs in the host.
 - **Code block processors**: `ctx.codeBlocks.register({ language, render(source, context, token) })`
   returns `{ markdown }` or `{ html }`. The webview `codeBlocks` plugin claims
@@ -1772,7 +1765,7 @@ running", and "visual parity not observed".
 
 ## 22. Build and toolchain
 
-Same toolchain as PDF Workbench: pnpm, TypeScript (strict,
+The toolchain: pnpm, TypeScript (strict,
 `noUncheckedIndexedAccess`), esbuild, ESLint flat config with
 `consistent-type-imports`, Playwright, `@vscode/vsce`. Prettier (default
 options) formats the code, and `pnpm check` runs `prettier --check` first.
@@ -1798,12 +1791,12 @@ exceptions from changing unnoticed.
   with host types, one compiling `**/webview.ts` and its imports with DOM.
 
 Keep the Prism esbuild plugin (`scripts/prism.mjs`). Generate
-`THIRD_PARTY_NOTICES.md` like PDF Workbench. `.vscodeignore` is an allowlist
+`THIRD_PARTY_NOTICES.md`. `.vscodeignore` is an allowlist
 of `dist/` outputs and the docs.
 
-## 23. Boundaries with LLM Wiki and PDF Workbench
+## 23. Boundaries with LLM Wiki and VSCodian PDF
 
-- No runtime dependency on either. Both are optional neighbours.
+- The Markdown package has no runtime dependency on either.
 - LLM Wiki keeps its editor and identifiers until a separate migration
   decision. If both are installed, users choose with **Reopen Editor With…** or
   `workbench.editorAssociations`.
@@ -1814,7 +1807,7 @@ of `dist/` outputs and the docs.
   knowledge graph, repository sync, learning notes, terminal bridge,
   markdownlint and link diagnostics, Git diff.
 - PDF links open with `vscode.open`. A `page` fragment is passed through as
-  `#page=N`; PDF Workbench reads it.
+  `#page=N`; VSCodian PDF reads it.
 
 ## 24. Problems in the source to fix while porting
 
@@ -1846,7 +1839,7 @@ of `dist/` outputs and the docs.
 
 ## 25. Open questions (recommended defaults in bold)
 
-1. **Name.** **VSCodian** (pairs with PDF Workbench). Changing it is a
+1. **Name.** **VSCodian**. Changing it is a
    find-and-replace across these documents and the manifest.
 2. **Default editor for `*.md`.** **`priority: "default"`** (2026-11-26, the
    owner's choice; it was `"option"` so as not to capture every README in code

@@ -122,8 +122,7 @@ setting; switched off, the links fall back to Embeds (a remote image).
   renders again.
 - A frame's height follows only a resize message that is an object, as Obsidian
   reads it; a widget that posts it as a JSON string keeps the starting height.
-- The Spotify, SoundCloud, Vimeo, Hugging Face and npm cards, all Bilibili cards,
-  the YouTube cards (video, playlist and channel) and the setting
-  `vscodian.markdown.onlineVideos.bilibiliPlayer` no longer exist: Obsidian has
-  none of the cards, and a link to those sites is a plain image. A Bilibili
-  inline player is tracked in issue #835.
+- There are no link cards (Spotify, SoundCloud, Vimeo, Hugging Face, npm,
+  Bilibili, YouTube video, playlist or channel): Obsidian has none, and a link
+  to those sites is a plain image. A Bilibili inline player is tracked in issue
+  #835.

@@ -285,7 +285,7 @@ test("a viewer message that is not well-formed changes nothing and is logged by 
   await receive({ type: "ready", mac: false });
   const secret = "SECRET-PAYLOAD";
   for (const bad of [
-    { type: "zen", exit: secret },
+    { type: "lookUp", word: null, open: secret },
     { type: "patch", version: "1", load: 1, patch: {} },
     { type: "openExternal", url: `javascript:${secret}` },
     { type: "constructor", note: secret },
@@ -301,9 +301,9 @@ test("a viewer message that is not well-formed changes nothing and is logged by 
   assert.deepEqual(errors, []);
   assert.equal(panel.view, undefined);
   assert.equal(logged.length, 9);
-  assert.match(logged[0]!, /zen/);
+  assert.match(logged[0]!, /lookUp/);
   assert.equal(logged.join("\n").includes(secret), false);
   // A message that is fine still goes through.
-  await receive({ type: "zen", exit: true });
+  await receive({ type: "zen" });
   assert.equal(routed.length, 1);
 });

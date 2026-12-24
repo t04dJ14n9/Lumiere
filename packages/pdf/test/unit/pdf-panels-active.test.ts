@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PdfViewerPanels } from "../../src/host/viewer/panels";
 import { loadModule } from "./support/load-module";
+import { pdfContributes } from "./support/manifest";
 
 /** A `vscode.Uri` that keeps a fragment, as VS Code's does. */
 class Uri {
@@ -258,3 +259,53 @@ test("each viewer's report of where it runs reaches the registry with its own pa
   reports[0]!();
   assert.deepEqual(heard, ["second", "first"]);
 });
+
+test("every context key the panels set is one a menu or keybinding reads", () => {
+  const set: string[] = [];
+  class Panels extends PdfViewerPanels<never> {
+    constructor() {
+      super((key) => set.push(key));
+    }
+    open(panel: never): void {
+      this.track(panel, { onState: subscription, onDispose: subscription });
+    }
+    protected findActive(panels: ReadonlySet<never>): never | undefined {
+      return [...panels][0];
+    }
+  }
+  new Panels().open({
+    view: undefined,
+    outline: [],
+    sidePanel: { current: { open: false } },
+    onDidChange: subscription,
+    lookUp: { onDidReportClient: subscription },
+    dispose: () => undefined,
+  } as unknown as never);
+  const read = clauseNames(pdfContributes());
+  assert.ok(set.length > 0);
+  assert.deepEqual(
+    set.filter((key) => !read.has(key)),
+    [],
+  );
+});
+
+/**
+ * The names in every `when`, `enablement` and `toggled` clause, each whole, so
+ * a command or setting ID that only starts like a key does not count.
+ */
+function clauseNames(node: unknown): Set<string> {
+  const names = new Set<string>();
+  const walk = (value: unknown, isClause: boolean): void => {
+    if (typeof value === "string") {
+      for (const name of isClause ? (value.match(/[\w.-]+/g) ?? []) : []) {
+        names.add(name);
+      }
+    } else if (value && typeof value === "object") {
+      for (const [property, child] of Object.entries(value)) {
+        walk(child, /^(when|enablement|toggled)$/.test(property));
+      }
+    }
+  };
+  walk(node, false);
+  return names;
+}

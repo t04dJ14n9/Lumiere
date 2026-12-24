@@ -1,6 +1,6 @@
 # VSCodian PDF
 
-[![CI](https://github.com/t04dJ14n9/vscode-embedPDF/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/vscode-embedPDF/actions/workflows/ci.yml)
+[![CI](https://github.com/t04dJ14n9/VSCodian/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/VSCodian/actions/workflows/ci.yml)
 
 A VSCodian PDF viewer for VS Code and Cursor, built on [EmbedPDF](https://www.embedpdf.com/)
 3 and its PDFium engine. Select text and choose **Copy Link for Agents**: the

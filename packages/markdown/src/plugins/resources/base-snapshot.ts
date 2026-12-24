@@ -254,7 +254,7 @@ function collectNoteTags(
   for (const t of inlineTags ?? []) {
     addTag(t.tag);
   }
-  const fmTags = frontmatter?.tags ?? frontmatter?.tag;
+  const fmTags = frontmatter?.tags;
   if (Array.isArray(fmTags)) {
     for (const item of fmTags) {
       addTag(item);

@@ -139,10 +139,6 @@ function decodePath(pathname: string): string | undefined {
   }
 }
 
-export function isInsidePath(parent: string, child: string): boolean {
-  return child === parent || child.startsWith(`${parent}/`);
-}
-
 /**
  * True when any existing segment of `relative` is a symbolic link. A link
  * can point outside the project, so writers refuse the path.

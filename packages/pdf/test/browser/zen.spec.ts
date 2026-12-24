@@ -72,5 +72,5 @@ test("the viewer tells the extension when full-screen zen ends without it", asyn
   await expect(page.locator(".viewer")).toHaveClass(/toolbar-chrome/);
   expect(
     (await messages(page)).filter((message) => message.type === "zen"),
-  ).toEqual([{ type: "zen", exit: false }]);
+  ).toEqual([{ type: "zen" }]);
 });

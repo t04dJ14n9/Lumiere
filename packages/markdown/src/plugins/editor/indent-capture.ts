@@ -40,8 +40,8 @@ function absorbPreventedSetextTab(
 
 function captureIndentationKeys(view: EditorView, event: KeyboardEvent): void {
   // Note body (contentDOM or mark descendant). Nested property/table editors
-  // keep Tab (BH-040). Mark descendants used to early-out and miss setext
-  // no-op in Live Preview (BH-066 Host GUI).
+  // keep Tab (BH-040). A mark descendant counts as the body: the setext no-op
+  // in Live Preview needs its keys too (BH-066 Host GUI).
   if (event.isComposing || !isNoteBodyIndentTarget(view, event.target)) {
     return;
   }

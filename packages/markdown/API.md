@@ -293,7 +293,7 @@ blocks and registers a command. Build it with `pnpm sample`.
     "commands": [{ "command": "mwsample.tickets.refresh", "title": "Refresh TODO Badges", "category": "Sample Tickets" }],
     "configuration": {
       "properties": {
-        "mwsampleTickets.baseUrl": { "type": "string", "default": "https://github.com/t04dJ14n9/vscode-markdown-workbench/issues/" }
+        "mwsampleTickets.baseUrl": { "type": "string", "default": "https://github.com/t04dJ14n9/VSCodian/issues/" }
       }
     }
   }

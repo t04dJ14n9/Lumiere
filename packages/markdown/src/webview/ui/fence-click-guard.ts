@@ -150,7 +150,7 @@ function clearFenceGuardSelection(view: EditorView): void {
 
 /**
  * Scrollbar / gutter / non-content chrome. Clicks here must not arm the fence
- * restore (and previously must not have been preventDefault'd).
+ * restore.
  */
 function isEditorChromeTarget(
   view: {

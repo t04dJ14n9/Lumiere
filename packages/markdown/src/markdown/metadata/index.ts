@@ -88,9 +88,7 @@ function extractMetadata(doc: Text): NoteMetadata {
       result.tags.push({ tag, position: position(0, header!.end) });
     }
   }
-  result.aliases = aliasValues(
-    header?.values?.aliases ?? header?.values?.alias,
-  );
+  result.aliases = aliasValues(header?.values?.aliases);
   result.frontmatterLinks = frontmatterLinks(source, position, header?.yaml);
   return result;
 }

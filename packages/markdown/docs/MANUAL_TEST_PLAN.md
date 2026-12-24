@@ -1790,7 +1790,7 @@ history and Vim Control+O/Control+I remain separate.
 Native/browser suites were not expanded for these cases. These are pending
 computer-use acceptance steps, not evidence of passed native behavior.
 
-## Obsidian compatibility (phase 1)
+## Obsidian compatibility
 
 Setup: copy `test/fixtures/vault` to two disposable workspace folders. Keep both
 `.obsidian` files; add `.git` as another root marker in one folder. Never use the

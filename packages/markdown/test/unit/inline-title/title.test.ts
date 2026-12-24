@@ -7,7 +7,6 @@ import {
 import {
   protocol,
   titleValue,
-  transfer,
 } from "../../../src/plugins/inlineTitle/protocol";
 import {
   protocol as editor,
@@ -72,12 +71,8 @@ test("title responses and selection restores validate optional error and focus f
   assert.throws(() => protocol.requests.focus.params.parse({ target: true }));
 });
 
-test("pane transfers accept backward selections, fractional scroll offsets and independent focus intent", () => {
-  assert.deepEqual(transfer.parse({ state, focus: "properties" }), {
-    state,
-    focus: "properties",
-  });
-  assert.deepEqual(transfer.parse({ state }), { state });
+test("view state accepts backward selections and fractional scroll offsets, and a rename keeps its focus intent", () => {
+  assert.deepEqual(viewState.parse(state), state);
   assert.equal(
     protocol.requests.rename.params.parse({
       title: "Renamed",
@@ -87,7 +82,7 @@ test("pane transfers accept backward selections, fractional scroll offsets and i
   );
 });
 
-test("pane transfers reject malformed positions, modes and focus targets", () => {
+test("view state and rename requests reject malformed positions, modes and focus targets", () => {
   for (const patch of [
     { head: -1 },
     { anchor: 1.5 },
@@ -96,10 +91,11 @@ test("pane transfers reject malformed positions, modes and focus targets", () =>
     { scrollAnchor: { from: 0, offset: Infinity } },
     { mode: "reading" },
   ]) {
-    assert.throws(() => transfer.parse({ state: { ...state, ...patch } }));
+    assert.throws(() => viewState.parse({ ...state, ...patch }));
   }
-  assert.throws(() => transfer.parse({ state, focus: "dialog" }));
-  assert.throws(() =>
-    protocol.requests.rename.params.parse({ title: "Renamed", focus: true }),
-  );
+  for (const focus of ["dialog", true]) {
+    assert.throws(() =>
+      protocol.requests.rename.params.parse({ title: "Renamed", focus }),
+    );
+  }
 });

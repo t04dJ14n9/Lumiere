@@ -136,3 +136,14 @@ test("a late reply for an older snapshot does not take the page's copy back", ()
   const current = page.take(base(snapshots.reply(undefined, page.have)));
   assert.deepEqual(current.entries?.[0]?.tags, ["#t"]);
 });
+
+test("only the property named `tags` gives a note frontmatter tags", () => {
+  const index = vault({ "A.md": "---\ntags: [plural]\ntag: single\n---\n" });
+  const snapshots = new BaseSnapshots(index);
+  const page = new PageBaseSnapshot();
+  const snap = page.take(base(snapshots.reply("A.md", page.have)));
+  assert.deepEqual(snap.entries?.[0]?.tags, ["#plural"]);
+  const single = vault({ "B.md": "---\ntag: single\n---\n" });
+  const only = new BaseSnapshots(single).reply("B.md", undefined);
+  assert.deepEqual(only.entries?.[0]?.tags, []);
+});

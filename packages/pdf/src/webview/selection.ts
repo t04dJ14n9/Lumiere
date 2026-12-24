@@ -104,7 +104,7 @@ export function useSelectionReporting(
     [state, selection, source],
   );
   useCopiedText(state);
-  useSelectionMenuContext(state, selection, extra);
+  useSelectionMenuContext(selection, extra);
   /** Report the selection now: the extension asks before Copy Link for Agent. */
   const reportNow = useCallback((): void => {
     void state.reportSelection(selection);
@@ -129,7 +129,6 @@ export function useSelectionReporting(
 }
 
 function useSelectionMenuContext(
-  state: SelectionTracker,
   selection: SelectionCapability | null,
   extra: MutableRefObject<((event: MouseEvent) => boolean) | undefined>,
 ): void {
@@ -140,11 +139,9 @@ function useSelectionMenuContext(
         // Selected text wins: the menu marks it, wherever it was opened.
         const hasAnnotationSelection =
           !hasTextSelection && Boolean(extra.current?.(event));
-        const hasSelection =
-          Boolean(state.region) || hasTextSelection || hasAnnotationSelection;
-        return { hasSelection, hasTextSelection, hasAnnotationSelection };
+        return { hasTextSelection, hasAnnotationSelection };
       }),
-    [state, selection, extra],
+    [selection, extra],
   );
 }
 
@@ -334,8 +331,6 @@ function useCopiedText(state: SelectionTracker): void {
     return () => document.removeEventListener("copy", onCopy);
   }, [state]);
 }
-
-export type SelectionReporting = ReturnType<typeof useSelectionReporting>;
 
 /**
  * Which selection this is: its first and last character. The selection's

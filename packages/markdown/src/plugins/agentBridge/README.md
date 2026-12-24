@@ -10,10 +10,8 @@ only when the editor's own chat is the only agent installed, or when
 `vscodian.markdown.copyLinkForAgent.target` forces one. Obsidian has no
 built-in equivalent.
 
-The separate Copy for Agent command (Mod+Alt+C, a title button and menu
-items) was removed by owner decision: plain Ctrl/Cmd+C copies text. Nothing
-was published, so the plugin was renamed from `copyForAgent` (and the
-command from Ask Agent about Selection) with no migration, and the public API offers no agent methods or service.
+No separate command copies the text alone: plain Ctrl/Cmd+C does that (owner
+decision). The public API offers no agent methods or service.
 
 ## How it works
 

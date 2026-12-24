@@ -83,7 +83,6 @@ test("a right-click on selected text offers to mark it", async ({ page }) => {
   const at = await selectWords(page);
   await page.mouse.click(...at(140, TEXT_MIDLINE), { button: "right" });
   expect(await menuKeys(page)).toMatchObject({
-    "vscodian.pdf.hasSelection": true,
     "vscodian.pdf.hasTextSelection": true,
     "vscodian.pdf.hasAnnotationSelection": false,
   });
@@ -128,7 +127,6 @@ test("a right-click on a mark offers its note, colour and Delete", async ({
     .toEqual(["highlight"]);
   await page.mouse.click(...inside, { button: "right" });
   expect(await menuKeys(page)).toMatchObject({
-    "vscodian.pdf.hasSelection": true,
     "vscodian.pdf.hasTextSelection": false,
     "vscodian.pdf.hasAnnotationSelection": true,
   });

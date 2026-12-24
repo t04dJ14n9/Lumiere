@@ -58,7 +58,7 @@ Only **Add to Note** closes the tab, copies the file into
 `files.attachmentFolder` under a timestamp name (a file already in the vault
 is only linked), and inserts the embed. Such an
 open looks exactly like `code image.png` in a terminal, Quick Open or a
-double-click, which used to be inserted into the note without asking.
+double-click, so nothing is inserted without asking.
 
 ### Delete attachments when deleting files
 

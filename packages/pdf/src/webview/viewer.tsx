@@ -106,7 +106,7 @@ function useViewerState() {
   const [lookUp, setLookUp] = useState(false);
   const requestLookUp = useLookUp(lookUp);
   const [toolbar, setToolbar] = useState(currentToolbarSettings);
-  const [, setZen] = useZen();
+  const setZen = useZen();
   const tools = useViewerTools({
     navigation,
     search,

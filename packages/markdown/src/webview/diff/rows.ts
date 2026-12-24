@@ -42,8 +42,7 @@ function withContext(markdown: string, context: SideContext): string {
     const text = context.footnotes.get(label);
     return text && !markdown.includes(`[^${label}]:`) ? [text] : [];
   });
-  const extra = notes;
-  return extra.length ? `${markdown}\n\n${extra.join("\n\n")}` : markdown;
+  return notes.length ? `${markdown}\n\n${notes.join("\n\n")}` : markdown;
 }
 
 function sideHtml(

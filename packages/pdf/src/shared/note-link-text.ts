@@ -23,8 +23,9 @@
  * carries); a page the viewer could not read, or whose passage cannot be told
  * from another, is the page alone. The quote above the links stays.
  */
+import { blockquote } from "@workshop/agents/handoff";
 import { boundingRect, toViewRect, type ViewRect } from "./geometry";
-import { blockquote, type PdfSource } from "./agent-text";
+import type { PdfSource } from "./agent-text";
 import {
   namesPassages,
   selectedPages,

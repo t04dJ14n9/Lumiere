@@ -51,12 +51,7 @@ export const pdfZenPlugin: Plugin = {
       panels.onDidOpen((panel) => panel.setZen(on)),
       "listener",
     );
-    ctx.own(
-      panels.handle("zen", (_panel, message) =>
-        message.exit ? exit() : left(),
-      ),
-      "message handler",
-    );
+    ctx.own(panels.handle("zen", left), "message handler");
     ctx.own(
       vscode.commands.registerCommand(ZEN_COMMAND_IDS.enterZen, enter),
       "command",

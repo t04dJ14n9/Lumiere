@@ -102,7 +102,7 @@ shows the active note's headings while a note is in front and the active PDF's
 bookmarks while a PDF is, and a code file in front says what it waits for. This
 plugin attaches its rows through the `outlineHub` service and acts only while a
 note is in front, so the PDF's rows, messages and reveals never reach it. It
-no longer replaces VS Code's native **Outline**, which stays in the Explorer.
+does not replace VS Code's native **Outline**, which stays in the Explorer.
 Its title actions wait for the plugin, through the
 `vscodian.markdown.outline.ready` context key, and show only for a note
 (`vscodian.outline.side == markdown`).

@@ -1,5 +1,5 @@
 /** Refreshes the generated manual inventory; existing owner parity observations are preserved. */
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { contributions } from "./contributions";
 import { sectionProperties } from "./setting-sections";
 const escape = (value: string) =>
@@ -82,98 +82,26 @@ async function main() {
       ? manual.replace(pattern, section)
       : `${manual}\n${section}\n`,
   );
-  if (!existsSync("docs/PARITY.md")) {
-    writeParity(generated);
-  } else {
-    const path = "docs/PARITY.md";
-    const text = readFileSync(path, "utf8");
-    const additions = [
-      ...generated.commands.map((item) => `Command: ${item.command}`),
-      ...generated.submenus.map((item) => `Submenu: ${item.id}`),
-      ...Object.keys(sectionProperties(generated.configuration)).map(
-        (key) => `Setting: ${key}`,
-      ),
-    ]
-      .filter((item) => !text.includes(item))
-      .map(
-        (item) =>
-          `| ${item} | not observed | not manually observed | Manual scenario pending | not observed |`,
-      );
-    if (additions.length) {
-      writeFileSync(path, text.trimEnd() + "\n" + additions.join("\n") + "\n");
-    }
-  }
-}
-function writeParity(generated: Awaited<ReturnType<typeof contributions>>) {
-  const design = readFileSync("DESIGN.md", "utf8")
-    .split("## 13.")[1]!
-    .split("## 16.")[0]!;
-  const actions: string[] = [];
-  for (const line of design.split("\n")) {
-    if (
-      line.startsWith("| `") ||
-      line.startsWith("| Obsidian") ||
-      (line.startsWith("| ") &&
-        !line.includes("---") &&
-        !line.includes("Setting or plugin") &&
-        !line.includes("VS Code command") &&
-        !line.includes("ID |") &&
-        !line.includes("Default |"))
-    ) {
-      if (!line.startsWith("| Obsidian")) {
-        actions.push(line.split("|")[1]!.trim());
-      }
-    }
-  }
-  const details =
-    design
-      .split("Short specifications, beyond the source's tested behaviour:")[1]
-      ?.split("## 14.")[0] ?? "";
-  const bullets = details.replace(/\n(?!- )/g, " ").split(/\n- /);
-  for (const bullet of bullets) {
-    const normalized = bullet.replace(/^\s*-\s*/, "").trim();
-    if (!normalized) {
-      continue;
-    }
-    for (const clause of normalized.split(/;\s+|\.\s+(?=[A-Z])/)) {
-      actions.push(clause);
-    }
-  }
-  actions.push(
+  const parityPath = "docs/PARITY.md";
+  const parity = readFileSync(parityPath, "utf8");
+  const additions = [
     ...generated.commands.map((item) => `Command: ${item.command}`),
+    ...generated.submenus.map((item) => `Submenu: ${item.id}`),
     ...Object.keys(sectionProperties(generated.configuration)).map(
       (key) => `Setting: ${key}`,
     ),
-  );
-  actions.push(
-    "Add File Property and Open as Text title actions",
-    "Native static context menu; contextual table/property menus",
-    "Vim host-collision keys only while Vim is enabled",
-    "Vim :w, :q, :wq, :x, :u and :red",
-    "Verify bindings left unbound",
-    "VS Code owns save, undo/redo, hot exit and settings",
-    "Theme follows VS Code colors",
-    "Rename link updates prompt by default",
-    "Native outline/backlinks/tags views",
-    "External application schemes prompt; own application scheme opens directly",
-  );
-  const rows = [...new Set(actions)].map(
-    (action) =>
-      `| ${escape(action)} | not observed | not manually observed | Manual scenario pending | not observed |`,
-  );
-  writeFileSync(
-    "docs/PARITY.md",
-    [
-      "# Obsidian parity observations",
-      "",
-      "Reference: Obsidian 1.15.0, to be compared by the owner in a disposable vault. Never use the owner's vault. Record date, method, observed result and any issue link in each row. Automated checks do not establish visual or behavioral parity. All rows start not observed.",
-      "",
-      "| Action or behavior (DESIGN §13–§15) | Obsidian observation: date and method | VSCodian result | How checked | Status |",
-      "| --- | --- | --- | --- | --- |",
-      ...rows,
-      "",
-    ].join("\n"),
-  );
+  ]
+    .filter((item) => !parity.includes(item))
+    .map(
+      (item) =>
+        `| ${item} | not observed | not manually observed | Manual scenario pending | not observed |`,
+    );
+  if (additions.length) {
+    writeFileSync(
+      parityPath,
+      parity.trimEnd() + "\n" + additions.join("\n") + "\n",
+    );
+  }
 }
 void main().catch((error) => {
   console.error(error);

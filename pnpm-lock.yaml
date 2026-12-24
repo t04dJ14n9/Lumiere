@@ -242,12 +242,6 @@ importers:
       '@embedpdf/core':
         specifier: 3.8.0
         version: 3.8.0
-      '@embedpdf/core-annotation':
-        specifier: 3.8.0
-        version: 3.8.0
-      '@embedpdf/core-stage':
-        specifier: 3.8.0
-        version: 3.8.0
       '@embedpdf/engine':
         specifier: 3.8.0
         version: 3.8.0
@@ -261,12 +255,6 @@ importers:
         specifier: 3.8.0
         version: 3.8.0
       '@embedpdf/engine-services':
-        specifier: 3.8.0
-        version: 3.8.0
-      '@embedpdf/plugin-annotation':
-        specifier: 3.8.0
-        version: 3.8.0
-      '@embedpdf/plugin-history':
         specifier: 3.8.0
         version: 3.8.0
       '@embedpdf/plugin-interaction':

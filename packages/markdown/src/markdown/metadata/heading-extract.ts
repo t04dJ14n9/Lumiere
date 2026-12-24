@@ -11,8 +11,8 @@ export interface Heading {
 }
 
 /**
- * Plain text of a heading line the way markdown-it's inline parse used to:
- * keep text / inline-code / image alt content, drop other markup, then expand
+ * Plain text of a heading line as markdown-it's inline parse gives it: keep
+ * text / inline-code / image alt content, drop other markup, then expand
  * wikilink aliases. Avoids loading markdown-it on the extension host.
  */
 export function headingLabel(text: string): string {

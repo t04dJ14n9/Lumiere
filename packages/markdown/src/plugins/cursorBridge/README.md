@@ -99,9 +99,8 @@ backup and must not be required for dismiss.
 Each cleanup hides the status entry and disarms probe ownership on end,
 replacement or shutdown; failures never arm. Multiple live handoffs share the
 window's armed probe context until their last owner releases it; the status
-bar tracks the most recently armed URI. Focus-return and visible-range capacity
-heuristics are no longer used. Closing the mirror reveals a Live Preview
-sibling when one is open; if only the mirror tab remained, dismiss reopens
+bar tracks the most recently armed URI. Closing the mirror reveals a Live
+Preview sibling when one is open; if only the mirror tab remained, dismiss reopens
 VSCodian via `vscode.openWith` in the mirror's group, in the background when
 the reader had moved to another tab. A mirror the reader closed (Cmd+W, Close
 All) is not reopened: the Edit-end watcher reports `restore: false` when

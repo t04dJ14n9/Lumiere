@@ -65,7 +65,7 @@ test("a pending patch goes out before any other message, so the selection preced
     rect: [1, 2, 3, 4] as [number, number, number, number],
   };
   box.report({ selection: { selection } });
-  box.post({ type: "zen", exit: true });
+  box.post({ type: "zen" });
   assert.deepEqual(
     sent.map((message) => message.type),
     ["patch", "zen"],

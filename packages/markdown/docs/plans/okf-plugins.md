@@ -6,8 +6,8 @@ noted below. The workbench clone
 Diagram: `okf-plugin-graph.png` (source `okf-plugin-graph.dot`).
 
 Sources: workbench `DESIGN.md` §5–7, §10.2, §12, §16–20, §23, `src/plugins/catalog.ts`,
-`src/shared/manifest.ts`, `src/host/{settings,features,workbench-features}.ts`, `scripts/generate-contributions.ts`,
-`/workspace/plans/{plugins-architecture.md,plugin-graph.dot}`. OKF: `SPEC.md` v0.2 (cited **S§n**), sample bundles
+`src/shared/manifest.ts`, `src/host/{settings,features,workbench-features}.ts`, `scripts/generate-contributions.ts`.
+OKF: `SPEC.md` v0.2 (cited **S§n**), sample bundles
 `acme_retail`, `ga4`, `stackoverflow`, `crypto_bitcoin` (78 `.md`), reference viewer `generator.py`/`viz.js`/`viz.html`.
 
 Update 2026-10-14: the vault graph shipped as `graph` (graphology and Sigma, view type
@@ -351,8 +351,7 @@ resource is classified:
 the spec does not define fragments, and it degrades to a plain path elsewhere. Settings: `showCredibility = true`.
 Tests: classifier table, footnote join by id after reordering, a PDF fallback without the `pdf` service, and
 containment (a `../../etc/passwd` resource is refused by `resources`). Risks: the PDF location format must match
-the PDF plugin's `openLocation` (agree on it in P3 of the architecture plan), and opening `@Note#a-b` at a range
-depends on the navigate RPC.
+the PDF plugin's `openLocation`, and opening `@Note#a-b` at a range depends on the navigate RPC.
 
 **10. `okfComputation`**: For `type: Attested Computation` (S§10), it shows a contract panel: runtime chip,
 parameter table (`name`, `type`, `required`), `computation` file or inline `# Computation` fence (S§10.3),
@@ -437,8 +436,8 @@ S§10.5 "warn or refuse when stale". It uses the `agent` service (copyForAgent) 
 `includeNeighbours = false`, `maxChars = 20000`. Tests: payload snapshot for acme revenue, truncation, a dirty
 document (offer Save and Copy, as in DESIGN §17). Risk: leaking large bundles to the clipboard (size cap).
 
-**20. `okfPdfCapture`**: With the PDF plugin merged (architecture plan P3, `inject: { required: ["pdf"] }`; it waits
-until then), a PDF selection action **New OKF Concept from Selection** creates a concept through
+**20. `okfPdfCapture`**: With a `pdf` service from the PDF plugins (`inject: { required: ["pdf"] }`; it waits
+until there is one), a PDF selection action **New OKF Concept from Selection** creates a concept through
 `okfConceptFactory`: description from the selected text (editable), `sources: [{ id, resource:
 "refs/paper.pdf#page=3&viewrect=…", title: <pdf title>, last_modified: <file mtime> }]`, a body quoting the passage
 with `[^id]`, `generated: {by: <actor>}`, `status: draft`. The PDF must be inside the bundle, or the user picks to
@@ -463,7 +462,7 @@ fixtures. Risk: low.
 
 **23. `okfAgentTools`**: Read-only tools `okf_list_bundles`, `okf_search {facets, text}`, `okf_get_concept {id}`
 (frontmatter, body, tier, stale, findings), `okf_neighbors {id, depth}`, `okf_stale {within_days}`. They register
-through the planned **agent bridge** (`agentBridge` service, MCP server, see `plugin-graph.dot`) when present, and
+through the planned **agent bridge** (`agentBridge` service, MCP server) when present, and
 otherwise through `vscode.lm.registerTool` where the host supports it. Results are capped (`maxResults = 50`,
 `maxChars = 40000`) and trust caveats are always included. **No write or execute tools in v1**; computation
 attestation is out of scope (S§12 "deferred"). Settings: `enabledTools = all`, `allowUntrusted = false`. Tests: tool
@@ -490,10 +489,10 @@ quick-fix edits (property-based round trip). Risk: none notable.
 
 ## 5. Compatibility
 
-**PDF viewer (to be merged, `plugins-architecture.md` P3/P6).** OKF plugins use the `pdf` service only through
+**PDF viewer.** OKF plugins use the `pdf` service only through
 optional or required injection: `okfSources` opt, `okfPdfCapture` required. With PDF off, sources open with
 `vscode.open` plus `#page=N`, today's behaviour. Agree the location type `{ page, rect?: [l,t,w,h] }` with the
-PDF plugin's `openLocation` so `okfSources`, P6 item 1 (PDF links in notes) and Copy-for-Agent PDF links share one
+PDF plugin's `openLocation` so `okfSources`, PDF links in notes and Copy-for-Agent PDF links share one
 parser (put it in `src/shared/`). Future PDF **annotation sidecars** (JSON next to the PDF) get history and diffs
 through `gitDiff` (§6.2), and a sidecar annotation can become a `sources` entry via `okfPdfCapture`.
 
@@ -612,7 +611,7 @@ native wiring. Bug fixes are separate commits with unit tests.
 | M3: general plugins | `lint` full (markdownlint library, config files, quick fixes, CodeActionProvider); **`gitDiff`** (gutter, compare, rendered diff, `gitHistory`, `diffRenderers`) | `.markdownlint.jsonc` drives rules. Gutter shows edits vs HEAD. Rendered diff of `metrics/gross-margin.md` across two commits. | 2–3 wk |
 | M4: history, review, authoring | `okfHistory` (on `gitHistory`), `okfReview`, `okfLog`, `okfNewConcept`, `okfIndex`, `okfBacklinks`, `okfSearch` | Stale queue → Mark Verified → log line drafted → history shows "verified added by human:…". | 2–3 wk |
 | M5: graph, export, agents | `graph`, `okfExport`, `okfStats`, `okfCopyForAgent`, `okfAgentTools` (bridge or LM tools) | Exported acme HTML opens offline and shows the `policies → gross-margin-legacy` edge. An agent answers "which revenue concepts are stale?" with the tool. | 2–3 wk |
-| M6: PDF | `okfPdfCapture`; `okfSources` PDF locations through the `pdf` service; `gitDiff` sidecar renderer | Select a region in a PDF → a draft concept with `sources[0].resource = refs/x.pdf#page=3&viewrect=…`, and clicking it reopens the box. Starts after architecture-plan P3. | 1–2 wk |
+| M6: PDF | `okfPdfCapture`; `okfSources` PDF locations through the `pdf` service; `gitDiff` sidecar renderer | Select a region in a PDF → a draft concept with `sources[0].resource = refs/x.pdf#page=3&viewrect=…`, and clicking it reopens the box. Starts once there is a `pdf` service. | 1–2 wk |
 
 M3 can run in parallel with M2 (different owners). `okfHistory` waits for `gitDiff`, and the full rule set waits
 for the `lint` library integration, so no OKF plugin builds its own git or diagnostics code in the meantime.

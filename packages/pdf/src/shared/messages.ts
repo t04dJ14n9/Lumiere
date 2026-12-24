@@ -17,7 +17,7 @@
  *    │  lookUp { enabled } ─────►         macOS Look Up is on or off
  *    │  zen { on } ─────────────►         zen mode is on or off (command-only while it lasts)
     │  pageColors { effective } ►         normal | dark paper (host resolved Follow)
- *    │  ◄──────────── zen                 Exit zen pressed, or full-screen zen ended
+ *    │  ◄──────────── zen                 full-screen zen ended some other way
  *    │  ◄──────────── annotation*         VSCodian's annotations kept outside the PDF,
  *    │  annotation* ──────────►            and the PDF written with them on request
  *    │                                    (see annotation-messages.ts)
@@ -150,8 +150,8 @@ export type ViewerMessage =
   | { type: "openExternal"; url: string }
   /** macOS Look Up: `open` looks the word up now (a force click), else when the context menu asks. */
   | { type: "lookUp"; word: string | null; open: boolean }
-  /** Zen mode: `exit` the reader pressed Exit zen; otherwise the window left full-screen zen by itself. */
-  | { type: "zen"; exit: boolean }
+  /** The window left full-screen zen by itself. */
+  | { type: "zen" }
   | { type: "error"; message: string }
   | AnnotationViewerMessage
   | SidePanelViewerMessage
@@ -268,10 +268,7 @@ const VIEWER_PARSERS: {
     (message.word === null || isLookUpWord(message.word))
       ? { type: "lookUp", word: message.word, open: message.open }
       : undefined,
-  zen: (message) =>
-    typeof message.exit === "boolean"
-      ? { type: "zen", exit: message.exit }
-      : undefined,
+  zen: () => ({ type: "zen" }),
   error: (message) =>
     typeof message.message === "string"
       ? { type: "error", message: message.message.slice(0, 1_000) }

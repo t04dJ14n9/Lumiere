@@ -1,9 +1,9 @@
 /**
  * The PDFs that embeds show, fetched and opened once per file however many
- * embeds show it. Ten embeds of one 40 MB PDF used to make ten fetches and
- * hold ten copies, and each page turn opened the document again (PDFium
- * parsing the whole file on the editor's thread). Now an embed's page turn
- * only renders the page of the document already open.
+ * embeds show it, so that ten embeds of one 40 MB PDF do not make ten fetches
+ * and hold ten copies. An embed's page turn only renders a page of the
+ * document already open: opening it again would have PDFium parse the whole
+ * file on the editor's thread.
  *
  * An entry lives while an embed that asked for it does (until its pass's
  * `signal` aborts); the last one to go stops a fetch still running, or

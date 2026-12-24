@@ -182,9 +182,9 @@ export abstract class PdfViewerPanels<P extends PdfViewerPanel> {
 }
 
 /**
- * The context keys menus and keybindings read for the active PDF; for the
- * editor title actions, which fit and tool buttons to show, and whether there
- * is a page to go back or forward to.
+ * The context keys menus and keybindings read for the active PDF: what is
+ * selected, the tool and layout in use, and whether there is a page to go back
+ * or forward to.
  */
 function contextKeys(
   panel: PdfViewerPanel | undefined,
@@ -192,7 +192,6 @@ function contextKeys(
   const view = panel?.view;
   return {
     pdfActive: Boolean(panel),
-    hasSelection: Boolean(panel?.selection),
     hasTextSelection: panel?.selection?.kind === "text",
     hasAnnotationSelection: isAnnotationMarkSelection(panel?.selection),
     sidePanelOpen: panel?.sidePanel.current.open ?? false,
@@ -201,7 +200,6 @@ function contextKeys(
 }
 
 const NO_VIEW = {
-  fit: "",
   tool: "text",
   pageLayout: "single",
   scrollMode: "continuous",
@@ -212,7 +210,6 @@ const NO_VIEW = {
 
 function viewKeys(view: ViewState): typeof NO_VIEW {
   return {
-    fit: view.fit ?? "",
     tool: view.tool,
     pageLayout: view.pageLayout,
     scrollMode: view.scrollMode,

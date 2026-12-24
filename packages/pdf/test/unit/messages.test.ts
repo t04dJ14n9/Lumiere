@@ -390,17 +390,8 @@ test("a ready message says whether the viewer runs on macOS, and nothing else pa
   }
 });
 
-test("zen messages: the viewer says whether Exit zen was pressed", () => {
-  assert.deepEqual(parseViewerMessage({ type: "zen", exit: true }), {
-    type: "zen",
-    exit: true,
-  });
-  assert.deepEqual(parseViewerMessage({ type: "zen", exit: false }), {
-    type: "zen",
-    exit: false,
-  });
-  assert.equal(parseViewerMessage({ type: "zen" }), undefined);
-  assert.equal(parseViewerMessage({ type: "zen", exit: "yes" }), undefined);
+test("the viewer's zen message only says full-screen zen ended", () => {
+  assert.deepEqual(parseViewerMessage({ type: "zen" }), { type: "zen" });
 });
 
 test("history jumps require valid origins, destinations, load generations and request ids", () => {

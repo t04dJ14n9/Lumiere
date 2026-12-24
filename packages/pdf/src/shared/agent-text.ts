@@ -15,7 +15,7 @@
  * Source: prefix, no file hash, no cite instruction, no region image path
  * (chat attachment / MCP can attach a snapshot separately).
  */
-import { isShortEnoughToQuote } from "@workshop/agents/handoff";
+import { blockquote, isShortEnoughToQuote } from "@workshop/agents/handoff";
 import { boundingRect, toViewRect, type ViewRect } from "./geometry";
 import {
   selectedPages,
@@ -28,15 +28,6 @@ import type { TextFragmentQuery } from "./pdf-backlink-resolve";
 export interface PdfSource {
   /** Workspace-relative path, or an absolute path for files outside it. */
   path: string;
-}
-
-/**
- * Quote every line with `> `, matching packages/agents note handoff. Copy
- * Link for Notes quotes the same way (`note-link-text.ts`).
- */
-export function blockquote(text: string): string {
-  const lines = text.replace(/\r\n?/gu, "\n").replace(/\n+$/u, "").split("\n");
-  return lines.map((line) => (line ? `> ${line}` : ">")).join("\n");
 }
 
 /** `@path#page=N`: the page a selection or the reading page is on. */

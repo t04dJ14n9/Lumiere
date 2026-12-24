@@ -124,11 +124,10 @@ test("refreshSelection asks again even with an older selection, and waits for th
 test("the context menu carries the viewer's selection as it is when the menu opens", () => {
   assert.equal(
     menuContext({
-      hasSelection: true,
       hasTextSelection: true,
       hasAnnotationSelection: false,
     }),
-    '{"vscodian.pdf.hasSelection":true,"vscodian.pdf.hasTextSelection":true,"vscodian.pdf.hasAnnotationSelection":false}',
+    '{"vscodian.pdf.hasTextSelection":true,"vscodian.pdf.hasAnnotationSelection":false}',
   );
   const attributes: Record<string, string> = {};
   const listeners: { type: string; listener: () => void; capture: unknown }[] =
@@ -149,7 +148,6 @@ test("the context menu carries the viewer's selection as it is when the menu ope
     },
   };
   let state = {
-    hasSelection: false,
     hasTextSelection: false,
     hasAnnotationSelection: false,
   };
@@ -159,24 +157,22 @@ test("the context menu carries the viewer's selection as it is when the menu ope
     [["contextmenu", true]],
   );
   state = {
-    hasSelection: true,
     hasTextSelection: true,
     hasAnnotationSelection: false,
   };
   listeners[0]!.listener();
   assert.equal(
     attributes["data-vscode-context"],
-    '{"vscodian.pdf.hasSelection":true,"vscodian.pdf.hasTextSelection":true,"vscodian.pdf.hasAnnotationSelection":false}',
+    '{"vscodian.pdf.hasTextSelection":true,"vscodian.pdf.hasAnnotationSelection":false}',
   );
   state = {
-    hasSelection: false,
     hasTextSelection: false,
     hasAnnotationSelection: false,
   };
   listeners[0]!.listener();
   assert.equal(
     attributes["data-vscode-context"],
-    '{"vscodian.pdf.hasSelection":false,"vscodian.pdf.hasTextSelection":false,"vscodian.pdf.hasAnnotationSelection":false}',
+    '{"vscodian.pdf.hasTextSelection":false,"vscodian.pdf.hasAnnotationSelection":false}',
   );
   stop();
   assert.equal(listeners.length, 0);

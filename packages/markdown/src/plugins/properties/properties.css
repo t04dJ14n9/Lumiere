@@ -553,9 +553,6 @@
   padding: 4px 8px;
   color: var(--muted);
 }
-.property-text {
-  white-space: pre-wrap;
-}
 .property-name-suggestions {
   position: absolute;
   top: 100%;
@@ -584,25 +581,6 @@
   color: var(--vscode-list-activeSelectionForeground, inherit);
   outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
   outline-offset: -1px;
-}
-.property-object {
-  max-width: 100%;
-}
-.property-object > summary {
-  cursor: pointer;
-  color: var(--muted);
-}
-.property-object dl {
-  margin: 4px 0 0 8px;
-}
-.property-object dl > div {
-  padding: 2px 0;
-}
-.property-object dt {
-  font-size: 0.85em;
-}
-.property-object dd {
-  margin-left: 8px;
 }
 /* List/tags/aliases pills use .multi-select-pill above; bare chip is unused in sheet HTML. */
 .property-chip {

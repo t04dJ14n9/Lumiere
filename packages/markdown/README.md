@@ -1,6 +1,6 @@
 # VSCodian
 
-[![CI](https://github.com/t04dJ14n9/vscode-markdown-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/vscode-markdown-workbench/actions/workflows/ci.yml)
+[![CI](https://github.com/t04dJ14n9/VSCodian/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/VSCodian/actions/workflows/ci.yml)
 
 Obsidian's editing experience for Markdown in VS Code and Cursor: Live
 Preview that reveals syntax at the caret, wikilinks resolved the way
@@ -75,7 +75,7 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
   it, live. `vscodian.markdown.editor.lineHeight` (1 to 3, default 1.5,
   Obsidian's) is the line height as a multiple of that size, so lines scale
   with it too. The font family, weight, letter spacing and ligatures still
-  follow `editor.*` for Markdown files; `editor.lineHeight` no longer applies.
+  follow `editor.*` for Markdown files; `editor.lineHeight` does not apply.
 - `vscodian.markdown.editor.dragScrollSpeed` makes mouse text-selection
   auto-scroll faster near the note's edges. It is a multiplier from 1 to 10
   (default 4); 1 restores CodeMirror's original speed. Changes apply live in

@@ -3,7 +3,7 @@ import { SETTING_PREFIX } from "../shared/setting-schema";
 /**
  * VS Code builds a webview's context menu from the `data-vscode-context` of
  * the clicked element and its ancestors, read by its own `contextmenu`
- * listener on the window. The global `vscodian.pdf.hasSelection` key comes
+ * listener on the window. The global `vscodian.pdf.hasTextSelection` key comes
  * from the extension only after the viewer has read the selected text, so a
  * right-click made just after a drag opens the menu before it: the text
  * looks selected but Copy Link for Agent, the menu's only way to it, is
@@ -18,7 +18,6 @@ import { SETTING_PREFIX } from "../shared/setting-schema";
 const CONTEXT_ATTRIBUTE = "data-vscode-context";
 
 export type MenuSelectionState = {
-  hasSelection: boolean;
   hasTextSelection: boolean;
   hasAnnotationSelection: boolean;
 };
@@ -26,7 +25,6 @@ export type MenuSelectionState = {
 /** The `data-vscode-context` value for a menu opened now. */
 export function menuContext(state: MenuSelectionState): string {
   return JSON.stringify({
-    [`${SETTING_PREFIX}hasSelection`]: state.hasSelection,
     [`${SETTING_PREFIX}hasTextSelection`]: state.hasTextSelection,
     [`${SETTING_PREFIX}hasAnnotationSelection`]: state.hasAnnotationSelection,
   });
