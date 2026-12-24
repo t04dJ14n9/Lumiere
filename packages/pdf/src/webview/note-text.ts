@@ -178,7 +178,8 @@ async function readMark(
     return plain;
   }
   const [text, passage, range] = await Promise.all([
-    readBoxesText(regionPage(access, ref), lines).catch(() => ""),
+    // A line a box, so that `joinLines` sees where the lines wrap.
+    readBoxesText(regionPage(access, ref), lines, "\n").catch(() => ""),
     readLinesPassage(access, ref, lines),
     access
       .layoutOf(ref)

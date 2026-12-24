@@ -89,10 +89,11 @@ export function quoteBoxes(mark: Annotation): PageRect[] {
   });
 }
 
-/** The text of every box, one box a line, joined with spaces. */
+/** The text of every box, one box a line, joined with `separator`. */
 export async function readBoxesText(
   page: RegionPage,
   boxes: readonly PageRect[],
+  separator = " ",
 ): Promise<string> {
   if (!boxes.length) {
     return "";
@@ -101,5 +102,5 @@ export async function readBoxesText(
   const lines = await Promise.all(
     boxes.map((box) => readBox(page, box, bounds)),
   );
-  return lines.join(" ");
+  return lines.join(separator);
 }
