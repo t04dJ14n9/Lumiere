@@ -75,7 +75,7 @@ export function readLinkDestination(
 }
 
 /** Whether the character at `at` is escaped by an odd run of backslashes. */
-export function escaped(text: string, at: number): boolean {
+function escaped(text: string, at: number): boolean {
   let count = 0;
   while (at > 0 && text[--at] === "\\") {
     count++;

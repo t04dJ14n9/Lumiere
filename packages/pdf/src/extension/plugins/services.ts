@@ -6,21 +6,26 @@ import type { RegionSnapshots } from "./pdfRegions/region-snapshots";
 import type { PdfSettings } from "../settings";
 import type { VscodePdfFiles } from "../pdf-files";
 import type { NoteSelections } from "./agentBridge/note-selections";
-import type { PdfBacklinkIndex } from "../../shared/pdf-backlink-index";
+import type { LinkingNote } from "../../shared/pdf-backlink-index";
+import type { BacklinkLookup } from "./pdfBacklinks/lookup";
 
-/** A missing index needs discovery. A ready one may have zero citations. */
+/** What the vault index knows of the links to one PDF. */
+export interface PdfLinks {
+  /**
+   * The vault that contains the PDF, and its path there; absent for a PDF
+   * outside every workspace folder.
+   */
+  vault?: { root: string; path: string };
+  /** The notes that may link to it. */
+  notes: readonly LinkingNote[];
+  /** Whether that vault lists a file at this vault path. */
+  hasFile(path: string): boolean;
+}
+
+/** The composition root's read-only view of the Markdown vaults. */
 export interface PdfVaults {
-  sources(
-    folder: string,
-    path: string,
-  ): Promise<
-    | readonly {
-        noteUri: string;
-        /** Absent for dirty notes. Only the saved file may supply PDF citations. */
-        links?: readonly { target: string; linkOffset: number }[];
-      }[]
-    | undefined
-  >;
+  /** Starts the PDF's vault if nothing has; resolves once it is built. */
+  linksTo(pdfUri: string): Promise<PdfLinks>;
   onChange(listener: () => void): Disposer;
 }
 
@@ -54,9 +59,9 @@ declare module "@workshop/core" {
     pdfHandoff: AgentHandoff;
     /** The composition root: the selection in the Markdown editor, for agents. */
     noteSelections: NoteSelections;
-    /** Plugin `pdfBacklinks`: derived vault Markdown → PDF deep-link index. */
-    pdfBacklinkIndex: Pick<PdfBacklinkIndex, "hitsFor">;
-    /** The composition root's read-only view of open Markdown vaults. */
+    /** Plugin `pdfBacklinks`: the Markdown links that open a PDF. */
+    pdfBacklinks: BacklinkLookup;
+    /** The composition root's read-only view of the Markdown vaults. */
     pdfVaults: PdfVaults;
     /** The composition root: VSCodian's own way to open a note. */
     pdfNoteOpener: PdfNoteOpener;

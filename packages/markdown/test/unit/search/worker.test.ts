@@ -197,6 +197,7 @@ test("search host cancels work on disable and registers again on enable", async 
     forWorkspace: async () => undefined,
     locate: async () => undefined,
     hasRootMarker: async () => false,
+    rootOf: async () => undefined,
     open: async () => {},
     all: () => [],
   });

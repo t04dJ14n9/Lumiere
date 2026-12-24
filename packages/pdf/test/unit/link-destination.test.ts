@@ -6,7 +6,6 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractPdfBacklinks } from "../../src/shared/pdf-backlink-index";
 import {
   localFragment,
   nativeLinks,
@@ -103,67 +102,6 @@ test("a passage with every kind of awkward character is one link that every read
     page: 3,
     textFragment: passage,
   });
-  const [hit] = extractPdfBacklinks(markdown, "notes/n.md", "file:///n.md");
-  assert.deepEqual(hit?.textFragment, passage);
-});
-
-test("the backlink index finds the PDF, page and quote of an awkward deep link", () => {
-  const hits = extractPdfBacklinks(
-    linked(AWKWARD_PATH, QUOTE),
-    "notes/n.md",
-    "file:///notes/n.md",
-  );
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0]!.pdfKey, AWKWARD_PATH);
-  assert.equal(hits[0]!.page, 3);
-  assert.equal(hits[0]!.textFragment?.textStart, QUOTE);
-});
-
-test("a quote with a closing parenthesis does not end the link early", () => {
-  const [hit] = extractPdfBacklinks(
-    linked("papers/a.pdf", "a) first"),
-    "n.md",
-    "u",
-  );
-  assert.equal(hit?.textFragment?.textStart, "a) first");
-});
-
-test("the index reads both destination forms, parentheses and titles", () => {
-  const note = [
-    "[angle](<papers/my paper.pdf#page=2>)",
-    "[encoded](papers/my%20paper.pdf#page=3)",
-    "[balanced](papers/a(1).pdf#page=4)",
-    String.raw`[escaped](papers/b\(2\).pdf#page=5)`,
-    '[titled](papers/c.pdf#page=6 "A title")',
-    "[spaced](  papers/d.pdf#page=7  )",
-    "[unterminated](<papers/e.pdf#page=8)",
-    "[not a pdf](papers/f.md#page=9)",
-  ].join("\n");
-  const hits = extractPdfBacklinks(note, "n.md", "u");
-  assert.deepEqual(
-    hits.map((hit) => [hit.pdfKey, hit.page]),
-    [
-      ["papers/my paper.pdf", 2],
-      ["papers/my paper.pdf", 3],
-      ["papers/a(1).pdf", 4],
-      ["papers/b(2).pdf", 5],
-      ["papers/c.pdf", 6],
-      ["papers/d.pdf", 7],
-    ],
-  );
-  assert.equal(hits[0]!.linkOffset, 0, "a hit points at its link's `[`");
-  assert.equal(hits[1]!.linkOffset, note.indexOf("[encoded]"));
-});
-
-test("a link path is decoded once", () => {
-  const [hit] = extractPdfBacklinks(
-    "[x](papers/a%2520b.pdf#page=1) [y](papers/100%.pdf#page=1)",
-    "n.md",
-    "u",
-  );
-  assert.equal(hit?.pdfKey, "papers/a%20b.pdf");
-  const hits = extractPdfBacklinks("[y](papers/100%.pdf#page=1)", "n.md", "u");
-  assert.equal(hits[0]?.pdfKey, "papers/100%.pdf", "a stray % is kept");
 });
 
 test("readLinkDestination stops at the closing parenthesis and rejects a missing one", () => {

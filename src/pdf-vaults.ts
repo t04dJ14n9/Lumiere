@@ -1,70 +1,24 @@
-import type { RootContext } from "@workshop/core";
+import type { RootContext, Services } from "@workshop/core";
 import type { PdfVaults } from "@workshop/pdf/host";
 
+type Vaults = Services["vaults"];
+type Vault = ReturnType<Vaults["all"]>[number];
+type LinkingNote = Awaited<ReturnType<PdfVaults["linksTo"]>>["notes"][number];
+
 /**
- * Read the same inverted link map as Markdown's Backlinks view. This reads
- * only a vault that already exists and never starts a Markdown parser itself,
- * so it cannot mistake a parent vault's snapshot for the nested vault's; with
- * no vault it answers `undefined` and the viewer scans for itself. Backlinks,
- * which is on by default, does start the vault when a PDF is in front (it
- * lists the PDF's notes), after activation; the overlays read that vault once
- * it has been built, and meanwhile the viewer's own scan serves them. An empty
- * result is authoritative.
+ * The links to a PDF, from the same vault index as Markdown's Backlinks view,
+ * so unsaved edits of open notes count. A PDF's vault is started here when
+ * nothing has started it yet. A PDF the index does not list (in a hidden or
+ * excluded folder) has no note linking to it.
  */
-export function pdfVaults(
-  root: RootContext,
-  dirtyNotes: () => readonly string[] = () => [],
-): PdfVaults {
+export function pdfVaults(root: RootContext): PdfVaults {
   return {
-    async sources(folder, path) {
-      const vault = root
-        .service("vaults")
-        ?.all()
-        .find(({ index }) => index.root === folder);
-      if (!vault) {
-        return undefined;
-      }
-      // A vault still being built answers nothing yet, so the viewer's own
-      // scan serves the overlays meanwhile; the viewer asks again when the
-      // vault resolves (`onChange`).
-      const { index } = vault;
-      if (!index.isComplete || !index.file(path)) {
-        return undefined;
-      }
-      await vault.settled();
-      if (!index.isComplete || !index.file(path)) {
-        return undefined;
-      }
-      // The live index can both add and remove links in an unsaved note.
-      // The PDF viewer and MCP report saved citations only.
-      const dirty = new Set<string>();
-      const sources = [];
-      for (const uri of dirtyNotes()) {
-        const local = vault.pathOf(uri);
-        const file = local && index.file(local);
-        if (file) {
-          dirty.add(file.path);
-          sources.push({ noteUri: file.uri });
-        }
-      }
-      for (const backlink of index.backlinks(path)) {
-        const file = index.file(backlink.path);
-        const note = index.metadata(backlink.path);
-        if (!file || !note || dirty.has(backlink.path)) {
-          continue;
-        }
-        const links = [...note.links, ...note.embeds]
-          .filter(({ original }) => /^!?\[(?!\[)/.test(original))
-          .map(({ link, original, position }) => ({
-            target: link,
-            // The viewer jumps to the opening bracket, including for images.
-            linkOffset:
-              position.start.offset + (original.startsWith("!") ? 1 : 0),
-          }))
-          .sort((a, b) => a.linkOffset - b.linkOffset);
-        sources.push({ noteUri: file.uri, links });
-      }
-      return sources;
+    async linksTo(pdfUri) {
+      const vaults = root.service("vaults");
+      const located = await vaults?.locate(pdfUri);
+      return vaults && located
+        ? linksInVault(vaults, located)
+        : linksInOpenVaults(vaults?.all() ?? []);
     },
     onChange(listener) {
       const changed = root.on("vault/changed", listener);
@@ -75,4 +29,73 @@ export function pdfVaults(
       };
     },
   };
+}
+
+async function linksInVault(
+  vaults: Vaults,
+  { vault, path }: { vault: Vault; path: string },
+) {
+  // A vault still being built knows only some of the links.
+  await vault.settled();
+  const { index } = vault;
+  const notes = await Promise.all(
+    index.backlinks(path).map(async (backlink) => {
+      const note = linkingNote(index, backlink.path);
+      // An enclosing vault also indexes a nested vault's notes, but their
+      // links are read from their own root.
+      return note && (await vaults.rootOf(note.noteUri)) === index.root
+        ? [note]
+        : [];
+    }),
+  );
+  return {
+    vault: { root: index.root, path },
+    notes: notes.flat(),
+    hasFile: (file: string) => index.file(file) !== undefined,
+  };
+}
+
+/**
+ * For a PDF outside every workspace folder, which a note of any folder can
+ * name by its absolute path: the notes of the vaults that are already open.
+ */
+async function linksInOpenVaults(vaults: readonly Vault[]) {
+  await Promise.all(vaults.map((vault) => vault.settled()));
+  const notes = new Map<string, LinkingNote>();
+  for (const { index } of vaults) {
+    for (const { path } of index.files()) {
+      const note = linkingNote(index, path);
+      if (note) {
+        notes.set(note.noteUri, note);
+      }
+    }
+  }
+  return { notes: [...notes.values()], hasFile: () => false };
+}
+
+/** The note's inline links and embeds that name a PDF, if it has any. */
+function linkingNote(
+  index: Vault["index"],
+  path: string,
+): LinkingNote | undefined {
+  const file = index.file(path);
+  const metadata = index.metadata(path);
+  if (!file || !metadata) {
+    return undefined;
+  }
+  const links = [...metadata.links, ...metadata.embeds]
+    .filter(
+      // `[label](target)` and `![alt](target)`: no wikilinks or autolinks.
+      ({ link, original }) =>
+        /\.pdf/i.test(link) && /^!?\[(?!\[)/.test(original),
+    )
+    .map(({ link, original, position }) => ({
+      target: link,
+      // The viewer jumps to the opening bracket, including for images.
+      linkOffset: position.start.offset + (original.startsWith("!") ? 1 : 0),
+    }))
+    .sort((a, b) => a.linkOffset - b.linkOffset);
+  return links.length
+    ? { noteUri: file.uri, notePath: file.path, links }
+    : undefined;
 }

@@ -25,7 +25,7 @@ export const agentBridgePlugin: Plugin = {
     required: [
       "pdfPanels",
       "pdfFiles",
-      "pdfBacklinkIndex",
+      "pdfBacklinks",
       "extensionContext",
       "outputChannel",
     ],
@@ -68,7 +68,7 @@ export const agentBridgePlugin: Plugin = {
           files: ctx.pdfFiles,
           lastPdf,
           handoff,
-          backlinks: ctx.pdfBacklinkIndex,
+          backlinks: ctx.pdfBacklinks,
           // Made by the first tool call that reads PDF text, so a session
           // that never asks pays for nothing (PDFium starts then too). The
           // tools take `deps` whole: copying it would run this at once.

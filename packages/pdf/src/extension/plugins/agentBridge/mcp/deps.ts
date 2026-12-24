@@ -1,4 +1,4 @@
-import type { PdfBacklinkIndex } from "../../../../shared/pdf-backlink-index";
+import type { BacklinkLookup } from "../../pdfBacklinks/lookup";
 import type { VscodePdfFiles } from "../../../pdf-files";
 import type { PdfTextReader } from "../../../pdf-text/reader";
 import type { PdfPanels } from "../../pdf/panels";
@@ -18,7 +18,7 @@ export interface BridgeDeps {
   /** Plugin-owned, so it outlives one server run. */
   lastPdf: LastPdf;
   handoff: AgentHandoff;
-  backlinks: Pick<PdfBacklinkIndex, "hitsFor">;
+  backlinks: BacklinkLookup;
   /** PDF text from the host's own PDFium; owned (and disposed) by the plugin. */
   text: PdfTextReader;
   /** The Markdown editor's selections, when VSCodian runs. */

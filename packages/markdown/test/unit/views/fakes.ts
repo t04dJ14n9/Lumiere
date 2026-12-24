@@ -68,6 +68,7 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
     },
     all: () => [vault],
     hasRootMarker: async () => true,
+    rootOf: async () => root,
   };
   return { vaults, index, texts, opened };
 }

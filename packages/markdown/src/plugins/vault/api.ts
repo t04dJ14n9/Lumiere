@@ -227,6 +227,11 @@ export interface Vaults {
    * or indexed. A note outside every workspace folder has no marker.
    */
   hasRootMarker(uri: string): Promise<boolean>;
+  /**
+   * The root folder of the vault a file belongs to, or `undefined` outside the
+   * workspace. Only marker files are checked: nothing is listed or indexed.
+   */
+  rootOf(uri: string): Promise<string | undefined>;
   /** A note's current text: unsaved text while it is open, else the file. */
   text(uri: string): Promise<string>;
   /**

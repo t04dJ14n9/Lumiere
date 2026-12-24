@@ -55,7 +55,7 @@ function startRoot(selected: readonly Plugin[]) {
   root.provide("extensionContext", context as never);
   root.provide("outputChannel", log as never);
   root.provide("pdfVaults", {
-    sources: async () => undefined,
+    linksTo: async () => ({ notes: [], hasFile: () => false }),
     onChange: () => () => {},
   });
   // The composition root's Outline view, with no rows: plugins only attach to it here.

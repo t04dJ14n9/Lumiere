@@ -7,7 +7,8 @@ It is Obsidian's `MetadataCache`.
 ## How it works
 
 The root-level half provides `vaults`: one `VaultIndexer` per vault, created
-when the first note in that vault opens and kept for the session. An indexer
+when the first note in that vault opens, or a PDF's backlinks are first asked
+for, and kept for the session. An indexer
 starts from the snapshot saved by the previous session, so links resolve at
 once, then lists the vault, parses only notes whose time or size changed (in
 a worker, one at a time) and follows file events. While a note is open, its

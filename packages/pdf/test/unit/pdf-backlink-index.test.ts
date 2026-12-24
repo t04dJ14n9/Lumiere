@@ -1,211 +1,85 @@
+/**
+ * The matcher over a note's parsed links: which of them open one PDF, at which
+ * page and passage. How a note's text becomes those links is tested at the
+ * root (test/unit/pdf-note-links.test.ts).
+ */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  extractPdfBacklinks,
-  parsePdfBacklinkHits,
-  PdfBacklinkIndex,
-} from "../../src/shared/pdf-backlink-index";
+import { pdfBacklinkHits } from "../../src/shared/pdf-backlink-index";
 
-test("extractPdfBacklinks finds page+text links and ignores non-pdf", () => {
-  const md = [
-    "See [x](papers/a.pdf#page=3#:~:text=hello)",
-    "and [y](notes/other.md#page=1)",
-    "and [z](papers/a.pdf#some-heading)",
-  ].join("\n");
-  const hits = extractPdfBacklinks(md, "notes/n.md", "file:///notes/n.md");
-  assert.equal(
-    hits.length,
-    1,
-    "no hit for a non-PDF or a fragment without a page",
-  );
-  assert.equal(hits[0]!.page, 3);
-  assert.equal(hits[0]!.textFragment?.textStart, "hello");
-});
-
-test("a link's start,end passage reaches the viewer with both ends", () => {
-  const md = "[x](papers/a.pdf#page=3#:~:text=the-,Scaled,keys,-and)";
-  const [hit] = extractPdfBacklinks(md, "notes/n.md", "file:///notes/n.md");
-  const fragment = {
-    textStart: "Scaled",
-    textEnd: "keys",
-    prefix: "the",
-    suffix: "and",
-  };
-  assert.deepEqual(hit!.textFragment, fragment);
-  // The hit as the viewer checks it on arrival.
-  assert.deepEqual(parsePdfBacklinkHits([hit])?.[0]?.textFragment, fragment);
-  assert.deepEqual(
-    parsePdfBacklinkHits([
-      { ...hit, textFragment: { textStart: "a", textEnd: 5 } },
-    ]),
-    [],
-  );
-});
-
-test("extractPdfBacklinks skips what is not a link: code, comments, escapes", () => {
-  const md = [
-    "```markdown",
-    "[fenced](papers/a.pdf#page=2#:~:text=fenced)",
-    "```",
-    "Inline `[code](papers/a.pdf#page=3#:~:text=code)` and",
-    "<!-- [comment](papers/a.pdf#page=4#:~:text=comment) -->",
-    "\\[escaped](papers/a.pdf#page=5#:~:text=escaped)",
-    "but [real](papers/a.pdf#page=6#:~:text=real) and",
-    "![embed](papers/a.pdf#page=7#:~:text=embed)",
-  ].join("\n");
-  const hits = extractPdfBacklinks(md, "notes/n.md", "file:///notes/n.md");
-  assert.deepEqual(
-    hits.map((hit) => [hit.page, hit.linkOffset]),
-    [
-      [6, md.indexOf("[real]")],
-      [7, md.indexOf("[embed]")],
-    ],
-  );
-});
-
-function pagesOf(markdown: string): number[] {
-  return extractPdfBacklinks(markdown, "notes/n.md", "file:///notes/n.md").map(
-    (hit) => hit.page!,
+/** The hits on the vault's `pdf` of one note's links, in the order written. */
+function hitsOn(pdf: string, targets: string[], notePath = "notes/n.md") {
+  const links = targets.map((target, index) => ({
+    target,
+    linkOffset: index * 10,
+  }));
+  return pdfBacklinkHits(
+    { folder: "vault", path: pdf },
+    [{ noteUri: "file:///notes/n.md", notePath, links }],
+    () => false,
   );
 }
 
-test("a comment opener inside code is text: later links stay", () => {
-  const fenced = [
-    "```markdown",
-    "<!-- an example comment",
-    "```",
-    "[a](papers/a.pdf#page=2)",
-    "a stray --> in prose",
-    "[b](papers/a.pdf#page=3)",
-  ].join("\n");
-  assert.deepEqual(pagesOf(fenced), [2, 3]);
-  const spans = [
-    "Write `<!--` to open a comment.",
-    "[a](papers/a.pdf#page=2)",
-    "and `-->` to close it, then [b](papers/a.pdf#page=3)",
-  ].join("\n");
-  assert.deepEqual(pagesOf(spans), [2, 3]);
+test("only the PDF's own links are hits, and only those that name a page", () => {
+  const targets = [
+    "/papers/a.pdf#page=1",
+    "/papers/b.pdf#page=2",
+    "/papers/a.pdf",
+    "/papers/a.pdf#some-heading",
+    "/notes/a.md#page=3",
+  ];
+  assert.deepEqual(hitsOn("papers/a.pdf", targets), [
+    {
+      noteUri: "file:///notes/n.md",
+      notePath: "notes/n.md",
+      linkOffset: 0,
+      pdfKey: "papers/a.pdf",
+      page: 1,
+    },
+  ]);
+  assert.equal(hitsOn("papers/b.pdf", targets)[0]!.linkOffset, 10);
 });
 
-test("a fence marker inside a comment is not a fence", () => {
-  const md = [
-    "<!--",
-    "```",
-    "[hidden](papers/a.pdf#page=9)",
-    "-->",
-    "[real](papers/a.pdf#page=2)",
-  ].join("\n");
-  assert.deepEqual(pagesOf(md), [2]);
-});
-
-test("a lone <!-- in prose is text, not a comment running to the end", () => {
-  const md = "Use <!-- to start one.\n[real](papers/a.pdf#page=2)";
-  assert.deepEqual(pagesOf(md), [2]);
-});
-
-test("a line that merely starts with an inline tag is a paragraph", () => {
-  const md = [
-    "<span>caption</span> [a](papers/a.pdf#page=2)",
-    "[b](papers/a.pdf#page=3)",
-    "",
-    '<a href="x">anchor</a> [c](papers/a.pdf#page=4)',
-  ].join("\n");
-  assert.deepEqual(pagesOf(md), [2, 3, 4]);
-});
-
-test("HTML blocks still hide links until their end", () => {
-  const md = [
-    "<div>",
-    "[hidden](papers/a.pdf#page=9)",
-    "",
-    "<span>",
-    "[also hidden](papers/a.pdf#page=9)",
-    "",
-    "<pre>",
-    "[raw](papers/a.pdf#page=9)",
-    "",
-    "[raw too](papers/a.pdf#page=9)",
-    "</pre>",
-    "[after](papers/a.pdf#page=2)",
-  ].join("\n");
-  assert.deepEqual(pagesOf(md), [2]);
-});
-
-test("a lone tag cannot interrupt a paragraph", () => {
-  const md = "prose\n<br>\n[kept](papers/a.pdf#page=2)";
-  assert.deepEqual(pagesOf(md), [2]);
-});
-
-test("lookup returns only that PDF's hits", () => {
-  const index = new PdfBacklinkIndex();
-  index.replaceNote(
-    "u1",
-    "n.md",
-    "[a](papers/a.pdf#page=1)\n[b](papers/b.pdf#page=2)",
+test("../, ./ and a bare name are read from the note's folder", () => {
+  const passage = "#page=3#:~:text=hi";
+  const [up] = hitsOn("papers/a.pdf", [`../papers/a.pdf${passage}`]);
+  assert.deepEqual(
+    [up?.pdfKey, up?.page, up?.textFragment?.textStart],
+    ["papers/a.pdf", 3, "hi"],
   );
-  assert.equal(index.lookup("papers/a.pdf").length, 1);
-  assert.equal(index.lookup("papers/b.pdf").length, 1);
+  assert.equal(hitsOn("notes/sib.pdf", ["./sib.pdf#page=1"]).length, 1);
+  assert.equal(hitsOn("notes/sib.pdf", ["sib.pdf#page=1"]).length, 1);
+  assert.equal(hitsOn("papers/a.pdf", [`papers/a.pdf${passage}`]).length, 1);
 });
 
-test("replaceNote refreshes without full rebuild API on open", () => {
-  const index = new PdfBacklinkIndex();
-  index.replaceNote("u1", "n.md", "[a](papers/a.pdf#page=1)");
-  index.replaceNote("u1", "n.md", "[a](papers/a.pdf#page=9#:~:text=z)");
-  assert.equal(index.lookup("papers/a.pdf")[0]!.page, 9);
-});
-
-test("extractPdfBacklinks resolves ../ against note directory", () => {
-  const hits = extractPdfBacklinks(
-    "[x](../papers/a.pdf#page=3#:~:text=hi)",
-    "notes/n.md",
-    "file:///notes/n.md",
+test("links in the spec form, as Copy Link for Notes writes them, name their passages", () => {
+  const targets = [
+    "/p.pdf#page=2:~:text=Scaled%20dot%2Dproduct%20attention",
+    "/p.pdf#page=2:~:text=将一个查询和一组,性函数计算得出。",
+    "/p.pdf#page=3:~:text=the%20context-,Attention%20is,all%20you%20need",
+    "/p.pdf#page=4#:~:text=older%20links%20still%20read",
+    '/p.pdf#page=5:~:text=He%20said%20"no"%20*bold*%20[1]%20$x$!',
+    "/p.pdf#page=6",
+  ];
+  assert.deepEqual(
+    hitsOn("p.pdf", targets).map(({ page, textFragment }) => [
+      page,
+      textFragment,
+    ]),
+    [
+      [2, { textStart: "Scaled dot-product attention" }],
+      [2, { textStart: "将一个查询和一组", textEnd: "性函数计算得出。" }],
+      [
+        3,
+        {
+          prefix: "the context",
+          textStart: "Attention is",
+          textEnd: "all you need",
+        },
+      ],
+      [4, { textStart: "older links still read" }],
+      [5, { textStart: 'He said "no" *bold* [1] $x$!' }],
+      [6, undefined],
+    ],
   );
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0]!.pdfKey, "papers/a.pdf");
-  assert.equal(hits[0]!.page, 3);
-  assert.equal(hits[0]!.textFragment?.textStart, "hi");
-});
-
-test("extractPdfBacklinks resolves ./ sibling against note directory", () => {
-  const hits = extractPdfBacklinks(
-    "[x](./sib.pdf#page=1)",
-    "notes/n.md",
-    "file:///notes/n.md",
-  );
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0]!.pdfKey, "notes/sib.pdf");
-});
-
-test("extractPdfBacklinks resolves bare filename against note directory", () => {
-  const hits = extractPdfBacklinks(
-    "[x](sib.pdf#page=1)",
-    "notes/n.md",
-    "file:///notes/n.md",
-  );
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0]!.pdfKey, "notes/sib.pdf");
-});
-
-test("extractPdfBacklinks keeps workspace-relative path without relative prefix", () => {
-  const hits = extractPdfBacklinks(
-    "[x](papers/a.pdf#page=3#:~:text=hi)",
-    "notes/n.md",
-    "file:///notes/n.md",
-  );
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0]!.pdfKey, "papers/a.pdf");
-});
-
-test("index lookup finds note-relative ../ target under workspace-relative key", () => {
-  const index = new PdfBacklinkIndex();
-  index.replaceNote(
-    "file:///notes/n.md",
-    "notes/n.md",
-    "[x](../papers/a.pdf#page=3#:~:text=hi)",
-  );
-  const hits = index.lookup("papers/a.pdf");
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0]!.pdfKey, "papers/a.pdf");
-  assert.equal(hits[0]!.page, 3);
-  assert.equal(hits[0]!.textFragment?.textStart, "hi");
 });

@@ -472,9 +472,10 @@ extension host                                       webview (React, EmbedPDF + 
   A Markdown note's PDF embed runs the engine in the editor webview's own thread.
 - **Links into PDFs** are plain fragments (`#page=N`, `#page=N:~:text=`), so Obsidian and
   browsers read them too. `pdfBacklinks` asks `pdfVaults` for the notes and
-  link positions in Markdown's index of the PDF's own vault. With no complete
-  index it scans that vault on demand. The viewer matches `:~:text=` quotes
-  against the page text. PDF's derived hits are never written to disk.
+  link positions in Markdown's index of the PDF's own vault, once the viewer
+  has its first page; this starts the index if nothing has. PDF has no index
+  of its own. The viewer matches `:~:text=` quotes against the page text.
+  PDF's derived hits are never written to disk.
   VSCodian's **Backlinks** view lists the same notes for the PDF in front, and
   names each link's page and passage with the viewer's own reader, which the
   root provides as `pdfLinkFragments`. A clicked overlay opens its note through
@@ -611,7 +612,7 @@ once and then passes is reported as flaky and rerun.
 - **One import cycle:** `livePreview` reads a CodeMirror state field exported by
   `links/api`, and `links` registers a renderer through `livePreview/api`.
 - **The PDF extension sits outside the host-service seam.** Its plugins import
-  `vscode` directly. The PDF-only scanner still has its own link parser.
+  `vscode` directly.
 - **Both products name a plugin `agentBridge` and a plugin `ideContext`**, and both
   run on the same root.
 - **VS Code's text editor has `[[` suggestions** but no wikilink following,

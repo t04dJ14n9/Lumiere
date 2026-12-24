@@ -8,7 +8,10 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import "./support/install-fake-vscode";
 import * as vscode from "./support/fake-vscode";
 import { OPEN_LOCATION_COMMAND_ID } from "../../src/shared/command-ids";
-import { PdfBacklinkIndex } from "../../src/shared/pdf-backlink-index";
+import {
+  backlinkLookup,
+  type BacklinkLookup,
+} from "../../src/extension/plugins/pdfBacklinks/lookup";
 import { workspacePdfFiles } from "../../src/extension/outlines/vscode";
 import { flattenOutline } from "../../src/extension/plugins/agentBridge/mcp/tools/pdf-info";
 import {
@@ -429,7 +432,7 @@ test("a real path under a linked workspace folder is in its protected folder, an
   const raw = fakePanel(".raw/c.pdf", { uri: workspace.linkUri(".raw/c.pdf") });
   const deps = fakeDeps({
     panels: fakePanels([raw], raw),
-    backlinks: indexNotes({ "notes/a.md": "[p](.raw/c.pdf#page=4)" }, true),
+    backlinks: indexNotes({ "notes/a.md": [".raw/c.pdf#page=4"] }, true),
   });
   const real = workspace.uri(".raw/c.pdf").fsPath;
   const info = await callTool(deps, "get_pdf_info", { path: real });
@@ -470,30 +473,38 @@ test("the outline is cut at its cap with a flag, titles are clipped and depth co
   assert.equal("outlineTruncated" in flattenOutline([chain(0)]), false);
 });
 
-/** A note's link to a.pdf, as the backlink index reads it. */
+/** The lookup over notes of the workspace folder, each a list of its links. */
 function indexNotes(
-  notes: Record<string, string>,
+  notes: Record<string, string[]>,
   throughLink = false,
-): PdfBacklinkIndex {
-  const index = new PdfBacklinkIndex();
+): BacklinkLookup {
   // The notes are indexed under the workspace folder as the window has it.
   const folder = vscode.Uri.file(
     throughLink ? workspace.link : workspace.root,
   ).toString();
-  for (const [file, text] of Object.entries(notes)) {
-    const noteUri = vscode.Uri.file(path.join(workspace.root, file)).toString();
-    index.replaceNote(noteUri, file, text, folder);
-  }
-  return index;
+  return backlinkLookup({
+    linksTo: async (pdfUri) => ({
+      vault: { root: folder, path: pdfUri.slice(folder.length + 1) },
+      notes: Object.entries(notes).map(([file, targets]) => ({
+        noteUri: `${folder}/${file}`,
+        notePath: file,
+        links: targets.map((target, linkOffset) => ({ target, linkOffset })),
+      })),
+      hasFile: () => false,
+    }),
+    onChange: () => () => {},
+  });
 }
 
 test("find_notes_citing_pdf lists the notes linking to the PDF with page, quote and region", async () => {
   const backlinks = indexNotes({
-    "notes/b.md":
-      "see [p. 7](../papers/a.pdf#page=7) and [x](papers/a.pdf#page=2&viewrect=10,20,30,40)",
-    "notes/a.md": "[q](papers/a.pdf#page=3#:~:text=Scaled%20dot-product)",
-    "notes/other.md": "[o](papers/b.pdf#page=1)",
-    "notes/none.md": "no links",
+    "notes/b.md": [
+      "../papers/a.pdf#page=7",
+      "papers/a.pdf#page=2&viewrect=10,20,30,40",
+    ],
+    "notes/a.md": ["papers/a.pdf#page=3#:~:text=Scaled%20dot-product"],
+    "notes/other.md": ["papers/b.pdf#page=1"],
+    "notes/none.md": [],
   });
   const answer = await callTool(
     fakeDeps({ backlinks }),
@@ -516,10 +527,9 @@ test("find_notes_citing_pdf lists the notes linking to the PDF with page, quote 
 });
 
 test("find_notes_citing_pdf answers for the last viewed PDF, and caps a long list", async () => {
-  const notes: Record<string, string> = {};
+  const notes: Record<string, string[]> = {};
   for (let i = 0; i < 150; i++) {
-    notes[`notes/n${String(i).padStart(3, "0")}.md`] =
-      "[p](papers/a.pdf#page=1)";
+    notes[`notes/n${String(i).padStart(3, "0")}.md`] = ["/papers/a.pdf#page=1"];
   }
   const panel = fakePanel("papers/a.pdf");
   const deps = fakeDeps({

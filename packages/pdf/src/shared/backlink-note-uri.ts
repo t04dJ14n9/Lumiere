@@ -1,5 +1,3 @@
-import { isMarkdownPath } from "./markdown-scan";
-
 /**
  * Host-side trust check for `openBacklinkNote` from the untrusted PDF webview.
  * Pure so unit tests cover the allow-list without VS Code.
@@ -21,8 +19,8 @@ export type BacklinkNoteUriParts = {
 /**
  * Whether the host may open this note for a backlink click. Rejects non-
  * workspace schemes, URIs outside a folder, encoded separators, `.` and
- * `..` segments, and paths the index does not scan (only `.md` and
- * `.markdown` notes). VS Code's `Uri` keeps a `..` as written and
+ * `..` segments, and paths that are not notes (only `.md` and
+ * `.markdown` files). VS Code's `Uri` keeps a `..` as written and
  * `getWorkspaceFolder` compares path prefixes, so `/work/../etc/a.md`
  * would pass as inside `/work`; the index never produces such a URI.
  */
@@ -39,7 +37,7 @@ export function isTrustedBacklinkNoteUri(parts: BacklinkNoteUriParts): boolean {
   if (!parts.inWorkspace) {
     return false;
   }
-  return isMarkdownPath(parts.path);
+  return /\.(?:md|markdown)$/iu.test(parts.path);
 }
 
 function hasDotSegment(path: string): boolean {

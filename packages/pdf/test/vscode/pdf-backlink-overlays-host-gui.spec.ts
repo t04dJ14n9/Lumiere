@@ -367,8 +367,9 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
   flushEvidence(results, evidence, pageOnly, quote);
 
   // Seed the vault note only after Copy-link / regions shots so overlays do
-  // not steal the text cursor during selectText. Disk write + tiny dirty/save
-  // so onDidSave refreshes the backlink index (startup idleScan already finished).
+  // not steal the text cursor during selectText. The vault index follows file
+  // events, so it reads the note written here; the note is also opened, edited
+  // and saved.
   evidence.push(`seeded_note=${NOTE}`);
   writeFileSync(notePath, vaultNoteMarkdown());
   try {
@@ -376,7 +377,7 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
     await page.locator(".editor-instance .monaco-editor").first().click({
       timeout: 10_000,
     });
-    // Tiny dirty so Ctrl+S emits onDidSaveTextDocument.
+    // Tiny dirty so Ctrl+S writes the file.
     await page.keyboard.type(" ");
     await page.keyboard.press("Backspace");
     await page.keyboard.press("ControlOrMeta+s");

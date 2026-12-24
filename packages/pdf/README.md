@@ -417,10 +417,22 @@ note, it is neither clickable nor a backlink overlay.
 
 Backlink overlays read a note's link path the way the Markdown editor opens
 it: `./`, `../` and a bare name from the note's folder, a leading `/` from the
-workspace folder's root, and any other foldered path (`papers/a.pdf`) from that
-root, or from the note's folder when the root has no such file. In a
-multi-root workspace a note's links reach only PDFs in its own workspace
-folder.
+vault's root, and any other foldered path (`papers/a.pdf`) from that root, or
+from the note's folder when the root has no such file. The vault is the
+nearest folder, from the PDF's own up to its workspace folder, that holds one
+of `vscodian.markdown.vault.rootMarkers` (`.obsidian`), else the workspace
+folder, and a note's links reach only PDFs in its own vault.
+
+The overlays come from the same vault index as the Backlinks view, so a link
+in an open note counts before it is saved. The index is built when it is first
+needed, in the background after the PDF shows its first page; the overlays
+appear when it is ready. Limits:
+
+- A PDF in a hidden folder (such as `.raw`), in `node_modules` or hidden by
+  `files.exclude` has no backlinks: the index does not list it, and notes
+  there are not indexed either.
+- A PDF outside every workspace folder shows the links that name it by an
+  absolute path or `file:` URL in the vaults already open in the window.
 
 **PDF: Open Location…** takes a pasted locator or link, and clicking a
 Markdown link opens that page, and shows an overlay on a passage when the link
@@ -507,7 +519,7 @@ starts when the folder is trusted.
 | `get_ide_context`            | Where you are in VSCodian's notes and PDFs, as JSON (below). Also the resource `vscodian://ide-context`, for agents that can @-mention MCP resources.                                                                                                                                              |
 | `open_pdf_location`          | Opens a `path#page=N&viewrect=…` or `path#page=N:~:text=…` link in the viewer, at the box or the passage, and says which page it opened. A PDF that is already open is shown where it is (no new tab); otherwise it opens beside the editor you are in. The keyboard focus, the active group and the editor in front do not change. The PDF must be in the workspace.                                                                                                                                        |
 | `get_pdf_info`               | A PDF's page count, the page and zoom you are at, its bookmarks (title, page and depth; the first 200), its SHA-256, and whether it is in `vscodian.pdf.annotations.protectedFolders`. `path` is optional: the last PDF you viewed. Page count, position, bookmarks and hash are those of the **open** viewer; a PDF that is not open reports only that. Document metadata is not read yet. |
-| `find_notes_citing_pdf`      | The Markdown notes that link to a PDF (`[p. 3](papers/paper.pdf#page=3)`), each with the page, the quoted passage and the region the link names (the first 100). `path` is optional: the last PDF you viewed. Notes are indexed in the background once a PDF is open in the window.            |
+| `find_notes_citing_pdf`      | The Markdown notes that link to a PDF (`[p. 3](papers/paper.pdf#page=3)`), each with the page, the quoted passage and the region the link names (the first 100). `path` is optional: the last PDF you viewed. Unsaved edits of open notes count. The first call in a vault waits while its notes are indexed. |
 | `get_pdf_page_text`          | The text of pages of a PDF (`firstPage`, optional `lastPage`; 1-based), as PDFium extracts it, line breaks as `\n`. At most 20 pages and about 50,000 characters a call: `truncated` and `nextPage` say where to carry on. |
 | `find_in_pdf`                | Where a text occurs in a PDF: case and whitespace (line breaks included) do not matter. The total `count`, and the first `maxResults` (default 20, at most 50) as page, a one-line snippet of about 160 characters and a link that opens the page at the match. Plain text, no patterns. |
 | `locate_pdf_quote`           | Which page holds a quoted passage (`quote`, optional `prefix`, `suffix` and `page`), matched like a browser's text fragment, with a link to it. One match per page (the first place on it), at most 10 pages; `ambiguous` is true when more than one page matches, and nothing found is `found: false`, not an error. |

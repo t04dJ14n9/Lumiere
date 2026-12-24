@@ -7,10 +7,8 @@ import {
   parsePagePassages,
   type PdfSelection,
 } from "../../src/shared/selection";
-import {
-  extractPdfBacklinks,
-  PdfBacklinkIndex,
-} from "../../src/shared/pdf-backlink-index";
+import { pdfBacklinkHits } from "../../src/shared/pdf-backlink-index";
+import { nativeLinks } from "../../src/shared/native-links";
 
 const source = { path: "papers/attention.pdf" };
 
@@ -130,7 +128,18 @@ test("a Chinese passage stays readable in the link; only what must be is encoded
     ),
     text,
   );
-  const [hit] = extractPdfBacklinks(text, "notes/n.md", "file:///n.md");
+  const [link] = nativeLinks(text);
+  const [hit] = pdfBacklinkHits(
+    { folder: "vault", path: source.path },
+    [
+      {
+        noteUri: "file:///n.md",
+        notePath: "notes/n.md",
+        links: [{ target: link!.href, linkOffset: 0 }],
+      },
+    ],
+    () => false,
+  );
   assert.deepEqual(hit?.textFragment, fragment);
 });
 
@@ -195,27 +204,6 @@ test("a path with spaces and parentheses stays inside the link's destination", (
   assert.equal(
     noteLinkText(selection("quoted", 3), { path: "C#/issue#1.pdf" }),
     "> quoted\n\n[p. 3](/C%23/issue%231.pdf#page=3)\n",
-  );
-});
-
-test("a note's PDF backlink index reads the copied link back to the same PDF and pages", () => {
-  const spaced = { path: "papers/my paper (v2).pdf" };
-  const copied = noteLinkText(
-    {
-      kind: "text",
-      text: "two pages",
-      pages: [
-        { page: 4, rects: [[72, 350, 200, 362]] },
-        { page: 5, rects: [[72, 40, 180, 52]] },
-      ],
-    },
-    spaced,
-  );
-  const index = new PdfBacklinkIndex();
-  index.replaceNote("file:///v/notes/Note.md", "notes/Note.md", copied, "v");
-  assert.deepEqual(
-    index.lookup(spaced.path, "v").map((hit) => hit.page),
-    [4, 5],
   );
 });
 

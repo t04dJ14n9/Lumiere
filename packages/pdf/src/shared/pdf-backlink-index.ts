@@ -1,10 +1,8 @@
 /**
- * Derived in-memory index of PDF deep links found in vault Markdown.
- * Source of truth is the notes; this cache is never written to disk.
+ * Which of the notes' links open one PDF, and at which page and passage. The
+ * links come parsed from the vault index; nothing here reads a note.
  */
 import type { ViewRect } from "./geometry";
-import { nativeLinkContext } from "@workshop/agents/link-context";
-import { escaped, readLinkDestination } from "./native-links";
 import {
   normalizePdfKey,
   pdfKeysOfLinkPath,
@@ -12,8 +10,6 @@ import {
 } from "./pdf-backlink-key";
 import type { TextFragmentQuery } from "./pdf-backlink-resolve";
 import { parsePdfDeepLinkFragment } from "./text-fragment";
-
-export { normalizePdfKey };
 
 export interface PdfBacklinkHit {
   noteUri: string;
@@ -26,262 +22,77 @@ export interface PdfBacklinkHit {
   viewRect?: ViewRect;
 }
 
-/** A hit with the other PDFs its path may name; the viewer never sees `keys`. */
-export interface IndexedHit {
-  hit: PdfBacklinkHit;
-  keys: PdfLinkKeys;
-}
-
 /** A PDF: a root URI and a path in it, or `""` and an absolute external path. */
 export interface PdfFile {
   folder: string;
   path: string;
 }
 
-/** The `[label](` that opens an inline link; its destination follows. */
-const MD_LINK_START = /\[[^\]]*\]\(\s*/gu;
+/** A note's Markdown links, each with its destination and its offset. */
+export interface LinkingNote {
+  noteUri: string;
+  /** The note's path in its vault, which a relative link starts from. */
+  notePath: string;
+  links: readonly { target: string; linkOffset: number }[];
+}
 
 /**
- * Collect PDF deep-link hits from one note's Markdown text.
+ * The links of `notes` that open `pdf`. For a PDF in a vault, `notes` are that
+ * vault's and `hasFile` answers for it: a foldered path (`papers/a.pdf`) opens
+ * the vault-root file when there is one, else the one beside the note. A PDF
+ * outside every workspace folder is named by its absolute path alone.
  * Non-PDF targets and links that name no page are ignored.
  */
-export function extractPdfBacklinks(
-  noteText: string,
-  notePath: string,
-  noteUri: string,
+export function pdfBacklinkHits(
+  pdf: PdfFile,
+  notes: readonly LinkingNote[],
+  hasFile: (path: string) => boolean,
 ): PdfBacklinkHit[] {
-  return extractIndexedHits(noteText, notePath, noteUri).map(({ hit }) => hit);
+  const key = normalizePdfKey(pdf.path);
+  const opens = ({ pdfKey, fallbackKey, externalKey }: PdfLinkKeys) =>
+    pdf.folder
+      ? pdfKey === key || (fallbackKey === key && !hasFile(pdfKey))
+      : externalKey === key;
+  return notes.flatMap(({ noteUri, notePath, links }) =>
+    links.flatMap(({ target, linkOffset }) => {
+      const link = readPdfLink(target, notePath);
+      return link && opens(link.keys)
+        ? [{ noteUri, notePath, linkOffset, pdfKey: key, ...link.place }]
+        : [];
+    }),
+  );
 }
 
-/**
- * Links in code, HTML comments and HTML blocks are text, not links, as the
- * Markdown editor shows them; so is an escaped `\[`. An embed (`![…](…)`)
- * still points at the page.
- */
-function extractIndexedHits(
-  noteText: string,
-  notePath: string,
-  noteUri: string,
-): IndexedHit[] {
-  const entries: IndexedHit[] = [];
-  const context = nativeLinkContext(noteText);
-  for (const match of context.matchAll(MD_LINK_START)) {
-    if (escaped(context, match.index)) {
-      continue;
-    }
-    const target = destinationAt(noteText, match.index + match[0].length);
-    const entry = target
-      ? hitFromTarget(target, { linkOffset: match.index, notePath, noteUri })
-      : undefined;
-    if (entry) {
-      entries.push(entry);
-    }
-  }
-  return entries;
-}
-
-/**
- * The destination in either CommonMark form: `<papers/my paper.pdf#page=2>`
- * or bare, with balanced parentheses (`papers/a(1).pdf#page=2`). Copy link
- * writes the bare form, percent-encoded. A destination never spans lines.
- */
-function destinationAt(text: string, start: number): string | undefined {
-  const lineEnd = text.indexOf("\n", start);
-  const line = text.slice(start, lineEnd < 0 ? text.length : lineEnd);
-  return readLinkDestination(line, 0)?.href.trim();
-}
-
-function hitFromTarget(
+/** The PDF a destination names, from a note at `notePath`, and the place in it. */
+function readPdfLink(
   target: string,
-  source: { linkOffset: number; notePath: string; noteUri: string },
-): IndexedHit | undefined {
+  notePath: string,
+):
+  | {
+      keys: PdfLinkKeys;
+      place: Pick<PdfBacklinkHit, "page" | "textFragment" | "viewRect">;
+    }
+  | undefined {
   const hash = target.indexOf("#");
   const pathPart = hash >= 0 ? target.slice(0, hash) : target;
-  const fragment = hash >= 0 ? target.slice(hash + 1) : "";
-  if (!/\.pdf$/iu.test(pathPart)) {
+  if (hash < 0 || !/\.pdf$/iu.test(pathPart)) {
     return undefined;
   }
-  const keys = pdfKeysOfLinkPath(pathPart, source.notePath);
-  if (!keys) {
-    return undefined;
-  }
-  const parsed = fragment
-    ? parsePdfDeepLinkFragment(fragment)
-    : ({} as ReturnType<typeof parsePdfDeepLinkFragment>);
-  if (!parsed.page) {
-    return undefined;
-  }
-  const hit: PdfBacklinkHit = {
-    noteUri: source.noteUri,
-    notePath: source.notePath,
-    linkOffset: source.linkOffset,
-    pdfKey: keys.pdfKey,
-    page: parsed.page ?? 1,
-    ...(parsed.textFragment ? { textFragment: parsed.textFragment } : {}),
-    ...(parsed.viewRect ? { viewRect: parsed.viewRect } : {}),
-  };
-  return { hit, keys };
-}
-
-type Table = Map<string, IndexedHit[]>;
-
-/**
- * Two vaults in one workspace can each hold `papers/a.pdf`, so a
- * key means something only inside its own vault.
- */
-function slot(folder: string, key: string): string {
-  return `${folder}\u0000${key}`;
-}
-
-function addTo(table: Table, key: string, entry: IndexedHit): void {
-  const list = table.get(key);
-  if (list) {
-    list.push(entry);
-  } else {
-    table.set(key, [entry]);
-  }
-}
-
-function removeFrom(table: Table, key: string, noteUri: string): void {
-  const next = (table.get(key) ?? []).filter(
-    ({ hit }) => hit.noteUri !== noteUri,
+  const keys = pdfKeysOfLinkPath(pathPart, notePath);
+  const { page, textFragment, viewRect } = parsePdfDeepLinkFragment(
+    target.slice(hash + 1),
   );
-  if (next.length === 0) {
-    table.delete(key);
-  } else {
-    table.set(key, next);
+  if (!keys || !page) {
+    return undefined;
   }
-}
-
-/** The hit as the looked-up PDF's own key names it. */
-function atKey(hit: PdfBacklinkHit, pdfKey: string): PdfBacklinkHit {
-  return hit.pdfKey === pdfKey ? hit : { ...hit, pdfKey };
-}
-
-/**
- * Per-PDF lookup of backlink hits. `replaceNote` refreshes one note without
- * a full vault rebuild; `lookup` is O(hits for that PDF).
- *
- * A foldered link path (`papers/a.pdf`) opens the vault-root file when there
- * is one, else the one beside the note. Only the file system knows which, so
- * the index keeps the note-relative reading apart (`fallbacks`) and `hitsFor`
- * asks.
- */
-export class PdfBacklinkIndex {
-  private readonly byNote = new Map<
-    string,
-    { folder: string; entries: IndexedHit[] }
-  >();
-  private readonly byPdf: Table = new Map();
-  private readonly fallbacks: Table = new Map();
-
-  /** `folder` is the note's vault, any string that names it. */
-  replaceNote(
-    noteUri: string,
-    notePath: string,
-    text: string,
-    folder = "",
-  ): void {
-    const entries = extractIndexedHits(text, notePath, noteUri);
-    this.store(noteUri, folder, entries);
-  }
-
-  /** Use the destinations and source offsets already parsed by Markdown. */
-  replaceLinks(
-    source: { noteUri: string; folder: string; notePath: string },
-    links: readonly { target: string; linkOffset: number }[],
-  ): void {
-    const entries: IndexedHit[] = [];
-    for (const { target, linkOffset } of links) {
-      const entry = hitFromTarget(target, { ...source, linkOffset });
-      if (entry) {
-        entries.push(entry);
-      }
-    }
-    this.store(source.noteUri, source.folder, entries);
-  }
-
-  private store(noteUri: string, folder: string, entries: IndexedHit[]): void {
-    this.removeNote(noteUri);
-    if (entries.length === 0) {
-      return;
-    }
-    this.byNote.set(noteUri, { folder, entries });
-    for (const entry of entries) {
-      const { pdfKey, fallbackKey, externalKey } = entry.keys;
-      addTo(this.byPdf, slot(folder, pdfKey), entry);
-      if (externalKey) {
-        addTo(this.byPdf, slot("", externalKey), entry);
-      }
-      if (fallbackKey) {
-        addTo(this.fallbacks, slot(folder, fallbackKey), entry);
-      }
-    }
-  }
-
-  /** Whether the note links to any PDF. */
-  hasLinks(noteUri: string): boolean {
-    return this.byNote.has(noteUri);
-  }
-
-  removeNote(noteUri: string): void {
-    const previous = this.byNote.get(noteUri);
-    if (!previous) {
-      return;
-    }
-    this.byNote.delete(noteUri);
-    const { folder, entries } = previous;
-    for (const { keys } of entries) {
-      removeFrom(this.byPdf, slot(folder, keys.pdfKey), noteUri);
-      if (keys.externalKey) {
-        removeFrom(this.byPdf, slot("", keys.externalKey), noteUri);
-      }
-      if (keys.fallbackKey) {
-        removeFrom(this.fallbacks, slot(folder, keys.fallbackKey), noteUri);
-      }
-    }
-  }
-
-  /** Links whose first reading is this PDF; see `hitsFor` for the rest. */
-  lookup(pdfKey: string, folder = ""): readonly PdfBacklinkHit[] {
-    const key = normalizePdfKey(pdfKey);
-    return (this.byPdf.get(slot(folder, key)) ?? []).map(({ hit }) =>
-      atKey(hit, key),
-    );
-  }
-
-  /**
-   * Every link that opens this PDF: those that name it first, and the
-   * note-relative readings of foldered paths whose vault-root file is not
-   * one (`isFile`), as the editor opens them.
-   */
-  async hitsFor(
-    pdf: PdfFile,
-    isFile: (file: PdfFile) => Promise<boolean>,
-  ): Promise<PdfBacklinkHit[]> {
-    const key = normalizePdfKey(pdf.path);
-    const direct = this.lookup(key, pdf.folder);
-    const candidates = this.fallbacks.get(slot(pdf.folder, key)) ?? [];
-    const rootKeys = [...new Set(candidates.map(({ hit }) => hit.pdfKey))];
-    const rootIsFile = new Map(
-      await Promise.all(
-        rootKeys.map(
-          async (path) =>
-            [path, await isFile({ folder: pdf.folder, path })] as const,
-        ),
-      ),
-    );
-    const beside = candidates
-      .filter(({ hit }) => !rootIsFile.get(hit.pdfKey))
-      .map(({ hit }) => atKey(hit, key));
-    return [...direct, ...beside];
-  }
-
-  clear(): void {
-    this.byNote.clear();
-    this.byPdf.clear();
-    this.fallbacks.clear();
-  }
+  return {
+    keys,
+    place: {
+      page,
+      ...(textFragment ? { textFragment } : {}),
+      ...(viewRect ? { viewRect } : {}),
+    },
+  };
 }
 
 const MAX_HITS = 10_000;

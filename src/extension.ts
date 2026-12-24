@@ -61,17 +61,7 @@ export async function activate(
   // How a note's views read a link to a PDF: with the viewer's own reader, so
   // they list the page and passage the viewer would open.
   root.provide("pdfLinkFragments", { read: readPdfLinkFragment });
-  root.provide(
-    "pdfVaults",
-    pdfVaults(root, () =>
-      workspace.textDocuments
-        .filter(
-          (document) =>
-            document.isDirty && /\.(md|markdown)$/i.test(document.uri.path),
-        )
-        .map((document) => document.uri.toString()),
-    ),
-  );
+  root.provide("pdfVaults", pdfVaults(root));
   root.provide("pdfNoteOpener", pdfNoteOpener(root));
   // The one Outline view both products attach to. Created here, before
   // either product starts, so it exists whichever one opens first.

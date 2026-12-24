@@ -26,8 +26,9 @@ interface LooseFolder {
 
 /**
  * One index per vault, shared by every editor panel and view in the window.
- * A vault is indexed the first time a note in it is opened and stays indexed
- * for the session, as in Obsidian.
+ * A vault is indexed the first time a note in it is opened, or a PDF's
+ * backlinks are first asked for, and stays indexed for the session, as in
+ * Obsidian.
  */
 export class VaultRegistry implements Vaults {
   /** Vaults by root, available once their file list is known. */
@@ -79,6 +80,11 @@ export class VaultRegistry implements Vaults {
       folders.map((folder) => this.hasMarkerIn(folder, markers)),
     );
     return found.includes(true);
+  }
+
+  async rootOf(uri: string): Promise<string | undefined> {
+    const workspace = this.system.workspaceFolder(uri);
+    return workspace ? this.findRoot(uri, workspace) : undefined;
   }
 
   async locate(
