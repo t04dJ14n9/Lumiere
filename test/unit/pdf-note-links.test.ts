@@ -35,13 +35,8 @@ async function hitsOn(pdf: string, markdown: string) {
   const links = await pdfVaults(root).linksTo(
     `memory:///vault/${encodeURI(pdf)}`,
   );
-  const { vault, notes, hasFile } = links;
-  assert.ok(vault);
-  const hits = pdfBacklinkHits(
-    { folder: vault.root, path: vault.path },
-    notes,
-    hasFile,
-  );
+  assert.equal(links.path, pdf);
+  const hits = pdfBacklinkHits(pdf, links.notes);
   await root.dispose();
   return hits;
 }

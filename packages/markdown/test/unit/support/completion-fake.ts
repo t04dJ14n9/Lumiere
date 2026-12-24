@@ -19,8 +19,20 @@ export class Range {
   }
 }
 export const CompletionItemKind = { Reference: 17 };
+/** Records the parts of a snippet: a string is literal text, a number a stop. */
+export class SnippetString {
+  readonly parts: (string | number)[] = [];
+  appendText(text: string): this {
+    this.parts.push(text);
+    return this;
+  }
+  appendTabstop(number: number): this {
+    this.parts.push(number);
+    return this;
+  }
+}
 export class CompletionItem {
-  insertText?: string;
+  insertText?: string | SnippetString;
   range?: Range;
   filterText?: string;
   sortText?: string;

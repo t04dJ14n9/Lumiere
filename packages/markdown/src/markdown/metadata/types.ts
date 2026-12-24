@@ -31,8 +31,8 @@ export interface NoteMetadata {
   embeds: LinkMetadata[];
   tags: TagMetadata[];
   /**
-   * `title` is what an outline shows, and `written` the text with its Markdown
-   * marks, each where it differs from `heading`.
+   * `title` is what an outline shows and `written` the heading line's own
+   * text, each where it differs from `heading`.
    */
   headings: (Heading &
     Positioned & { heading: string; title?: string; written?: string })[];

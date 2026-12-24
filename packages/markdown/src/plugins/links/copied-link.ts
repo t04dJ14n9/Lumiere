@@ -1,3 +1,8 @@
+import {
+  encodeLinkFragment,
+  encodeLinkPath,
+} from "@workshop/agents/link-destination";
+import { escapeLabel, linkPathAsTyped } from "../../shared/link-path";
 import { mediaKind } from "../../shared/media-kinds";
 import {
   extensionOf,
@@ -9,10 +14,12 @@ import {
   withoutNoteExtension,
   type Linkpath,
 } from "../../shared/vault-path";
-import { encodeLinkPath } from "../../shared/workspace-path";
 import type { VaultIndex } from "../vault/api";
 
-type Vault = Pick<VaultIndex, "file" | "resolveLink" | "linkText">;
+type Vault = Pick<
+  VaultIndex,
+  "file" | "resolveLink" | "linkText" | "markdownPath"
+>;
 
 /** Where Copy Link reads a link and writes its copy. Both are vault paths. */
 export interface CopyPlace {
@@ -39,15 +46,15 @@ function linkToFound(
   const target = vault.file(path)!;
   const isNote = isMarkdownPath(path);
   const linktext = vault.linkText(target, note);
-  const named = isNote ? `${linktext}.${target.extension}` : linktext;
   // A heading or block of the note itself needs no path.
   const isHere = hasSubpath && path === note;
   // As the link suggestions write it: `.markdown` stays in a wikilink.
-  const written = target.extension === "markdown" ? named : linktext;
+  const written =
+    target.extension === "markdown" ? `${linktext}.markdown` : linktext;
   return {
     wiki: isHere ? "" : written,
     text: isNote ? stemOf(path) : "",
-    destination: isHere ? "" : named,
+    destination: isHere ? "" : vault.markdownPath(target, note),
   };
 }
 
@@ -61,7 +68,9 @@ function linkToMissing(path: string): NewLink {
   return {
     wiki: named,
     text: isFile ? "" : nameOf(named),
-    destination: isFile || isMarkdownPath(path) ? path : `${path}.md`,
+    destination: linkPathAsTyped(
+      isFile || isMarkdownPath(path) ? path : `${path}.md`,
+    ),
   };
 }
 
@@ -75,8 +84,8 @@ function encodeSubpath(subpath: string): string {
     .split("#")
     .map((part) =>
       part.startsWith("^")
-        ? `^${encodeLinkPath(part.slice(1))}`
-        : encodeLinkPath(part),
+        ? `^${encodeLinkFragment(part.slice(1))}`
+        : encodeLinkFragment(part),
     );
   return `#${parts.join("#")}`;
 }
@@ -105,6 +114,5 @@ export function copiedLink(
   if (useWikilinks && !/[#^|[\]]/u.test(written.wiki)) {
     return `[[${written.wiki}${subpath}]]`;
   }
-  const text = written.text.replace(/[[\]\\]/gu, "\\$&");
-  return `[${text}](${encodeLinkPath(written.destination)}${encodeSubpath(subpath)})`;
+  return `[${escapeLabel(written.text)}](${encodeLinkPath(written.destination)}${encodeSubpath(subpath)})`;
 }

@@ -129,17 +129,13 @@ test("a Chinese passage stays readable in the link; only what must be is encoded
     text,
   );
   const [link] = nativeLinks(text);
-  const [hit] = pdfBacklinkHits(
-    { folder: "vault", path: source.path },
-    [
-      {
-        noteUri: "file:///n.md",
-        notePath: "notes/n.md",
-        links: [{ target: link!.href, linkOffset: 0 }],
-      },
-    ],
-    () => false,
-  );
+  const [hit] = pdfBacklinkHits(source.path, [
+    {
+      noteUri: "file:///n.md",
+      notePath: "notes/n.md",
+      links: [{ target: link!.href, linkOffset: 0 }],
+    },
+  ]);
   assert.deepEqual(hit?.textFragment, fragment);
 });
 

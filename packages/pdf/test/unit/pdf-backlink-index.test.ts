@@ -1,55 +1,70 @@
 /**
- * The matcher over a note's parsed links: which of them open one PDF, at which
- * page and passage. How a note's text becomes those links is tested at the
- * root (test/unit/pdf-note-links.test.ts).
+ * What a note's links to one PDF name: the page and the passage. Which links
+ * open the PDF, and how a note's text becomes links, is tested at the root
+ * (test/unit/pdf-vaults.test.ts and pdf-note-links.test.ts).
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pdfBacklinkHits } from "../../src/shared/pdf-backlink-index";
+import {
+  outsidePdfHits,
+  pdfBacklinkHits,
+} from "../../src/shared/pdf-backlink-index";
 
-/** The hits on the vault's `pdf` of one note's links, in the order written. */
-function hitsOn(pdf: string, targets: string[], notePath = "notes/n.md") {
+/** One note with links to these destinations, 10 characters apart. */
+function noteLinkingTo(...targets: string[]) {
   const links = targets.map((target, index) => ({
     target,
     linkOffset: index * 10,
   }));
-  return pdfBacklinkHits(
-    { folder: "vault", path: pdf },
-    [{ noteUri: "file:///notes/n.md", notePath, links }],
-    () => false,
-  );
+  return { noteUri: "file:///notes/n.md", notePath: "notes/n.md", links };
 }
 
-test("only the PDF's own links are hits, and only those that name a page", () => {
+const hitsOn = (pdf: string, targets: string[]) =>
+  pdfBacklinkHits(pdf, [noteLinkingTo(...targets)]);
+
+test("only the links that name a page are hits", () => {
   const targets = [
     "/papers/a.pdf#page=1",
-    "/papers/b.pdf#page=2",
     "/papers/a.pdf",
     "/papers/a.pdf#some-heading",
-    "/notes/a.md#page=3",
+    "../papers/a.pdf#page=3:~:text=hi",
   ];
+  const note = { noteUri: "file:///notes/n.md", notePath: "notes/n.md" };
   assert.deepEqual(hitsOn("papers/a.pdf", targets), [
+    { ...note, linkOffset: 0, pdfKey: "papers/a.pdf", page: 1 },
     {
-      noteUri: "file:///notes/n.md",
-      notePath: "notes/n.md",
-      linkOffset: 0,
+      ...note,
+      linkOffset: 30,
       pdfKey: "papers/a.pdf",
-      page: 1,
+      page: 3,
+      textFragment: { textStart: "hi" },
     },
   ]);
-  assert.equal(hitsOn("papers/b.pdf", targets)[0]!.linkOffset, 10);
 });
 
-test("../, ./ and a bare name are read from the note's folder", () => {
-  const passage = "#page=3:~:text=hi";
-  const [up] = hitsOn("papers/a.pdf", [`../papers/a.pdf${passage}`]);
+test("a PDF outside every workspace folder is found by its absolute path alone", () => {
+  const pagesOn = (pdf: string, ...targets: string[]) =>
+    outsidePdfHits(pdf, [noteLinkingTo(...targets)]).map((hit) => hit.page);
   assert.deepEqual(
-    [up?.pdfKey, up?.page, up?.textFragment?.textStart],
-    ["papers/a.pdf", 3, "hi"],
+    pagesOn(
+      "/Users/me/a b%.pdf",
+      "/Users/me/a%20b%25.pdf#page=2",
+      "file:///Users/me/a%20b%25.pdf#page=3",
+      "a%20b%25.pdf#page=4",
+      "/Users/me/other.pdf#page=5",
+      "/Users/me/a b%.pdf#page=6",
+    ),
+    [2, 3, 6],
   );
-  assert.equal(hitsOn("notes/sib.pdf", ["./sib.pdf#page=1"]).length, 1);
-  assert.equal(hitsOn("notes/sib.pdf", ["sib.pdf#page=1"]).length, 1);
-  assert.equal(hitsOn("papers/a.pdf", [`papers/a.pdf${passage}`]).length, 1);
+  assert.deepEqual(
+    pagesOn(
+      "C:/Users/me/a.pdf",
+      "C:/Users/me/a.pdf#page=1",
+      "file:///C:/Users/me/a.pdf#page=2",
+      "C:%5CUsers%5Cme%5Ca.pdf#page=3",
+    ),
+    [1, 2, 3],
+  );
 });
 
 test("links in the spec form, as Copy Link for Notes writes them, name their passages", () => {

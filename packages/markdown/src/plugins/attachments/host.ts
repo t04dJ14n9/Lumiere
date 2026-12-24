@@ -108,6 +108,15 @@ function answerNotePages(ctx: Context): void {
 function reclaimExplorerOpens(ctx: Context): void {
   ctx.effect(() =>
     ctx.customEditors.registerExplorerAttachmentReclaim({
+      isLinked: async (noteUri, fileUri) => {
+        const note = await ctx.vaults.locate(noteUri);
+        const file = await ctx.vaults.locate(fileUri);
+        return (
+          note !== undefined &&
+          file?.vault === note.vault &&
+          note.vault.index.resolvedLinks(note.path).has(file.path)
+        );
+      },
       reclaim: async ({ resourceUri, column, vscodianUri }) => {
         const panel = ctx.editors
           .all()

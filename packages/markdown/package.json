@@ -5,6 +5,7 @@
   "description": "VSCodian: Obsidian-style Live Preview for VS Code and Cursor.",
   "exports": {
     "./host": "./src/host/extension.ts",
+    "./linkpaths": "./src/markdown/metadata/linkpaths.ts",
     "./contributions": "./scripts/contributions.ts"
   },
   "scripts": {

@@ -11,8 +11,8 @@ import {
   nativeLinks,
   readLinkDestination,
 } from "../../src/shared/native-links";
+import { encodeLinkPath } from "@workshop/agents/link-destination";
 import {
-  encodeLinkPath,
   encodeTextFragment,
   formatPdfDeepLink,
   parsePdfDeepLinkFragment,

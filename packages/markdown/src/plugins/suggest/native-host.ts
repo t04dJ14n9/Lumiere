@@ -2,6 +2,7 @@ import type { Context, Plugin } from "@workshop/core";
 import {
   linkRest,
   linkTrigger,
+  typedMarkdownLink,
   type LinkTrigger,
 } from "../../markdown/link-trigger";
 import type { TextCompletion, TextCompletionProvider } from "../../shared/host";
@@ -134,6 +135,9 @@ function completion(
   where: { trigger: LinkTrigger; before: string; after: string },
 ): TextCompletion {
   const { trigger, before, after } = where;
+  if (item.markdown) {
+    return markdownCompletion(item, before, after);
+  }
   if (trigger.destination) {
     return {
       label: item.label,
@@ -167,10 +171,39 @@ function completion(
   if (inside) {
     const { label, detail } = entry;
     const { insert, replaced } = inside;
-    return { label, detail, insert, replaceFrom, replaceAfter: replaced };
+    const edit = { label, detail, insert, replaceFrom, replaceAfter: replaced };
+    return item.replaceLink ? inEmptyText(edit) : edit;
   }
   if (item.replaceLink) {
-    return { ...entry, insert: item.insert, replaceFrom };
+    return inEmptyText({ ...entry, insert: item.insert, replaceFrom });
   }
   return { ...entry, insert: `${item.insert}]]`, replaceFrom: trigger.from };
+}
+
+/** The `[[…` typed, as the Markdown link it says (`typedMarkdownLink`). */
+function markdownCompletion(
+  { label, detail, insert, destination }: Suggestion,
+  before: string,
+  after: string,
+): TextCompletion {
+  const alias =
+    destination === undefined ? undefined : { text: insert, destination };
+  const typed = typedMarkdownLink(before, after, { alias });
+  return {
+    label,
+    detail,
+    insert: typed.insert,
+    replaceFrom: typed.from,
+    ...(typed.replaceAfter
+      ? { replaceAfter: typed.replaceAfter }
+      : { absorbs: "]]" }),
+    ...(typed.caret < typed.insert.length && { caret: typed.caret }),
+  };
+}
+
+/** The caret of an accepted link goes between brackets left empty. */
+function inEmptyText(completion: TextCompletion): TextCompletion {
+  return completion.insert.startsWith("[](")
+    ? { ...completion, caret: 1 }
+    : completion;
 }

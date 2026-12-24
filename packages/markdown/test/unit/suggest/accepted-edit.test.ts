@@ -68,15 +68,24 @@ test("Tab replaces the old target too and leaves the caret inside the link", () 
   assert.equal(accept("[[Al¦pha|x]]", "Alps", { tab: true }), "[[Alps¦|x]]");
 });
 
-test("a Markdown link picked inside a wikilink replaces it, its alias as the text", () => {
+test("a Markdown link picked inside a wikilink replaces it; its alias fills only empty text", () => {
   const options = { replaceLink: true };
   assert.equal(
     accept("[[Al¦pha]] tail", "[Alps](Alps.md)", options),
     "[Alps](Alps.md)¦ tail",
   );
   assert.equal(
-    accept("[[Al¦pha|my [1] alias]]", "[Alps](Alps.md)", options),
-    "[my \\[1\\] alias](Alps.md)¦",
+    accept("[[Al¦pha|my alias]]", "[Alps](Alps.md)", options),
+    "[Alps](Alps.md)¦",
+  );
+  // A block's link has no text of its own.
+  assert.equal(
+    accept("[[Al¦pha|my [1] alias]]", "[](Alps.md#^a1)", options),
+    "[my \\[1\\] alias](Alps.md#^a1)¦",
+  );
+  assert.equal(
+    accept("[[Al¦pha]]", "[](Alps.md#^a1)", options),
+    "[¦](Alps.md#^a1)",
   );
 });
 

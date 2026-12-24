@@ -1,3 +1,8 @@
+import {
+  encodeLinkFragment,
+  encodeLinkPath,
+} from "@workshop/agents/link-destination";
+import { escapeLabel, linkPathAsTyped } from "../shared/link-path";
 import { mediaKind } from "../shared/media-kinds";
 import { decodeLinkPath, isExternalLink } from "../shared/vault-path";
 
@@ -20,10 +25,12 @@ export interface LinkTrigger {
   closeLink: true;
   /**
    * The text is the destination of a Markdown link, so `)` finishes it, and
-   * `query` and `note` are the typed text decoded (`%20` is a space). `root`:
-   * the path was typed with a leading `/`, which names the vault's root.
+   * `query` and `note` are the typed text decoded (`%20` is a space). How the
+   * path was begun says how it is completed: `root` after a leading `/` (the
+   * vault's root), `relative` after `./` or `../`, else `format`, the New
+   * link format.
    */
-  destination?: "relative" | "root";
+  destination?: "format" | "relative" | "root";
 }
 
 /** `before` is the text of the caret's line up to the caret. */
@@ -123,7 +130,7 @@ function destinationTrigger(before: string): LinkTrigger | undefined {
   const end = before.length;
   const base = {
     closeLink: true,
-    destination: typed.startsWith("/") ? "root" : "relative",
+    destination: destinationStart(typed),
   } as const;
   const hash = typed.indexOf("#");
   if (hash < 0) {
@@ -144,6 +151,13 @@ function destinationTrigger(before: string): LinkTrigger | undefined {
     note: decodeLinkPath(typed.slice(0, hash)),
     from: end - query.length,
   };
+}
+
+function destinationStart(typed: string): "format" | "relative" | "root" {
+  if (typed.startsWith("/")) {
+    return "root";
+  }
+  return /^\.\.?\//.test(typed) ? "relative" : "format";
 }
 
 /**
@@ -200,4 +214,67 @@ export function linkRest(after: string): LinkRest | undefined {
   return match
     ? { target: match[1]!, alias: match[2] ?? "", length: match[0].length }
     : undefined;
+}
+
+/** The `[[…` around the caret, as the Markdown link that says the same. */
+export interface TypedLink {
+  /** Where the `[[` is in the text before the caret. */
+  from: number;
+  /** How much of the text after the caret the link takes: the rest and `]]`. */
+  replaceAfter: number;
+  insert: string;
+  /** Where the caret goes in `insert`: after it, or inside empty brackets. */
+  caret: number;
+}
+
+/** The `[[…` around the caret, split at its `|`. */
+function typedWikilink(before: string, after: string) {
+  const from = before.lastIndexOf("[[");
+  const rest = linkRest(after);
+  const typed = `${before.slice(from + 2)}${rest?.target ?? ""}${rest?.alias ?? ""}`;
+  // A table row writes the `|` as `\|`.
+  const bar = /\\?\|/u.exec(typed);
+  return {
+    from,
+    replaceAfter: rest?.length ?? 0,
+    target: bar ? typed.slice(0, bar.index) : typed,
+    words: bar ? typed.slice(bar.index + bar[0].length) : "",
+  };
+}
+
+/** What a typed link shows and names besides what was typed. */
+export interface TypedLinkChoice {
+  /** A picked alias: the text, and its note's destination, already encoded. */
+  alias?: { text: string; destination: string } | undefined;
+  /** Without a `|words`, the last heading named is the text. */
+  namesHeading?: boolean | undefined;
+}
+
+/**
+ * What Obsidian writes for the text typed after `[[` with Use Wikilinks off
+ * (Shift+Enter, or Enter with no match): `[words](the%20path)`, the path as
+ * typed and `words` what follows `|`.
+ */
+export function typedMarkdownLink(
+  before: string,
+  after: string,
+  { alias, namesHeading }: TypedLinkChoice = {},
+): TypedLink {
+  const typed = typedWikilink(before, after);
+  const [path = "", ...names] = typed.target.split("#");
+  const heading = namesHeading ? names.at(-1) : undefined;
+  const words = alias?.text ?? (typed.words || (heading ?? ""));
+  // `[[#Goals|` is of the note itself, whose heading needs no path.
+  const isFragmentOnly = path === "" && names.length > 0;
+  const picked = isFragmentOnly ? undefined : alias?.destination;
+  const insert = `[${escapeLabel(words)}](${[
+    picked ?? encodeLinkPath(linkPathAsTyped(path)),
+    ...names.map((name) => encodeLinkFragment(name)),
+  ].join("#")})`;
+  return {
+    from: typed.from,
+    replaceAfter: typed.replaceAfter,
+    insert,
+    caret: words ? insert.length : 1,
+  };
 }

@@ -7,7 +7,10 @@ import {
   MemoryFileSystem,
   memorySystem,
 } from "../../packages/markdown/test/unit/vault/memory-fs";
-import { pdfBacklinkHits } from "../../packages/pdf/src/shared/pdf-backlink-index";
+import {
+  outsidePdfHits,
+  pdfBacklinkHits,
+} from "../../packages/pdf/src/shared/pdf-backlink-index";
 
 const BASE = "memory:///vault";
 
@@ -34,13 +37,12 @@ type Bridge = ReturnType<typeof pdfVaults>;
 
 /** The notes and pages the overlays of the workspace's `path` show. */
 async function cited(bridge: Bridge, path: string) {
-  const { vault, notes, hasFile } = await bridge.linksTo(`${BASE}/${path}`);
-  assert.ok(vault);
-  return pdfBacklinkHits(
-    { folder: vault.root, path: vault.path },
-    notes,
-    hasFile,
-  ).map((hit) => [hit.noteUri.slice(BASE.length + 1), hit.page]);
+  const links = await bridge.linksTo(`${BASE}/${path}`);
+  assert.ok(links.path);
+  return pdfBacklinkHits(links.path, links.notes).map((hit) => [
+    hit.noteUri.slice(BASE.length + 1),
+    hit.page,
+  ]);
 }
 
 test("asking starts the PDF's vault and answers once it is built, from the parsed links", async () => {
@@ -63,8 +65,8 @@ test("asking starts the PDF's vault and answers once it is built, from the parse
   assert.equal(vaults.all().length, 1, "the vault exists while it is built");
   assert.equal(answered, false, "a vault still being built answers nothing");
   open();
-  const { vault, notes, hasFile } = await answer;
-  assert.deepEqual(vault, { root: `${BASE}/sub`, path: "p.pdf" });
+  const { path, notes } = await answer;
+  assert.equal(path, "p.pdf");
   assert.deepEqual(notes, [
     {
       noteUri: `${BASE}/sub/n.md`,
@@ -75,7 +77,6 @@ test("asking starts the PDF's vault and answers once it is built, from the parse
       ],
     },
   ]);
-  assert.deepEqual([hasFile("p.pdf"), hasFile("gone.pdf")], [true, false]);
   const reads = fs.reads;
   assert.deepEqual((await bridge.linksTo(`${BASE}/sub/other.pdf`)).notes, []);
   assert.deepEqual(await cited(bridge, "sub/p.pdf"), [
@@ -180,6 +181,33 @@ test("a foldered link reaches the vault-root PDF, and the note's folder only wit
   await beside.root.dispose();
 });
 
+test("a bare name is the PDF beside the note, else the root's, else the one a click opens elsewhere", async () => {
+  const note = { "notes/n.md": "[x](A.pdf#page=2) [y](./a.pdf#page=9)" };
+  const on = async (pdfs: string[]) => {
+    const { root, bridge } = await workspace({
+      ...note,
+      ...Object.fromEntries(pdfs.map((path) => [path, ""])),
+    });
+    const shown: string[] = [];
+    for (const path of pdfs) {
+      const pages = (await cited(bridge, path)).map(([, page]) => page);
+      shown.push(`${path}: ${pages.join()}`);
+    }
+    await root.dispose();
+    return shown;
+  };
+  assert.deepEqual(await on(["notes/a.pdf", "a.pdf", "papers/a.pdf"]), [
+    "notes/a.pdf: 2,9",
+    "a.pdf: ",
+    "papers/a.pdf: ",
+  ]);
+  assert.deepEqual(await on(["a.pdf", "papers/a.pdf"]), [
+    "a.pdf: 2",
+    "papers/a.pdf: ",
+  ]);
+  assert.deepEqual(await on(["papers/a.pdf"]), ["papers/a.pdf: 2"]);
+});
+
 test("a PDF outside the workspace is linked from the open vaults' parsed links, reading nothing", async () => {
   const { fs, root, vaults, bridge } = await workspace({
     "notes/n.md": "[x](/Users/me/a%20b.pdf#page=2) [z](<a b.pdf#page=9>)",
@@ -188,18 +216,14 @@ test("a PDF outside the workspace is linked from the open vaults' parsed links, 
   });
   const outside = "file:///Users/me/a%20b.pdf";
   const none = await bridge.linksTo(outside);
-  assert.deepEqual([none.vault, none.notes], [undefined, []]);
+  assert.deepEqual(none, { notes: [] });
   assert.equal(vaults.all().length, 0, "it starts no vault");
   await (await vaults.forWorkspace())!.settled();
   const reads = fs.reads;
-  const { vault, notes, hasFile } = await bridge.linksTo(outside);
-  assert.equal(vault, undefined);
+  const { path, notes } = await bridge.linksTo(outside);
+  assert.equal(path, undefined);
   assert.equal(fs.reads, reads);
-  const hits = pdfBacklinkHits(
-    { folder: "", path: "/Users/me/a b.pdf" },
-    notes,
-    hasFile,
-  );
+  const hits = outsidePdfHits("/Users/me/a b.pdf", notes);
   assert.deepEqual(
     hits.map((hit) => [hit.noteUri.slice(BASE.length + 1), hit.page]).sort(),
     [

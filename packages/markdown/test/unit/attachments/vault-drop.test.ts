@@ -89,7 +89,7 @@ test("a name a wikilink cannot hold is linked in Markdown", async () => {
   const page = await notePage();
   for (const [name, embed] of [
     ["C%23%20notes.md", "[C# notes](C%23%20notes.md)"],
-    ["%5Bdraft%5D.md", "[\\[draft\\]](%5Bdraft%5D.md)"],
+    ["[draft].md", "[\\[draft\\]]([draft].md)"],
     ["a%7Cb.png", "![](a%7Cb.png)"],
     ["talk%20%231.mp3", "![](talk%20%231.mp3)"],
   ] as const) {

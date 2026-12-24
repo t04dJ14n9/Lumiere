@@ -7,7 +7,8 @@
  * reaching the page. That open cannot be told apart from any other pinned
  * open in the note's group (`code image.png` in a terminal, Quick Open, a
  * double-click), so the tab stays open and the reader is asked; only
- * "Add to Note" closes it and inserts the embed.
+ * "Add to Note" closes it and inserts the embed. A file the note links already
+ * is not asked about: following the link opened it.
  */
 import * as vscode from "vscode";
 import type { Disposer } from "@workshop/core";
@@ -102,12 +103,15 @@ function reclaimOffer(
   return { resource, column, vscodianUri };
 }
 
-/** Ask; on "Add to Note", close the media tab and insert the embed. */
+/** Ask, unless the note links the file; on "Add to Note", close the media tab and insert the embed. */
 async function offerAttachment(
   handlers: ExplorerAttachmentReclaimHandlers,
   tab: vscode.Tab,
   offer: ReclaimOffer,
 ): Promise<void> {
+  if (await handlers.isLinked(offer.vscodianUri, offer.resource.toString())) {
+    return;
+  }
   const add = t("Add to Note");
   const choice = await vscode.window.showInformationMessage(
     t(

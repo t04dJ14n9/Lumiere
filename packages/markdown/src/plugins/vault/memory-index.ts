@@ -20,7 +20,7 @@ import { FileTable, vaultFile } from "./file-table";
 import type { FileEntry } from "./file-table";
 import { IndexBatch } from "./index-batch";
 import { LinkMaps, outgoingLinks } from "./link-maps";
-import { linkText } from "./link-text";
+import { linkText, markdownPath } from "./link-text";
 import type { LinkFormat } from "./link-text";
 import { resolveCandidates } from "./resolve";
 
@@ -138,6 +138,11 @@ export class MemoryVaultIndex implements VaultIndex {
 
   linkText(target: VaultFile, sourcePath: string): string {
     return linkText(this.table, target, sourcePath, this.options.linkFormat);
+  }
+
+  markdownPath(target: VaultFile, sourcePath: string): string {
+    const { linkFormat } = this.options;
+    return markdownPath(this.table, target, sourcePath, linkFormat);
   }
 
   resolvedLinks(sourcePath: string): ReadonlyMap<string, number> {

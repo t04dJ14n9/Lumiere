@@ -26,7 +26,12 @@ destinations and a table row's escaped `\|` are kept. A link in a property
 value is escaped for the value's quoting (`'` doubled in single quotes, `"`
 escaped in double quotes); a plain value that cannot hold the new name is
 written double-quoted, so the note's YAML stays valid. The path is written in
-the new-link format. A note renamed to a name a wikilink cannot spell (a `#`, `|`,
+the new-link format (`src/shared/link-path.ts`; a Markdown link's keeps `.md`,
+and `absolute` starts it with `/`), and a link that had a leading `/` keeps it
+in every format. A rewritten Markdown destination and its heading or block are
+percent-encoded only where a raw character would break the link
+(`@workshop/agents/link-destination`); a link whose path stays is not rewritten
+only to encode it differently. A note renamed to a name a wikilink cannot spell (a `#`, `|`,
 `]]` or a trailing `]`) gets Markdown links instead, with the alias as their text and
 the destination percent-encoded, so no link is left naming another file.
 A link that opened a folder note by its folder's name
@@ -35,10 +40,10 @@ folder is renamed.
 As in Obsidian, text that only showed the renamed file's
 name follows it: a Markdown link's text equal to the note's name
 (`[Old](Old.md)`) or to its path when that has folders, and a wikilink alias
-equal to the name when the link has folders (`[[f/Old|Old]]`). A rooted link
+equal to the name when the link has folders (`[[f/Old|Old]]`). The `/` or
+`./` a new destination starts with is not copied into the text. A rooted link
 (`[x](/folder/Old.md)`, read from the vault root) to a renamed file is
-written in the new-link format and usually loses its leading `/`,
-as in Obsidian. VSCodian checks the proposed spelling from the new source path
+rewritten to the new vault path, still rooted. VSCodian checks the proposed spelling from the new source path
 in every format. If it misses the intended file, VSCodian tries the vault path
 and adds a leading `/` if needed. The prompt and edits share one lazy resolver
 unless the vault's file list changes while the prompt is open.
@@ -112,8 +117,7 @@ subpath, with the characters a link cannot hold (`:`, `#`, `|`, `^`, `\`,
 `%%`, `[[`, `]]`) as spaces, which still reach the heading since links
 match headings with punctuation read as spaces (`headingSubpath` in
 `src/markdown/heading-subpath.ts`). A
-Markdown link's destination also has `%`, and a space or parenthesis
-(bare) or `<` and `>` (in `<…>`), percent-encoded so the link stays a link.
+Markdown link's destination is encoded as every written link is.
 
 A name is refused, in the prompt, when a link written for it would not
 name the heading as links are followed (`noteFragment`): nothing of its
@@ -160,16 +164,20 @@ reach the first heading with that text, as Obsidian's do.
   Obsidian.
 - Where the plain path Obsidian writes would read back as another file, VSCodian
   adds what makes it name the right one: `./` before a name in the relative
-  format when a root note has the same name (`./X`), and a leading `/` in the
-  absolute format when a note of that name sits in the link's own folder.
+  format when a root note has the same name (`./X`), and a leading `/` in a
+  wikilink when a note of that name sits in the link's own folder. In Markdown
+  links the absolute format always starts with `/`, which Obsidian does not
+  write.
 - If a moved note gains a neighbour named `X.md` that shadows the root file
   `X.md`, even the vault path is just `X.md`. VSCodian writes `/X.md` in
   shortest and absolute formats to keep the link pointing to the root file.
   This root-shadow case was not measured in Obsidian.
-- Obsidian writes a Markdown link's new subpath with only spaces encoded,
-  so a parenthesis or `%` in the name can break it there; VSCodian encodes
-  them. Obsidian accepts a name with nothing left for a link and writes
-  `[[Note#]]`; VSCodian refuses it.
+- Obsidian writes a Markdown destination with only spaces, backslashes and
+  control characters encoded, so a parenthesis, `%` or `#` in a name can break
+  it there; VSCodian encodes those too (read in Obsidian 1.16.2). A file whose
+  name holds `#` or `?` is not found by Obsidian through such a link, which
+  reads `%23` and `%3F` as written. Obsidian accepts a name with nothing
+  left for a link and writes `[[Note#]]`; VSCodian refuses it.
 - Obsidian writes a formatted name into links as typed
   (`#New Target Alias` for `New [[Target|Alias]]`); VSCodian's metadata
   reads a heading's text as shown (`New Alias`), so links get that.

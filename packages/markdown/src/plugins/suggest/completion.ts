@@ -6,9 +6,13 @@ import type {
 } from "@codemirror/state";
 import type { SuggestionTrigger } from "./api";
 import type { Query, Suggestion } from "./protocol";
-import { linkRest } from "../../markdown/link-trigger";
+import {
+  linkRest,
+  typedMarkdownLink,
+  type TypedLinkChoice,
+} from "../../markdown/link-trigger";
 import { isInTableCell } from "../../markdown/table-cell";
-import { inRow, retarget } from "./retarget";
+import { inRow, retarget, type Retarget } from "./retarget";
 import { labelMatches } from "./rank";
 
 /**
@@ -145,15 +149,18 @@ function tabSelection(from: number, insert: string) {
 
 /**
  * `#` or `^` on a highlighted row, as Obsidian takes them: the row is written
- * as Tab writes it, the character before its display text, and the list opens
- * again on the headings or blocks inside.
+ * as Tab writes it (with Use Wikilinks off its `draft`, not yet the Markdown
+ * link), the character before its display text, and the list opens again on
+ * the headings or blocks inside.
  */
 export function drillEdit(
   state: EditorState,
   accepted: Omit<Parameters<typeof acceptedEdit>[1], "tab">,
   character: "#" | "^",
 ): TransactionSpec {
-  const edit = acceptedEdit(state, { ...accepted, tab: true });
+  const { draft } = accepted.item;
+  const item = draft === undefined ? accepted.item : { insert: draft };
+  const edit = acceptedEdit(state, { ...accepted, item, tab: true });
   const change = edit.changes as { from: number; to: number; insert: string };
   const bar = change.insert.search(/\\?\|/u);
   const at = bar < 0 ? change.insert.length : bar;
@@ -232,7 +239,8 @@ function takenDisplayText(
 
 /**
  * Shift+Enter in a `[[` list: the link is finished with the text as typed,
- * whatever row is selected, as in Obsidian. Nothing for another list.
+ * whatever row is selected, as in Obsidian; with Use Wikilinks off (the
+ * trigger's `markdown`) as a Markdown link. Nothing for another list.
  */
 export function typedLinkEdit(
   state: EditorState,
@@ -242,12 +250,46 @@ export function typedLinkEdit(
   if (!trigger.closeLink || trigger.destination) {
     return undefined;
   }
+  const isEmpty = !(trigger.query || trigger.note);
   return acceptedEdit(state, {
     range: { from: trigger.from, to: caret },
-    item: { insert: "", keepTyped: true },
+    item: {
+      insert: "",
+      keepTyped: true,
+      ...(trigger.markdown && !isEmpty && { markdown: true }),
+    },
     trigger,
     tab: false,
   });
+}
+
+/** Replaces the `[[…` around `caret` with the Markdown link it says. */
+function markdownTypedEdit(
+  state: EditorState,
+  caret: number,
+  choice: TypedLinkChoice,
+): TransactionSpec {
+  const line = state.doc.lineAt(caret);
+  const typed = typedMarkdownLink(
+    state.sliceDoc(line.from, caret),
+    state.sliceDoc(caret, line.to),
+    choice,
+  );
+  const from = line.from + typed.from;
+  return {
+    changes: { from, to: caret + typed.replaceAfter, insert: typed.insert },
+    selection: { anchor: from + typed.caret },
+    userEvent: "input.complete",
+  };
+}
+
+/** The caret of an accepted link: between brackets left empty, to type in. */
+function inEmptyText(edit: TransactionSpec, insert: string): TransactionSpec {
+  if (!insert.startsWith("[](")) {
+    return edit;
+  }
+  const { from } = edit.changes as { from: number };
+  return { ...edit, selection: { anchor: from + 1 } };
 }
 
 /** `item` as it is written at `pos`; only a `|` to escape needs a parse. */
@@ -261,6 +303,30 @@ function writtenAt<Item extends Pick<Suggestion, "insert" | "replaceLink">>(
     : item;
 }
 
+/** The edit for a suggestion picked inside an existing link (`retarget`). */
+function retargetedEdit(
+  state: EditorState,
+  picked: {
+    range: { from: number; to: number };
+    item: Pick<Suggestion, "replaceLink">;
+    inside: Retarget;
+    tab: boolean;
+  },
+): TransactionSpec {
+  const { range, item, inside, tab } = picked;
+  const from = item.replaceLink ? wikiOpening(state, range.from) : range.from;
+  const edit = {
+    changes: { from, to: range.to + inside.replaced, insert: inside.insert },
+    // A Markdown link has no display text after a `|` to leave selected.
+    selection:
+      tab && !item.replaceLink
+        ? tabSelection(from, inside.insert)
+        : { anchor: from + inside.insert.length },
+    userEvent: "input.complete",
+  };
+  return item.replaceLink ? inEmptyText(edit, inside.insert) : edit;
+}
+
 /**
  * The edit for an accepted suggestion, as Obsidian makes it: Enter finishes
  * a link (`]]`, or `)` inside a Markdown link) or adds the space after a tag;
@@ -271,12 +337,27 @@ export function acceptedEdit(
   state: EditorState,
   accepted: {
     range: { from: number; to: number };
-    item: Pick<Suggestion, "insert" | "replaceLink" | "keepTyped">;
+    item: Pick<
+      Suggestion,
+      | "insert"
+      | "replaceLink"
+      | "keepTyped"
+      | "markdown"
+      | "destination"
+      | "namesHeading"
+      | "draft"
+    >;
     trigger: SuggestionTrigger;
     tab: boolean;
   },
 ): TransactionSpec {
   const { range, trigger, tab } = accepted;
+  if (accepted.item.markdown) {
+    const { insert, destination, namesHeading } = accepted.item;
+    const alias =
+      destination === undefined ? undefined : { text: insert, destination };
+    return markdownTypedEdit(state, range.to, { alias, namesHeading });
+  }
   const item = writtenAt(state, range.to, accepted.item);
   const closer = trigger.destination ? ")" : "]]";
   // The text after the caret, when the caret may be inside a wikilink.
@@ -296,25 +377,15 @@ export function acceptedEdit(
     return takenDisplayText(range, item.insert, after);
   }
   if (inside) {
-    const from = item.replaceLink ? wikiOpening(state, range.from) : range.from;
-    return {
-      changes: {
-        from,
-        to: range.to + inside.replaced,
-        insert: inside.insert,
-      },
-      selection: tab
-        ? tabSelection(from, inside.insert)
-        : { anchor: from + inside.insert.length },
-      userEvent: "input.complete",
-    };
+    return retargetedEdit(state, { range, item, inside, tab });
   }
   if (tab && !item.replaceLink) {
     return takenText(state, range, { insert: item.insert, trigger, after });
   }
-  return completionEdit(state, range, item.insert, {
+  const edit = completionEdit(state, range, item.insert, {
     close: item.replaceLink ? "replace" : trigger.closeLink,
     closer,
     spaceAfter: trigger.spaceAfter === true,
   });
+  return item.replaceLink ? inEmptyText(edit, item.insert) : edit;
 }

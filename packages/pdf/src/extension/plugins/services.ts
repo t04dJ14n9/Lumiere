@@ -11,15 +11,13 @@ import type { BacklinkLookup } from "./pdfBacklinks/lookup";
 
 /** What the vault index knows of the links to one PDF. */
 export interface PdfLinks {
+  /** The PDF's path in its vault; absent outside every workspace folder. */
+  path?: string;
   /**
-   * The vault that contains the PDF, and its path there; absent for a PDF
-   * outside every workspace folder.
+   * The links that open it, note by note. For a PDF no vault holds these are
+   * every link of the open vaults to any PDF.
    */
-  vault?: { root: string; path: string };
-  /** The notes that may link to it. */
   notes: readonly LinkingNote[];
-  /** Whether that vault lists a file at this vault path. */
-  hasFile(path: string): boolean;
 }
 
 /** The composition root's read-only view of the Markdown vaults. */

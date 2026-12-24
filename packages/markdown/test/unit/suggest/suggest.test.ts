@@ -530,7 +530,7 @@ test("Use Wikilinks off materializes Markdown links and replaces the entire part
     { kind: "block", query: "body" },
     false,
   )[0]!;
-  assert.equal(block.insert, "[block](Note.md#^block)");
+  assert.equal(block.insert, "[](Note.md#^block)");
   const state = EditorState.create({ doc: "text [[Note#Head]] tail" });
   const edited = state.update(
     completionEdit(state, { from: 12, to: 16 }, heading.insert, {
@@ -693,8 +693,21 @@ test("a wikilink list with no match offers the typed text, which finishes the li
   // With Use Wikilinks off a note is written as a Markdown link.
   const [markdown] = rows({ kind: "link", query: "Brand new" }, false);
   assert.equal(markdown!.label, "No match found");
-  assert.equal(markdown!.insert, "[Brand new](Brand%20new.md)");
-  assert.equal(markdown!.replaceLink, true);
+  assert.equal(markdown!.markdown, true);
+  const written = EditorState.create({ doc: "[[Brand new]] tail" });
+  assert.equal(
+    written
+      .update(
+        acceptedEdit(written, {
+          range: { from: 2, to: 11 },
+          item: markdown!,
+          trigger: linkSuggestion({ state: written, pos: 11 })!,
+          tab: false,
+        }),
+      )
+      .state.doc.toString(),
+    "[](Brand%20new) tail",
+  );
   // Accepting closes the link and moves past it; Tab leaves it open.
   for (const [doc, tab, head] of [
     ["[[Brand new]] tail", false, 13],

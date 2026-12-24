@@ -114,14 +114,14 @@ test("with Use Wikilinks off a bookmark becomes a Markdown link to its page", as
   const index = new SuggestionIndex(vaultWithPdf(), undefined, reader().read);
   await index.prepare("Home.md", request("meth"));
   const [methods] = index.query("Home.md", request("meth"), false);
-  assert.equal(methods!.insert, "[Methods](papers/paper.pdf#page=5)");
+  assert.equal(methods!.insert, "[Methods](paper.pdf#page=5)");
   assert.equal(methods!.replaceLink, true);
-  // The path is relative to the note and encoded as other Markdown links are.
+  // The path follows New link format and is encoded as other links are.
   const spaced = request("draft", "My Paper (v2).pdf");
   await index.prepare("notes/Deep.md", spaced);
   assert.equal(
     index.query("notes/Deep.md", spaced, false)[0]!.insert,
-    "[Results \\[draft\\]](../papers/My%20Paper%20%28v2%29.pdf#page=9)",
+    "[Results \\[draft\\]](My%20Paper%20%28v2%29.pdf#page=9)",
   );
 });
 

@@ -1,5 +1,4 @@
 import type { VaultFile, VaultIndex } from "../vault/api";
-import { linkCandidatePaths } from "../../shared/link-location";
 import { isMarkdownPath, nameOf } from "../../shared/vault-path";
 import {
   linkSyntax,
@@ -15,9 +14,7 @@ const NOT_ATTACHMENTS = new Set(["canvas", "base"]);
  * Obsidian offers them when a note is deleted: files they link or embed that
  * no other note links to, and that are not going away with them.
  *
- * Two kinds of file are never offered. A Markdown link only frees the file
- * a click opens (`linkCandidatePaths`), not one an index fallback found by
- * basename. A file whose name another file shares is ambiguous, so it stays.
+ * A file whose name another file shares is ambiguous, so it is never offered.
  */
 export function unlinkedAttachments(
   index: VaultIndex,
@@ -28,15 +25,8 @@ export function unlinkedAttachments(
   for (const note of deleted) {
     const metadata = index.metadata(note);
     for (const link of metadata ? vaultLinks(metadata) : []) {
-      const path = linkpathOf(link)!;
-      const syntax = linkSyntax(link);
-      const file = index.resolveLink(path, note, syntax);
-      if (
-        file &&
-        !going.has(file.path) &&
-        isAttachment(file) &&
-        (syntax === "wikilink" || opensAsWritten(note, path, file))
-      ) {
+      const file = index.resolveLink(linkpathOf(link)!, note, linkSyntax(link));
+      if (file && !going.has(file.path) && isAttachment(file)) {
         linked.set(file.path, file);
       }
     }
@@ -67,20 +57,8 @@ function isAttachment(file: VaultFile): boolean {
 }
 
 /**
- * Whether a Markdown link names `file` at a path a click tries: the file itself,
- * or the note form (`.md`, `.markdown`) of such a path. A file found by a
- * fallback (a basename elsewhere, another case) is not the link's file.
- */
-function opensAsWritten(note: string, linkpath: string, file: VaultFile) {
-  return linkCandidatePaths(linkpath, note).some((candidate) =>
-    [candidate, `${candidate}.md`, `${candidate}.markdown`].includes(file.path),
-  );
-}
-
-/**
  * Drops a file whose name another file in the vault shares, in any case: a
- * link to it may name either file, and the click and the index can pick
- * different ones. Ambiguous targets are never removed.
+ * link to it may name either file. Ambiguous targets are never removed.
  */
 function withUniqueNames(
   index: VaultIndex,

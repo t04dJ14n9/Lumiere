@@ -328,14 +328,16 @@ function drillsOf(trigger: SuggestionTrigger, item: Suggestion): string {
   if (!query || destination || item.keepTyped) {
     return "";
   }
-  if (item.replaceLink) {
+  // A Markdown link goes on only from its draft.
+  if (item.replaceLink && item.draft === undefined) {
     return "";
   }
   if (kind === "link") {
     return "#^";
   }
   // A PDF bookmark carries its title after `|`, and holds nothing.
-  return kind === "heading" && !item.insert.includes("|") ? "#" : "";
+  const written = item.draft ?? item.insert;
+  return kind === "heading" && !written.includes("|") ? "#" : "";
 }
 
 function blockIdHost(ctx: Context): BlockIdHost {

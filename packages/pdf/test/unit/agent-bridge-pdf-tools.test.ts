@@ -473,7 +473,11 @@ test("the outline is cut at its cap with a flag, titles are clipped and depth co
   assert.equal("outlineTruncated" in flattenOutline([chain(0)]), false);
 });
 
-/** The lookup over notes of the workspace folder, each a list of its links. */
+/**
+ * The lookup over notes of the workspace folder, each a list of its links. A
+ * link opens the PDF of its file name: the vault's own rules are tested at the
+ * root (test/unit/pdf-vaults.test.ts).
+ */
 function indexNotes(
   notes: Record<string, string[]>,
   throughLink = false,
@@ -484,13 +488,18 @@ function indexNotes(
   ).toString();
   return backlinkLookup({
     linksTo: async (pdfUri) => ({
-      vault: { root: folder, path: pdfUri.slice(folder.length + 1) },
+      path: pdfUri.slice(folder.length + 1),
       notes: Object.entries(notes).map(([file, targets]) => ({
         noteUri: `${folder}/${file}`,
         notePath: file,
-        links: targets.map((target, linkOffset) => ({ target, linkOffset })),
+        links: targets
+          .map((target, linkOffset) => ({ target, linkOffset }))
+          .filter(
+            ({ target }) =>
+              path.posix.basename(target.split("#", 1)[0]!) ===
+              path.posix.basename(pdfUri),
+          ),
       })),
-      hasFile: () => false,
     }),
     onChange: () => () => {},
   });

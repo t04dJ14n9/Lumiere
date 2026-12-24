@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import {
+  outsidePdfHits,
   pdfBacklinkHits,
   type PdfBacklinkHit,
 } from "../../../shared/pdf-backlink-index";
@@ -14,14 +15,13 @@ export interface BacklinkLookup {
 export function backlinkLookup(vaults: PdfVaults): BacklinkLookup {
   return {
     async hitsFor(uri) {
-      const { vault, notes, hasFile } = await vaults.linksTo(uri.toString());
-      // Outside every workspace folder `displayPath` is the disk path, which
-      // is what a link to that PDF names.
-      const pdf = vault
-        ? { folder: vault.root, path: vault.path }
-        : { folder: "", path: displayPath(uri) };
+      const { path, notes } = await vaults.linksTo(uri.toString());
+      const hits =
+        path === undefined
+          ? outsidePdfHits(displayPath(uri), notes)
+          : pdfBacklinkHits(path, notes);
       // Agents need workspace-relative paths even for notes in nested vaults.
-      return pdfBacklinkHits(pdf, notes, hasFile).map((hit) => ({
+      return hits.map((hit) => ({
         ...hit,
         notePath: displayPath(vscode.Uri.parse(hit.noteUri)),
       }));

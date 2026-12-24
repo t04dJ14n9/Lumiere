@@ -1,6 +1,5 @@
 import { metadata } from "./metadata";
 import {
-  isEmbed,
   isInternalLink,
   linkpathOf,
   linkSyntax,
@@ -34,14 +33,12 @@ const CONTEXT_LENGTH = 200;
 /** Lines of `text` whose links resolve to the target, one per link. */
 export function linkedLines(
   text: string,
-  isTarget: (linkpath: string, syntax: LinkSyntax, embed: boolean) => boolean,
+  isTarget: (linkpath: string, syntax: LinkSyntax) => boolean,
   options: MentionOptions = {},
 ): MentionLine[] {
   const lines = text.split("\n");
   return vaultLinks(metadata(text))
-    .filter((link) =>
-      isTarget(linkpathOf(link)!, linkSyntax(link), isEmbed(link)),
-    )
+    .filter((link) => isTarget(linkpathOf(link)!, linkSyntax(link)))
     .map((link) => linkedLine(lines, link, options))
     .sort((a, b) => a.offset - b.offset);
 }

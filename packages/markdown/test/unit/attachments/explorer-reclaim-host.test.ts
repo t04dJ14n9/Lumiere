@@ -24,7 +24,7 @@ class FakeUri {
   }
 }
 
-function harness(answer: string | undefined) {
+function harness(answer: string | undefined, linked: string[] = []) {
   const note = new TabInputCustom(
     new FakeUri("/v/note.md"),
     MARKDOWN_EDITOR.viewType,
@@ -77,6 +77,8 @@ function harness(answer: string | undefined) {
   }
   const reclaimed: unknown[] = [];
   reclaim.registerAttachmentsExplorerReclaim({
+    isLinked: async (note, file) =>
+      note === "file:///v/note.md" && linked.includes(file),
     reclaim: async (args) => {
       reclaimed.push(args);
     },
@@ -111,6 +113,15 @@ test("an image opened over a note (`code image.png`) stays open unless the reade
   assert.deepEqual(h.reclaimed, [], "nothing is inserted into the note");
 });
 
+test("a file the note links already is opened by its link, without a question", async () => {
+  const h = harness("Add to Note", ["file:///v/paper.pdf"]);
+  await h.open("/v/paper.pdf");
+  assert.deepEqual([h.asked, h.closed, h.reclaimed], [[], [], []]);
+  h.showNote();
+  await h.open("/v/other.pdf");
+  assert.equal(h.asked.length, 1);
+});
+
 test("Add to Note closes the image tab and inserts it, as an Explorer drop did", async () => {
   const h = harness("Add to Note");
   const tab = await h.open("/v/shot.png");
@@ -137,6 +148,7 @@ test("one file over one note is asked about once, however often it is opened", a
   await h.open("/v/paper.pdf");
   h.showNote();
   await h.open("/v/paper.pdf");
+  h.showNote();
   h.showNote();
   await h.open("/v/other.pdf");
   assert.deepEqual(h.asked, [

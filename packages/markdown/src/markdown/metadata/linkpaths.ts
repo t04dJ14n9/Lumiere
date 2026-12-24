@@ -11,11 +11,6 @@ export function linkSyntax(link: Pick<LinkMetadata, "original">): LinkSyntax {
   return /^!?\[\[/.test(link.original) ? "wikilink" : "markdown";
 }
 
-/** Whether a link is an embed (`![[a.pdf]]`, `![alt](a.pdf)`): the note shows what it names. */
-export function isEmbed(link: Pick<LinkMetadata, "original">): boolean {
-  return link.original.startsWith("!");
-}
-
 /**
  * Whether a link leads to a place in the vault, this note included: a
  * wikilink, or a Markdown link or image whose destination is not a URL.

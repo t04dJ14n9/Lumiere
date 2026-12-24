@@ -99,16 +99,6 @@ export function workspaceFolderOf(
   return holding.sort((left, right) => right.length - left.length)[0] ?? "";
 }
 
-/** Encode each segment so spaces and parentheses stay inside a Markdown link. */
-export function encodeLinkPath(relative: string): string {
-  return relative
-    .split("/")
-    .map((segment) =>
-      encodeURIComponent(segment).replaceAll("(", "%28").replaceAll(")", "%29"),
-    )
-    .join("/");
-}
-
 export function baseName(pathOrUri: string): string {
   const parsed = pathOrUri.includes("://") ? parseUri(pathOrUri) : undefined;
   const path = parsed ? (decodePath(parsed.pathname) ?? pathOrUri) : pathOrUri;

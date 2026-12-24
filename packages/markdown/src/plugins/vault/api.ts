@@ -87,6 +87,11 @@ export interface VaultIndex {
    */
   resolverFor(paths: readonly string[]): LinkResolver;
   linkText(target: VaultFile, sourcePath: string): string;
+  /**
+   * The path a new Markdown link from `sourcePath` writes, not yet encoded:
+   * the New link format, with a note's `.md`.
+   */
+  markdownPath(target: VaultFile, sourcePath: string): string;
   resolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   unresolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   backlinks(targetPath: string): readonly Backlink[];

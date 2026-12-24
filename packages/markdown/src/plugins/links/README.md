@@ -177,7 +177,9 @@ File-location fields are validated by this plugin's schema and exposed as
 The native note-creation pipeline (`src/host/new-note.ts`) consumes the first
 two; the Attachments plugin saves dropped/pasted images using the latter.
 `useWikilinks` controls suggestion acceptance; explicit Insert Wikilink retains
-wiki syntax. New-link format still controls vault link text.
+wiki syntax. The webview's trigger carries it, so that Shift+Enter writes the
+right link even before the list has answered. New-link format still controls the path of a new link, wikilink or
+Markdown.
 
 `links.focusNewTab` is Obsidian's Always focus new tabs. Off, a link opened in
 a new tab (Open Link in New Tab) or beside (Open Link to Side) is shown with

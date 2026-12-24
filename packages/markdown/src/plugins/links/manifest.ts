@@ -4,7 +4,7 @@ export const config = Schema.object({
   newLinkFormat: Schema.union(["shortest", "relative", "absolute"])
     .default("shortest")
     .description(
-      "Form of the path in a new link: shortest (the shortest unambiguous path), relative (from the note's folder) or absolute (from the vault root), as Obsidian's New link format. When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json newLinkFormat key sets it.",
+      "Form of the path in a new link, wikilink or Markdown: shortest (the file's name when it is unique, else the path from the vault root), relative (from the note's folder) or absolute (from the vault root; a Markdown link starts with /), as Obsidian's New link format. When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json newLinkFormat key sets it.",
     ),
   useWikilinks: Schema.boolean()
     .default(true)

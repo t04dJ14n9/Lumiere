@@ -11,9 +11,10 @@ export const query = Schema.object({
    * The text is typed inside a Markdown link's parentheses (`[text](`):
    * `note` names its file as a link does, and a suggestion is only the
    * destination (or the fragment), written from the vault's root after a
-   * typed leading `/` and relative to the note otherwise.
+   * typed leading `/`, relative to the note after `./` or `../`, and in the
+   * New link format otherwise.
    */
-  destination: Schema.union(["relative", "root"]).optional(),
+  destination: Schema.union(["format", "relative", "root"]).optional(),
   /**
    * Where the caret is in the note being edited, for `[[^^`: the block it
    * is in is not offered, as in Obsidian.
@@ -45,6 +46,20 @@ export const suggestion = Schema.object({
   replaceLink: Schema.boolean().optional(),
   /** Accepting keeps what was typed and only finishes the link. */
   keepTyped: Schema.boolean().optional(),
+  /**
+   * With Use Wikilinks off, the `[[…` typed becomes a Markdown link: of the
+   * text as typed (`keepTyped`), else showing `insert`, a picked alias.
+   */
+  markdown: Schema.boolean().optional(),
+  /** With `markdown`, a picked alias: the encoded path of its note. */
+  destination: Schema.string().max(32768).optional(),
+  /** With `markdown`: without a `|words`, the text is the heading's name. */
+  namesHeading: Schema.boolean().optional(),
+  /**
+   * With Use Wikilinks off, what `#` or `^` writes for the row instead of
+   * `insert`: a wikilink-shaped draft the list goes on from.
+   */
+  draft: Schema.string().max(32768).optional(),
   label: Schema.string().max(8192),
   insert: Schema.string().max(8192),
   detail: Schema.string().max(8192),

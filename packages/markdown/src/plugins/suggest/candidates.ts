@@ -23,6 +23,8 @@ export type Value =
       kind: "heading";
       target: VaultFile;
       text: string;
+      /** The heading line's own text, where `text` leaves marks out. */
+      written?: string;
       level: number;
       /** The headings above it as typed in a nested subpath (`H1#Sub`). */
       parents?: readonly string[];
@@ -94,11 +96,12 @@ export function fileCandidates(
 ): Candidate[] {
   const metadata = vault.metadata(file.path);
   if (kind === "heading") {
-    return (metadata?.headings ?? []).map(({ heading, level }) =>
+    return (metadata?.headings ?? []).map(({ heading, written, level }) =>
       candidate(heading, `H${level} · ${file.path}`, {
         kind: "heading",
         target: file,
         text: heading,
+        ...(written !== undefined && { written }),
         level,
       }),
     );

@@ -1,3 +1,4 @@
+import { encodeLinkFragment } from "@workshop/agents/link-destination";
 import { metadata } from "../../markdown/metadata";
 import { headingSubpath } from "../../markdown/heading-subpath";
 import { noteFragment } from "../../markdown/metadata/fragments";
@@ -182,22 +183,6 @@ export function renamedHeadingFragment(
   return { subpath };
 }
 
-/**
- * Characters a Markdown destination cannot hold as written, percent-encoded
- * (links are decoded before they resolve): a bare one ends at a space and
- * breaks on an unbalanced parenthesis, an angled one ends at `>`; a `%` is
- * encoded so it is not read as the start of an escape.
- */
-const BARE_UNSAFE = /[% ()]/gu;
-const ANGLED_UNSAFE = /[%<>]/gu;
-
-function percentEncoded(text: string, unsafe: RegExp): string {
-  return text.replace(
-    unsafe,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-}
-
 /** A link's source text with its `#subpath` replaced by `subpath`. */
 function withSubpath(original: string, subpath: string): string {
   const source = linkSource(original);
@@ -206,7 +191,7 @@ function withSubpath(original: string, subpath: string): string {
   }
   const written = source.opening.endsWith("[[")
     ? subpath
-    : percentEncoded(subpath, source.isAngled ? ANGLED_UNSAFE : BARE_UNSAFE);
+    : encodeLinkFragment(subpath, { angled: source.isAngled });
   return `${source.opening}${destinationOf(source, `#${written}`)}${source.closing}`;
 }
 

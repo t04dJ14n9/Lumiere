@@ -1,3 +1,4 @@
+import { encodeLinkPath } from "@workshop/agents/link-destination";
 import {
   decodeTextFragment,
   formatLocationFragment,
@@ -53,27 +54,6 @@ export function encodeTextFragment(query: TextFragmentQuery | string): string {
   );
   const parts = [before && `${before}-`, start, end, after && `-${after}`];
   return `:~:text=${parts.filter(Boolean).join(",")}`;
-}
-
-/** What `encodeLinkPath` cannot leave as typed. */
-const LINK_PATH_UNSAFE = /[%#()<>|\s\p{Cc}]/gu;
-/** `encodeURIComponent` leaves parentheses alone. */
-const PARENTHESES: Record<string, string> = { "(": "%28", ")": "%29" };
-
-/**
- * A file path as the path of a Markdown link destination, written bare
- * (`[a.pdf · p.3](papers/my%20paper.pdf#page=3)`: the handoff format has no
- * angle brackets, packages/agents/docs/agent-handoff-format.md). A space ends
- * a CommonMark destination, and `(`/`)` end it for readers that stop at the
- * first `)`; `#` would start the fragment. `%` is encoded so that the one
- * decode every VSCodian link reader does gives the path back; `<`, `>` and `|`
- * are syntax to the Markdown editor's link parser.
- */
-export function encodeLinkPath(path: string): string {
-  return path.replace(
-    LINK_PATH_UNSAFE,
-    (char) => PARENTHESES[char] ?? encodeURIComponent(char),
-  );
 }
 
 /**

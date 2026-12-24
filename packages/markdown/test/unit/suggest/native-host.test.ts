@@ -164,6 +164,21 @@ test("with Use Wikilinks off a Markdown link replaces the whole [[ token", async
   await root.dispose();
 });
 
+test("a Markdown link with empty text asks for the caret between its brackets", async () => {
+  const { root, configure, complete } = await start();
+  configure({
+    preset: "obsidian",
+    mode: "livePreview",
+    features: { links: { enabled: true, config: { useWikilinks: false } } },
+  });
+  const [block] = await complete("[[Target Note#^");
+  assert.deepEqual(
+    [block?.insert, block?.caret],
+    ["[](Target%20Note.md#^kept)", 1],
+  );
+  await root.dispose();
+});
+
 test("the list follows the index as notes change", async () => {
   const { root, index, complete } = await start();
   assert.deepEqual(
@@ -306,7 +321,7 @@ test("[text]( offers the notes, written as a Markdown link writes a destination,
   ]);
   assert.deepEqual(
     (await complete("[x](Folder/De")).map((item) => item.insert),
-    ["Folder/Deep.md)"],
+    ["Deep.md)"],
   );
   await root.dispose();
 });

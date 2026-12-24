@@ -1,6 +1,9 @@
-import { encodeLinkPath } from "../../shared/workspace-path";
+import {
+  encodeLinkFragment,
+  encodeLinkPath,
+} from "@workshop/agents/link-destination";
+import { escapeLabel } from "../../shared/link-path";
 import type { LinkSource } from "./link-source";
-import { escapeLabel } from "./rename-label";
 
 /**
  * Whether a wikilink can spell `path`. A `#` would start its subpath and a
@@ -33,7 +36,7 @@ export function wikilinkAsMarkdown(
   const subpath = source.subpath.slice(block ? 2 : 1);
   const fragment = /^[^&=\s]+=/.test(subpath)
     ? subpath
-    : encodeLinkPath(subpath);
+    : encodeLinkFragment(subpath);
   const destination =
     encodeLinkPath(path) + (source.subpath ? `${marker}${fragment}` : "");
   // `|` is escaped in the text and encoded in the destination: the link may

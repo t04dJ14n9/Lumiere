@@ -8,6 +8,7 @@
     "./ide-context": "./src/ide-context/index.ts",
     "./handoff": "./src/handoff.ts",
     "./link-context": "./src/link-context.ts",
+    "./link-destination": "./src/link-destination.ts",
     "./testing": "./test/support/memory-temp-fs.ts"
   }
 }

@@ -14,11 +14,13 @@ caches candidates by file, invalidates on index changes, materializes only 50
 link texts and honors source feature switches. Accepting a link reuses closing
 brackets. A note or file (not an image) whose link needs folders gets its name as
 display text (`[[a/Meeting|Meeting]]`), as in Obsidian; Tab leaves that text
-selected, in a link it closes. In a table row the `|` is written `\|`. A heading is written as Rename Heading writes it
-(`src/markdown/heading-subpath.ts`): the characters a link cannot carry, such as
-`#` and `|`, become spaces. Picked inside an existing `[[…]]`, a suggestion
+selected, in a link it closes. In a table row the `|` is written `\|`. A heading is written from its line, marks
+and link syntax included, as Obsidian writes it and matches it; the characters
+a link cannot carry, such as `#` and `|`, become spaces
+(`src/markdown/heading-subpath.ts`). Picked inside an existing `[[…]]`, a suggestion
 replaces the rest of the old target, `#heading` included, and keeps its
-`|alias` (with `links.useWikilinks` off, as the Markdown link's text). Aborted requests and plugin disposal cancel pending work. Typing opens
+`|alias` (a Markdown link takes it only as a block's text, which is otherwise
+empty). Aborted requests and plugin disposal cancel pending work. Typing opens
 suggestions; so does an edit marked `input.autocomplete`, as Insert Wikilink,
 Insert Embed and Insert Tag mark theirs, so their list opens at once, as in
 Obsidian. Deleting where a link or tag is being typed opens it again, as in
@@ -60,15 +62,44 @@ folder has a `progress.md`, `progress.md#` lists the headings of the one
 beside the note. A path no file has is resolved as the vault resolves any
 Markdown link, which also finds a path written without `.md`. Because the
 link text is typed already, accepting inserts only the
-destination (`progress.md`, `../Other/progress.md`, `Target%20Note.md`) or the
+destination (`progress.md`, `Target%20Note.md`) or the
 fragment after `#` (a heading as `Second%20%28draft%29%20thing`, the encoding
 a converted `[[Note#Heading]]` carries, a block's id after `#^`, a PDF's
 `page=5`), whatever `links.useWikilinks` says, and finishes with `)`, reusing
-the one after the caret. A path is written as a new Markdown link writes it
-(relative to the note, `./` when a root note of the same name would capture
-it), or from the vault root when a `/` was typed first. A destination that
+the one after the caret. A path is completed the way it was begun: from the
+vault root after a typed `/`, from the note's folder after `./` or `../`, else
+in the New link format. A destination that
 begins with a scheme (`https:`, `mailto:`), holds a space (a title may follow)
 or `<`, or sits in code or frontmatter opens nothing.
+
+With `links.useWikilinks` off, a suggestion picked after `[[` replaces the whole
+`[[…]]` with a Markdown link, as Obsidian writes it (read in Obsidian 1.16.2):
+
+- The text is the file's name without extension, the alias picked, a heading's
+  line as written, or nothing for a block, with the caret between the brackets.
+  A `|name` typed after the caret is used only where the text would be empty.
+  A heading's line gets a backslash only where the link would break without one
+  (a bracket, a `|`, what would make a bare address a link of its own); code,
+  math and existing escapes stay, and a heading that holds a link or wikilink
+  shows its plain text, as a link cannot hold another.
+- The path follows `links.newLinkFormat`, with a note's `.md`, and `absolute`
+  starts with `/` (`src/shared/link-path.ts`). A heading or block of the note
+  itself is only its `#` part. A path typed by hand before `#` (`[[Plan#Nex`)
+  is kept, `.md` added. A missing note keeps its name as written elsewhere.
+- Only what would break the link is percent-encoded
+  (`@workshop/agents/link-destination`): letters of every script, emoji, `&`,
+  `+`, `,`, `'`, `[ ]` and `{ }` stay. Obsidian reads `%23` and `%3F` as written, so
+  it does not find a file whose name holds `#` or `?`; VSCodian does.
+- With no match, Shift+Enter, or an alias picked after `|`, the typed `[[…`
+  becomes a Markdown link of what was typed: `[[some text` gives
+  `[](some%20text)`, `[[Plan|my words` gives `[my words](Plan)`. Enter leaves
+  as typed only a heading that another existing note does not have; a missing
+  block converts (`[[Plan#^x` gives `[](Plan#^x)`), and so does a missing
+  heading of this note, under its name (`[[#Nothing` gives
+  `[Nothing](#Nothing)`). A picked alias links to its own note in the New link
+  format, whatever path was typed before the `|`; a typed `#heading` stays.
+
+Link values picked in Properties are always wikilinks.
 
 A typed `.md` (`[[progress.md`, `[text](progress.m`) still finds the note: a
 query that holds a `.` is also tried against the note's path with its
@@ -105,9 +136,8 @@ tag matches lower-cased, from every tag path in the vault (parents too),
 listed by name. The unresolved link or the tag equal to what is typed is
 left out only when its one use in the vault is the one being typed, so a name
 written elsewhere stays in the list. A `[[` list with no match shows one row,
-"No match found", which keeps the typed text and finishes the link (as a
-Markdown link for a note with `links.useWikilinks` off; in VSCodian's editor,
-not VS Code's text editor). A block matches when its text has every word of the query,
+"No match found", which keeps the typed text and finishes the link (in
+VSCodian's editor, not VS Code's text editor). A block matches when its text has every word of the query,
 or its id does, which ranks first. Equal scores keep the vault's order. With
 nothing typed, notes come most recently changed first.
 
@@ -116,9 +146,13 @@ Obsidian: Down selects the first, and Enter and Tab do nothing.
 
 In a `[[` list, `#` takes the highlighted note or heading and `^` the
 highlighted note without closing the link, adds the character and lists what
-is inside, as in Obsidian; with nothing typed, or with `links.useWikilinks`
-off, they are only typed. A nested subpath (`[[Note#One#Sub`) lists the
-headings under `One` that match `Sub`.
+is inside, as in Obsidian; with nothing typed they are only typed. With
+`links.useWikilinks` off the row is not converted yet: it leaves a
+wikilink-shaped draft, its path in the New link format with `.md`
+(`[[Plan.md#`, `[[Work/Plan.md^|Plan]]`), which becomes the Markdown link when
+the heading or block is picked. A path holding `#`, `^`, `|`, `[` or `]`
+cannot be drafted, so there the character is only typed. A nested subpath
+(`[[Note#One#Sub`) lists the headings under `One` that match `Sub`.
 
 After `|`, the list offers the target note's frontmatter aliases that match
 what is typed, as in Obsidian; picking one replaces the display text. With no
@@ -129,7 +163,7 @@ Tab on a nested tag completes one level past what was matched
 (`#pro` to `#project/`) and lists the tags under it, as in Obsidian.
 
 Shift+Enter in a `[[` list finishes the link with the text exactly as typed,
-as in Obsidian (a wikilink even with `links.useWikilinks` off).
+as in Obsidian.
 
 ## Files
 
@@ -140,8 +174,8 @@ as in Obsidian (a wikilink even with `links.useWikilinks` off).
 - `block-store.ts`: every block `[[^^` read, one copy shared by the panels on a
   vault that read notes (the text editor's provider does not use it).
 - `candidates.ts`: metadata candidate construction, PDF bookmarks included.
-- `insertion.ts`: deferred wiki/Markdown insertion and destination encoding,
-  including the destination-only text inside `[text](`.
+- `insertion.ts`: deferred wiki/Markdown insertion, the text and path of a
+  Markdown link, and the destination-only text inside `[text](`.
 - `destination.ts`: the file a Markdown link's path names, in the order
   following a link looks for it.
 - `accept.ts`: the edit of an accepted suggestion, with the id of a picked block
@@ -194,11 +228,11 @@ engine does: in VS Code and Cursor, through VSCodian PDF's `pdfOutlines`;
 without it `[[paper.pdf#` offers nothing. Obsidian offers no PDF bookmarks; the
 `#page=N|title` form is VSCodian's.
 
-With `links.useWikilinks` off, accepting a link/head/block completion replaces
-the entire partial wiki token with a Markdown link. Existing `]]` are consumed.
 Unresolved basename Markdown destinations (`Note`, `Note.md`) create missing
 notes on click like wikilinks; relative paths (`./x`, `folder/x`) stay open-only
-so source-relative lookup is preserved.
+so source-relative lookup is preserved. VSCodian has no vault-wide `[[##`
+heading list. A heading list matches what is typed against the heading's plain
+text, though the link is written from its line.
 
 A destination's lists are the `[[` lists, extended to Markdown links without
 being measured against Obsidian; their trigger

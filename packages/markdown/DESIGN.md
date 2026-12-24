@@ -941,6 +941,7 @@ interface VaultIndex {
   resolveLink(linktext: string, sourcePath: string): VaultFile | undefined;
   resolveLinkCandidates(linktext: string, sourcePath: string): readonly VaultFile[];
   linkText(target: VaultFile, sourcePath: string): string;  // honours the new-link format
+  markdownPath(target: VaultFile, sourcePath: string): string;  // the same, for a Markdown link
   resolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   unresolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   backlinks(targetPath: string): readonly Backlink[];       // computed, not stored
@@ -1014,9 +1015,14 @@ folder coexist, a click opens the folder note and the index picks the
 sibling file. On a case-sensitive disk, the index can find `Index.md`
 while a click on the folder looks for `index.md` and reveals the folder.
 
-`linkText(target, source)` implements the new-link format: `shortest`
-(basename when unique, else path), `relative` or `absolute`, as in Obsidian's
-`fileToLinktext`. Suggestions and link updates use it.
+`linkText(target, source)` implements the new-link format for wikilinks:
+`shortest` (basename when unique, else path), `relative` or `absolute`, as in
+Obsidian's `fileToLinktext`. `markdownPath(target, source)` is its Markdown
+counterpart (`shared/link-path.ts`, which attachments and link updates use
+too): the path keeps `.md`, `absolute` starts with `/`, and a path that would
+be read as another file, as a URL or trimmed gets `./`, `../` or `/`. The
+destination is then percent-encoded by `@workshop/agents/link-destination`,
+only where a raw character would break the link.
 
 ### 12.4 Resources and containment (`resources` plugin)
 
@@ -1496,8 +1502,9 @@ so it adds nothing to startup or the webview.
 - The quote is `blockquote` from `@workshop/agents/handoff`, the same `> `
   quoting as the agent payload. The format is pure (`shared/note-link.ts`).
 - The path is `/` plus the note's path in its workspace folder (the nearest
-  one when folders nest), each segment percent-encoded with `encodeLinkPath`
-  so spaces and parentheses cannot end the link. A leading `/` is read from the
+  one when folders nest), percent-encoded with `encodeLinkPath`
+  (`@workshop/agents/link-destination`, the rule every written link follows) so
+  spaces and parentheses cannot end the link. A leading `/` is read from the
   vault root, which is the nearest `.obsidian` folder above the note or else
   the workspace folder. The link is exact when the vault root is the workspace
   folder; a `.obsidian` folder nested between the note and the workspace

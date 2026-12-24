@@ -434,12 +434,14 @@ does (below), one line per selected page:
 A page whose passage cannot be told is the page alone.
 
 Backlink overlays read a note's link path the way the Markdown editor opens
-it: `./`, `../` and a bare name from the note's folder, a leading `/` from the
-vault's root, and any other foldered path (`papers/a.pdf`) from that root, or
-from the note's folder when the root has no such file. The vault is the
-nearest folder, from the PDF's own up to its workspace folder, that holds one
-of `vscodian.markdown.vault.rootMarkers` (`.obsidian`), else the workspace
-folder, and a note's links reach only PDFs in its own vault.
+it, which is the PDF a click on the link opens: `./` and `../` from the note's
+folder, a leading `/` from the vault's root, any other foldered path
+(`papers/a.pdf`) from that root, or from the note's folder when the root has no
+such file, and a bare name (`a.pdf`, what a suggested Markdown link writes for a
+unique name) beside the note, else at the root, else wherever the vault finds
+it. The vault is the nearest folder, from the PDF's own up to its workspace
+folder, that holds one of `vscodian.markdown.vault.rootMarkers` (`.obsidian`),
+else the workspace folder, and a note's links reach only PDFs in its own vault.
 
 The overlays come from the same vault index as the Backlinks view, so a link
 in an open note counts before it is saved. The index is built when it is first

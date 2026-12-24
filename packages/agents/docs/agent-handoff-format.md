@@ -109,7 +109,8 @@ anything to an agent chat. Both products quote as above (an empty line is a
 bare `>`, no trailing newline; `blockquote` in `src/handoff.ts` for notes,
 the same function in the PDF's `agent-text.ts`) and share the shape: the
 quote, a blank line, the link, then one `\n`. The link's path is `/` plus the file's path in
-its own workspace folder, each segment percent-encoded, so VSCodian reads it
+its own workspace folder, percent-encoded where a raw character would break the
+link (`src/link-destination.ts`), so VSCodian reads it
 back from the vault root.
 
 A note:

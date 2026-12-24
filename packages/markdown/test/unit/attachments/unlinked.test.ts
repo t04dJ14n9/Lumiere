@@ -114,20 +114,15 @@ test("deleting several notes offers the attachments they freed, never a .markdow
   ]);
 });
 
-test("a Markdown link that a click cannot open frees nothing, though a basename elsewhere matches", () => {
+test("a Markdown link frees the file a click on it opens: by name in any folder, in any case", () => {
   const index = memoryVaults({
-    "notes/A.md": "[paper](p.pdf)",
+    "notes/A.md": "[paper](P.PDF) [gone](old/q.pdf)",
     "docs/p.pdf": "",
+    "docs/q.pdf": "",
   }).index;
-  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), []);
-});
-
-test("a Markdown link that differs from the file only by case frees nothing", () => {
-  const index = memoryVaults({
-    "notes/A.md": "[paper](P.PDF)",
-    "notes/p.pdf": "",
-  }).index;
-  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), []);
+  assert.deepEqual(paths(unlinkedAttachments(index, ["notes/A.md"])), [
+    "docs/p.pdf",
+  ]);
 });
 
 test("a Markdown link to a sibling file, as a click opens it, frees that file", () => {

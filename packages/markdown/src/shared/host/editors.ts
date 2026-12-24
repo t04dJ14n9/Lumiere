@@ -76,6 +76,8 @@ export interface PanelPort {
  * attachments. Implemented by the attachments host.
  */
 export interface ExplorerAttachmentReclaimHandlers {
+  /** Whether the note links the file already: its tab came from that link. */
+  isLinked(noteUri: string, fileUri: string): Promise<boolean>;
   reclaim(args: {
     resourceUri: string;
     column: number;

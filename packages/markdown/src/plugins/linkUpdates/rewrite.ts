@@ -6,11 +6,13 @@ import {
   vaultLinks,
 } from "../../markdown/metadata/linkpaths";
 import type { FileTextEdits } from "../../shared/host";
+import { markdownLinkPath, type LinkFormat } from "../../shared/link-path";
 import { formatLinkSource, linkSource } from "./link-source";
 import { withRenamedLabel } from "./rename-label";
 import { fitsWikilink, wikilinkAsMarkdown } from "./wikilink-fallback";
 import { linkRewriteEdits, pointLocator } from "./yaml-safe-edits";
 import {
+  decodeLinkPath,
   folderOf,
   isMarkdownPath,
   linkLookupKey,
@@ -21,7 +23,7 @@ import {
   type LinkSyntax,
 } from "../../shared/vault-path";
 
-export type LinkFormat = "shortest" | "relative" | "absolute";
+export type { LinkFormat };
 
 export interface RewriteContext {
   /** Old vault path → new vault path, for every file being renamed. */
@@ -185,8 +187,8 @@ export function changesLinkText(
  * Edits that keep a note's links pointing at renamed files, as Obsidian's
  * **Automatically update internal links**. Each link keeps its form
  * (wikilink or Markdown link), its `#subpath` and its alias; the path is
- * written in the new-link format, usually without a leading `/`,
- * as Obsidian writes it. A moved note's own links are also rewritten when
+ * written in the new-link format, and keeps a leading `/` it had.
+ * A moved note's own links are also rewritten when
  * their text would name another file from its new folder. A link whose text
  * stays the same gets no edit, so a note with none is not touched.
  */
@@ -224,22 +226,26 @@ function rewriterOf(
 /** The configured spelling, including the target's original extension. */
 function targetPath(
   target: string,
-  source: string,
-  context: RewriteContext,
+  { source, syntax }: { source: string; syntax: LinkSyntax },
+  { format, pathsAfter }: RewriteContext,
 ): string {
-  if (context.format === "relative") {
-    const paths = lowerCasePaths(context.pathsAfter);
-    return relativeLinkPath(folderOf(source), target, (path) =>
-      paths.has(path.toLowerCase()),
-    );
+  const hasFile = (path: string) =>
+    lowerCasePaths(pathsAfter).has(path.toLowerCase());
+  const isNameUnique = () =>
+    lookupKeyCounts(pathsAfter).get(lookupKey(target)) === 1;
+  if (syntax === "markdown") {
+    return markdownLinkPath({
+      target,
+      source,
+      format,
+      isNameUnique: format === "shortest" && isNameUnique(),
+      hasFile,
+    });
   }
-  if (
-    context.format === "shortest" &&
-    lookupKeyCounts(context.pathsAfter).get(lookupKey(target)) === 1
-  ) {
-    return nameOf(target);
+  if (format === "relative") {
+    return relativeLinkPath(folderOf(source), target, hasFile);
   }
-  return target;
+  return format === "shortest" && isNameUnique() ? nameOf(target) : target;
 }
 
 /** A shorter spelling can select a namesake, even when the target is at the root. */
@@ -305,7 +311,7 @@ function lowerCasePaths(paths: readonly string[]): Set<string> {
  */
 function rewritten(
   original: string,
-  { newTarget: target, oldPath, folderPath }: LinkChange,
+  change: LinkChange,
   newSource: string,
   context: RewriteContext,
 ): string {
@@ -313,6 +319,7 @@ function rewritten(
   if (!source) {
     return original;
   }
+  const { newTarget: target, oldPath, folderPath } = change;
   const isWikilink = source.opening.endsWith("[[");
   const syntax = isWikilink ? "wikilink" : "markdown";
   const labelledAs = (newPath: string) =>
@@ -329,13 +336,18 @@ function rewritten(
   if (folder !== undefined) {
     return formatLinkSource(labelledAs(folder), folder, source.subpath);
   }
-  const path = targetPath(target, newSource, context);
+  const written = isWikilink ? source.path : decodeLinkPath(source.path);
+  // A link from the vault's root stays one, in any format.
+  const rooted = written.trim().startsWith("/") ? `/${target}` : undefined;
+  const path =
+    rooted ?? targetPath(target, { source: newSource, syntax }, context);
   const preferred =
     isWikilink && isMarkdownPath(target) ? withoutNoteExtension(path) : path;
   const resolution = { source: newSource, resolveAfter: context.resolveAfter };
   // Names containing wiki delimiters must be checked as Markdown destinations.
   if (isWikilink && !fitsWikilink(preferred)) {
-    const destination = context.format === "relative" ? path : target;
+    const at = { source: newSource, syntax: "markdown" } as const;
+    const destination = rooted ?? targetPath(target, at, context);
     return wikilinkAsMarkdown(
       labelledAs(preferred),
       verifiedPath(destination, "markdown", target, resolution),
@@ -343,5 +355,9 @@ function rewritten(
     );
   }
   const newPath = verifiedPath(preferred, syntax, target, resolution);
+  // A link whose path stays is not rewritten only to encode it differently.
+  if (!isWikilink && written.trim() === newPath) {
+    return original;
+  }
   return formatLinkSource(labelledAs(newPath), newPath, source.subpath);
 }

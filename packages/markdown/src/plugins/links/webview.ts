@@ -1,7 +1,7 @@
 import { linkSuggestion } from "./suggestions";
 import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
-import type { Context, Plugin } from "@workshop/core";
+import type { Context, Infer, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../commands/api";
 import type { InlineRenderer } from "../livePreview/api";
@@ -22,18 +22,26 @@ import { bindFlashingLifecycle, flashingHighlights } from "./target-highlight";
 import { navigator, type Navigate } from "./navigate";
 import { registerCaretFollowing } from "./follow-caret";
 import { registerMenuLink } from "./menu-link";
+import type { config } from "./manifest";
 export { linkAt } from "./caret-link";
 
-export const linksWebview: Plugin = {
+/** The options the view was last given, for the ones it reads itself. */
+const options = new WeakMap<Context, Infer<typeof config> | undefined>();
+
+// Started without options (tests), links are wikilinks, as by default.
+export const linksWebview: Plugin<Infer<typeof config> | undefined> = {
   name: "links",
   inject: { required: ["editor", "livePreview", "commands", "rpc"] },
   provides: ["links"],
-  // Link options are consumed by the host on each request. Keep this view's
-  // listeners and navigation-session lifetime when only those options change.
-  reconfigure() {
+  // Link options are consumed by the host on each request, but for Use
+  // Wikilinks, which `apply` reads at each trigger. Keep this view's listeners
+  // and navigation-session lifetime when only options change.
+  reconfigure(ctx, changed) {
+    options.set(ctx, changed);
     return true;
   },
-  apply(ctx) {
+  apply(ctx, given) {
+    options.set(ctx, given);
     const flashing = bindFlashingLifecycle(ctx.editor.view);
     ctx.effect(() => () => flashing.dispose());
     ctx.effect(() =>
@@ -43,7 +51,9 @@ export const linksWebview: Plugin = {
         flashing.extension,
       ]),
     );
-    ctx.on("suggest/trigger", linkSuggestion);
+    ctx.on("suggest/trigger", (at) =>
+      linkSuggestion(at, options.get(ctx)?.useWikilinks === false),
+    );
     const navigate = navigator(ctx);
     const open = linkOpener(ctx, navigate);
     registerNavigation(ctx, navigate);

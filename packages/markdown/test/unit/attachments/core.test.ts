@@ -79,7 +79,7 @@ test("embedFor follows useWikilinks and newLinkFormat", () => {
   );
   assert.equal(
     embedFor({ ...link, useWikilinks: false, format: "absolute" }),
-    "![](Attachments/2026-10-30%2014.52.png)",
+    "![](/Attachments/2026-10-30%2014.52.png)",
   );
 });
 

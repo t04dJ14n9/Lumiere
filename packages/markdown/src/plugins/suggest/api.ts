@@ -10,6 +10,11 @@ export interface SuggestionTrigger extends Query {
   closeLink: boolean;
   /** Accepting with Enter adds a space after, as Obsidian does for a tag. */
   spaceAfter?: boolean;
+  /**
+   * With Use Wikilinks off: Shift+Enter writes a Markdown link. The trigger
+   * says so, as the key can come before the host has answered with a list.
+   */
+  markdown?: boolean;
 }
 /** One entry of a list the webview makes itself. */
 export interface LocalSuggestion {

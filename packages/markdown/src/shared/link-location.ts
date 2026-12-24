@@ -97,24 +97,6 @@ export function linkCandidatePaths(link: string, sourcePath: string): string[] {
 }
 
 /**
- * The first direct path that holds a file. This excludes the optional
- * indexed fallback that navigation can try after direct disk lookups.
- */
-export function fileAtLinkLocation<File>(
-  files: { file(path: string): File | undefined },
-  link: string,
-  source: string,
-): File | undefined {
-  for (const path of linkCandidatePaths(link, source)) {
-    const file = files.file(path);
-    if (file) {
-      return file;
-    }
-  }
-  return undefined;
-}
-
-/**
  * Where a note is made for a link that names no existing file. Creating
  * never falls back to another folder, and a foldered path that is neither
  * explicitly relative nor rooted is made at the vault root. A bare file name

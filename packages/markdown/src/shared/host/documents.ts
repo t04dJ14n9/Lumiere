@@ -62,6 +62,8 @@ export interface TextCompletion {
   replaceFrom: number;
   absorbs?: string;
   replaceAfter?: number;
+  /** Where the caret goes in `insert`, when not after it. */
+  caret?: number;
 }
 
 /** Answers for the caret of a text document. */

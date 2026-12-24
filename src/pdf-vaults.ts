@@ -1,8 +1,10 @@
 import type { RootContext, Services } from "@workshop/core";
+import { linkpathOf } from "@workshop/markdown/linkpaths";
 import type { PdfVaults } from "@workshop/pdf/host";
 
 type Vaults = Services["vaults"];
 type Vault = ReturnType<Vaults["all"]>[number];
+type LinkMetadata = Parameters<typeof linkpathOf>[0];
 type LinkingNote = Awaited<ReturnType<PdfVaults["linksTo"]>>["notes"][number];
 
 /**
@@ -40,7 +42,13 @@ async function linksInVault(
   const { index } = vault;
   const notes = await Promise.all(
     index.backlinks(path).map(async (backlink) => {
-      const note = linkingNote(index, backlink.path);
+      const note = linkingNote(index, backlink.path, (link) => {
+        const linkpath = linkpathOf(link);
+        return (
+          linkpath !== undefined &&
+          index.resolveLink(linkpath, backlink.path, "markdown")?.path === path
+        );
+      });
       // An enclosing vault also indexes a nested vault's notes, but their
       // links are read from their own root.
       return note && (await vaults.rootOf(note.noteUri)) === index.root
@@ -48,11 +56,7 @@ async function linksInVault(
         : [];
     }),
   );
-  return {
-    vault: { root: index.root, path },
-    notes: notes.flat(),
-    hasFile: (file: string) => index.file(file) !== undefined,
-  };
+  return { path, notes: notes.flat() };
 }
 
 /**
@@ -70,13 +74,14 @@ async function linksInOpenVaults(vaults: readonly Vault[]) {
       }
     }
   }
-  return { notes: [...notes.values()], hasFile: () => false };
+  return { notes: [...notes.values()] };
 }
 
-/** The note's inline links and embeds that name a PDF, if it has any. */
+/** The note's inline links and embeds that name a PDF, and `opens`, if any. */
 function linkingNote(
   index: Vault["index"],
   path: string,
+  opens: (link: LinkMetadata) => boolean = () => true,
 ): LinkingNote | undefined {
   const file = index.file(path);
   const metadata = index.metadata(path);
@@ -86,8 +91,10 @@ function linkingNote(
   const links = [...metadata.links, ...metadata.embeds]
     .filter(
       // `[label](target)` and `![alt](target)`: no wikilinks or autolinks.
-      ({ link, original }) =>
-        /\.pdf/i.test(link) && /^!?\[(?!\[)/.test(original),
+      (link) =>
+        /\.pdf/i.test(link.link) &&
+        /^!?\[(?!\[)/.test(link.original) &&
+        opens(link),
     )
     .map(({ link, original, position }) => ({
       target: link,

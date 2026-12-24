@@ -215,8 +215,8 @@ test("the notes follow the sort order", async () => {
 // note's neighbour, then the vault root's file; a path with folders starts at
 // the vault root, then at the note's folder; `./` and `../` start at the
 // note's folder, and a `..` above the vault root is dropped, as in Obsidian
-// 1.15.1 (`far/off.md`); a leading `/` is the vault root. Nothing else is
-// searched.
+// 1.15.1 (`far/off.md`); a leading `/` is the vault root. When those hold
+// nothing, a click opens the file the vault finds by the name.
 test("a Markdown link counts when a click on it opens the PDF", async () => {
   const links: Record<string, string> = {
     "papers/beside.md": "[x](./a.pdf)",
@@ -237,11 +237,13 @@ test("a Markdown link counts when a click on it opens the PDF", async () => {
   const tree = new BacklinksTree(vaults, undefined, undefined, fragments);
   await open(tree, "papers/a.pdf");
   assert.deepEqual(await listed(tree), [
+    "notes/bare.md:1",
     "papers/bare.md:1",
     "papers/beside.md:1",
     "notes/from-root.md:1",
     "far/off.md:1",
     "notes/page.md:1",
+    "root-bare.md:1",
     "root-folder.md:1",
     "root-slash.md:1",
     "notes/up.md:1",
@@ -269,7 +271,7 @@ test("a wikilink counts as the vault resolves it, in any form", async () => {
   ]);
 });
 
-test("a Markdown link in another letter case is not listed, as the file is looked up by its exact path", async () => {
+test("a Markdown link in another letter case counts, as a click finds the file", async () => {
   const { vaults } = memoryVaults({
     "papers/a.pdf": "",
     "papers/exact.md": "[x](./a.pdf)",
@@ -279,15 +281,8 @@ test("a Markdown link in another letter case is not listed, as the file is looke
   await open(tree, "papers/a.pdf");
   assert.deepEqual(await listed(tree), [
     "papers/exact.md:1",
-    "papers/other-case.md:1",
+    "papers/other-case.md:2",
   ]);
-  assert.deepEqual(await render(tree, 1), [
-    ["Linked mentions (2)", ["exact (papers  1)", "other-case (papers  1)"]],
-  ]);
-  const [linked] = await tree.roots();
-  const [, row] = await tree.children(linked!);
-  const lines = await tree.children(row!);
-  assert.equal(lines.length, 1, "only the wikilink's row");
 });
 
 test("with a PDF of the same name at the root and in a folder, a click picks the one beside the note", async () => {
@@ -323,15 +318,15 @@ test("with only the root's PDF, a note in a folder reaches it by its bare name",
   assert.deepEqual(await listed(tree), ["notes/n.md:1"]);
 });
 
-test("a Markdown link a click cannot open is not listed, though a wikilink to the same file is", async () => {
+test("a path with `./` that holds nothing is not listed, though a wikilink to the file is", async () => {
   const { vaults } = memoryVaults({
     "other/a.pdf": "",
-    "deep/n.md": "[x](a.pdf) and [[a.pdf]]",
+    "deep/n.md": "[x](./a.pdf) and [[a.pdf]]",
   });
   const tree = new BacklinksTree(vaults, undefined, undefined, fragments);
   await open(tree, "other/a.pdf");
   assert.deepEqual(await render(tree), [
-    ["Linked mentions (1)", [["n (deep  1)", ["[x](a.pdf) and [[a.pdf]]"]]]],
+    ["Linked mentions (1)", [["n (deep  1)", ["[x](./a.pdf) and [[a.pdf]]"]]]],
   ]);
 });
 
@@ -495,7 +490,7 @@ test("switching from a note to a PDF and back changes what the view lists", asyn
   ]);
 });
 
-test("a Markdown embed counts where the embed loader finds the PDF, a link where a click does", async () => {
+test("a Markdown embed and a link to a bare name both count", async () => {
   const { vaults } = memoryVaults({
     "papers/paper.pdf": "",
     "notes/N.md": "![paper](paper.pdf#page=3)",
@@ -506,12 +501,16 @@ test("a Markdown embed counts where the embed loader finds the PDF, a link where
   await open(tree, "papers/paper.pdf");
   assert.deepEqual(await render(tree), [
     [
-      "Linked mentions (2)",
+      "Linked mentions (3)",
       [
         [
-          "Both (notes  1)",
-          ["p. 5 (![shown](paper.pdf#page=5) [paper](paper.pdf))"],
+          "Both (notes  2)",
+          [
+            "p. 5 (![shown](paper.pdf#page=5) [paper](paper.pdf))",
+            "![shown](paper.pdf#page=5) [paper](paper.pdf)",
+          ],
         ],
+        ["L (notes  1)", ["p. 3 ([paper](paper.pdf#page=3))"]],
         ["N (notes  1)", ["p. 3 (![paper](paper.pdf#page=3))"]],
       ],
     ],
@@ -611,4 +610,18 @@ test("an expansion that ends after a switch to a PDF returns nothing", async () 
     (await tree.children(fresh!)).map((row) => row.label),
     ["L"],
   );
+});
+
+test("a bare name a suggestion writes for a PDF in another folder is listed", async () => {
+  const { vaults, index } = memoryVaults({
+    "papers/paper.pdf": "",
+    "notes/n.md": "[paper](paper.pdf#page=2)",
+  });
+  assert.equal(
+    index.markdownPath(index.file("papers/paper.pdf")!, "notes/n.md"),
+    "paper.pdf",
+  );
+  const tree = new BacklinksTree(vaults, undefined, undefined, fragments);
+  await open(tree, "papers/paper.pdf");
+  assert.deepEqual(await listed(tree), ["notes/n.md:1"]);
 });

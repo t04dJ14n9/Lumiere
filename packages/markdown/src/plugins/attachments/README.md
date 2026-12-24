@@ -3,7 +3,9 @@
 Obsidian-style attachment saving: drop or paste an image (including clipboard
 screenshots and images in rich HTML paste) into a note → the file lands in
 `files.attachmentFolder` under a `YYYY-MM-DD HH.mm.ext` name → the note gets a
-relative Markdown or WikiLink embed from the Links settings.
+Markdown or WikiLink embed from the Links settings (the path in the New link
+format; a Markdown destination keeps readable names and encodes only what would
+break the link).
 
 ## How it works
 
@@ -50,7 +52,8 @@ webview; the VS Code adapter watches pinned media tab opens instead (see
 `customEditors.registerExplorerAttachmentReclaim`): when the prior active
 editor in that column was a VSCodian note that is still open, it asks
 "Add image.png to note.md as an attachment?" and leaves the media tab open. It
-asks at most once per note and file in a window.
+asks at most once per note and file in a window, and not about a file the note
+links already, whose tab a click on the link opened.
 Only **Add to Note** closes the tab, copies the file into
 `files.attachmentFolder` under a timestamp name (a file already in the vault
 is only linked), and inserts the embed. Such an
@@ -186,10 +189,9 @@ uses an attachment), the question is one choice for all the attachments rather
 than Obsidian's list with a checkbox each, and the trash is VS Code's
 (`files.enableTrash`), not Obsidian's trash options. Links from canvases and
 bases are not indexed, so an attachment only a canvas uses may be offered.
-A Markdown link frees only the file a click opens (the order of
-`linkCandidatePaths`), not a file the index finds by its basename elsewhere; a
-file whose name another file in the vault shares is never offered, since a link
-may name either. A note whose links could not be parsed, and a vault listing
+A link frees the file a click on it opens, one it names by file name in another
+folder included; a file whose name another file in the vault shares is never
+offered, since a link may name either. A note whose links could not be parsed, and a vault listing
 past the 50,000-file limit, offer nothing. Each vault decides for the notes it
 owns (the nearest one, when vaults nest).
 

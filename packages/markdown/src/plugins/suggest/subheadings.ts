@@ -45,9 +45,9 @@ function sectionOf(
 ): readonly HeadingCandidate[] {
   const wanted = name.toLowerCase();
   const start = headings.findIndex(({ value }) =>
-    [value.text, headingSubpath(value.text)].some(
-      (form) => form.toLowerCase() === wanted,
-    ),
+    [value.text, value.written ?? value.text]
+      .flatMap((text) => [text, headingSubpath(text)])
+      .some((form) => form.toLowerCase() === wanted),
   );
   const parent = headings[start];
   if (!parent) {

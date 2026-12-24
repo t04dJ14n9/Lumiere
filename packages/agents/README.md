@@ -9,6 +9,8 @@ Codex, Cursor, VS Code chat), defined once for both:
   [docs/agent-handoff-format.md](docs/agent-handoff-format.md).
 - `src/link-context.ts`: masks the code, comments and HTML of a note so both
   products find the same Markdown links in it.
+- `src/link-destination.ts`: how both products percent-encode a path or
+  heading in a Markdown link's destination, encoding only what must be.
 - `src/ide-context/`: the IDE context packet (active note or PDF, selection,
   open tabs, diagnostics): gathered, scrubbed, truncated and rendered, per
   [docs/ide-context-packet.md](docs/ide-context-packet.md).

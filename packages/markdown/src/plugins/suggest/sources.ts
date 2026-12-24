@@ -1,3 +1,4 @@
+import { encodeLinkPath } from "@workshop/agents/link-destination";
 import { materialize } from "./insertion";
 import type { VaultIndex, VaultChange, VaultFile } from "../vault/api";
 import type { Query, Suggestion } from "./protocol";
@@ -169,13 +170,16 @@ export class SuggestionIndex {
       request.kind === "tag" && !request.query
         ? entries.slice(0, 50)
         : rankedCandidates(entries, query);
+    const aliasFields = useWikilinks
+      ? undefined
+      : this.markdownAliasFields(source, request);
     return withoutTypedToken(this.vault, selected, source, request)
-      .map((entry) =>
-        materialize({
+      .map((entry) => {
+        const item = materialize({
           vault: this.vault,
           source,
           entry,
-          globalBlock: request.note === undefined,
+          ...(request.note !== undefined && { note: request.note }),
           bare: request.bare === true,
           // A tag and a display text are written as they are.
           useWikilinks:
@@ -183,8 +187,9 @@ export class SuggestionIndex {
             request.kind === "tag" ||
             request.kind === "display",
           ...(request.destination && { destination: request.destination }),
-        }),
-      )
+        });
+        return { ...item, ...aliasFields };
+      })
       .filter((item) => item.insert.length <= 8192);
   }
   private candidates(source: string, request: Query): readonly Candidate[] {
@@ -203,6 +208,23 @@ export class SuggestionIndex {
       this.groups.set(key, entries);
     }
     return entries;
+  }
+  /**
+   * With Use Wikilinks off a picked alias becomes a Markdown link to its
+   * note, in the New link format, as Obsidian writes it: the host alone has
+   * the vault to work that path out.
+   */
+  private markdownAliasFields(source: string, request: Query) {
+    if (request.kind !== "display") {
+      return undefined;
+    }
+    const path = this.targetPath(source, request);
+    const target = path === undefined ? undefined : this.vault.file(path);
+    if (!target) {
+      return undefined;
+    }
+    const written = this.vault.markdownPath(target, source);
+    return { markdown: true, destination: encodeLinkPath(written) };
   }
   private targetPath(source: string, request: Query): string | undefined {
     if (

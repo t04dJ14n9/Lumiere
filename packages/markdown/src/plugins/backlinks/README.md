@@ -37,12 +37,10 @@ shortened, then the line itself (a narrow side bar would cut the page off the
 end of a long line); a link with a page only is listed too. Clicking a line opens the
 note at the link. The page and passage are read by VSCodian PDF's own reader
 (the `pdfLinkFragments` service), so the view reads a link as the viewer does.
-A Markdown link counts when a click on it opens the PDF: the first place
-`linkCandidatePaths` names that holds a file, and no other (the index also
-resolves a bare name to any file of that name when a click would find none).
-A Markdown embed (`![x](a.pdf)`) counts where the vault resolves it, as the
-embed loader shows it, and a wikilink as the vault resolves it. There are no
-Unlinked mentions for a PDF.
+A link counts where the vault resolves it: for a Markdown link that is the
+file a click opens, the first place `linkCandidatePaths` names that holds one,
+else the vault's match for the path (so a bare name reaches a PDF in any
+folder). There are no Unlinked mentions for a PDF.
 
 The plugin starts after the first note opens, like the other deferred window
 features, and also when a PDF is in front, since a window that only reads
@@ -81,10 +79,7 @@ first note or PDF is located.
   mtime only. "Show more context" matches Obsidian's extraContext (adjacent
   lines; off by default; view title toggle +
   `vscodian.markdown.backlinks.extraContext`).
-- A Markdown link to a PDF that a click cannot open (a bare name that is
-  neither beside the note nor at the vault root, or one written in another
-  letter case than the file's name) is not listed, though a wikilink to the
-  same file is. Reference-style links (`[text][ref]`) and Markdown links in
+- Reference-style links (`[text][ref]`) and Markdown links in
   properties are not in the index's parsed links, so they are not listed. A PDF
   in a hidden folder is not in the index and shows none. Another attachment
   type has no Backlinks.

@@ -1,13 +1,8 @@
 /**
- * Which of the notes' links open one PDF, and at which page and passage. The
- * links come parsed from the vault index; nothing here reads a note.
+ * The page and passage each of the notes' links to one PDF names. The links
+ * come parsed from the vault index; nothing here reads a note.
  */
 import type { ViewRect } from "./geometry";
-import {
-  normalizePdfKey,
-  pdfKeysOfLinkPath,
-  type PdfLinkKeys,
-} from "./pdf-backlink-key";
 import type { TextFragmentQuery } from "./pdf-backlink-resolve";
 import { parsePdfDeepLinkFragment } from "./text-fragment";
 
@@ -22,77 +17,75 @@ export interface PdfBacklinkHit {
   viewRect?: ViewRect;
 }
 
-/** A PDF: a root URI and a path in it, or `""` and an absolute external path. */
-export interface PdfFile {
-  folder: string;
-  path: string;
-}
-
 /** A note's Markdown links, each with its destination and its offset. */
 export interface LinkingNote {
   noteUri: string;
-  /** The note's path in its vault, which a relative link starts from. */
   notePath: string;
   links: readonly { target: string; linkOffset: number }[];
 }
 
-/**
- * The links of `notes` that open `pdf`. For a PDF in a vault, `notes` are that
- * vault's and `hasFile` answers for it: a foldered path (`papers/a.pdf`) opens
- * the vault-root file when there is one, else the one beside the note. A PDF
- * outside every workspace folder is named by its absolute path alone.
- * Non-PDF targets and links that name no page are ignored.
- */
+/** The hits of `notes`' links, all to `pdf`. One that names no page has none. */
 export function pdfBacklinkHits(
-  pdf: PdfFile,
+  pdf: string,
   notes: readonly LinkingNote[],
-  hasFile: (path: string) => boolean,
 ): PdfBacklinkHit[] {
-  const key = normalizePdfKey(pdf.path);
-  const opens = ({ pdfKey, fallbackKey, externalKey }: PdfLinkKeys) =>
-    pdf.folder
-      ? pdfKey === key || (fallbackKey === key && !hasFile(pdfKey))
-      : externalKey === key;
   return notes.flatMap(({ noteUri, notePath, links }) =>
     links.flatMap(({ target, linkOffset }) => {
-      const link = readPdfLink(target, notePath);
-      return link && opens(link.keys)
-        ? [{ noteUri, notePath, linkOffset, pdfKey: key, ...link.place }]
+      const place = placeOf(target);
+      return place
+        ? [{ noteUri, notePath, linkOffset, pdfKey: pdf, ...place }]
         : [];
     }),
   );
 }
 
-/** The PDF a destination names, from a note at `notePath`, and the place in it. */
-function readPdfLink(
-  target: string,
-  notePath: string,
-):
-  | {
-      keys: PdfLinkKeys;
-      place: Pick<PdfBacklinkHit, "page" | "textFragment" | "viewRect">;
-    }
-  | undefined {
-  const hash = target.indexOf("#");
-  const pathPart = hash >= 0 ? target.slice(0, hash) : target;
-  if (hash < 0 || !/\.pdf$/iu.test(pathPart)) {
-    return undefined;
-  }
-  const keys = pdfKeysOfLinkPath(pathPart, notePath);
-  const { page, textFragment, viewRect } = parsePdfDeepLinkFragment(
-    target.slice(hash + 1),
+/**
+ * The same for a PDF outside every workspace folder, at the disk path `pdf`:
+ * no vault lists it, so of all the notes' links those that name it are its
+ * absolute path (`/Users/me/a.pdf`, `C:/a.pdf`) or its `file:` URL.
+ */
+export function outsidePdfHits(
+  pdf: string,
+  notes: readonly LinkingNote[],
+): PdfBacklinkHit[] {
+  return pdfBacklinkHits(
+    pdf,
+    notes.map((note) => ({
+      ...note,
+      links: note.links.filter(({ target }) => diskPathOf(target) === pdf),
+    })),
   );
-  if (!keys || !page) {
-    return undefined;
+}
+
+function placeOf(
+  target: string,
+): Pick<PdfBacklinkHit, "page" | "textFragment" | "viewRect"> | undefined {
+  const hash = target.indexOf("#");
+  const { page, textFragment, viewRect } =
+    hash < 0 ? {} : parsePdfDeepLinkFragment(target.slice(hash + 1));
+  return page
+    ? {
+        page,
+        ...(textFragment ? { textFragment } : {}),
+        ...(viewRect ? { viewRect } : {}),
+      }
+    : undefined;
+}
+
+/** The disk path a destination names, with `/` separators. */
+function diskPathOf(target: string): string | undefined {
+  const path = target.split("#", 1)[0]!;
+  try {
+    return /^file:/iu.test(path)
+      ? decodeURIComponent(new URL(path).pathname).replace(
+          /^\/([a-z]:\/)/iu,
+          "$1",
+        )
+      : decodeURIComponent(path).replaceAll("\\", "/");
+  } catch {
+    // A stray `%` in a hand-written link is part of the name.
+    return path;
   }
-  return {
-    keys,
-    place: {
-      page,
-      ...(textFragment ? { textFragment } : {}),
-      ...(viewRect ? { viewRect } : {}),
-    },
-  };
 }
 
 const MAX_HITS = 10_000;

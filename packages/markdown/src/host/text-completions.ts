@@ -60,7 +60,7 @@ function completionItem(
       : entry.label,
     vscode.CompletionItemKind.Reference,
   );
-  item.insertText = entry.insert;
+  item.insertText = insertedText(entry);
   const replaced = entry.replaceAfter ?? 0;
   const absorbed = entry.absorbs
     ? absorbedLength(entry.absorbs, at.after.slice(replaced))
@@ -78,6 +78,18 @@ function completionItem(
   item.filterText = at.before.slice(entry.replaceFrom);
   item.sortText = String(at.rank).padStart(3, "0");
   return item;
+}
+
+function insertedText({
+  insert,
+  caret,
+}: TextCompletion): string | vscode.SnippetString {
+  return caret === undefined
+    ? insert
+    : new vscode.SnippetString()
+        .appendText(insert.slice(0, caret))
+        .appendTabstop(0)
+        .appendText(insert.slice(caret));
 }
 
 /**

@@ -64,7 +64,7 @@ function fakePanel(file: string, view: object | undefined) {
 }
 type FakePanel = ReturnType<typeof fakePanel>;
 
-/** The vault `/A`, or none for a PDF outside it, and one note's links. */
+/** One note's link to the PDF, in the vault `/A` or outside every vault. */
 function linksFrom(pdfUri: string, page: number): PdfLinks {
   const file = new URL(pdfUri).pathname;
   const isInside = file.startsWith("/A/");
@@ -72,7 +72,7 @@ function linksFrom(pdfUri: string, page: number): PdfLinks {
     ? `/${file.slice(3)}#page=${page}`
     : `${file}#page=${page}`;
   return {
-    ...(isInside ? { vault: { root: "file:///A", path: file.slice(3) } } : {}),
+    ...(isInside ? { path: file.slice(3) } : {}),
     notes: [
       {
         noteUri: "file:///A/notes/n.md",
@@ -80,7 +80,6 @@ function linksFrom(pdfUri: string, page: number): PdfLinks {
         links: [{ target, linkOffset: 7 }],
       },
     ],
-    hasFile: () => false,
   };
 }
 
@@ -350,7 +349,7 @@ test("the lookup names each note by its workspace path, inside the workspace and
 test("a note of a nested vault is named by its workspace path, not its vault path", async () => {
   const app = launch({});
   app.vaults.linksTo = async () => ({
-    vault: { root: "file:///A/v", path: "a.pdf" },
+    path: "a.pdf",
     notes: [
       {
         noteUri: "file:///A/v/notes/n.md",
@@ -358,7 +357,6 @@ test("a note of a nested vault is named by its workspace path, not its vault pat
         links: [{ target: "/a.pdf#page=1", linkOffset: 7 }],
       },
     ],
-    hasFile: () => false,
   });
   const [hit] = await app.lookup.hitsFor(new Uri("/A/v/a.pdf") as never);
   assert.deepEqual([hit?.notePath, hit?.pdfKey], ["v/notes/n.md", "a.pdf"]);

@@ -158,6 +158,19 @@ test("nothing is offered when nothing matches or the request was cancelled", asy
   );
 });
 
+test("an entry with a caret inside is inserted as a snippet that stops there", async () => {
+  const { list } = await ask({
+    line: "[[Note#^a",
+    caret: 9,
+    entries: [{ ...entry("A"), insert: "[](A.md#^a$1)", caret: 1 }],
+  });
+  const inserted = list!.items[0]!.insertText as unknown as {
+    parts: (string | number)[];
+  };
+  // Appended as text, so `$1` in a link is not a snippet of its own.
+  assert.deepEqual(inserted.parts, ["[", 0, "](A.md#^a$1)"]);
+});
+
 test("an entry can replace text after the caret", async () => {
   const { list } = await ask({
     line: "[[Targold]] tail",
