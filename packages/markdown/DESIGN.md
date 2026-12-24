@@ -1,8 +1,8 @@
 # VSCodian — design and architecture
 
-Status: design, 7 October 2026. Audience: the agent implementing it (Codex)
-and the owner reviewing it. Read this document, then
-[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), before writing code.
+Status: design, first written 7 October 2026. Audience: whoever changes the
+Markdown code, and the owner reviewing it. What the owner decided later is in
+[docs/DECISIONS.md](../../docs/DECISIONS.md).
 
 VSCodian is a VS Code and Cursor extension that edits Markdown the
 way Obsidian does: one CodeMirror 6 surface in Live Preview, where Markdown
@@ -1725,8 +1725,8 @@ logic are tested on `EditorState` without a browser.
 checks that the editor boots, edits, saves and undoes, with later owner-approved
 targeted regressions. They are kept passing; new cases need explicit owner
 approval. The source branch's browser suites, fuzzers and native scenarios are
-not ported. Run the existing suites after `pnpm check`, in that order, before
-every push (`pnpm check:full`). Native tests are local only, not GitHub Actions.
+not ported. [AGENTS.md](../../AGENTS.md) says which suite runs when; GitHub
+Actions runs the native tests too.
 
 ### 21.3 Computer-use acceptance
 

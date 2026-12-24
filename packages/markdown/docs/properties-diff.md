@@ -39,23 +39,17 @@ writable sandbox; this review is also copied to `/tmp/properties-diff.md`.
 | Text Enter writes quoted YAML when needed; checkbox click/Space writes boolean | YAML serializer and checkbox click already do this | fix — add regression tests that pin existing safe quoting/boolean behaviour |
 | Nested/anchored/recursive YAML beyond the measured scalar/list spec | Nested maps, lists of maps and block scalars use YAML drafts; independent raw slices can fail for external aliases | fix — keep raw drafts when possible, serialize settable values when needed, show a Source mode message for tagged/recursive/unsupported values; `sources` is a plain text property, including when the value is a list |
 
-Validation results and remaining manual checks are recorded in
-`IMPLEMENTATION_PLAN.md` and `docs/MANUAL_TEST_PLAN.md`.
+Manual checks are in `docs/MANUAL_TEST_PLAN.md`.
 
 ## Verification
 
 The five tests in `src/plugins/properties/parity.test.ts` were run before source
 changes and all failed: structure/widgets/icons, mismatch presentation, reserved
 kinds, Delete/Escape/Backspace routing, and blank YAML for a new property.
-`presentation.test.ts` also fails against the original HEAD implementation
-(`docs/checks/properties-before-renderer.txt`): unchanged display configuration
-recreated the renderer, losing pending rows. Existing matching behaviour has
+`presentation.test.ts` also fails against the original HEAD implementation:
+unchanged display configuration recreated the renderer, losing pending rows. Existing matching behaviour has
 additional pins for vault/name scope, inference, safe quoting, checkbox writes,
 pill actions, occurrence matching and guarded YAML edits.
-
-Final unit and browser results are in `IMPLEMENTATION_PLAN.md`. The single
-browser attempt failed at Chromium launch with sandbox EPERM, before assertions.
-No native editor or Obsidian was launched. Owner checks remain in the manual plan.
 
 ## Real-browser parity check (B8-1)
 

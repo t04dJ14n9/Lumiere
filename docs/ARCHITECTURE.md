@@ -8,9 +8,8 @@ Obsidian, read the [README](../README.md) and
 first.
 
 Written on 2026-11-22 against `main` at 0.1.22. Update it when the structure it
-describes changes. `main` is the VS Code and Cursor extension only; the other
-hosts (the desktop app, the web app, the iPad app, DeepSeek Harness) are frozen
-on the `hosts-snapshot-2026-11-21` branch ([HOSTS_PLAN.md](HOSTS_PLAN.md)).
+describes changes. `main` is the VS Code and Cursor extension only; the hosts
+outside VS Code are frozen on the branch `hosts-snapshot-2026-11-21`.
 
 Deeper documents, by topic:
 

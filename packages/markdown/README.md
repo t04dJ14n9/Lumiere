@@ -143,26 +143,22 @@ pnpm install
 pnpm check          # format, lint, types, unit tests, generated contributions
 pnpm test:browser   # webview smoke tests in Chromium
 pnpm test:vscode    # native suite in an isolated VS Code profile (CI runs it too)
-pnpm check:full     # check, test:browser and test:vscode, in that order
+pnpm check:full     # check, test:browser, test:quality and test:vscode, in that order
 pnpm package        # VSIX; checks THIRD_PARTY_NOTICES.md is current
 ```
 
-**Before every push run `pnpm check` and `pnpm test:browser`. Before merging a
-pull request, and before pushing a change to editor integration, run the full
-local check, `pnpm check:full`**, which adds `pnpm test:vscode` (on Linux it
-opens VS Code on a private Xvfb display of its own; see AGENTS.md). GitHub Actions
-does not run the real-VS Code specs (`test/vscode`): they were flaky under
-load. AGENTS.md says what counts as editor integration.
+Which of these run before a push and before a merge is in
+[AGENTS.md](../../AGENTS.md). On Linux `pnpm test:vscode` opens VS Code on a
+private Xvfb display of its own.
 
-Read [AGENTS.md](AGENTS.md) before changing code. [DESIGN.md](DESIGN.md)
-describes the architecture, [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
-records each phase, and [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md)
+Read [AGENTS.md](../../AGENTS.md) before changing code. [DESIGN.md](DESIGN.md)
+describes the architecture, and [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md)
 is the owner's acceptance plan. Obsidian is a behaviour reference only; no
 Obsidian code, CSS or assets are used.
 
 ## CI and quality gates
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull
+[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs on every pull
 request and on pushes to `main`. Each job, and how to run it locally:
 
 | Job | What it proves | Locally |
@@ -175,17 +171,16 @@ request and on pushes to `main`. Each job, and how to run it locally:
 | `secret-scan` | gitleaks finds no secrets in the git history | `gitleaks git --redact .` |
 | `audit (advisory)` | `pnpm audit --prod`; a warning, never a failure | `pnpm audit --prod` |
 
-The real-VS Code specs (`pnpm test:vscode`) are not a CI job: run them locally
-before merging (see Develop). Cursor cannot run in CI either, so test it by
-hand with
+CI's `vscode` jobs run the real-VS Code specs (`pnpm test:vscode`) in a pinned
+VS Code release. Cursor cannot run in CI, so test it by hand with
 `VSCODE_EXECUTABLE=<cursor executable> pnpm test:vscode`. CI never
 uses API keys or other secrets. Dependabot proposes grouped npm and
 GitHub Actions updates weekly.
 
 Pushing a tag `v<version>` that matches `package.json` runs
-[`release.yml`](.github/workflows/release.yml). It checks that the tag's
-commit is on `main`, runs `pnpm test:browser` and `pnpm test:quality` on it,
-then `pnpm check`, Marketplace Trusted Publishing, and a GitHub Release
+[`release.yml`](../../.github/workflows/release.yml). It checks that the tag's
+commit is on `main`, runs `pnpm test:browser`, `pnpm test:quality` and the
+real-VS Code suites on it, then `pnpm check`, Marketplace Trusted Publishing, and a GitHub Release
 with the VSIX attached. The version's `CHANGELOG.md` heading picks the
 channel: `(pre-release, …)` packages with `pnpm package:pre-release` and
 publishes a pre-release (a GitHub pre-release too), any other heading
@@ -199,7 +194,7 @@ hosted Actions minutes are unavailable.
 ## License
 
 MIT. Bundled packages and their licenses are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ### Precise jumps within a note
 

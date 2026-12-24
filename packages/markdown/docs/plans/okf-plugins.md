@@ -5,7 +5,7 @@ noted below. The workbench clone
 (`/workspace/repos/vscode-markdown-workbench`, branch `continue-handover`) was only read.
 Diagram: `okf-plugin-graph.png` (source `okf-plugin-graph.dot`).
 
-Sources: workbench `docs/HANDOVER.md`, `DESIGN.md` §5–7, §10.2, §12, §16–20, §23, `src/plugins/catalog.ts`,
+Sources: workbench `DESIGN.md` §5–7, §10.2, §12, §16–20, §23, `src/plugins/catalog.ts`,
 `src/shared/manifest.ts`, `src/host/{settings,features,workbench-features}.ts`, `scripts/generate-contributions.ts`,
 `/workspace/plans/{plugins-architecture.md,plugin-graph.dot}`. OKF: `SPEC.md` v0.2 (cited **S§n**), sample bundles
 `acme_retail`, `ga4`, `stackoverflow`, `crypto_bitcoin` (78 `.md`), reference viewer `generator.py`/`viz.js`/`viz.html`.
@@ -344,7 +344,7 @@ resource is classified:
 | `https://…` | links pipeline → `env.openExternal` (confirm for other schemes, DESIGN §16) |
 | bundle path to a concept (`policies/revenue-recognition.md`) | workbench editor (`okfLinks` resolver) |
 | `refs/paper.pdf#page=3&viewrect=72,140,300,90` | `pdf.open(uri, {page, rect})` when the PDF plugin is active, else `vscode.open` with `#page=3` (DESIGN §23) |
-| `@notes/Note.md#12-18` (Copy for Agent form, DESIGN §17) or `notes/Note.md#L12-L18` | workbench editor plus `navigate` to the line range (open options carry no selection; HANDOVER "Remaining 2") |
+| `@notes/Note.md#12-18` (Copy for Agent form, DESIGN §17) or `notes/Note.md#L12-L18` | workbench editor plus `navigate` to the line range (open options carry no selection) |
 | scope descriptor (`all queries in project X`) | plain text, no link |
 
 `viewrect` uses Adobe open-parameter order `left,top,width,height` in PDF points. This is our convention, since
@@ -433,7 +433,7 @@ UTC date; owner question Q4). Risk: log noise (opt-in, only for semantic actions
 header (type, title, description, tier, status, stale flag, verified-by), `sources` list, body, and optional
 depth-1 neighbours (titles plus descriptions). Under staleness or `deprecated` it adds a caveat line, following
 S§10.5 "warn or refuse when stale". It uses the `agent` service (copyForAgent) for the reference format, and
-**Ask Agent about Concept** goes through the same chat path as Ask Agent about Selection (HANDOVER). Settings:
+**Ask Agent about Concept** goes through the same chat path as Ask Agent about Selection. Settings:
 `includeNeighbours = false`, `maxChars = 20000`. Tests: payload snapshot for acme revenue, truncation, a dirty
 document (offer Save and Copy, as in DESIGN §17). Risk: leaking large bundles to the clipboard (size cap).
 
@@ -603,7 +603,7 @@ are no cycles. `test/unit/okf/dag.test.ts` asserts acyclicity and that OKF-to-OK
 ## 9. Phased build order
 
 Every phase ends with `pnpm check`, plus `pnpm test:browser` for webview changes and `pnpm test:vscode` for
-native wiring (HANDOVER rules). Bug fixes are separate commits with unit tests.
+native wiring. Bug fixes are separate commits with unit tests.
 
 | Phase | Contents | Demo / exit criterion | Est. |
 |---|---|---|---|

@@ -202,6 +202,9 @@ Obsidian; a commit writes a plain `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss` string
 and drops the tag.
 Concurrent frontmatter changes reject an active draft without overwriting source.
 
+Add File Property does nothing on a note whose first line is a `---` that no
+later line closes, since that may be a header still being typed.
+
 ## The caret never enters the block
 
 As in Obsidian, the text caret cannot be inside the frontmatter while it is shown as a

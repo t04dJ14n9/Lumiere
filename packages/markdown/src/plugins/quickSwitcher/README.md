@@ -69,3 +69,6 @@ switcher sets): its command notes how to open, then accepts the selected row
   and URLs by their titles.
 - Mod+Alt+Shift+Enter (Obsidian's open in a new window) is not bound. The
   switcher keys rely on VS Code's quick pick and context keys.
+- While a large vault is still being listed after opening, the list is
+  partial, and creating a name whose note is not listed yet makes a second
+  note.

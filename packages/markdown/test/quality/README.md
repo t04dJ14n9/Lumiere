@@ -53,6 +53,11 @@ artifact. Run nothing else on the machine at the same time: other work
 shows up as slower frames.
 
 The real-editor probes (VS Code and Cursor, over Remote-SSH too) are not
-part of this gate: they cannot run in CI. Their method is in
-`packages/markdown/IMPLEMENTATION_PLAN.md` ("Scroll stability in VS Code and
-Cursor", "Opening notes in a large vault").
+part of this gate: they cannot run in CI. To probe scrolling, open a long note
+with a Mermaid diagram, a formula, a table, a callout, an image and code in
+each section, then flick straight after opening, step down, jump far and read
+upward, and list the wheel and touch listeners that are not passive. To probe
+opening in a large vault, use a disposable one of about 100,000 files and
+4,000 notes in Git and profile the extension host's CPU while notes open.
+Cursor holds each new webview frame for 1 s while Playwright is attached over
+CDP, so take timings without it.

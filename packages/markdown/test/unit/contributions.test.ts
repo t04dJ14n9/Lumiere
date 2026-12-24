@@ -66,20 +66,6 @@ test("Outline title actions expose one checked or unchecked Follow Cursor item, 
       "How the Outline expands a note's headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
   });
 });
-test("the source ledger preserves the complete pinned inventory", () => {
-  const ledger = readFileSync("docs/TEST_LEDGER.md", "utf8");
-  for (const [tier, count] of [
-    ["unit", 106],
-    ["browser", 293],
-    ["native", 47],
-  ] as const) {
-    assert.equal(
-      ledger.split("\n").filter((line) => line.startsWith(`| \`${tier}/`))
-        .length,
-      count,
-    );
-  }
-});
 test("manifest surfaces match the host and webview registries", async () => {
   const { readdirSync, existsSync } = await import("node:fs");
   const { pathToFileURL } = await import("node:url");

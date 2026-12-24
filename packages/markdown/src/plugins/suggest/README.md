@@ -223,3 +223,6 @@ opens it again at the next separator (`[`, `#`, `^`, `|`, a space, …) or on
 Ctrl+Space. Tab accepts like Enter, which finishes the link with `]]`, taking a
 `]]` after the caret, or the `]` of it, and replaces the rest of an existing
 link's target as the VSCodian editor does.
+
+Obsidian also lists its rendered footnotes section as a block in `[[Note^`;
+VSCodian does not.

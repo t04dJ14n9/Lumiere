@@ -1,6 +1,6 @@
 # AGENT.md — Developing a VSCodian custom plugin
 
-> Complementary to [AGENTS.md](AGENTS.md); does **not** replace it. Use this
+> Complementary to [AGENTS.md](../../AGENTS.md); does **not** replace it. Use this
 > file for **user / third-party custom plugins**; use AGENTS.md when changing
 > VSCodian itself.
 
@@ -393,7 +393,7 @@ Before claiming a custom plugin works (**API / lifecycle + manual integration**)
 |-----|-----|
 | [API.md](API.md) | Normative Public API v1 |
 | [DESIGN.md](DESIGN.md) §18–§19 | Architecture + security |
-| [AGENTS.md](AGENTS.md) | VSCodian **core** agent rules (not plugin authors); must route custom-plugin tasks here |
+| [AGENTS.md](../../AGENTS.md) | VSCodian **core** agent rules (not plugin authors); must route custom-plugin tasks here |
 | `test/fixtures/sample-plugin/` | Canonical minimal extension (sole template for now) |
 | `docs/MANUAL_TEST_PLAN.md` § External plugins | Human acceptance script |
 

@@ -173,3 +173,5 @@ reach the first heading with that text, as Obsidian's do.
 - Obsidian writes a formatted name into links as typed
   (`#New Target Alias` for `New [[Target|Alias]]`); VSCodian's metadata
   reads a heading's text as shown (`New Alias`), so links get that.
+- Only wikilinks in properties are indexed: a Markdown link in a property is
+  no backlink, and a rename leaves it as it was.

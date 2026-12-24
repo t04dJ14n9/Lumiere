@@ -76,3 +76,5 @@ to write it literally.
 - Works in VSCodian's editor only, not in VS Code's plain text editor.
 - Inserting into a note with unsaved changes ends its current undo group,
   like other edits made by commands.
+- `Weekly.md` and `Weekly.markdown` in one folder both show as `Weekly` in
+  the template picker.

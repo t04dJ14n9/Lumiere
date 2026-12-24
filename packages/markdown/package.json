@@ -17,7 +17,6 @@
     "test:browser": "node scripts/build.mjs && playwright test -c test/browser/playwright.config.ts",
     "test:quality": "node scripts/build.mjs && playwright test -c test/quality/playwright.config.ts && tsx --test --test-concurrency=1 test/quality/large-vault.test.ts test/quality/local-graph.test.ts",
     "sample": "node scripts/build-sample.mjs",
-    "ledger": "node scripts/test-ledger.mjs",
     "measure:vault": "node scripts/build.mjs && tsx scripts/measure-vault.ts",
     "measure:scroll": "node scripts/build.mjs && playwright test -c test/perf/playwright.config.ts",
     "scroll-vault": "tsx scripts/scroll-vault.ts"

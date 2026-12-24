@@ -6,7 +6,7 @@ Request: *"let's just make both plugins, they can select file types to enable"*,
 Sources read (read-only clones in `/workspace/repos/plan-plugins/`):
 
 - `t04dJ14n9/vscode-markdown-workbench` at `continue-handover` (`aa393a9`, PR #1 open against `main`):
-  AGENTS.md, docs/HANDOVER.md, DESIGN.md §0, §6, §18, §22, §23, §25, API.md, `src/host/**`,
+  AGENTS.md, DESIGN.md §0, §6, §18, §22, §23, §25, API.md, `src/host/**`,
   `src/plugins/editor/{associations,manifest}.ts`, `src/shared/{manifest,plugin-state}.ts`,
   `scripts/generate-contributions.ts`, `test/unit/lint-rules.test.ts`.
 - `t04dJ14n9/vscode-embedPDF` at `test-and-fix-ui` (`d4a5d8b`, PR #1 open against `main`): all of `src/extension`,
@@ -148,9 +148,9 @@ This gives the single host the user asked for without blocking a separately inst
 - Testing policy: VSCodian allows unit tests only plus small smoke suites. The PDF browser
   spec is not part of "the source's suites" (that phrase refers to human-learning), but it is big.
   Proposed: keep it as `test/browser/pdf.spec.ts`, trimmed to a smoke set of about 6 scenarios. Move
-  the rest into `docs/MANUAL_TEST_PLAN.md` and record it in `docs/TEST_LEDGER.md` (Q5). Never drop an
+  the rest into `docs/MANUAL_TEST_PLAN.md` (Q5). Never drop an
   assertion silently.
-- AGENTS.md/HANDOVER.md say "Never modify ~/Code/vscode-embedPDF". The import works on a **fresh
+- The rules say "Never modify ~/Code/vscode-embedPDF". The import works on a **fresh
   clone** run through filter-repo. The original repo is untouched, and archiving it later needs the
   owner's approval.
 
@@ -449,7 +449,7 @@ plugin is off, everything falls back to today's behaviour: a card plus `vscode.o
      editor.
    - Marp not installed: one action, "Install Marp for VS Code…" (`workbench.extensions.search`
      `marp-team.marp-vscode`), nothing else.
-   - **No default keybinding** (follows HANDOVER: leave "verify" bindings unbound; Ctrl+K V belongs
+   - **No default keybinding** (leave "verify" bindings unbound; Ctrl+K V belongs
      to the built-in preview).
 
 ### 4.4 Tests (unit-first, per AGENTS.md)
@@ -481,8 +481,8 @@ plugin is off, everything falls back to today's behaviour: a card plus `vscode.o
 - Merge **VSCodian PR #1** (`continue-handover`) and **embedPDF PR #1** (`test-and-fix-ui`)
   into their `main`s. Both are open and need the owner's approval.
 - Decide what happens to `pdf-workbench` (Q3).
-- Baselines: VSCodian `pnpm check` 483/483, browser smoke 14/14, native 1/1 (per
-  HANDOVER); embedPDF `pnpm check`, browser and native. Record the VSIX sizes (8.95 MB and 2.47 MB).
+- Baselines: VSCodian `pnpm check` 483/483, browser smoke 14/14, native 1/1;
+  embedPDF `pnpm check`, browser and native. Record the VSIX sizes (8.95 MB and 2.47 MB).
 
 ### P1: host generalisation and file types (Markdown only; no behaviour change)
 

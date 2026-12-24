@@ -740,7 +740,7 @@ pnpm build            # dist/extension.js and dist/webview/
 pnpm check            # lint, typecheck, unit tests
 pnpm test:browser     # the viewer in Chromium, with a stand-in for VS Code
 pnpm test:vscode      # the packaged extension in a real VS Code window (CI runs it too)
-pnpm check:full       # check, test:browser and test:vscode, in that order
+pnpm check:full       # check, test:browser, test:quality and test:vscode, in that order
 pnpm package          # production build and .vsix
 ```
 
@@ -775,16 +775,9 @@ folder before it runs a `command:` link, and VSCodian's links to a PDF in a
 note are such links.) Run the native suites sequentially; they use the same
 throwaway test directory.
 
-**Before every push run `pnpm check` and `pnpm test:browser`. Before merging a
-pull request, and before pushing a change to editor integration, run the full
-local check, `pnpm check:full`**. It runs `pnpm check`, `pnpm test:browser` and
-`pnpm test:vscode` sequentially, stopping at the first failure. `pnpm check`
-already includes unit tests; no separate unit run is needed. The full local
-check does not include the separate CI packaging/size, secret-scan or advisory
-audit gates listed below. GitHub Actions runs the real-VS Code specs too (the
-`vscode` job, in the VS Code release pinned in the repository's
-`test/vscode/vscode-version`).
-AGENTS.md says what counts as editor integration.
+Which of these run before a push and before a merge is in
+[AGENTS.md](../../AGENTS.md). `pnpm check:full` stops at the first failure and
+does not include CI's packaging, size, secret-scan or audit jobs.
 
 On a shared machine, run one heavy suite at a time and use a private X display
 for the VS Code tests. The browser harness uses port 8990 and can reuse an
@@ -798,7 +791,7 @@ coordinate in the tests is known.
 
 ## CI and quality gates
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull
+[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs on every pull
 request and on pushes to `main`. Each job, and how to run it locally:
 
 | Job                       | What it proves                                                                                                                                                                                         | Locally                                                       |
@@ -811,17 +804,16 @@ request and on pushes to `main`. Each job, and how to run it locally:
 | `secret-scan`             | gitleaks finds no secrets in the git history                                                                                                                                                           | `gitleaks git --redact .`                                     |
 | `audit (advisory)`        | `pnpm audit --prod`; a warning, never a failure                                                                                                                                                        | `pnpm audit --prod`                                           |
 
-The real-VS Code specs (`pnpm test:vscode`) are not a CI job: run them locally
-before merging (see Development). Cursor cannot run in CI either, so test it
-by hand with
+CI's `vscode` jobs run the real-VS Code specs (`pnpm test:vscode`) in a pinned
+VS Code release. Cursor cannot run in CI, so test it by hand with
 `VSCODE_EXECUTABLE=<cursor executable> pnpm test:vscode`. CI never
 uses API keys or other secrets. Dependabot proposes grouped npm and
 GitHub Actions updates weekly.
 
 Pushing a tag `v<version>` that matches `package.json` runs
-[`release.yml`](.github/workflows/release.yml). It checks that the tag's
-commit is on `main`, runs `pnpm test:browser` and `pnpm test:quality` on it,
-then `pnpm check`, Marketplace Trusted Publishing, and a GitHub Release
+[`release.yml`](../../.github/workflows/release.yml). It checks that the tag's
+commit is on `main`, runs `pnpm test:browser`, `pnpm test:quality` and the
+real-VS Code suites on it, then `pnpm check`, Marketplace Trusted Publishing, and a GitHub Release
 with the VSIX attached. The version's `CHANGELOG.md` heading picks the
 channel: `(pre-release, …)` packages with `pnpm package:pre-release` and
 publishes a pre-release (a GitHub pre-release too), any other heading
@@ -833,7 +825,7 @@ the repository.
 ## License
 
 MIT. Third-party licenses (EmbedPDF, PDFium, React) are in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ### Precise links from the built-in Markdown editor
 

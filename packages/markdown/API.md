@@ -132,7 +132,7 @@ ones: it starts when enabled, stops when disabled, and everything it
 registered through its context is undone when it stops. A failure stays
 inside the plugin; **Show Plugin Status** shows it as failed with the error.
 Authoring guide for a separate consumer extension:
-[AGENT.md](AGENT.md) (complementary to [AGENTS.md](AGENTS.md) for VSCodian
+[AGENT.md](AGENT.md) (complementary to [AGENTS.md](../../AGENTS.md) for VSCodian
 core).
 
 ```ts

@@ -26,8 +26,6 @@ Open a folder of Markdown files. As you type, formatting appears in place. Move 
 
 Install [VSCodian from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=t04dj14n9.vscodian-editor) or search for `@id:t04dj14n9.vscodian-editor` in VS Code’s Extensions view. To install a downloaded package in VS Code or Cursor, run **Extensions: Install from VSIX…**.
 
-**Moving from Lumière?** Disable Lumière before enabling VSCodian. Follow the [migration guide](docs/migration.md) to keep your editor settings and existing PDF annotations.
-
 1. Open a folder or an existing Obsidian vault in the desktop editor.
 2. Open a `.md` file. Use **Reopen Editor With…** to switch editors if you already have a file association.
 3. Open a paper beside it with **Open With… → VSCodian PDF**.
@@ -106,10 +104,8 @@ pnpm test:vscode    # real VS Code; VSCODE_EXECUTABLE=… to test Cursor
 pnpm package        # the .vsix
 ```
 
-This repository's `main` is the VS Code and Cursor extension only. The
-desktop app, the web app, the iPad app and the DeepSeek Harness integration
-are preserved, frozen, on the `hosts-snapshot-2026-11-21` branch
-([docs/HOSTS_PLAN.md](docs/HOSTS_PLAN.md)).
+This repository's `main` is the VS Code and Cursor extension only; the hosts
+outside VS Code are frozen on the branch `hosts-snapshot-2026-11-21`.
 
 ## License
 

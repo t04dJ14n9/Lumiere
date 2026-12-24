@@ -159,7 +159,7 @@ function writeParity(generated: Awaited<ReturnType<typeof contributions>>) {
   );
   const rows = [...new Set(actions)].map(
     (action) =>
-      `| ${escape(action)} | not observed | not manually observed | Manual scenario pending; automated evidence is in phase records | not observed |`,
+      `| ${escape(action)} | not observed | not manually observed | Manual scenario pending | not observed |`,
   );
   writeFileSync(
     "docs/PARITY.md",

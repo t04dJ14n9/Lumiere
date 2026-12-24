@@ -156,7 +156,7 @@ Webview-side plugins from other extensions are not in v1.
 - Reading view, canvas, bookmarks, publish and sync.
 - Obsidian community plugins and themes. Plugins for VSCodian are VS Code
   extensions on its API (AGENT.md); the in-note Obsidian plugin runtime was
-  removed by the owner for its cost (IMPLEMENTATION_PLAN, 2026-10-27).
+  removed by the owner for its cost.
   Colours follow the VS Code theme. CSS snippets are supported: those
   `.obsidian/appearance.json` enables load from `.obsidian/snippets/`.
 - Performance measurement against DESIGN §20.

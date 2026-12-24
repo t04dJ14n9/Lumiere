@@ -54,3 +54,5 @@ must resolve through the current vault index and containment checks. Assets
 missing from that index or an unavailable Git revision show a source fallback.
 Resource roots contain only the extension bundle and the compared notes' vaults;
 the image CSP allows their webview URLs and revision data URLs.
+In the comparison, an internal link whose address is longer than 8,192
+characters does nothing when clicked.

@@ -43,3 +43,5 @@ previous and next source lines.
 - Unlinked mentions read and parse the active note once per expand; very large vaults
   still walk every candidate basename (same cost class as Backlinks unlinked,
   but only one file body is read).
+- VS Code's Settings titles the switch **Outgoing Links: Enabled**, from its
+  ID, though the view is named Forward Links.

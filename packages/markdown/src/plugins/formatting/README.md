@@ -148,3 +148,6 @@ rows, raw table source in Source mode and tables the widget cannot draw. No live
 keybinding or visual-parity observation is claimed. Obsidian 1.15.0's other
 default, Mod+D (Delete Paragraph), is left to VS Code's Add Selection to Next
 Find Match (CAPABILITIES.md, Hotkeys).
+
+Typing `==` before an existing colour emoji still offers the colour list;
+Obsidian 1.15.0 offers none.

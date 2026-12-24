@@ -1,6 +1,6 @@
 # VSCodian user guide
 
-[Quick start](../README.md#install) · [Migrating from Lumière](migration.md) · [Settings](#settings) · [Compatibility](#differences-from-obsidian)
+[Quick start](../README.md#install) · [Settings](#settings) · [Compatibility](#differences-from-obsidian)
 
 ## Features
 
