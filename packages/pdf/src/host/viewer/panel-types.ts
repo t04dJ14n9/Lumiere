@@ -10,7 +10,12 @@ export type PluginMessage = Extract<
   ViewerMessage,
   {
     type:
-      "lookUp" | "zen" | "historyJump" | "openBacklinkNote" | "panelControl";
+      | "lookUp"
+      | "zen"
+      | "historyJump"
+      | "openBacklinkNote"
+      | "previewNote"
+      | "panelControl";
   }
 >;
 

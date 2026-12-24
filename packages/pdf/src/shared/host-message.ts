@@ -19,7 +19,10 @@
  * messages from optional parts.
  */
 import { ANNOTATION_HOST_PARSERS } from "./annotation-messages";
-import { parsePdfBacklinksMessage } from "./backlink-messages";
+import {
+  parseNotePreview,
+  parsePdfBacklinksMessage,
+} from "./backlink-messages";
 import { parseLoadMessage } from "./load-message";
 import type { HostMessage } from "./messages";
 import { parsePageColors } from "./page-colors";
@@ -81,6 +84,7 @@ const HOST_PARSERS: { readonly [K in HostMessage["type"]]: Parser } = {
   ...ANNOTATION_HOST_PARSERS,
   ...SIDE_PANEL_HOST_PARSERS,
   pdfBacklinks: parsePdfBacklinksMessage,
+  notePreview: parseNotePreview,
 };
 
 /** Whether `type` names a message the extension sends (not `constructor`, not a stranger's). */

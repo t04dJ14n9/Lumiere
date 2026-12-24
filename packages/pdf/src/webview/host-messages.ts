@@ -12,6 +12,7 @@ import type { Navigation } from "./navigation";
 import { currentViewSettings, rememberViewSettings } from "./reading-position";
 import { rememberPageColors } from "./page-colors";
 import { rememberBacklinks } from "./backlink-store";
+import { receiveNotePreview } from "./note-previews";
 import { annotationLoadState } from "./annotation-load-state";
 import { rememberToolbarSettings } from "./toolbar-settings";
 import { handleSidePanelMessage } from "./side-panel/messages";
@@ -121,6 +122,9 @@ function handleMarksMessage(
       if (message.load === annotationLoadState()?.load) {
         rememberBacklinks(message.hits);
       }
+      return;
+    case "notePreview":
+      receiveNotePreview(message);
       return;
   }
 }

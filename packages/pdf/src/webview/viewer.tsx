@@ -27,6 +27,7 @@ import { useMarkMenu, type MarkMenu } from "./mark-menu";
 import { NoteBadges } from "./note-badges";
 import { NoteCard } from "./note-card";
 import { LinkPeek } from "./link-peek";
+import { BacklinkCard } from "./backlink-card";
 import { useToolMode } from "./tool-mode";
 import { currentToolbarSettings } from "./toolbar-settings";
 import { rememberPageColors } from "./page-colors";
@@ -328,6 +329,7 @@ function DocumentPages({
             <NoteBadges />
             <NoteCard isOwn={isOwnMark} onDraft={onNoteDraft} />
             <LinkPeek />
+            <BacklinkCard />
           </>
         }
       >

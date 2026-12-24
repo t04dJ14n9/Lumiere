@@ -92,6 +92,13 @@ const SENT: { [K in HostMessage["type"]]: Record<string, unknown> } = {
     state: { open: true, width: 300, tab: "outline" },
   },
   pdfBacklinks: { type: "pdfBacklinks", load: 1, hits: [hit] },
+  notePreview: {
+    type: "notePreview",
+    requestId: 1,
+    text: "[a](b.pdf)",
+    offset: 0,
+    atStart: true,
+  },
 };
 
 test("every message the extension sends is accepted, as its own type", () => {

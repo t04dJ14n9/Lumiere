@@ -45,7 +45,7 @@ test("injected pdfBacklinks paints an overlay; click posts openBacklinkNote", as
   await open(page, "?toolbar=chrome");
   await injectBacklinks(page);
   const overlay = page.locator(".pdf-backlink-overlay").first();
-  await expect(overlay).toHaveAttribute("title", HIT.notePath);
+  await expect(overlay).not.toHaveAttribute("title");
   await expect(overlay).toHaveAttribute("data-note-path", HIT.notePath);
 
   await overlay.locator(".pdf-backlink-overlay-line").first().click();

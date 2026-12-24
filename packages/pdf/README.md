@@ -97,9 +97,16 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   `papers/a.pdf#page=N:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
   to highlight writes them): the viewer paints
-  **backlink overlays** from those links (hover preview, click opens the
-  note in VSCodian, beside the PDF or in the editor group that already has it;
-  Del ignores overlays). **Copy Link for Notes** writes such a link for
+  **backlink overlays** from those links. Rest the pointer on one and a card
+  shows what each note says there: its name, and the paragraph, list item,
+  table row, quote, callout, heading or property that holds the link (unsaved
+  text included; the note's own quote of the passage is left out). Click an
+  entry to open that note at the link. A click on the overlay opens the note
+  when there is one link, and the card when there are several; notes open in
+  VSCodian, beside the PDF or in the editor group that already has them.
+  Over an annotation of yours that has a note, the overlay's card shows; the
+  note is on its note icon. Del ignores overlays.
+  **Copy Link for Notes** writes such a link for
   a selection. The notes that link to the PDF in front, page-only links
   included, are listed by VSCodian's **Backlinks** view (in the VSCodian side
   bar, on by default; its status bar count follows the PDF tab too).

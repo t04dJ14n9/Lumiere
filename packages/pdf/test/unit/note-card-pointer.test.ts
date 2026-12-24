@@ -40,6 +40,8 @@ function setUp() {
         isInNoteCard: () => false,
         noteKeyOfBadge: () => undefined,
         scrollsNoteCard: () => false,
+        isOnLinkHighlight: (target: { onHighlight?: boolean }) =>
+          target.onHighlight === true,
       },
     },
     {
@@ -102,4 +104,11 @@ test("moving from one element to another inside the viewer is not leaving it", (
   emit("pointerout", { relatedTarget: {} });
   frame();
   assert.deepEqual(pointerOver, ["mark-1"]);
+});
+
+test("over a link's highlight the mark under it shows no card of its own", () => {
+  const { pointerOver, emit, frame } = setUp();
+  emit("pointermove", { ...move, target: { onHighlight: true } });
+  frame();
+  assert.deepEqual(pointerOver, [undefined]);
 });

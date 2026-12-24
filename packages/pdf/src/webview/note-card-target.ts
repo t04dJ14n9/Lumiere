@@ -14,6 +14,15 @@ export function scrollsNoteCard(event: WheelEvent): boolean {
   return !event.ctrlKey && !event.metaKey && isInNoteCard(event.target);
 }
 
+/**
+ * Whether the pointer is on a highlight of notes' links (backlink-overlay.tsx).
+ * Its card shows the links, so a mark under it shows none of its own (one card,
+ * not two); the mark's note icon still does.
+ */
+export function isOnLinkHighlight(target: EventTarget | null): boolean {
+  return (elementOf(target)?.closest(".pdf-backlink-overlay") ?? null) !== null;
+}
+
 /** The element an event target is, or the one a text node is in. */
 function elementOf(target: EventTarget | null): Element | null {
   if (target instanceof Element) {

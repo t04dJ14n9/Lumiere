@@ -6,6 +6,7 @@ import type { PdfPanels } from "../pdf/panels";
 import type {} from "../services";
 import manifest from "./manifest";
 import { wireOpenBacklinkNote } from "./open-note";
+import { wirePreviewNote } from "./preview-note";
 
 /** Changes to notes that come together (a save, a checkout) make one push. */
 const PUSH_DELAY_MS = 250;
@@ -23,6 +24,7 @@ export const pdfBacklinksPlugin: Plugin = {
     const backlinks = backlinkLookup(ctx.pdfVaults);
     ctx.provide("pdfBacklinks", backlinks);
     wireOpenBacklinkNote(ctx, panels);
+    wirePreviewNote(ctx, panels);
     const pushAll = wirePanelPush(ctx, panels, backlinks);
     const pushSoon = debounced(ctx, pushAll, PUSH_DELAY_MS);
     ctx.effect(() =>

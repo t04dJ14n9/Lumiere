@@ -8,6 +8,7 @@ import type { NoteHover } from "../shared/note-hover";
 import { lookUpPageAt } from "./look-up-pages";
 import {
   isInNoteCard,
+  isOnLinkHighlight,
   noteKeyOfBadge,
   scrollsNoteCard,
 } from "./note-card-target";
@@ -136,6 +137,9 @@ function noteKeyAt(
   const badge = noteKeyOfBadge(event.target);
   if (badge !== undefined) {
     return badge;
+  }
+  if (isOnLinkHighlight(event.target)) {
+    return undefined;
   }
   const found = lookUpPageAt(event.clientX, event.clientY);
   const mark = found ? annotation.getAt(found.page.ref, found.point) : null;

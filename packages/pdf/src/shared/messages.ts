@@ -26,6 +26,8 @@
  *    │                                    from the context menu)
  *    │  pdfBacklinks { load, hits } ►     vault Markdown PDF backlink overlays
  *    │  ◄──────────── openBacklinkNote   click a backlink overlay → open note
+ *    │  ◄──────────── previewNote        the card on an overlay wants the text
+ *    │  notePreview ────────────►        around one link
  *    │  sidePanel ──────────────►         the side panel's state, and the
  *    │  ◄──────────── sidePanel,          reader's changes to it; panelControl
  *    │                panelControl        is a button of the strip at the
@@ -61,7 +63,10 @@ import {
 import { isLookUpWord } from "./look-up";
 import {
   parseOpenBacklinkNote,
+  parsePreviewNote,
+  type NotePreviewHostMessage,
   type OpenBacklinkNoteMessage,
+  type PreviewNoteMessage,
   type PdfBacklinksHostMessage,
 } from "./backlink-messages";
 import type { PageColorsState } from "./page-colors";
@@ -155,7 +160,8 @@ export type ViewerMessage =
   | { type: "error"; message: string }
   | AnnotationViewerMessage
   | SidePanelViewerMessage
-  | OpenBacklinkNoteMessage;
+  | OpenBacklinkNoteMessage
+  | PreviewNoteMessage;
 
 export type HostMessage =
   | {
@@ -217,7 +223,8 @@ export type HostMessage =
     }
   | AnnotationHostMessage
   | SidePanelHostMessage
-  | PdfBacklinksHostMessage;
+  | PdfBacklinksHostMessage
+  | NotePreviewHostMessage;
 
 const MAX_OUTLINE_ITEMS = 10_000;
 const MAX_OUTLINE_DEPTH = 32;
@@ -263,6 +270,7 @@ const VIEWER_PARSERS: {
       ? { type: "openExternal", url: message.url }
       : undefined,
   openBacklinkNote: parseOpenBacklinkNote,
+  previewNote: parsePreviewNote,
   lookUp: (message) =>
     typeof message.open === "boolean" &&
     (message.word === null || isLookUpWord(message.word))
