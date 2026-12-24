@@ -67,3 +67,11 @@ test("in a fence never closed it goes before the fence", () => {
   assert.equal(insert("One\n\n```\na‸"), "One\n\n> q\n‸\n\n```\na");
   assert.equal(insert("```\na‸"), "> q\n‸\n\n```\na");
 });
+
+test("a line that starts with inline math or inline code opens no block", () => {
+  for (const line of ["$$a+b$$ is the sum.", "$$x$$.", "```x``` is inline."]) {
+    assert.equal(insert(`${line}\n\nb‸`), `${line}\n\nb\n\n> q\n‸`);
+    const math = `${line}\n\n$$\nc\n$$`;
+    assert.equal(insert(`${math}\n\nb‸`), `${math}\n\nb\n\n> q\n‸`);
+  }
+});

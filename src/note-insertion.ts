@@ -13,6 +13,19 @@ interface Block {
   isOpen?: boolean;
 }
 
+/**
+ * The fence or `$$` a line opens a block with. A line that closes its `$$`
+ * itself, or has another backtick after a backtick fence, is inline math or
+ * code and opens none.
+ */
+function openerOf(line: string): string | undefined {
+  const [, marker, rest] = FENCE.exec(line) ?? [];
+  const isInline =
+    (marker === "$$" && rest!.includes("$$")) ||
+    (marker?.startsWith("`") === true && rest!.includes("`"));
+  return isInline ? undefined : marker;
+}
+
 /** Whether `line` ends the block `opener` began. */
 function closes(line: string, opener: string): boolean {
   const [, marker, rest] = FENCE.exec(line) ?? [];
@@ -26,9 +39,9 @@ function closes(line: string, opener: string): boolean {
 function blocksOf(lines: readonly string[]): Block[] {
   const blocks: Block[] = [];
   for (let at = 0; at < lines.length; at++) {
-    const [, opener, rest] = FENCE.exec(lines[at]!) ?? [];
+    const opener = openerOf(lines[at]!);
     let to = at;
-    if (opener && !(opener === "$$" && rest!.trimEnd().endsWith("$$"))) {
+    if (opener) {
       to = lines.findIndex((line, i) => i > at && closes(line, opener));
       if (to < 0) {
         return [...blocks, { from: at, to: lines.length - 1, isOpen: true }];
