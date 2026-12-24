@@ -4,4 +4,4 @@
   Mod-click and middle click still open a new tab.
 - PDF: Backlinks for a PDF can show **Only This Page**, lists each note's
   links by page, and selecting one shows the place in the PDF and opens the
-  note beside it.
+  note beside it, while you stay in the PDF.

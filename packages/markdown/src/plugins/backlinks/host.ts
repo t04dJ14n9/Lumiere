@@ -214,8 +214,10 @@ function wireToggles(ctx: BacklinksCtx, refresh: () => Promise<void>) {
 }
 
 /**
- * A selected line. A PDF's also shows its place in the PDF, and the note opens
- * off the PDF: in the group that has it, else beside.
+ * A selected line. A PDF's opens the note off the PDF, in the group that has it
+ * else beside, then shows the line's place in the PDF. In that order: VS Code
+ * makes the group a note opens into the active one, `preserveFocus` or not, and
+ * the reader, and so this list, stays on the PDF.
  */
 async function openRow(
   ctx: BacklinksCtx,
@@ -227,14 +229,15 @@ async function openRow(
   if (place === undefined) {
     return ctx.vaults.open(uri, at);
   }
-  // The PDF first, while it is still the editor in front.
-  await ctx.hostCommands.execute(PDF_OPEN_LOCATION_COMMAND, place, undefined, {
-    reuse: true,
-  });
-  const column = ctx.activeEditor.otherColumnOf(uri);
+  const viewColumn = ctx.activeEditor.column();
+  const other = ctx.activeEditor.otherColumnOf(uri);
   await ctx.vaults.open(uri, {
     ...at,
-    ...(column === undefined ? { side: true } : { column }),
+    preserveFocus: true,
+    ...(other === undefined ? { side: true } : { column: other }),
+  });
+  await ctx.hostCommands.execute(PDF_OPEN_LOCATION_COMMAND, place, undefined, {
+    viewColumn,
   });
 }
 

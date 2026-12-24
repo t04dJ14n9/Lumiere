@@ -120,6 +120,7 @@ export class VaultRegistry implements Vaults {
       column?: number;
       fragment?: string;
       fromLink?: boolean;
+      preserveFocus?: boolean;
     } = {},
   ): Promise<void> {
     const root = await this.openingRoot(uri);
@@ -148,8 +149,9 @@ export class VaultRegistry implements Vaults {
     let extra: [(NavigationIntent | undefined)?, OpenOptions?] = intent
       ? [intent]
       : [];
-    if (options.fromLink) {
-      extra = [intent, { fromLink: true }];
+    const { fromLink, preserveFocus } = options;
+    if (fromLink || preserveFocus) {
+      extra = [intent, { fromLink, preserveFocus }];
     }
     await this.navigation.open(
       root,

@@ -38,6 +38,8 @@ end of a long line); a link with a page only is listed too. A note's lines are
 listed by page, those that name none first. Clicking a line shows its place in
 the PDF (scrolled to and flashed) and opens the note at the link without
 covering the PDF: in the other editor group that has the note, else beside.
+The PDF keeps the focus, so the list stays for the next line. A PDF in view in
+two groups moves the copy you are reading.
 **Only This Page** in the view's **…** menu narrows the list and its counts to
 the links to the page being read (`pdfReading`, from VSCodian PDF), and follows
 it; links that name no page are then hidden. The page and passage are read by VSCodian PDF's own reader

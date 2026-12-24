@@ -36,7 +36,7 @@ export type OpenPlace = "here" | "tab" | "side";
  * without moving the keyboard focus to it (VS Code's own option of that name).
  */
 export interface OpenOptions {
-  preserveFocus?: boolean;
+  preserveFocus?: boolean | undefined;
   /**
    * Open the file in a text editor even where a viewer of its own would show
    * it (an HTML file, in VS Code's Integrated Browser). Other files open as they do.
@@ -46,7 +46,7 @@ export interface OpenOptions {
    * A link in a note: a PDF it opens `here` is shown where it already is, else
    * in a group that shows a PDF, so one PDF has one tab.
    */
-  fromLink?: boolean;
+  fromLink?: boolean | undefined;
 }
 
 /** Opening notes, links and locations in VS Code. */

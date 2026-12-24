@@ -244,7 +244,11 @@ export async function openFromLink(
   const open = tabs.filter(
     (tab) => tab.uri.with({ fragment: "" }).toString() === file.toString(),
   );
-  const there = editorToShow(open, note) ?? open[0];
+  // In view in two groups: the copy in the group asked for is the one being read.
+  const there =
+    open.find((tab) => tab.visible && tab.viewColumn === note) ??
+    editorToShow(open, note) ??
+    open[0];
   const column =
     there?.viewColumn ??
     tabs.find((tab) => tab.visible && tab.viewColumn !== note)?.viewColumn;

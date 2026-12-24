@@ -79,6 +79,7 @@ export function createActiveEditor(): ActiveEditor {
   return {
     note: activeNote,
     pdf: activePdf,
+    column: () => vscode.window.tabGroups.activeTabGroup.viewColumn,
     otherColumnOf,
     onNoteChanged: (listener) => {
       const subscriptions = [

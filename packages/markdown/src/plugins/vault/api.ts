@@ -258,6 +258,7 @@ export interface Vaults {
       column?: number;
       fragment?: string;
       fromLink?: boolean;
+      preserveFocus?: boolean;
     },
   ): Promise<void>;
   all(): readonly Vault[];

@@ -184,6 +184,7 @@ test("selecting a PDF's line shows its place in the PDF and opens the note off i
   let column = undefined as number | undefined;
   fake.host.hostCommands.execute = async (...args: unknown[]) =>
     void calls.push(args);
+  fake.host.activeEditor.column = () => 1;
   fake.host.activeEditor.otherColumnOf = () => column;
   vaults.open = async (...args: unknown[]) => void calls.push(args);
   fake.setActivePdf(uriOf("papers/a.pdf"));
@@ -196,23 +197,25 @@ test("selecting a PDF's line shows its place in the PDF and opens the note off i
 
   calls.length = 0;
   await open();
+  // The note first, then the PDF again: VS Code makes the group a note opens
+  // into the active one, and the reader's is the PDF's.
   const shown = [
     "vscodian.pdf.openLocation",
     `${uriOf("papers/a.pdf")}#page=3`,
     undefined,
-    { reuse: true },
+    { viewColumn: 1 },
   ];
   assert.deepEqual(calls, [
+    [uriOf("Other.md"), { offset: 0, preserveFocus: true, side: true }],
     shown,
-    [uriOf("Other.md"), { offset: 0, side: true }],
   ]);
 
   calls.length = 0;
   column = 2;
   await open();
   assert.deepEqual(calls, [
+    [uriOf("Other.md"), { offset: 0, preserveFocus: true, column: 2 }],
     shown,
-    [uriOf("Other.md"), { offset: 0, column: 2 }],
   ]);
   await root.dispose();
 });

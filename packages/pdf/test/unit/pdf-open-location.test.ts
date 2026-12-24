@@ -656,6 +656,20 @@ test("a link to a PDF in view in another group goes there: no new tab, and the f
   state.registration.dispose();
 });
 
+test("a PDF in view in two groups: the copy in the group asked for moves, the one being read", async () => {
+  const state = harness(() => true, {
+    activeColumn: 2,
+    editors: [
+      { label: "left", file: "/a.pdf", viewColumn: 1, visible: true },
+      { label: "right", file: "/a.pdf", viewColumn: 2, visible: true },
+    ],
+  });
+  assert.equal(await state.invokeWith("/a.pdf", linkFrom(2)), true);
+  assert.deepEqual(state.opened, []);
+  assert.deepEqual(state.jumpedEditors, ["right"]);
+  state.registration.dispose();
+});
+
 test("a link to a PDF behind a tab of another group shows that tab, without the focus", async () => {
   const state = harness(() => true, {
     editors: [

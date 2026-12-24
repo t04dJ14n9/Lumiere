@@ -231,6 +231,8 @@ export interface ActiveEditor {
   note(): string | undefined;
   /** The PDF in the active tab, in VSCodian PDF's viewer or any other editor. */
   pdf(): string | undefined;
+  /** The active editor group. */
+  column(): number;
   /**
    * The editor group, other than the active one, that shows `uri`, else one
    * with a tab of it.
