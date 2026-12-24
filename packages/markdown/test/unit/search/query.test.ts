@@ -7,10 +7,8 @@ import {
 } from "../../../src/plugins/search/runner";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 import { CancelToken, RpcError } from "../../../src/shared/rpc/lifecycle";
-import {
-  compileSearch,
-  type SearchDocument,
-} from "../../../src/markdown/search/evaluate";
+import type { SearchDocument } from "../../../src/markdown/search/evaluate";
+import { compileSearch } from "../../support/compile-search";
 import { parseSearch as parseQuery } from "../../../src/markdown/search/query";
 import { searchVerdict } from "../../../src/workers/search-worker";
 /** What the search worker answers for a document, without the worker. */
@@ -64,15 +62,15 @@ test("vault search uses live text, excludes hidden files and counts per-document
   const result = await searchVault(input);
   assert.equal(result.unreadable, 1);
   assert.deepEqual(
-    result.results.map((item) => item.href),
-    ["../other/A%20%23.md", "Note.md"],
+    result.results.map((item) => item.path),
+    ["other/A #.md", "folder/Note.md"],
   );
   assert.ok(
     result.results.every(
       (item) =>
-        item.matches?.length === 1 &&
-        item.matches[0]?.text === "Meeting" &&
-        item.matches[0]?.mark?.from === 0,
+        item.rows?.length === 1 &&
+        item.rows[0]?.text === "Meeting" &&
+        item.rows[0]?.marks?.[0]?.from === 0,
     ),
   );
   assert.equal(reads.length, 3);
@@ -108,21 +106,28 @@ test("indexed predicates avoid note reads while content scopes conservatively re
     matches: inWorker(query),
     dispose: async () => {},
   };
+  // Only the note that matches is read, for the rows of its tag.
+  const reads: string[] = [];
   const result = await searchVault({
     vault: index,
     source: "file:///vault/folder/Note.md",
     worker,
     token: new CancelToken(),
-    read: async () => {
-      throw new Error("Indexed predicates must not read notes");
+    read: async (uri) => {
+      reads.push(uri);
+      return "---\npriority: 3\n---\n#Project/notes";
     },
   });
   assert.equal(result.unreadable, 0);
+  assert.deepEqual(reads, ["file:///vault/folder/Note.md"]);
   assert.deepEqual(
     result.results.map((item) => item.path),
     ["folder/Note.md"],
   );
-  assert.equal(result.results[0]?.matches, undefined);
+  assert.deepEqual(
+    result.results[0]?.rows?.map((row) => row.text),
+    ["3", "#Project/notes"],
+  );
   assert.equal(
     queryRequirements(parseSearch("path:folder OR file:Note")).text,
     false,
@@ -369,7 +374,7 @@ test("searchVault supports EMBEDS.md query syntax (tag:#project status:done) and
     ["other/A #.md"],
   );
   assert.equal(
-    result.results[0]?.matches?.[0]?.text,
+    result.results[0]?.rows?.at(-1)?.text,
     "Ready to launch the release.",
   );
 });
@@ -477,4 +482,74 @@ test("a note's own query blocks are not searched in a callout, a list or over se
       fence,
     );
   }
+});
+
+test("one search's rows stop at a safety limit, and each result says what it left out", async () => {
+  const { index, worker } = allMatchingVault(12);
+  worker.matches = async () => ({
+    matched: true,
+    details: {
+      rows: Array.from({ length: 1000 }, () => ({ text: "x", offset: 0 })),
+    },
+  });
+  const result = await searchVault({
+    vault: index,
+    source: "file:///vault/N0000.md",
+    worker,
+    token: new CancelToken(),
+    read: async () => "x",
+  });
+  assert.equal(result.results.length, 12);
+  assert.deepEqual(
+    result.results.slice(9).map((item) => [item.rows?.length, item.hiddenRows]),
+    [
+      [1000, undefined],
+      [0, 1000],
+      [0, 1000],
+    ],
+  );
+});
+
+test("results are ordered by name without the extension, then by path", async () => {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  for (const path of [
+    "Plan 2.md",
+    "z/Plan.md",
+    "Plan (1).md",
+    "Plan.md",
+    "Untitled 1.md",
+    "Untitled.md",
+  ]) {
+    index.upsertFile({ path, uri: `file:///vault/${path}`, mtime: 0, size: 1 });
+  }
+  const result = await searchVault({
+    vault: index,
+    source: "file:///vault/Plan.md",
+    worker: {
+      ready: Promise.resolve(),
+      includesFiles: false,
+      requiresText: true,
+      requiresMetadata: false,
+      stopped: false,
+      matches: inWorker("content:meeting"),
+      dispose: async () => {},
+    },
+    token: new CancelToken(),
+    read: async () => "meeting",
+  });
+  assert.deepEqual(
+    result.results.map((item) => item.path),
+    [
+      "Plan.md",
+      "z/Plan.md",
+      "Plan (1).md",
+      "Plan 2.md",
+      "Untitled.md",
+      "Untitled 1.md",
+    ],
+  );
 });

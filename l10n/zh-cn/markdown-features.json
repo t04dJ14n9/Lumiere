@@ -79,7 +79,6 @@
   "Open the file": "打开文件",
   "Open {0}": "打开 {0}",
   "Open {0} application link?": "要打开 {0} 应用链接吗？",
-  "Open {0} at match": "在匹配处打开 {0}",
   "Orphans": "孤立笔记",
   "Outgoing links": "出链",
   "Previous change": "上一处更改",
@@ -172,5 +171,7 @@
   "{0} year ago": "{0} 年前",
   "{0} years ago": "{0} 年前",
   "{0} — image unavailable": "{0} — 图片不可用",
-  "{0} → Working tree": "{0} → 工作树"
+  "{0} → Working tree": "{0} → 工作树",
+  "Show or hide the matches in {0}": "显示或隐藏 {0} 中的匹配项",
+  "{0} more rows not shown": "另有 {0} 行未显示"
 }

@@ -35,9 +35,12 @@ test("search worker evaluates multiple documents and survives a document parse e
       await worker.matches({ path: "One.md", text: "Meeting notes" }),
       {
         matched: true,
-        matches: [
-          { text: "Meeting notes", offset: 0, mark: { from: 0, to: 7 } },
-        ],
+        details: {
+          count: 1,
+          rows: [
+            { text: "Meeting notes", offset: 0, marks: [{ from: 0, to: 7 }] },
+          ],
+        },
       },
     );
     assert.equal(
@@ -159,6 +162,45 @@ test("a note whose evaluation times out is skipped and named, and the others are
   }
 });
 
+test("a query of exclusions alone lists images and other files too, through the worker", async () => {
+  const vault = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "",
+    linkFormat: "shortest",
+  });
+  vault.replaceFiles(
+    ["Note.md", "image.png", "doc.pdf"].map((path) => ({
+      uri: `file:///vault/${path}`,
+      path,
+      mtime: 1,
+      size: 1,
+    })),
+  );
+  const listed = async (query: string) => {
+    const worker = new SearchWorker(workers, query);
+    try {
+      const response = await searchVault({
+        vault,
+        source: "file:///vault/Note.md",
+        worker,
+        token: new CancelToken(),
+        read: async () => "text",
+      });
+      return response.results.map((hit) => hit.path);
+    } finally {
+      await worker.dispose();
+    }
+  };
+  for (const query of ["-zzz", "text OR -zzz", "-zzz -yyy"]) {
+    assert.deepEqual(
+      await listed(query),
+      ["doc.pdf", "image.png", "Note.md"],
+      query,
+    );
+  }
+  assert.deepEqual(await listed("text -zzz"), ["Note.md"]);
+});
+
 after(async () => {
   await rm(directory, { recursive: true, force: true });
 });
@@ -259,7 +301,8 @@ test("search worker advertises indexed requirements and evaluates transported me
         text: "",
         metadata: { tags: ["project/notes"], properties: { priority: 3 } },
       }),
-      { matched: true },
+      // The tag's rows need the note's text.
+      { matched: true, needsText: true },
     );
     assert.deepEqual(
       await worker.matches({

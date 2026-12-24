@@ -88,3 +88,44 @@ test("a query that does not parse fails in the display language", async () => {
     await pair.dispose();
   }
 });
+
+test("opening a property row puts the place at the property's line", async () => {
+  const pair = rpcPair();
+  const root = createRoot();
+  const opened: unknown[] = [];
+  try {
+    const vault = new MemoryVaultIndex({
+      root: "file:///vault",
+      folderNote: "",
+      linkFormat: "shortest",
+    });
+    vault.upsertFile({
+      uri: "file:///vault/Note.md",
+      path: "Note.md",
+      mtime: 0,
+      size: 1,
+    });
+    root.provide("rpc", pair.host);
+    root.provide("vault", vault);
+    root.provide("vaults", {
+      text: async () => "---\na: 1\nstatus: done\n---\n",
+      open: async (uri: string, options: unknown) => {
+        opened.push([uri, options]);
+      },
+    } as never);
+    provideHostServices(root, fakeHost());
+    root.plugin(searchHost, { panel: {} as PanelShell });
+    await root.settled();
+    await pair.client.call(protocol, "open", {
+      path: "Note.md",
+      property: "status",
+      tab: true,
+    });
+    assert.deepEqual(opened, [
+      ["file:///vault/Note.md", { tab: true, offset: 9 }],
+    ]);
+  } finally {
+    await root.dispose();
+    await pair.dispose();
+  }
+});

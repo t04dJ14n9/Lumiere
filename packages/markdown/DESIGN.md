@@ -753,7 +753,7 @@ parse: `links`, `embeds`, `tags`, `headings`, `sections`, `blocks` (`^id`),
 `footnotes`, `listItems` (with task status), `frontmatter`,
 `frontmatterLinks`, `aliases`. Positions are `{ line, col, offset }` for start
 and end. This module is the single source for headings (`noteHeadings`),
-fragments (`noteFragment`), tags (`noteTags`) and footnotes; those functions
+fragments (`noteFragment`), tags and footnotes; those functions
 become views over metadata.
 
 ### 10.3 HTML renderer

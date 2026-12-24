@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileSearch } from "../../../src/markdown/search/evaluate";
-import { extractMatchLines } from "../../../src/plugins/search/match-lines";
+import { compileSearch } from "../../support/compile-search";
+import { parseSearch } from "../../../src/markdown/search/query";
+import { searchVerdict } from "../../../src/workers/search-worker";
 
 const matches = (query: string, text: string, path = "Note.md") =>
   compileSearch(query)({ path, text });
@@ -24,11 +25,10 @@ test("marks that make another kana, and regular expressions, keep them", () => {
 });
 
 test("match rows mark the accented word as written", () => {
-  assert.deepEqual(extractMatchLines("Un re\u0301sume\u0301 ici", "resume"), [
-    {
-      text: "Un re\u0301sume\u0301 ici",
-      offset: 0,
-      mark: { from: 3, to: 11 },
-    },
-  ]);
+  const text = "Un re\u0301sume\u0301 ici";
+  assert.deepEqual(
+    searchVerdict(parseSearch("resume"), { path: "Note.md", text }).details
+      ?.rows,
+    [{ text, offset: 3, marks: [{ from: 3, to: 11 }] }],
+  );
 });

@@ -21,6 +21,48 @@ const searchScopes = new Set([
   "task-todo",
   "task-done",
 ]);
+/**
+ * Whether files the app cannot search the text of can be results: the query
+ * names `file:` or `path:`, only excludes, or is an empty phrase that every
+ * file holds.
+ */
+export function listsFiles(term: SearchQuery): boolean {
+  return searchesFiles(term) || onlyExcludes(term) || matchesEveryFile(term);
+}
+
+/**
+ * `""`, by itself or in `line:` or `content:`, which matches every file there
+ * is, images among them.
+ */
+export function matchesEveryFile(term: SearchQuery): boolean {
+  switch (term.kind) {
+    case "text":
+      return term.quoted === true && term.value === "";
+    case "scope":
+      return (
+        ["line", "content", "match-case", "ignore-case"].includes(term.scope) &&
+        matchesEveryFile(term.term)
+      );
+    case "and":
+      return term.terms.every(matchesEveryFile);
+    case "or":
+      return term.terms.some(matchesEveryFile);
+    default:
+      return false;
+  }
+}
+function onlyExcludes(term: SearchQuery): boolean {
+  switch (term.kind) {
+    case "not":
+      return true;
+    case "and":
+      return term.terms.every(onlyExcludes);
+    case "or":
+      return term.terms.some(onlyExcludes);
+    default:
+      return false;
+  }
+}
 export function searchesFiles(term: SearchQuery): boolean {
   switch (term.kind) {
     case "scope":
@@ -86,10 +128,7 @@ class SearchParser {
       if (char === '"') {
         return text;
       }
-      if (
-        char === "\\" &&
-        (this.source[this.at] === '"' || this.source[this.at] === "\\")
-      ) {
+      if (char === "\\" && this.at < this.source.length) {
         text += this.source[this.at++]!;
       } else {
         text += char;
@@ -252,7 +291,11 @@ class SearchParser {
     let value: SearchQuery | undefined;
     if (this.source[this.at] === ":") {
       this.at++;
-      value = this.expression("]", false, true);
+      this.space();
+      // `[name:]` is `[name]`.
+      if (this.source[this.at] !== "]") {
+        value = this.expression("]", false, true);
+      }
     }
     if (this.source[this.at] !== "]") {
       return this.fail(t("Unclosed property filter"));

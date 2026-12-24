@@ -24,7 +24,7 @@ const LAST = 0x212b;
 const folds = new Map<string, string>();
 
 /** One UTF-16 unit folded: itself, its bare letters, or nothing for a mark. */
-function foldedChar(char: string): string {
+export function foldedChar(char: string): string {
   const code = char.charCodeAt(0);
   if (code < FIRST || code > LAST) {
     return char;
@@ -50,13 +50,13 @@ function foldOf(char: string): string {
 }
 
 /** `text` with its accents folded, case kept. */
-export function foldAccents(text: string): string {
+export function foldAccents(text: string, fold = foldedChar): string {
   if (!MAY_FOLD.test(text)) {
     return text;
   }
   // Only the units in range are visited: a search folds whole notes, and in
   // most of them that is a few curly quotes.
-  return text.replace(FOLDABLE, foldedChar);
+  return text.replace(FOLDABLE, fold);
 }
 
 /**
@@ -75,7 +75,10 @@ export interface FoldedText {
 }
 
 /** `text` folded with its positions, or undefined when nothing folds. */
-export function foldWithPositions(text: string): FoldedText | undefined {
+export function foldWithPositions(
+  text: string,
+  fold = foldedChar,
+): FoldedText | undefined {
   if (!MAY_FOLD.test(text)) {
     return undefined;
   }
@@ -83,7 +86,7 @@ export function foldWithPositions(text: string): FoldedText | undefined {
   const starts: number[] = [];
   const ends: number[] = [];
   for (let at = 0; at < text.length; at++) {
-    const piece = foldedChar(text[at]!);
+    const piece = fold(text[at]!);
     if (piece === "") {
       // A dropped mark belongs to the letter just before it.
       for (let last = ends.length - 1; ends[last] === at; last--) {

@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { metadata } from "../../../src/markdown/metadata/index";
-import { noteTags } from "../../../src/markdown/metadata/tags";
 import {
   readTag,
   tagMatches,
@@ -18,6 +17,11 @@ const readTags = (text: string): string[] =>
 /** The tags the vault index records for a note, duplicates included. */
 const indexedTags = (source: string): string[] =>
   metadata(source).tags.map(({ tag }) => tag);
+
+/** The same, each tag once. */
+const noteTags = (source: string): string[] => [
+  ...new Set(indexedTags(source)),
+];
 
 /** The tags rendered as tag buttons. */
 const renderedTags = (source: string): string[] =>

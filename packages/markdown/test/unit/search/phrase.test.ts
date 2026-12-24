@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileSearch } from "../../../src/markdown/search/evaluate";
-import { extractMatchLines } from "../../../src/plugins/search/match-lines";
+import { compileSearch } from "../../support/compile-search";
+import { parseSearch } from "../../../src/markdown/search/query";
+import { searchVerdict } from "../../../src/workers/search-worker";
 
 const matches = (query: string, text: string, path = "Note.md") =>
   compileSearch(query)({ path, text });
@@ -34,7 +35,10 @@ test("boundaries hold in lines, blocks, sections and tasks, not in names", () =>
 });
 
 test("match rows mark the whole word a quoted phrase found", () => {
-  assert.deepEqual(extractMatchLines("category\nbobcat, cat", '"cat"'), [
-    { text: "bobcat, cat", offset: 9, mark: { from: 8, to: 11 } },
-  ]);
+  const text = "category\nbobcat, cat";
+  assert.deepEqual(
+    searchVerdict(parseSearch('"cat"'), { path: "Note.md", text }).details
+      ?.rows,
+    [{ text: "bobcat, cat", offset: 17, marks: [{ from: 8, to: 11 }] }],
+  );
 });

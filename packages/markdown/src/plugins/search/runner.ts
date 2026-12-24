@@ -5,12 +5,14 @@ import { startup, submission, workerReply } from "./worker-protocol";
 import { errorMessage } from "../../shared/errors";
 import type { Disposer } from "@workshop/core";
 import type { WorkerChannel, WorkerLauncher } from "../../shared/workers";
-import type { MatchLine } from "./match-lines";
+import type { ResultDetails } from "./protocol";
 import { t } from "@workshop/l10n";
-/** Whether a document matched, and a hit's content lines. */
+/** Whether a document matched, and what a hit's result shows. */
 export interface SearchVerdict {
   matched: boolean;
-  matches?: MatchLine[];
+  details?: ResultDetails;
+  /** The result's rows need the document's text, which was not sent. */
+  needsText?: boolean;
 }
 interface Pending {
   resolve(value: SearchVerdict): void;
@@ -165,7 +167,8 @@ export class SearchWorker implements SearchEvaluator {
       if (reply.type === "result") {
         request.resolve({
           matched: reply.matched,
-          ...(reply.matches ? { matches: reply.matches } : {}),
+          ...(reply.needsText && { needsText: true }),
+          ...(reply.details && { details: reply.details }),
         });
       } else {
         request.reject(new Error(reply.message));

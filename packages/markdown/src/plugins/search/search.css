@@ -39,20 +39,79 @@
   color: var(--muted);
   font-size: 0.85em;
 }
+/* The results scroll in a box of their own, as tall as Obsidian's at most. */
 .embedded-search ul {
-  max-height: 400px;
+  max-height: 800px;
   margin: 0;
-  padding-inline-start: 1.4em;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
   overflow: auto;
 }
+.embedded-search ul:empty {
+  display: none;
+}
 .embedded-search .search-result-file-title {
-  list-style: disc;
+  list-style: none;
 }
 /* Results are not the note's text: no list item spacing from markdown.css,
  * also not that of a list nested in one. */
 .embedded-search ul > li.search-result-file-title {
   margin-inline-start: 0;
   padding-block: 0;
+}
+.embedded-search .search-result-file-header {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  cursor: pointer;
+}
+/* The arrow's place is kept in a file without rows, so names line up. */
+.embedded-search .search-result-file-header::before,
+.embedded-search button.search-result-collapse {
+  flex: none;
+  width: 1em;
+}
+.embedded-search
+  .search-result-file-header:has(.search-result-collapse)::before {
+  display: none;
+}
+.embedded-search .search-result-file-header::before {
+  content: "";
+}
+.embedded-search button.search-result-collapse {
+  padding: 0;
+  border: none;
+  font-size: inherit;
+}
+.embedded-search button.search-result-collapse::before {
+  content: "▾";
+}
+.embedded-search button.search-result-collapse[aria-expanded="false"]::before {
+  content: "▸";
+}
+.embedded-search
+  button.search-result-collapse[aria-expanded="false"]:dir(rtl)::before {
+  content: "◂";
+}
+.embedded-search .search-result-file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.embedded-search .search-result-file-folder {
+  margin-inline-start: 0.6em;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.embedded-search .search-result-count {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.75em;
+}
+.embedded-search .search-result-cut {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.75em;
 }
 .embedded-search .search-result-file-matches {
   margin: 4px 0 8px;
@@ -70,6 +129,10 @@
   border-bottom: 1px solid var(--line);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.embedded-search .search-result-file-match:hover {
+  background: var(--hover);
 }
 .embedded-search .search-result-file-match:last-child {
   border-bottom: none;

@@ -1,18 +1,37 @@
 import { Schema, type Infer } from "@workshop/core";
 import { defineProtocol } from "../../shared/rpc/protocol";
-export const matchLine = Schema.object({
-  text: Schema.string().max(512),
-  offset: Schema.number().min(0),
-  mark: Schema.object({
-    from: Schema.number().min(0),
-    to: Schema.number().min(0),
-  }).optional(),
+import { NOTE_ROW_LIMIT, ROW_TEXT_LIMIT } from "./limits";
+const mark = Schema.object({
+  from: Schema.number().min(0),
+  to: Schema.number().min(0),
 });
+const marks = Schema.array(mark).max(ROW_TEXT_LIMIT);
+export const matchRow = Schema.object({
+  /** A line of the note, or a property's value. */
+  text: Schema.string().max(ROW_TEXT_LIMIT + 6),
+  /** The stretches of `text` that matched. */
+  marks: marks.optional(),
+  /** Where the row's first match is in the file, for a row of its text. */
+  offset: Schema.number().min(0).optional(),
+  /** The property's name, for a row of the frontmatter. */
+  property: Schema.string().max(8192).optional(),
+});
+/** What a matching file shows beside its path. */
+const resultDetails = {
+  /** Obsidian's count of the file's matches; absent when there is none. */
+  count: Schema.number().min(1).optional(),
+  rows: Schema.array(matchRow).max(NOTE_ROW_LIMIT).optional(),
+  /** Rows past a safety limit. */
+  hiddenRows: Schema.number().min(1).optional(),
+  /** The stretches of the file's path, its name among them, that matched. */
+  pathMarks: marks.optional(),
+  /** `path:` matched, so the header shows the whole path. */
+  wholePath: Schema.boolean().optional(),
+};
+export const details = Schema.object(resultDetails);
 export const result = Schema.object({
   path: Schema.string().max(8192),
-  href: Schema.string().max(32768),
-  /** Content lines under the file (Obsidian search-result-file-match). */
-  matches: Schema.array(matchLine).max(100).optional(),
+  ...resultDetails,
 });
 export const response = Schema.object({
   results: Schema.array(result).max(100000),
@@ -25,12 +44,21 @@ export const response = Schema.object({
   tooSlow: Schema.boolean().optional(),
 });
 export type SearchResponse = Infer<typeof response>;
+export type SearchResult = Infer<typeof result>;
+export type ResultDetails = Infer<typeof details>;
+export type MatchRow = Infer<typeof matchRow>;
+export type Mark = Infer<typeof mark>;
 export const openTarget = Schema.object({
   path: Schema.string().max(8192),
   offset: Schema.number().min(0).optional(),
+  /** Open at this property's line. */
+  property: Schema.string().max(8192).optional(),
+  /** In a tab of its own (Cmd/Ctrl-click or middle click). */
+  tab: Schema.boolean().optional(),
   /** Open beside (Cmd/Ctrl+Alt-click), as Obsidian does for search matches. */
   side: Schema.boolean().optional(),
 });
+export type OpenTarget = Infer<typeof openTarget>;
 export const protocol = defineProtocol("search", {
   requests: {
     query: {
@@ -42,7 +70,7 @@ export const protocol = defineProtocol("search", {
       }),
       result: response,
     },
-    /** Open a result path at an optional content offset (match-line click). */
+    /** Open a result, at a row's match or property. */
     open: { params: openTarget, result: Schema.boolean() },
   },
   notifications: {

@@ -807,7 +807,11 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 
 1. Each `query` block lists matching notes; the invalid query shows an
    error. Edit a matching note without saving: results refresh.
-2. Turn the plugin off: the blocks show as code.
+2. Rows mark every match and each result shows its count. Fold a result with
+   its arrow (Ctrl/Cmd-click: all); it stays folded after the refresh. Click a
+   row, a property row (`tag:`, `[name]`) and a file's header (not its arrow): the note opens at
+   that place. Ctrl/Cmd-click and middle click open a new tab.
+3. Turn the plugin off: the blocks show as code.
 
 ### outline
 

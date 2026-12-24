@@ -79,7 +79,9 @@ function extractMetadata(doc: Text): NoteMetadata {
   collector.collect({ text: source, syntax: tree });
   collectDefinitions(collector, result.footnotes.definitions);
   result.blocks = extractBlocks(source, tree, position);
-  for (const value of frontmatterTagValues(header?.values?.tags)) {
+  const properties = header?.values ?? {};
+  const written = properties[tagsKey(properties) ?? "tags"];
+  for (const value of frontmatterTagValues(written)) {
     // Obsidian trims before it drops the `#`: `" #a "` is the tag `a`, and
     // `"# a"` is none.
     const tag =
@@ -93,6 +95,13 @@ function extractMetadata(doc: Text): NoteMetadata {
   );
   result.frontmatterLinks = frontmatterLinks(source, position, header?.yaml);
   return result;
+}
+
+/** The frontmatter key read as tags, as in Obsidian: `tags` in any case. */
+export function tagsKey(
+  properties: Record<string, unknown>,
+): string | undefined {
+  return Object.keys(properties).find((key) => key.toLowerCase() === "tags");
 }
 
 function aliasValues(value: unknown): string[] {

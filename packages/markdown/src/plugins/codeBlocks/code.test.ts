@@ -1,5 +1,5 @@
 import { EditorState } from "@codemirror/state";
-import { syntaxTree } from "@codemirror/language";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
 import { documentRanges } from "./code-source";
 import { fenceInfo, fenceRevealed } from "./fence-flair";
@@ -66,7 +66,9 @@ test("fence info reads the language word and the code, with or without a languag
   const info = (doc: string) => {
     const state = EditorState.create({ doc, extensions: [markdown()] });
     let found: ReturnType<typeof fenceInfo> | undefined;
-    syntaxTree(state).iterate({
+    // The first parse stops on a time budget, which a loaded machine can use
+    // up before the fence.
+    ensureSyntaxTree(state, state.doc.length, 10_000)!.iterate({
       enter: (node) => {
         if (node.name === "FencedCode") {
           found = fenceInfo(state, node);
