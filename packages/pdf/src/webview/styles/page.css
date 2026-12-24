@@ -141,6 +141,8 @@
 
 /* A box (`rect=`, `viewrect=`, an annotation): its edge, so a figure stays as it is. */
 .pdf-backlink-overlay.outline .pdf-backlink-overlay-line {
+  /* The box the link names is the outer edge. */
+  box-sizing: border-box;
   background: none;
   border: 2px dashed var(--backlink-color, #ffd000);
   opacity: 1;

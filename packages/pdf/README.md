@@ -96,6 +96,13 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   bar, on by default; its status bar count follows the PDF tab too).
   **Copy Link for Agents** copies an `@` locator for agents, not such a link.
   See [CAPABILITIES.md](CAPABILITIES.md).
+- **Links written by Obsidian and PDF++** highlight and open the same place:
+  `#page=3&selection=4,0,5,20` (the text), `&rect=left,bottom,right,top`
+  (a box in the PDF's own coordinates), `&annotation=123R` (an annotation in
+  the file), with PDF++'s `&color=`. `&viewrect=` is a box too. A box is drawn
+  as a dashed outline. A link that names several of these is taken at the first
+  found: the passage (`:~:text=`), `selection`, `annotation`, `rect`,
+  `viewrect`.
 - **Annotate from the context menu.** There is no Annotate mode or button.
   Select text and right-click: **Highlight**, **Underline**, **Strikeout**
   or **Squiggly**, side by side, then **Highlight with Note**; **Copy Link for
@@ -463,7 +470,9 @@ with the resolver the overlays use (no other page's text is read), scrolls so
 its first line is near the top, as a box link does, and flashes its lines. A
 passage that is not on the page, or a PDF whose text cannot be read, opens the
 page alone, and a reader who scrolls or presses a key before the passage is
-found keeps their place. A link with a box (`&viewrect=…`) opens at the box.
+found keeps their place. A link with `selection=`, `annotation=` or `rect=`
+opens at its place the same way; a link with a box alone (`&viewrect=…`) opens
+at the box.
 Native Cmd/Ctrl-click links in Markdown source and the agent bridge's
 `open_pdf_location` read the directive too. The text Copy Link for Notes
 copies opens as well when pasted into **VSCodian PDF: Open Location…**: its path from
@@ -648,6 +657,9 @@ src/
 │   ├── messages.ts       every message between extension and viewer, validated
 │   ├── selection.ts      text and region selections
 │   ├── pdf-location.ts   page + viewrect links (RFC 8118)
+│   ├── item-map.ts       which of the engine's characters each PDF.js text item holds
+│   ├── selection-map.ts  Obsidian's `selection=` numbers, to and from characters
+│   ├── place-boxes.ts    the boxes `rect=`, `annotation=` and `viewrect=` name
 │   ├── agent-text.ts     the text Copy Link for Agents hands over
 │   ├── note-link-text.ts the Markdown Copy Link for Notes copies
 │   ├── agent-target.ts   the agent targets the copyLinkForAgent.target setting names
@@ -703,6 +715,11 @@ src/
     ├── engine-failure.ts       when the worker gives way to the main thread
     ├── engine-health.ts        an engine that dies after the PDF opened
     ├── password-prompt.tsx     a locked PDF's password
+    ├── pdfjs.ts                PDF.js, loaded only when a link's place needs it
+    │                           (Obsidian numbers its text items)
+    ├── place-source.ts, place-rects.ts  where a link's place is on its page, for
+    │                           the overlays and the arrival; text-items.ts, the
+    │                           `selection=` numbers of a range of characters
     ├── engine.tsx, plugins.ts  PDFium in a worker (main-thread fallback);
     │                           the plugins EmbedPDF 3 runs (stage, render, …)
     ├── viewer.tsx              search, the side panel, the Stage and its pages
@@ -854,7 +871,7 @@ the repository.
 
 ## License
 
-MIT. Third-party licenses (EmbedPDF, PDFium, React) are in
+MIT. Third-party licenses (EmbedPDF, PDFium, React, PDF.js and its CMaps) are in
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ### Precise links from the built-in Markdown editor
