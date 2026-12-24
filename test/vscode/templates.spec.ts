@@ -99,6 +99,16 @@ test("Insert Template, in a fresh window, replaces the selection and leaves the 
 
     const inserted = `TemplateTarget on ${today()}`;
     await expect(editor).toContainText(`alpha ${inserted} gamma`);
+    // The note gets the focus back from the Quick Pick after the edit lands.
+    await expect
+      .poll(() =>
+        editor.evaluate(
+          (element) =>
+            element.ownerDocument.hasFocus() &&
+            element.contains(element.ownerDocument.activeElement),
+        ),
+      )
+      .toBe(true);
     // Typing goes where the caret was put: right after the inserted text.
     await page.keyboard.insertText("!");
     await page.keyboard.press("ControlOrMeta+s");
