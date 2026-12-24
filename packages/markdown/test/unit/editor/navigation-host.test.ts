@@ -141,6 +141,13 @@ test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", 
   await navigation.open(root, pdf, "page=3x:~:text=a", "here");
   await navigation.open(root, pdf, "#:~:text=a", "here");
   await navigation.open(root, pdf, ":~:text=a", "here");
+  // A link in a note says so: VSCodian PDF shows the PDF where it is open.
+  // One that asks for a place of its own (side, a new tab) is obeyed.
+  for (const place of ["here", "side", "tab"] as const) {
+    await navigation.open(root, pdf, "", place, undefined, undefined, {
+      fromLink: true,
+    });
+  }
   assert.deepEqual(commands, [
     [PDF_OPEN_LOCATION_COMMAND, `${pdf}#page=3`, undefined, { viewColumn: 1 }],
     [
@@ -182,6 +189,9 @@ test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", 
     ],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1, reuse: true }],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: -2 }],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
   ]);
 });

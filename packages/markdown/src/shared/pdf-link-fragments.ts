@@ -1,4 +1,24 @@
+import type { Disposer } from "@workshop/core";
 import { t } from "@workshop/l10n";
+
+/** VSCodian PDF's public command (in this extension): open a PDF at a location. */
+export const PDF_OPEN_LOCATION_COMMAND = "vscodian.pdf.openLocation";
+
+/**
+ * What of a link's fragment goes to that command: all of it when it names a
+ * page, else nothing (Obsidian ignores those too), so the PDF opens where it
+ * was left.
+ */
+export function pdfLocationOf(fragment: string): string {
+  return /(^|&)page=\d+(&|#|:|%3A|$)/i.test(fragment) ? fragment : "";
+}
+
+/** The page the reader is on, for views that follow it. */
+export interface PdfReading {
+  /** 1-based; undefined while the PDF in front has not said. */
+  page(pdfUri: string): number | undefined;
+  onChange(listener: () => void): Disposer;
+}
 
 /** How much of a quoted passage a row shows. */
 const QUOTE_LENGTH = 60;
@@ -53,5 +73,7 @@ declare module "@workshop/core" {
   interface Services {
     /** The root: how VSCodian PDF reads a link's page and passage, where it exists. */
     pdfLinkFragments: PdfLinkFragments;
+    /** The root: where the reader is in a PDF, where VSCodian PDF shows it. */
+    pdfReading: PdfReading;
   }
 }

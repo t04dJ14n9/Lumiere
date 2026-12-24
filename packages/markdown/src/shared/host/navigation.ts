@@ -42,6 +42,11 @@ export interface OpenOptions {
    * it (an HTML file, in VS Code's Integrated Browser). Other files open as they do.
    */
   asText?: boolean;
+  /**
+   * A link in a note: a PDF it opens `here` is shown where it already is, else
+   * in a group that shows a PDF, so one PDF has one tab.
+   */
+  fromLink?: boolean;
 }
 
 /** Opening notes, links and locations in VS Code. */

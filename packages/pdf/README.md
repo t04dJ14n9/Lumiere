@@ -254,6 +254,12 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   the one you used last, nothing is written: the text goes to the clipboard
   and a message says so.
 
+- **One PDF, one tab.** A link followed from a note (the editor, Forward Links,
+  a text editor) goes to the PDF where it is already open, in any editor group,
+  floating windows included, and typing stays in the note. A PDF that is not
+  open goes to a group that already shows a PDF, else opens in the note's group.
+  A click that asks for a place (Mod-click or middle click for a new tab,
+  Mod+Alt-click for the side) is obeyed.
 - **Open Location.** **VSCodian PDF: Open Location…** takes a link an agent printed and
   opens that page with the box highlighted, or scrolls to and flashes the
   passage its `#page=N:~:text=…` names.

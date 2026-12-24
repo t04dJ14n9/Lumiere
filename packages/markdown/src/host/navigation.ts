@@ -26,10 +26,14 @@ import { MARKDOWN_EDITOR } from "../shared/editor-provider";
 import { openedInIntegratedBrowser } from "./integrated-browser-route";
 import { ownOpens } from "./reclaim-opt-out";
 import { linkPlaces } from "../shared/link-location";
+import {
+  PDF_OPEN_LOCATION_COMMAND,
+  pdfLocationOf,
+} from "../shared/pdf-link-fragments";
 import { createNote } from "./new-note";
 import { t } from "@workshop/l10n";
 
-export { contained };
+export { contained, PDF_OPEN_LOCATION_COMMAND };
 
 export type OffsetRevealTarget =
   number | { at: number; to?: number; preserveFocus?: boolean };
@@ -77,10 +81,11 @@ async function deliverToOpenedPanel(
 /** What an open asks beyond where it goes: not to take the focus, to open as text. */
 function openFlags(
   options: Parameters<Navigation["open"]>[6],
-): Pick<OpenNavigation, "preserveFocus" | "asText"> {
+): Pick<OpenNavigation, "preserveFocus" | "asText" | "fromLink"> {
   return {
     ...(options?.preserveFocus ? { preserveFocus: true } : {}),
     ...(options?.asText ? { asText: true } : {}),
+    ...(options?.fromLink ? { fromLink: true } : {}),
   };
 }
 
@@ -287,6 +292,8 @@ interface OpenNavigation {
   preserveFocus?: boolean;
   /** An HTML file opens in a text editor, not in the Integrated Browser. */
   asText?: boolean;
+  /** A link in a note (`OpenOptions.fromLink`). */
+  fromLink?: boolean;
 }
 
 /** A bare column, or options where the tab must be kept or must not take the focus. */
@@ -330,7 +337,8 @@ async function openNavigation(options: OpenNavigation): Promise<void> {
   }
   ownOpens.allow(uri.toString());
   if (/\.pdf$/i.test(uri.path)) {
-    await openPdf(uri, options.fragment, column);
+    const reuse = options.fromLink === true && place === "here";
+    await openPdf(uri, options.fragment, { viewColumn: column, reuse });
   } else if (!(await openedInIntegratedBrowser(uri, options))) {
     await vscode.commands.executeCommand(
       "vscode.open",
@@ -339,9 +347,6 @@ async function openNavigation(options: OpenNavigation): Promise<void> {
     );
   }
 }
-
-/** VSCodian PDF's public command (in this extension): open a PDF at a location. */
-export const PDF_OPEN_LOCATION_COMMAND = "vscodian.pdf.openLocation";
 
 /**
  * Open a PDF in VSCodian PDF, at the place a link such as
@@ -353,14 +358,13 @@ export const PDF_OPEN_LOCATION_COMMAND = "vscodian.pdf.openLocation";
 async function openPdf(
   uri: vscode.Uri,
   fragment: string,
-  column: vscode.ViewColumn,
+  { viewColumn, reuse }: { viewColumn: vscode.ViewColumn; reuse?: boolean },
 ): Promise<void> {
-  const location = /(^|&)page=\d+(&|#|:|%3A|$)/i.test(fragment) ? fragment : "";
   await vscode.commands.executeCommand(
     PDF_OPEN_LOCATION_COMMAND,
-    uri.with({ fragment: location }),
+    uri.with({ fragment: pdfLocationOf(fragment) }),
     undefined,
-    { viewColumn: column },
+    { viewColumn, ...(reuse ? { reuse } : {}) },
   );
 }
 

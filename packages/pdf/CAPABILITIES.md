@@ -8,7 +8,7 @@ in [README.md](README.md). Highlight **store** is vault Markdown (Chrome
 
 | Plugin | What it does | Notes |
 | --- | --- | --- |
-| pdf | Custom editor, panels, Open Location, native links, **Copy Link for Notes** (quote, callout or link; in a color) → clipboard; **Add Quote to Note** → the note used last | Tracks editors per panel; needs the PDF in a workspace folder |
+| pdf | Custom editor, panels, Open Location, one tab per PDF for links in notes, native links, **Copy Link for Notes** (quote, callout or link; in a color) → clipboard; **Add Quote to Note** → the note used last | Tracks editors per panel; needs the PDF in a workspace folder |
 | agentBridge | **Copy Link for Agents** → clipboard `@` locator and quote (a long selection: the locator alone); MCP bridge (opt-in) | Clipboard only — does not open agent chat |
 | ideContext | IDE Context delivery of a selection | Separate from Copy Link for Agents |
 | pdfAnnotations | Context menu on selected text: Highlight, Underline, Strikeout, Squiggly (side by side), Highlight with Note; on a mark: Edit Note…, Change Color ▸, Delete Annotation. A mark's note shows in a hover card as Markdown and is written in it (`webview/note-card.tsx`). Kept in `<annotations.folder>/<sha256>.json` (default `.vscodian/pdf-annotations`); Save Annotations into This PDF, Export Annotated Copy… | The PDF is written only by Save into This PDF, never under `annotations.protectedFolders` |

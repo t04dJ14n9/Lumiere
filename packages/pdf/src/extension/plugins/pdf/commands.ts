@@ -70,18 +70,21 @@ interface OpenRequest {
   column: vscode.ViewColumn | undefined;
   /** Open without taking the keyboard focus (an agent's call must not steal it). */
   preserveFocus: boolean;
+  /** A link in a note: show the PDF where it is (`openFromLink`). */
+  reuse: boolean;
 }
 
 /**
- * `{ viewColumn, preserveFocus }` from a caller such as a note's link or the
- * agent bridge; anything else is ignored.
+ * `{ viewColumn, preserveFocus, reuse }` from a caller such as a note's link or
+ * the agent bridge; anything else is ignored.
  */
 function openPlaceOf(
   options: unknown,
-): Pick<OpenRequest, "column" | "preserveFocus"> {
-  const { viewColumn, preserveFocus } = (options ?? {}) as {
+): Pick<OpenRequest, "column" | "preserveFocus" | "reuse"> {
+  const { viewColumn, preserveFocus, reuse } = (options ?? {}) as {
     viewColumn?: unknown;
     preserveFocus?: unknown;
+    reuse?: unknown;
   };
   const isColumn =
     typeof viewColumn === "number" &&
@@ -90,6 +93,7 @@ function openPlaceOf(
   return {
     column: isColumn ? viewColumn : undefined,
     preserveFocus: preserveFocus === true,
+    reuse: reuse === true,
   };
 }
 
@@ -103,7 +107,8 @@ type PdfDestination = ReturnType<typeof parsePdfLocation>;
  *     vscode.commands.executeCommand('vscodian.pdf.openLocation', uri, { page: 3 })
  *
  * A third argument, `{ viewColumn }`, opens it in another editor group
- * (`ViewColumn.Beside` for a link opened to the side). `{ preserveFocus: true }`
+ * (`ViewColumn.Beside` for a link opened to the side). `{ reuse: true }` is a
+ * link in the note of group `viewColumn` (see `openFromLink`). `{ preserveFocus: true }`
  * is for a caller that must not disturb the reader (the agent bridge): a PDF
  * already open is shown where it is, else it opens beside the current editor
  * as a tab that stays, and the focus, the active group and the editor in
@@ -182,9 +187,10 @@ async function openAt(
   if (!request.current()) {
     return false;
   }
+  const humans = request.reuse ? openFromLink : openInActiveGroup;
   const panel = request.preserveFocus
     ? await openKeepingFocus(panels, file, request)
-    : await openInActiveGroup(panels, file, request);
+    : await humans(panels, file, request);
   if (!panel || !request.current()) {
     return false;
   }
@@ -198,7 +204,7 @@ async function openAt(
 async function openInActiveGroup(
   panels: PdfPanels,
   file: vscode.Uri,
-  request: OpenRequest,
+  request: Pick<OpenRequest, "column" | "current">,
 ): Promise<PdfPanel | undefined> {
   await vscode.commands.executeCommand(
     "vscode.openWith",
@@ -207,6 +213,68 @@ async function openInActiveGroup(
     ...(request.column === undefined ? [] : [request.column]),
   );
   return request.current() ? panels.waitFor(file) : undefined;
+}
+
+/** VS Code names its commands that focus an editor group. */
+const GROUP_NAMES =
+  "First Second Third Fourth Fifth Sixth Seventh Eighth".split(" ");
+
+/**
+ * A link in the note of group `column` (the active one by default): one PDF,
+ * one tab. A PDF open in some group is shown there; one that is not open goes
+ * to a group that already shows a PDF, else opens in the note's group. The
+ * focus stays in the note unless the PDF lands in the note's own group. The
+ * tabs say what is open, not the editors: a tab restored with the window has
+ * none until it is shown.
+ */
+export async function openFromLink(
+  panels: PdfPanels,
+  file: vscode.Uri,
+  request: Pick<OpenRequest, "column" | "current">,
+): Promise<PdfPanel | undefined> {
+  const note =
+    request.column ?? vscode.window.tabGroups.activeTabGroup.viewColumn;
+  const tabs = vscode.window.tabGroups.all.flatMap(({ viewColumn, tabs }) =>
+    tabs.flatMap(({ input, isActive }) =>
+      input instanceof vscode.TabInputCustom && input.viewType === VIEW_TYPE
+        ? [{ uri: input.uri, viewColumn, visible: isActive }]
+        : [],
+    ),
+  );
+  const open = tabs.filter(
+    (tab) => tab.uri.with({ fragment: "" }).toString() === file.toString(),
+  );
+  const there = editorToShow(open, note) ?? open[0];
+  const column =
+    there?.viewColumn ??
+    tabs.find((tab) => tab.visible && tab.viewColumn !== note)?.viewColumn;
+  if (column === undefined) {
+    return openInActiveGroup(panels, file, request);
+  }
+  // The editors in other groups, so that the wait is for the one in `column`.
+  const elsewhere = new Set(
+    panels
+      .editorsOf(file)
+      .filter((panel) => panel.webviewPanel.viewColumn !== column),
+  );
+  if (!there?.visible) {
+    // The tab's own URI, which may carry a fragment: another one is another tab.
+    await vscode.commands.executeCommand(
+      "vscode.openWith",
+      there?.uri ?? file,
+      VIEW_TYPE,
+      { viewColumn: column, preserveFocus: column !== note },
+    );
+    // VS Code makes the group it opened into the active one, `preserveFocus`
+    // or not; the next Ctrl+W must not close the PDF from the note.
+    const nth = GROUP_NAMES[note - 1];
+    if (nth && vscode.window.tabGroups.activeTabGroup.viewColumn !== note) {
+      await vscode.commands.executeCommand(
+        `workbench.action.focus${nth}EditorGroup`,
+      );
+    }
+  }
+  return panels.waitForNew(file, elsewhere, request.current);
 }
 
 /**

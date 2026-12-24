@@ -75,19 +75,19 @@ async function openWith(
 test("a link opened in a new tab or beside keeps the focus when focusNewTab is off", async () => {
   for (const request of [{ side: false, tab: true }, { side: true }] as const) {
     const { options } = await openWith(false, request);
-    assert.deepEqual(options, { preserveFocus: true });
+    assert.deepEqual(options, { preserveFocus: true, fromLink: true });
   }
 });
 
 test("focusNewTab defaults to on: the new tab takes the focus", async () => {
   for (const focusNewTab of [undefined, true]) {
     const { options } = await openWith(focusNewTab, { side: false, tab: true });
-    assert.deepEqual(options, { preserveFocus: false });
+    assert.deepEqual(options, { preserveFocus: false, fromLink: true });
   }
 });
 
 test("a link followed in the current tab never changes the focus", async () => {
   const { place, options } = await openWith(false, { side: false });
   assert.equal(place, "here");
-  assert.deepEqual(options, { preserveFocus: false });
+  assert.deepEqual(options, { preserveFocus: false, fromLink: true });
 });

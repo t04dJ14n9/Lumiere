@@ -136,13 +136,7 @@ function loadNativeLinks() {
   const exports = loadModule(
     new URL("../../src/extension/plugins/pdf/native-links.ts", import.meta.url),
     {
-      vscode: {
-        commands: {
-          executeCommand: async (_command: string, target: Linkable) => {
-            opened.push(target);
-          },
-        },
-      },
+      vscode: {},
       "node:fs/promises": { realpath: async (value: string) => value },
       "node:path": path,
       "@workshop/l10n": l10n,
@@ -158,14 +152,16 @@ function loadNativeLinks() {
           delivered.push(location);
         },
       },
-      "./panels": { VIEW_TYPE: "vscodian.pdf.viewer" },
+      "./commands": {
+        openFromLink: async (_panels: unknown, file: Linkable) => {
+          opened.push(file);
+          return {};
+        },
+      },
       "../../../shared/command-ids": { OPEN_NATIVE_LINK_COMMAND_ID },
     },
   );
-  const panel = {};
-  (exports.registerNativeLinks as (panels: unknown) => unknown)({
-    waitFor: async () => panel,
-  });
+  (exports.registerNativeLinks as (panels: unknown) => unknown)({});
   return { options: captured.options!, delivered, opened };
 }
 

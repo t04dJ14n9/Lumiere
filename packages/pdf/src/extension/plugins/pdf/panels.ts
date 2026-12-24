@@ -36,14 +36,11 @@ export class PdfPanels
   async waitFor(
     uri: vscode.Uri,
     timeoutMs = 5_000,
-    column?: number,
-    current: () => boolean = () => true,
   ): Promise<PdfPanel | undefined> {
     const deadline = Date.now() + timeoutMs;
-    while (Date.now() < deadline && current()) {
+    while (Date.now() < deadline) {
       const panel =
-        this.active?.uri.toString() === uri.toString() &&
-        (column === undefined || this.active.webviewPanel.viewColumn === column)
+        this.active?.uri.toString() === uri.toString()
           ? this.active
           : undefined;
       if (panel) {
@@ -61,7 +58,7 @@ export class PdfPanels
   }
 
   /**
-   * Wait (briefly) for an editor of `uri` other than `known` to register. It
+   * Wait (briefly) for an editor of `uri` other than `known` to be there. It
    * may be in any group, which `waitFor` does not look at: that one wants
    * the editor the reader is in.
    */
