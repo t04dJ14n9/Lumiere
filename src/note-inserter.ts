@@ -1,7 +1,7 @@
 import type * as vscode from "vscode";
 import type { MarkdownWorkshopApi } from "@workshop/markdown/host";
 import type { NoteInserter } from "@workshop/pdf/host";
-import { planInsertion } from "./note-insertion";
+import type { planInsertion } from "./note-insertion";
 
 /** The part of VS Code the inserter uses; `vscode` itself, or a fake. */
 export type Workbench = Pick<
@@ -19,7 +19,7 @@ export interface VSCodianNotes {
 }
 
 /** The Markdown note used last: which, and in which of the two editors. */
-interface LastNote {
+export interface LastNote {
   uri: string;
   /** VSCodian's editor; missing for a text editor. */
   editorId?: string;
@@ -65,20 +65,10 @@ function trackLastNote(workbench: Workbench) {
   };
 }
 
-/** The text editor tab on the note, if one is open. */
-function textTab(workbench: Workbench, uri: string): vscode.Tab | undefined {
-  return workbench.window.tabGroups.all
-    .flatMap((group) => group.tabs)
-    .find(
-      ({ input }) =>
-        input instanceof workbench.TabInputText && input.uri.toString() === uri,
-    );
-}
-
 /**
  * Add Quote to Note: writes into the Markdown note the reader used last, in
  * VSCodian or a text editor. When it has been closed there is no note: no
- * other is written instead.
+ * other is written instead. The writing loads on first use (`note-write.ts`).
  */
 export function createNoteInserter(
   workbench: Workbench,
@@ -93,53 +83,8 @@ export function createNoteInserter(
       if (!last) {
         return false;
       }
-      const { uri, editorId } = last;
-      const panels = (vscodian.api()?.getEditors() ?? []).filter(
-        (editor) => editor.uri.toString() === uri,
-      );
-      const panel =
-        panels.find((editor) => editor.editorId === editorId) ?? panels[0];
-      const tab = textTab(workbench, uri);
-      if (tab && (editorId === undefined || !panel)) {
-        return insertIntoText(workbench, tab, text);
-      }
-      return panel
-        ? vscodian.insert(panel.editorId, (note, head) =>
-            planInsertion(note, head, text),
-          )
-        : false;
+      const { writeNote } = await import("./note-write");
+      return writeNote({ workbench, vscodian, note: last }, text);
     },
   };
-}
-
-async function insertIntoText(
-  workbench: Workbench,
-  tab: vscode.Tab,
-  text: string,
-): Promise<boolean> {
-  const { uri } = tab.input as vscode.TabInputText;
-  const document = await workbench.workspace.openTextDocument(uri);
-  const editor = await workbench.window.showTextDocument(document, {
-    viewColumn: tab.group.viewColumn,
-    preview: tab.isPreview,
-  });
-  const note = document.getText().replace(/\r\n/g, "\n");
-  const { active } = editor.selection;
-  const head =
-    document.offsetAt(active) -
-    (document.eol === workbench.EndOfLine.CRLF ? active.line : 0);
-  const { from, to, insert, caret } = planInsertion(note, head, text);
-  const position = (content: string, offset: number) => {
-    const lines = content.slice(0, offset).split("\n");
-    return new workbench.Position(lines.length - 1, lines.at(-1)!.length);
-  };
-  const range = new workbench.Range(position(note, from), position(note, to));
-  // One edit is one undo step; VS Code writes the note's own line ends.
-  if (!(await editor.edit((edit) => edit.replace(range, insert)))) {
-    return false;
-  }
-  const cursor = position(note.slice(0, from) + insert, caret);
-  editor.selection = new workbench.Selection(cursor, cursor);
-  editor.revealRange(new workbench.Range(cursor, cursor));
-  return true;
 }

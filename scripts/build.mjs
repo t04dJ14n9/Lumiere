@@ -42,9 +42,7 @@ execFileSync(process.execPath, ["--import", "tsx", "scripts/l10n.ts"], {
 for (const name of products) {
   buildProduct(name);
 }
-const host = await esbuild.build({
-  entryPoints: [path.join(root, "src/extension.ts")],
-  outfile: path.join(dist, "extension.js"),
+const hostOptions = {
   bundle: true,
   platform: "node",
   format: "cjs",
@@ -52,9 +50,29 @@ const host = await esbuild.build({
   external: ["vscode"],
   sourcemap: !production,
   minify: production,
-  metafile: true,
   logLevel: "info",
+};
+// Add Quote to Note's writing is a file of its own, loaded on first use.
+await esbuild.build({
+  ...hostOptions,
+  entryPoints: [path.join(root, "src/note-write.ts")],
+  outfile: path.join(dist, "note-write.js"),
+});
+const host = await esbuild.build({
+  ...hostOptions,
+  entryPoints: [path.join(root, "src/extension.ts")],
+  outfile: path.join(dist, "extension.js"),
+  metafile: true,
   plugins: [
+    {
+      name: "lazy-note-write",
+      setup(build) {
+        build.onResolve({ filter: /^\.\/note-write$/ }, () => ({
+          path: "./note-write.js",
+          external: true,
+        }));
+      },
+    },
     lazyBridgeServer("./pdf/agent-bridge-server.js"),
     lazyYaml("./markdown/yaml-runtime.cjs"),
     stripContributions,
