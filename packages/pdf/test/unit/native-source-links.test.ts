@@ -216,3 +216,40 @@ for (const destination of ["target.md", "other.md", "unknown"] as const) {
     }
   });
 }
+
+// A link's PDF may be in another editor group, which VS Code then makes the
+// active one, at first with the tab it showed before.
+for (const [shown, expected] of [
+  [["target.md"], true],
+  [["b.pdf", "target.md"], true],
+  [["b.pdf"], false],
+] as const) {
+  test(`the opener moving to another group showing ${shown.join(" then ")}: ${expected}`, async () => {
+    const entered = gate();
+    const blocked = gate();
+    const { opened, registration } = await setup(
+      async () => {},
+      async () => {
+        entered.release();
+        await blocked.promise;
+      },
+    );
+    try {
+      const [ticket] = await driver.tickets();
+      const pending = driver.invoke(ticket!);
+      await entered.promise;
+      for (const name of shown) {
+        driver.tab(name, 2);
+      }
+      if (!expected) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+      blocked.release();
+      assert.equal(await pending, expected);
+      assert.deepEqual(opened, expected ? ["one"] : []);
+      assert.equal(driver.listeners, 0);
+    } finally {
+      registration.dispose();
+    }
+  });
+}

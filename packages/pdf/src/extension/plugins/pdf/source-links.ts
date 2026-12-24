@@ -200,12 +200,12 @@ async function follow(
   return run.current();
 }
 
-/** Both VS Code's link and definition gestures may open the expected target. */
+/**
+ * Both VS Code's link and definition gestures may open the expected target, and
+ * a PDF may be shown where it already is, in another group.
+ */
 function ownsTab(ticket: Ticket, column: number): boolean {
   const group = vscode.window.tabGroups.activeTabGroup;
-  if (group.viewColumn !== column) {
-    return false;
-  }
   const input = group.activeTab?.input;
   if (
     !(input instanceof vscode.TabInputText) &&
@@ -226,7 +226,10 @@ function ownsTab(ticket: Ticket, column: number): boolean {
         parts.path.startsWith("/") ? root : vscode.Uri.joinPath(source, ".."),
         parts.path.replace(/^\//, ""),
       );
-  return uri === source.toString() || uri === target.toString();
+  return (
+    uri === target.toString() ||
+    (group.viewColumn === column && uri === source.toString())
+  );
 }
 
 /** Unrelated reader departure retires preflight; expected native transitions coexist. */
@@ -276,7 +279,11 @@ function watchSource(
   return stop;
 }
 
-/** Cursor briefly reports no tab input while replacing an editor with a custom pane. */
+/**
+ * Two transitions get a moment to settle: Cursor briefly reports no tab input
+ * while replacing an editor with a custom pane, and the group a PDF goes to can
+ * be active before it shows it.
+ */
 function watchTabOwnership(
   run: LinkRun,
   ticket: Ticket,
@@ -289,7 +296,7 @@ function watchTabOwnership(
   };
   const check = () => {
     const group = vscode.window.tabGroups.activeTabGroup;
-    if (group.viewColumn === column && group.activeTab?.input === undefined) {
+    if (group.viewColumn !== column || group.activeTab?.input === undefined) {
       transition ??= setTimeout(() => {
         transition = undefined;
         if (!ownsTab(ticket, column)) {
