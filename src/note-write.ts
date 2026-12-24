@@ -11,21 +11,17 @@ export async function writeNote(
   {
     workbench,
     vscodian,
-    note: { uri, editorId },
+    note,
   }: { workbench: Workbench; vscodian: VSCodianNotes; note: LastNote },
   text: string,
 ): Promise<boolean> {
+  const { uri, editorId } = note;
   const panels = (vscodian.api()?.getEditors() ?? []).filter(
     (editor) => editor.uri.toString() === uri,
   );
   const panel =
     panels.find((editor) => editor.editorId === editorId) ?? panels[0];
-  const tab = workbench.window.tabGroups.all
-    .flatMap((group) => group.tabs)
-    .find(
-      ({ input }) =>
-        input instanceof workbench.TabInputText && input.uri.toString() === uri,
-    );
+  const tab = textTab(workbench, note);
   if (tab && (editorId === undefined || !panel)) {
     return insertIntoText(workbench, tab, text);
   }
@@ -36,16 +32,41 @@ export async function writeNote(
     : false;
 }
 
+/** A tab of a text editor on the note, and the URI it has it as. */
+interface TextTab {
+  tab: vscode.Tab;
+  uri: vscode.Uri;
+}
+
+/** In the group the note was used in, else any; a diff has the note too. */
+function textTab(workbench: Workbench, note: LastNote): TextTab | undefined {
+  const tabs = workbench.window.tabGroups.all
+    .flatMap((group) => group.tabs)
+    .flatMap((tab): TextTab[] => {
+      const { input } = tab;
+      let uri: vscode.Uri | undefined;
+      if (input instanceof workbench.TabInputText) {
+        uri = input.uri;
+      } else if (input instanceof workbench.TabInputTextDiff) {
+        uri = input.modified;
+      }
+      return uri?.toString() === note.uri ? [{ tab, uri }] : [];
+    });
+  return (
+    tabs.find(({ tab }) => tab.group.viewColumn === note.viewColumn) ?? tabs[0]
+  );
+}
+
 async function insertIntoText(
   workbench: Workbench,
-  tab: vscode.Tab,
+  { tab, uri }: TextTab,
   text: string,
 ): Promise<boolean> {
-  const { uri } = tab.input as vscode.TabInputText;
   const document = await workbench.workspace.openTextDocument(uri);
   const editor = await workbench.window.showTextDocument(document, {
     viewColumn: tab.group.viewColumn,
-    preview: tab.isPreview,
+    // A diff is left as it is: the note opens beside it in its group.
+    preview: tab.isPreview && tab.input instanceof workbench.TabInputText,
   });
   const note = document.getText().replace(/\r\n/g, "\n");
   const { active } = editor.selection;

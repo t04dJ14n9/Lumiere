@@ -17,6 +17,10 @@ class TabInputText {
   constructor(readonly uri: FakeUri) {}
 }
 
+class TabInputTextDiff {
+  constructor(readonly modified: FakeUri) {}
+}
+
 /** A workbench with text editors over CRLF notes, and VSCodian's editors. */
 function workbench(notes: Record<string, string>) {
   let onText: (editor: unknown) => void = () => undefined;
@@ -68,11 +72,16 @@ function workbench(notes: Record<string, string>) {
       return [path, editor];
     }),
   );
-  const tabs = Object.keys(notes).map((path) => ({
+  const tabs: {
+    input: TabInputText | TabInputTextDiff;
+    group: { viewColumn: number };
+    isPreview: boolean;
+  }[] = Object.keys(notes).map((path) => ({
     input: new TabInputText(uri(path)),
     group: { viewColumn: 1 },
     isPreview: false,
   }));
+  const shown: object[] = [];
   const vscodian: { editorId: string; uri: FakeUri }[] = [];
   const written: string[] = [];
   const fake = {
@@ -82,7 +91,8 @@ function workbench(notes: Record<string, string>) {
         onText = listener;
       },
       tabGroups: { all: [{ tabs }] },
-      showTextDocument: async (document: { uri: FakeUri }) => {
+      showTextDocument: async (document: { uri: FakeUri }, options: object) => {
+        shown.push(options);
         const path = document.uri.toString().slice("file://".length);
         opened.push(path);
         return editors[path];
@@ -113,6 +123,7 @@ function workbench(notes: Record<string, string>) {
     },
     EndOfLine: { LF: 1, CRLF: 2 },
     TabInputText,
+    TabInputTextDiff,
   };
   let active: (typeof vscodian)[number] | undefined;
   const api = {
@@ -138,7 +149,9 @@ function workbench(notes: Record<string, string>) {
     tabs,
     written,
     opened,
-    focusText: (path: string) => onText(editors[path]),
+    shown,
+    focusText: (path: string, viewColumn = 1) =>
+      onText(Object.assign(editors[path]!, { viewColumn })),
     focusVSCodian: (editorId: string, path: string) => {
       active = { editorId, uri: uri(path) };
       vscodian.push(active);
@@ -199,4 +212,27 @@ test("once the note used last is closed, no other note is written", async () => 
   bench.tabs.length = 0;
   assert.equal(await bench.inserter.insert("x\n"), false);
   assert.equal(bench.editors["/a.md"]!.note.edits, 0);
+});
+
+test("a note open in two groups is written in the one used last", async () => {
+  const bench = workbench({ "/a.md": "A" });
+  bench.tabs.push({ ...bench.tabs[0]!, group: { viewColumn: 2 } });
+  bench.focusText("/a.md", 2);
+  bench.leaveForPdf();
+  assert.equal(await bench.inserter.insert("x\n"), true);
+  assert.deepEqual(bench.shown, [{ viewColumn: 2, preview: false }]);
+});
+
+test("a note used in a diff is written, and the diff stays", async () => {
+  const bench = workbench({ "/a.md": "A" });
+  bench.tabs[0] = {
+    input: new TabInputTextDiff(uri("/a.md")),
+    group: { viewColumn: 2 },
+    isPreview: true,
+  };
+  bench.focusText("/a.md", 2);
+  bench.leaveForPdf();
+  assert.equal(await bench.inserter.insert("x\n"), true);
+  assert.deepEqual(bench.shown, [{ viewColumn: 2, preview: false }]);
+  assert.equal(bench.editors["/a.md"]!.note.edits, 1);
 });

@@ -7,7 +7,10 @@ import type { planInsertion } from "./note-insertion";
 export type Workbench = Pick<
   typeof vscode,
   "window" | "workspace" | "Position" | "Range" | "Selection" | "EndOfLine"
-> & { TabInputText: typeof vscode.TabInputText };
+> & {
+  TabInputText: typeof vscode.TabInputText;
+  TabInputTextDiff: typeof vscode.TabInputTextDiff;
+};
 
 /** VSCodian's side of the insertion (`insertIntoNote`). */
 export interface VSCodianNotes {
@@ -23,6 +26,8 @@ export interface LastNote {
   uri: string;
   /** VSCodian's editor; missing for a text editor. */
   editorId?: string;
+  /** A text editor's group: the note can be open in two. */
+  viewColumn?: vscode.ViewColumn | undefined;
 }
 
 /** Which Markdown note the reader used last, as they move between editors. */
@@ -35,7 +40,10 @@ function trackLastNote(workbench: Workbench) {
   const useText = (editor: vscode.TextEditor | undefined): void => {
     const document = editor?.document;
     if (document?.languageId === "markdown" && isWritten(document.uri)) {
-      last = { uri: document.uri.toString() };
+      last = {
+        uri: document.uri.toString(),
+        viewColumn: editor!.viewColumn,
+      };
     }
   };
   return {
