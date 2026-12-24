@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { t } from "@workshop/l10n";
+import { configureL10n, t } from "@workshop/l10n";
 import {
   formatValue,
   numberProblem,
@@ -15,8 +15,12 @@ type Item = vscode.QuickPickItem & { entry?: SettingEntry };
  * VSCodian PDF: Change Setting…: every contributed setting in one list, grouped, with its
  * current value; picking one edits it by its type. Values are read and written
  * under the keys of the Settings editor (see `PdfSettings.update`).
+ *
+ * This is a file of its own, loaded on first use (scripts/build.mjs), so it
+ * has its own copy of the translations' module to set up.
  */
 export async function changeSetting(settings: PdfSettings): Promise<void> {
+  configureL10n(vscode.l10n.bundle, vscode.env.language);
   const entries = settingEntries(settings.properties());
   const config = vscode.workspace.getConfiguration();
   const items: Item[] = [];

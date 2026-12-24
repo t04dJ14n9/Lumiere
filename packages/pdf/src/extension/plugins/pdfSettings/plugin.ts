@@ -8,7 +8,6 @@ import {
 import type { Plugin } from "@workshop/core";
 import type { PdfSettings } from "../../settings";
 import type {} from "../services";
-import { changeSetting } from "./change-setting";
 import { openSettingsEditor } from "../../settings-editor";
 import manifest from "./manifest";
 import { SETTINGS_COMMAND_IDS } from "../../../shared/command-ids";
@@ -56,7 +55,8 @@ export const pdfSettingsPlugin: Plugin = {
           vscode.commands.executeCommand,
           settings.searchFilter,
         ),
-      changeSetting: () => changeSetting(settings),
+      changeSetting: async () =>
+        (await import("./change-setting")).changeSetting(settings),
       toggleSmoothScrolling: () => toggleSmoothScrolling(settings),
       toggleKeyboardShortcuts: () => toggleKeyboardShortcuts(settings),
       setDefaultZoom: () => setDefaultZoom(settings),

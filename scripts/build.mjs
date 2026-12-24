@@ -52,12 +52,19 @@ const hostOptions = {
   minify: production,
   logLevel: "info",
 };
-// Add Quote to Note's writing is a file of its own, loaded on first use.
-await esbuild.build({
-  ...hostOptions,
-  entryPoints: [path.join(root, "src/note-write.ts")],
-  outfile: path.join(dist, "note-write.js"),
-});
+// Host code that is needed now and then: each is a file of its own that the
+// host loads on first use, where it imports it dynamically by this name.
+const onFirstUse = {
+  "change-setting": "packages/pdf/src/extension/plugins/pdfSettings",
+  "note-write": "src",
+};
+for (const [name, folder] of Object.entries(onFirstUse)) {
+  await esbuild.build({
+    ...hostOptions,
+    entryPoints: [path.join(root, folder, `${name}.ts`)],
+    outfile: path.join(dist, `${name}.js`),
+  });
+}
 const host = await esbuild.build({
   ...hostOptions,
   entryPoints: [path.join(root, "src/extension.ts")],
@@ -65,12 +72,13 @@ const host = await esbuild.build({
   metafile: true,
   plugins: [
     {
-      name: "lazy-note-write",
+      name: "on-first-use",
       setup(build) {
-        build.onResolve({ filter: /^\.\/note-write$/ }, () => ({
-          path: "./note-write.js",
-          external: true,
-        }));
+        build.onResolve({ filter: /^\.\// }, ({ path: file, kind }) =>
+          kind === "dynamic-import" && Object.hasOwn(onFirstUse, file.slice(2))
+            ? { path: `${file}.js`, external: true }
+            : undefined,
+        );
       },
     },
     lazyBridgeServer("./pdf/agent-bridge-server.js"),
