@@ -1,5 +1,6 @@
 import type { Plugin } from "@workshop/core";
 import type {} from "../vault/api";
+import type {} from "../../shared/pdf-link-fragments";
 import type { HostSettings } from "../../shared/host";
 import {
   CREATE_COMMAND,
@@ -14,8 +15,10 @@ import {
   SORT_ALPHABETICAL_REVERSE_CONTEXT,
   SORT_BY_ALPHABETICAL,
   SORT_BY_ALPHABETICAL_REVERSE,
+  SORT_BY_DOCUMENT,
   SORT_BY_MODIFIED,
   SORT_BY_MODIFIED_REVERSE,
+  SORT_DOCUMENT_CONTEXT,
   SORT_MODIFIED_CONTEXT,
   SORT_MODIFIED_REVERSE_CONTEXT,
   SORT_SETTING,
@@ -60,6 +63,14 @@ async function createLinkedNote(
   }
 }
 
+/** A row opens at a mention's offset, or at its link's `#…` part. */
+function openAt(at: unknown): { offset?: number; fragment?: string } {
+  if (typeof at === "string") {
+    return { fragment: at };
+  }
+  return at === undefined ? {} : { offset: Number(at) };
+}
+
 function wireRefresh(
   ctx: OutgoingCtx,
   source: OutgoingLinksTree,
@@ -89,12 +100,18 @@ function wireRefresh(
   ctx.effect(() => ctx.activeEditor.onNoteChanged(schedule));
   ctx.effect(() => ctx.settings.onChange(schedule));
   ctx.effect(() => ctx.on("vault/resolved", schedule));
+  // A file created, deleted or renamed can leave nothing to parse, and so no
+  // `vault/resolved`.
   ctx.effect(() =>
-    ctx.hostCommands.register(OPEN_COMMAND, (uri, offset) =>
-      ctx.vaults.open(
-        String(uri),
-        offset === undefined ? {} : { offset: Number(offset) },
-      ),
+    ctx.on("vault/changed", (_root, change) => {
+      if (change.type !== "modify") {
+        schedule();
+      }
+    }),
+  );
+  ctx.effect(() =>
+    ctx.hostCommands.register(OPEN_COMMAND, (uri, at) =>
+      ctx.vaults.open(String(uri), openAt(at)),
     ),
   );
   ctx.effect(() =>
@@ -111,6 +128,11 @@ function wireSortMenus(ctx: OutgoingCtx, schedule: () => void) {
     await syncOutgoingSortContext(ctx);
     schedule();
   };
+  ctx.effect(() =>
+    ctx.hostCommands.register(SORT_BY_DOCUMENT, () =>
+      setSort(NEXT_SORT.document),
+    ),
+  );
   ctx.effect(() =>
     ctx.hostCommands.register(SORT_BY_ALPHABETICAL, () =>
       setSort(NEXT_SORT.alphabetical),
@@ -134,6 +156,7 @@ function wireSortMenus(ctx: OutgoingCtx, schedule: () => void) {
   ctx.effect(() => () => {
     void (async () => {
       for (const key of [
+        SORT_DOCUMENT_CONTEXT,
         SORT_ALPHABETICAL_CONTEXT,
         SORT_ALPHABETICAL_REVERSE_CONTEXT,
         SORT_MODIFIED_CONTEXT,
@@ -207,14 +230,19 @@ export const outgoingLinksHost: Plugin = {
       "settings",
       "navigation",
     ],
+    optional: ["pdfLinkFragments"],
   },
   apply(ctx) {
     const sortOrder = (): OutgoingSortOrder =>
-      parseSortOrder(ctx.settings.get(SORT_SETTING, "alphabetical"));
-    const source = new OutgoingLinksTree(ctx.vaults, sortOrder, () =>
-      wantsExtraContext(ctx.settings),
+      parseSortOrder(ctx.settings.get(SORT_SETTING, "document"));
+    const source = new OutgoingLinksTree(
+      ctx.vaults,
+      sortOrder,
+      () => wantsExtraContext(ctx.settings),
+      ctx.pdfLinkFragments,
     );
     const tree = ctx.views.tree(VIEW_ID, source, { publishReady: true });
+    source.onUnlinkedCounted = () => tree.refresh();
     ctx.effect(() => () => tree.dispose());
     const { refresh, schedule } = wireRefresh(ctx, source, tree);
     wireSortMenus(ctx, schedule);
@@ -229,7 +257,12 @@ async function syncOutgoingSortContext(ctx: {
     execute(command: string, ...args: unknown[]): Promise<unknown>;
   };
 }): Promise<void> {
-  const order = parseSortOrder(ctx.settings.get(SORT_SETTING, "alphabetical"));
+  const order = parseSortOrder(ctx.settings.get(SORT_SETTING, "document"));
+  await ctx.hostCommands.execute(
+    "setContext",
+    SORT_DOCUMENT_CONTEXT,
+    order === "document",
+  );
   await ctx.hostCommands.execute(
     "setContext",
     SORT_ALPHABETICAL_CONTEXT,

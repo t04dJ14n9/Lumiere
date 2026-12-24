@@ -66,7 +66,9 @@ The recordings below were made with Lumière, before the extension became VSCodi
   **Tags** view; `query` blocks, with Obsidian's search syntax, that show live
   results in a note; **Open Vault Graph**, global or local.
 - **Backlinks and Forward Links** views in VSCodian's side bar, with unlinked
-  mentions (Forward Links is Obsidian's Outgoing links). Both are on by
+  mentions (Forward Links is Obsidian's Outgoing links; it lists the note's
+  links in the order written, notes not created yet among them, and for a link
+  to a page of a PDF the page and the quoted passage). Both are on by
   default, as in Obsidian; turn off `vscodian.markdown.plugins.backlinks.enabled`
   and `vscodian.markdown.plugins.outgoingLinks.enabled` to hide them. Backlinks
   follows the note or the PDF in front: for a PDF it lists the notes that link

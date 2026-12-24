@@ -19,7 +19,7 @@ export interface CachedFile {
  * The digest pinned in snapshot-version.test.ts fails when the parser's output
  * changes.
  */
-export const SNAPSHOT_VERSION = 7;
+export const SNAPSHOT_VERSION = 8;
 /** Metadata is split by hash into this many files, each parsed on its own turn. */
 const SHARD_COUNT = 128;
 const SHARDS = Array.from({ length: SHARD_COUNT }, (_, shard) => String(shard));

@@ -1,4 +1,3 @@
-import { t } from "@workshop/l10n";
 import {
   isEmbed,
   linkpathOf,
@@ -6,12 +5,8 @@ import {
   vaultLinks,
 } from "../../markdown/metadata/linkpaths";
 import { fileAtLinkLocation } from "../../shared/link-location";
-import type { PdfLinkFragments } from "../../shared/pdf-link-fragments";
 import type { LinkSyntax } from "../../shared/vault-path";
 import type { Backlink, VaultIndex } from "../vault/api";
-
-/** How much of a quoted passage a row shows. */
-const QUOTE_LENGTH = 60;
 
 /**
  * Whether a link written in `source` opens the PDF at `pdfPath`. A Markdown
@@ -54,32 +49,4 @@ export function pdfBacklinks(index: VaultIndex, pdfPath: string): Backlink[] {
     ).length;
     return count > 0 ? [{ path, count }] : [];
   });
-}
-
-/**
- * What a link's fragment adds to its row in a PDF's Backlinks: the page it
- * names and the passage it quotes, shortened. Nothing for a link that names
- * neither, and nothing without VSCodian PDF's reader to say what a fragment
- * means.
- */
-export function pdfLinkDescription(
-  fragments: PdfLinkFragments | undefined,
-  fragment: string | undefined,
-): string | undefined {
-  if (!fragments || fragment === undefined) {
-    return undefined;
-  }
-  const { page, quote } = fragments.read(fragment);
-  const parts = [
-    page === undefined ? undefined : t("p. {0}", page),
-    quote === undefined ? undefined : `“${shortened(quote)}”`,
-  ].filter((part) => part !== undefined);
-  return parts.length > 0 ? parts.join(" · ") : undefined;
-}
-
-function shortened(quote: string): string {
-  const letters = [...quote];
-  return letters.length > QUOTE_LENGTH
-    ? `${letters.slice(0, QUOTE_LENGTH).join("").trimEnd()}…`
-    : quote;
 }

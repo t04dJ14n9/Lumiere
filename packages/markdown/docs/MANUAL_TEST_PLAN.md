@@ -867,8 +867,10 @@ VSCodian activity-bar container. Turn off
    context line each, and **Unlinked mentions** lists notes that mention
    "Target" without linking. The status bar shows the backlink count.
 2. Click a context line: the note opens at the link.
-3. **Forward Links** (Obsidian's Outgoing links) for `Links.md` lists its targets and `Missing note`
-   under not created yet.
+3. **Forward Links** (Obsidian's Outgoing links) for `Links.md` lists what it links to in the order
+   written, `Missing note` in its place with a new-file icon; a click on it creates the note.
+   The two links to `papers/a.pdf` of step 6 name `p. 3` (the second with the
+   quoted passage too), without a question mark, and a click opens that page.
 4. Edit a note to add a link without saving: both views update; closing
    without saving reverts them.
 5. Switch to the note's text editor: both views follow the note, and the
@@ -1521,6 +1523,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.marp.keepInWorkshop` — Keep Marp Deck in VSCodian | unbound | On a disposable fixture, run Keep Marp Deck in VSCodian; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.toggleInlineMath` — Toggle Inline Math | unbound | On a disposable fixture, run Toggle Inline Math; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.insertMathBlock` — Insert Math Block | unbound | On a disposable fixture, run Insert Math Block; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outgoingLinks.sortByDocument` — ✓ Order in the note | unbound | On a disposable fixture, run ✓ Order in the note; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.outgoingLinks.sortByAlphabetical` — ✓ File name (A to Z) | unbound | On a disposable fixture, run ✓ File name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.outgoingLinks.sortByAlphabeticalReverse` — ✓ File name (Z to A) | unbound | On a disposable fixture, run ✓ File name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.outgoingLinks.sortByModifiedTime` — ✓ Modified time (new to old) | unbound | On a disposable fixture, run ✓ Modified time (new to old); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1689,7 +1692,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.marp.open` | `"workbench"` | workbench / textEditor; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.math.macros` | `{}` | object; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.obsidianCompat.configFolder` | `".obsidian"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.outgoingLinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.outgoingLinks.sortOrder` | `"document"` | document / alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.outgoingLinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.outline.followCursor` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.outline.expandMode` | `"accordion"` | accordion / all; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

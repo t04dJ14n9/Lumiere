@@ -1,13 +1,13 @@
 import { metadata } from "./metadata";
 import {
   isEmbed,
+  isInternalLink,
   linkpathOf,
   linkSyntax,
   vaultLinks,
 } from "./metadata/linkpaths";
 import type { LinkMetadata, Position } from "./metadata";
 import { splitLinktext, type LinkSyntax } from "../shared/vault-path";
-import { WIDE } from "../shared/fuzzy";
 
 /** One line of context for a mention, shown under its note. */
 export interface MentionLine {
@@ -58,9 +58,9 @@ function linkedLine(
 
 /**
  * Lines that mention one of the note's names (its basename and aliases) as a
- * whole word outside any link, as Obsidian's **Unlinked mentions**. Each Han
- * or kana character is a word of its own, except that a name of one character
- * must stand apart. Properties are not searched.
+ * whole word, as Obsidian's **Unlinked mentions**. A mention wholly inside a
+ * link to a place in the vault is skipped; code, comments, headings and
+ * external links are searched. Properties are not.
  */
 export function unlinkedLines(
   text: string,
@@ -90,8 +90,9 @@ export function unlinkedSearch(
     const mentions: MentionLine[] = [];
     for (const match of matches) {
       const offset = match.index;
+      const end = offset + match[0].length;
       const isInside = skipped.some(
-        ([from, to]) => offset >= from! && offset < to!,
+        ([from, to]) => offset >= from! && end <= to!,
       );
       if (offset >= bodyStart && !isInside) {
         mentions.push(
@@ -103,14 +104,13 @@ export function unlinkedSearch(
   };
 }
 
-/** Where a text can hold a mention: its lines, past properties, outside links. */
+/** Where a text can hold a mention: its lines, past properties, and its links. */
 function searchable(text: string) {
   const note = metadata(text);
   return {
-    skipped: [...note.links, ...note.embeds].map((link) => [
-      link.position.start.offset,
-      link.position.end.offset,
-    ]),
+    skipped: [...note.links, ...note.embeds]
+      .filter(isInternalLink)
+      .map((link) => [link.position.start.offset, link.position.end.offset]),
     bodyStart: note.frontmatter ? frontmatterEnd(text) : 0,
     lines: text.split("\n"),
   };
@@ -145,20 +145,23 @@ function escaped(name: string): string {
   return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-const LETTER = "[\\p{L}\\p{N}]";
-/** A letter or digit that makes one word with the one beside it. */
-const JOINING = `(?!${WIDE.source})${LETTER}`;
+/**
+ * A letter or digit that makes one word with the one beside it. As in
+ * Obsidian, Tibetan, kana, Han and Korean syllables do not: a name matches
+ * inside running text in them. Half-width kana and full-width letters do.
+ */
+const JOINING =
+  "(?![\\u0F00-\\u0FFF\\u3040-\\u30FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uAC00-\\uD7A3\\uF900-\\uFAFF\\u{20000}-\\u{3FFFF}])[\\p{L}\\p{N}]";
+const STARTS_JOINING = new RegExp(`^${JOINING}`, "u");
+// Only a letter or digit itself asks for a boundary: a name that ends in a
+// vowel sign or a combining accent (`कहानी`) is found before more letters too.
+const ENDS_JOINING = new RegExp(`${JOINING}$`, "u");
 
 /** `name` as a pattern that does not match inside a longer word. */
 function wholeWord(name: string): string {
-  const chars = [...name];
-  const literal = escaped(name);
-  if (chars.length === 1) {
-    return `(?<!${LETTER})${literal}(?!${LETTER})`;
-  }
-  const before = WIDE.test(chars[0]!) ? "" : `(?<!${JOINING})`;
-  const after = WIDE.test(chars.at(-1)!) ? "" : `(?!${JOINING})`;
-  return `${before}${literal}${after}`;
+  const before = STARTS_JOINING.test(name) ? `(?<!${JOINING})` : "";
+  const after = ENDS_JOINING.test(name) ? `(?!${JOINING})` : "";
+  return `${before}${escaped(name)}${after}`;
 }
 
 function frontmatterEnd(text: string): number {

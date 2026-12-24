@@ -45,7 +45,7 @@
   "Format text with commands, keys and the right-click menu: bold, highlight, headings, lists, links and moving lines.": "用命令、快捷键和右键菜单设置格式：加粗、高亮、标题、列表、链接和移动行。",
   "Formatting": "格式",
   "Forward links": "正向链接",
-  "Forward links view: the notes and files the active note links to, and links not created yet.": "正向链接视图：活动笔记链接到的笔记和文件，以及尚未创建的链接。",
+  "Forward links view: what the active note links to, notes not created yet among them, and unlinked mentions.": "正向链接视图：活动笔记链接到的内容（包括尚未创建的笔记）以及未链接提及。",
   "Git change bars": "Git 更改栏",
   "Highlight rendered and editable code fences; copy code.": "高亮显示渲染后及可编辑的代码围栏，并支持复制代码。",
   "IDE Context for Agents": "供代理使用的 IDE 上下文",

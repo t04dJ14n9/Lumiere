@@ -19,9 +19,10 @@ lines are found by parsing each linking note's
 current text. A linking note's row starts open, showing its lines, and its
 name opens the note at the first of them. Unlinked mentions are computed only when that section is
 expanded: every other note, one that already links here included, is searched for the
-note's basename and aliases as whole words, outside links and properties
-(each Han or kana character counts as a word, so a Chinese or Japanese name is
-found inside running text; a one-character name must stand apart).
+note's basename and aliases as whole words, outside properties and links to
+places in the vault (code, comments, headings and external links are
+searched). Tibetan, kana, Han and Korean characters join no word, so such a
+name, of one character too, is found inside running text, as in Obsidian.
 The view refreshes after every typing pause, so each note's lines are kept
 while its text cannot have changed (its `VaultIndex.revision` is the one
 taken before the text was read) and for the same names; the lines of linking
@@ -56,7 +57,9 @@ first note or PDF is located.
 - `host.ts`: the plugin: view, status bar, refresh and the open command.
 - `tree.ts`: the view's tree for one note or PDF.
 - `sort.ts`: Obsidian's sort orders for the listed notes.
-- `pdf-links.ts`: the notes that link to a PDF and what each link says (page, quoted passage).
+- `pdf-links.ts`: the notes that link to a PDF, and which links open it.
+- What each link says (page, quoted passage): `src/shared/pdf-link-fragments.ts`
+  (shared with Forward Links).
 - `unlinked-cache.ts`: the mention lines found in each note, linked and unlinked, kept until they may have changed.
 - Linked/unlinked mention line matching lives in `src/markdown/mentions.ts` (shared with Forward links).
 - `manifest.ts`: the view contribution.

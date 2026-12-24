@@ -17,13 +17,16 @@ import { linkedLines, unlinkedLines } from "../../markdown/mentions";
 import { versionStamp } from "../../shared/version-stamp";
 import { contributionId } from "../../shared/setting-schema";
 import type { MentionLine, MentionOptions } from "../../markdown/mentions";
-import type { PdfLinkFragments } from "../../shared/pdf-link-fragments";
+import {
+  pdfLinkDescription,
+  type PdfLinkFragments,
+} from "../../shared/pdf-link-fragments";
 import {
   parseSortOrder,
   sortBacklinkPaths,
   type BacklinkSortOrder,
 } from "./sort";
-import { linksToPdf, pdfBacklinks, pdfLinkDescription } from "./pdf-links";
+import { linksToPdf, pdfBacklinks } from "./pdf-links";
 import { t } from "@workshop/l10n";
 
 export { parseSortOrder, sortBacklinkPaths, type BacklinkSortOrder };

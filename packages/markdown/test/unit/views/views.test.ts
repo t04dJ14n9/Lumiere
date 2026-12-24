@@ -145,19 +145,17 @@ test("a note whose link is gone from its text opens without a position", async (
   await root.dispose();
 });
 
-test("outgoing links list resolved files, unresolved, and unlinked mentions", async () => {
+test("outgoing links list what the note links to, and unlinked mentions", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new OutgoingLinksTree(vaults);
   await tree.setNote(uriOf("Target.md"));
   assert.deepEqual(await render(tree), [
-    ["Links (1)", ["Other (×2)"]],
-    ["Not created yet (1)", ["Missing"]],
+    ["Links (2)", ["Missing", "Other"]],
     ["Unlinked mentions", []],
   ]);
   await tree.setNote(uriOf("C.md"));
   assert.deepEqual(await render(tree), [
     ["Links (0)", []],
-    ["Not created yet (0)", []],
     [
       "Unlinked mentions",
       [
@@ -214,14 +212,44 @@ test("a note with a link and a bare mention is listed as linked and as unlinked"
   }
 });
 
+test("Forward Links refreshes when a file is created, deleted or renamed", async () => {
+  const { vaults } = memoryVaults(notes);
+  const fake = fakeViews({});
+  let lookups = 0;
+  const locate = vaults.locate.bind(vaults);
+  vaults.locate = (uri) => {
+    lookups++;
+    return locate(uri);
+  };
+  const root = createRoot();
+  root.provide("vaults", vaults);
+  provideHostServices(root, fake.host);
+  root.plugin(outgoingLinksHost);
+  await root.settled();
+  fake.setActive(uriOf("A.md"));
+  await wait(400);
+  const before = lookups;
+  root.emit("vault/changed", "memory:///vault", {
+    type: "modify",
+    path: "Other.md",
+  });
+  await wait(400);
+  assert.equal(lookups, before);
+  root.emit("vault/changed", "memory:///vault", {
+    type: "delete",
+    path: "Target.md",
+  });
+  await wait(400);
+  assert.equal(lookups, before + 1);
+  await root.dispose();
+});
+
 test("outgoing unresolved links create and open the missing note", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new OutgoingLinksTree(vaults);
   await tree.setNote(uriOf("Target.md"));
-  const unresolved = (await tree.roots()).find(
-    (node) => node.id === "unresolved",
-  )!;
-  const [missing] = await tree.children(unresolved);
+  const links = (await tree.roots()).find((node) => node.id === "links")!;
+  const [missing] = await tree.children(links);
   assert.equal(missing!.label, "Missing");
   assert.deepEqual(missing!.command, {
     id: CREATE_COMMAND,

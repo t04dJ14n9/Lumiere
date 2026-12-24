@@ -51,7 +51,7 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
         ? decodeURI(uri.slice(root.length + 1))
         : undefined,
   };
-  const opened: { uri: string; offset?: number }[] = [];
+  const opened: { uri: string; offset?: number; fragment?: string }[] = [];
   const vaults: Vaults = {
     forDocument: async () => vault,
     forWorkspace: async () => vault,
@@ -64,6 +64,9 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
       opened.push({
         uri,
         ...(options?.offset === undefined ? {} : { offset: options.offset }),
+        ...(options?.fragment === undefined
+          ? {}
+          : { fragment: options.fragment }),
       });
     },
     all: () => [vault],

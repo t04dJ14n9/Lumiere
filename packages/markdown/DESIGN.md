@@ -1108,10 +1108,12 @@ Short specifications, beyond the source's tested behaviour:
   removes the in-webview outline panel and its
   **Toggle Outline** title action.
 - **backlinks** and **outgoingLinks**: native views in the VSCodian
-  activity-bar container (§25). Group by file, one trimmed context line per
-  reference, collapsed **Unlinked mentions** section (basename occurrences
-  outside links, computed on demand), and a status bar count for the active
-  note (inverting `resolvedLinks`). Both are on by default, as Obsidian's core
+  activity-bar container (§25). Backlinks groups by file with one trimmed
+  context line per reference and has a status bar count for the active note
+  (inverting `resolvedLinks`); Forward Links lists one row per destination and
+  `#…` part in the order of the note, read in Obsidian 1.16.2. Both have a
+  collapsed **Unlinked mentions** section (names and aliases of notes outside
+  links into the vault, computed on demand). Both are on by default, as Obsidian's core
   plugins are (owner decision, 2026-12-15); turning a switch off hides its
   view. Backlinks is one view that follows the note or PDF in front: for a PDF
   it lists the notes that link to it, each line naming the link's page and

@@ -15,7 +15,7 @@ const CORPUS = [
   "Tags: #a #b/c #0~#11 #12/#13 !!#0000ff (#q) [#r] #中文，标点 #ta~b #🙂em",
   "Links: [[Target]] [[Target#Heading|alias]] [[Target#^block]] ![[pic.png|200]]",
   "[md](Other.md#part) ![img](assets/a.png) https://example.com",
-  "## Heading two\n\nPara with a block id ^block-1\n\n- [ ] task\n- [x] done",
+  "## Heading two\n## **Marked** heading\n\nPara with a block id ^block-1\n\n- [ ] task\n- [x] done",
   "Footnote[^1] and #tag-in-text.\n\n[^1]: Note with #footnote-tag.",
   "```js\n#not-a-tag [[NotALink]]\n```\n\n`#code` and %%#comment%% #after",
   "---\n# Heading\n[[Target]] #unclosed",
@@ -27,8 +27,8 @@ const CORPUS = [
 
 /** The digest for this SNAPSHOT_VERSION; change both together. */
 const PINNED = {
-  version: 7,
-  digest: "78449fd4a7813df72ed106bc29b99b0d4525dbeaee59c32c4730dbc7d66d0385",
+  version: 8,
+  digest: "aeb56186637810ae6c884ec2ba8e9aa975a55172028a7ac02be5bda04ff7803b",
 };
 
 test("the parser's output is pinned to the snapshot version, so cached vaults are parsed again when it changes", () => {

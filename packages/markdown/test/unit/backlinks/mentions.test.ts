@@ -82,14 +82,54 @@ test("extraContext surrounds the match with adjacent lines", () => {
   assert.equal(plain?.after, undefined);
 });
 
-test("a Han or kana name is mentioned inside running text, and so is a Latin one beside it", () => {
+test("a Han, kana or Korean name is mentioned inside running text, and so is a Latin one beside it", () => {
   const found = (text: string, name: string) =>
     unlinkedLines(text, [name]).map((line) => line.col);
   assert.deepEqual(found("今天讨论了项目计划的进度。", "项目计划"), [5]);
   assert.deepEqual(found("関連は東京大学です", "東京大学"), [3]);
+  assert.deepEqual(found("우리나라말", "나라"), [2]);
   assert.deepEqual(found("这个API很好", "api"), [2]);
   assert.deepEqual(found("看API2和xAPI", "API"), []);
   assert.deepEqual(found("第API章", "第API章"), [0]);
-  // One character would match nearly every line: it stays a word of its own.
-  assert.deepEqual(found("我的书，书。", "书"), [4]);
+  // As in Obsidian, one character is no exception.
+  assert.deepEqual(found("我的书，书。", "书"), [2, 4]);
+  // Half-width kana and full-width letters are letters of a word.
+  assert.deepEqual(found("ｱｶﾈ ﾊﾅ", "ｶﾈ"), []);
+  assert.deepEqual(found("ＡＢＣ", "ＢＣ"), []);
+});
+
+test("a name is a word only at the ends where it starts or ends with a letter or digit", () => {
+  const found = (text: string, name: string) =>
+    unlinkedLines(text, [name]).map((line) => line.col);
+  assert.deepEqual(found("apple-pie Apple_tart (apple)", "apple"), [0, 10, 22]);
+  assert.deepEqual(found("apples pineapple", "apple"), []);
+  assert.deepEqual(found("C++x", "C++"), [0]);
+  assert.deepEqual(found("ASP.NET", ".net"), [3]);
+  assert.deepEqual(found("x1.netx", ".net"), []);
+  assert.deepEqual(found("a 🌲b and 🌲 b", "🌲"), [2, 10]);
+});
+
+test("only a mention wholly inside a link to a place in the vault is skipped", () => {
+  const found = (text: string) =>
+    unlinkedLines(text, ["Atlas"]).map((line) => line.col);
+  // Obsidian lists a mention in an external link's text or address.
+  assert.deepEqual(found("[Atlas](https://example.com/atlas)"), [1, 28]);
+  assert.deepEqual(found("<https://example.com/atlas>"), [21]);
+  assert.deepEqual(
+    found("`Atlas` %% Atlas %% #Atlas\n# Atlas"),
+    [1, 11, 21, 2],
+  );
+  assert.deepEqual(found("[[Atlas]] ![[Atlas]] [t](Atlas.md) [x](#Atlas)"), []);
+});
+
+test("Obsidian: a name ending in a vowel sign or a combining accent needs no boundary after it", () => {
+  const found = (text: string, name: string) =>
+    unlinkedLines(text, [name]).map((line) => line.col);
+  assert.deepEqual(found("कहानीकार कहानी", "कहानी"), [0, 9]);
+  assert.deepEqual(found("ที่นี่ ที่", "ที่"), [0, 7]);
+  // Decomposed, as a file name on macOS can be.
+  const cafe = "cafe\u0301";
+  assert.deepEqual(found(`${cafe}teria ${cafe}`, cafe), [0, 11]);
+  // The boundary before the name is still asked for.
+  assert.deepEqual(found("बकहानी कहानी", "कहानी"), [7]);
 });

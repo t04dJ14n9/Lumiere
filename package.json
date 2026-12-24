@@ -581,6 +581,11 @@
         "shortTitle": "%command.vscodian.markdown.insertMathBlock.shortTitle%"
       },
       {
+        "command": "vscodian.markdown.outgoingLinks.sortByDocument",
+        "title": "%command.vscodian.markdown.outgoingLinks.sortByDocument.title%",
+        "category": "VSCodian"
+      },
+      {
         "command": "vscodian.markdown.outgoingLinks.sortByAlphabetical",
         "title": "%command.vscodian.markdown.outgoingLinks.sortByAlphabetical.title%",
         "category": "VSCodian"
@@ -2205,6 +2210,10 @@
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.math"
         },
         {
+          "command": "vscodian.markdown.outgoingLinks.sortByDocument",
+          "when": "false"
+        },
+        {
           "command": "vscodian.markdown.outgoingLinks.sortByAlphabetical",
           "when": "false"
         },
@@ -3044,6 +3053,11 @@
           "group": "navigation@1"
         },
         {
+          "command": "vscodian.markdown.outgoingLinks.sortByDocument",
+          "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.outgoingLinks.enabled && view == vscodian.markdown.outgoingLinks && vscodian.markdown.outgoingLinks.ready && vscodian.markdown.outgoingLinks.sortByDocument",
+          "group": "outgoingSort@1"
+        },
+        {
           "command": "vscodian.markdown.outgoingLinks.sortByAlphabetical",
           "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.outgoingLinks.enabled && view == vscodian.markdown.outgoingLinks && vscodian.markdown.outgoingLinks.ready && vscodian.markdown.outgoingLinks.sortAlphabetical",
           "group": "outgoingSort@1"
@@ -3725,12 +3739,13 @@
           },
           "vscodian.markdown.outgoingLinks.sortOrder": {
             "enum": [
+              "document",
               "alphabetical",
               "alphabeticalReverse",
               "byModifiedTime",
               "byModifiedTimeReverse"
             ],
-            "default": "alphabetical",
+            "default": "document",
             "description": "%config.vscodian.markdown.outgoingLinks.sortOrder.description%",
             "scope": "resource",
             "order": 3

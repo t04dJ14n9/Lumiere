@@ -5,7 +5,7 @@ import { frontmatter } from "../properties";
 import { validTag } from "../tags/grammar";
 import { footnoteRegistry, type Footnote } from "./footnote-extract";
 import { frontmatterLinks } from "./frontmatter";
-import { extractHeadings } from "./heading-extract";
+import { extractHeadings, headingText } from "./heading-extract";
 import { extractBlocks } from "./block-extract";
 import { linkReferences, MetadataCollector } from "./collect";
 import { positionIn } from "./position";
@@ -52,11 +52,14 @@ function extractMetadata(doc: Text): NoteMetadata {
     embeds: [],
     tags: [],
     headings: extractHeadings(source, tree).map((h) => {
-      const title = headingTitle(source.slice(h.from, h.to));
+      const block = source.slice(h.from, h.to);
+      const title = headingTitle(block);
+      const written = headingText(block);
       return {
         ...h,
         heading: h.label,
         ...(title && title !== h.label && { title }),
+        ...(written !== h.label && { written }),
         position: position(h.from, h.to),
       };
     }),

@@ -23,6 +23,22 @@ test("Obsidian: heading text matches without case, punctuation or extra spaces",
   assert.equal(headingAt(source, "  c   & more "), "## C++ & more");
 });
 
+test("Obsidian: every ASCII punctuation mark separates words but apostrophe, hyphen and underscore", () => {
+  for (let code = 0x21; code <= 0x7e; code++) {
+    const mark = String.fromCharCode(code);
+    if (/[a-z0-9]/i.test(mark)) {
+      continue;
+    }
+    const source = `# alpha${mark}beta\n`;
+    const found = headingAt(source, "alpha beta") !== undefined;
+    assert.equal(
+      found,
+      !"'-_".includes(mark),
+      `U+${code.toString(16)} ${mark}`,
+    );
+  }
+});
+
 test("a % that starts no escape is read as text", () => {
   const source = "# 100% done\n";
   assert.equal(headingAt(source, "100% done"), "# 100% done");

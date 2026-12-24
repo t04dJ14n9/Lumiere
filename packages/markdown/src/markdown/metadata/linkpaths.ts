@@ -17,6 +17,18 @@ export function isEmbed(link: Pick<LinkMetadata, "original">): boolean {
 }
 
 /**
+ * Whether a link leads to a place in the vault, this note included: a
+ * wikilink, or a Markdown link or image whose destination is not a URL.
+ * An autolink is an address, not such a link.
+ */
+export function isInternalLink(link: LinkMetadata): boolean {
+  return (
+    !link.original.startsWith("<") &&
+    (linkSyntax(link) === "wikilink" || !isExternalLink(link.link))
+  );
+}
+
+/**
  * The vault path a link names, as written and without its `#subpath`, or
  * `undefined` for external URLs and in-note links (`#Heading`). A wikilink
  * is a vault path or alias, so a colon is part of the name. Markdown and

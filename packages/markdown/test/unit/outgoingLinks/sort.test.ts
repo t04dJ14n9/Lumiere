@@ -60,24 +60,25 @@ test("byModifiedTimeReverse is older mtime first, then alphabetical", () => {
   );
 });
 
-test("title toggle cycles through Obsidian sort orders", () => {
-  let order = parseSortOrder("alphabetical");
+test("title toggle cycles through the sort orders", () => {
+  let order = parseSortOrder("document");
   const seen = [order];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     order = NEXT_SORT[order];
     seen.push(order);
   }
   assert.deepEqual(seen, [
+    "document",
     "alphabetical",
     "alphabeticalReverse",
     "byModifiedTime",
     "byModifiedTimeReverse",
-    "alphabetical",
+    "document",
   ]);
 });
 
-test("unknown sortOrder falls back to alphabetical", () => {
-  assert.equal(parseSortOrder("byCreatedTime"), "alphabetical");
+test("unknown sortOrder falls back to the order in the note", () => {
+  assert.equal(parseSortOrder("byCreatedTime"), "document");
 });
 
 test("numbers in names compare as numbers, as in Backlinks", () => {
