@@ -56,6 +56,21 @@ test("a crop is as wide as the text and a quarter page high, from just above the
   assert.deepEqual(rect, [52, 276, 548, 476]);
 });
 
+test("a figure's caption is shown with the figure above it", () => {
+  const caption: PageRect = [60, 500, 65, 510];
+  const at = (rotation: 0 | 180, box: PageRect) =>
+    peekCrop({
+      size: PAGE,
+      rotation,
+      point: { y: 500 },
+      chars: column(60, 540),
+      caption: box,
+    }).rect;
+  assert.deepEqual(at(0, caption), [52, 212, 548, 564]);
+  // On a page shown upside down, the figure is below it in page space.
+  assert.deepEqual(at(180, [535, 290, 540, 300]), [52, 236, 548, 588]);
+});
+
 test("a link without a point shows the top of its page", () => {
   assert.deepEqual(crop({}, column(60, 540)).rect.slice(1, 4), [0, 548, 200]);
 });

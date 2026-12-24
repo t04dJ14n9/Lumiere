@@ -22,6 +22,9 @@ interface Size {
 /** Parts of the page's height: the crop, and what of it is above the target. */
 const CROP_HEIGHT = 1 / 4;
 const ABOVE_TARGET = 0.03;
+/** The same for a figure's caption: the figure is above it. */
+const FIGURE_HEIGHT = 0.36;
+const CAPTION_HEIGHT = 0.08;
 /** Points of paper left beside the text. */
 const SIDE_MARGIN = 8;
 /**
@@ -61,20 +64,27 @@ export function turnRect(
 /**
  * The part of the page to draw (`rect`, in page space) and its size in points
  * as it is shown. `chars` are the page's character boxes, in page space.
+ * `caption` is where the destination is a figure's caption, as LaTeX has it
+ * for "Figure 2": then the crop is the figure above and the caption's start.
  */
 export function peekCrop(page: {
   size: Size;
   rotation: Turn;
   point: PeekPoint;
   chars: readonly PageRect[];
+  caption?: PageRect | undefined;
 }): { rect: PageRect; shown: Size } {
   const { size, rotation } = page;
   const sideways = rotation === 90 || rotation === 270;
   const view = sideways ? { width: size.height, height: size.width } : size;
   const point = turnPoint(page.point, size, rotation);
   const chars = page.chars.map((box) => turnRect(box, size, rotation));
-  const height = view.height * CROP_HEIGHT;
-  const above = (point.y ?? 0) - view.height * ABOVE_TARGET;
+  const caption = page.caption && turnRect(page.caption, size, rotation);
+  const height =
+    view.height * (caption ? FIGURE_HEIGHT + CAPTION_HEIGHT : CROP_HEIGHT);
+  const above = caption
+    ? caption[1] - view.height * FIGURE_HEIGHT
+    : (point.y ?? 0) - view.height * ABOVE_TARGET;
   const top = Math.min(Math.max(0, above), view.height - height);
   const [left, right] = cropSpan(chars, view.width, {
     left: point.x,

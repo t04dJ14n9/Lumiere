@@ -1,5 +1,6 @@
-import type { PageRef } from "@embedpdf/engine";
+import { charRangeForTextOffsets, type PageRef } from "@embedpdf/engine";
 import type { RenderCapability } from "@embedpdf/plugin-render/contract";
+import type { PageRect } from "../shared/geometry";
 import { peekCrop, type PeekPoint, type Turn } from "../shared/link-peek";
 import { RecentCache } from "../shared/recent-cache";
 import { charBounds } from "../shared/text-boxes";
@@ -52,7 +53,7 @@ export class PeekPictures {
 
   constructor(
     private readonly render: Pick<RenderCapability, "renderPage">,
-    private readonly text: Pick<TextAccess, "layoutOf">,
+    private readonly text: Pick<TextAccess, "layoutOf" | "textOf">,
   ) {}
 
   /** Undefined when cancelled, or when the page cannot be drawn. Never rejects. */
@@ -79,7 +80,7 @@ export class PeekPictures {
       size: page.size,
       rotation: page.rotation,
       point,
-      chars: await this.charsOf(page.ref),
+      ...(await this.textAt(page.ref, point)),
     });
     if (signal.aborted) {
       return undefined;
@@ -116,12 +117,47 @@ export class PeekPictures {
   }
 
   /** A PDF that forbids reading its text is cropped across the whole page. */
-  private async charsOf(page: PageRef) {
+  private async textAt(page: PageRef, point: PeekPoint) {
     try {
       const boxes = charBounds(await this.text.layoutOf(page));
-      return boxes.filter((box) => box !== undefined);
+      const text = await this.text.textOf(page);
+      return {
+        chars: boxes.filter((box) => box !== undefined),
+        caption: captionStarts(text)
+          .map((char) => boxes[char])
+          .find((box) => box && isAt(box, point)),
+      };
     } catch {
-      return [];
+      return { chars: [] };
     }
   }
+}
+
+/** The characters that "Figure 2", "Fig. 2" or "图 2" starts a line with. */
+function captionStarts(
+  text: Awaited<ReturnType<TextAccess["textOf"]>>,
+): number[] {
+  return [
+    ...text.text.matchAll(
+      /(?<=^|[\r\n])\s*(?=(?:fig(?:ure|\.)?|[图圖])\s*\d)/giu,
+    ),
+  ].map(
+    ({ index, 0: blank }) =>
+      charRangeForTextOffsets(text, { start: index + blank.length, count: 1 })
+        .start,
+  );
+}
+
+/** Points a caption's first line can be from where a link to it points. */
+const CAPTION_ABOVE = 6;
+const CAPTION_BELOW = 20;
+
+function isAt([left, top]: PageRect, { x, y }: PeekPoint): boolean {
+  return (
+    y !== undefined &&
+    top > y - CAPTION_ABOVE &&
+    top < y + CAPTION_BELOW &&
+    // The other column's caption can be at the same height.
+    (!x || Math.abs(left - x) < 200)
+  );
 }

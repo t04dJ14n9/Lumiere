@@ -28,6 +28,7 @@ function fake() {
 /** A text layout with no characters: the crop is the page's whole width. */
 const noText = {
   layoutOf: async () => ({ charCount: 0, runs: [] }) as never,
+  textOf: async () => ({ text: "", charCount: 0 }) as never,
 };
 
 const request = (overrides: object = {}) => ({
@@ -59,6 +60,30 @@ test("draws the crop at the screen's pixel ratio", async () => {
   });
   assert.equal(renders[0]!.options.width, 1200);
   assert.equal(renders[0]!.options.includeAnnotations, true);
+});
+
+test("a link to a figure's caption shows the figure above it", async () => {
+  const words = "See Figure 1 there\r\nFigure 2: The model";
+  const glyphs = [...words].map((_, index) => ({
+    loose: { x: 60 + index, y: index < 20 ? 280 : 306, width: 5, height: 10 },
+  }));
+  const text = {
+    layoutOf: async () =>
+      ({ charCount: words.length, runs: [{ start: 0, glyphs }] }) as never,
+    textOf: async () => ({ text: words, charCount: words.length }) as never,
+  };
+  const topOf = async (y: number) => {
+    const { renders, render } = fake();
+    await new PeekPictures(render, text).draw(
+      request({ point: { y } }),
+      live(),
+    );
+    return renders[0]!.options.rect as { y: number; height: number };
+  };
+  const { y, height } = await topOf(300);
+  assert.deepEqual([Math.round(y), Math.round(height)], [18, 352]);
+  // The words "Figure 1" inside a line are no caption.
+  assert.equal((await topOf(270)).height, 200);
 });
 
 test("a narrow window shrinks the picture, keeping its shape", async () => {
@@ -139,7 +164,10 @@ test("a page that cannot be drawn shows no picture; one without readable text st
     undefined,
   );
   const { render } = fake();
-  const noRead = { layoutOf: async () => Promise.reject(new Error("no")) };
+  const noRead = {
+    ...noText,
+    layoutOf: async () => Promise.reject(new Error("no")),
+  };
   assert.ok(await new PeekPictures(render, noRead).draw(request(), live()));
 });
 
