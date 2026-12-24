@@ -191,3 +191,43 @@ test("snapshot keeps one selection when the pane changes while it is made", asyn
     assert.equal(snapshot?.sha256, selected.sha256);
   }
 });
+
+const longText = `${"word ".repeat(200)}and the last words`;
+const long = {
+  selection: {
+    kind: "text" as const,
+    text: longText,
+    pages: [
+      { page: 3, rects: selected.selection.pages[0]!.rects },
+      { page: 4, rects: selected.selection.pages[0]!.rects },
+    ],
+  },
+  sha256: "ab".repeat(32),
+  // The viewer could not tell page 4's passage from another.
+  passages: [
+    {
+      page: 3,
+      fragment: { textStart: "First words", textEnd: "last words" },
+    },
+  ],
+};
+
+test("a long selection is copied as locators that name the passage; an agent that asks gets the words", async () => {
+  const panel = {
+    uri: vscode.Uri.file("/work/papers/attention.pdf"),
+    selectionSnapshot: () => long,
+  } as unknown as PdfPanel;
+
+  const handoff = new AgentHandoff(() => undefined);
+  assert.equal(await handoff.copyLinkForAgent(panel), true);
+
+  assert.deepEqual(clipboard, [
+    "@papers/attention.pdf#page=3:~:text=First%20words,last%20words\n" +
+      "@papers/attention.pdf#page=4\n",
+  ]);
+  const snapshot = await handoff.snapshot(panel);
+  assert.equal(
+    snapshot?.agentText,
+    `@papers/attention.pdf#page=3\n@papers/attention.pdf#page=4\n\n> ${longText}\n`,
+  );
+});

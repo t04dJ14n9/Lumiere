@@ -140,7 +140,7 @@ export async function editorTitleAction(
   label: string,
 ): Promise<void> {
   if (inCursor) {
-    await command(page, `PDF: ${label}`);
+    await command(page, `VSCodian PDF: ${label}`);
     return;
   }
   const actions = page.locator(".editor-actions");
@@ -387,7 +387,7 @@ async function visibleFrameAncestors(frame: Frame): Promise<boolean> {
  * for the fitted state itself rather than for a change.
  */
 export async function fitPage(page: Page, viewer: Frame): Promise<void> {
-  await command(page, "PDF: Fit Page");
+  await command(page, "VSCodian PDF: Fit Page");
   await expect
     .poll(() => pageFit(viewer), { message: "The page did not fit the viewer" })
     .toEqual({ fitsWidth: true, fitsHeight: true, fills: true });

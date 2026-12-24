@@ -6,6 +6,8 @@ import {
   mention,
   noteLocation,
   notePayload,
+  copiedNotePayload,
+  MAX_QUOTED_LENGTH,
   noteReference,
 } from "../src/handoff";
 
@@ -67,4 +69,23 @@ test("a quote has every line prefixed, an empty one a bare >, and no trailing ne
     notePayload("@notes/a.md#1-3", "first\n\nthird\n"),
     "@notes/a.md#1-3\n\n> first\n>\n> third\n",
   );
+});
+
+test("the copied text quotes a selection up to the limit, and a longer one not at all", () => {
+  const reference = "@notes/a.md#12-48";
+  assert.equal(MAX_QUOTED_LENGTH, 1000);
+  // Counted as quoted: CRLF is one, and trailing line breaks are not counted.
+  const atLimit = `${"a".repeat(499)}\r\n${"字".repeat(500)}\r\n\r\n`;
+  assert.equal(
+    copiedNotePayload(reference, atLimit),
+    notePayload(reference, atLimit),
+  );
+  assert.equal(copiedNotePayload(reference, `a${atLimit}`), `${reference}\n`);
+  // UTF-16 units, so an emoji outside the basic plane counts two.
+  assert.equal(
+    copiedNotePayload(reference, "😀".repeat(501)),
+    `${reference}\n`,
+  );
+  // An agent that asks for the selection still gets every word.
+  assert.match(notePayload(reference, "a".repeat(1001)), /\n> a{1001}\n$/u);
 });

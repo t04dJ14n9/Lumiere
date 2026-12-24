@@ -1156,6 +1156,8 @@ Off by default.
    context menu, selection menu): the clipboard holds `@path#start-end`
    (`#N` for one line), a blank line and the passage quoted with `> ` (or
    the only agent chat receives it), with a notice saying where it went.
+   With more than 1,000 characters selected, the clipboard holds
+   `@path#start-end` alone and the notice says "Link copied".
 2. With unsaved changes, a prompt offers Save and Copy, Copy Text Only and
    Cancel; each does only that.
 3. There is no Copy for Agent or Ask Agent about Selection command, title

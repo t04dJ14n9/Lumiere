@@ -19,7 +19,7 @@
   "Convert HTML paste": "转换 HTML 粘贴",
   "Convert rich clipboard HTML into Markdown in notes and table cells.": "在笔记和表格单元格中，将剪贴板中的富文本 HTML 转换为 Markdown。",
   "Copy or send a deeper IDE-context packet for Claude Code and Codex (clipboard-first; never silent-guess).": "为 Claude Code 和 Codex 复制或发送更深入的 IDE 上下文包（优先使用剪贴板；绝不静默猜测）。",
-  "Copy selected text with a link to its saved source lines, for an agent.": "复制所选文本，并附带指向其已保存源码行的链接，供代理使用。",
+  "Copy a link to a selection's saved source lines, with its text when short, for an agent.": "复制指向所选内容已保存源码行的链接，内容较短时一并复制文本，供代理使用。",
   "Create a dated temporary note in a scratch folder with one command.": "用一条命令在临时文件夹中创建带日期的临时笔记。",
   "Current-line authorship": "当前行作者",
   "Cursor Chat and Edit": "Cursor 聊天与编辑",

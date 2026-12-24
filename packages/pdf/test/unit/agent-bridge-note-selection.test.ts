@@ -54,3 +54,19 @@ test("without a selection, an open note or VSCodian, the tool says which", async
   );
   assert.match(await noteSelectionText(), /not running/u);
 });
+
+test("the tool returns the whole selection, however long", async () => {
+  const words = "word ".repeat(400).trim();
+  const text = await noteSelectionText(
+    notes({
+      uri: vscode.Uri.parse("untitled:Draft.md") as never,
+      text: words,
+      from: 0,
+      to: words.length,
+      startLine: 1,
+      endLine: 1,
+      isDirty: false,
+    }),
+  );
+  assert.ok(text.includes(`> ${words}\n`));
+});

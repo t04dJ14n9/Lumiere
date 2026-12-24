@@ -1,6 +1,10 @@
 import * as vscode from "vscode";
 import { t } from "@workshop/l10n";
-import { agentText, pageReferenceText } from "../../../shared/agent-text";
+import {
+  agentText,
+  copiedAgentText,
+  pageReferenceText,
+} from "../../../shared/agent-text";
 import type { PdfSelection } from "../../../shared/selection";
 import type { PdfPanel } from "../pdf/panel";
 import { displayPath } from "../../workspace-files";
@@ -20,8 +24,8 @@ export interface AgentSnapshot {
 /**
  * The `handoff` service: turns an editor's selection into the text an agent
  * receives (see `shared/agent-text.ts` and packages/agents/docs/agent-handoff-format.md), and
- * hands it over. Copy link writes the locator and quote to the clipboard only; the MCP
- * bridge uses `snapshot` for structured handoff.
+ * hands it over. Copy link writes the locator and a short quote to the clipboard only;
+ * the MCP bridge uses `snapshot`, which quotes the whole selection.
  *
  * Invariant: everything `snapshot` returns comes from one selection
  * snapshot, taken once; a reload cannot pair a selection with another
@@ -32,7 +36,8 @@ export class AgentHandoff {
 
   /**
    * Copy link to this: clipboard only. With a selection, copies its locator
-   * and quote (`agentText`); otherwise the reading page's locator.
+   * and quote, or a long one's locator alone (`copiedAgentText`); otherwise
+   * the reading page's locator.
    * Does not open agent chat. Returns whether something was copied.
    */
   async copyLinkForAgent(panel: PdfPanel): Promise<boolean> {
@@ -40,10 +45,13 @@ export class AgentHandoff {
     const selected = panel.selectionSnapshot();
     let text: string | undefined;
     if (selected) {
-      text = agentText(
+      text = copiedAgentText(
         selected.selection,
         { path: displayPath(panel.uri) },
-        { regionsEnabled },
+        {
+          regionsEnabled,
+          ...(selected.passages ? { passages: selected.passages } : {}),
+        },
       );
     } else {
       const page = panel.view?.readingPage ?? panel.view?.page;
@@ -62,8 +70,8 @@ export class AgentHandoff {
   }
 
   /**
-   * The selection as an agent should see it, without touching the
-   * clipboard: the text Copy Link for Agent produces, plus its parts.
+   * The selection as an agent that asks for it should see it, without
+   * touching the clipboard: its locator and whole quote, plus its parts.
    * With `notify`, the user hears why a region has no image (too large for
    * the snapshot limit, or a failed save).
    */

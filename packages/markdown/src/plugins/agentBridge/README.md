@@ -3,9 +3,12 @@
 **Copy Link for Agents** copies the selected saved Markdown for an agent: an
 LLM Wiki-compatible `@path#start-end` link, a blank line and the passage
 quoted with `> `, so the agent both reads the exact words and can open the
-note at that range. It opens a chat only when the editor's own chat is the
-only agent installed, or when `vscodian.markdown.copyLinkForAgent.target`
-forces one. Obsidian has no built-in equivalent.
+note at that range. A passage over 1,000 characters is not quoted: the link
+alone, which the agent opens to read it
+([format](../../../../agents/docs/agent-handoff-format.md)). It opens a chat
+only when the editor's own chat is the only agent installed, or when
+`vscodian.markdown.copyLinkForAgent.target` forces one. Obsidian has no
+built-in equivalent.
 
 The separate Copy for Agent command (Mod+Alt+C, a title button and menu
 items) was removed by owner decision: plain Ctrl/Cmd+C copies text. Nothing
@@ -21,10 +24,11 @@ Cancel; saving recaptures the selection. References use a workspace-relative
 path for one local workspace and a full URI otherwise. `chat.ts` opens Cursor's
 agent chat with the payload on the clipboard (Cursor offers no prefill), else
 VS Code's chat with the payload prefilled and the question left to type (on
-the clipboard instead if the open chat refuses it), else only copies; each case
-ends in a notice saying where the passage went. Codex gets the passage as an
-attached file, repeated a few times while its view loads; the repeats stop when
-the plugin stops.
+the clipboard instead if the open chat refuses it), else only copies; a case
+that does not show the text ends in a notice saying what was copied (the link
+and passage, or the link alone) and where it goes. Codex gets the same text as
+an attached file, repeated a few times while its view loads; the repeats stop
+when the plugin stops.
 
 ## Files
 

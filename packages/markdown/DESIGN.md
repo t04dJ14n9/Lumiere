@@ -1454,6 +1454,10 @@ Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
   after a flush, and is rejected if the document version moved (as
   `captureActiveSelectionContext` does). A table cell selection maps to its
   source range.
+- Owner decision (2026-12-24): a passage over 1,000 characters is not quoted.
+  The reference alone is copied, with no setting; the agent reads the lines
+  it names (`docs/agent-handoff-format.md`, Long selections). Copy Text Only
+  has no reference, so it keeps the whole text.
 - Available from the editor context menu, the selection menu and the
   command palette.
 

@@ -8,7 +8,7 @@ import type { PdfPanel } from "./panel";
 import type { PdfPanels } from "./panels";
 
 /**
- * PDF: Copy Link for Notes, a sibling of Copy Link for Agents that writes
+ * VSCodian PDF: Copy Link for Notes, a sibling of Copy Link for Agents that writes
  * Markdown a note can follow (`shared/note-link-text.ts`). It is not an
  * agent feature, so it belongs to the viewer and never opens an agent chat.
  */

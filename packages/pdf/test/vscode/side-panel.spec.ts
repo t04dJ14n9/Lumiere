@@ -106,7 +106,7 @@ async function leavePanelClosed(page: Page): Promise<void> {
   await openFile(page, PDF);
   const viewer = await pdfViewer(page);
   if (await viewer.locator(".side-panel").count()) {
-    await command(page, "PDF: Toggle Side Panel");
+    await command(page, "VSCodian PDF: Toggle Side Panel");
     await expect(viewer.locator(".side-panel")).toHaveCount(0);
   }
 }
@@ -137,7 +137,7 @@ test("a PDF in a floating window has no side bar, and the viewer's side panel st
     ).toHaveCount(0);
     await editorTitleAction(page, "Hide Side Panel");
     await expect(viewer.locator(".side-panel")).toHaveCount(0);
-    await command(page, "PDF: Toggle Side Panel");
+    await command(page, "VSCodian PDF: Toggle Side Panel");
     await expect(viewer.locator(".side-panel")).toBeVisible();
 
     // Into a window of its own: no side bar there, and the panel came along.
@@ -180,7 +180,7 @@ test("a PDF in a floating window has no side bar, and the viewer's side panel st
     await expect(moved.getByRole("tabpanel")).toContainText("Annotations");
 
     // Toggle Side Panel works from the floating window's own palette too.
-    await command(aux, "PDF: Toggle Side Panel");
+    await command(aux, "VSCodian PDF: Toggle Side Panel");
     await expect(moved.locator(".side-panel")).toHaveCount(0);
   } finally {
     await closeFloatingWindow(floating);

@@ -39,10 +39,10 @@ async function body(page: Page): Promise<void> {
   let viewer = await pdfViewer(page);
   // Commands sent while the engine starts have nothing to act on yet.
   await expect(viewer.locator(".page img").first()).toBeVisible();
-  await command(page, "PDF: Single Page");
-  await command(page, "PDF: Continuous Scrolling");
-  await command(page, "PDF: Vertical Scrolling");
-  await command(page, "PDF: Actual Size (100%)");
+  await command(page, "VSCodian PDF: Single Page");
+  await command(page, "VSCodian PDF: Continuous Scrolling");
+  await command(page, "VSCodian PDF: Vertical Scrolling");
+  await command(page, "VSCodian PDF: Actual Size (100%)");
   await expect(statusBarEntry(page, /^100%$/u)).toBeVisible();
   await expect
     .poll(() =>
@@ -54,9 +54,9 @@ async function body(page: Page): Promise<void> {
     .toBe(300);
   await showPage(page, viewer, 1);
 
-  await command(page, "PDF: Two Pages (1–2, 3–4)");
-  await command(page, "PDF: Fit Page");
-  await command(page, "PDF: Page-by-page Scrolling");
+  await command(page, "VSCodian PDF: Two Pages (1–2, 3–4)");
+  await command(page, "VSCodian PDF: Fit Page");
+  await command(page, "VSCodian PDF: Page-by-page Scrolling");
   // A tall window can show several pages at 100%, changing the native current
   // page during fit/layout changes. Start the paging checks from a known page.
   await showPage(page, viewer, 1);
@@ -69,21 +69,21 @@ async function body(page: Page): Promise<void> {
         ),
       );
   await expect.poll(indexes).toEqual([0, 1]);
-  await command(page, "PDF: Next Page");
+  await command(page, "VSCodian PDF: Next Page");
   await expect.poll(indexes).toEqual([2, 3]);
   await expect(
     viewer.locator('.page[data-page-index="2"] > img').first(),
   ).toBeVisible();
   await showPage(page, viewer, 4);
   await expect.poll(indexes).toEqual([2, 3]);
-  await command(page, "PDF: Previous Page");
+  await command(page, "VSCodian PDF: Previous Page");
   await expect.poll(indexes).toEqual([0, 1]);
   await expect(
     viewer.locator('.page[data-page-index="0"] > img').first(),
   ).toBeVisible();
-  await command(page, "PDF: Two Pages with Cover (1, 2–3)");
+  await command(page, "VSCodian PDF: Two Pages with Cover (1, 2–3)");
   await expect.poll(indexes).toEqual([0]);
-  await command(page, "PDF: Next Page");
+  await command(page, "VSCodian PDF: Next Page");
   await expect.poll(indexes).toEqual([1, 2]);
   await expect(
     viewer.locator('.page[data-page-index="1"] > img').first(),
@@ -91,7 +91,7 @@ async function body(page: Page): Promise<void> {
   await expect(
     viewer.locator('.page[data-page-index="2"] > img').first(),
   ).toBeVisible();
-  await command(page, "PDF: Horizontal Scrolling");
+  await command(page, "VSCodian PDF: Horizontal Scrolling");
   await expect(viewer.locator(".viewer")).toHaveAttribute(
     "data-scroll-direction",
     "horizontal",
@@ -103,7 +103,7 @@ async function body(page: Page): Promise<void> {
     .filter({ hasText: /^Fit page/iu })
     .click();
   await expect(statusBarEntry(page, /^Fit Page/u)).toBeVisible();
-  await command(page, "PDF: Actual Size (100%)");
+  await command(page, "VSCodian PDF: Actual Size (100%)");
   await expect(statusBarEntry(page, /^100%$/u)).toBeVisible();
   await closeAllEditors(page);
   await openFile(page, "docs/outline.pdf");
@@ -127,9 +127,9 @@ async function body(page: Page): Promise<void> {
   await expect(statusBarEntry(page, /^100%$/u)).toBeVisible();
 
   // Other real-editor specs start from the usual view of this shared fixture.
-  await command(page, "PDF: Continuous Scrolling");
-  await command(page, "PDF: Single Page");
-  await command(page, "PDF: Vertical Scrolling");
-  await command(page, "PDF: Fit Width");
+  await command(page, "VSCodian PDF: Continuous Scrolling");
+  await command(page, "VSCodian PDF: Single Page");
+  await command(page, "VSCodian PDF: Vertical Scrolling");
+  await command(page, "VSCodian PDF: Fit Width");
   await showPage(page, viewer, 1);
 }

@@ -48,7 +48,8 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
   (`vscodian.markdown.plugins.<id>.enabled`); **Show Plugin Status** lists
   every plugin and why one failed or is waiting.
 - **Copy Link for Agents** (right-click a selection) copies the passage
-  and its `@Note.md#a-b` line link for your agent. It opens a chat only
+  and its `@Note.md#a-b` line link for your agent, or the link alone when the
+  passage is longer than 1,000 characters. It opens a chat only
   when the editor's own chat is the only agent, or when
   `vscodian.markdown.copyLinkForAgent.target` picks one. Plain Ctrl/Cmd+C
   copies text.

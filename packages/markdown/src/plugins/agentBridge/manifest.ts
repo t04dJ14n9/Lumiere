@@ -3,7 +3,7 @@ export default defineManifest({
   id: "agentBridge",
   title: "Copy Link for Agents",
   description:
-    "Copy selected text with a link to its saved source lines, for an agent.",
+    "Copy a link to a selection's saved source lines, with its text when short, for an agent.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host", "webview"],

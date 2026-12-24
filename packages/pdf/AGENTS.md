@@ -12,7 +12,8 @@ are specific to the PDF code. Read README.md for the layout and CAPABILITIES.md 
 - Track editors per panel (`PdfPanels`), never by file path: the same PDF can
   be open twice.
 - Keep the Copy link clipboard locator-first: `@path#page=N` (and `viewrect=`
-  only when regions are enabled), a blank line, the blockquote, a newline —
+  only when regions are enabled), a blank line, the blockquote, a newline; a
+  selection too long to quote is the locators alone, naming the passage —
   see `packages/agents/docs/agent-handoff-format.md`. Clipboard only: it
   never opens an agent chat; with no selection, copy the reading page's
   locator. UI entry is webview context menu (enabled whenever the PDF is

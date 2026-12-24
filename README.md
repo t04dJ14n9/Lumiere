@@ -65,7 +65,7 @@ By default, annotations live in `.vscodian/pdf-annotations`. Your PDF stays unto
 
 ## Agents
 
-**Copy Link for Agents** pairs a quotation with a location an agent can reopen. Use it when a conversation depends on the exact wording.
+**Copy Link for Agents** pairs a quotation with a location an agent can reopen. Use it when a conversation depends on the exact wording. A selection over 1,000 characters is copied as its location alone.
 
 | Selection | Example reference |
 | --- | --- |

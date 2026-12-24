@@ -322,7 +322,7 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
   await expect
     .poll(() => pageFit(viewer))
     .toEqual({ fitsWidth: true, fitsHeight: true, fills: true });
-  await command(page, "PDF: Fit Width");
+  await command(page, "VSCodian PDF: Fit Width");
   await expect
     .poll(() => pageFit(viewer))
     .toMatchObject({ fitsWidth: true, fitsHeight: false, fills: true });
@@ -347,7 +347,7 @@ test("Host GUI: PDF backlink overlays checklist (Chrome)", async ({
   await page.keyboard.press("F1");
   await page
     .locator(".quick-input-widget input:visible")
-    .fill(">PDF: Select Region Tool");
+    .fill(">VSCodian PDF: Select Region Tool");
   const selectRegionRows = await page
     .locator(".quick-input-list .monaco-list-row", {
       hasText: "Select Region Tool",

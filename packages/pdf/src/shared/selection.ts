@@ -48,7 +48,8 @@ export interface SelectedPage {
  * How a note's link names the part of a text selection on one page: the words
  * of the text directive (`note-link-passage.ts`). The viewer works it out,
  * for it has the page text, and reports it beside the selection; Copy Link
- * for Notes writes it into the page's link.
+ * for Notes writes it into the page's link, and Copy Link for Agents into
+ * the locator of a selection too long to quote.
  */
 export interface PagePassage {
   page: number;

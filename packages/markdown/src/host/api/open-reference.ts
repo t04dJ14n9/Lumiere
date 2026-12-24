@@ -33,7 +33,7 @@ async function openReference(
   api: MarkdownWorkshopApi,
   platform: ApiPlatform,
 ): Promise<void> {
-  // Copy Link for Agent includes a quoted passage below the reference. Only
+  // Copy Link for Agent may quote the passage below the reference. Only
   // prefill a valid first line; unrelated clipboard content stays private.
   const firstLine = (await ctx.clipboard.read()).split(/\r?\n/, 1)[0] ?? "";
   const value = await ctx.dialogs.input({

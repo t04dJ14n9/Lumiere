@@ -155,7 +155,7 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
 - **Bookmarks as an outline** in VSCodian's side bar, following the page you read.
 - **A side panel in the viewer.** Thumbnails, the outline and
   the annotations in a panel that goes with the PDF, so a PDF in a floating
-  window still has them (**PDF: Toggle Side Panel**).
+  window still has them (**VSCodian PDF: Toggle Side Panel**).
 - **Annotations.** Select text and right-click for Highlight, Underline,
   Strikeout, Squiggly or a highlight with a note written in Markdown. Marks
   are kept as EmbedPDF annotation bundles (`embedpdf/annotations`) in
@@ -177,14 +177,16 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
 - **Copy Link for Agents.** In a note it copies an `@notes/a.md#12-18` link to
   the selected lines and the passage quoted under it (a note with unsaved
   changes asks to save first, so the lines match the file). In a PDF it copies
-  `@papers/a.pdf#page=3` and the selected text. Both formats are defined once
-  in [packages/agents](../packages/agents/docs/agent-handoff-format.md).
+  `@papers/a.pdf#page=3` and the selected text. A selection over 1,000
+  characters is not quoted: only the link is copied, and a PDF's then names
+  the passage by its first and last words. Both formats are defined once in
+  [packages/agents](../packages/agents/docs/agent-handoff-format.md).
 - **Copy Link for Notes.** It copies the selection quoted with
   `>` and a Markdown link a note can follow, `[Note, lines 12-18](/notes/Note.md#L12-L18)`
   for a note, `[p. 4](/papers/attention.pdf#page=4)` for a PDF. It sits right
   after Copy Link for Agents, only copies, and works with the agent bridge off.
 - **Straight into the chat, if you want it.** For notes,
-  `vscodian.markdown.copyLinkForAgent.target` sends the passage to Cursor's
+  `vscodian.markdown.copyLinkForAgent.target` sends the copied text to Cursor's
   chat, VS Code's chat, Claude Code or Codex. The default, `auto`, opens a
   chat only when the editor's own chat is the only agent installed, because an
   extension cannot see which agent you use. A PDF's Copy Link for Agents only copies.
@@ -197,7 +199,7 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
 - **Cursor.** In Cursor, Cmd/Ctrl+L and Cmd/Ctrl+K in a note open Chat and Edit
   on the selection.
 - **PDF selection over MCP** (experimental, off by default): a local server
-  that lets an agent ask for the PDF selection. Run **PDF: Copy MCP Setup for
+  that lets an agent ask for the PDF selection. Run **VSCodian PDF: Copy MCP Setup for
   Claude Code / Codex…** to connect.
 - **A public API (v1)** for other VS Code extensions: markers, actions, link
   handlers and code block renderers ([packages/markdown/API.md](../packages/markdown/API.md)).
@@ -217,8 +219,8 @@ live in the status bar.
 Markdown settings start with `vscodian.markdown.` and PDF settings with
 `vscodian.pdf.`, and each product has its own commands. **VSCodian: Open
 Settings** opens VS Code's Settings editor filtered to the Markdown settings,
-and **PDF: Open Settings** to the PDF ones. **VSCodian: Change Setting…** and
-**PDF: Change Setting…** list that product's settings in the Command Palette,
+and **VSCodian PDF: Open Settings** to the PDF ones. **VSCodian: Change Setting…** and
+**VSCodian PDF: Change Setting…** list that product's settings in the Command Palette,
 grouped, and edit the one you pick by its type (a list or
 an object opens the Settings editor on that setting). In the Settings editor
 the Markdown settings are in sections: Editor, Links and files, Properties,

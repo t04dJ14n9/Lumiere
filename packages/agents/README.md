@@ -4,8 +4,9 @@ What VSCodian and VSCodian PDF hand to coding agents (Claude Code,
 Codex, Cursor, VS Code chat), defined once for both:
 
 - `src/handoff.ts`: the note reference and quoted payload Copy Link for Agents
-  writes (`@notes/a.md#12-18`), and the `> ` quote Copy Link for Notes shares,
-  per [docs/agent-handoff-format.md](docs/agent-handoff-format.md).
+  writes (`@notes/a.md#12-18`; a long selection is not quoted), and the `> `
+  quote Copy Link for Notes shares, per
+  [docs/agent-handoff-format.md](docs/agent-handoff-format.md).
 - `src/link-context.ts`: masks the code, comments and HTML of a note so both
   products find the same Markdown links in it.
 - `src/ide-context/`: the IDE context packet (active note or PDF, selection,

@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { agentText } from "../../src/shared/agent-text";
-import { notePayload, noteReference } from "@workshop/agents/handoff";
-import type { PdfSelection } from "../../src/shared/selection";
+import { agentText, copiedAgentText } from "../../src/shared/agent-text";
+import {
+  copiedNotePayload,
+  MAX_QUOTED_LENGTH,
+  notePayload,
+  noteReference,
+} from "@workshop/agents/handoff";
+import type { PagePassage, PdfSelection } from "../../src/shared/selection";
 
 interface Fixture {
   noteReferences: {
@@ -16,6 +21,14 @@ interface Fixture {
   pdfTexts: {
     selection: PdfSelection;
     source: { path: string; sha256?: string };
+    text: string;
+  }[];
+  maxQuotedLength: number;
+  copiedNotes: { reference: string; selection: string; text: string }[];
+  copiedPdfTexts: {
+    selection: PdfSelection;
+    passages: PagePassage[];
+    source: { path: string };
     text: string;
   }[];
 }
@@ -37,5 +50,15 @@ test("note references and payloads follow the shared handoff format", () => {
 test("PDF selections follow the shared handoff format", () => {
   for (const { selection, source, text } of fixture.pdfTexts) {
     assert.equal(agentText(selection, source), text);
+  }
+});
+
+test("Copy Link for Agents quotes up to the fixture's limit", () => {
+  assert.equal(MAX_QUOTED_LENGTH, fixture.maxQuotedLength);
+  for (const { reference, selection, text } of fixture.copiedNotes) {
+    assert.equal(copiedNotePayload(reference, selection), text);
+  }
+  for (const { selection, passages, source, text } of fixture.copiedPdfTexts) {
+    assert.equal(copiedAgentText(selection, source, { passages }), text);
   }
 });

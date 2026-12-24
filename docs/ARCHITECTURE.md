@@ -495,7 +495,8 @@ extension host                                       webview (React, EmbedPDF + 
 `packages/agents` (pure) defines, once, what both products hand to agents:
 
 - **The reference and quote** Copy Link for Agents writes: `@notes/a.md#12-18` or
-  `@papers/a.pdf#page=3`, a blank line, the passage quoted with `> `
+  `@papers/a.pdf#page=3`, a blank line, the passage quoted with `> ` (a long
+  passage is not quoted)
   ([agent-handoff-format.md](../packages/agents/docs/agent-handoff-format.md)).
   Its wording stays compatible with LLM Wiki.
 - **The IDE context packet** (the active note or PDF, the selection, open tabs,

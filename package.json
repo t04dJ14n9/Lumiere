@@ -953,351 +953,351 @@
       {
         "command": "vscodian.pdf.lookUp",
         "title": "%command.vscodian.pdf.lookUp.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.openSettings",
         "title": "%command.vscodian.pdf.openSettings.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(settings-gear)"
       },
       {
         "command": "vscodian.pdf.changeSetting",
         "title": "%command.vscodian.pdf.changeSetting.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.toggleSmoothScrolling",
         "title": "%command.vscodian.pdf.toggleSmoothScrolling.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.toggleKeyboardShortcuts",
         "title": "%command.vscodian.pdf.toggleKeyboardShortcuts.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.setDefaultZoom",
         "title": "%command.vscodian.pdf.setDefaultZoom.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.setDefaultPageLayout",
         "title": "%command.vscodian.pdf.setDefaultPageLayout.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.setDefaultScrollMode",
         "title": "%command.vscodian.pdf.setDefaultScrollMode.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.enterZen",
         "title": "%command.vscodian.pdf.enterZen.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(screen-full)"
       },
       {
         "command": "vscodian.pdf.exitZen",
         "title": "%command.vscodian.pdf.exitZen.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(screen-normal)"
       },
       {
         "command": "vscodian.pdf.previousPageKeepingPlace",
         "title": "%command.vscodian.pdf.previousPageKeepingPlace.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.nextPageKeepingPlace",
         "title": "%command.vscodian.pdf.nextPageKeepingPlace.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.copyLinkForAgent",
         "title": "%command.vscodian.pdf.copyLinkForAgent.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(comment-discussion)",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.copyLinkForNotes",
         "title": "%command.vscodian.pdf.copyLinkForNotes.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.openLocation",
         "title": "%command.vscodian.pdf.openLocation.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.openNativeLink",
         "title": "%command.vscodian.pdf.openNativeLink.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.goToOutlineItem",
         "title": "%command.vscodian.pdf.goToOutlineItem.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.expandOutline",
         "title": "%command.vscodian.pdf.expandOutline.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(expand-all)"
       },
       {
         "command": "vscodian.pdf.enableOutlineFollowCursor",
         "title": "%command.vscodian.pdf.enableOutlineFollowCursor.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.disableOutlineFollowCursor",
         "title": "%command.vscodian.pdf.disableOutlineFollowCursor.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(check)"
       },
       {
         "command": "vscodian.pdf.toggleSidePanel",
         "title": "%command.vscodian.pdf.toggleSidePanel.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.showSidePanel",
         "title": "%command.vscodian.pdf.showSidePanel.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(layout-sidebar-left-off)",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.hideSidePanel",
         "title": "%command.vscodian.pdf.hideSidePanel.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(layout-sidebar-left)",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.copyMcpSetup",
         "title": "%command.vscodian.pdf.copyMcpSetup.title%",
-        "category": "PDF"
+        "category": "VSCodian PDF"
       },
       {
         "command": "vscodian.pdf.previousPage",
         "title": "%command.vscodian.pdf.previousPage.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(chevron-up)",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.canGoBack"
       },
       {
         "command": "vscodian.pdf.nextPage",
         "title": "%command.vscodian.pdf.nextPage.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(chevron-down)",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.canGoForward"
       },
       {
         "command": "vscodian.pdf.goToPage",
         "title": "%command.vscodian.pdf.goToPage.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(list-ordered)"
       },
       {
         "command": "vscodian.pdf.zoomOut",
         "title": "%command.vscodian.pdf.zoomOut.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(zoom-out)"
       },
       {
         "command": "vscodian.pdf.zoomIn",
         "title": "%command.vscodian.pdf.zoomIn.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(zoom-in)"
       },
       {
         "command": "vscodian.pdf.selectZoom",
         "title": "%command.vscodian.pdf.selectZoom.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(search-fuzzy)"
       },
       {
         "command": "vscodian.pdf.fitWidth",
         "title": "%command.vscodian.pdf.fitWidth.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(arrow-both)"
       },
       {
         "command": "vscodian.pdf.fitPage",
         "title": "%command.vscodian.pdf.fitPage.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(screen-full)"
       },
       {
         "command": "vscodian.pdf.find",
         "title": "%command.vscodian.pdf.find.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(search)"
       },
       {
         "command": "vscodian.pdf.toggleOutline",
         "title": "%command.vscodian.pdf.toggleOutline.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(list-tree)"
       },
       {
         "command": "vscodian.pdf.selectTextTool",
         "title": "%command.vscodian.pdf.selectTextTool.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(whole-word)"
       },
       {
         "command": "vscodian.pdf.selectRegionTool",
         "title": "%command.vscodian.pdf.selectRegionTool.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(inspect)"
       },
       {
         "command": "vscodian.pdf.highlightSelection",
         "title": "%command.vscodian.pdf.highlightSelection.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
       },
       {
         "command": "vscodian.pdf.underlineSelection",
         "title": "%command.vscodian.pdf.underlineSelection.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
       },
       {
         "command": "vscodian.pdf.strikeoutSelection",
         "title": "%command.vscodian.pdf.strikeoutSelection.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
       },
       {
         "command": "vscodian.pdf.squigglySelection",
         "title": "%command.vscodian.pdf.squigglySelection.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
       },
       {
         "command": "vscodian.pdf.highlightWithNote",
         "title": "%command.vscodian.pdf.highlightWithNote.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
       },
       {
         "command": "vscodian.pdf.editAnnotationNote",
         "title": "%command.vscodian.pdf.editAnnotationNote.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
       },
       {
         "command": "vscodian.pdf.annotationColor.yellow",
         "title": "%command.vscodian.pdf.annotationColor.yellow.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
       },
       {
         "command": "vscodian.pdf.annotationColor.red",
         "title": "%command.vscodian.pdf.annotationColor.red.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
       },
       {
         "command": "vscodian.pdf.annotationColor.blue",
         "title": "%command.vscodian.pdf.annotationColor.blue.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
       },
       {
         "command": "vscodian.pdf.annotationColor.green",
         "title": "%command.vscodian.pdf.annotationColor.green.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
       },
       {
         "command": "vscodian.pdf.annotationColor.purple",
         "title": "%command.vscodian.pdf.annotationColor.purple.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
       },
       {
         "command": "vscodian.pdf.annotationColor.black",
         "title": "%command.vscodian.pdf.annotationColor.black.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
       },
       {
         "command": "vscodian.pdf.annotationUndo",
         "title": "%command.vscodian.pdf.annotationUndo.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(discard)",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.annotationRedo",
         "title": "%command.vscodian.pdf.annotationRedo.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(redo)",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.annotationRetrySave",
         "title": "%command.vscodian.pdf.annotationRetrySave.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.saveAnnotationsIntoPdf",
         "title": "%command.vscodian.pdf.saveAnnotationsIntoPdf.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.exportAnnotatedCopy",
         "title": "%command.vscodian.pdf.exportAnnotatedCopy.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.deleteAnnotation",
         "title": "%command.vscodian.pdf.deleteAnnotation.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
       },
       {
         "command": "vscodian.pdf.selectToolbarMode",
         "title": "%command.vscodian.pdf.selectToolbarMode.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(layout)"
       },
       {
         "command": "vscodian.pdf.cyclePageColors",
         "title": "%command.vscodian.pdf.cyclePageColors.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(color-mode)",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.actualSize",
         "title": "%command.vscodian.pdf.actualSize.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(symbol-numeric)",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.selectView",
         "title": "%command.vscodian.pdf.selectView.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(layout)",
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
         "command": "vscodian.pdf.singlePage",
         "title": "%command.vscodian.pdf.singlePage.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(file)",
         "enablement": "vscodian.pdf.pdfActive",
         "toggled": "vscodian.pdf.pageLayout == 'single'"
@@ -1305,7 +1305,7 @@
       {
         "command": "vscodian.pdf.twoPageSpread",
         "title": "%command.vscodian.pdf.twoPageSpread.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(book)",
         "enablement": "vscodian.pdf.pdfActive",
         "toggled": "vscodian.pdf.pageLayout == 'spread'"
@@ -1313,7 +1313,7 @@
       {
         "command": "vscodian.pdf.twoPageCover",
         "title": "%command.vscodian.pdf.twoPageCover.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(book)",
         "enablement": "vscodian.pdf.pdfActive",
         "toggled": "vscodian.pdf.pageLayout == 'spreadCover'"
@@ -1321,7 +1321,7 @@
       {
         "command": "vscodian.pdf.continuousScroll",
         "title": "%command.vscodian.pdf.continuousScroll.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(list-ordered)",
         "enablement": "vscodian.pdf.pdfActive",
         "toggled": "vscodian.pdf.scrollMode == 'continuous'"
@@ -1329,7 +1329,7 @@
       {
         "command": "vscodian.pdf.pageByPage",
         "title": "%command.vscodian.pdf.pageByPage.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(file)",
         "enablement": "vscodian.pdf.pdfActive",
         "toggled": "vscodian.pdf.scrollMode == 'paged'"
@@ -1337,7 +1337,7 @@
       {
         "command": "vscodian.pdf.verticalScroll",
         "title": "%command.vscodian.pdf.verticalScroll.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(arrow-down)",
         "enablement": "vscodian.pdf.pdfActive",
         "toggled": "vscodian.pdf.scrollDirection == 'vertical'"
@@ -1345,7 +1345,7 @@
       {
         "command": "vscodian.pdf.horizontalScroll",
         "title": "%command.vscodian.pdf.horizontalScroll.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(arrow-right)",
         "enablement": "vscodian.pdf.pdfActive",
         "toggled": "vscodian.pdf.scrollDirection == 'horizontal'"
@@ -1353,14 +1353,14 @@
       {
         "command": "vscodian.pdf.historyBack",
         "title": "%command.vscodian.pdf.historyBack.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(arrow-left)",
         "enablement": "vscodian.pdf.historyBack"
       },
       {
         "command": "vscodian.pdf.historyForward",
         "title": "%command.vscodian.pdf.historyForward.title%",
-        "category": "PDF",
+        "category": "VSCodian PDF",
         "icon": "$(arrow-right)",
         "enablement": "vscodian.pdf.historyForward"
       },
