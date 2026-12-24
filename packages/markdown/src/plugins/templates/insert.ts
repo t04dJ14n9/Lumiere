@@ -39,6 +39,24 @@ export async function insertAtCaret(
 }
 
 /**
+ * Changes the note where the caret is, as one undo step, keeping its line
+ * ends, then puts the caret where the plan says and focuses the editor.
+ * `plan` has the note with `\n` line ends.
+ */
+export function editAtCaret(
+  documents: Pick<HostDocuments, "apply">,
+  panel: EditorPanel,
+  plan: (note: string, head: number) => { edits: TextEdit[]; caret: number },
+): Promise<boolean> {
+  return applyAtSelection(
+    documents,
+    panel,
+    ({ head }, note) => plan(note, head),
+    "head",
+  );
+}
+
+/**
  * Inserts an expanded template: its properties join the note's and its body
  * replaces the selection (`templateInsertion`). `invalidProperties` names
  * whose properties were not valid YAML when they could not be merged.
