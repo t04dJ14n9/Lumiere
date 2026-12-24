@@ -41,15 +41,13 @@ export const blameTextLimits = {
 
 const blameOk = Schema.object({
   commit: Schema.string().max(128),
-  shortCommit: Schema.string().max(16),
   authorName: Schema.string().max(blameTextLimits.authorName),
   authorEmail: Schema.string().max(blameTextLimits.authorEmail),
   authorDate: integer,
   subject: Schema.string().max(blameTextLimits.subject),
-  body: Schema.string().max(blameTextLimits.body).optional(),
+  body: Schema.string().max(blameTextLimits.body),
   committerDate: integer.optional(),
   line: integer.min(1),
-  boundary: Schema.boolean().optional(),
 });
 const resultFields = Schema.object({
   status: Schema.union([

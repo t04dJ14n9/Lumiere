@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   charsPerLineForEstimate,
-  clearHtmlBlockHeights,
   clearMarkdownBlockContentWidth,
   clearMarkdownBlockHeights,
   markdownBlockEstimatedHeight,
-  rememberHtmlBlockHeight,
   rememberMarkdownBlockContentWidth,
   rememberMarkdownBlockHeight,
   unwatchMarkdownBlock,
@@ -111,7 +109,7 @@ test("short-tall flowchart fixture clears remount 0.7× measured guard", () => {
 });
 
 test("HTML CSS height vh/em/% reserves beyond bare line count", () => {
-  clearHtmlBlockHeights();
+  clearMarkdownBlockHeights();
   const vh = markdownBlockEstimatedHeight(
     '<div style="height: 80vh; background: #444">tall</div>',
   );
@@ -131,20 +129,14 @@ test("HTML CSS height vh/em/% reserves beyond bare line count", () => {
 });
 
 test("remembered HTML-block height beats the CSS-unit floor on remount", () => {
-  clearHtmlBlockHeights();
+  clearMarkdownBlockHeights();
   const source = '<div style="height: 80vh">tall</div>';
   const floor = markdownBlockEstimatedHeight(source);
-  rememberHtmlBlockHeight(source, 900);
+  rememberMarkdownBlockHeight(source, 900);
   const cached = markdownBlockEstimatedHeight(source);
   assert.ok(cached >= 900, `got ${cached}`);
   assert.ok(cached > floor, `${cached} vs floor ${floor}`);
-  // Non-HTML ignores the cache API (callout chrome from #128 is ~112, not 900).
-  const callout = "> [!note]\n> x\n";
-  const calloutFloor = markdownBlockEstimatedHeight(callout);
-  rememberHtmlBlockHeight(callout, 900);
-  assert.equal(markdownBlockEstimatedHeight(callout), calloutFloor);
-  assert.ok(calloutFloor < 200, `callout floor ${calloutFloor}`);
-  clearHtmlBlockHeights();
+  clearMarkdownBlockHeights();
   assert.equal(markdownBlockEstimatedHeight(source), floor);
 });
 

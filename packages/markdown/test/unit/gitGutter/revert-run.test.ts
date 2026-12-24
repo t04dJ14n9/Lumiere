@@ -158,3 +158,50 @@ test("when one of several hunks is gone, none of them goes back", async () => {
     { restored: false, writes: [] },
   );
 });
+
+/** Revert a hunk held while the note read `shown`, once the note reads `now`. */
+async function revertHeld(
+  baseline: string,
+  [shown, now]: readonly [string, string],
+  index = 0,
+): Promise<string> {
+  const session = new DiffSession("HEAD");
+  session.publish("file", baseline, shown);
+  const held = computeHunks(baseline, EditorState.create({ doc: shown }).doc)[
+    index
+  ];
+  assert.ok(held);
+  session.noteDocument(now);
+  let result = now;
+  await revertDisplayedHunks({
+    session,
+    hunks: [held],
+    fileUri: "file",
+    baseline,
+    docText: () => now,
+    hold: async () => true,
+    apply: (validated) => {
+      const state = EditorState.create({ doc: now });
+      const changes = revertChanges(baseline, state, validated);
+      assert.ok(changes);
+      result = state.update({ changes }).state.doc.toString();
+      return true;
+    },
+  });
+  return result;
+}
+
+test("reverting a change that has disappeared leaves the text alone", async () => {
+  assert.equal(await revertHeld("a\nz", ["a\nnew\nz", "a\nz"]), "a\nz");
+});
+
+test("a line join next to a removal reverts only the real change", async () => {
+  const joined = "a\nb c\n";
+  assert.equal(await revertHeld("a\nb\nc\n", [joined, joined]), "a\nb\nc\n");
+});
+
+test("a held addition never retargets a different, larger change", async () => {
+  const after = await revertHeld("A", ["X\nA\nY", "X\nA\nY\nA"], 1);
+  assert.ok(after.startsWith("X\n"), `X was deleted: ${JSON.stringify(after)}`);
+  assert.ok(["X\nA\nY\nA", "X\nA"].includes(after), after);
+});

@@ -66,8 +66,8 @@ import marp from "./marp/manifest";
 import obsidianCompat from "./obsidianCompat/manifest";
 import graph from "./graph/manifest";
 /**
- * Which plugins exist; nothing else. Their precedence is plugin-order.ts,
- * their dependencies plugin-graph.ts, and their lifecycle the kernel.
+ * Which plugins exist; nothing else. Their precedence is plugin-order.ts;
+ * their dependencies and lifecycle are the kernel's.
  */
 export const features: readonly Manifest[] = inPluginOrder(
   [

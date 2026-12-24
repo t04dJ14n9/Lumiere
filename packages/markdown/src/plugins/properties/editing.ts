@@ -320,16 +320,6 @@ function copiedProperties(
   }
 }
 
-export function isNestedPropertyValue(value: unknown): boolean {
-  const scalarList =
-    Array.isArray(value) &&
-    value.every(
-      (item) =>
-        item === null || ["string", "number", "boolean"].includes(typeof item),
-    );
-  return typeof value === "object" && value !== null && !scalarList;
-}
-
 /**
  * Focus the element `selector` names once the property sheet has rendered
  * it, which can take a few frames after an edit.

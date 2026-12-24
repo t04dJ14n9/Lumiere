@@ -96,8 +96,8 @@ export function followNoteReadOnly(
 }
 export interface CaretModeSource {
   mode(view: EditorView): CaretMode;
-  /** Vim caret look; omit for VSCodeVim-shaped modes (legacy). */
-  profile?(view: EditorView): VimCaretProfile;
+  /** Vim caret look. */
+  profile(view: EditorView): VimCaretProfile;
   watch?(view: EditorView, refresh: () => void): () => void;
 }
 export interface MenuItem {

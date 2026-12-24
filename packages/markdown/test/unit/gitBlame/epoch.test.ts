@@ -20,10 +20,10 @@ import { MAX_DIFF_CHARS } from "../../../src/shared/diff";
 
 const blame: GitBlameOk = {
   commit: "a".repeat(40),
-  shortCommit: "aaaaaaa",
   authorName: "Ada",
   authorEmail: "ada@example.com",
   authorDate: 1700000000,
+  body: "",
   subject: "Hello",
   line: 3,
 };

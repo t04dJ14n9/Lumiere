@@ -12,19 +12,6 @@
 export const DIAGRAM_SELECTED_CLASS = "md-diagram-selected";
 export const EXTERNAL_TEXT_SELECTION_CLASS = "mw-external-text-selection";
 
-/** Whether Inspect, Copy and Edit may be shown for a diagram. */
-export function diagramActionChromeVisible(input: {
-  hovered: boolean;
-  buttonFocusVisible: boolean;
-  diagramSelected: boolean;
-  externalTextSelection: boolean;
-}): boolean {
-  if (input.externalTextSelection) {
-    return false;
-  }
-  return input.hovered || input.buttonFocusVisible || input.diagramSelected;
-}
-
 /** A non-empty typographic/editor selection that is not inside this diagram. */
 export function isExternalTextSelection(input: {
   empty: boolean;
@@ -112,16 +99,6 @@ export function nextSelectedDiagram<T>(input: {
   return input.current && !input.docChanged && !input.selectionSet
     ? input.current
     : null;
-}
-
-/** Vim visual and ordinary mouse/keyboard ranges use the same hide rule. */
-export function isExternalTextSelectionInEditor(input: {
-  empty: boolean;
-  touchesDiagram: boolean;
-  vimVisual: boolean;
-}): boolean {
-  void input.vimVisual;
-  return isExternalTextSelection(input);
 }
 
 /** Keep the rest of a consumed press inert after dispatch restores chrome hit-testing. */

@@ -121,8 +121,7 @@ links, note embeds and frontmatter wikilinks. Coloring and filtering by
 `type` read the frontmatter `type` property; Obsidian has no such option.
 Caps are hard: 2000 notes, 20000 aggregated edges and 1.5 MB. A larger graph
 is refused, not sampled. There is no 3D view, saved layout or trust badge,
-and no "only orphans" view (the old `orphans` filter was removed, and a saved
-panel that has it opens with all notes). Layout is a bounded `d3-force`
+and no "only orphans" view. Layout is a bounded `d3-force`
 simulation (link, many-body, collision and centre forces, a tick budget that
 grows with the drawing and then caps) in a worker that stops while the panel
 is hidden and when the panel closes. The worker is built as one file, without

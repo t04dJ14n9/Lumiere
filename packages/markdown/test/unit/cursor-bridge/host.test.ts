@@ -196,8 +196,6 @@ async function fixture(options: FixtureOptions = {}) {
           scrollLeft: 0,
           contributions: {},
           mode: "livePreview",
-          folded: [],
-          folds: {},
         },
       };
     },

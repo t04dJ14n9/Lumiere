@@ -17,10 +17,7 @@ import {
   replaceDocumentTree,
 } from "../../../src/plugins/livePreview/document-tree";
 import { blockRenderers } from "../../../src/plugins/livePreview/registry";
-import {
-  blockDecorations,
-  blockViewportSupport,
-} from "../../../src/plugins/livePreview/viewport-decorations";
+import { blockDecorations } from "../../../src/plugins/livePreview/viewport-decorations";
 import { embedsWebview } from "../../../src/plugins/embeds/webview";
 import { onlineVideosWebview } from "../../../src/plugins/onlineVideos/webview";
 
@@ -161,7 +158,6 @@ test("control: a block tweet link is drawn again when rendering is refreshed", (
       documentTree,
       renderRevision,
       blockIndex,
-      ...blockViewportSupport,
       decorations,
       blockRenderers.of(embeds.textBlock),
     ],

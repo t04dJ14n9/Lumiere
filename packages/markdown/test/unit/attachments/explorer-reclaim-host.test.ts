@@ -100,7 +100,6 @@ function harness(answer: string | undefined) {
     closed,
     asked,
     reclaimed,
-    ADD: reclaim.ADD_TO_NOTE,
   };
 }
 
@@ -115,7 +114,6 @@ test("an image opened over a note (`code image.png`) stays open unless the reade
 test("Add to Note closes the image tab and inserts it, as an Explorer drop did", async () => {
   const h = harness("Add to Note");
   const tab = await h.open("/v/shot.png");
-  assert.equal(h.ADD, "Add to Note");
   assert.deepEqual(h.closed, [tab]);
   assert.deepEqual(h.reclaimed, [
     {

@@ -126,8 +126,7 @@ use Cordis's `isolate` or `intercept`.
 - **Service.** A plain value published with `ctx.provide(name, value)`, typed by
   declaration merging on `Services`. A plugin may read only what it injects and
   publish only what it declares; anything else throws. So the dependency graph
-  is a property of the definitions: `plugins/plugin-graph.ts` builds it without
-  running anything.
+  is a property of the definitions.
 - **Fiber.** One started plugin. It starts when every required service exists,
   restarts when one is replaced or an optional one comes or goes, and stops
   only after the plugins that depend on its services have stopped.
@@ -243,7 +242,7 @@ Points that matter when changing code:
   `plugins/editor/host.ts` re-provides `vaults` and `pdfOutlines`, and
   `configure` in `host/bootstrap.ts` re-provides the host services. A new root
   service that panel plugins need must be handed over there, and added to
-  `ROOT_SERVICES` in `plugins/plugin-graph.ts`.
+  `ROOT_SERVICES` in `test/unit/plugins/declarations.test.ts`.
 - **Critical and deferred.** Panel hosts that must answer before the first paint
   start with the panel; the ones that only answer later requests start once the
   answer to the webview's `ready` is built (`editor/session-ready`), so they

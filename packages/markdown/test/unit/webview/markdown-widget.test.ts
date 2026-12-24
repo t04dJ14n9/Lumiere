@@ -17,7 +17,7 @@ import {
   liveFenceOffsets,
   ownsFenceGuardRelease,
   resolveFenceGuardSelection,
-  setFenceGuardSelectionEffect,
+  setFenceGuardSelection,
   shouldGuardFenceMouseDown,
   shouldRestoreFenceClick,
   type FenceGuardPress,
@@ -332,7 +332,7 @@ test("fenceGuardSelection field maps through intervening doc changes", () => {
     extensions,
   });
   state = state.update({
-    effects: setFenceGuardSelectionEffect(EditorSelection.single(5)),
+    effects: setFenceGuardSelection.of(EditorSelection.single(5)),
   }).state;
   assert.equal(state.field(fenceGuardSelection)?.main.head, 5);
   state = state.update({

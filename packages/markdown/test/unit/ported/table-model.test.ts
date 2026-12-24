@@ -9,7 +9,6 @@ import {
   cellText,
   insertColumn,
   insertRow,
-  materializeCell,
   parseTable,
   rangeTexts,
   writeCells,
@@ -58,25 +57,6 @@ test("structural inserts preserve the header and column alignment", () => {
   assert.deepEqual(column.alignments, [null, null, "right", "center"]);
   assert.equal(column.rows[0]![2]!.text, "Value");
   assert.equal(parseTable("just text\n---"), undefined);
-});
-
-test("omitted trailing cells gain delimiters without rewriting existing rows", () => {
-  for (const row of ["| Alpha |", "Alpha", "| Alpha \\|"]) {
-    const sparse = source.replace("| Alpha | 10 | A \\| pipe |", row);
-    const table = parseTable(sparse)!;
-    const edit = materializeCell(table, { row: 1, column: 2 }, " new|value ");
-    const nextSource =
-      sparse.slice(0, edit.from) + edit.insert + sparse.slice(edit.from);
-    const next = parseTable(nextSource)!;
-    assert.equal(next.rows[1]![0]!.text, table.rows[1]![0]!.text);
-    assert.equal(next.rows[1]![1]!.text, "");
-    assert.equal(next.rows[1]![2]!.text, "new\\|value");
-    assert.equal(next.rows[1]![2]!.missing, undefined);
-    assert.equal(
-      nextSource.slice(edit.from + edit.insert.length),
-      sparse.slice(edit.from),
-    );
-  }
 });
 
 test("short table separators retain HTML line breaks and empty trailing cells", () => {

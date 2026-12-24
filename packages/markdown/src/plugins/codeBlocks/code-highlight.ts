@@ -65,11 +65,6 @@ function extractMarkdownFenceLanguages(source: string): string[] {
   return [...found];
 }
 
-export function isLezerLanguageLoaded(language: string): boolean {
-  const id = resolveLezerId(language);
-  return Boolean(id && loadedLezer.has(id));
-}
-
 export function highlight(element: HTMLElement): void {
   const language = /language-([\w-]+)/.exec(element.className)?.[1];
   if (!language) {

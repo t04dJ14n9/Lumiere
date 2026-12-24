@@ -186,9 +186,10 @@ function registerPanel(
       void publish(state);
       return {};
     }),
-    endpoint.handle(protocol, "open", async (params) => ({
-      opened: await openNode(state, params),
-    })),
+    endpoint.handle(protocol, "open", async (params) => {
+      await openNode(state, params);
+      return {};
+    }),
     panel.onDidChangeVisibility((visible) => {
       if (!visible) {
         state.endpoint?.notify(protocol, "stopLayout", {});
@@ -220,10 +221,7 @@ function applyView(state: SessionState, params: ViewParams): void {
     depth: clampDepth(params.depth),
     colorBy: params.colorBy,
     filters: copyFilters(params.filters),
-    ...(params.focusId ? { focusId: params.focusId } : {}),
-    ...(state.view.focusId && !params.focusId
-      ? { focusId: state.view.focusId }
-      : {}),
+    ...(state.view.focusId ? { focusId: state.view.focusId } : {}),
   };
 }
 
@@ -339,20 +337,20 @@ function remember(state: SessionState, snapshot: GraphSnapshot): void {
 async function openNode(
   state: SessionState,
   params: OpenParams,
-): Promise<boolean> {
+): Promise<void> {
   const scope = state.scope;
   if (!scope || params.scopeId !== scope.scope.id) {
-    return false;
+    return;
   }
   if (params.generation !== state.generation) {
-    return false;
+    return;
   }
   if (!state.admitted.has(params.nodeId)) {
-    return false;
+    return;
   }
   const file = scope.vault.index.file(params.nodeId);
   if (!file) {
-    return false;
+    return;
   }
   await state.ctx.vaults.open(file.uri);
   state.built = undefined;
@@ -360,7 +358,6 @@ async function openNode(
   if (state.view.mode === "local") {
     void publish(state);
   }
-  return true;
 }
 
 function schedule(state: SessionState, force: boolean): void {

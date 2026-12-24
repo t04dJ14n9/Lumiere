@@ -44,7 +44,6 @@ test("a graph snapshot keeps untyped notes and refuses an oversized payload", ()
     maxNodes: 2000,
     maxEdges: 20000,
   });
-  assert.equal(snapshot.accepted, false);
   assert.equal(snapshot.nodes.length, 0);
   assert.match(snapshot.reason ?? "", /too large/);
   assert.ok(snapshot.facets.types.includes("metric"));
@@ -74,7 +73,7 @@ test("paths that cannot fit the protocol are left out of the drawing", () => {
     maxEdges: 20000,
   });
   assert.deepEqual(
-    snapshot.nodes.map((node) => node.path),
+    snapshot.nodes.map((node) => node.id),
     ["notes/ok.md"],
   );
   assert.equal(snapshot.completeness, "indexing");
@@ -108,8 +107,7 @@ test("a vault over the note cap is refused without resolving its links", () => {
     return { status: "missing" as const };
   };
   const refused = presentSnapshot({ ...request, resolve });
-  assert.equal(refused.accepted, false);
-  assert.equal(refused.nodeCount, 2);
+  assert.equal(refused.nodes.length, 0);
   assert.match(refused.reason ?? "", /2 notes/);
   assert.deepEqual(refused.facets, { types: [], tags: ["x"], folders: ["a"] });
   assert.equal(resolved, 0);

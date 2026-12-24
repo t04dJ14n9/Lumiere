@@ -85,7 +85,6 @@ function filtersOf(value: unknown): GraphViewState["filters"] {
     tags: strings(value.tags),
     folders: strings(value.folders),
     text: typeof value.text === "string" ? value.text.slice(0, 200) : "",
-    // A panel saved with the old `orphans` ("only orphans") gets the default.
     showOrphans: value.showOrphans !== false,
   };
 }

@@ -24,15 +24,9 @@ const TOKEN = /\{\{(?:(date|time)(?::([^{}\n]+))?|(title))\}\}/gi;
 /**
  * Replaces `{{title}}`, `{{date}}`, `{{time}}`, `{{date:FORMAT}}` and
  * `{{time:FORMAT}}`, in any case (`{{Title}}`, `{{DATE:YYYY}}`). Anything
- * else in braces is left as written.
- */
-export function expandTemplate(text: string, context: TemplateContext): string {
-  return expandTemplateWithReport(text, context).text;
-}
-
-/**
- * `expandTemplate`, with the Moment tokens of its formats that were written
- * as they are because VSCodian cannot format them (`w`, `gggg`, `N`, `z`).
+ * else in braces is left as written. `unsupported` lists the Moment tokens of
+ * the formats that were written as they are because VSCodian cannot format
+ * them (`w`, `gggg`, `N`, `z`).
  */
 export function expandTemplateWithReport(
   text: string,

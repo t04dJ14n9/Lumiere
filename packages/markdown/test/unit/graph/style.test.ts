@@ -10,13 +10,10 @@ import {
   edgeLook,
   edgeThickness,
   keptNodeIds,
-  labelPassesSizeGate,
-  labelsPerCell,
   nodeLook,
   stagePaddingFor,
   nodeRadius,
   nodeStyle,
-  renderedNodeSize,
   shortenLabel,
   showsEveryLabel,
   themeFromCss,
@@ -76,24 +73,9 @@ test("edge thickness stays near one pixel as the link count grows", () => {
   assert.ok(edgeThickness(10_000) >= edgeThickness(4));
 });
 
-test("labels fade at the fitted zoom and come back as the camera closes in", () => {
-  const fitted = 1;
-  const closed = 0.25;
-  assert.ok(labelsPerCell(fitted) < labelsPerCell(closed));
-  const leaf = nodeRadius(1, false);
-  const hub = nodeRadius(36, false);
-  assert.equal(
-    labelPassesSizeGate(renderedNodeSize(leaf, fitted), false),
-    false,
-  );
-  assert.equal(labelPassesSizeGate(renderedNodeSize(hub, fitted), false), true);
-  assert.equal(
-    labelPassesSizeGate(renderedNodeSize(leaf, closed), false),
-    true,
-  );
-  assert.equal(labelPassesSizeGate(renderedNodeSize(leaf, fitted), true), true);
+test("the label size threshold hides an unlinked note and shows a hub", () => {
   assert.ok(LABEL_SETTINGS.labelRenderedSizeThreshold > nodeRadius(0, false));
-  assert.ok(LABEL_SETTINGS.labelRenderedSizeThreshold <= hub);
+  assert.ok(LABEL_SETTINGS.labelRenderedSizeThreshold <= nodeRadius(36, false));
 });
 
 test("hover keeps the neighbourhood and restores when the pointer leaves", () => {

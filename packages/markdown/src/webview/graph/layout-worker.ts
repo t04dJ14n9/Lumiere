@@ -103,19 +103,6 @@ export function tickBudget(count: number): number {
   return scaled;
 }
 
-/** Run the whole budget on a copy. The worker posts the same steps in batches. */
-export function settleLayout(
-  points: readonly LayoutPoint[],
-  edges: readonly LayoutEdge[],
-): LayoutPoint[] {
-  const sim = createSimulation(points, edges);
-  if (!sim) {
-    return points.map((point) => ({ ...point }));
-  }
-  sim.tick(tickBudget(points.length));
-  return publish(sim.nodes());
-}
-
 function run(
   nodes: readonly LayoutPoint[],
   edges: readonly LayoutEdge[],

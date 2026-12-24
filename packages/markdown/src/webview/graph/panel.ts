@@ -29,7 +29,6 @@ export function startPanelGraph(app: HTMLElement, vscode: VsCodeApi): void {
   void rpc
     .call(protocol, "ready", {
       ...chrome.view(),
-      relayout: false,
       saved: persisted.saved,
     })
     .catch(report);
@@ -74,7 +73,6 @@ function bindPanel(page: {
     void rpc
       .call(protocol, "view", {
         ...chrome.view(),
-        relayout: false,
         saved: true,
       })
       .catch(report);

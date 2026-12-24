@@ -114,7 +114,7 @@ test("folds put back from a save are not the reader's folds", () => {
       state = transaction.state;
     },
   } as unknown as EditorView;
-  foldedViewState.restore(view, [{ from: 5, to: 16 }]);
+  foldedViewState.restore(view, [fold]);
   view.dispatch({ effects: foldEffect.of({ from: 5, to: 16 }) });
   view.dispatch({ changes: { from: 0, insert: "x" } });
   assert.deepEqual(transactions.map(changesFolds), [false, true, false]);

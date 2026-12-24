@@ -62,7 +62,7 @@ function notes(): GraphNote[] {
 const graphOf = () =>
   buildNoteGraph({ notes: notes(), resolve: (linktext) => resolve(linktext) });
 
-test("every note is a node, and link targets are classified", () => {
+test("every note is a node, and only links to other notes are edges", () => {
   const graph = graphOf();
   const paths = graph.nodes.map((node) => node.path);
   assert.ok(paths.includes("wiki/notes/plain.md"));
@@ -75,20 +75,12 @@ test("every note is a node, and link targets are classified", () => {
   assert.equal(topic?.title, "topic");
   assert.equal(topic?.type, "metric");
   assert.equal(topic?.indexing, false);
-  assert.equal(topic?.unresolved, 1);
-  assert.equal(topic?.assets, 1);
-  assert.equal(
-    graph.edges.some(
-      (edge) => edge.source === topic?.id && edge.target === topic?.id,
-    ),
-    false,
-  );
-  assert.ok(
-    graph.edges.some(
-      (edge) =>
-        edge.source === "wiki/metrics/topic.md" &&
-        edge.target === "wiki/index.md",
-    ),
+  // Not the missing note, not itself and not the picture.
+  assert.deepEqual(
+    graph.edges
+      .filter((edge) => edge.source === topic?.id)
+      .map((edge) => edge.target),
+    ["wiki/index.md"],
   );
   const toTopic = graph.edges.find(
     (edge) =>
@@ -96,7 +88,7 @@ test("every note is a node, and link targets are classified", () => {
       edge.target === "wiki/metrics/topic.md",
   );
   assert.equal(toTopic?.count, 2);
-  assert.equal(topic?.degree, 2);
+  assert.equal(topic?.orphan, false);
 });
 
 test("orphans are decided before filters, and an excluded focus is not retargeted", () => {
@@ -173,7 +165,6 @@ test("frontmatter wikilinks count as note edges like Obsidian", () => {
   assert.ok(edge);
   assert.equal(edge?.count, 1);
   const from = graph.nodes.find((node) => node.id === "notes/from.md");
-  assert.equal(from?.degree, 1);
   assert.equal(from?.orphan, false);
 });
 

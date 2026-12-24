@@ -48,13 +48,8 @@ test("a saved fold is dropped when the note changed outside the panel", () => {
   assert.deepEqual(folds(view), []);
 });
 
-test("folds saved before their lines were recorded are restored by offset", () => {
-  const view = fakeView(NOTE);
-  foldedViewState.restore(view, [{ from: 5, to: 16 }]);
-  assert.deepEqual(folds(view), ["\nfirst body"]);
-});
-
-test("a saved fold with a malformed record of its lines is rejected", () => {
+test("a saved fold without a whole record of its lines is rejected", () => {
+  assert.throws(() => foldedViewState.schema.parse([{ from: 1, to: 4 }]));
   assert.throws(() =>
     foldedViewState.schema.parse([{ from: 1, to: 4, edges: ["only one"] }]),
   );

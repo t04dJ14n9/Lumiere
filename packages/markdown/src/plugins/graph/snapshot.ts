@@ -49,9 +49,6 @@ export function emptySnapshot(
     depth: DEFAULT_DEPTH,
     colorBy: "type",
     focusExcluded: false,
-    accepted: true,
-    nodeCount: 0,
-    edgeCount: 0,
     reason: hasVaults
       ? t("Choose a vault to graph")
       : t("No vault folder is open. Open a folder to draw its notes."),
@@ -104,9 +101,6 @@ export function presentSnapshot(request: SnapshotRequest): GraphSnapshot {
     depth: request.depth,
     colorBy: request.colorBy,
     focusExcluded: drawn.focusExcluded,
-    accepted: drawn.accepted,
-    nodeCount: drawn.nodeCount,
-    edgeCount: drawn.edgeCount,
     ...(drawn.reason ? { reason: clip(drawn.reason, 500) } : {}),
     nodes: fittedNodes(drawn.nodes),
     edges: fittedEdges(drawn.edges, fittedNodes(drawn.nodes)),
@@ -135,28 +129,15 @@ function fittedEdges(
 }
 
 function fittedNode(node: DrawnNode): GraphSnapshot["nodes"] {
-  if (node.id.length > 1024 || node.path.length > 1024) {
+  if (node.id.length > 1024) {
     return [];
   }
-  const description = node.description
-    ? clip(node.description, 4000)
-    : undefined;
-  const type = node.type ? clip(node.type, 200) : undefined;
   return [
     {
       id: node.id,
       title: clip(node.title, 500),
-      path: node.path,
-      folder: clip(node.folder, 1024),
-      tags: node.tags.slice(0, 50).map((tag) => clip(tag, 200)),
       indexing: node.indexing,
-      degree: node.degree,
-      orphan: node.orphan,
-      unresolved: node.unresolved,
       color: clip(node.color, 16),
-      colorKey: clip(node.colorKey, 200),
-      ...(description ? { description } : {}),
-      ...(type ? { type } : {}),
       ...(node.focus ? { focus: true } : {}),
     },
   ];
@@ -178,7 +159,6 @@ function guardPayload(snapshot: GraphSnapshot): GraphSnapshot {
   }
   return {
     ...snapshot,
-    accepted: false,
     nodes: [],
     edges: [],
     legend: [],

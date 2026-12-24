@@ -118,9 +118,6 @@ export function projectDiagramSelection(
   return saved ? { from: saved.from, to: saved.to } : undefined;
 }
 
-/** @deprecated Use projectDiagramSelection. */
-export const diagramSelection = projectDiagramSelection;
-
 function liveDiagramSource(view: EditorView): DiagramSourceMemory | undefined {
   const selection = view.contentDOM.ownerDocument.getSelection();
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {

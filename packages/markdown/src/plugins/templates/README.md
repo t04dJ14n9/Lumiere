@@ -11,9 +11,9 @@ The command reads the active VSCodian editor's vault and its
 `templates.*` settings (seeded from the vault's `.obsidian/templates.json`
 by `obsidianCompat`), lists the Markdown files under the folder from the
 vault index, and asks for one. It expands the chosen text with the shared
-`expandTemplate` (`src/markdown/templates.ts`), then, inside the panel's
-document action, flushes the webview, captures its selection, maps it to
-source offsets and replaces it through `hostDocuments.apply`. The caret is
+`expandTemplateWithReport` (`src/markdown/templates.ts`), then, inside the
+panel's document action, flushes the webview, captures its selection, maps it
+to source offsets and replaces it through `hostDocuments.apply`. The caret is
 then moved after the inserted text.
 
 A template with properties is merged as in Obsidian

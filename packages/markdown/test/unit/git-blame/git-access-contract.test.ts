@@ -40,11 +40,11 @@ function fakeGit(): GitAccess & { bump: () => void; generation: number } {
         repoGeneration: generation,
         blame: {
           commit: "a".repeat(40),
-          shortCommit: "aaaaaaa",
           authorName: "Ada",
           authorEmail: "ada@example.com",
           authorDate: 1600000000,
           subject: "Hi",
+          body: "",
           line,
         },
       };

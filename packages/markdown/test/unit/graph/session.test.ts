@@ -48,25 +48,23 @@ test("a click on the drawn graph opens its note while a refresh waits for the va
   await settle();
   assert.equal(opened.snapshots.at(-1), drawn);
 
-  const result = await opened.page.call(protocol, "open", {
-    scopeId: drawn.scopeId,
-    nodeId: drawn.nodes[0]!.id,
-    generation: drawn.generation,
-  });
-  assert.deepEqual(result, { opened: true });
+  const click = () =>
+    opened.page.call(protocol, "open", {
+      scopeId: drawn.scopeId,
+      nodeId: drawn.nodes[0]!.id,
+      generation: drawn.generation,
+    });
+  await click();
   assert.equal(fixture.memory.opened.length, 1);
 
   finishIndexing();
   await settle();
   const refreshed = opened.snapshots.at(-1)!;
   assert.ok(refreshed.generation > drawn.generation);
-  assert.deepEqual(
-    await opened.page.call(protocol, "open", {
-      scopeId: drawn.scopeId,
-      nodeId: drawn.nodes[0]!.id,
-      generation: drawn.generation,
-    }),
-    { opened: false },
+  await click();
+  assert.equal(
+    fixture.memory.opened.length,
+    1,
     "once the new drawing is sent, the old one's clicks are refused",
   );
 });

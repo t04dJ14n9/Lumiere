@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { propertiesEstimatedHeight } from "./estimated-height";
+import { propertiesHeightFromMarkup } from "./estimated-height";
+import { renderProperties } from "./sheet-html";
 import {
   frontmatterPlaceholderHeight,
   PROPERTY_VALUE_MAX_HEIGHT,
@@ -9,7 +10,6 @@ import {
 const estimate = (
   source: string,
   options: {
-    hidden?: boolean;
     collapsed?: boolean;
     allowEmpty?: boolean;
     listPreviewCount?: number;
@@ -20,22 +20,7 @@ const estimate = (
       values: Record<string, unknown>,
     ) => string | undefined;
   } = {},
-) =>
-  propertiesEstimatedHeight({
-    source,
-    hidden: options.hidden ?? false,
-    collapsed: options.collapsed ?? false,
-    allowEmpty: options.allowEmpty ?? false,
-    ...(options.listPreviewCount !== undefined
-      ? { listPreviewCount: options.listPreviewCount }
-      : {}),
-    ...(options.expandedLists ? { expandedLists: options.expandedLists } : {}),
-    ...(options.renderValue ? { renderValue: options.renderValue } : {}),
-  });
-
-test("a hidden sheet reserves nothing", () => {
-  assert.equal(estimate("---\na: 1\n---\n", { hidden: true }), 0);
-});
+) => propertiesHeightFromMarkup(renderProperties(source, {}, options));
 
 test("a sheet without frontmatter reserves nothing unless an empty draft is open", () => {
   assert.equal(estimate("Just a note.\n"), 0);

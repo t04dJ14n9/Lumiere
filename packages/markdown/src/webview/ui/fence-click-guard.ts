@@ -108,14 +108,8 @@ export function resolveFenceGuardSelection(input: {
   return null;
 }
 
-const setFenceGuardSelection = StateEffect.define<EditorSelection | null>();
-
-/** Test helper: arm or clear the mapped fence-restore selection. */
-export function setFenceGuardSelectionEffect(
-  value: EditorSelection | null,
-): ReturnType<typeof setFenceGuardSelection.of> {
-  return setFenceGuardSelection.of(value);
-}
+export const setFenceGuardSelection =
+  StateEffect.define<EditorSelection | null>();
 
 /**
  * Armed fence-restore selection; mapped through `tr.changes` like

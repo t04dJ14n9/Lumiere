@@ -30,16 +30,8 @@ export interface GraphViewRequest {
 export interface DrawnNode {
   id: string;
   title: string;
-  path: string;
-  description?: string;
-  type?: string;
-  folder: string;
-  tags: readonly string[];
   /** Its metadata is not parsed yet. */
   indexing: boolean;
-  degree: number;
-  orphan: boolean;
-  unresolved: number;
   color: string;
   colorKey: string;
   focus?: boolean;
@@ -49,9 +41,7 @@ export interface DrawnGraph {
   nodes: DrawnNode[];
   edges: NoteGraph["edges"];
   focusExcluded: boolean;
-  accepted: boolean;
-  nodeCount: number;
-  edgeCount: number;
+  /** Why a graph over the caps is not drawn. */
   reason?: string;
   legend: { key: string; color: string; count: number }[];
 }
@@ -74,9 +64,6 @@ export function drawGraph(
     nodes: drawn,
     edges: admission.accepted ? local.graph.edges : [],
     focusExcluded: local.focusExcluded,
-    accepted: admission.accepted,
-    nodeCount: admission.nodeCount,
-    edgeCount: admission.edgeCount,
     ...(admission.reason ? { reason: admission.reason } : {}),
     legend: legendOf(drawn),
   };
@@ -93,20 +80,10 @@ function colorNodes(
 ): DrawnNode[] {
   return graph.nodes.map((node) => {
     const colorKey = keyFor(node, colorBy);
-    const description = node.description;
-    const type = node.type;
     return {
       id: node.id,
       title: node.title,
-      path: node.path,
-      ...(description ? { description } : {}),
-      ...(type ? { type } : {}),
-      folder: node.folder,
-      tags: node.tags,
       indexing: node.indexing,
-      degree: node.degree,
-      orphan: node.orphan,
-      unresolved: node.unresolved,
       color: colorFor(colorKey),
       colorKey,
       ...(node.id === focusId ? { focus: true } : {}),

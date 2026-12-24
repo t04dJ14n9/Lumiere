@@ -1,5 +1,4 @@
 import { validPropertyName } from "../../markdown/properties/types";
-import type { PropertyKind } from "../../markdown/properties/types";
 import type { PropertyTypes, WirePropertyType } from "./api";
 import { isRecord } from "./app-settings";
 
@@ -80,17 +79,4 @@ export function editTypesDocument(
     });
   }
   return JSON.stringify({ ...snapshot.document, types }, null, 2) + "\n";
-}
-
-export function editablePropertyKind(type: string): PropertyKind | undefined {
-  if (type === "multitext") {
-    return "list";
-  }
-  return WIRE_TYPES.includes(type as WirePropertyType)
-    ? (type as PropertyKind)
-    : undefined;
-}
-
-export function wirePropertyType(kind: PropertyKind): WirePropertyType {
-  return kind === "list" ? "multitext" : kind;
 }

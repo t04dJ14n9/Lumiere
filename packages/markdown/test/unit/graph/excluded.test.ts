@@ -40,7 +40,6 @@ test("excluded notes are left out of the vault graph", async (t) => {
   );
   assert.deepEqual(drawn.facets.tags, []);
   assert.deepEqual(drawn.facets.folders, []);
-  assert.equal(drawn.nodes[0]!.unresolved, 0);
 });
 
 test("the panel's Local mode still draws around an excluded note in front", async (t) => {

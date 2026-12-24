@@ -11,13 +11,6 @@
 
 import { t } from "@workshop/l10n";
 
-/**
- * What the card says in Restricted Mode, where Open shows the file as text:
- * the English text, which the card translates with `t`.
- */
-export const HTML_EMBED_DISABLED_NOTE =
-  "Interactive HTML is disabled in Restricted Mode";
-
 export interface MountHtmlCardOptions {
   /** The element the card fills: a `.file-embed`. */
   readonly node: HTMLElement;

@@ -335,8 +335,7 @@ selection are not preserved across that switch.
 
 VS Code owns text, saving and undo. The core editor cannot be disabled. Feature
 state belongs to its contributing plugin; inactive/unknown contribution keys
-are retained. Legacy top-level `folded`/`folds` fields remain readable compatibility
-inputs. Structured clipboard and HTML conversion are owned by their features.
+are retained. Structured clipboard and HTML conversion are owned by their features.
 The drag-scroll multiplier covers mouse text selection in the main note editor;
 table selection/handles and property reordering retain their existing speed.
 The speed curve follows CodeMirror 6's 6 px trigger zone and accelerates further

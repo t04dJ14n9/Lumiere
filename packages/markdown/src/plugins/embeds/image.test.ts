@@ -2,15 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { setMaxListeners } from "node:events";
 import { imageControls, savedImageScale } from "./image";
-test("image zoom restoration validates scale before using the legacy actual-size flag", () => {
+test("image zoom restoration validates the saved scale", () => {
   assert.equal(savedImageScale({ scale: 20 }), 8);
-  assert.equal(savedImageScale({ scale: 0.25, actual: true }), 0.25);
+  assert.equal(savedImageScale({ scale: 0.25 }), 0.25);
   for (const scale of [0, -1, Infinity, NaN, "2", null]) {
     assert.equal(savedImageScale({ scale }), null);
-    assert.equal(savedImageScale({ scale, actual: true }), 1);
   }
   assert.equal(savedImageScale(undefined), null);
-  assert.equal(savedImageScale({ actual: true }), 1);
 });
 
 test("image inspector zoom keys work across the dialog and leave other keys alone", (t) => {
@@ -83,7 +81,7 @@ test("image inspector zoom keys work across the dialog and leave other keys alon
     ["1", 1],
   ] as const) {
     assert.equal(key(value), true);
-    assert.deepEqual(saved.at(-1), { actual: scale !== null, scale });
+    assert.deepEqual(saved.at(-1), { scale });
   }
   for (const value of ["Escape", "Enter", "Tab", " "]) {
     assert.equal(key(value), false);

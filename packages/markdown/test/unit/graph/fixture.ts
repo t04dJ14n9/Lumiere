@@ -98,7 +98,6 @@ export const VIEW = {
   depth: 1,
   colorBy: "type" as const,
   filters: { types: [], tags: [], folders: [], text: "", showOrphans: true },
-  relayout: false,
   saved: false,
 };
 

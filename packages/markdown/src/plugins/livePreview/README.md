@@ -149,9 +149,6 @@ needs no DOM; `api.ts` offers it to other plugins' indexes as
   kept as the same objects; blocks after it are shifted copies. A region over
   half the note, or a block found there that reaches outside it, falls back
   to a full index.
-- Below-fold blocks use `DeferredBlockWidget` until `blockHotRanges`
-  (viewport + margin, plus the caret) covers them; see
-  `docs/perf/startup-viewport-2026-10-22.md`.
 - Opening: until the features have loaded, a frontmatter fence is the Properties
   skeleton (`frontmatter-placeholder.ts`: the sheet's rows, muted, in its own
   classes, so the sheet replaces it without anything moving), and a callout,

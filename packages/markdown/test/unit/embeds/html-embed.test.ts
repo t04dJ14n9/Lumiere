@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  HTML_EMBED_DISABLED_NOTE,
   htmlFilename,
   htmlOpenTarget,
   mountHtmlCard,
@@ -23,6 +22,9 @@ import {
   installFakeDom,
   textOf,
 } from "./html-fake-dom";
+
+/** What the card says in Restricted Mode. */
+const DISABLED_NOTE = "Interactive HTML is disabled in Restricted Mode";
 
 type Call = [string, boolean, boolean];
 
@@ -74,7 +76,7 @@ test("an HTML file in a note is a card with its name and two buttons, and no pag
       ["Open my page.html", "Open my page.html as text"],
     );
     // In a trusted workspace the card says nothing more.
-    assert.equal(textOf(card).includes(HTML_EMBED_DISABLED_NOTE), false);
+    assert.equal(textOf(card).includes(DISABLED_NOTE), false);
   } finally {
     restore();
   }
@@ -103,11 +105,7 @@ test("in Restricted Mode the card is the same, and says why Open shows the file 
   try {
     const { node, calls } = mount({ trusted: false });
     assertInert(node);
-    assert.equal(
-      HTML_EMBED_DISABLED_NOTE,
-      "Interactive HTML is disabled in Restricted Mode",
-    );
-    assert.ok(textOf(node).includes(HTML_EMBED_DISABLED_NOTE));
+    assert.ok(textOf(node).includes(DISABLED_NOTE));
     assert.ok(node.children[0]!.classList.contains("html-embed-restricted"));
     elementsOf(node, "button")[0]!.click();
     assert.deepEqual(calls, [["a.html", true, false]]);
@@ -200,7 +198,7 @@ test("an embed pass shows an HTML file as a card in every kind of workspace, and
       );
       // Only a trusted workspace goes unannounced; unknown is not trusted.
       assert.equal(
-        textOf(wiki).includes(HTML_EMBED_DISABLED_NOTE),
+        textOf(wiki).includes(DISABLED_NOTE),
         render.trusted !== true,
         JSON.stringify(render),
       );

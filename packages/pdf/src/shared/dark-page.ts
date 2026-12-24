@@ -61,26 +61,15 @@ export const FORCED_PAGE_COLORS = {
  */
 const PICTURE_ALPHA = 128;
 
-/**
- * The dark counterpart of one opaque colour: its lightness inverted with its
- * hue kept (the matrix of CSS `invert(1) hue-rotate(180deg)`), then laid
- * between the palette's background (for white) and ink (for black).
- */
-export function darkColor(
-  red: number,
-  green: number,
-  blue: number,
-  palette: DarkPalette = DARK_PALETTE,
-): [number, number, number] {
-  const out: [number, number, number] = [0, 0, 0];
-  darkener(palette)(out, red, green, blue);
-  return out;
-}
-
 /** Writes a colour's dark counterpart into `out`, without allocating. */
 type Darken = (out: number[], red: number, green: number, blue: number) => void;
 
-/** `darkColor` for one palette, as a function that allocates nothing. */
+/**
+ * The dark counterpart of an opaque colour in one palette: its lightness
+ * inverted with its hue kept (the matrix of CSS `invert(1) hue-rotate(180deg)`),
+ * then laid between the palette's background (for white) and ink (for black).
+ * The function allocates nothing.
+ */
 function darkener({ background, ink }: DarkPalette): Darken {
   return (out, red, green, blue) => {
     const r = 255 - red;

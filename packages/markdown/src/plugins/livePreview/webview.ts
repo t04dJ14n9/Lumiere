@@ -24,7 +24,7 @@ import {
   refreshRender,
 } from "./blocks";
 import { updateBlockEstimate } from "./block-estimate";
-import { blockDecorations, blockViewportSupport } from "./viewport-decorations";
+import { blockDecorations } from "./viewport-decorations";
 import { documentTree, documentTreeParser } from "./document-tree";
 import { forgetSheetHeights } from "../../markdown/properties/sheet-height-memory";
 import { endPendingBlocks, pendingBlocks } from "./pending-blocks";
@@ -241,7 +241,6 @@ function engineExtensions(ctx: Context) {
     persistentNodesCarry,
     hybridInline,
     blockIndex,
-    ...blockViewportSupport,
     blockDecorations((error) =>
       ctx.logger.error("Block renderer failed", error),
     ),

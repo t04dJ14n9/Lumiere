@@ -116,7 +116,7 @@ cleaned-input limit. The complete initialization/preparation/render/restore
 transaction is serialized across plugin lifetimes, so a disposed renderer cannot
 reset its replacement’s theme or trust configuration.
 `--font-mermaid` follows the note text font (`--text-font`, Obsidian `--font-text`). A failed render uses Obsidian's
-`mermaid-wrapper.is-guarded` chrome (title, error, Allow, source). Allow retries with `htmlLabels: true`, and the renderer sanitizes the resulting SVG. In trusted workspaces, new choices are stored by workspace folder or standalone document URI. An existing global Allow applies to all notes. Restricted Mode reads and writes the original global key (`vscodian.mermaid-vault-trust`).
+`mermaid-wrapper.is-guarded` chrome (title, error, Allow, source). Allow retries with `htmlLabels: true`, and the renderer sanitizes the resulting SVG. In trusted workspaces, a choice is stored by workspace folder or standalone document URI. Restricted Mode has one global key for all notes (`vscodian.mermaid-vault-trust`), which a trusted workspace does not read.
 `<` and `>` typed inside a double-quoted label keep their text, with HTML labels on or off: `"sigma(<h_t, k_t>/sqrt(d))"`,
 `"k >= 1"` and `"residual -> Attention"` read as written. Mermaid itself drops `<h_t, k_t>` as an unknown tag, and until Allow
 a lone `>` (`k >= 1` reads `k = 1`). Before drawing, the diagram's source (never the note) has each such bracket written as

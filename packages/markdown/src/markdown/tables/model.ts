@@ -144,29 +144,6 @@ function withSurplus(
   ]);
 }
 
-/** Add only the delimiters needed to represent an omitted trailing cell. */
-export function materializeCell(
-  table: Table,
-  position: CellPosition,
-  text: string,
-): { from: number; insert: string } {
-  const row = table.rows[position.row]!;
-  const cell = row[position.column]!;
-  const firstMissing = row.findIndex((entry) => entry.missing);
-  if (!cell.missing || firstMissing < 0) {
-    throw new Error("Only omitted cells need materialization.");
-  }
-  const previous = row[firstMissing - 1];
-  const closed = previous && previous.rawTo < cell.from;
-  return {
-    from: cell.from,
-    insert:
-      (closed ? "" : " |") +
-      "  |".repeat(position.column - firstMissing) +
-      ` ${cellText(text)} |`,
-  };
-}
-
 export function rectangle(range: CellRange) {
   return {
     top: Math.min(range.anchor.row, range.head.row),

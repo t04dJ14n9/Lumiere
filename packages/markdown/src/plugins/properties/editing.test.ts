@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import type { TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { PropertyEditing, isNestedPropertyValue } from "./editing";
+import { PropertyEditing } from "./editing";
 import { frontmatter } from "../../markdown/properties";
 import { itemOccurrence } from "./chips";
 import { protocol } from "./protocol";
@@ -204,15 +204,6 @@ test("property RPC rejects arbitrary preference types and oversized keys", () =>
   assert.deepEqual(protocol.requests.setType.params.parse({ key: "a" }), {
     key: "a",
   });
-});
-
-test("type conversion leaves nested objects in source but permits scalar lists", () => {
-  for (const value of [null, "text", 1, false, [], [null, 1, "text", false]]) {
-    assert.equal(isNestedPropertyValue(value), false);
-  }
-  for (const value of [{ child: 1 }, [["nested"]], [{ child: 1 }]]) {
-    assert.equal(isNestedPropertyValue(value), true);
-  }
 });
 
 test("a row switched to its type's control stays so only while its value and type are the same", () => {

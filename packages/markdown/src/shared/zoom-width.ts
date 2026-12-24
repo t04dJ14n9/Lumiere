@@ -158,21 +158,3 @@ export function zoomBarFits(
     !(height > 0 && height < BAR_MIN_HEIGHT * scale)
   );
 }
-
-/**
- * The scroll offset that keeps the point under the pointer where it was
- * while the width changes: `pointerX` is its distance from the element's
- * left edge before the change.
- */
-export function anchoredScrollLeft(input: {
-  scrollLeft: number;
-  pointerX: number;
-  before: number;
-  after: number;
-}): number {
-  const { scrollLeft, pointerX, before, after } = input;
-  if (before <= 0 || after <= 0) {
-    return scrollLeft;
-  }
-  return scrollLeft + (pointerX * after) / before - pointerX;
-}

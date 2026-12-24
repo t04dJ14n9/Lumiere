@@ -173,8 +173,8 @@ function animationVariables(
 export function caretAppearance(
   settings: CaretSettings,
   mode: CaretMode,
-  isExplicitMove = true,
-  profile: VimCaretProfile = "vscodevim",
+  isExplicitMove: boolean,
+  profile: VimCaretProfile,
 ): CaretAppearance {
   // Insert / typing always follow the native editor caret (all profiles).
   const modal = mode !== "typing" && mode !== "insert";

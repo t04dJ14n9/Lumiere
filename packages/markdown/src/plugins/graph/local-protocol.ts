@@ -61,7 +61,7 @@ export const localProtocol = defineProtocol("localGraph", {
         nodeId: Schema.string().max(1100),
         generation: Schema.number(),
       }),
-      result: Schema.object({ opened: Schema.boolean() }),
+      result: Schema.object({}),
     },
   },
   notifications: {

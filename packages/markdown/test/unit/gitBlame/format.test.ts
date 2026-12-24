@@ -10,6 +10,7 @@ const blame = {
   authorName: "Ada Lovelace",
   authorEmail: "ada@example.com",
   authorDate: 1_700_000_000,
+  body: "",
   subject: "Clarify table rules and add a very long subject that must truncate",
 };
 

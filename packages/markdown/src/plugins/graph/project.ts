@@ -31,11 +31,8 @@ export interface NoteNode {
   tags: readonly string[];
   /** Its metadata is not parsed yet. */
   indexing: boolean;
-  degree: number;
+  /** No link to or from another note. */
   orphan: boolean;
-  unresolved: number;
-  assets: number;
-  outOfScope: number;
 }
 
 export interface NoteEdge {
@@ -48,11 +45,6 @@ export interface NoteEdge {
 export interface NoteGraph {
   nodes: NoteNode[];
   edges: NoteEdge[];
-}
-
-interface EdgeHit {
-  kind: "note" | "asset" | "out-of-scope" | "unresolved" | "self";
-  path?: string;
 }
 
 /** Note graph for one vault. Edges are directed and aggregated. */
@@ -76,16 +68,14 @@ export function buildNoteGraph(input: {
       continue;
     }
     for (const link of noteLinks(note.metadata)) {
-      const hit = classifyHit(input, source.path, link, byPath);
-      if (hit) {
-        recordHit(source, hit, counts, neighbours);
+      const target = linkedNote(input, source.path, link, byPath);
+      if (target) {
+        recordLink(source.id, target, counts, neighbours);
       }
     }
   }
   for (const node of nodes) {
-    const degree = neighbours.get(node.id)?.size ?? 0;
-    node.degree = degree;
-    node.orphan = degree === 0;
+    node.orphan = !neighbours.get(node.id)?.size;
   }
   return { nodes, edges: edgesFrom(counts) };
 }
@@ -108,11 +98,7 @@ export function noteNodes(notes: readonly GraphNote[]): NoteNode[] {
         folder: folderOf(note.path),
         tags: frontmatterTags(frontmatter),
         indexing: note.metadata === undefined,
-        degree: 0,
         orphan: true,
-        unresolved: 0,
-        assets: 0,
-        outOfScope: 0,
       };
     });
 }
@@ -147,7 +133,11 @@ function noteLinks(metadata: NoteMetadata) {
   return [...metadata.links, ...metadata.embeds, ...metadata.frontmatterLinks];
 }
 
-function classifyHit(
+/**
+ * The other note of the scope a link names, if any: a link to the note itself,
+ * to nothing, to another kind of file or out of the scope draws no edge.
+ */
+function linkedNote(
   input: {
     resolve(
       linktext: string,
@@ -158,60 +148,32 @@ function classifyHit(
   sourcePath: string,
   link: ReturnType<typeof noteLinks>[number],
   nodes: Map<string, NoteNode>,
-): EdgeHit | undefined {
+): string | undefined {
   const linktext = linkpathOf(link);
   if (!linktext) {
     return undefined;
   }
-  const target = input.resolve(linktext, sourcePath, linkSyntax(link));
-  if (target.status === "missing" || !target.path) {
-    return { kind: "unresolved" };
+  const { status, path } = input.resolve(
+    linktext,
+    sourcePath,
+    linkSyntax(link),
+  );
+  if (status === "missing" || !path || path === sourcePath) {
+    return undefined;
   }
-  return classifyResolvedPath(sourcePath, target.path, nodes);
+  return extensionOf(path) === "md" && nodes.has(path) ? path : undefined;
 }
 
-function classifyResolvedPath(
-  sourcePath: string,
-  targetPath: string,
-  nodes: Map<string, NoteNode>,
-): EdgeHit {
-  if (targetPath === sourcePath) {
-    return { kind: "self" };
-  }
-  if (!isMarkdownPath(targetPath) || extensionOf(targetPath) !== "md") {
-    return { kind: "asset", path: targetPath };
-  }
-  if (!nodes.has(targetPath)) {
-    return { kind: "out-of-scope", path: targetPath };
-  }
-  return { kind: "note", path: targetPath };
-}
-
-function recordHit(
-  source: NoteNode,
-  hit: EdgeHit,
+function recordLink(
+  source: string,
+  target: string,
   counts: Map<string, number>,
   neighbours: Map<string, Set<string>>,
 ): void {
-  if (hit.kind === "unresolved") {
-    source.unresolved += 1;
-    return;
-  }
-  if (hit.kind === "asset") {
-    source.assets += 1;
-    return;
-  }
-  if (hit.kind === "out-of-scope") {
-    source.outOfScope += 1;
-    return;
-  }
-  if (hit.kind === "self" || !hit.path) {
-    return;
-  }
-  const key = `${source.id}\0${hit.path}`;
+  const key = `${source}\0${target}`;
   counts.set(key, (counts.get(key) ?? 0) + 1);
-  neighbours.get(source.id)?.add(hit.path);
-  neighbours.get(hit.path)?.add(source.id);
+  neighbours.get(source)?.add(target);
+  neighbours.get(target)?.add(source);
 }
 
 function edgesFrom(counts: Map<string, number>): NoteEdge[] {

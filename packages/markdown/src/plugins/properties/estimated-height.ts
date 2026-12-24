@@ -2,8 +2,6 @@ import {
   codeValueHeight,
   PROPERTY_VALUE_MAX_HEIGHT,
 } from "../../markdown/properties/frontmatter-placeholder";
-import { renderProperties } from "./sheet-html";
-import type { PropertyTypes } from "../../markdown/properties/types";
 
 /**
  * CodeMirror sizes a block widget from `estimatedHeight` until it measures
@@ -42,36 +40,7 @@ const CHAR_WIDTH = TEXT * 0.55;
 /** A 22px pill and the gap under it; the list adds 8px of padding. */
 const CHIP_ROW = 27.5;
 
-export function propertiesEstimatedHeight(input: {
-  source: string;
-  hidden: boolean;
-  collapsed: boolean;
-  allowEmpty: boolean;
-  types?: PropertyTypes;
-  listPreviewCount?: number;
-  expandedLists?: ReadonlySet<string>;
-  renderValue?(
-    key: string,
-    value: unknown,
-    values: Record<string, unknown>,
-  ): string | undefined;
-}): number {
-  if (input.hidden) {
-    return 0;
-  }
-  const markup = renderProperties(input.source, input.types ?? {}, {
-    collapsed: input.collapsed,
-    allowEmpty: input.allowEmpty,
-    ...(input.listPreviewCount !== undefined
-      ? { listPreviewCount: input.listPreviewCount }
-      : {}),
-    ...(input.expandedLists ? { expandedLists: input.expandedLists } : {}),
-    ...(input.renderValue ? { renderValue: input.renderValue } : {}),
-  });
-  return propertiesHeightFromMarkup(markup);
-}
-
-/** Height from already-built sheet markup (avoids a second renderProperties). */
+/** Height from already-built sheet markup (`renderProperties`). */
 export function propertiesHeightFromMarkup(markup: string): number {
   if (markup.length === 0) {
     return 0;

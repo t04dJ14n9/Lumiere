@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   DARK_PALETTE,
-  darkColor,
   darkenPage,
   FORCED_PAGE_COLORS,
 } from "../../src/shared/dark-page";
@@ -15,6 +14,13 @@ const pixels = (...colours: [number, number, number][]): Uint8ClampedArray =>
   Uint8ClampedArray.from(colours.flatMap(([r, g, b]) => [r, g, b, 255]));
 const forcedAlphas = (...alphas: number[]): Uint8ClampedArray =>
   Uint8ClampedArray.from(alphas.flatMap((alpha) => [232, 230, 227, alpha]));
+
+/** What the dark page makes of one colour that is no picture. */
+function darkColor(red: number, green: number, blue: number): number[] {
+  const page = pixels([red, green, blue]);
+  darkenPage(page, forcedAlphas(0));
+  return [...page.slice(0, 3)];
+}
 
 test("white paper becomes the dark paper and black ink the light ink", () => {
   assert.deepEqual(darkColor(255, 255, 255), [...DARK_PALETTE.background]);
@@ -46,9 +52,12 @@ test("colours keep their hue, so the bars of a chart stay distinct", () => {
   const red = darkColor(217, 51, 51);
   const blue = darkColor(51, 102, 217);
   const green = darkColor(51, 166, 77);
-  assert.ok(red[0] > red[1] && red[0] > red[2], `red stays red: ${red}`);
-  assert.ok(blue[2] > blue[0] && blue[2] > blue[1], `blue stays blue: ${blue}`);
-  assert.ok(green[1] > green[0] && green[1] > green[2], `green: ${green}`);
+  assert.ok(red[0]! > red[1]! && red[0]! > red[2]!, `red stays red: ${red}`);
+  assert.ok(
+    blue[2]! > blue[0]! && blue[2]! > blue[1]!,
+    `blue stays blue: ${blue}`,
+  );
+  assert.ok(green[1]! > green[0]! && green[1]! > green[2]!, `green: ${green}`);
   for (const [one, other] of [
     [red, blue],
     [red, green],

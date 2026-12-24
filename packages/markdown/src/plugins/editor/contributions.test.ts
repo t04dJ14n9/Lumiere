@@ -38,9 +38,9 @@ test("late view-state contributors restore validated data and carry unknown keys
   assert.equal(count, 7);
 });
 
-test("invalid contribution data is ignored independently; legacy keys restore on late registration", () => {
+test("invalid contribution data is ignored independently; other keys restore on late registration", () => {
   const contributions = new ViewContributions({} as EditorView);
-  contributions.restore({ count: "bad", other: true }, "old.md", { legacy: 5 });
+  contributions.restore({ count: "bad", other: true, later: 5 }, "old.md");
   let count = 0;
   contributions.contribute("count", {
     schema: Schema.number(),
@@ -50,7 +50,7 @@ test("invalid contribution data is ignored independently; legacy keys restore on
     },
   });
   assert.equal(count, 0);
-  contributions.contribute("legacy", {
+  contributions.contribute("later", {
     schema: Schema.number(),
     capture: () => count,
     restore: (_view, value) => {
@@ -97,8 +97,8 @@ test("disposing one contribution preserves its snapshot without reading it again
   first = 99;
   assert.deepEqual(contributions.capture(), { first: 1, second: 2 });
   assert.equal(captures, 1);
-  // A present invalid value must not silently fall back to a legacy value.
-  contributions.restore({ second: null }, "note.md", { second: 8 });
+  // An invalid value leaves the contributor as it is.
+  contributions.restore({ second: null }, "note.md");
   assert.equal(second, 2);
 });
 
@@ -137,14 +137,9 @@ test("a transient contribution moves with the view but is not kept across a relo
   assert.deepEqual(open, { callout: true });
   // A reload starts from the note, even from a state saved before.
   const reloaded = new ViewContributions({} as EditorView);
-  reloaded.restore(
-    { folds: { callout: true }, count: 5 },
-    "old.md",
-    {
-      folds: { legacy: false },
-    },
-    { reloaded: true },
-  );
+  reloaded.restore({ folds: { callout: true }, count: 5 }, "old.md", {
+    reloaded: true,
+  });
   open = {};
   reloaded.contribute("folds", disclosure);
   reloaded.contribute("count", counter);

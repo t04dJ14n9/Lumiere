@@ -4,17 +4,8 @@ import { defineProtocol } from "../../shared/rpc/protocol";
 const node = Schema.object({
   id: Schema.string().max(1024),
   title: Schema.string().max(500),
-  path: Schema.string().max(1024),
-  description: Schema.string().max(4000).optional(),
-  type: Schema.string().max(200).optional(),
-  folder: Schema.string().max(1024),
-  tags: Schema.array(Schema.string().max(200)).max(50),
   indexing: Schema.boolean(),
-  degree: Schema.number(),
-  orphan: Schema.boolean(),
-  unresolved: Schema.number(),
   color: Schema.string().max(16),
-  colorKey: Schema.string().max(200),
   /** The note a local drawing is centred on. */
   focus: Schema.boolean().optional(),
 });
@@ -44,9 +35,6 @@ export const snapshot = Schema.object({
   depth: Schema.number(),
   colorBy: Schema.union(["type", "folder", "tag"]),
   focusExcluded: Schema.boolean(),
-  accepted: Schema.boolean(),
-  nodeCount: Schema.number(),
-  edgeCount: Schema.number(),
   reason: Schema.string().max(500).optional(),
   nodes: Schema.array(node).max(2000),
   edges: Schema.array(edge).max(20000),
@@ -69,8 +57,6 @@ const viewState = Schema.object({
   depth: Schema.number(),
   colorBy: Schema.union(["type", "folder", "tag"]),
   filters,
-  focusId: Schema.string().max(1024).optional(),
-  relayout: Schema.boolean(),
   /** True when the webview is restoring a view the user already chose. */
   saved: Schema.boolean(),
 });
@@ -83,7 +69,7 @@ export const protocol = defineProtocol("graph", {
         nodeId: Schema.string().max(1024),
         generation: Schema.number(),
       }),
-      result: Schema.object({ opened: Schema.boolean() }),
+      result: Schema.object({}),
     },
     view: {
       params: viewState,

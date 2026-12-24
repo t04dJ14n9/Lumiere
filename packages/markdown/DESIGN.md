@@ -459,8 +459,7 @@ the editor, renders, edits, contributes commands or views, reads the vault
 index, writes other files, uses the network, hands selections to agents);
 the `Capability` type in `src/shared/manifest.ts` lists them. Precedence is
 `src/plugins/plugin-order.ts` and dependencies are derived from each
-plugin's `inject` (`src/plugins/plugin-graph.ts`); the manifest declares
-neither. A unit test keeps `commands`, `keybindings` and `views` in step
+plugin's `inject`; the manifest declares neither. A unit test keeps `commands`, `keybindings` and `views` in step
 with `contributes`, allows `editorProvider` only on `editor`, and requires
 `network` plugins to check workspace trust.
 

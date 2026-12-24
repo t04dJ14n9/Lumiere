@@ -12,11 +12,7 @@ function note(id: string): NoteNode {
     folder: "",
     tags: [],
     indexing: false,
-    degree: 1,
     orphan: false,
-    unresolved: 0,
-    assets: 0,
-    outOfScope: 0,
   };
 }
 

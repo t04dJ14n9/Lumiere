@@ -174,22 +174,6 @@ export function clearMarkdownBlockHeights(): void {
   measuredBlockHeights.clear();
 }
 
-/**
- * HTML-block alias used by HTML CSS remount tests (#131). Same cache as
- * `rememberMarkdownBlockHeight`, but ignores non-HTML sources.
- */
-export function rememberHtmlBlockHeight(source: string, height: number): void {
-  if (!/^\s*</.test(source)) {
-    return;
-  }
-  rememberMarkdownBlockHeight(source, height);
-}
-
-/** Test helper: drop remembered heights (HTML remount suite). */
-export function clearHtmlBlockHeights(): void {
-  clearMarkdownBlockHeights();
-}
-
 function isMermaidFence(source: string): boolean {
   const first = source.split("\n", 1)[0] ?? "";
   return /^[`~]{3,}\s*mermaid\b/i.test(first);

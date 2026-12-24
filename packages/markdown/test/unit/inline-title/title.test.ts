@@ -87,16 +87,13 @@ test("pane transfers accept backward selections, fractional scroll offsets and i
   );
 });
 
-test("pane transfers reject malformed positions, folding state and focus targets", () => {
+test("pane transfers reject malformed positions, modes and focus targets", () => {
   for (const patch of [
     { head: -1 },
     { anchor: 1.5 },
     { scrollTop: NaN },
     { scrollTop: -1 },
     { scrollAnchor: { from: 0, offset: Infinity } },
-    { folded: [{ from: 5, to: 2 }] },
-    { folded: [{ from: 2, to: 2 }] },
-    { folds: { key: "false" } },
     { mode: "reading" },
   ]) {
     assert.throws(() => transfer.parse({ state: { ...state, ...patch } }));

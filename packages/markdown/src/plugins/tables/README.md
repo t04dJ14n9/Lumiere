@@ -64,8 +64,7 @@ text, or in the next cell at the start). While dragging, every other column
 keeps its width. Widths stay with the open table (across edits, added rows
 and columns, and scrolling away and back) and are never written to the note:
 Obsidian has no column resizing for Markdown tables and keeps no widths, and
-GFM has no syntax for them. A `<!-- vscodian-col-widths: … -->` line left by
-an earlier version is an ordinary comment now.
+GFM has no syntax for them.
 Every rewrite of the table (a paste, Delete, an added row or column, a moved
 column) goes through `TableGrid.replace`, which, for a table in a list item,
 indents every line after the header like the table's rows, so the table

@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  buildMwIdeContextPacket,
-  assertMwPacket,
-} from "../../../src/plugins/ideContext/adapter";
+import { buildMwIdeContextPacket } from "../../../src/plugins/ideContext/adapter";
 import { DEFAULT_CAPS } from "@workshop/agents/ide-context";
 
 test("adapter builds packet with product markdownWorkshop and no pdf key", () => {
@@ -23,5 +20,4 @@ test("adapter builds packet with product markdownWorkshop and no pdf key", () =>
     "pdf" in packet && (packet as { pdf?: unknown }).pdf !== undefined,
     false,
   );
-  assertMwPacket(packet);
 });

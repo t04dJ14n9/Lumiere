@@ -2,25 +2,33 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prismFixture, splitPrismFixture } from "../../support/prism";
 
+/** A language is coloured only once its grammar has been loaded. */
+const isLoaded = (
+  highlighter: {
+    tokenRanges(source: string, language: string): readonly unknown[];
+  },
+  language: string,
+) => highlighter.tokenRanges('"text"', language).length > 0;
+
 test("the real highlighter initializes no grammars until a language is requested", async () => {
   const fixture = (await prismFixture(true))();
   const { Prism, highlighter } = fixture;
   assert.ok(highlighter);
   for (const language of ["typescript", "javascript", "python", "rust", "go"]) {
-    assert.equal(highlighter.isLezerLanguageLoaded(language), false);
+    assert.equal(isLoaded(highlighter, language), false);
     assert.equal(Prism.languages[language], undefined);
   }
   await highlighter.loadLanguage("not-a-language");
-  assert.equal(highlighter.isLezerLanguageLoaded("ts"), false);
+  assert.equal(isLoaded(highlighter, "ts"), false);
   assert.equal(Prism.languages.typescript, undefined);
   await Promise.all([
     highlighter.loadLanguage("ts"),
     highlighter.loadLanguage("typescript"),
   ]);
-  assert.equal(highlighter.isLezerLanguageLoaded("ts"), true);
-  assert.equal(highlighter.isLezerLanguageLoaded("typescript"), true);
-  assert.equal(highlighter.isLezerLanguageLoaded("python"), false);
-  assert.equal(highlighter.isLezerLanguageLoaded("rust"), false);
+  assert.equal(isLoaded(highlighter, "ts"), true);
+  assert.equal(isLoaded(highlighter, "typescript"), true);
+  assert.equal(isLoaded(highlighter, "python"), false);
+  assert.equal(isLoaded(highlighter, "rust"), false);
   // Lezer handles TypeScript directly without loading Prism's typescript grammar.
   assert.equal(Prism.languages.typescript, undefined);
   assert.ok(highlighter.tokenRanges("const value: number = 1;", "ts").length);
@@ -30,8 +38,8 @@ test("webview ESM chunks load Lezer and fallback languages concurrently", async 
   const eager = (await prismFixture(true))();
   const split = await splitPrismFixture();
   try {
-    assert.equal(split.highlighter!.isLezerLanguageLoaded("ts"), false);
-    assert.equal(split.highlighter!.isLezerLanguageLoaded("python"), false);
+    assert.equal(isLoaded(split.highlighter!, "ts"), false);
+    assert.equal(isLoaded(split.highlighter!, "python"), false);
     assert.equal(split.Prism.languages.csharp, undefined);
     await Promise.all([
       split.highlighter!.loadLanguage("ts"),
@@ -41,7 +49,7 @@ test("webview ESM chunks load Lezer and fallback languages concurrently", async 
       eager.highlighter!.loadLanguage("python"),
       eager.highlighter!.loadLanguage("csharp"),
     ]);
-    assert.equal(split.highlighter!.isLezerLanguageLoaded("rust"), false);
+    assert.equal(isLoaded(split.highlighter!, "rust"), false);
     assert.equal(split.Prism.languages.ruby, undefined);
     for (const [language, source] of [
       ["ts", "const sql = sql`SELECT value FROM table`;"],
@@ -270,10 +278,10 @@ test("a first Markdown fence loads its embedded Lezer and Prism languages on dem
   const source =
     "```python\ndef example(): pass\n```\n\n```C++\nint main() { return 0; }\n```\n\n```csharp\nclass A { decimal x = 1; }\n```";
   await lazy.highlighter!.loadLanguage("md", source);
-  assert.equal(lazy.highlighter!.isLezerLanguageLoaded("python"), true);
-  assert.equal(lazy.highlighter!.isLezerLanguageLoaded("cpp"), true);
+  assert.equal(isLoaded(lazy.highlighter!, "python"), true);
+  assert.equal(isLoaded(lazy.highlighter!, "cpp"), true);
   assert.ok(lazy.Prism.languages.csharp);
-  assert.equal(lazy.highlighter!.isLezerLanguageLoaded("rust"), false);
+  assert.equal(isLoaded(lazy.highlighter!, "rust"), false);
   const ranges = lazy.highlighter!.tokenRanges(source, "md");
   const texts = new Map(
     ranges.map((r) => [source.slice(r.from, r.to), r.classes]),

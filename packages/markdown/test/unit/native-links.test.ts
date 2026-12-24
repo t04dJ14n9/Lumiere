@@ -74,7 +74,6 @@ test("external, command, UNC, malformed encoding and control paths are never int
 });
 
 import {
-  nativeLineFragment,
   noteLineFragment,
   parseNativeLineFragment,
 } from "../../src/shared/native-links";
@@ -87,7 +86,7 @@ test("native line fragments parse to inclusive 1-based ranges", () => {
     "20:2-30:4",
     "%4C20-%4C30",
   ]) {
-    assert.equal(nativeLineFragment(value), true, value);
+    assert.notEqual(parseNativeLineFragment(value), undefined, value);
   }
   assert.deepEqual(parseNativeLineFragment("L19-L19"), {
     startLine: 19,
@@ -103,7 +102,6 @@ test("native line fragments parse to inclusive 1-based ranges", () => {
   });
   for (const value of ["heading", "L20-heading", "%ZZ", "L0", "L5-L3"]) {
     assert.equal(parseNativeLineFragment(value), undefined, value);
-    assert.equal(nativeLineFragment(value), false, value);
   }
 });
 

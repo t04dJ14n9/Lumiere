@@ -263,7 +263,7 @@ function registerHostStatus(ctx: Context): void {
           { coalesce: true },
         );
       },
-      // An older or status-less host keeps Vim's own panel.
+      // Where the host cannot answer, Vim keeps its own panel.
       () => {},
     );
     return () => {

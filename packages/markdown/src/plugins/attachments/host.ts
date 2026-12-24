@@ -37,8 +37,6 @@ import { t } from "@workshop/l10n";
 type SaveResult = {
   ok: boolean;
   embed?: string;
-  path?: string;
-  error?: string;
 };
 
 export const attachmentsHost: Plugin = {
@@ -234,11 +232,7 @@ async function linkInVault(
   const isNameUnique = !paths.some(
     (other) => other !== path && lookupKey(other) === lookupKey(path),
   );
-  return {
-    ok: true,
-    path,
-    embed: linkToFile({ ...target, path, isNameUnique }),
-  };
+  return { ok: true, embed: linkToFile({ ...target, path, isNameUnique }) };
 }
 
 async function writeAttachment(
@@ -256,7 +250,7 @@ async function writeAttachment(
     if (!saved) {
       return fail(ctx, t("Could not save the attachment."));
     }
-    return { ok: true, embed: saved.embed, path: saved.path };
+    return { ok: true, embed: saved.embed };
   } catch (error) {
     const message =
       error instanceof Error
@@ -283,5 +277,5 @@ export function refusalMessage(
 
 function fail(ctx: Context, error: string): SaveResult {
   ctx.dialogs.error(error);
-  return { ok: false, error };
+  return { ok: false };
 }

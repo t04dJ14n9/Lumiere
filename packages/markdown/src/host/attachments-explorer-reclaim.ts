@@ -103,9 +103,6 @@ function reclaimOffer(
   return { resource, column, vscodianUri };
 }
 
-/** The English text of the button, the key of its translation (`t` below). */
-export const ADD_TO_NOTE = "Add to Note";
-
 /** Ask; on "Add to Note", close the media tab and insert the embed. */
 async function offerAttachment(
   handlers: ExplorerAttachmentReclaimHandlers,

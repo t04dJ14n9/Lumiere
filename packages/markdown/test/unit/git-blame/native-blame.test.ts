@@ -83,7 +83,6 @@ test("dirty insert above caret blames snapshot alpha, not disk beta by Eve", asy
       assert.equal(dirty.blame.commit, initialOid);
       assert.equal(dirty.blame.subject, "Initial");
       assert.equal(dirty.blame.authorName, "Dev");
-      assert.equal(dirty.blame.boundary, true);
     }
     const added = await runBlameLine({
       ...base,

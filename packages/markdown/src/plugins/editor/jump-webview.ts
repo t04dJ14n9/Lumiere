@@ -192,8 +192,6 @@ function savedAnchor(editor: EditorService, anchor: JumpAnchor) {
     scrollLeft: anchor.scroll.left,
     scrollTop: anchor.scroll.top,
     contributions: {},
-    folded: [],
-    folds: {},
   };
 }
 
@@ -211,8 +209,6 @@ function captureAnchor(
     scrollLeft: view.scrollDOM.scrollLeft,
     scrollTop: view.scrollDOM.scrollTop,
     contributions: {},
-    folded: [],
-    folds: {},
   });
   return {
     selection: { anchor: selection.anchor, head: selection.head },

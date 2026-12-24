@@ -139,29 +139,6 @@ export function edgeThickness(count: number): number {
   return Math.min(EDGE_THICKNESS_MAX, grown);
 }
 
-/** How many labels Sigma keeps per grid cell at this camera ratio. */
-export function labelsPerCell(cameraRatio: number): number {
-  const ratio = cameraRatio > 0 ? cameraRatio : 1;
-  const density = LABEL_SETTINGS.labelDensity / (ratio * ratio);
-  return Math.ceil(density);
-}
-
-/** Screen size Sigma compares with `labelRenderedSizeThreshold` (screen mode). */
-export function renderedNodeSize(size: number, cameraRatio: number): number {
-  const ratio = cameraRatio > 0 ? cameraRatio : 1;
-  return size / Math.sqrt(ratio);
-}
-
-export function labelPassesSizeGate(
-  renderedSize: number,
-  forced: boolean,
-): boolean {
-  if (forced) {
-    return true;
-  }
-  return renderedSize >= LABEL_SETTINGS.labelRenderedSizeThreshold;
-}
-
 export function keptNodeIds(
   hovered: string,
   neighborIds: readonly string[],

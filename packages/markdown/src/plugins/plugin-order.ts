@@ -1,8 +1,8 @@
 /**
  * Composition precedence: where each plugin's contributions go relative to
- * the others. This is NOT a dependency order (that is plugin-graph.ts) and
- * NOT a lifecycle order (the kernel starts a plugin when the services it
- * injects exist, whatever its place here).
+ * the others. This is NOT a dependency order and NOT a lifecycle order (the
+ * kernel starts a plugin when the services it injects exist, whatever its
+ * place here).
  *
  * What the order decides, in both runtimes:
  *

@@ -75,7 +75,7 @@ export function formatBlameTooltip(
         )
       : `${relative} (${absolute})`;
   const subject = firstLine(blame.subject);
-  const body = (blame.body ?? "").replace(/^\s+|\s+$/gu, "");
+  const body = blame.body.replace(/^\s+|\s+$/gu, "");
   const lines = [author, when];
   if (subject) {
     lines.push(subject);

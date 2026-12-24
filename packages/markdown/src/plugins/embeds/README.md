@@ -158,7 +158,7 @@ read past.
 - `media-source.ts`: MediaSource opening, append cleanup and Opus-preroll start.
 - `budget.ts`: shares admission slots between a render and its nested embeds.
 - `note.test.ts`: fragment, source-offset and circular-embed units.
-- `image.test.ts`: saved-scale validation and legacy state units.
+- `image.test.ts`: saved-scale validation and zoom key units.
 - `webm.test.ts`: real codec fixtures, stream ordering and invalid/truncated data.
 - `test/unit/embeds/html-embed.test.ts`, `html-embed-source.test.ts`, `html-fake-dom.ts`: the card for every syntax and workspace trust (no frame, script or address), the buttons, the block conversion, the reserved height.
 - `estimated-height.test.ts`: height reserves for sized, unsized and note embeds.

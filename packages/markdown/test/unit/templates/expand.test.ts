@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   currentDateTime,
-  expandTemplate,
   expandTemplateWithReport,
   formatLocalDate,
 } from "../../../src/markdown/templates";
@@ -18,6 +17,9 @@ import {
 } from "../../../src/plugins/templates/list";
 import type { VaultFile } from "../../../src/plugins/vault/api";
 import { frontmatter } from "../../../src/markdown/properties";
+
+const expandTemplate = (...args: Parameters<typeof expandTemplateWithReport>) =>
+  expandTemplateWithReport(...args).text;
 
 // Local wall-clock time: 2026-11-05 09:07:03, whatever the test machine's zone.
 const NOW = new Date(2026, 10, 5, 9, 7, 3);

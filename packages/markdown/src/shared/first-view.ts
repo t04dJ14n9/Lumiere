@@ -58,21 +58,6 @@ export const BLOCK_RENDERER_KINDS: Readonly<Record<string, string>> = {
   tables: "Table",
 };
 
-/**
- * First-view features with no block widget to wait for: they decorate text in
- * place (links, tags, footnote marks, task boxes, code colours; inline images
- * and math are widgets within a line, which the line's height does not wait
- * on) or only add behaviour (videos play inside embeds' blocks).
- */
-export const NO_BLOCK_WIDGET: ReadonlySet<string> = new Set([
-  "codeBlocks",
-  "footnotes",
-  "links",
-  "onlineVideos",
-  "tags",
-  "tasks",
-]);
-
 /** The files each feature's chunk graph adds to the entry's (scripts/feature-chunks.mjs). */
 export type FeatureChunks = Readonly<Record<string, readonly string[]>>;
 

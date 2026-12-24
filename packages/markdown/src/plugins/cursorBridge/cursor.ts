@@ -109,22 +109,6 @@ export function cursorEditAvailable(
   return commands?.has(CURSOR_COMMANDS.edit) !== false;
 }
 
-/**
- * Close a Cursor Edit prompt bar by id. Cursor keeps prompt bars keyed by note
- * URI; if one survives dismiss, the next `modal.generate` reuses it and returns
- * undefined — which we surface as "Cursor Edit is unavailable".
- */
-export async function closeCursorEditPrompt(
-  execute: Execute,
-  promptId: string,
-): Promise<void> {
-  try {
-    await execute(CURSOR_COMMANDS.closePromptBar, promptId);
-  } catch {
-    // Best-effort: a missing command must not block mirror cleanup.
-  }
-}
-
 function editArgs(target: CursorEditInvocation): {
   overrideUri: unknown;
   overrideRange: {

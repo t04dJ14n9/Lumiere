@@ -73,8 +73,8 @@ function workspaceEditorAssociations(): EditorAssociations {
         return undefined;
       }
       const inspected = settings().inspect("editorAssociations");
-      // User settings are visible too: Search uses the merged association,
-      // while the migration writes its override into the workspace.
+      // User settings count too: Search uses the merged association, and Use
+      // VSCodian for Markdown in This Workspace writes it into the workspace.
       return mergeEditorAssociations([
         inspected?.globalValue,
         inspected?.workspaceValue,
