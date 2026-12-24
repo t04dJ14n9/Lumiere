@@ -30,21 +30,30 @@ and releases its listeners and frames when the gesture or view ends.
 Alt-click adds a caret, and a Shift+Alt drag or a middle-button drag selects a
 column, as in Obsidian (`multiple-carets.ts`). On Linux the middle button pastes
 the selection clipboard instead, and only Shift+Alt selects a column.
-Tab and Shift+Tab never leave the note, as in Obsidian: on a list item they
-indent or outdent the item with its nested lines (renumbering the ordered
-lists it leaves and joins; an item that starts a new level counts from 1;
-Shift+Tab on a top-level item changes nothing, and so does Tab on an item with
-no sibling above it in its list), and otherwise they indent or outdent the lines the selection touches, even
-with the caret mid-line. On plain quote lines they add or remove a quote level
-instead, on every selected quote line when the cursor's line is one (Shift+Tab
-on a selection only while that line keeps a level, and outdents the selected
-lines when it has only one). A line whose level changes gets each marker written
-as `> `. Inside code (between a
-fence's lines, or indented) and frontmatter a line is text, so `# comment` or
-`---` there indents like any other line, and Backspace does not unwrap a `- `
-or `> `. Home (Cmd+Left on macOS), with Shift to select, goes first to the
-start of a list item's, task's or quote's text, then to the line
-start (`line-start.ts`).
+Tab and Shift+Tab never leave the note. They follow Obsidian 1.16.2 (read
+there), and the cursor's line decides what they do. On plain quote text, a
+callout's title included, Tab
+puts every selected quote line one level deeper (` >` after its last marker),
+and Shift+Tab, two levels deep or more, takes the last marker off every
+selected line that has two; on a one-level quote line Shift+Tab changes nothing
+but extra white space around the marker. Otherwise, while Smart lists is on,
+every caret's or selected list item moves one step with everything nested in
+it, each line once, and the ordered lists it leaves and joins are numbered
+again (an item that starts a new level counts from 1). An item's level is one
+per tab or four spaces after the quote marks, so one indented by less is beside
+the item above it, not in it. Tab leaves an item with no sibling above it in
+its list, and a selection whose first item has none; sub-items below a
+selection stay unless folded. Shift+Tab takes a step from each line by itself
+and leaves a top-level item. Other lines move alone, Tab's step going after
+the quote marks. With Smart lists off each selected line moves
+alone and no list is renumbered. Inside code (between a fence's lines, or
+indented) and frontmatter a
+line is text, so `# comment` or `---` there indents like any other line.
+Backspace removes one character (or an empty auto-pair, or one indent step in
+leading white space) with no list, quote or heading rule, as in Obsidian
+1.16.2. Home (Cmd+Left on macOS), with Shift to select, goes first to the start
+of a list item's, task's or quote's text, then to the line start
+(`line-start.ts`).
 Ctrl/Cmd+F opens an in-note find bar at the top right, like Obsidian's (capture-phase ownership so Vim cannot treat it as page-forward, BH-023; Ctrl/Cmd+H opens Replace the same way, BH-025): it
 shows "N / M" for the selected match (counting stops at 1000; a caret move
 looks the match up among those found, and an edit to the note is searched
@@ -191,6 +200,8 @@ arrive before the editor's own listener are kept and replayed by
   `snapshot-layout.ts` also says which gutter columns the settings give
   (`settledGutters`), for the opening's reserve.
 - `indentation.ts`: Tab and Shift+Tab commands (capture-phase for Vim NORMAL, BH-040).
+- `indent-lines.ts`: moving list items and other lines, for every caret.
+- `quote-indent.ts`: quote levels, and what Shift+Tab takes from other lines.
 - `item-lines.ts`: the lines a list item takes with it when it moves.
 - `literal-lines.ts`: whether the caret's line is code or frontmatter text, where
   the Markdown indentation rules do not apply; `literal-lines.test.ts` covers it.

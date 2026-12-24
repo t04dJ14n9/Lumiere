@@ -1,9 +1,13 @@
 import type { EditorState, Line } from "@codemirror/state";
+import { indentUnit } from "@codemirror/language";
 import {
   isEmptyQuote,
   isThematicBreakLine,
   lineMarkup,
+  listLevel,
+  splitIndent,
 } from "../../markdown/list-markup";
+import { inLiteralBlock } from "../../markdown/literal-blocks";
 
 export function width(state: EditorState, text: string): number {
   const space = /^\s*/.exec(text)?.[0] ?? "";
@@ -17,6 +21,16 @@ export function width(state: EditorState, text: string): number {
   return column;
 }
 
+/**
+ * The line's nesting level. Indenting with spaces, a level is no wider than
+ * the step Tab adds.
+ */
+function levelOf(state: EditorState, text: string): number {
+  const unit = state.facet(indentUnit);
+  const spaces = unit.startsWith(" ") ? Math.min(unit.length, 4) : 4;
+  return listLevel(splitIndent(text).indent, spaces);
+}
+
 /** The list item on `line` and its nested lines, as a line-number range. */
 export function itemLines(state: EditorState, line: Line): [number, number] {
   if (isQuoteListLine(line.text)) {
@@ -28,10 +42,30 @@ export function itemLines(state: EditorState, line: Line): [number, number] {
 }
 
 /**
+ * Whether the line is an item beside or above the one of level `level`, and so
+ * not nested in it. `inQuote` says whether that one is in a quote: a quoted
+ * line under one that is not is part of its text.
+ */
+function endsItem(
+  state: EditorState,
+  line: Line,
+  { level, inQuote }: { level: number; inQuote: boolean },
+): boolean {
+  const { quotes, marker } = lineMarkup(line.text);
+  return (
+    marker !== "" &&
+    quotes.includes(">") === inQuote &&
+    !isThematicBreakLine(line.text) &&
+    levelOf(state, line.text) <= level &&
+    !inLiteralBlock(state, line.from + quotes.length)
+  );
+}
+
+/**
  * The lines from the item's marker line to the last one nested under it.
  * `indentOf` gives a line's indent, or undefined outside the item's quotes.
  * A deeper line is nested; after a blank line it must reach the item's text,
- * as CommonMark has it.
+ * as CommonMark has it. An item must be of a higher level too.
  */
 function nestedLines(
   state: EditorState,
@@ -40,15 +74,21 @@ function nestedLines(
   indentOf: (text: string) => number | "blank" | undefined,
 ): [number, number] {
   const textColumn = own + markerWidth(line.text);
+  const item = {
+    level: levelOf(state, line.text),
+    inQuote: isQuoteListLine(line.text),
+  };
   let last = line.number;
   let needed = own + 1;
   for (let n = line.number + 1; n <= state.doc.lines; n++) {
-    const indent = indentOf(state.doc.line(n).text);
+    const current = state.doc.line(n);
+    const indent = indentOf(current.text);
     if (indent === "blank") {
       needed = textColumn;
       continue;
     }
-    if (indent === undefined || indent < needed) {
+    const isOutside = indent === undefined || indent < needed;
+    if (isOutside || endsItem(state, current, item)) {
       break;
     }
     needed = own + 1;
@@ -66,48 +106,30 @@ function markerWidth(text: string): number {
 }
 
 /** True when the line is a list/task under blockquote markup (`> - …`). */
-export function isQuoteListLine(text: string): boolean {
+function isQuoteListLine(text: string): boolean {
   const { quotes, marker } = lineMarkup(text);
   return marker !== "" && quotes.includes(">");
 }
 
-/**
- * Nest indent under a blockquote: columns after `>` beyond the single
- * separator space before the list marker (`> -` → 0; `>   -` → 2).
- */
-export function quoteListNestIndent(
-  state: EditorState,
-  quotes: string,
-): number {
-  const gt = quotes.lastIndexOf(">");
-  return gt < 0 ? 0 : Math.max(0, width(state, quotes.slice(gt + 1)) - 1);
-}
-
 /** Quote-list item + deeper nest under the same `>` prefix (BH-057). */
-export function quoteItemLines(
-  state: EditorState,
-  line: Line,
-): [number, number] {
+function quoteItemLines(state: EditorState, line: Line): [number, number] {
   const { quotes } = lineMarkup(line.text);
   const gt = quotes.lastIndexOf(">");
   const prefix = quotes.slice(0, gt + 1);
-  const own = quoteListNestIndent(state, quotes);
+  const nest = (text: string) => width(state, splitIndent(text).indent);
+  const own = nest(line.text);
   return nestedLines(state, line, own, (text) => {
     const next = lineMarkup(text);
     const nextGt = next.quotes.lastIndexOf(">");
     if (nextGt < 0 || next.quotes.slice(0, nextGt + 1) !== prefix) {
       return undefined;
     }
-    return isEmptyQuote(text)
-      ? "blank"
-      : quoteListNestIndent(state, next.quotes);
+    return isEmptyQuote(text) ? "blank" : nest(text);
   });
 }
 
 /** Blocks that end a list when they start unindented. */
 const ENDS_LIST = /^(?:#{1,6}(?:\s|$)|>|```|~~~)/u;
-/** Columns past its parent's text from which a line is code, not an item. */
-const CODE_INDENT = 4;
 
 /**
  * Whether an earlier item of the same list sits at the level of the item on
@@ -118,17 +140,13 @@ export function hasPreviousSibling(state: EditorState, line: Line): boolean {
   const prefix = quotes.slice(0, quotes.lastIndexOf(">") + 1);
   const unquoted = (text: string) =>
     prefix === "" ? text : text.slice(prefix.length).replace(/^ /u, "");
-  const own = width(state, unquoted(line.text));
-  // The least indented of the deeper items passed on the way up. With no item
-  // at this level above them, it is the sibling.
-  let deeper = Infinity;
+  const own = levelOf(state, line.text);
   for (let n = line.number - 1; n >= 1; n--) {
     const current = state.doc.line(n).text;
     if (!current.startsWith(prefix)) {
       break;
     }
     const text = unquoted(current);
-    const indent = width(state, text);
     if (text.trim() === "") {
       continue;
     }
@@ -136,21 +154,20 @@ export function hasPreviousSibling(state: EditorState, line: Line): boolean {
     // An item in a quote of its own belongs to that quote's list.
     const isItem =
       marker !== "" && !nested.includes(">") && !isThematicBreakLine(text);
-    if (indent > own) {
-      deeper = isItem ? Math.min(deeper, indent) : deeper;
-      continue;
-    }
     if (isItem) {
-      // Under this item's text, it is the parent and `deeper` its child.
-      const column = indent + markerWidth(text);
-      return own < column || deeper < column + CODE_INDENT;
+      // A lower level is the parent: the list starts here.
+      const level = levelOf(state, current);
+      if (level <= own) {
+        return level === own;
+      }
+      continue;
     }
     // An unindented paragraph after a blank line is outside the list.
     const startsBlock =
       n === 1 || unquoted(state.doc.line(n - 1).text).trim() === "";
-    if (indent === 0 && (startsBlock || ENDS_LIST.test(text))) {
+    if (width(state, text) === 0 && (startsBlock || ENDS_LIST.test(text))) {
       break;
     }
   }
-  return deeper < CODE_INDENT;
+  return false;
 }

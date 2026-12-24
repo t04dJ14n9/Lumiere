@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState, type Text } from "@codemirror/state";
+import { EditorState, Text } from "@codemirror/state";
 import {
   orderedRun,
   renumberAround,
@@ -10,7 +10,7 @@ import {
 const doc = (text: string) => EditorState.create({ doc: text }).doc;
 
 test("a run is one list level: deeper and blank lines inside, others end it", () => {
-  const text = doc("1. a\n\t- x\n\n2. b\npara\n3. c");
+  const text = doc("1. a\n\t- x\n\n2. b\n\npara\n3. c");
   assert.deepEqual(
     orderedRun(text, 1, 4).map((item) => item.line),
     [1, 4],
@@ -22,11 +22,14 @@ test("a run is one list level: deeper and blank lines inside, others end it", ()
   );
 });
 
+const moved = (first: number, last: number) =>
+  new Set(Array.from({ length: last - first + 1 }, (_, i) => first + i));
+
 test("runs around moved lines count on, from 1 where a moved item leads", () => {
   const renumbered = (text: string, first: number, last = first) => {
     const state = EditorState.create({ doc: text });
     return state
-      .update({ changes: renumberAround(state.doc, { first, last }, 4) })
+      .update({ changes: renumberAround(state.doc, moved(first, last), 4) })
       .newDoc.toString();
   };
   assert.equal(renumbered("1. a\n\t2. b\n3. c", 2), "1. a\n\t1. b\n2. c");
@@ -39,7 +42,7 @@ test("runs around moved lines count on, from 1 where a moved item leads", () => 
 function renumberRunsPerCandidate(
   text: Text,
   candidates: number[],
-  restart?: { first: number; last: number },
+  restart?: ReadonlySet<number>,
 ) {
   const changes: { from: number; to: number; insert: string }[] = [];
   const done = new Set<number>();
@@ -50,10 +53,7 @@ function renumberRunsPerCandidate(
       continue;
     }
     done.add(head.line);
-    let next =
-      restart && head.line >= restart.first && head.line <= restart.last
-        ? 1
-        : head.number;
+    let next = restart?.has(head.line) ? 1 : head.number;
     for (const item of run) {
       if (item.number !== next) {
         changes.push({ from: item.from, to: item.to, insert: String(next) });
@@ -83,7 +83,7 @@ test("numbering many candidate lines gives what numbering each did", () => {
     ].join("\n"),
   );
   const candidates = Array.from({ length: text.lines }, (_, n) => n + 1);
-  for (const restart of [undefined, { first: 2, last: 4 }]) {
+  for (const restart of [undefined, new Set([2, 3, 4])]) {
     assert.deepEqual(
       renumberRuns(text, candidates, 4, restart ? { restart } : {}),
       renumberRunsPerCandidate(text, candidates, restart),
@@ -115,4 +115,27 @@ test("numbering one line of a long run remembers the run, not each of its items"
   assert.equal(changes.length, items - 1);
   // A set of the run's lines would be `items` additions.
   assert.ok(added.mock.callCount() < 100, `${added.mock.callCount()} adds`);
+});
+
+test("unindented text right below an item does not split its list", () => {
+  const renumbered = (text: string): string => {
+    const doc = Text.of(text.split("\n"));
+    const state = EditorState.create({ doc });
+    return state
+      .update({ changes: renumberRuns(doc, [doc.lines], 4) })
+      .state.doc.toString();
+  };
+  assert.equal(renumbered("1. a\nlazy\n5. c"), "1. a\nlazy\n2. c");
+  assert.equal(renumbered("> 1. a\n> lazy\n> 5. c"), "> 1. a\n> lazy\n> 2. c");
+  // After a blank line it ends the list, as do a heading, rule or fence.
+  for (const text of [
+    "1. a\n\ntext\n5. c",
+    "1. a\n# h\n5. c",
+    "1. a\n---\n5. c",
+    "1. a\n```\n```\n5. c",
+    "1. a\n$$\n$$\n5. c",
+    "1. a\n- b\n5. c",
+  ]) {
+    assert.equal(renumbered(text), text, text);
+  }
 });

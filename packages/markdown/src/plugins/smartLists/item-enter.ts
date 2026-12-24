@@ -66,11 +66,8 @@ export function newItemAfter(target: Target, item: SyntaxNode): boolean {
   const added = state.update({ changes: { from: caret, insert } }).state;
   const line = added.doc.lineAt(caret + insert.length).number;
   const numbers = added.changes(
-    renumberAround(
-      added.doc,
-      { first: line, last: line },
-      state.tabSize,
-      (at) => inLiteralBlock(added, at),
+    renumberAround(added.doc, new Set([line]), state.tabSize, (at) =>
+      inLiteralBlock(added, at),
     ),
   );
   const changes = state.changes({ from: caret, insert }).compose(numbers);

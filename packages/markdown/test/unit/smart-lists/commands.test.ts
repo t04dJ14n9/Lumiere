@@ -1004,3 +1004,24 @@ test("Enter on an empty nested task outdents it and keeps the box", () => {
     "1. [ ] a\n2. [ ] |\n3. b",
   );
 });
+
+test("renumbering thousands of items does not walk the list once per number", () => {
+  const items = Array.from({ length: 6000 }, () => "1. item").join("\n");
+  let state = EditorState.create({ doc: items, extensions: [renumberOnEdit] });
+  const started = performance.now();
+  state = state.update({
+    changes: { from: 3, insert: "x" },
+    userEvent: "input",
+  }).state;
+  // Every number changes; a second edit like it then changes them as a move.
+  state = state.update({
+    changes: Array.from({ length: state.doc.lines - 1 }, (_, n) => {
+      const { from, text } = state.doc.line(n + 2);
+      return { from, to: from + text.indexOf("."), insert: "1" };
+    }),
+    userEvent: "input",
+  }).state;
+  assert.equal(state.doc.line(6000).text, "6000. item");
+  // Walking the list at each number takes tens of seconds here.
+  assert.ok(performance.now() - started < 5000);
+});

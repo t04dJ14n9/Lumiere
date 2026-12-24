@@ -1091,7 +1091,7 @@ On by default.
 ### smartLists
 
 1. Enter continues a list item (bullets, numbers, tasks); Enter on an empty
-   item ends the list; Backspace at an item start removes the marker.
+   item ends the list; Backspace at an item start removes one character.
 
 ### formatting
 

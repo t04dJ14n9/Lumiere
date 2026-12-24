@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorSelection, EditorState } from "@codemirror/state";
-import { indentUnit } from "@codemirror/language";
+import { codeFolding, foldEffect, indentUnit } from "@codemirror/language";
+import { markdownLanguageSupport } from "../../markdown/dialect";
+import { smartListsOn } from "../../markdown/smart-lists";
 import {
   indentTab,
   outdentTab,
-  outdentBackspace,
   indentationTabKey,
   indentationBracketKey,
 } from "./indentation";
@@ -20,7 +21,11 @@ function apply(text: string, command: Command, unit = "\t"): string {
   let state = EditorState.create({
     doc: plain,
     selection: { anchor, head },
-    extensions: [indentUnit.of(unit), EditorState.tabSize.of(4)],
+    extensions: [
+      indentUnit.of(unit),
+      EditorState.tabSize.of(4),
+      smartListsOn.of(true),
+    ],
   });
   assert.ok(
     command({
@@ -56,17 +61,15 @@ test("Tab leaves an item with no sibling above it, as in Obsidian", () => {
     "- a|\n- b",
     "text\n\n- a|",
     "- a\n\t- b|",
-    "- a\n  - b|",
     "- a\n\t- b\n\t\t- c|",
     "10. 甲\n    - 乙|",
     "- a\n# Heading\n- b|",
     "- a\n\ntext\n\n- b|",
     "```\n- a\n```\n- b|",
     "> - a|\n> - b",
-    "> - a\n>   - b|",
+    "> - a\n> \t- b|",
     // Indented far enough to be code, not an item.
     "\t- a\n- b|",
-    "- a\n\n      - code\n  - b|",
     "  > - a\n- b|",
     "- a\n> - b|",
     "- «a»\n- b",
@@ -86,7 +89,7 @@ test("Tab indents an item under an earlier sibling", () => {
     ["- a\n\t- x\n\n\t  more\n- b|", "- a\n\t- x\n\n\t  more\n\t- b|"],
     ["- a\nlazy\n- b|", "- a\nlazy\n\t- b|"],
     ["- a\n - b|", "- a\n\t - b|"],
-    ["> - a\n> - b|", "> - a\n>     - b|"],
+    ["> - a\n> - b|", "> - a\n> \t- b|"],
     ["- a\n\t- b\n\t- c|", "- a\n\t- b\n\t\t- c|"],
   ] as const) {
     assert.equal(apply(before, indentTab), after, before);
@@ -107,76 +110,6 @@ test("Tab elsewhere indents the line, wherever the caret is, as in Obsidian", ()
   assert.equal(apply("# he|ading", indentTab), "# he|ading");
   assert.equal(apply("«a\nb»", indentTab), "\ta\n\tb");
   assert.equal(apply("\tpla|in", outdentTab), "pla|in");
-});
-
-test("Backspace at nested list text start outdents like Obsidian (BH-052)", () => {
-  assert.equal(
-    apply("- alpha\n  - nested\n    - |deep", outdentBackspace, "  "),
-    "- alpha\n  - nested\n  - |deep",
-  );
-  assert.equal(
-    apply("- alpha\n  - |nested\n    - deep", outdentBackspace, "  "),
-    "- alpha\n- |nested\n  - deep",
-  );
-  assert.equal(
-    apply("- [ ] a\n  - [ ] |b", outdentBackspace, "  "),
-    "- [ ] a\n- [ ] |b",
-  );
-  // Mid-text Backspace is not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "  - deep",
-        selection: { anchor: 6 },
-        extensions: [indentUnit.of("  ")],
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-});
-
-test("Backspace at top-level list text start unwraps marker (BH-053)", () => {
-  assert.equal(apply("- |top", outdentBackspace, "  "), "|top");
-  assert.equal(apply("- [ ] |task", outdentBackspace, "  "), "|task");
-  assert.equal(apply("1. |one", outdentBackspace, "  "), "|one");
-  assert.equal(apply("* |star", outdentBackspace, "  "), "|star");
-  // Nested still outdents, does not unwrap.
-  assert.equal(apply("- a\n  - |b", outdentBackspace, "  "), "- a\n- |b");
-});
-
-test("Backspace at blockquote list text start unwraps marker (BH-054)", () => {
-  assert.equal(apply("> - |item", outdentBackspace, "  "), "> |item");
-  assert.equal(apply("> - [ ] |task", outdentBackspace, "  "), "> |task");
-  assert.equal(apply("> 1. |one", outdentBackspace, "  "), "> |one");
-  assert.equal(apply("> > - |nested", outdentBackspace, "  "), "> > |nested");
-  // Plain nested still outdents (BH-052).
-  assert.equal(apply("- a\n  - |b", outdentBackspace, "  "), "- a\n- |b");
-});
-
-test("Backspace at nested quote-list text start outdents inside quotes (BH-055)", () => {
-  assert.equal(
-    apply("> - parent\n>   - |child", outdentBackspace, "  "),
-    "> - parent\n> - |child",
-  );
-  assert.equal(
-    apply("> - parent\n>     - |deep", outdentBackspace, "  "),
-    "> - parent\n>   - |deep",
-  );
-  assert.equal(
-    apply("> - [ ] a\n>   - [ ] |b", outdentBackspace, "  "),
-    "> - [ ] a\n> - [ ] |b",
-  );
-  // Top-level quote (no nest) unwraps marker (BH-054), does not outdent.
-  assert.equal(apply("> - |item", outdentBackspace, "  "), "> |item");
-});
-
-test("Backspace at blockquote text start unwraps one quote level (BH-056)", () => {
-  assert.equal(apply("> |quoted", outdentBackspace, "  "), "|quoted");
-  assert.equal(apply("> > |nested", outdentBackspace, "  "), "> |nested");
-  assert.equal(apply("> > > |deep", outdentBackspace, "  "), "> > |deep");
-  // Quote+list still unwraps marker (BH-054), not quote level.
-  assert.equal(apply("> - |item", outdentBackspace, "  "), "> |item");
 });
 
 test("Tab indents a list under blockquote after the > (BH-057)", () => {
@@ -219,26 +152,12 @@ test("Tab nests a plain blockquote instead of tab-before-> (BH-058)", () => {
   assert.equal(apply("> |quoted", indentTab, "  "), "> > |quoted");
   assert.equal(apply("> > |nested", indentTab, "  "), "> > > |nested");
   assert.equal(apply("> quoted| text", indentTab, "  "), "> > quoted| text");
-  // Callout opener: no-op (do not tab-before-> or nest), whatever its type.
-  assert.equal(apply("> [!note] |Title", indentTab, "  "), "> [!note] |Title");
-  assert.equal(apply("> [!笔记] |标题", indentTab, "  "), "> [!笔记] |标题");
-  // `apply` drops every `|`, so the metadata's is placed by offset.
-  const metadata = "> [!note|wide] Title";
-  const changed: string[] = [];
-  assert.ok(
-    indentTab({
-      state: EditorState.create({
-        doc: metadata,
-        selection: { anchor: metadata.indexOf("Title") },
-      }),
-      dispatch: (tr) => {
-        changed.push(tr.state.doc.toString());
-      },
-    }),
+  // A callout's title nests like any quote line, as in Obsidian.
+  assert.equal(
+    apply("> [!note] |Title", indentTab, "  "),
+    "> > [!note] |Title",
   );
-  assert.deepEqual(changed, []);
-  // `[!note]text` is no callout in Obsidian: Tab nests the quote.
-  assert.equal(apply("> |[!note]text", indentTab, "  "), "> > |[!note]text");
+  assert.equal(apply("> [!笔记] |标题", indentTab, "  "), "> > [!笔记] |标题");
   // Quote-list still nests indent after > (BH-057), not another >.
   assert.equal(
     apply("> - a\n> - |item", indentTab, "  "),
@@ -246,9 +165,9 @@ test("Tab nests a plain blockquote instead of tab-before-> (BH-058)", () => {
   );
 });
 
-test("Shift+Tab unwraps a plain blockquote level (BH-058)", () => {
+test("Shift+Tab takes one level off a nested quote, and leaves a single one", () => {
   assert.equal(apply("> > |nested", outdentTab, "  "), "> |nested");
-  assert.equal(apply("> |top", outdentTab, "  "), "|top");
+  assert.equal(apply("> |top", outdentTab, "  "), "> |top");
   assert.equal(apply("> > > |deep", outdentTab, "  "), "> > |deep");
   assert.equal(apply("> [!note] |Title", outdentTab, "  "), "> [!note] |Title");
 });
@@ -410,234 +329,6 @@ test("indentationBracketKey maps Mod-[ / Mod-] (BH-047)", () => {
   );
 });
 
-test("Backspace at ATX heading text start unwraps marker (BH-061)", () => {
-  assert.equal(
-    apply("# |HeadingAlpha", outdentBackspace, "  "),
-    "|HeadingAlpha",
-  );
-  assert.equal(apply("## |Nested", outdentBackspace, "  "), "|Nested");
-  assert.equal(apply("### |Deep", outdentBackspace, "  "), "|Deep");
-  assert.equal(apply("  # |Indented", outdentBackspace, "  "), "|Indented");
-  // Mid-title / no-space fake heading: not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "# MidTitle",
-        selection: { anchor: 5 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "#NoSpace",
-        selection: { anchor: 1 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  // List/quote still take precedence.
-  assert.equal(apply("- |top", outdentBackspace, "  "), "|top");
-  assert.equal(apply("> |quoted", outdentBackspace, "  "), "|quoted");
-});
-
-test("Backspace at list/task ATX heading text start unwraps marker (BH-063)", () => {
-  assert.equal(apply("- # |ListHead", outdentBackspace, "  "), "- |ListHead");
-  assert.equal(apply("* # |StarHead", outdentBackspace, "  "), "* |StarHead");
-  assert.equal(apply("1. # |OrdHead", outdentBackspace, "  "), "1. |OrdHead");
-  assert.equal(
-    apply("- [ ] # |TaskHead", outdentBackspace, "  "),
-    "- [ ] |TaskHead",
-  );
-  assert.equal(
-    apply("- [x] # |DoneHead", outdentBackspace, "  "),
-    "- [x] |DoneHead",
-  );
-  assert.equal(
-    apply("> - # |QuoteList", outdentBackspace, "  "),
-    "> - |QuoteList",
-  );
-  assert.equal(
-    apply("> - [ ] # |QuoteTask", outdentBackspace, "  "),
-    "> - [ ] |QuoteTask",
-  );
-  assert.equal(apply("- ## |Nested", outdentBackspace, "  "), "- |Nested");
-  // Mid-title / no-space under list: not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "- # MidTitle",
-        selection: { anchor: 7 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "- #NoSpace",
-        selection: { anchor: 3 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  // Plain / quoted ATX and list unwrap unchanged (BH-061 / 062 / 053).
-  assert.equal(apply("# |Plain", outdentBackspace, "  "), "|Plain");
-  assert.equal(apply("> # |Quoted", outdentBackspace, "  "), "> |Quoted");
-  assert.equal(apply("- |top", outdentBackspace, "  "), "|top");
-});
-
-test("Backspace at callout title text start unwraps marker (BH-064)", () => {
-  assert.equal(apply("> [!NOTE] |Title", outdentBackspace, "  "), "> |Title");
-  assert.equal(apply("> [!笔记]- |标题", outdentBackspace, "  "), "> |标题");
-  // `apply` drops every `|`, so the metadata's is placed by offset.
-  const metadata = "> [!note|wide] Title";
-  let unwrapped = "";
-  assert.ok(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: metadata,
-        selection: { anchor: metadata.indexOf("Title") },
-      }),
-      dispatch: (tr) => {
-        unwrapped = tr.state.doc.toString();
-      },
-    }),
-  );
-  assert.equal(unwrapped, "> Title");
-  assert.equal(apply("> [!tip] |Hint", outdentBackspace, "  "), "> |Hint");
-  assert.equal(apply("> [!warning] |Warn", outdentBackspace, "  "), "> |Warn");
-  assert.equal(
-    apply("> > [!NOTE] |Nested", outdentBackspace, "  "),
-    "> > |Nested",
-  );
-  // Mid-title / no-space: not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "> [!NOTE] MidTitle",
-        selection: { anchor: 12 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "> [!NOTE]NoSpace",
-        selection: { anchor: 9 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  // ATX / list / quote still unwrap.
-  assert.equal(apply("# |Plain", outdentBackspace, "  "), "|Plain");
-  assert.equal(apply("- # |ListHead", outdentBackspace, "  "), "- |ListHead");
-  assert.equal(apply("> |quoted", outdentBackspace, "  "), "|quoted");
-});
-
-test("Backspace at folded callout title unwraps marker including fold (BH-078)", () => {
-  assert.equal(apply("> [!NOTE]- |Title", outdentBackspace, "  "), "> |Title");
-  assert.equal(apply("> [!tip]+ |Hint", outdentBackspace, "  "), "> |Hint");
-  assert.equal(apply("> [!warning]- |Warn", outdentBackspace, "  "), "> |Warn");
-  assert.equal(
-    apply("> > [!NOTE]+ |Nested", outdentBackspace, "  "),
-    "> > |Nested",
-  );
-  // Fold with tab before title.
-  assert.equal(apply("> [!NOTE]-\t|Title", outdentBackspace, "  "), "> |Title");
-  // No space after fold marker: leave alone.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "> [!NOTE]-NoSpace",
-        selection: { anchor: 10 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  // Plain callout (BH-064) and quote unwrap still work.
-  assert.equal(apply("> [!NOTE] |Plain", outdentBackspace, "  "), "> |Plain");
-  assert.equal(apply("> |quoted", outdentBackspace, "  "), "|quoted");
-});
-
-test("Backspace at quoted ATX heading text start unwraps marker (BH-062)", () => {
-  assert.equal(apply("> # |Title", outdentBackspace, "  "), "> |Title");
-  assert.equal(apply("> ## |Nested", outdentBackspace, "  "), "> |Nested");
-  assert.equal(apply("> > # |Deep", outdentBackspace, "  "), "> > |Deep");
-  assert.equal(apply(">  # |Spaced", outdentBackspace, "  "), "> |Spaced");
-  // Mid-title / no-space under quote: not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "> # MidTitle",
-        selection: { anchor: 7 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "> #NoSpace",
-        selection: { anchor: 3 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  // Plain ATX / list / quote still unwrap (BH-061 / 053 / 056).
-  assert.equal(apply("# |Plain", outdentBackspace, "  "), "|Plain");
-  assert.equal(apply("- |top", outdentBackspace, "  "), "|top");
-  assert.equal(apply("> |quoted", outdentBackspace, "  "), "|quoted");
-});
-
-test("Backspace at footnote definition body start unwraps marker (BH-065)", () => {
-  assert.equal(
-    apply("[^note1]: |def line", outdentBackspace, "  "),
-    "|def line",
-  );
-  assert.equal(apply("[^a]: |body", outdentBackspace, "  "), "|body");
-  assert.equal(
-    apply("  [^ind]: |Indented", outdentBackspace, "  "),
-    "|Indented",
-  );
-  assert.equal(apply("> [^q]: |Quoted", outdentBackspace, "  "), "> |Quoted");
-  // Mid-body / no-space: not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "[^n]: MidBody",
-        selection: { anchor: 8 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "[^n]:NoSpace",
-        selection: { anchor: 5 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  // Callout / ATX still unwrap.
-  assert.equal(apply("> [!NOTE] |Title", outdentBackspace, "  "), "> |Title");
-  assert.equal(apply("# |Plain", outdentBackspace, "  "), "|Plain");
-});
-
 test("Tab on setext title or underline is a no-op (BH-066)", () => {
   // Hard tab indent would turn the title into a CodeBlock in one press.
   assert.equal(apply("Tit|le\n=======", indentTab), "Tit|le\n=======");
@@ -712,24 +403,11 @@ test("Tab on quoted setext title or underline is a no-op (BH-068)", () => {
   );
 });
 
-test("Backspace/Shift+Tab on quoted setext does not unwrap one > (BH-068)", () => {
-  // Title start: BH-083 unwraps (delete underline); keep matching `>`.
-  assert.equal(
-    apply("> |Title\n> =======", outdentBackspace, "  "),
-    "> |Title",
-  );
-  // Underline start: BH-074 unwraps (delete underline).
-  assert.equal(
-    apply("> Title\n> |=======", outdentBackspace, "  "),
-    "> Title|",
-  );
+test("Shift+Tab on quoted setext does not unwrap one > (BH-068)", () => {
   assert.equal(
     apply("> Tit|le\n> =======", outdentTab, "  "),
     "> Tit|le\n> =======",
   );
-  // Plain quote still unwraps (BH-056 / BH-058).
-  assert.equal(apply("> |plain", outdentBackspace, "  "), "|plain");
-  assert.equal(apply("> |plain", outdentTab, "  "), "|plain");
 });
 
 test("Tab on link reference definition is a no-op (BH-069)", () => {
@@ -762,157 +440,8 @@ test("Tab on quoted ATX heading is a no-op (BH-070)", () => {
   assert.equal(apply("# he|ading", indentTab), "# he|ading");
   // Plain quote still nests.
   assert.equal(apply("> |quoted", indentTab, "  "), "> > |quoted");
-  // Callout opener still no-op (BH-058).
-  assert.equal(apply("> [!note] |Title", indentTab, "  "), "> [!note] |Title");
 });
 
-test("Backspace at link reference destination start unwraps marker (BH-071)", () => {
-  assert.equal(
-    apply("[lab]: |https://ex.com", outdentBackspace, "  "),
-    "|https://ex.com",
-  );
-  assert.equal(apply("[ref]: |url", outdentBackspace, "  "), "|url");
-  assert.equal(
-    apply("  [ind]: |Indented", outdentBackspace, "  "),
-    "|Indented",
-  );
-  assert.equal(
-    apply("> [q]: |https://ex.com", outdentBackspace, "  "),
-    "> |https://ex.com",
-  );
-  assert.equal(apply("[x]: |<url>", outdentBackspace, "  "), "|<url>");
-  // Mid-destination / no-space: not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "[lab]: MidUrl",
-        selection: { anchor: 10 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "[lab]:NoSpace",
-        selection: { anchor: 6 },
-      }),
-      dispatch: () => undefined,
-    }),
-    false,
-  );
-  // Footnote still unwraps (BH-065); ATX still unwraps.
-  assert.equal(apply("[^n]: |body", outdentBackspace, "  "), "|body");
-  assert.equal(apply("# |Plain", outdentBackspace, "  "), "|Plain");
-});
-
-test("Backspace at setext underline start unwraps heading (BH-074)", () => {
-  assert.equal(apply("Title\n|=========", outdentBackspace, "  "), "Title|");
-  assert.equal(apply("Title\n|---------", outdentBackspace, "  "), "Title|");
-  assert.equal(
-    apply("Hello world\n|===", outdentBackspace, "  "),
-    "Hello world|",
-  );
-  // Mid-underline is not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "Title\n=========",
-        selection: { anchor: "Title\n==".length },
-      }),
-      dispatch: () => {},
-    }),
-    false,
-  );
-  // Orphan underline (no title) is not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "=========",
-        selection: { anchor: 0 },
-      }),
-      dispatch: () => {},
-    }),
-    false,
-  );
-  // List/quote Backspace still wins on non-setext.
-  assert.equal(apply("- |top", outdentBackspace, "  "), "|top");
-});
-
-test("Backspace at quoted setext underline start unwraps heading (BH-074)", () => {
-  assert.equal(
-    apply("> Title\n> |=========", outdentBackspace, "  "),
-    "> Title|",
-  );
-  assert.equal(
-    apply("> > Deep\n> > |---", outdentBackspace, "  "),
-    "> > Deep|",
-  );
-  // Mismatched quote depth: leave alone (do not join).
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "> Title\n=========",
-        selection: { anchor: "> Title\n".length },
-      }),
-      dispatch: () => {},
-    }),
-    false,
-  );
-});
-
-test("Backspace at setext title start unwraps heading (BH-083)", () => {
-  assert.equal(apply("|Title\n=========", outdentBackspace, "  "), "|Title");
-  assert.equal(apply("|Title\n---------", outdentBackspace, "  "), "|Title");
-  assert.equal(
-    apply("|Hello world\n===", outdentBackspace, "  "),
-    "|Hello world",
-  );
-  // Mid-title is not ours.
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "Title\n=========",
-        selection: { anchor: 2 },
-      }),
-      dispatch: () => {},
-    }),
-    false,
-  );
-  // No underline below: leave alone (plain paragraph / quote unwrap later).
-  assert.equal(
-    outdentBackspace({
-      state: EditorState.create({
-        doc: "Title\n\nbody",
-        selection: { anchor: 0 },
-      }),
-      dispatch: () => {},
-    }),
-    false,
-  );
-  // Underline unwrap (BH-074) still works.
-  assert.equal(apply("Title\n|=========", outdentBackspace, "  "), "Title|");
-  // ATX / list still unwrap.
-  assert.equal(apply("# |Plain", outdentBackspace, "  "), "|Plain");
-  assert.equal(apply("- |top", outdentBackspace, "  "), "|top");
-});
-
-test("Backspace at quoted setext title start unwraps heading (BH-083)", () => {
-  assert.equal(
-    apply("> |Title\n> =========", outdentBackspace, "  "),
-    "> |Title",
-  );
-  assert.equal(
-    apply("> > |Deep\n> > ---", outdentBackspace, "  "),
-    "> > |Deep",
-  );
-  // Mismatched quote depth: do not unwrap setext (quote path may still run).
-  assert.equal(
-    apply("> |Title\n=========", outdentBackspace, "  "),
-    "|Title\n=========",
-  );
-});
 test("Tab on plain ATX heading is a no-op (BH-087)", () => {
   assert.equal(apply("# he|ading", indentTab), "# he|ading");
   assert.equal(apply("## Title|", indentTab), "## Title|");
@@ -926,8 +455,6 @@ test("Tab on plain ATX heading is a no-op (BH-087)", () => {
   assert.equal(apply("some| text", indentTab), "\tsome| text");
   // Setext still no-op (BH-066).
   assert.equal(apply("Tit|le\n=======", indentTab), "Tit|le\n=======");
-  // Callout opener still no-op (BH-058).
-  assert.equal(apply("> [!note] |Title", indentTab, "  "), "> [!note] |Title");
 });
 
 test("Tab on plain thematic break is a no-op (BH-088)", () => {
@@ -983,8 +510,6 @@ test("Tab on quoted fence opener/closer is a no-op (BH-094)", () => {
   assert.equal(apply("```|", indentTab), "```|");
   // Plain quote still nests.
   assert.equal(apply("> |quoted", indentTab, "  "), "> > |quoted");
-  // Callout opener still no-op (BH-058).
-  assert.equal(apply("> [!note] |Title", indentTab, "  "), "> [!note] |Title");
 });
 
 test("Tab on quoted display-math $$ fence is a no-op (BH-095)", () => {
@@ -1017,13 +542,13 @@ test("Tab on quoted thematic break is a no-op (BH-096)", () => {
   assert.equal(apply("> |quoted", indentTab, "  "), "> > |quoted");
 });
 
-test("Tab and Shift+Tab move a loose item whole, past its blank lines", () => {
+test("Tab and Shift+Tab move a loose item whole, blank lines included", () => {
   const moves: [flat: string, nested: string][] = [
-    ["- a\n- p|\n\n  - child\n- z", "- a\n  - p|\n\n    - child\n- z"],
-    ["- a\n- p|\n\n  more\n\n- z", "- a\n  - p|\n\n    more\n\n- z"],
+    ["- a\n- p|\n\n  - child\n- z", "- a\n  - p|\n  \n    - child\n- z"],
+    ["- a\n- p|\n\n  more\n\n- z", "- a\n  - p|\n  \n    more\n\n- z"],
     [
       "- a\n- p|\n\n  ```\n  x\n\n  y\n  ```",
-      "- a\n  - p|\n\n    ```\n    x\n\n    y\n    ```",
+      "- a\n  - p|\n  \n    ```\n    x\n  \n    y\n    ```",
     ],
     ["> - a\n> - p|\n>\n>   - child", "> - a\n>   - p|\n>\n>     - child"],
   ];
@@ -1037,19 +562,53 @@ test("Tab and Shift+Tab move a loose item whole, past its blank lines", () => {
   );
 });
 
-test("Shift+Tab on an item nested by less than a unit keeps its lines inside it", () => {
+test("Shift+Tab takes a step from each line of the subtree by itself", () => {
+  assert.equal(apply("- a\n  - |b\n    - c", outdentTab), "- a\n- |b\n- c");
   for (const unit of ["\t", "    "]) {
     for (const [nested, flat] of [
-      ["- a\n  - b|\n\n    c", "- a\n- b|\n\n  c"],
-      ["1. a\n   - b|\n\n     c", "1. a\n- b|\n\n  c"],
-      [
-        "- a\n  - b|\n\n    ```\n    x\n    ```",
-        "- a\n- b|\n\n  ```\n  x\n  ```",
-      ],
-      ["> - a\n>   - b|\n>\n>     c", "> - a\n> - b|\n>\n>   c"],
+      ["- a\n  - b|\n\n    c", "- a\n- b|\n\nc"],
+      ["1. a\n   - b|\n\n     c", "1. a\n- b|\n\n c"],
+      ["> - a\n>   - b|\n>\n>     c", "> - a\n> - b|\n>\n> c"],
     ] as const) {
       assert.equal(apply(nested, outdentTab, unit), flat, nested);
     }
+  }
+});
+
+test("an item indented by less than a level is beside the one above", () => {
+  // A level is a tab or four spaces after the quote marks, as in Obsidian.
+  for (const [before, after] of [
+    ["- a\n  - b|", "- a\n\t  - b|"],
+    ["- z\n- a|\n  - b", "- z\n\t- a|\n  - b"],
+    ["1. z\n2. a|\n   - b", "1. z\n\t1. a|\n   - b"],
+    ["- z\n- a|\n    - b", "- z\n\t- a|\n\t\t- b"],
+    ["> - a\n>   - b|", "> - a\n> \t  - b|"],
+  ] as const) {
+    assert.equal(apply(before, indentTab), after, before);
+  }
+  // What only looks like an item, in an item's code block, does not end it.
+  assert.equal(
+    applyAll("- z\n- a|\n  ```\n- x\n  - y\n  ```", indentTab, {
+      parsed: true,
+    }),
+    "- z\n\t- a|\n\t  ```\n- x\n  - y\n  ```",
+  );
+});
+
+test("Tab on a quoted line that is no list item goes after the quote marks", () => {
+  for (const [before, after, primary] of [
+    ["> a|\n> - x\n> - b|", "> \ta|\n> - x\n> \t- b|", 1],
+    ["> ```\n> co|de\n> ```", "> ```\n> \tco|de\n> ```", 0],
+    ["> ```\n> «a\n> b»\n> ```", "> ```\n> \t«a\n> \tb»\n> ```", 0],
+    ["> [!note]\n> ```\n> x|\n> ```", "> [!note]\n> ```\n> \tx|\n> ```", 0],
+    // In a code block outside any quote, `>` is code.
+    ["```\n> co|de\n```", "```\n\t> co|de\n```", 0],
+  ] as const) {
+    assert.equal(
+      applyAll(before, indentTab, { primary, parsed: true }),
+      after,
+      before,
+    );
   }
 });
 
@@ -1071,15 +630,26 @@ test("Shift+Tab on a top-level item leaves it and its children where they are", 
   );
 });
 
-/** The note and selection after `command` on the `«…»` or `|` selections. */
-function applyAll(text: string, command: Command, readOnly = false): string {
+/**
+ * The note and selection after `command` on the `|`, `«…»` (head at the end)
+ * or `‹…›` (head at the start) selections.
+ */
+function applyAll(
+  text: string,
+  command: Command,
+  { readOnly = false, primary = 0, smart = true, parsed = false } = {},
+): string {
   const ranges: { anchor: number; head: number }[] = [];
   let doc = "";
-  for (const part of text.split(/([«»|])/u)) {
-    if (part === "«" || part === "|") {
+  for (const part of text.split(/([«»‹›|])/u)) {
+    if (part === "«" || part === "‹" || part === "|") {
       ranges.push({ anchor: doc.length, head: doc.length });
     } else if (part === "»") {
       ranges[ranges.length - 1]!.head = doc.length;
+    } else if (part === "›") {
+      const range = ranges[ranges.length - 1]!;
+      range.head = range.anchor;
+      range.anchor = doc.length;
     } else {
       doc += part;
     }
@@ -1088,11 +658,15 @@ function applyAll(text: string, command: Command, readOnly = false): string {
     doc,
     selection: EditorSelection.create(
       ranges.map((r) => EditorSelection.range(r.anchor, r.head)),
+      primary,
     ),
     extensions: [
       indentUnit.of("\t"),
+      EditorState.tabSize.of(4),
       EditorState.allowMultipleSelections.of(true),
       EditorState.readOnly.of(readOnly),
+      smartListsOn.of(smart),
+      parsed ? markdownLanguageSupport() : [],
     ],
   });
   command({
@@ -1103,7 +677,8 @@ function applyAll(text: string, command: Command, readOnly = false): string {
   });
   let result = state.doc.toString();
   for (const range of [...state.selection.ranges].reverse()) {
-    const marks = range.empty ? ["|", ""] : ["«", "»"];
+    const selected = range.head < range.anchor ? ["‹", "›"] : ["«", "»"];
+    const marks = range.empty ? ["|", ""] : selected;
     result =
       result.slice(0, range.from) +
       marks[0] +
@@ -1120,17 +695,20 @@ test("Tab nests every selected quote line, as in Obsidian", () => {
     ["> «甲»", "> > «甲»"],
     ["> a|a\n> b\n> c|c", "> > a|a\n> b\n> > c|c"],
     ["«> a\n>\n> - b\n\nplain\n> c»", "«> > a\n> >\n> > - b\n\nplain\n> > c»"],
-    ["«> [!note] T\n> body\n»> c", "«> > [!note] T\n> > body\n»> c"],
+    ["«> [!note] T\n> body\n»> c", "«> > [!note] T\n> > body\n»> > c"],
     ["«> ```\n> x\n> ```»", "«> > ```\n> > x\n> > ```»"],
     // The cursor's line decides: on plain text the lines indent.
-    ["«> a\nplain»", "\t«> a\n\tplain»"],
+    ["«> a\nplain»", "«> \ta\n\tplain»"],
     // One line keeps the guards a lone caret has.
-    ["> [!note] «T»", "> [!note] «T»"],
+    ["> [!note] «T»", "> > [!note] «T»"],
     ["> # «T»", "> # «T»"],
   ] as const) {
     assert.equal(applyAll(before, indentTab), after, before);
   }
-  assert.equal(applyAll("«> a\n> b»", indentTab, true), "«> a\n> b»");
+  assert.equal(
+    applyAll("«> a\n> b»", indentTab, { readOnly: true }),
+    "«> a\n> b»",
+  );
 });
 
 test("Shift+Tab takes a level off every selected nested quote line", () => {
@@ -1144,7 +722,10 @@ test("Shift+Tab takes a level off every selected nested quote line", () => {
   ] as const) {
     assert.equal(applyAll(before, outdentTab), after, before);
   }
-  assert.equal(applyAll("«> > a\n> > b»", outdentTab, true), "«> > a\n> > b»");
+  assert.equal(
+    applyAll("«> > a\n> > b»", outdentTab, { readOnly: true }),
+    "«> > a\n> > b»",
+  );
 });
 
 test("Shift+Tab from a one-level quote line outdents the indented lines", () => {
@@ -1157,18 +738,177 @@ test("Shift+Tab from a one-level quote line outdents the indented lines", () => 
   }
 });
 
-test("Changing quote levels writes each marker as `> ` and keeps the text", () => {
+test("Changing quote levels adds ` >` after the last marker, or removes it", () => {
   for (const [command, before, after] of [
-    [indentTab, ">a|", "> > a|"],
-    [indentTab, "«>>a\n>  b»", "«> > > a\n> >  b»"],
-    [outdentTab, "«>>a\n> > > b»", "«> a\n> > b»"],
-    [outdentTab, "«> >\n> >  c»", "«>\n>  c»"],
+    [indentTab, ">a|", "> >a|"],
+    [indentTab, ">|b", ">| >b"],
+    [indentTab, "|> a", "|> > a"],
+    [indentTab, "«>>a\n>  b»", "«>> >a\n> >  b»"],
+    // A selection that ends at a line's start takes that line too.
+    [indentTab, "«> a\n> b\n»> c", "«> > a\n> > b\n»> > c"],
+    [outdentTab, ">> |b", ">|b"],
+    [outdentTab, ">  > |b", ">  |b"],
+    [outdentTab, "«>>a\n> > > b»", "«>a\n> > b»"],
+    [outdentTab, "«> >\n> >  c»", "«> \n>  c»"],
+    [outdentTab, "«> > a\n»> > b", "«> a\n»> b"],
   ] as const) {
     assert.equal(applyAll(before, command), after, before);
   }
 });
 
-test("A caret among the quote markers moves to the text", () => {
-  assert.equal(applyAll("|> a", indentTab), "> > |a");
-  assert.equal(applyAll(">| > a\n> > b|", outdentTab), "> |a\n> b|");
+test("Shift+Tab does nothing on a one-level quote line, and takes a level off a nested callout", () => {
+  for (const text of [
+    "> |b",
+    ">|b",
+    "> [!note] t|",
+    "> [!note] t\n> body|",
+    "> - |b",
+    "> > - |b",
+  ]) {
+    assert.equal(applyAll(text, outdentTab), text, text);
+  }
+  for (const [before, after] of [
+    ["> > [!note] |t\n> > body", "> [!note] |t\n> > body"],
+    ["> «a\n> > b\n> > > c»", "> «a\n> b\n> > c»"],
+    ["> > a‹\n> b\n> > c›", "> a‹\n> b\n> c›"],
+    ["> > a«\n> b»", "> > a«\n> b»"],
+  ] as const) {
+    assert.equal(applyAll(before, outdentTab), after, before);
+  }
+});
+
+test("Shift+Tab tidies the white space around a quote marker", () => {
+  for (const [before, after] of [
+    ["  > |b", "> |b"],
+    ["\t> |b", "> |b"],
+    [">  |b", "> |b"],
+    ["> \t|x", "> |x"],
+    ["    |x", "|x"],
+  ] as const) {
+    assert.equal(applyAll(before, outdentTab), after, before);
+  }
+});
+
+test("The cursor's line decides between quote levels and indentation", () => {
+  // A list item in a quote counts as a list, so the other lines indent.
+  assert.equal(applyAll("> a|\n- x\n- y|", indentTab), "> > a|\n- x\n- y|");
+  assert.equal(applyAll("«> > a\n> > - b»", outdentTab), "«> > a\n> > - b»");
+});
+
+test("Shift+Tab moves every selected item out once, with what is nested in it", () => {
+  for (const [before, after] of [
+    ["- a\n\t- |b\n\t\t- c\n\t- d|", "- a\n- |b\n\t- c\n- d|"],
+    ["- a\n\t- b|\n\t\t- c|", "- a\n- b|\n\t- c|"],
+    ["- a\n\t- b|\n- c\n\t- d|", "- a\n- b|\n- c\n- d|"],
+    ["- a\n\t- b\n\t  con|t", "- a\n\t- b\n  con|t"],
+    ["> - a\n> \t- |b", "> - a\n> - |b"],
+    ["> - a\n> \t\t- |b", "> - a\n> \t- |b"],
+    ["1. a\n\t1. b|\n\t2. c|", "1. a\n2. b|\n3. c|"],
+    // Sub-items below a selection move out with their item.
+    ["- a\n\t«- b»\n\t\t- c", "- a\n«- b»\n\t- c"],
+  ] as const) {
+    assert.equal(applyAll(before, outdentTab), after, before);
+  }
+});
+
+test("Tab moves every caret's item in once, where it has a sibling above", () => {
+  for (const [before, after] of [
+    ["- a\n- b|\n- c|", "- a\n\t- b|\n\t- c|"],
+    ["- a|\n- b|\n- c", "- a|\n\t- b|\n- c"],
+    ["- a|\n\t- a1|", "- a|\n\t- a1|"],
+    ["- a\n- b|\n\t- b1|\n- c|", "- a\n\t- b|\n\t\t- b1|\n\t- c|"],
+    ["1. a\n2. b|\n3. c|", "1. a\n\t1. b|\n\t2. c|"],
+    ["1. a\n2. b|\n3. c", "1. a\n\t1. b|\n2. c"],
+    ["ab|c", "\tab|c"],
+    ["- a\n- b\n  co|nt", "- a\n- b\n\t  co|nt"],
+    ["- a\n- b|\nplain|", "- a\n\t- b|\n\tplain|"],
+    ["> - a\n> - |b", "> - a\n> \t- |b"],
+    // A tab after `> ` would not nest under a numbered item.
+    ["> 1. a\n> 2. |b", "> 1. a\n>     1. |b"],
+    ["> 1. a\n> - |b", "> 1. a\n>     - |b"],
+    // Judged by the item it will nest under, not by one nested deeper.
+    ["> 1. a\n>     - x\n> - b|", "> 1. a\n>     - x\n>     - b|"],
+    ["> 1. a\n>  > - x\n> - b|", "> 1. a\n>  > - x\n>     - b|"],
+    ["> - a\n>     1. x\n> - b|", "> - a\n>     1. x\n> \t- b|"],
+    // A tab goes after `> `, as one space keeps it apart from the marker.
+    [">- a\n>- b|", ">- a\n> \t- b|"],
+    // A caret at the line's start stays behind the inserted tab.
+    ["- a\n|- b", "- a\n\t|- b"],
+  ] as const) {
+    assert.equal(applyAll(before, indentTab), after, before);
+  }
+});
+
+test("Tab on a selection leaves the sub-items below it where they are", () => {
+  for (const [before, after] of [
+    ["- a\n«- b»\n\t- b1", "- a\n\t«- b»\n\t- b1"],
+    [
+      "- a\n- «b»\n  more\n\t- b1\n\t\t- b2",
+      "- a\n\t- «b»\n\t  more\n\t- b1\n\t\t- b2",
+    ],
+    // The first selected item has no sibling above: nothing moves.
+    ["«- a\n- b\n- c»", "«- a\n- b\n- c»"],
+    ["«text\n- a\n- b»", "«text\n- a\n- b»"],
+    ["- x\n«- a\n- b\n»- c", "- x\n\t«- a\n\t- b\n»- c"],
+  ] as const) {
+    assert.equal(applyAll(before, indentTab), after, before);
+  }
+});
+
+test("Tab on a selection takes folded sub-items below it along", () => {
+  const doc = "- a\n- b\n\t- c";
+  let state = EditorState.create({
+    doc,
+    selection: EditorSelection.range(4, 7),
+    extensions: [indentUnit.of("\t"), smartListsOn.of(true), codeFolding()],
+  });
+  state = state.update({
+    effects: foldEffect.of({ from: 7, to: doc.length }),
+  }).state;
+  indentTab({
+    state,
+    dispatch: (tr) => {
+      state = tr.state;
+    },
+  });
+  assert.equal(state.doc.toString(), "- a\n\t- b\n\t\t- c");
+});
+
+test("With Smart lists off, Tab and Shift+Tab move each selected line alone", () => {
+  assert.equal(
+    applyAll("- a|\n- b|", indentTab, { smart: false }),
+    "\t- a|\n\t- b|",
+  );
+  assert.equal(
+    applyAll("- a\n- b|\n\t- c", indentTab, { smart: false }),
+    "- a\n\t- b|\n\t- c",
+  );
+  assert.equal(
+    applyAll("- a\n\t- |b\n\t\t- c", outdentTab, { smart: false }),
+    "- a\n- |b\n\t\t- c",
+  );
+});
+
+test("With Smart lists off, Tab and Shift+Tab leave every number as it is", () => {
+  for (const [command, before, after] of [
+    [indentTab, "1. a\n5. b|\n9. c", "1. a\n\t5. b|\n9. c"],
+    [outdentTab, "1. a\n\t1. b|\n2. c", "1. a\n1. b|\n2. c"],
+  ] as const) {
+    assert.equal(applyAll(before, command, { smart: false }), after, before);
+  }
+});
+
+test("Tab and Shift+Tab leave a read-only list alone", () => {
+  for (const command of [indentTab, outdentTab]) {
+    assert.equal(
+      applyAll("- a\n\t- b|\n- c|", command, { readOnly: true }),
+      "- a\n\t- b|\n- c|",
+    );
+  }
+});
+
+test("Tab on several hundred carets moves every item, in one change", () => {
+  const items = Array.from({ length: 400 }, (_, index) => `- ${index}|`);
+  const moved = applyAll(`- top\n${items.join("\n")}`, indentTab);
+  assert.equal(moved, `- top\n${items.map((item) => `\t${item}`).join("\n")}`);
 });

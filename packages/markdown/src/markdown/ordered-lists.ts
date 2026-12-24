@@ -1,17 +1,24 @@
 import type { ChangeSpec, Text } from "@codemirror/state";
+import { isThematicBreakLine } from "./list-markup";
 
 /**
  * Numbering of ordered lists, for the editor's list keys. A run is the items
  * of one list level: ordered items with the same indentation and delimiter,
- * with only blank lines and deeper lines between them.
+ * with only blank lines, deeper lines and text that continues an item between
+ * them.
  */
 
 const ORDERED = /^((?:[ \t]*>[ \t]?)*[ \t]*)(\d{1,9})([.)])(?=[ \t]|$)/u;
 
+/** After its quotes and indentation: what text continuing an item is not. */
+const STARTS_BLOCK =
+  /^(?:(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)|#{1,6}(?:[ \t]|$)|```|~~~|\$\$)/u;
+const QUOTES_AND_INDENT = /^(?:[ \t]*>[ \t]?)*[ \t]*/u;
+
 /** Whether the number at `pos` is literal text, as in a code block. */
 type Literal = (pos: number) => boolean;
 
-interface OrderedItem {
+export interface OrderedItem {
   line: number;
   /** Indentation in columns, quotes included. */
   depth: number;
@@ -31,10 +38,24 @@ function columns(text: string, tabSize: number): number {
 }
 
 function lineDepth(text: string, tabSize: number): number {
-  return columns(/^(?:[ \t]*>[ \t]?)*[ \t]*/u.exec(text)![0], tabSize);
+  return columns(QUOTES_AND_INDENT.exec(text)![0], tabSize);
 }
 
-function orderedItem(
+/**
+ * Whether line `n` is text that continues the item above it, as a line right
+ * under other text does: after a blank line it would be a new paragraph.
+ */
+function continuesText(doc: Text, n: number): boolean {
+  const { text } = doc.line(n);
+  const rest = text.replace(QUOTES_AND_INDENT, "");
+  return (
+    !STARTS_BLOCK.test(rest) &&
+    !isThematicBreakLine(text) &&
+    (n === 1 || doc.line(n - 1).text.replace(QUOTES_AND_INDENT, "") !== "")
+  );
+}
+
+export function orderedItem(
   doc: Text,
   line: number,
   tabSize: number,
@@ -59,6 +80,34 @@ function orderedItem(
   };
 }
 
+/**
+ * The other items of `item`'s run above it (`step` -1) or below it (1), the
+ * nearest first, so that a caller can stop as soon as it knows enough.
+ */
+export function* runSiblings(
+  doc: Text,
+  item: OrderedItem,
+  step: -1 | 1,
+  { tabSize, literal }: { tabSize: number; literal?: Literal | undefined },
+): Generator<OrderedItem, void> {
+  for (let n = item.line + step; n >= 1 && n <= doc.lines; n += step) {
+    const other = orderedItem(doc, n, tabSize, literal);
+    if (other?.depth === item.depth && other.delimiter === item.delimiter) {
+      yield other;
+      continue;
+    }
+    // Blank, deeper and continuation lines lie inside the run; else it ends.
+    const { text } = doc.line(n);
+    const isInside =
+      text.trim() === "" ||
+      lineDepth(text, tabSize) > item.depth ||
+      continuesText(doc, n);
+    if (!isInside) {
+      return;
+    }
+  }
+}
+
 /** The items of the run the ordered item on `line` belongs to, in order. */
 export function orderedRun(
   doc: Text,
@@ -70,33 +119,10 @@ export function orderedRun(
   if (!item) {
     return [];
   }
-  const sameRun = (other: OrderedItem | undefined): boolean =>
-    other !== undefined &&
-    other.depth === item.depth &&
-    other.delimiter === item.delimiter;
-  // Blank and deeper lines lie inside the run; anything else ends it.
-  const inside = (n: number): boolean => {
-    const text = doc.line(n).text;
-    return text.trim() === "" || lineDepth(text, tabSize) > item.depth;
-  };
-  const items = [item];
-  for (let n = line - 1; n >= 1; n--) {
-    const other = orderedItem(doc, n, tabSize, literal);
-    if (sameRun(other)) {
-      items.unshift(other!);
-    } else if (!inside(n)) {
-      break;
-    }
-  }
-  for (let n = line + 1; n <= doc.lines; n++) {
-    const other = orderedItem(doc, n, tabSize, literal);
-    if (sameRun(other)) {
-      items.push(other!);
-    } else if (!inside(n)) {
-      break;
-    }
-  }
-  return items;
+  const reading = { tabSize, literal };
+  const above = [...runSiblings(doc, item, -1, reading)];
+  const below = runSiblings(doc, item, 1, reading);
+  return [...above.reverse(), item, ...below];
 }
 
 /** Whether `run` (in line order) has an item on `line`. */
@@ -120,8 +146,8 @@ function hasItemOn(run: readonly OrderedItem[], line: number): boolean {
 
 /** Where runs start counting, other than at their first item's number. */
 export interface RunStarts {
-  /** Runs whose first item lies in these lines count from 1. */
-  restart?: { first: number; last: number };
+  /** Runs whose first item is on one of these lines count from 1. */
+  restart?: ReadonlySet<number>;
   /** Runs whose first item is on one of these lines count from its number. */
   kept?: ReadonlyMap<number, number>;
   /** Lines that only look like items are left as they are. */
@@ -158,11 +184,9 @@ export function renumberRuns(
       continue;
     }
     numbered.push(run);
-    const restarts =
-      restart !== undefined &&
-      head.line >= restart.first &&
-      head.line <= restart.last;
-    let next = restarts ? 1 : (kept?.get(head.line) ?? head.number);
+    let next = restart?.has(head.line)
+      ? 1
+      : (kept?.get(head.line) ?? head.number);
     for (const item of run) {
       if (item.number !== next) {
         changes.push({ from: item.from, to: item.to, insert: String(next) });
@@ -174,20 +198,23 @@ export function renumberRuns(
 }
 
 /**
- * Number the runs around `lines` consecutively, as Obsidian does after an
- * item moves in or out a level: each run counts on from its first item, or
- * from 1 where its first item is one that moved.
+ * Number the runs around the `moved` lines consecutively, as Obsidian does
+ * after items move in or out a level: each run counts on from its first item,
+ * or from 1 where its first item is one that moved.
  */
 export function renumberAround(
   doc: Text,
-  lines: { first: number; last: number },
+  moved: ReadonlySet<number>,
   tabSize: number,
   literal?: Literal,
 ): ChangeSpec[] {
-  return renumberRuns(
-    doc,
-    [lines.first - 1, lines.first, lines.last + 1],
-    tabSize,
-    { restart: lines, ...(literal && { literal }) },
-  );
+  // Each block of moved lines, with the line on either side of it.
+  const around = [...moved].flatMap((line) => [
+    ...(moved.has(line - 1) ? [] : [line - 1, line]),
+    ...(moved.has(line + 1) ? [] : [line + 1]),
+  ]);
+  return renumberRuns(doc, around, tabSize, {
+    restart: moved,
+    ...(literal && { literal }),
+  });
 }

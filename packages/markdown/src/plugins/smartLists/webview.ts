@@ -3,6 +3,7 @@ import type { Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import { continueLine, continueList } from "./commands";
 import { enterBesideChildren } from "./child-enter";
+import { enterAtEveryCaret, softBreakAtEveryCaret } from "./multi-enter";
 import { continueBelow } from "./vim-open";
 import { renumberOnEdit } from "./renumber";
 import { pasteIntoListItem, pasteIntoQuote } from "./paste";
@@ -18,8 +19,11 @@ export const smartListsWebview: Plugin = {
         keymap.of([
           {
             key: "Enter",
-            run: (view) => enterBesideChildren(view) || continueList(view),
-            shift: continueLine,
+            run: (view) =>
+              enterAtEveryCaret(view) ||
+              enterBesideChildren(view) ||
+              continueList(view),
+            shift: (view) => softBreakAtEveryCaret(view) || continueLine(view),
           },
         ]),
         renumberOnEdit,

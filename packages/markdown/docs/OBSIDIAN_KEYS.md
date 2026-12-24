@@ -21,11 +21,19 @@ Notation: `|` is the caret, `‹…›` a selection.
 | Enter | `- a`, `  b\|` | `- a`, `  b`, `- \|` (a continuation line starts an item) |
 | Shift+Enter | `- [ ] a\|` | `- [ ] a`, `      \|` (lined up with the text) |
 | Shift+Enter | `> a\|` | `> a`, `> \|` |
-| Backspace | `- \|b` | Obsidian: `-\|b` (one character, never the whole marker). VSCodian differs: `\|b`, and a nested item moves out a level first; the same after a box, `>` or `#` (#333 to #336) |
+| Enter, several carets | `- a\|`, `- b\|` | `- a`, `- \|`, `- b`, `- \|`: every caret, or none (a selection or a caret on a plain line gives all of them a plain line break; read in Obsidian 1.16.2) |
+| Backspace | `- \|b` | `-\|b`: one character, never the whole marker; the same after a box, `>` or `#`, and in a nested item (read in Obsidian 1.16.2) |
 | Tab | `ab\|c` | `\tab\|c` (the line, wherever the caret is) |
 | Tab | `1. a`, `2. b\|`, `3. c` | `1. a`, `\t1. b\|`, `2. c` (lists renumber) |
 | typing | `1. a`, `1. b\|`, `1. c` | `1. a`, `2. bz\|`, `3. c`: an edit inside a list renumbers it (opening a note does not) |
 | Shift+Tab | `1. a`, `\t1. b\|`, `2. c` | `1. a`, `2. b\|`, `3. c` |
+| Tab | `- a`, `- b\|`, `- c\|` | `- a`, `\t- b\|`, `\t- c\|`: every caret's item moves once; one with no sibling above it stays (read in Obsidian 1.16.2) |
+| Tab | `- a`, `«- b»`, `\t- b1` | `b` moves, the sub-item below the selection stays (read in Obsidian 1.16.2) |
+| Shift+Tab | `> a\|` | nothing changes; `> > a\|` gives `> a\|`, callouts too (read in Obsidian 1.16.2) |
+| Tab | `> [!note] \|t` | `> > [!note] \|t`, a callout's title like any quote line (read in Obsidian 1.16.2) |
+| Tab | `- a`, `  - b\|` | `\t  - b\|`: under four spaces is the same level, so `b` has a sibling and Tab on `a` would leave it (read in Obsidian 1.16.2) |
+| Tab | `> ab\|c` in a code block in a quote | `> \tab\|c`: the step goes after the quote marks (read in Obsidian 1.16.2) |
+| Shift+Tab | `- a`, `  - \|b`, `    - c` | `- a`, `- \|b`, `- c`: each line loses a step by itself (read in Obsidian 1.16.2) |
 | Home, Cmd+Left | `- [ ] abc\|`, `- **bold**\|`, `- ==🔵hi==\|` | text start after markup first (past LP-hidden `**`/`[[`/`[`/`<kbd>`/`==🔵`), then line start |
 | Shift+Home | `- abc\|` | `- ‹abc›` |
 | End, Cmd+Right (1.14) | `\|a **bold**`, `\|a [[Home]]`, `\|see [t](u)`, `\|a <kbd>x</kbd>` | past unified LP-hidden closers (`**`, `]]`, `](…)`, autolink `>`, `</kbd>`, …) to the line end |

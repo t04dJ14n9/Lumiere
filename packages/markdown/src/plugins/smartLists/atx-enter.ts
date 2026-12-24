@@ -22,8 +22,8 @@ const prefixedAtx =
  * (BH-084 / setext BH-059 parity) instead of splitting the title into an empty
  * `# ` line plus a continued quote/list (`> # |Title` → `> # \n> |Title`).
  *
- * Empty ATX (`# |`, `> # |`, `- # |`) unwraps the marker (ATX Backspace
- * parity) so Enter does not leave a blank heading.
+ * Empty ATX (`# |`, `> # |`, `- # |`) unwraps the marker so Enter does not
+ * leave a blank heading.
  *
  * Shift+Enter lines up with list text via continuation indent; Enter keeps
  * quote + list/task markers on the new line (smart-list continue).

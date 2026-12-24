@@ -4,6 +4,8 @@ import { foldedRanges } from "@codemirror/language";
 import {
   isThematicBreakLine,
   lineMarkup,
+  listLevel,
+  splitIndent,
   textStart,
 } from "../../markdown/list-markup";
 import { inLiteralBlock } from "../../markdown/literal-blocks";
@@ -82,23 +84,10 @@ function childPrefix(state: EditorState, line: Line): string | undefined {
   const isChild =
     /[ \t]$/u.test(marker) &&
     quoteDepth(quotes) === quoteDepth(own) &&
-    level(quotes) > level(own);
+    listLevel(splitIndent(quotes).indent) > listLevel(splitIndent(own).indent);
   return isChild ? quotes + marker + (task ? "[ ] " : "") : undefined;
 }
 
 function quoteDepth(quotes: string): number {
   return quotes.split(">").length - 1;
-}
-
-/**
- * The nesting level Obsidian reads from indentation: one per tab or four
- * spaces, so an item indented by less is not a sub-item here.
- */
-function level(quotes: string): number {
-  const afterMarkers = quotes.slice(quotes.lastIndexOf(">") + 1);
-  // The space that separates `>` from the content is not indentation.
-  const indent = quotes.includes(">")
-    ? afterMarkers.replace(/^ /u, "")
-    : afterMarkers;
-  return indent.match(/\t| {4}/gu)?.length ?? 0;
 }
