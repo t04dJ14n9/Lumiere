@@ -142,7 +142,7 @@ test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", 
   await navigation.open(root, pdf, "#:~:text=a", "here");
   await navigation.open(root, pdf, ":~:text=a", "here");
   // A link in a note says so: VSCodian PDF shows the PDF where it is open.
-  // One that asks for a place of its own (side, a new tab) is obeyed.
+  // One that asks for the side is obeyed.
   for (const place of ["here", "side", "tab"] as const) {
     await navigation.open(root, pdf, "", place, undefined, undefined, {
       fromLink: true,
@@ -192,7 +192,7 @@ test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", 
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1, reuse: true }],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: -2 }],
-    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1, reuse: true }],
   ]);
 });
 

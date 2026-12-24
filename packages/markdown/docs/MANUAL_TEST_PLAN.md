@@ -933,7 +933,8 @@ VSCodian activity-bar container. Turn off
    open PDF goes to the page, no second tab appears, and typing still goes into
    the note. Do the same from **Forward Links** and from the note's text editor.
    Close the PDF, open another PDF beside the note and click: it opens in that
-   group. Mod-click, middle click and Alt-click open where they say.
+   group. Mod-click and middle click do the same; Mod+Alt-click opens a second
+   copy to the side.
 10. With the PDF in front, click a line under **Backlinks**: the PDF stays, the
    note opens in the group that has it (else beside), the place flashes, the
    PDF keeps the focus and the list stays, so the next line can be clicked.

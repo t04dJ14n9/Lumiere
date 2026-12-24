@@ -7,7 +7,8 @@ that do not exist yet are dimmed with a dotted underline. Links to PDFs
 VSCodian at that page and box, through its Open Location command. As in
 Obsidian 1.15.0, Alt+Enter follows the link at the caret, Mod+Enter opens it
 in a new tab and Mod+Alt+Enter to the side; Mod-click and a middle click open
-a new tab, Mod+Alt-click the side.
+a new tab, Mod+Alt-click the side. A PDF that is open already is shown in the
+tab it has, unless the side is asked for.
 
 ## How it works
 

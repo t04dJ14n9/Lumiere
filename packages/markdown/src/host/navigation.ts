@@ -337,7 +337,9 @@ async function openNavigation(options: OpenNavigation): Promise<void> {
   }
   ownOpens.allow(uri.toString());
   if (/\.pdf$/i.test(uri.path)) {
-    const reuse = options.fromLink === true && place === "here";
+    // Mod-click, the way to follow a link in Live Preview, asks for a tab of
+    // its own; for a PDF that is the tab it already has, if it has one.
+    const reuse = options.fromLink === true && place !== "side";
     await openPdf(uri, options.fragment, { viewColumn: column, reuse });
   } else if (!(await openedInIntegratedBrowser(uri, options))) {
     await vscode.commands.executeCommand(

@@ -258,8 +258,8 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   a text editor) goes to the PDF where it is already open, in any editor group,
   floating windows included, and typing stays in the note. A PDF that is not
   open goes to a group that already shows a PDF, else opens in the note's group.
-  A click that asks for a place (Mod-click or middle click for a new tab,
-  Mod+Alt-click for the side) is obeyed.
+  A click that asks for the side (Mod+Alt-click) is obeyed; Mod-click and a
+  middle click, which open other files in a new tab, use the PDF's tab.
 - **Open Location.** **VSCodian PDF: Open Location…** takes a link an agent printed and
   opens that page with the box highlighted, or scrolls to and flashes the
   passage its `#page=N:~:text=…` names.
