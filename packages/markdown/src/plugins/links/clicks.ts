@@ -6,6 +6,8 @@ export interface OpenOptions {
   side?: boolean;
   tab?: boolean;
   source?: string;
+  /** Create This Note (see the protocol's `create`). */
+  create?: boolean;
 }
 
 export type OpenLink = (

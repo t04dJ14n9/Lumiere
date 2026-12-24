@@ -56,6 +56,8 @@ The recordings below were made with Lumière, before the extension became VSCodi
   middle click open a new tab. Ctrl/Cmd-hover previews the target. Scroll to read the full section, or choose **Show full preview**. For plain hover, enable `vscodian.markdown.pagePreview.hoverWithoutModifier`. **Go Back
   in Note** and **Go Forward in Note** return to the last places you jumped
   from.
+- **On a link.** Right-click it for **Edit Link** and **Copy Link** (a new
+  link to the same note or file), or **Copy URL** for a web address.
 - **Renames update links.** Rename or move a note or attachment in VS Code
   and links to it are rewritten in other notes (it asks first by default;
   `vscodian.markdown.linkUpdates.mode` changes that). **Rename Heading…**

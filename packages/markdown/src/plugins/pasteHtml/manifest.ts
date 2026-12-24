@@ -21,8 +21,8 @@ export default defineManifest({
       {
         command: "pasteAsPlainText",
         location: "webview/context",
-        when: "webviewSection == 'markdownContent'",
-        // With VS Code's Cut, Copy and Paste.
+        // With VS Code's Cut, Copy and Paste, and left out with them on a link.
+        when: "webviewSection == 'markdownContent' && !vscodian.markdown.hidesCaretItems",
         group: "5_cutcopypaste@4",
       },
     ],

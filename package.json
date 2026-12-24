@@ -148,6 +148,21 @@
         "shortTitle": "%command.vscodian.markdown.insertCallout.shortTitle%"
       },
       {
+        "command": "vscodian.markdown.changeCalloutType",
+        "title": "%command.vscodian.markdown.changeCalloutType.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.editMenuCallout",
+        "title": "%command.vscodian.markdown.editMenuCallout.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.changeMenuCalloutType",
+        "title": "%command.vscodian.markdown.changeMenuCalloutType.title%",
+        "category": "VSCodian"
+      },
+      {
         "command": "vscodian.markdown.save",
         "title": "%command.vscodian.markdown.save.title%",
         "category": "VSCodian"
@@ -536,6 +551,41 @@
       {
         "command": "vscodian.markdown.openMenuLinkToSide",
         "title": "%command.vscodian.markdown.openMenuLinkToSide.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.createMenuLink",
+        "title": "%command.vscodian.markdown.createMenuLink.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.copyMenuLinkText",
+        "title": "%command.vscodian.markdown.copyMenuLinkText.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.editLink",
+        "title": "%command.vscodian.markdown.editLink.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.copyLink",
+        "title": "%command.vscodian.markdown.copyLink.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.editMenuLink",
+        "title": "%command.vscodian.markdown.editMenuLink.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.copyMenuLink",
+        "title": "%command.vscodian.markdown.copyMenuLink.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.copyMenuUrl",
+        "title": "%command.vscodian.markdown.copyMenuUrl.title%",
         "category": "VSCodian"
       },
       {
@@ -1913,6 +1963,18 @@
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.callouts"
         },
         {
+          "command": "vscodian.markdown.changeCalloutType",
+          "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.callouts"
+        },
+        {
+          "command": "vscodian.markdown.editMenuCallout",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.changeMenuCalloutType",
+          "when": "false"
+        },
+        {
           "command": "vscodian.markdown.save",
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.commands"
         },
@@ -2201,6 +2263,34 @@
         },
         {
           "command": "vscodian.markdown.openMenuLinkToSide",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.createMenuLink",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.copyMenuLinkText",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.editLink",
+          "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links"
+        },
+        {
+          "command": "vscodian.markdown.copyLink",
+          "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links"
+        },
+        {
+          "command": "vscodian.markdown.editMenuLink",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.copyMenuLink",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.copyMenuUrl",
           "when": "false"
         },
         {
@@ -2768,6 +2858,16 @@
           "group": "0_agent@1"
         },
         {
+          "command": "vscodian.markdown.editMenuCallout",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.callouts && webviewSection == 'markdownContent' && vscodian.markdown.onCallout",
+          "group": "0_callout@1"
+        },
+        {
+          "command": "vscodian.markdown.changeMenuCalloutType",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.callouts && webviewSection == 'markdownContent' && vscodian.markdown.onCallout",
+          "group": "0_callout@3"
+        },
+        {
           "command": "vscodian.markdown.copyLinkForNotes",
           "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.editor && (webviewSection == 'markdownContent' || webviewSection == 'diagramInspector') && vscodian.markdown.hasSelection",
           "group": "0_agent@2"
@@ -2783,19 +2883,44 @@
           "group": "1_heading@1"
         },
         {
+          "command": "vscodian.markdown.copyMenuLinkText",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onCalloutLink",
+          "group": "0_callout@2"
+        },
+        {
           "command": "vscodian.markdown.followMenuLink",
-          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onLink",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onLink && vscodian.markdown.linkKind != 'missing' && vscodian.markdown.linkKind != 'missingFile'",
+          "group": "0_link@1"
+        },
+        {
+          "command": "vscodian.markdown.createMenuLink",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.linkKind == 'missing'",
           "group": "0_link@1"
         },
         {
           "command": "vscodian.markdown.openMenuLinkInNewTab",
-          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onLink",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.linkKind == 'internal'",
           "group": "0_link@2"
         },
         {
           "command": "vscodian.markdown.openMenuLinkToSide",
-          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onLink",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.linkKind == 'internal'",
           "group": "0_link@3"
+        },
+        {
+          "command": "vscodian.markdown.editMenuLink",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.canEditLink",
+          "group": "0_linkedit@1"
+        },
+        {
+          "command": "vscodian.markdown.copyMenuLink",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.onLink && vscodian.markdown.linkKind != 'external'",
+          "group": "0_linkedit@2"
+        },
+        {
+          "command": "vscodian.markdown.copyMenuUrl",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.links && webviewSection == 'markdownContent' && vscodian.markdown.linkKind == 'external'",
+          "group": "6_copyurl@1"
         },
         {
           "command": "vscodian.markdown.lookUp",
@@ -2804,7 +2929,7 @@
         },
         {
           "command": "vscodian.markdown.pasteAsPlainText",
-          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.pasteHtml && webviewSection == 'markdownContent'",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.pasteHtml && webviewSection == 'markdownContent' && !vscodian.markdown.hidesCaretItems",
           "group": "5_cutcopypaste@4"
         },
         {
@@ -2814,17 +2939,17 @@
         },
         {
           "submenu": "vscodian.markdown.menu.format",
-          "when": "webviewId == 'vscodian.markdown.editor'",
+          "when": "webviewId == 'vscodian.markdown.editor' && !vscodian.markdown.onLink && !vscodian.markdown.hidesCaretItems",
           "group": "formatting@1"
         },
         {
           "submenu": "vscodian.markdown.menu.highlight",
-          "when": "webviewId == 'vscodian.markdown.editor'",
+          "when": "webviewId == 'vscodian.markdown.editor' && !vscodian.markdown.onLink && !vscodian.markdown.hidesCaretItems",
           "group": "formatting@2"
         },
         {
           "submenu": "vscodian.markdown.menu.insert",
-          "when": "webviewId == 'vscodian.markdown.editor'",
+          "when": "webviewId == 'vscodian.markdown.editor' && !vscodian.markdown.hidesCaretItems",
           "group": "formatting@3"
         },
         {

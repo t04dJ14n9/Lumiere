@@ -44,3 +44,5 @@ export { publicApiHost } from "./publicApi/host";
 export { settingsHost } from "./settings/host";
 
 export { gitBlameHost } from "./gitBlame/host";
+
+export { calloutsHost } from "./callouts/host";

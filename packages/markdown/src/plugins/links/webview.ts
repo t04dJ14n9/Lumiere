@@ -60,13 +60,15 @@ export const linksWebview: Plugin = {
 };
 
 function linkOpener(ctx: Context, navigate: Navigate): OpenLink {
-  return async (href, wiki, { side = false, tab = false, source } = {}) => {
+  return async (href, wiki, options = {}) => {
+    const { side = false, tab = false, source, create } = options;
     const request = {
       href,
       wiki,
       side,
       tab,
       ...(source === undefined ? {} : { source }),
+      ...(create ? { create } : {}),
     };
     if (ctx.bail("link/click", request)) {
       return true;

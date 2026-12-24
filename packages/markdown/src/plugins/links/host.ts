@@ -14,12 +14,14 @@ import {
   protocol,
   type request as requestSchema,
 } from "./protocol";
+import { copiedLink } from "./copied-link";
 import {
   externalScheme,
   knownNoteKeys,
   linkParts,
   markdownFallback,
   mayCreateNote,
+  namesNote,
   openedVaultTarget,
 } from "./target";
 import { openExternal } from "../../shared/link-policy";
@@ -35,6 +37,7 @@ export const linksHost: Plugin<{ panel: PanelShell }> = {
       "vault",
       "resources",
       "workspace",
+      "clipboard",
     ],
     optional: ["vaults"],
   },
@@ -42,6 +45,7 @@ export const linksHost: Plugin<{ panel: PanelShell }> = {
     registerNavigation(ctx, panel);
     registerUnresolvedLinks(ctx, panel);
     registerKnownNotes(ctx);
+    registerCopy(ctx, panel);
     ctx.effect(() =>
       ctx.rpc.handle(protocol, "open", (request, token) =>
         openLink(ctx, panel, request, token),
@@ -123,6 +127,40 @@ function registerKnownNotes(ctx: Context): void {
 function sameKeys(a: readonly string[], b: readonly string[]): boolean {
   return (
     a.length === b.length && a.every((key, position) => key === b[position])
+  );
+}
+
+/**
+ * Copy Link writes a new link for the note in view; Copy URL the address as it
+ * is. Only the vault index is read, so an embedded note needs no permission.
+ */
+function registerCopy(ctx: Context, panel: PanelShell): void {
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "copy", async (link) => {
+      const note = panel.document;
+      const text = link.external
+        ? link.href
+        : copiedLink(ctx.vault, link, {
+            holder: notePath(ctx.vault.root, link.source ?? note.uri),
+            note: notePath(ctx.vault.root, note.uri),
+            useWikilinks:
+              ctx.settings.forNote(note).features?.links?.config
+                .useWikilinks !== false,
+          });
+      await ctx.clipboard.write(text);
+      ctx.dialogs.inform(
+        link.external
+          ? t("URL copied to your clipboard")
+          : t("Copied to your clipboard"),
+      );
+      return true;
+    }),
+  );
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "copyText", async ({ text }) => {
+      await ctx.clipboard.write(text);
+      return true;
+    }),
   );
 }
 
@@ -257,12 +295,13 @@ async function listsInTime(ctx: Context, source: string): Promise<boolean> {
  */
 async function creation(
   ctx: Context,
-  request: { href: string; wiki: boolean; source: string },
+  request: { href: string; wiki: boolean; source: string; create?: boolean },
   source: string,
 ): Promise<{ create: boolean; isIndexing: boolean }> {
   const { path } = linkParts(request.href, request.wiki);
+  const mayCreate = request.create ? namesNote : mayCreateNote;
   const wanted = {
-    create: request.wiki || mayCreateNote(path),
+    create: request.wiki || mayCreate(path),
     isIndexing: false,
   };
   const syntax = request.wiki ? "wikilink" : "markdown";

@@ -1460,6 +1460,9 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.backlinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.insertCallout` — Insert Callout | unbound | On a disposable fixture, run Insert Callout; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.changeCalloutType` — Change Callout Type… | unbound | With the caret in a callout, run it: the list opens with the current type ticked and selected; pick another, then Undo once. |
+| `vscodian.markdown.editMenuCallout` — Edit Callout | unbound | Right-click a drawn callout and choose Edit Callout; its source is selected. Absent in a read-only note. |
+| `vscodian.markdown.changeMenuCalloutType` — Change Callout Type… | unbound | Right-click a drawn callout, choose it and pick a type, None, and typed text that matches no type. |
 | `vscodian.markdown.save` — Save | unbound | On a disposable fixture, run Save; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.undo` — Undo | unbound | On a disposable fixture, run Undo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.redo` — Redo | unbound | On a disposable fixture, run Redo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1533,6 +1536,13 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.followMenuLink` — Follow Link | unbound | Right-click a link and choose Follow Link; it opens that link, wherever the caret is. |
 | `vscodian.markdown.openMenuLinkInNewTab` — Open Link in New Tab | unbound | Right-click a link and choose Open Link in New Tab. |
 | `vscodian.markdown.openMenuLinkToSide` — Open Link to Side | unbound | Right-click a link and choose Open Link to Side. |
+| `vscodian.markdown.createMenuLink` — Create This Note | unbound | Right-click a dimmed wikilink and choose Create This Note; the note is created and opened. |
+| `vscodian.markdown.editLink` — Edit Link | unbound | With the caret in a link, run Edit Link; its target is selected. |
+| `vscodian.markdown.copyLink` — Copy Link | unbound | With the caret in a link to a note, run Copy Link and paste: a new link to it. In a web link, its address. |
+| `vscodian.markdown.editMenuLink` — Edit Link | unbound | Right-click a link in Live Preview and choose Edit Link; its source shows with the target selected. Absent in a read-only note and on a link in a callout or embedded note. |
+| `vscodian.markdown.copyMenuLink` — Copy Link | unbound | Right-click a link to a note with nothing selected: no Cut, Copy, Paste, Format or Insert. Choose Copy Link and paste. |
+| `vscodian.markdown.copyMenuUrl` — Copy URL | unbound | Right-click a web link, choose Copy URL and paste the address. |
+| `vscodian.markdown.copyMenuLinkText` — Copy | unbound | Right-click a link in a drawn callout with nothing selected, choose Copy and paste: the text the link shows. |
 | `vscodian.markdown.pasteAsPlainText` — Paste as Plain Text | unbound | Copy rich text, right-click the note and choose Paste as Plain Text beside Paste; no Markdown formatting is added. |
 | `vscodian.markdown.toggleSourceMode` — Toggle Live Preview/Source Mode | unbound | On a disposable fixture, run Toggle Live Preview/Source Mode; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.lookUp` — Look Up | unbound | On macOS, right-click a word in a note and choose Look Up: the Dictionary app opens at that word (see the lookUp scenarios above). Hidden from the palette and absent from the menu off macOS. |

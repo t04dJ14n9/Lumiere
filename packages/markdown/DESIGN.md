@@ -1170,11 +1170,13 @@ the active editor. They work in the command palette, keybindings and menus.
 | `insertMathBlock` | `editor:insert-mathblock` | math | — |
 | `insertLink` | `editor:insert-link` | formatting | Mod+K |
 | `insertWikilink` | `editor:insert-wikilink` | links | — |
+| `editLink`, `copyLink` | `editor:edit-link`, `editor:copy-link` | links | — |
 | `insertEmbed` | `editor:insert-embed` | embeds | — |
 | `insertTable` | `editor:insert-table` | tables | — |
 | `insertHorizontalRule` | `editor:insert-horizontal-rule` | formatting | — |
 | `insertFootnote` | `editor:insert-footnote` | footnotes | — |
 | `insertCallout` | `editor:insert-callout` | callouts | — |
+| `changeCalloutType` | `editor:change-callout-type` | callouts | — |
 | `setHeading0`…`setHeading6` | `editor:set-heading-0`…`6` | formatting | Mod+Alt+0…6 (#310; 1.15.0 binds none by default) |
 | `toggleChecklist` | `editor:toggle-checklist-status` | tasks | Mod+L (as 1.15.0), not in Cursor, where the key opens the chat |
 | `cycleListChecklist` | `editor:cycle-list-checklist` | tasks | — (1.15.0 binds none) |
@@ -1235,7 +1237,12 @@ Rules:
   Highlight (the colours) and Insert (`src/shared/editor-menus.ts`; a
   manifest's menu item names its submenu, and the generator contributes
   VS Code's `submenus`). Each command also contributes VS Code's
-  `shortTitle` (Bold); VS Code's context menus keep the title.
+  `shortTitle` (Bold); VS Code's context menus keep the title. A right-click
+  on a link or a drawn callout adds context keys (`links/menu-link.ts`,
+  `callouts/menu.ts`) that leave items out, as Obsidian does: Format on any
+  link; with nothing selected, on a link to a file or on a callout, what acts
+  at the caret (`WITHOUT_CARET_ITEMS`): Format, Insert, Paste and, through VS
+  Code's `preventDefaultContextMenuItems`, its Cut, Copy and Paste.
   Context-dependent items (tables, property chips) keep in-editor menus via
   the `menu` service and `editor/menu`.
 - Vim ex commands `:w`, `:q`, `:wq`, `:x`, `:u`, `:red` map to host actions

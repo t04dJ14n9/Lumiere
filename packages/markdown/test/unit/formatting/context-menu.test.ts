@@ -12,11 +12,20 @@ test("the note's menu groups formatting into Format, Highlight and Insert submen
     { id: "vscodian.markdown.menu.insert", label: "Insert" },
   ]);
   const note = generated.menus["webview/context"];
+  // As in Obsidian, no Format on a link, and no Insert on a link to a file
+  // with nothing selected.
   assert.deepEqual(
     note.filter((entry) => entry.submenu),
     generated.submenus.map((submenu, index) => ({
       submenu: submenu.id,
-      when: "webviewId == 'vscodian.markdown.editor'",
+      when: [
+        "webviewId == 'vscodian.markdown.editor'",
+        ...[
+          ["onLink", "hidesCaretItems"],
+          ["onLink", "hidesCaretItems"],
+          ["hidesCaretItems"],
+        ][index]!.map((key) => `!vscodian.markdown.${key}`),
+      ].join(" && "),
       group: `formatting@${index + 1}`,
     })),
   );
@@ -27,12 +36,19 @@ test("the note's menu groups formatting into Format, Highlight and Insert submen
       .filter((command) => command.startsWith("vscodian.markdown.")),
     [
       "vscodian.markdown.copyLinkForAgent",
+      "vscodian.markdown.editMenuCallout",
+      "vscodian.markdown.changeMenuCalloutType",
       "vscodian.markdown.copyLinkForNotes",
       "vscodian.markdown.selectionActions",
       "vscodian.markdown.renameHeading",
+      "vscodian.markdown.copyMenuLinkText",
       "vscodian.markdown.followMenuLink",
+      "vscodian.markdown.createMenuLink",
       "vscodian.markdown.openMenuLinkInNewTab",
       "vscodian.markdown.openMenuLinkToSide",
+      "vscodian.markdown.editMenuLink",
+      "vscodian.markdown.copyMenuLink",
+      "vscodian.markdown.copyMenuUrl",
       "vscodian.markdown.lookUp",
       "vscodian.markdown.pasteAsPlainText",
       "vscodian.markdown.tags.editTag",
@@ -141,24 +157,54 @@ test("Rename Heading… is in the note's menu on a heading line while its plugin
   );
 });
 
-test("a right-clicked link offers to follow it, and Paste as plain text sits with Paste", async () => {
+test("a right-clicked link offers to follow, edit and copy it, and Paste as plain text sits with Paste", async () => {
   const generated = await contributions();
   const note = generated.menus["webview/context"] ?? [];
-  const links = note.filter((entry) => entry.group?.startsWith("0_link@"));
+  const links = note.filter((entry) =>
+    /^(?:0_link|6_)/.test(entry.group ?? ""),
+  );
   assert.deepEqual(
-    links.map((entry) => entry.command),
+    links.map((entry) => [
+      entry.command?.replace("vscodian.markdown.", ""),
+      entry.group,
+      entry.when.split("webviewSection == 'markdownContent' && ")[1],
+    ]),
     [
-      "vscodian.markdown.followMenuLink",
-      "vscodian.markdown.openMenuLinkInNewTab",
-      "vscodian.markdown.openMenuLinkToSide",
+      [
+        "followMenuLink",
+        "0_link@1",
+        "vscodian.markdown.onLink && vscodian.markdown.linkKind != 'missing' && vscodian.markdown.linkKind != 'missingFile'",
+      ],
+      ["createMenuLink", "0_link@1", "vscodian.markdown.linkKind == 'missing'"],
+      [
+        "openMenuLinkInNewTab",
+        "0_link@2",
+        "vscodian.markdown.linkKind == 'internal'",
+      ],
+      [
+        "openMenuLinkToSide",
+        "0_link@3",
+        "vscodian.markdown.linkKind == 'internal'",
+      ],
+      ["editMenuLink", "0_linkedit@1", "vscodian.markdown.canEditLink"],
+      [
+        "copyMenuLink",
+        "0_linkedit@2",
+        "vscodian.markdown.onLink && vscodian.markdown.linkKind != 'external'",
+      ],
+      [
+        "copyMenuUrl",
+        "6_copyurl@1",
+        "vscodian.markdown.linkKind == 'external'",
+      ],
     ],
   );
-  for (const entry of links) {
-    assert.match(entry.when, /vscodian\.markdown\.onLink$/);
-  }
   const paste = note.find(
     (entry) => entry.command === "vscodian.markdown.pasteAsPlainText",
   );
   assert.equal(paste?.group, "5_cutcopypaste@4");
-  assert.match(paste.when, /webviewSection == 'markdownContent'/);
+  assert.match(
+    paste.when,
+    /webviewSection == 'markdownContent' && !vscodian\.markdown\.hidesCaretItems$/,
+  );
 });

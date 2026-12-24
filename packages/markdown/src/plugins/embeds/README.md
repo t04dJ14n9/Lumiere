@@ -20,6 +20,14 @@ renders the ones the reader can reach first.
 An embed's size is its last `|` part and what stands before it is its alt text:
 `![[a.png|My caption|300]]` is 300 wide.
 
+An image file of the vault written `….png#invert` (`![[scan.png#invert|300]]`,
+`![](scan.png#invert)`) is inverted and its hue turned by 180 degrees on a
+dark theme, the dark high-contrast one included, as in Obsidian 1.16 (read in
+code): black on white reads white on black and red stays reddish. It works in
+the note, callouts, tables and embedded notes; the inspector shows the file's
+own colours. Web and data images, video and PDFs are not inverted, and there
+is no menu item for it, as on Obsidian's desktop.
+
 In the text for a missing note (no extension, or `.md`) the name is an unresolved
 link: Mod-click creates the note, and a plain click reveals the embed's source
 like a click beside it. Obsidian opens it on a plain click.

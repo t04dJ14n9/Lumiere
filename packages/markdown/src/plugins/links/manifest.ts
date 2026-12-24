@@ -101,6 +101,49 @@ export default defineManifest({
         editorCommand: "editor:open-menu-link-in-new-split",
         palette: false,
       },
+      // Follow Link's name in the menu of a link to a missing note.
+      {
+        id: "createMenuLink",
+        title: "Create This Note",
+        editorCommand: "editor:create-menu-link",
+        palette: false,
+      },
+      // The text of a link in a callout, where VS Code's Copy is left out.
+      {
+        id: "copyMenuLinkText",
+        title: "Copy",
+        editorCommand: "editor:copy-menu-link-text",
+        palette: false,
+      },
+      {
+        id: "editLink",
+        title: "Edit Link",
+        editorCommand: "editor:edit-link",
+      },
+      // Copy URL too, when the link at the caret leaves the vault.
+      {
+        id: "copyLink",
+        title: "Copy Link",
+        editorCommand: "editor:copy-link",
+      },
+      {
+        id: "editMenuLink",
+        title: "Edit Link",
+        editorCommand: "editor:edit-menu-link",
+        palette: false,
+      },
+      {
+        id: "copyMenuLink",
+        title: "Copy Link",
+        editorCommand: "editor:copy-menu-link",
+        palette: false,
+      },
+      {
+        id: "copyMenuUrl",
+        title: "Copy URL",
+        editorCommand: "editor:copy-menu-url",
+        palette: false,
+      },
     ],
     menus: [
       {
@@ -110,14 +153,54 @@ export default defineManifest({
         when: "webviewSection == 'markdownContent'",
         group: "insert@0",
       },
-      ...["followMenuLink", "openMenuLinkInNewTab", "openMenuLinkToSide"].map(
-        (command, index) => ({
-          command,
-          location: "webview/context" as const,
-          when: "webviewSection == 'markdownContent' && vscodian.markdown.onLink",
-          group: `0_link@${index + 1}`,
-        }),
-      ),
+      // Obsidian's order: the open items, then Edit link and Copy link;
+      // Copy URL comes after Cut, Copy and Paste.
+      ...(
+        [
+          // Between Edit Callout and Change Callout Type (callouts).
+          [
+            "copyMenuLinkText",
+            "0_callout@2",
+            "vscodian.markdown.onCalloutLink",
+          ],
+          [
+            "followMenuLink",
+            "0_link@1",
+            "vscodian.markdown.onLink && vscodian.markdown.linkKind != 'missing' && vscodian.markdown.linkKind != 'missingFile'",
+          ],
+          [
+            "createMenuLink",
+            "0_link@1",
+            "vscodian.markdown.linkKind == 'missing'",
+          ],
+          [
+            "openMenuLinkInNewTab",
+            "0_link@2",
+            "vscodian.markdown.linkKind == 'internal'",
+          ],
+          [
+            "openMenuLinkToSide",
+            "0_link@3",
+            "vscodian.markdown.linkKind == 'internal'",
+          ],
+          ["editMenuLink", "0_linkedit@1", "vscodian.markdown.canEditLink"],
+          [
+            "copyMenuLink",
+            "0_linkedit@2",
+            "vscodian.markdown.onLink && vscodian.markdown.linkKind != 'external'",
+          ],
+          [
+            "copyMenuUrl",
+            "6_copyurl@1",
+            "vscodian.markdown.linkKind == 'external'",
+          ],
+        ] as const
+      ).map(([command, group, condition]) => ({
+        command,
+        location: "webview/context" as const,
+        when: `webviewSection == 'markdownContent' && ${condition}`,
+        group,
+      })),
     ],
   },
 });

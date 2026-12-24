@@ -55,14 +55,18 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
   open and unresolved-link schemas.
 - `target.ts`: scheme detection, link path/fragment parsing and unresolved keys.
 - `navigation-host.ts`: per-panel readiness, session identity and cancellation.
-- `host.ts`: unresolved sets, source authorization and
-  default opening policy.
+- `host.ts`: unresolved sets, source authorization, default opening policy and
+  the clipboard for Copy Link, Copy URL and a callout link's Copy.
 - `caret-link.ts`: the link or reference link at a caret, and the focus guard of the caret keys.
 - `follow-caret.ts`: Follow Link, Open Link in New Tab and Open Link to Side,
   their keys in the editor's keymap, and the `links` service cells use.
 - `clicks.ts`: where a click on a rendered link opens.
-- `menu-link.ts`: Follow Link, Open Link in New Tab and Open Link to Side in
-  the note's right-click menu, for the link right-clicked.
+- `menu-link.ts`: the note's right-click menu on a link: which link it is,
+  what kind, and which items and editing items the menu keeps.
+- `link-actions.ts`: what Edit Link selects and Copy Link / Copy URL ask for.
+- `link-source-at.ts`: the link, embed or URL at a position as the note writes
+  it, and the part of it Edit Link selects.
+- `copied-link.ts`: the new link Copy Link writes.
 - `webview.ts`: decoration (including unresolved styling), click
   handling, navigation and Insert Wikilink (in the note menu's Insert submenu as
   Internal Link).
@@ -90,6 +94,10 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
   the host's set updates.
 - `links.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
 - `test/unit/links/menu-link.test.ts`: which element the menu takes a link from.
+- `test/unit/links/link-menu.test.ts`, `link-source-at.test.ts`,
+  `copied-link.test.ts`: the menu's context, Edit Link's selection and the
+  copied links.
+- `test/unit/links/create-from-menu.test.ts`: what Create This Note may make.
 - `test/unit/links/flash-css.test.ts`: the target flash paints a colour VSCodian defines.
 
 ## Services, events and settings
@@ -98,7 +106,7 @@ Listens to `suggest/trigger` for its own completion syntax: wikilinks and
 Markdown link destinations.
 
 Webview injects `editor`, `livePreview`, `commands` and `rpc`; host injects `rpc`,
-the host services `dialogs`, `settings`, `navigation` and `workspace`, `vault`, `resources` and, optionally, `vaults`. Webview provides `links` for focused-editor
+the host services `dialogs`, `settings`, `navigation`, `clipboard` and `workspace`, `vault`, `resources` and, optionally, `vaults`. Webview provides `links` for focused-editor
 caret following; host provides no service. Queries `link/click`,
 `links/open` and `links/followToken` with bail semantics: when Follow Link,
 Open Link in New Tab or Open Link to Side finds no link at the caret,
@@ -119,7 +127,8 @@ colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
 `[[100% done]]`). Unresolved styling uses that same literal path, so a
 wikilink is not percent-decoded when deciding whether it is dimmed.
 Unresolved wikilinks can create notes. Basename Markdown destinations
-(`Note`, `Note.md`) create too; relative Markdown paths stay open-only.
+(`Note`, `Note.md`) create too; relative Markdown paths stay open-only on a
+click or Follow Link, and only Create This Note in the menu makes them.
 A note made this way, by the quick switcher or by a Forward links row starts
 with the new-note template (`files.newNoteTemplate`, Obsidian's Default
 template for new notes, read in Obsidian 1.16.2): the text of that file, from
@@ -223,9 +232,33 @@ to a heading or block of the same note moves in place whatever the key,
 except to the side, because VS Code shows a note once in a group (Obsidian
 opens the note again in the new tab).
 
-The right-click menu's link items are in the note's menu only. A table in
-Live Preview opens its own cell menu, which has none of them; in Source mode a
-link in a table has them.
+A right-click on a link offers Follow Link, Open Link in New Tab and to Side
+(links to files), Edit Link, and Copy Link or Copy URL, as Obsidian 1.16.2
+does (read in code). A bare web or e-mail address is a web link in Source mode
+too. On a dimmed link that names a note (any wikilink, `[[gone.png]]`
+included, or a Markdown link to a note, with folders or not) the first item
+reads Create This Note, and the tab and side items are gone. A dimmed Markdown
+link to another kind of file creates nothing and offers only Edit Link and
+Copy Link. Edit Link shows the source with the target selected: all between a
+wikilink's brackets, a Markdown destination without its title or `<>`, a
+reference link's label, or a whole bare URL. It is absent in a read-only note
+and on a link drawn in a callout or embedded note. Copy Link writes a new link
+to the same target in the vault's style and New link format, without alias or
+`!`; a missing image, media file or PDF keeps its name, where Obsidian adds
+`.md`. Copy URL copies the address the note names, with backslash escapes and
+entities resolved (`\(` is `(`, `&amp;` is `&`) and nothing normalised, where
+Obsidian normalises it; from a link drawn in a callout or embedded note it
+copies the drawn address, which may be percent-encoded. On a link to a file
+with nothing selected, Live Preview leaves out Cut, Copy, Paste, Paste as
+Plain Text and Insert; Format and Highlight are left out on every link. The
+word macOS selects under a right-click does not count as selected, then or at
+the next right-click (`src/webview/ui/menu-selection.ts`). A link in a drawn
+callout also has Copy, for the text it shows. Edit Link and Copy Link are
+commands too, for the link at the caret.
+
+These items are in the note's menu only. A table in Live Preview opens its own
+cell menu, which has none of them; in Source mode a link in a table has them.
+A rendered image embed has no menu items of its own here.
 
 Clicks follow Obsidian 1.15.0's Live Preview (`Keymap.isModEvent`) except for
 a plain click: Mod-click opens a new tab, Mod+Alt-click the side and a middle

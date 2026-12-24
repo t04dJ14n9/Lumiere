@@ -234,5 +234,19 @@
   "{0}: on": "{0}：开",
   "“{0}” could not be read, so it was not added to the note.": "无法读取“{0}”，因此未添加到笔记。",
   "“{0}” is larger than {1} MB, so it was not added to the note.": "“{0}”大于 {1} MB，因此未添加到笔记。",
-  "{0} is not saved yet: its latest edit has not reached the note.": "{0} 尚未保存：最近的编辑尚未写入笔记。"
+  "{0} is not saved yet: its latest edit has not reached the note.": "{0} 尚未保存：最近的编辑尚未写入笔记。",
+  "Copied to your clipboard": "已复制到剪贴板",
+  "URL copied to your clipboard": "URL 已复制到剪贴板",
+  "Callout type...": "标注块类型…",
+  "Summary": "摘要",
+  "Info": "信息",
+  "Tip": "提示",
+  "Success": "成功",
+  "Question": "问题",
+  "Warning": "警告",
+  "Failure": "失败",
+  "Danger": "危险",
+  "Example": "示例",
+  "Quote": "引用",
+  "Other types": "其他类型"
 }

@@ -7,6 +7,8 @@ import { parseMarkdown } from "../../markdown/dialect";
 import { caretLinkAt, ownsCaretKey } from "./caret-link";
 import type { OpenLink } from "./clicks";
 import type { LinkPlace } from "./api";
+import { copyLink, editLink } from "./link-actions";
+import { sourceLinkAt } from "./link-source-at";
 
 /**
  * Obsidian 1.15.0's link commands and their default keys: Follow Link
@@ -58,6 +60,7 @@ export function registerCaretFollowing(ctx: Context, open: OpenLink): void {
     return true;
   };
   ctx.provide("links", { follow });
+  registerCaretEditing(ctx);
   for (const { command, place } of LINK_COMMANDS) {
     ctx.effect(() =>
       ctx.commands.register(command, async () => {
@@ -89,6 +92,36 @@ interface CaretTarget {
   place: LinkPlace;
   /** The note's text, when `state` holds only part of it (a table cell). */
   note: string | undefined;
+}
+
+/** Edit Link and Copy Link (Copy URL off the vault) for the link at the caret. */
+function registerCaretEditing(ctx: Context): void {
+  const atCaret = () => {
+    const view = ctx.bail("editor/activeView") ?? ctx.editor.view;
+    if (focusIsElsewhere(view)) {
+      return undefined;
+    }
+    const { doc, selection } = view.state;
+    const link = sourceLinkAt(
+      doc.toString(),
+      selection.main.head,
+      noteBeyond(ctx, view),
+      parseMarkdown(doc),
+    );
+    return link && { view, link };
+  };
+  ctx.effect(() =>
+    ctx.commands.register("editor:edit-link", () => {
+      const found = atCaret();
+      return found ? editLink(found.view, found.link) : false;
+    }),
+  );
+  ctx.effect(() =>
+    ctx.commands.register("editor:copy-link", async () => {
+      const found = atCaret();
+      return found ? copyLink(ctx, found.link) : false;
+    }),
+  );
 }
 
 /**

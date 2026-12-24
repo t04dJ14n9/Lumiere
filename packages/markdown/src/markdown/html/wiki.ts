@@ -1,4 +1,5 @@
 import type { MarkdownIt } from "markdown-it";
+import { invertsInDarkThemes } from "../images";
 import {
   attr,
   escape,
@@ -38,6 +39,6 @@ export function wiki(md: MarkdownIt): void {
   };
   md.renderer.rules.wiki_embed = (tokens, index) => {
     const link = tokens[index]!.meta as unknown as ReturnType<typeof wikiEmbed>;
-    return `<span class="file-embed" data-wiki="true"${attr("data-resource", link.target)}${attr("data-width", link.width)}${attr("data-height", link.height)}${attr("data-alt", link.alt)}>${escape(link.target)}</span>`;
+    return `<span class="file-embed" data-wiki="true"${attr("data-resource", link.target)}${attr("data-invert", invertsInDarkThemes(link.target) ? "" : undefined)}${attr("data-width", link.width)}${attr("data-height", link.height)}${attr("data-alt", link.alt)}>${escape(link.target)}</span>`;
   };
 }

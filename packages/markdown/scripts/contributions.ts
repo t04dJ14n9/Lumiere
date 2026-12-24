@@ -405,7 +405,10 @@ function editorSubmenus(manifests: readonly Manifest[]) {
     // items' clauses decide; this one keeps it to the note's menu.
     entries: filled.map((id) => ({
       submenu: submenuId(id),
-      when: whenWebview(MARKDOWN_EDITOR),
+      when: [
+        whenWebview(MARKDOWN_EDITOR),
+        ...EDITOR_SUBMENUS[id].hiddenBy.map((key) => `!${contributionId(key)}`),
+      ].join(" && "),
       group: EDITOR_SUBMENUS[id].group,
     })),
     menus: Object.fromEntries(

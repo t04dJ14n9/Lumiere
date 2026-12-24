@@ -15,6 +15,10 @@ export const pick: Dialogs["pick"] = (options) => {
     quickPick.items = pickRows(items);
   };
   show();
+  const active = quickPick.items.filter((row) => items[row.index]?.active);
+  if (active.length > 0) {
+    quickPick.activeItems = active;
+  }
   quickPick.onDidChangeValue((query) => {
     items = options.items(query);
     show();

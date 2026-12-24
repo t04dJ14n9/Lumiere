@@ -526,8 +526,13 @@ test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on th
     commands.find((command) => command.command === id)?.title;
   assert.equal(title(notes), "Copy Link for Notes");
   assert.equal(title(agent), "Copy Link for Agents");
-  const menu = menus["webview/context"];
-  const at = (id: string) => menu.findIndex((item) => item.command === id);
+  // In the order VS Code shows them: by group, not by which manifest is read
+  // first.
+  const menu = [...menus["webview/context"]].sort((left, right) =>
+    (left.group ?? "").localeCompare(right.group ?? ""),
+  );
+  const at = (id: string) =>
+    menu.findIndex((item) => "command" in item && item.command === id);
   const agentItem = menu[at(agent)]!;
   const notesItem = menu[at(notes)]!;
   // Right after the agent item, in its group at the next order.
@@ -596,6 +601,9 @@ async function offeredCommands(
     ...stamped,
     webviewSection: context.webviewSection,
     "vscodian.markdown.hasSelection": context.hasSelection,
+    // Not on a link, which would leave the Format and Insert submenus out.
+    "vscodian.markdown.onLink": false,
+    "vscodian.markdown.hidesCaretItems": false,
   };
   const read = (key: string) =>
     values[key] ??

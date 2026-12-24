@@ -33,3 +33,14 @@ export function inspectorMenuContext(): string {
     [contributionId("hasSelection")]: true,
   });
 }
+
+/**
+ * The keys that leave out of the note's menu what acts at the caret, on a
+ * link to a file and on a drawn callout, where the caret may be far off: VS
+ * Code's own Cut, Copy and Paste, Paste as Plain Text, and the Format,
+ * Highlight and Insert submenus (editor-menus.ts).
+ */
+export const WITHOUT_CARET_ITEMS = {
+  [contributionId("hidesCaretItems")]: true,
+  preventDefaultContextMenuItems: true,
+};

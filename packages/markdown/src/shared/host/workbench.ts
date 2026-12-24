@@ -17,6 +17,8 @@ export interface PickItem<T> {
   detail?: string;
   /** Rows with the same group sit under one separator, in the order given. */
   group?: string;
+  /** The row selected when the pick opens, in place of the first. */
+  active?: boolean;
   value: T;
 }
 
