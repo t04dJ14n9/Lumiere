@@ -5,12 +5,12 @@
 import type { PageRef } from "@embedpdf/react/runtime";
 import type { ResolvedPlace } from "../shared/backlink-groups";
 import type { CropBox } from "../shared/item-map";
-import type { SegmentRect } from "../shared/line-rects";
+import { joinLines, type SegmentRect } from "../shared/line-rects";
 import type { PdfBacklinkHit } from "../shared/pdf-backlink-index";
 import { clipToPage, userRectBox, viewRectBox } from "../shared/place-boxes";
 import type { PdfPlace } from "../shared/pdf-location";
 import { selectionPlace } from "../shared/selection-map";
-import { backlinkRects } from "./backlink-rects";
+import { backlinkRects, segmentRects } from "./backlink-rects";
 import type { PlaceSource } from "./place-source";
 
 export interface PlacedRects {
@@ -47,22 +47,29 @@ const selection: Resolve = async (source, page, { selection }) => {
     return undefined;
   }
   const layout = await source.layoutOf(page);
-  // The range the selection starts in comes first, to be scrolled to.
-  const isStart = ({ start, count }: { start: number; count: number }) =>
-    chars.first >= start && chars.first < start + count;
-  const rects = [
-    ...chars.ranges.filter(isStart),
-    ...chars.ranges.filter((range) => !isStart(range)),
-  ].flatMap((range) =>
-    layout.segments(range).map(({ rect }) => ({
-      x: rect.x,
-      y: rect.y,
-      w: rect.width,
-      h: rect.height,
-    })),
+  const lines = joinLines(
+    chars.ranges.flatMap((range) => segmentRects(layout, range)),
   );
+  // The line the selection starts in comes first, to be scrolled to.
+  const [start] = segmentRects(layout, { start: chars.first, count: 1 });
+  const rects = start
+    ? [
+        ...lines.filter((line) => holds(line, start)),
+        ...lines.filter((line) => !holds(line, start)),
+      ]
+    : lines;
   return rects.length > 0 ? { rects } : undefined;
 };
+
+function holds(line: SegmentRect, { x, y, w, h }: SegmentRect): boolean {
+  const middle = { x: x + w / 2, y: y + h / 2 };
+  return (
+    middle.x >= line.x &&
+    middle.x <= line.x + line.w &&
+    middle.y >= line.y &&
+    middle.y <= line.y + line.h
+  );
+}
 
 const annotation: Resolve = async (source, page, { annotation }) => {
   const crop = annotation ? source.crop(page) : undefined;
