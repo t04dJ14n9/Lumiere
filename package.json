@@ -891,6 +891,23 @@
         "icon": "$(search)"
       },
       {
+        "command": "vscodian.markdown.tags.editTag",
+        "title": "%command.vscodian.markdown.tags.editTag.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.tags.rename",
+        "title": "%command.vscodian.markdown.tags.rename.title%",
+        "category": "VSCodian",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "vscodian.markdown.tags.moveTo",
+        "title": "%command.vscodian.markdown.tags.moveTo.title%",
+        "category": "VSCodian",
+        "icon": "$(folder)"
+      },
+      {
         "command": "vscodian.markdown.tags.sortByFrequency",
         "title": "%command.vscodian.markdown.tags.sortByFrequency.title%",
         "category": "VSCodian"
@@ -1571,6 +1588,15 @@
         "key": "ctrl+shift+enter",
         "mac": "cmd+shift+enter",
         "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.quickSwitcher.enabled && inQuickOpen && vscodian.markdown.quickSwitcherOpen"
+      },
+      {
+        "command": "vscodian.markdown.tags.rename",
+        "key": "f2",
+        "args": {
+          "$treeViewId": "vscodian.markdown.tags",
+          "$focusedTreeItem": true
+        },
+        "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.tags.enabled && focusedView == 'vscodian.markdown.tags' && !inputFocus"
       },
       {
         "command": "vscodian.markdown.toggleChecklist",
@@ -2438,6 +2464,18 @@
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.tags"
         },
         {
+          "command": "vscodian.markdown.tags.editTag",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.tags.rename",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.tags.moveTo",
+          "when": "false"
+        },
+        {
           "command": "vscodian.markdown.tags.sortByFrequency",
           "when": "false"
         },
@@ -2768,6 +2806,11 @@
           "command": "vscodian.markdown.pasteAsPlainText",
           "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.pasteHtml && webviewSection == 'markdownContent'",
           "group": "5_cutcopypaste@4"
+        },
+        {
+          "command": "vscodian.markdown.tags.editTag",
+          "when": "webviewId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.tags && webviewSection == 'markdownContent' && vscodian.markdown.onTag",
+          "group": "0_tag@1"
         },
         {
           "submenu": "vscodian.markdown.menu.format",
@@ -3151,6 +3194,18 @@
           "command": "vscodian.pdf.disableOutlineFollowCursor",
           "when": "view == vscodian.markdown.outline && vscodian.outline.side == pdf && vscodian.pdf.outlineFollowCursor",
           "group": "1_outline@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "vscodian.markdown.tags.rename",
+          "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.tags.enabled && view == vscodian.markdown.tags && vscodian.markdown.tags.ready",
+          "group": "tags@1"
+        },
+        {
+          "command": "vscodian.markdown.tags.moveTo",
+          "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.tags.enabled && view == vscodian.markdown.tags && vscodian.markdown.tags.ready",
+          "group": "tags@2"
         }
       ],
       "editor/title": [

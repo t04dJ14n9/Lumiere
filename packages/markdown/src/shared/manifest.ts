@@ -73,7 +73,8 @@ export interface Manifest {
   readonly contributes?: {
     menus?: readonly {
       command: string;
-      location: "editor/title" | "webview/context" | "view/title";
+      location:
+        "editor/title" | "webview/context" | "view/title" | "view/item/context";
       /** In this submenu of the note's menu (`webview/context` only), not at its top. */
       submenu?: EditorSubmenu;
       when?: string;
@@ -86,6 +87,8 @@ export interface Manifest {
       scope?: "editor" | "workbench";
       /** Extra when-clause fragment, merged with plugin enablement. */
       when?: string;
+      /** The command's argument when this key runs it. */
+      args?: Readonly<Record<string, unknown>>;
     }[];
     commands?: readonly {
       id: string;

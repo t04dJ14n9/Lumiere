@@ -85,6 +85,17 @@ export interface HostDocuments {
   /** A stable hash of a text, to tell whether a document changed. */
   fingerprint(text: string): string;
   apply(document: HostDocument, edits: readonly TextEdit[]): Promise<boolean>;
+  /**
+   * Replacements in several documents as one edit, so one undo takes them all
+   * back. Nothing is changed, and the answer is false, when any of them
+   * changed while the edit was on its way.
+   */
+  applyAll(
+    changes: readonly {
+      document: HostDocument;
+      edits: readonly TextEdit[];
+    }[],
+  ): Promise<boolean>;
   onChange(
     listener: (document: HostDocument, changes?: readonly SourceEdit[]) => void,
   ): Disposer;

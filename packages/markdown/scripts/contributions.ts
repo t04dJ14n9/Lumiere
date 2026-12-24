@@ -105,6 +105,7 @@ export async function contributions(extra: readonly Manifest[] = []) {
             command: contributionId(command.id),
             key: command.key,
             ...(command.mac ? { mac: command.mac } : {}),
+            ...("args" in command ? { args: command.args } : {}),
           },
           contributionKeyWhen(manifest, command),
         ),
@@ -130,6 +131,7 @@ export async function contributions(extra: readonly Manifest[] = []) {
       "webview/context": noteMenu,
       ...submenus.menus,
       "view/title": manifestMenus(manifests, "view/title"),
+      "view/item/context": manifestMenus(manifests, "view/item/context"),
       "editor/title": [
         ...manifestMenus(manifests, "editor/title"),
         {
@@ -213,6 +215,10 @@ export async function contributions(extra: readonly Manifest[] = []) {
     }),
   };
 }
+type MenuLocation = NonNullable<
+  NonNullable<Manifest["contributes"]>["menus"]
+>[number]["location"];
+
 interface ContributedView {
   readonly id: string;
   readonly name: string;
@@ -324,10 +330,10 @@ function contributionKeyWhen(
  */
 function menuEnablement(
   manifest: Manifest,
-  location: "editor/title" | "webview/context" | "view/title",
+  location: MenuLocation,
   command: string,
 ): string {
-  if (location === "view/title") {
+  if (location === "view/title" || location === "view/item/context") {
     return whenEnabled(manifest, "workbench");
   }
   if (location === "webview/context") {
@@ -354,7 +360,7 @@ function commandScope(
 
 function manifestMenus(
   manifests: readonly Manifest[],
-  location: "editor/title" | "webview/context" | "view/title",
+  location: MenuLocation,
   submenu?: EditorSubmenu,
 ) {
   return manifests.flatMap((manifest) =>

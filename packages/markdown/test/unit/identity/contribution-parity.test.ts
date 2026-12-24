@@ -392,6 +392,8 @@ function viewHostWorkbench(
           expand: async () => {},
           collapseAll: async () => {},
           keepsExpansion: true,
+          onExpansionChanged: () => () => {},
+          selected: undefined,
           visible: false,
           onVisibilityChanged: () => () => {},
           dispose() {},

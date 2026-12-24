@@ -177,6 +177,7 @@ test("loadVaultCssSnippets loads only the snippets appearance.json enables", asy
     onDidGrantTrust: () => () => {},
     read: async () => new Uint8Array(),
     stat: async () => ({ mtime: 1, symbolicLink: false }),
+    isWritable: async () => true,
     watch: () => () => {},
     revealTextEditor: async () => {},
     files: {

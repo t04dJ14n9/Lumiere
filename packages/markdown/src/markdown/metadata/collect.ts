@@ -1,4 +1,4 @@
-import type { Tree, SyntaxNodeRef } from "@lezer/common";
+import type { SyntaxNode, SyntaxNodeRef, Tree } from "@lezer/common";
 import { wikiTarget, linkDestination } from "../html/helpers";
 import { markdownParser } from "../dialect/parser";
 import type { NoteMetadata, Position } from "./types";
@@ -62,6 +62,16 @@ export function definitionLookup(
   };
 }
 
+/** An image's alt text is not the note's text: Obsidian reads no tag there. */
+function isInImage(node: SyntaxNode): boolean {
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (parent.name === "Image") {
+      return true;
+    }
+  }
+  return false;
+}
+
 export class MetadataCollector {
   constructor(
     private readonly result: Collected,
@@ -94,7 +104,7 @@ export class MetadataCollector {
           return false;
         }
         const position = this.position(map(node.from), map(node.to));
-        if (node.name === "Tag") {
+        if (node.name === "Tag" && !isInImage(node.node)) {
           this.result.tags.push({
             tag: text.slice(node.from + 1, node.to),
             position,

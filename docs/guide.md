@@ -63,7 +63,7 @@ The recordings below were made with Lumière, before the extension became VSCodi
 - **Vault tools.** A **Quick Switcher** over notes, aliases and unresolved
   links; **Markdown Outline** and **Go to Heading…** (Ctrl/Cmd+Shift+O) in
   VSCodian's own side bar, where you can drag a heading to move its section; a
-  **Tags** view; `query` blocks, with Obsidian's search syntax, that show live
+  **Tags** view, where a tag can be renamed or moved across the vault; `query` blocks, with Obsidian's search syntax, that show live
   results in a note; **Open Vault Graph**, global or local.
 - **Backlinks and Forward Links** views in VSCodian's side bar, with unlinked
   mentions (Forward Links is Obsidian's Outgoing links; it lists the note's

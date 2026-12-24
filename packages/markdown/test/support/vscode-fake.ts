@@ -49,6 +49,7 @@ function defaultHost(): HostServices {
     hostDocuments: {
       fingerprint: (text) => text,
       apply: async () => false,
+      applyAll: async () => false,
       onChange: none,
       onSave: none,
       onWillSave: none,
@@ -66,6 +67,11 @@ function defaultHost(): HostServices {
       inform() {},
       statusMessage: () => () => {},
       ask: async () => undefined,
+      progress: async (_title, task) =>
+        task(
+          () => {},
+          () => false,
+        ),
       pick: async () => undefined,
       pickMany: async () => undefined,
       input: async () => undefined,
@@ -78,6 +84,8 @@ function defaultHost(): HostServices {
         async expand() {},
         async collapseAll() {},
         keepsExpansion: true,
+        onExpansionChanged: none,
+        selected: undefined,
         visible: true,
         onVisibilityChanged: none,
         dispose() {},
@@ -120,6 +128,7 @@ function defaultHost(): HostServices {
       read: async () => new Uint8Array(),
       stat: async () => ({ mtime: 0, symbolicLink: false }),
       realContains: async () => true,
+      isWritable: async () => true,
       watch: none,
       files: unavailableFiles(),
       revealTextEditor: async () => {},

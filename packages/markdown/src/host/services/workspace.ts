@@ -1,3 +1,5 @@
+import { constants } from "node:fs";
+import { access } from "node:fs/promises";
 import * as vscode from "vscode";
 import type {
   Extensions,
@@ -33,6 +35,7 @@ export function createHostWorkspace(): HostWorkspace {
         symbolicLink: Boolean(info.type & vscode.FileType.SymbolicLink),
       };
     },
+    isWritable,
     realContains,
     watch: watchFile,
     files: createWorkspaceFiles(),
@@ -55,6 +58,24 @@ export function createExtensions(extensionUri: vscode.Uri): Extensions {
     isInstalled: (id) => Boolean(vscode.extensions.getExtension(id)),
     workers: nodeWorkerLauncher(workersFolder(extensionUri)),
   };
+}
+
+async function isWritable(uri: string): Promise<boolean> {
+  const target = vscode.Uri.parse(uri);
+  if (vscode.workspace.fs.isWritableFileSystem(target.scheme) === false) {
+    return false;
+  }
+  const { permissions } = await vscode.workspace.fs.stat(target);
+  if ((permissions ?? 0) & vscode.FilePermission.Readonly) {
+    return false;
+  }
+  // VS Code does not report a file's own write permission.
+  return target.scheme !== "file"
+    ? true
+    : access(target.fsPath, constants.W_OK).then(
+        () => true,
+        () => false,
+      );
 }
 
 /** Changes to one file, through a watcher on its folder. */

@@ -790,6 +790,16 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    the palette) lists every tag with its count, most used first. Type part
    of a tag: the list narrows. Pick one: the notes using it are listed, as
    after a click on its row.
+4. In a throwaway vault, right-click a tag's row: **Rename…** and **Move
+   to…**. Click one row, press Down, then F2: the box names the second row
+   (F2 reads the focused row through an argument outside VS Code's API). Rename a parent tag: its children move,
+   the `tags` property keeps its comments and quotes, and the view selects the
+   new row. Press Undo in one of the changed notes and check that VS Code
+   takes the whole rename back, also for notes that were not open. Rename onto
+   an existing tag: a question comes first. Drag a row onto another tag, then
+   onto the empty area.
+5. Right-click a tag in a note, in Live Preview and in Source, and in an open
+   table cell: **Edit Tag** selects its name.
 
 ### suggest
 
@@ -1595,6 +1605,9 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.tableSortDescending` — Table: Sort Descending | unbound | On a disposable fixture, run Table: Sort Descending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tableDeleteTable` — Table: Delete Table | unbound | On a disposable fixture, run Table: Delete Table; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tags.find` — Find Tag… | unbound | On a disposable fixture, run Find Tag…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.editTag` — Edit Tag | unbound | Right-click a tag in a note and choose Edit Tag; its name is selected (tags scenario 5). Hidden from the palette. |
+| `vscodian.markdown.tags.rename` — Rename… | f2 | On a throwaway vault, run Rename… on a row of the Tags view (tags scenario 4). Hidden from the palette. |
+| `vscodian.markdown.tags.moveTo` — Move to… | unbound | On a throwaway vault, run Move to… on a row of the Tags view (tags scenario 4). Hidden from the palette. |
 | `vscodian.markdown.tags.sortByFrequency` — ✓ Frequency (most used first) | unbound | On a disposable fixture, run ✓ Frequency (most used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tags.sortByFrequencyReverse` — ✓ Frequency (least used first) | unbound | On a disposable fixture, run ✓ Frequency (least used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tags.sortByName` — ✓ Name (A to Z) | unbound | On a disposable fixture, run ✓ Name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |

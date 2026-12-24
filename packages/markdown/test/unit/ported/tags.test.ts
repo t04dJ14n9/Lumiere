@@ -475,3 +475,16 @@ test("frontmatter tags are trimmed before the # is dropped, as in Obsidian", () 
     Object.values(counted),
   );
 });
+
+test("the `tags` property is read under any capitalisation, the first one in the note", () => {
+  // Read in Obsidian 1.16.2: `Tags:` is the tags property; `tag:` is not.
+  assert.deepEqual(noteTags("---\nTags: [a]\n---\nbody"), ["a"]);
+  assert.deepEqual(noteTags("---\nTAGS: [a]\ntags: [b]\n---\nbody"), ["a"]);
+  assert.deepEqual(noteTags("---\ntag: [a]\n---\nbody"), []);
+});
+
+test("image alt text holds no tags; a link's text does", () => {
+  // Read in Obsidian 1.16.2.
+  assert.deepEqual(noteTags("![see #a](x.png) [see #b](x.md)"), ["b"]);
+  assert.deepEqual(noteTags("%% ![#a](x.png) #c %%"), ["c"]);
+});

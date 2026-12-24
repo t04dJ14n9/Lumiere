@@ -1,5 +1,5 @@
-import { tagsKey } from "../metadata";
 import { withoutCarriageReturns } from "../metadata/source-offsets";
+import { tagsPropertyKey } from "../tags/grammar";
 import {
   canvasCards,
   noteProperties,
@@ -354,11 +354,12 @@ class DocumentSearch {
     }
     this.needsText ||= !place;
     this.metadata ??= noteProperties(this.content().text);
-    const name = tagsKey(this.metadata) ?? "tags";
+    const keys = Object.keys(this.metadata);
+    const name = tagsPropertyKey(keys) ?? "tags";
     return {
       at: "property",
       name,
-      order: Object.keys(this.metadata).indexOf(name),
+      order: keys.indexOf(name),
       term,
       text: shownValue(this.metadata[name]).text,
       marks: [],

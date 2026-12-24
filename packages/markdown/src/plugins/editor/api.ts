@@ -106,6 +106,8 @@ export interface MenuItem {
   children?: readonly MenuItem[];
   disabled?: boolean;
   checked?: boolean;
+  /** A press on it leaves the focus, and so an open table cell, as it is. */
+  keepsFocus?: boolean;
 }
 export interface Menu {
   open(

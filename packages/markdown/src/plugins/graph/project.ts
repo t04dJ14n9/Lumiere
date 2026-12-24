@@ -1,5 +1,6 @@
 import type { NoteMetadata } from "../../markdown/metadata";
 import { linkpathOf, linkSyntax } from "../../markdown/metadata/linkpaths";
+import { tagsPropertyKey } from "../../markdown/tags/grammar";
 import {
   extensionOf,
   folderOf,
@@ -116,7 +117,8 @@ function frontmatterText(
 function frontmatterTags(
   frontmatter: Record<string, unknown> | undefined,
 ): string[] {
-  const tags = frontmatter?.tags;
+  const key = tagsPropertyKey(Object.keys(frontmatter ?? {}));
+  const tags = key === undefined ? undefined : frontmatter![key];
   if (typeof tags === "string" && tags.trim()) {
     return [tags.trim()];
   }

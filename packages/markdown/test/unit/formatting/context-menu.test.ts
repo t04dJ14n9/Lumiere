@@ -35,6 +35,7 @@ test("the note's menu groups formatting into Format, Highlight and Insert submen
       "vscodian.markdown.openMenuLinkToSide",
       "vscodian.markdown.lookUp",
       "vscodian.markdown.pasteAsPlainText",
+      "vscodian.markdown.tags.editTag",
     ],
   );
   const shortTitles = (menu: { command: string }[]) =>

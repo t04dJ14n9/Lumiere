@@ -67,7 +67,6 @@ function startRoot(selected: readonly Plugin[]) {
       setMessage() {},
       reveal: async () => {},
       expand: async () => {},
-      collapse: async () => {},
       collapseAll: async () => {},
       onVisibilityChanged: () => () => {},
       dispose() {},

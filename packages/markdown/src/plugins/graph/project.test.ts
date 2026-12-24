@@ -187,3 +187,11 @@ test("the text filter still finds a note by its title property", () => {
     ["a1.md"],
   );
 });
+
+test("a note's tags are read from `Tags` too, `tags` or not", () => {
+  const graph = buildNoteGraph({
+    notes: [{ path: "a.md", metadata: metadata("---\nTags: [a, b]\n---\n") }],
+    resolve: (linktext) => resolve(linktext),
+  });
+  assert.deepEqual(graph.nodes[0]!.tags, ["a", "b"]);
+});

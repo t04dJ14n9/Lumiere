@@ -29,9 +29,26 @@ export interface Dialogs {
   /**
    * Ask with buttons; resolves to the chosen button, or undefined. VS Code
    * adds its own Cancel, so callers never pass one: Cancel and dismissing
-   * both resolve to undefined.
+   * both resolve to undefined. The first button has the focus; `detail` is
+   * the text under the message.
    */
-  ask(message: string, actions: readonly string[]): Promise<string | undefined>;
+  ask(
+    message: string,
+    actions: readonly string[],
+    detail?: string,
+  ): Promise<string | undefined>;
+  /**
+   * Run `task` behind a notification with a Cancel button. The task reports
+   * where it is and asks whether Cancel was pressed; it decides when it can
+   * still stop.
+   */
+  progress<T>(
+    title: string,
+    task: (
+      report: (message: string) => void,
+      isCancelled: () => boolean,
+    ) => Promise<T>,
+  ): Promise<T>;
   /** A quick pick whose items are recomputed as the user types. */
   pick<T>(options: {
     placeholder: string;
@@ -106,6 +123,16 @@ export interface TreeHandle {
   dispose(): void;
 }
 
+/** A tree view of its own, not a tab of the shared Outline. */
+export interface TreeViewHandle extends TreeHandle {
+  /** Hear the reader open or close a row. */
+  onExpansionChanged(
+    listener: (node: TreeNode, isExpanded: boolean) => void,
+  ): Disposer;
+  /** The first selected row. */
+  readonly selected: TreeNode | undefined;
+}
+
 export interface StatusHandle {
   show(text: string, tooltip?: string, command?: string): void;
   hide(): void;
@@ -173,7 +200,7 @@ export interface WorkbenchViews {
       /** Publish the ready key for a deferred view's welcome text and title actions. */
       publishReady?: boolean;
     },
-  ): TreeHandle;
+  ): TreeViewHandle;
   /**
    * A status bar entry. Priority is higher toward the outer edge of its side.
    * Defaults to the right; pass `{ alignment: "left" }` for a prominent left entry.

@@ -241,6 +241,8 @@ async function fixture(options: FixtureOptions = {}) {
             async expand() {},
             async collapseAll() {},
             keepsExpansion: true,
+            onExpansionChanged: () => () => {},
+            selected: undefined,
             dispose() {
               probeDisposed = true;
             },

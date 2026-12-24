@@ -45,6 +45,14 @@ export function tagMatches(value: string, requested: string): boolean {
   return value === requested || value.startsWith(requested + "/");
 }
 
+/**
+ * The property that holds a note's tags: `tags` under any capitalisation, the
+ * first in the note, as Obsidian reads it.
+ */
+export function tagsPropertyKey(keys: readonly string[]): string | undefined {
+  return keys.find((key) => key.toLowerCase() === "tags");
+}
+
 /** Whether one UTF-16 unit may be part of a tag (see `notTagCharacter`). */
 export function isTagCharacter(unit: string): boolean {
   return !notTagCharacter.test(unit);

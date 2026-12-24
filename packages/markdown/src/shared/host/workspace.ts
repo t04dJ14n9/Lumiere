@@ -15,6 +15,8 @@ export interface HostWorkspace {
   onDidGrantTrust(listener: () => void): Disposer;
   read(uri: string): Promise<Uint8Array>;
   stat(uri: string): Promise<{ mtime: number; symbolicLink: boolean }>;
+  /** Whether a save could write the file: it and its file system allow it. */
+  isWritable(uri: string): Promise<boolean>;
   /**
    * Whether `uri` is inside `root` once both are resolved through symbolic
    * links on a local disk. Both are `file:` URIs; a missing path rejects.

@@ -1,6 +1,7 @@
 import type { Plugin } from "@workshop/core";
 import type { ActiveEditor, Dialogs } from "../../shared/host";
 import type { Vault, Vaults } from "../vault/api";
+import { registerTagRename } from "./rename";
 import { pickTag, pickTaggedNote } from "./search";
 import {
   DISABLE_NESTED,
@@ -147,6 +148,8 @@ export const tagsViewHost: Plugin = {
       "views",
       "activeEditor",
       "dialogs",
+      "hostDocuments",
+      "workspace",
     ],
   },
   apply(ctx) {
@@ -156,6 +159,26 @@ export const tagsViewHost: Plugin = {
     const { refresh, schedule } = wireTagRefresh(ctx, source, tree);
     wireTagViewMenus(ctx, schedule);
     wireTagFind(ctx);
+    ctx.effect(
+      () =>
+        tree.onExpansionChanged((node, isExpanded) =>
+          source.setExpanded(node, isExpanded),
+        ) ?? (() => {}),
+    );
+    registerTagRename(ctx, {
+      source,
+      selected: () => tree.selected,
+      reveal: async (root, tag) => {
+        await refresh();
+        const node = source.find(tag, root);
+        // Only where the row ends up: a failure here is not a failed rename.
+        if (node) {
+          await tree
+            .reveal(node, { select: true, focus: false })
+            .catch((error) => ctx.logger.warn("Tag reveal failed", error));
+        }
+      },
+    });
     // A hidden view reads the tags when first shown (`wireTagRefresh`).
     if (tree.visible) {
       void refresh();

@@ -36,7 +36,15 @@ export default defineManifest({
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host", "webview"],
-  capabilities: ["syntax", "rendering", "vaultIndex", "views", "commands"],
+  capabilities: [
+    "syntax",
+    "rendering",
+    "vaultIndex",
+    "views",
+    "commands",
+    "keybindings",
+    "fileWrites",
+  ],
   config,
   contributes: {
     commands: [
@@ -47,6 +55,24 @@ export default defineManifest({
         // The view half starts with the first VSCodian editor (bootstrap's
         // deferred window features), so the palette offers it only then.
         scope: "editor",
+      },
+      {
+        id: "tags.editTag",
+        title: "Edit Tag",
+        editorCommand: "editor:edit-tag",
+        palette: false,
+      },
+      {
+        id: "tags.rename",
+        title: "Rename…",
+        icon: "$(edit)",
+        palette: false,
+      },
+      {
+        id: "tags.moveTo",
+        title: "Move to…",
+        icon: "$(folder)",
+        palette: false,
       },
       {
         id: "tags.sortByFrequency",
@@ -79,7 +105,38 @@ export default defineManifest({
         palette: false,
       },
     ],
+    keybindings: [
+      {
+        id: "tags.rename",
+        key: "f2",
+        scope: "workbench",
+        when: `focusedView == '${VIEW_ID}' && !inputFocus`,
+        // F2 renames the row the arrow keys are on. They move the tree's
+        // focus, not `TreeView.selection`, and VS Code tells an extension the
+        // focused row only as a command's argument: this is what its own view
+        // title buttons send for it (read in 1.148; not a documented form).
+        args: { $treeViewId: VIEW_ID, $focusedTreeItem: true },
+      },
+    ],
     menus: [
+      {
+        command: "tags.editTag",
+        location: "webview/context",
+        when: "webviewSection == 'markdownContent' && vscodian.markdown.onTag",
+        group: "0_tag@1",
+      },
+      {
+        command: "tags.rename",
+        location: "view/item/context",
+        when: viewTitleWhen(VIEW_ID),
+        group: "tags@1",
+      },
+      {
+        command: "tags.moveTo",
+        location: "view/item/context",
+        when: viewTitleWhen(VIEW_ID),
+        group: "tags@2",
+      },
       {
         command: "tags.find",
         location: "view/title",
