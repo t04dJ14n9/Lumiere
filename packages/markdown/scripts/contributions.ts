@@ -29,10 +29,10 @@ export const VSCODIAN_CONTAINER_ICON = "media/vscodian-activity-bar.svg";
  */
 export async function contributions(extra: readonly Manifest[] = []) {
   const manifests: Manifest[] = [];
-  for (const directory of readdirSync(pluginsDirectory, {
-    withFileTypes: true,
-  }).filter((entry) => entry.isDirectory())) {
-    const file = path.resolve(pluginsDirectory, directory.name, "manifest.ts");
+  // Sorted here: Windows lists folders in another order, and package.json must
+  // come out the same.
+  for (const directory of readdirSync(pluginsDirectory).sort()) {
+    const file = path.resolve(pluginsDirectory, directory, "manifest.ts");
     if (!existsSync(file)) {
       continue;
     }
