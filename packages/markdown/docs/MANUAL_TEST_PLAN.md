@@ -537,6 +537,15 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    and no `.base` embed: the page fetches no Bases chunk (Developer Tools,
    Network).
 
+10. PDF (a note with `![alt](paper.pdf)`,
+    `![[paper.pdf#page=1&rect=…|300]]` for a box over some text of the page,
+    and `> [!PDF|red] [p. 1](paper.pdf#page=1&selection=…)`): the first is the
+    same card as `![[paper.pdf]]`; the box shows exactly that part of the page,
+    sharp; hovering it shows **Open PDF**, and it or a double-click opens the
+    PDF at the box; the callout is red with a highlighter. Changing
+    `vscodian.pdf.linkColors` recolours it at once. **Open PDF** on a page
+    embed of a `selection=` link highlights the passage.
+
 ### onlineVideos
 
 `Videos.md`.

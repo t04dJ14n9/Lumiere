@@ -718,6 +718,49 @@ button.multi-select-pill {
   height: auto;
 }
 
+/* A box of a PDF page as a picture: the note's width, or the one written. */
+.file-embed:has(.pdf-crop) {
+  display: block;
+}
+.pdf-crop {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  /* In a table cell a percentage width alone would leave the column none. */
+  min-width: min(12em, 100%);
+}
+.pdf-crop canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+}
+.pdf-crop:not(.pdf-crop-drawn) canvas {
+  visibility: hidden;
+}
+.pdf-crop .pdf-open-button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.3));
+  border-radius: 4px;
+  color: var(--accent);
+  background: var(--vscode-editorWidget-background, #fff);
+  font-size: 0.85em;
+  cursor: pointer;
+}
+/* Only where a pointer can rest does the button wait for it. */
+@media (hover: hover) {
+  .pdf-crop .pdf-open-button {
+    opacity: 0;
+  }
+  .pdf-crop:hover .pdf-open-button,
+  .pdf-crop .pdf-open-button:focus-visible {
+    opacity: 1;
+  }
+}
+
 /*
  * An HTML file in a note is a card: its name, and buttons that open it in the
  * Integrated Browser or as text. The page itself never runs in the note.

@@ -6,72 +6,12 @@ import {
   type RenderedPdfPage,
 } from "./pdf-documents";
 import { openPdfInEngine } from "./pdf-engine";
+import {
+  formatPdfOpenTarget,
+  parsePdfEmbedSubpath,
+  pdfFilename,
+} from "./pdf-subpath";
 import { t } from "@workshop/l10n";
-
-export interface PdfEmbedParams {
-  readonly page: number;
-  readonly height?: number;
-}
-
-function resolveHeightParam(
-  rawHeight: number,
-  fallbackHeight?: number,
-): number | undefined {
-  if (Number.isFinite(rawHeight) && rawHeight > 0) {
-    return rawHeight;
-  }
-  if (
-    fallbackHeight !== undefined &&
-    Number.isFinite(fallbackHeight) &&
-    fallbackHeight > 0
-  ) {
-    return Math.round(fallbackHeight);
-  }
-  return undefined;
-}
-
-/**
- * Parse Obsidian PDF embed subpath parameters (`#page=3`, `#height=400`,
- * `#page=3&height=400`) from an embed target string.
- */
-export function parsePdfEmbedSubpath(
-  target: string,
-  fallbackHeight?: number,
-): PdfEmbedParams {
-  const clean = target.split("|")[0] ?? "";
-  const hash = clean.indexOf("#");
-  const fragment = hash < 0 ? "" : clean.slice(hash + 1).trim();
-  const params = new URLSearchParams(fragment);
-
-  const rawPage = Number.parseInt(params.get("page") ?? "", 10);
-  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
-
-  const rawHeight = Number.parseInt(params.get("height") ?? "", 10);
-  const height = resolveHeightParam(rawHeight, fallbackHeight);
-
-  return height === undefined ? { page } : { page, height };
-}
-
-/**
- * Build the target href passed to the host `links.open` handler so clicking
- * the PDF embed's Open button opens `vscodian.pdf.viewer` at `#page=N`.
- */
-export function formatPdfOpenTarget(target: string, page: number): string {
-  const basePath = (target.split("|")[0] ?? "").split("#")[0]?.trim() ?? "";
-  const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
-  return `${basePath}#page=${safePage}`;
-}
-
-/** Extract the display filename for the PDF embed toolbar. */
-export function pdfFilename(target: string): string {
-  const basePath = (target.split("|")[0] ?? "").split("#")[0]?.trim() ?? "";
-  const rawName = basePath.split("/").at(-1) || basePath;
-  try {
-    return decodeURIComponent(rawName);
-  } catch {
-    return rawName;
-  }
-}
 
 export interface MountPdfEmbedOptions {
   readonly node: HTMLElement;
@@ -81,6 +21,8 @@ export interface MountPdfEmbedOptions {
   readonly signal: AbortSignal;
   readonly measure: () => void;
   readonly open: (target: string, wiki: boolean) => void;
+  /** The height the note writes on the embed, when its link has no `height=`. */
+  readonly height?: number | undefined;
 }
 
 interface PdfEmbedDom {
@@ -249,10 +191,7 @@ function bindPdfToolbarEvents(
  */
 export function mountPdfEmbed(options: MountPdfEmbedOptions): void {
   const { node, target, url, signal, measure } = options;
-  const attrHeight = node.dataset["height"]
-    ? Number(node.dataset["height"])
-    : undefined;
-  const parsed = parsePdfEmbedSubpath(target, attrHeight);
+  const parsed = parsePdfEmbedSubpath(target, options.height);
 
   let currentPage = parsed.page;
   let totalPages = Math.max(1, currentPage);

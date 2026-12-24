@@ -1,7 +1,6 @@
 import type { RenderPass, RenderService } from "../render/api";
 import type { Resource, Resources } from "../resources/api";
 import { mediaKind } from "../../shared/media-kinds";
-import { mediaRecovery } from "./webm";
 import { ImageLoadError } from "./missing";
 import { EmbedErrors } from "./embed-errors";
 import { ImageStandIns } from "./stand-in";
@@ -12,7 +11,8 @@ import { IMAGE_EMBED, mountImageEmbedActions } from "./embed-actions";
 import { EmbedBudget } from "./budget";
 import { embeddedNote, RefusedEmbed, withNoteTitle } from "./note";
 import { mountBaseEmbed, type BaseDates } from "./base-mount";
-import { mountPdfEmbed } from "./pdf-embed";
+import { mountPdf } from "./pdf-mount";
+import { mountMediaEmbed } from "./media-embed";
 import { mountHtmlCard } from "./html-embed";
 import { EmbedLives } from "./embed-lives";
 import { isPendingResource, vaultEmbedResource } from "./resource-cache";
@@ -227,7 +227,15 @@ class EmbedPass implements PassEmbeds {
     if (resource.kind === "image") {
       this.showImage(node, target, resource, wiki);
     } else if (resource.kind === "audio" || resource.kind === "video") {
-      this.showMedia(node, target, resource);
+      mountMediaEmbed({
+        node,
+        target,
+        kind: resource.kind,
+        url: resource.url,
+        lives: this.lives,
+        measure: this.options.pass.measure,
+        isActive: () => this.isActive,
+      });
     } else if (resource.kind === "note" && resource.text !== undefined) {
       await this.showNote(node, target, resource);
     } else if (resource.kind === "base") {
@@ -241,17 +249,9 @@ class EmbedPass implements PassEmbeds {
         signal: this.lives.signal(node),
       });
     } else if (resource.kind === "html") {
-      this.showHtml(node, target, wiki);
+      this.showHtml(node, target);
     } else if (resource.kind === "pdf") {
-      mountPdfEmbed({
-        node,
-        target,
-        url: resource.url,
-        wiki,
-        signal: this.lives.signal(node),
-        measure: this.options.pass.measure,
-        open: (openTarget, isWiki) => this.options.open(openTarget, isWiki),
-      });
+      this.showPdf(node, target, resource.url);
     } else {
       node.replaceChildren(
         this.openButton(node, target, target, "attachment-open"),
@@ -262,20 +262,39 @@ class EmbedPass implements PassEmbeds {
     }
   }
 
+  /** A PDF's page, or the box of one its link names. */
+  private showPdf(node: HTMLElement, target: string, url: string): void {
+    mountPdf({
+      ...this.card(node, target),
+      written: node,
+      url,
+      measure: this.options.pass.measure,
+    });
+  }
+
   /**
-   * An HTML file is a card that opens it (html-embed.ts), whatever the trust
-   * of the workspace: the page itself runs only in the Integrated Browser. A Markdown
-   * image is an `<img>`, which shows no children: a block stands in for it, as
-   * for a failed image.
+   * What a card is mounted with. A Markdown image is an `<img>`, which shows
+   * no children: a block stands in for it, as for a failed image.
    */
-  private showHtml(node: HTMLElement, target: string, wiki: boolean): void {
-    mountHtmlCard({
+  private card(node: HTMLElement, target: string) {
+    return {
       node: this.standIns.surfaceFor(node),
       target,
-      trusted: this.options.render.trusted === true,
-      wiki,
+      wiki: embedIsWiki(node),
       signal: this.lives.signal(node),
-      open: (openTarget, isWiki) => this.options.open(openTarget, isWiki),
+      open: (openTarget: string, isWiki: boolean) =>
+        this.options.open(openTarget, isWiki),
+    };
+  }
+
+  /**
+   * An HTML file is a card that opens it (html-embed.ts), whatever the trust
+   * of the workspace: the page itself runs only in the Integrated Browser.
+   */
+  private showHtml(node: HTMLElement, target: string): void {
+    mountHtmlCard({
+      ...this.card(node, target),
+      trusted: this.options.render.trusted === true,
       openAsText: (openTarget, isWiki) =>
         this.options.open(openTarget, isWiki, true),
     });
@@ -370,37 +389,6 @@ class EmbedPass implements PassEmbeds {
         this.options.open(target, wiki),
       ),
     );
-  }
-
-  private showMedia(
-    node: HTMLElement,
-    target: string,
-    resource: Resource,
-  ): void {
-    const { pass } = this.options;
-    const media = document.createElement(resource.kind as "audio" | "video");
-    media.src = resource.url;
-    media.controls = true;
-    media.preload = "metadata";
-    media.setAttribute("aria-label", target);
-    this.lives.onRelease(
-      node,
-      mediaRecovery(media, resource.url, (message) => {
-        if (this.isActive) {
-          node.textContent = t("{0}: {1}", target, message);
-          pass.measure();
-        }
-      }),
-    );
-    this.lives.onRelease(node, () => {
-      media.pause();
-      media.removeAttribute("src");
-      media.load();
-    });
-    media.addEventListener("loadedmetadata", pass.measure, {
-      signal: this.lives.signal(node),
-    });
-    node.replaceChildren(media);
   }
 
   private async showNote(

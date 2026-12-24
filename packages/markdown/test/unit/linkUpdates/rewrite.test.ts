@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parsePdfEmbedSubpath } from "../../../src/plugins/embeds/pdf-embed";
+import { parsePdfEmbedSubpath } from "../../../src/plugins/embeds/pdf-subpath";
 import { metadata } from "../../../src/markdown/metadata";
 import {
   linkpathOf,
