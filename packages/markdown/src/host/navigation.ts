@@ -1,7 +1,10 @@
 import { RevealRouter, chooseRevealPanel } from "./reveal-router";
 import linksManifest from "../plugins/links/manifest";
 import { pluginConfiguration } from "./settings";
-import type { Configuration } from "../shared/configuration";
+import {
+  hasExplicitSetting,
+  type Configuration,
+} from "../shared/configuration";
 import { createConfiguration } from "./configuration-access";
 import * as vscode from "vscode";
 import { silentLogger } from "@workshop/core";
@@ -15,19 +18,14 @@ import type {
 } from "../shared/host";
 import { warmMarkdownDocument } from "./document-warm";
 import path from "node:path";
-import { isMarkdownPath } from "../shared/vault-path";
 import { contained, escapesVault } from "./navigation-containment";
 import { folderNoteIn } from "./folder-note";
 import { openExternalLink } from "./external-link";
 import { registerNativeLinks } from "./native-links";
 import { MARKDOWN_EDITOR } from "../shared/editor-provider";
 import { openedInIntegratedBrowser } from "./integrated-browser-route";
-import {
-  creationLocation,
-  followsNewNoteFolder,
-  linkPlaces,
-  type LinkFolder,
-} from "../shared/link-location";
+import { linkPlaces } from "../shared/link-location";
+import { createNote } from "./new-note";
 import { t } from "@workshop/l10n";
 
 export { contained };
@@ -114,12 +112,7 @@ export function createNavigation(
       )) === t("Open"),
     async resolve(request) {
       await configuration.prepare(request.source);
-      return resolveNavigation({
-        ...request,
-        newNoteFolder:
-          request.newNoteFolder ??
-          configuredNewNoteFolder(configuration, request.source),
-      });
+      return resolveNavigation(request, configuration, logger);
     },
     open: (
       ...[root, target, fragment, place, at, intent, options]: Parameters<
@@ -160,29 +153,6 @@ export interface NativeNavigation extends Navigation {
     target: OffsetRevealTarget,
     intent?: NavigationIntent,
   ): Promise<boolean | void>;
-}
-
-/**
- * The folder links in `sourceUri` are relative to: a note's parent. The
- * Quick Switcher, with no note open, names the vault itself as the source,
- * by a folder URI (`file:///vault/`), which is its own folder; its parent
- * would be above the vault.
- */
-function sourceFolderOf(sourceUri: vscode.Uri): vscode.Uri {
-  return sourceUri.path.endsWith("/")
-    ? sourceUri
-    : vscode.Uri.joinPath(sourceUri, "..");
-}
-
-/** `relative` inside the vault root or the source note's folder. */
-function inFolder(
-  folder: LinkFolder,
-  relative: string,
-  places: { base: vscode.Uri; sourceUri: vscode.Uri },
-): vscode.Uri {
-  const parent =
-    folder === "vault" ? places.base : sourceFolderOf(places.sourceUri);
-  return vscode.Uri.joinPath(parent, relative);
 }
 
 /**
@@ -251,16 +221,21 @@ async function existingTarget(
   return undefined;
 }
 
-async function resolveNavigation({
-  root,
-  source,
-  path: link,
-  fallbackPath,
-  create,
-  folderNote,
-  newNoteFolder,
-  intent,
-}: Parameters<Navigation["resolve"]>[0]): Promise<string | undefined> {
+async function resolveNavigation(
+  {
+    root,
+    source,
+    path: link,
+    fallbackPath,
+    create,
+    folderNote,
+    newNoteFolder,
+    intent,
+  }: Parameters<Navigation["resolve"]>[0],
+  configuration: Configuration,
+  logger: Logger,
+): Promise<string | undefined> {
+  const settings = linkSettings(configuration, source);
   const base = vscode.Uri.parse(root);
   const sourceUri = vscode.Uri.parse(source);
   // Which existing file the link names does not depend on `create`; only a
@@ -285,49 +260,16 @@ async function resolveNavigation({
     base,
     sourceUri,
     link,
-    folder: newNoteFolder,
+    folder: newNoteFolder ?? String(settings.newNoteFolder),
+    template: String(settings.newNoteTemplate),
+    // With none set in VS Code, a template can only be the vault's app.json.
+    isTemplateFromVault: () =>
+      !hasExplicitSetting(
+        configuration.inspect("files.newNoteTemplate", source),
+      ),
+    logger,
     ...(intent ? { intent } : {}),
   });
-}
-
-async function createNote({
-  base,
-  sourceUri,
-  link,
-  folder,
-  intent,
-}: {
-  base: vscode.Uri;
-  sourceUri: vscode.Uri;
-  link: string;
-  folder: string | undefined;
-  intent?: NavigationIntent;
-}): Promise<string | undefined> {
-  folder ??= "";
-  const place = creationLocation(link);
-  let uri = inFolder(place.folder, place.relative, { base, sourceUri });
-  // Basename-only links respect newNoteFolder; a path with folders (or a
-  // leading "/") creates at the place it names, not under that setting.
-  if (followsNewNoteFolder(link)) {
-    const parent =
-      folder === "."
-        ? sourceFolderOf(sourceUri)
-        : vscode.Uri.joinPath(base, folder);
-    uri = vscode.Uri.joinPath(parent, link);
-  }
-  if (!isMarkdownPath(uri.path)) {
-    uri = uri.with({ path: uri.path + ".md" });
-  }
-  await contained(base, uri);
-  if (intent?.token.cancelled) {
-    return undefined;
-  }
-  const edit = new vscode.WorkspaceEdit();
-  edit.createFile(uri, { ignoreIfExists: true });
-  if (!(await vscode.workspace.applyEdit(edit))) {
-    throw new Error(t("Could not create note"));
-  }
-  return uri.toString();
 }
 
 interface OpenNavigation {
@@ -449,13 +391,13 @@ async function revealOpenedNote(
   await reveals.deliver(intent, panel.id, destination);
 }
 
-function configuredNewNoteFolder(
+function linkSettings(
   configuration: Configuration,
   source: string,
-): string {
+): Record<string, unknown> {
   const config = {
     get: <T>(key: string, fallback?: T) =>
       configuration.get(key, fallback, source),
   };
-  return String(pluginConfiguration(config, linksManifest).newNoteFolder);
+  return pluginConfiguration(config, linksManifest);
 }

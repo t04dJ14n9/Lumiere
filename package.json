@@ -3554,12 +3554,19 @@
             "scope": "resource",
             "order": 6
           },
+          "vscodian.markdown.files.newNoteTemplate": {
+            "type": "string",
+            "default": "",
+            "description": "%config.vscodian.markdown.files.newNoteTemplate.description%",
+            "scope": "resource",
+            "order": 7
+          },
           "vscodian.markdown.files.attachmentFolder": {
             "type": "string",
             "default": "",
             "description": "%config.vscodian.markdown.files.attachmentFolder.description%",
             "scope": "resource",
-            "order": 7
+            "order": 8
           },
           "vscodian.markdown.attachments.deleteUnlinkedAttachments": {
             "enum": [
@@ -3570,35 +3577,35 @@
             "default": "ask",
             "description": "%config.vscodian.markdown.attachments.deleteUnlinkedAttachments.description%",
             "scope": "resource",
-            "order": 8
+            "order": 9
           },
           "vscodian.markdown.templates.folder": {
             "type": "string",
             "default": "",
             "description": "%config.vscodian.markdown.templates.folder.description%",
             "scope": "resource",
-            "order": 9
+            "order": 10
           },
           "vscodian.markdown.templates.dateFormat": {
             "type": "string",
             "default": "YYYY-MM-DD",
             "description": "%config.vscodian.markdown.templates.dateFormat.description%",
             "scope": "resource",
-            "order": 10
+            "order": 11
           },
           "vscodian.markdown.templates.timeFormat": {
             "type": "string",
             "default": "HH:mm",
             "description": "%config.vscodian.markdown.templates.timeFormat.description%",
             "scope": "resource",
-            "order": 11
+            "order": 12
           },
           "vscodian.markdown.scratch.folder": {
             "type": "string",
             "default": "scratch",
             "description": "%config.vscodian.markdown.scratch.folder.description%",
             "scope": "resource",
-            "order": 12
+            "order": 13
           },
           "vscodian.markdown.vault.excludedFiles": {
             "type": "array",
@@ -3608,14 +3615,14 @@
             "default": [],
             "description": "%config.vscodian.markdown.vault.excludedFiles.description%",
             "scope": "resource",
-            "order": 13
+            "order": 14
           },
           "vscodian.markdown.vault.showUnsupportedFiles": {
             "type": "boolean",
             "default": false,
             "description": "%config.vscodian.markdown.vault.showUnsupportedFiles.description%",
             "scope": "resource",
-            "order": 14
+            "order": 15
           },
           "vscodian.markdown.vault.rootMarkers": {
             "type": "array",
@@ -3627,14 +3634,14 @@
             ],
             "description": "%config.vscodian.markdown.vault.rootMarkers.description%",
             "scope": "resource",
-            "order": 15
+            "order": 16
           },
           "vscodian.markdown.obsidianCompat.configFolder": {
             "type": "string",
             "default": ".obsidian",
             "description": "%config.vscodian.markdown.obsidianCompat.configFolder.description%",
             "scope": "resource",
-            "order": 16
+            "order": 17
           }
         }
       },

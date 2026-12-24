@@ -118,6 +118,8 @@
   "Note font size in pixels (Obsidian's default is {0})": "笔记字号，单位为像素（Obsidian 默认为 {0}）",
   "Open": "打开",
   "Open Settings": "打开设置",
+  "The new note is empty: no template file was found at “{0}”.": "新笔记为空：在“{0}”处找不到模板文件。",
+  "The new note is empty: no template file was found at “{0}” (named by newFileTemplate in the vault's Obsidian app.json).": "新笔记为空：在“{0}”处找不到模板文件（该路径来自仓库 Obsidian app.json 的 newFileTemplate）。",
   "Open a VSCodian note first": "请先打开一篇 VSCodian 笔记",
   "Open a Markdown note in a git repository to compare it with HEAD.": "请打开 Git 仓库中的 Markdown 笔记，以便与 HEAD 比较。",
   "Open a Markdown note to preview it.": "请打开一篇 Markdown 笔记以预览。",

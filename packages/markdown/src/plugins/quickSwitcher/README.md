@@ -15,7 +15,7 @@ path a point lower, and an excluded file ranks 10 points lower. An empty query
 lists recently opened notes and attachments (mtime fallback for notes), with
 the note or PDF in front second, so Enter goes back to the one before it.
 Choosing a missing note, or pressing Enter on a name no note has, creates it in
-the new-note folder.
+the new-note folder, from the new-note template when one is set.
 
 Obsidian's switcher keys work while the list is open: Mod+Enter opens the
 choice in a tab of its own (one that stays open, as Obsidian's new tab),
@@ -42,6 +42,7 @@ switcher sets): its command notes how to open, then accepts the selected row
 - Injects the host services `hostCommands`, `dialogs`, `activeEditor`, `settings` and `navigation`, plus `vaults`.
 - Settings: `vscodian.markdown.plugins.quickSwitcher.enabled`,
   `vscodian.markdown.files.newNoteFolder`,
+  `vscodian.markdown.files.newNoteTemplate`,
   `vscodian.markdown.vault.showUnsupportedFiles` (off: notes and the attachments
   Obsidian opens; on: every file of the vault, such as `.csv` or `.zip`).
 

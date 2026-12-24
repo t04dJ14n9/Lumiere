@@ -284,6 +284,7 @@
   "config.vscodian.markdown.editor.warmTextDocument.description": "Open Markdown notes in VS Code's text model ahead of VSCodian, so Cursor can open VSCodian for notes an agent edits. auto does this in Cursor only, on also outside Cursor, off never.",
   "config.vscodian.markdown.files.attachmentFolder.description": "Attachment destination policy: empty for vault root, . for current folder, or ./sub. Dropped, pasted, and HTML-paste images are saved here under timestamp names.",
   "config.vscodian.markdown.files.newNoteFolder.description": "New notes: empty for vault root, . for current folder, or a vault-relative path.",
+  "config.vscodian.markdown.files.newNoteTemplate.description": "The text a new note starts with: the path of a template from the vault root, such as folder/note, its {{date}} and {{time}} filled in (empty: new notes are blank). When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json newFileTemplate key sets it.",
   "config.vscodian.markdown.folding.heading.description": "Let a heading fold its section, from the heading line.",
   "config.vscodian.markdown.folding.indent.description": "Fold other blocks, such as list items, by their indentation where no heading section applies.",
   "config.vscodian.markdown.gitDiffEditor.diffEditor.description": "How a Markdown diff opened from Source Control or the Timeline is shown: VS Code's text diff (native), or both versions rendered side by side (rendered).",

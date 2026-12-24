@@ -26,6 +26,11 @@ export const config = Schema.object({
     .description(
       "New notes: empty for vault root, . for current folder, or a vault-relative path.",
     ),
+  newNoteTemplate: Schema.string()
+    .default("")
+    .description(
+      "The text a new note starts with: the path of a template from the vault root, such as folder/note, its {{date}} and {{time}} filled in (empty: new notes are blank). When this is not set in VS Code and Obsidian Compatibility is enabled, the vault's app.json newFileTemplate key sets it.",
+    ),
   attachmentFolder: Schema.string()
     .default("")
     .description(
@@ -44,6 +49,7 @@ export default defineManifest({
   config,
   configKeys: {
     newNoteFolder: "files.newNoteFolder",
+    newNoteTemplate: "files.newNoteTemplate",
     attachmentFolder: "files.attachmentFolder",
   },
   contributes: {

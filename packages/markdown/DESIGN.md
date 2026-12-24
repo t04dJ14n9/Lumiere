@@ -1281,6 +1281,7 @@ default (§25).
 | Use [[Wikilinks]] | `vscodian.markdown.links.useWikilinks` | `true` |
 | Automatically update internal links | `vscodian.markdown.linkUpdates.mode` (`prompt` \| `always` \| `never`; resource scope, and Always Update saves `always` for the renamed file's workspace folder) | `prompt` (Obsidian's `alwaysUpdateLinks: false`, which also asks; owner decision 2026-11-13: keep it) |
 | Default location for new notes | `vscodian.markdown.files.newNoteFolder` (empty = vault root, `.` = current folder, or a path) | empty |
+| Default template for new notes | `vscodian.markdown.files.newNoteTemplate` (a path from the vault root; empty = blank notes) | empty |
 | Default location for new attachments | `vscodian.markdown.files.attachmentFolder` (same forms, plus `./sub`) | empty |
 | Excluded files | `vscodian.markdown.vault.excludedFiles` (path prefixes and `/regex/` as in Obsidian; globs too when written in VS Code) | `[]` |
 | Delete attachments when deleting files | `vscodian.markdown.attachments.deleteUnlinkedAttachments` (`ask` \| `always` \| `never`) for notes deleted in VS Code; attachments only they linked, to the trash per `files.enableTrash` | `ask` |
@@ -1419,8 +1420,10 @@ The host `links` plugin owns one pipeline:
      - other files: `vscode.open`, so PDFs use PDF Workbench when it is the
        default;
      - unresolved wikilinks: create the note in the new-note folder
-       (`vscodian.markdown.files.newNoteFolder`) and open it, as Obsidian
-       does.
+       (`vscodian.markdown.files.newNoteFolder`), with the text of the
+       new-note template (`vscodian.markdown.files.newNoteTemplate`), and
+       open it, as Obsidian does; a missing `.base` or `.canvas` is made as
+       that file, empty.
 
 ## 17. Copy Link for Agents (`agentBridge` plugin)
 

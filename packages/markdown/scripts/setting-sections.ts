@@ -31,6 +31,7 @@ const SETTING_SECTIONS: readonly (readonly [string, readonly string[]])[] = [
       "links.focusNewTab",
       "links.folderNote",
       "files.newNoteFolder",
+      "files.newNoteTemplate",
       "files.attachmentFolder",
       "attachments.deleteUnlinkedAttachments",
       "templates.folder",

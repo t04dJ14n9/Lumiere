@@ -104,7 +104,7 @@ caret following; host provides no service. Queries `link/click`,
 Open Link in New Tab or Open Link to Side finds no link at the caret,
 another plugin may follow its token there (Tags searches a tag). Settings: plugin enabled (true),
 `links.newLinkFormat` (shortest), `links.useWikilinks` (true), `links.folderNote`
-(`index.md`), `links.focusNewTab` (true), and native `files.newNoteFolder` for creation. The editor binds Alt+Enter, Mod+Enter and Mod+Alt+Enter, Obsidian's defaults, which are VS Code keybindings too.
+(`index.md`), `links.focusNewTab` (true), and native `files.newNoteFolder` and `files.newNoteTemplate` for creation. The editor binds Alt+Enter, Mod+Enter and Mod+Alt+Enter, Obsidian's defaults, which are VS Code keybindings too.
 
 ## Limits and differences from Obsidian
 
@@ -120,6 +120,23 @@ colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
 wikilink is not percent-decoded when deciding whether it is dimmed.
 Unresolved wikilinks can create notes. Basename Markdown destinations
 (`Note`, `Note.md`) create too; relative Markdown paths stay open-only.
+A note made this way, by the quick switcher or by a Forward links row starts
+with the new-note template (`files.newNoteTemplate`, Obsidian's Default
+template for new notes, read in Obsidian 1.16.2): the text of that file, from
+the vault root, with `.md` added when no file is at the path as written. An
+open template gives its unsaved text. Only `{{date}}`, `{{time}}` and their
+`:FORMAT` forms are filled in, with `YYYY-MM-DD` and `HH:mm` (not the
+Templates settings); names, ordinals, AM and PM, week numbers and long formats
+such as `LL` are those of the display language, as Moment.js's locales write
+them (`src/markdown/moment-locale-rules.ts` covers VS Code's display languages;
+another takes `Intl`'s names and long dates with English ordinals and weeks).
+`{{title}}`, the properties block and the links stay as written. A link to a
+missing `.base` or `.canvas` makes that file, empty, with no template. A template
+that is not found, under a name that starts with a dot, outside the vault or
+behind a symbolic link out of it leaves the note empty, and a warning names it,
+with a button that opens the setting; it says so when the value comes from the
+vault's app.json. Where Obsidian offers a file picker that marks a
+missing file, this setting is a text field.
 A click that would create a note the index does not know waits up to 5 seconds
 for the vault's files to be listed (not for its notes to be parsed), so it
 cannot duplicate a note not yet listed; if listing takes longer, nothing is
@@ -147,8 +164,9 @@ vault with more than 150,000 such names the optimistic dimming is off. Host
 claim handlers may override default opening.
 
 File-location fields are validated by this plugin's schema and exposed as
-`files.newNoteFolder` and `files.attachmentFolder`. The native note-creation
-pipeline consumes the former; the Attachments plugin saves dropped/pasted images using the latter.
+`files.newNoteFolder`, `files.newNoteTemplate` and `files.attachmentFolder`.
+The native note-creation pipeline (`src/host/new-note.ts`) consumes the first
+two; the Attachments plugin saves dropped/pasted images using the latter.
 `useWikilinks` controls suggestion acceptance; explicit Insert Wikilink retains
 wiki syntax. New-link format still controls vault link text.
 

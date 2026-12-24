@@ -284,6 +284,7 @@
   "config.vscodian.markdown.editor.warmTextDocument.description": "在 VSCodian 显示之前，先在 VS Code 的文本模型中打开 Markdown 笔记，以便 Cursor 为代理编辑的笔记打开 VSCodian。auto 仅在 Cursor 中执行，on 也在 Cursor 之外执行，off 从不执行。",
   "config.vscodian.markdown.files.attachmentFolder.description": "附件存放位置策略：留空表示仓库根目录，. 表示当前文件夹，./sub 表示其子文件夹。拖放、粘贴以及从 HTML 粘贴的图片会以时间戳命名保存到此处。",
   "config.vscodian.markdown.files.newNoteFolder.description": "新笔记的位置：留空表示仓库根目录，. 表示当前文件夹，或填写相对于仓库的路径。",
+  "config.vscodian.markdown.files.newNoteTemplate.description": "新笔记的初始内容：模板相对于仓库根目录的路径，例如 folder/note，其中的 {{date}} 和 {{time}} 会被填入（留空表示新笔记为空白）。未在 VS Code 中设置且启用了 Obsidian 兼容时，由仓库 app.json 的 newFileTemplate 键决定。",
   "config.vscodian.markdown.folding.heading.description": "允许标题折叠其所在的小节，从标题行开始。",
   "config.vscodian.markdown.folding.indent.description": "在没有标题小节的情况下，按缩进折叠其他块，例如列表项。",
   "config.vscodian.markdown.gitDiffEditor.diffEditor.description": "从源代码管理或时间线打开的 Markdown 差异的显示方式：VS Code 的文本差异（native），或将两个版本渲染后并排显示（rendered）。",

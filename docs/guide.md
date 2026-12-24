@@ -242,7 +242,8 @@ Agents, and Plugin switches.
 - **Other settings you will meet first:**
   `vscodian.markdown.editor.fontSize` and `.lineHeight`,
   `vscodian.markdown.links.useWikilinks` and `.newLinkFormat`,
-  `vscodian.markdown.files.attachmentFolder` and `.newNoteFolder`, and
+  `vscodian.markdown.files.attachmentFolder`, `.newNoteFolder` and
+  `.newNoteTemplate`, and
   `vscodian.pdf.view.*` for the reader's default zoom, layout and scrolling.
 - Off by default: Vim, inline git changes, git blame and, in the PDF reader,
   the Select Region tool (`vscodian.pdf.regions.enabled`).
