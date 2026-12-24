@@ -37,7 +37,20 @@ export function currentViewSettings(): ViewSettings {
 
 export function rememberViewSettings(value: unknown): ViewSettings {
   settings = parseViewSettings(value);
+  for (const listener of settingsListeners) {
+    listener();
+  }
   return settings;
+}
+
+const settingsListeners = new Set<() => void>();
+
+/** Told when the host sends new view settings, for what is drawn from them. */
+export function onViewSettingsChange(listener: () => void): () => void {
+  settingsListeners.add(listener);
+  return () => {
+    settingsListeners.delete(listener);
+  };
 }
 
 export function rememberPosition(position: ReadingPosition): void {

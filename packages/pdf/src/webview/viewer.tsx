@@ -6,7 +6,7 @@ import { usePagedDragNavigate } from "./paged-drag-navigate";
 import { useSelectionEdgeScroll } from "./selection-edge-scroll";
 import { usePagedWheel } from "./paged-wheel";
 import { useNavigation } from "./navigation";
-import { useShowWithPassage } from "./passage-link";
+import { useShowWithPlace } from "./passage-link";
 import { useOutline } from "./outline";
 import { Page } from "./page";
 import { SidePanel } from "./side-panel/side-panel";
@@ -97,7 +97,7 @@ function useViewerState() {
   const rawNavigation = useNavigation(choices.scrollMode, smooth);
   const history = useJumpHistory(rawNavigation, choices, setChoices);
   const navigation = withHistory(rawNavigation, history);
-  const showLocation = useShowWithPassage(rawNavigation);
+  const showLocation = useShowWithPlace(rawNavigation);
   const search = useSearch();
   const outline = useOutline();
   useRepaintOnPageColors();

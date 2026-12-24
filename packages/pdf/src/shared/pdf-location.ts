@@ -25,8 +25,9 @@ export interface PdfPlace {
   viewRect?: ViewRect;
   /**
    * A passage on that page that the link's text directive names
-   * (`#page=3:~:text=…`): the viewer scrolls to it and flashes it, and shows
-   * the page when it is not there. A box wins when a link has both.
+   * (`#page=3:~:text=…`). When a link names more than one place, the viewer
+   * takes the first it finds: the passage, `selection`, `annotation`, `rect`,
+   * then `viewRect`, and shows the page when none is there.
    */
   textFragment?: TextFragmentQuery;
   /**

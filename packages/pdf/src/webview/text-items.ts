@@ -1,13 +1,25 @@
 import type { PageRef } from "@embedpdf/react/runtime";
 import type { PdfPlace } from "../shared/pdf-location";
+import { selectionOfRange } from "../shared/selection-map";
+import { openPlaceSource } from "./place-source";
 
 /**
  * The numbers Obsidian names a range of a page's characters by (`selection=`
- * in a link), or undefined when they cannot be told.
+ * in a link), or undefined when they cannot be told. `range` is the engine's
+ * characters `[start, end)` of the page.
  */
 export async function selectionNumbers(
-  _page: PageRef,
-  _range: { start: number; end: number },
+  page: PageRef,
+  range: { start: number; end: number },
 ): Promise<PdfPlace["selection"]> {
-  return undefined;
+  const source = openPlaceSource();
+  if (!source) {
+    return undefined;
+  }
+  try {
+    const map = await source.itemMap(page);
+    return selectionOfRange(map, range.start, range.end);
+  } catch {
+    return undefined;
+  }
 }

@@ -4,3 +4,7 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+
+# PDF.js reads text only here; its optional canvas is a native binary.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"
