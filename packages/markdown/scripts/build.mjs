@@ -3,6 +3,7 @@ import { require as requireTs } from "tsx/cjs/api";
 import { checkFirstViewInputs } from "./first-view-inputs.mjs";
 import { staticGraph, outputOfEntry } from "./static-graph.mjs";
 import { prismPlugin } from "./prism.mjs";
+import { stripContributions } from "./strip-contributions.mjs";
 import { featureChunks } from "./feature-chunks.mjs";
 import { mergeEntryGraph } from "./merge-entry-graph.mjs";
 import {
@@ -52,7 +53,11 @@ const webview = {
   target: "chrome120",
   // The PDF embeds run the engine in the editor's own thread (its page allows
   // no workers), so the engine's worker is left out of the lazy chunks.
-  plugins: [prismPlugin, embedPdfStubs({ workerSource: true })],
+  plugins: [
+    prismPlugin,
+    stripContributions,
+    embedPdfStubs({ workerSource: true }),
+  ],
 };
 /**
  * Leaves the import of every Lucide icon to the page: bundled with the editor,
