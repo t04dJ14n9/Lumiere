@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { place } from "../../../src/webview/graph/placement";
+import {
+  LINK_DISTANCE,
+  place,
+  placeForLayout,
+} from "../../../src/webview/graph/placement";
 import type { PlacementNode } from "../../../src/webview/graph/placement";
 
 function laid(
@@ -215,4 +219,113 @@ test("saved positions survive when they are the same map as the output", () => {
   place(nodes, edges, positions, positions);
   assert.deepEqual(positions.get("n1"), { x: 7, y: -3 });
   assert.equal(positions.size, nodes.length);
+});
+
+test("a new note starts a link's length from its neighbour, in the layout's units", () => {
+  const positions = new Map<string, { x: number; y: number }>();
+  const saved = new Map([["hub", { x: 700, y: -300 }]]);
+  placeForLayout(
+    [{ id: "hub" }, { id: "new" }],
+    [{ source: "new", target: "hub" }],
+    saved,
+    positions,
+  );
+  assert.deepEqual(positions.get("hub"), { x: 700, y: -300 });
+  const added = positions.get("new")!;
+  assert.ok(
+    Math.abs(Math.hypot(added.x - 700, added.y + 300) - LINK_DISTANCE) < 1e-6,
+  );
+});
+
+test("a large new drawing is seeded apart, with linked notes near each other", () => {
+  const nodes = Array.from({ length: 6000 }, (_, i) => ({ id: `n${i}` }));
+  // Chains of ten, scattered through the list: n0, n600, n1200, …
+  const edges = nodes.flatMap((node, i) =>
+    i < 5400 ? [{ source: node.id, target: `n${i + 600}` }] : [],
+  );
+  const positions = new Map<string, { x: number; y: number }>();
+  placeForLayout(nodes, edges, new Map(), positions);
+  assert.equal(positions.size, nodes.length);
+  const spots = new Set(
+    [...positions.values()].map((p) => `${Math.round(p.x)},${Math.round(p.y)}`),
+  );
+  assert.equal(spots.size, nodes.length);
+  const lengths = edges
+    .map(({ source, target }) => {
+      const a = positions.get(source)!;
+      const b = positions.get(target)!;
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    })
+    .sort((a, b) => a - b);
+  // The drawing is some 3,000 units across.
+  assert.ok(lengths[lengths.length >> 1]! < 3 * LINK_DISTANCE);
+});
+
+/** A drawing of 400 linked dots on a disk of radius 600, as a layout leaves it. */
+function cloud() {
+  const nodes = Array.from({ length: 400 }, (_, i) => ({ id: `n${i}` }));
+  const saved = new Map(
+    nodes.map((node, i) => {
+      const radius = 600 * Math.sqrt((i + 1) / 400);
+      const angle = i * 2.4;
+      return [
+        node.id,
+        { x: radius * Math.cos(angle), y: radius * Math.sin(angle) },
+      ];
+    }),
+  );
+  const edges = nodes
+    .slice(1)
+    .map((node) => ({ source: node.id, target: "n0" }));
+  return { nodes, edges, saved };
+}
+
+const distance = (a: { x: number; y: number }, b = { x: 0, y: 0 }) =>
+  Math.hypot(a.x - b.x, a.y - b.y);
+
+test("a new note with no links appears just outside the drawing", () => {
+  const { nodes, edges, saved } = cloud();
+  const positions = new Map<string, { x: number; y: number }>();
+  const lone = ["new", "another", "third"].map((id) => ({ id }));
+  placeForLayout([...nodes, ...lone], edges, saved, positions);
+  for (const { id } of lone) {
+    const radius = distance(positions.get(id)!);
+    assert.ok(radius > 600 && radius < 600 + 3 * LINK_DISTANCE, `${radius}`);
+  }
+});
+
+test("new notes that only link each other appear together, outside", () => {
+  const { nodes, edges, saved } = cloud();
+  const positions = new Map<string, { x: number; y: number }>();
+  placeForLayout(
+    [...nodes, { id: "new" }, { id: "gone" }],
+    [...edges, { source: "new", target: "gone" }],
+    saved,
+    positions,
+  );
+  assert.ok(distance(positions.get("new")!) > 600);
+  assert.ok(
+    distance(positions.get("gone")!, positions.get("new")) <=
+      1.5 * LINK_DISTANCE,
+  );
+});
+
+test("thousands of new notes start by their kept neighbours, the rest outside", () => {
+  const { nodes, edges, saved } = cloud();
+  const added = Array.from({ length: 3000 }, (_, i) => ({ id: `m${i}` }));
+  // A third hang from kept notes, a third from those, a third from nothing.
+  const links = added.slice(0, 2000).map((node, i) => ({
+    source: node.id,
+    target: i < 1000 ? `n${i % 400}` : `m${i - 1000}`,
+  }));
+  const positions = new Map<string, { x: number; y: number }>();
+  placeForLayout([...nodes, ...added], [...edges, ...links], saved, positions);
+  assert.equal(positions.size, 3400);
+  for (const { source, target } of links) {
+    const length = distance(positions.get(source)!, positions.get(target));
+    assert.ok(length <= 3 * LINK_DISTANCE, `${source} ${length}`);
+  }
+  for (const { id } of added.slice(2000)) {
+    assert.ok(distance(positions.get(id)!) > 600, id);
+  }
 });

@@ -11,6 +11,8 @@ export interface GraphTheme {
   edge: string;
   accent: string;
   font: string;
+  /** A missing note's dot. */
+  missing: string;
 }
 
 export interface ThemeInput {
@@ -18,6 +20,8 @@ export interface ThemeInput {
   border: string;
   accent: string;
   font: string;
+  /** The theme's muted text colour; the foreground stands in without it. */
+  faint?: string;
 }
 
 export interface HoverRef {
@@ -94,37 +98,67 @@ export function stagePaddingFor(width: number, height: number): number {
   return Math.max(0, Math.min(STAGE_PADDING, fit));
 }
 
-const NODE_RADIUS_MIN = 3;
-const NODE_RADIUS_MAX = 8;
-const RADIUS_GAIN = 0.7;
+// Obsidian's radius is in physical pixels; half of it is what a 2× screen shows.
+const RADIUS_PER_ROOT = 3;
+const RADIUS_MIN = 8;
+const RADIUS_MAX = 30;
+const PIXELS_PER_RADIUS = 2;
+const NODE_RADIUS_MIN = RADIUS_MIN / PIXELS_PER_RADIUS;
+const FADE_UP_TO = 5000;
+/** Dots in a drawing this small keep their full size. */
+const UNCROWDED = 500;
 const FOCUS_BUMP = 2;
+/** The ring stays inside the gap above the label. */
+const RING_PADDING = 3.5;
+const RING_WIDTH = 1.5;
+const NO_PAINT = "rgba(0, 0, 0, 0)";
+/** A pointer that moves this far while pressed is dragging. */
+const CLICK_SLOP = 5;
 const LABEL_SIZE = 12;
 const EDGE_THICKNESS = 1;
 const EDGE_THICKNESS_MAX = 1.6;
-const DIM_OPACITY = 0.18;
+const DIM_OPACITY = 0.2;
 const BORDER_EDGE_ALPHA = 0.55;
 const TEXT_EDGE_ALPHA = 0.28;
+/** Obsidian draws a missing note at half strength. */
+const MISSING_ALPHA = 0.5;
 const FALLBACK_LABEL = "#c8c8c8";
 const FALLBACK_ACCENT = "#a882ff";
 const FALLBACK_FONT = "sans-serif";
 
+/** `degree` counts the neighbours a note links to and the notes that link it. */
 export function nodeRadius(degree: number, focus: boolean): number {
-  const grown = NODE_RADIUS_MIN + Math.sqrt(linkCount(degree)) * RADIUS_GAIN;
-  const clamped = Math.min(NODE_RADIUS_MAX, Math.max(NODE_RADIUS_MIN, grown));
-  if (!focus) {
-    return clamped;
-  }
-  return Math.min(NODE_RADIUS_MAX + FOCUS_BUMP, clamped + FOCUS_BUMP);
+  const grown = RADIUS_PER_ROOT * Math.sqrt(linkCount(degree) + 1);
+  const radius =
+    Math.min(RADIUS_MAX, Math.max(RADIUS_MIN, grown)) / PIXELS_PER_RADIUS;
+  return focus ? radius + FOCUS_BUMP : radius;
 }
 
+/**
+ * How much the dots of a fitted drawing shrink. Obsidian zooms out to fit a
+ * large graph and its dots shrink with the zoom; here the fit does not count
+ * as zooming, so the crowd does.
+ */
+export function crowdedScale(count: number): number {
+  return count > UNCROWDED ? Math.cbrt(UNCROWDED / count) : 1;
+}
+
+/** Links of each dot: a note's link to itself is no line, and counts two. */
 export function degreeByNode(
   edges: readonly { source: string; target: string }[],
+  nodes: readonly { id: string; selfLinked?: boolean }[] = [],
 ): Map<string, number> {
   const degrees = new Map<string, number>();
   for (const edge of edges) {
     addLink(degrees, edge.source);
     if (edge.target !== edge.source) {
       addLink(degrees, edge.target);
+    }
+  }
+  for (const node of nodes) {
+    if (node.selfLinked) {
+      addLink(degrees, node.id);
+      addLink(degrees, node.id);
     }
   }
   return degrees;
@@ -137,6 +171,29 @@ export function edgeThickness(count: number): number {
   }
   const grown = EDGE_THICKNESS + Math.log2(count) * 0.12;
   return Math.min(EDGE_THICKNESS_MAX, grown);
+}
+
+/** Whether the pointer stayed put from press to release, in CSS pixels. */
+export function isClick(
+  press: { x: number; y: number },
+  release: { x: number; y: number },
+): boolean {
+  return Math.hypot(release.x - press.x, release.y - press.y) < CLICK_SLOP;
+}
+
+/**
+ * Whether a release ends a drag. A touch event has no place of its own: Sigma
+ * has already measured how far its tap went.
+ */
+export function isDrag(
+  press: { x: number; y: number } | undefined,
+  release: { clientX?: number; clientY?: number },
+): boolean {
+  const { clientX, clientY } = release;
+  if (!press || clientX === undefined || clientY === undefined) {
+    return false;
+  }
+  return !isClick(press, { x: clientX, y: clientY });
 }
 
 export function keptNodeIds(
@@ -171,9 +228,18 @@ export function showsEveryLabel(nodeCount: number): boolean {
   return nodeCount > 0 && nodeCount <= READABLE_NODE_COUNT;
 }
 
+/**
+ * Whether the rest of the drawing fades behind the highlight. Past a few
+ * thousand dots, restyling each one would stall every move of the pointer.
+ */
+export function fadesRest(nodeCount: number): boolean {
+  return nodeCount <= FADE_UP_TO;
+}
+
 export function nodeLook(node: NodeRef, hover: HoverRef): NodeLook {
   const readable = showsEveryLabel(hover.nodeCount);
-  if (hover.id === undefined) {
+  const isUntouched = !fadesRest(hover.nodeCount) && node.id !== hover.id;
+  if (hover.id === undefined || isUntouched) {
     return idleNode(node.focus, readable);
   }
   if (hover.kept.has(node.id)) {
@@ -187,10 +253,15 @@ export function edgeLook(
   hover: HoverRef,
   theme: GraphTheme,
 ): EdgeLook {
-  if (hover.id !== undefined && edgeKept(edge, hover.kept)) {
+  const fades = fadesRest(hover.nodeCount);
+  // A large drawing lights only the lines of the hovered dot.
+  const isLit = fades
+    ? edgeKept(edge, hover.kept)
+    : edge.source === hover.id || edge.target === hover.id;
+  if (hover.id !== undefined && isLit) {
     return { color: theme.accent, opacity: 1, zIndex: 1 };
   }
-  const opacity = hover.id === undefined ? 1 : DIM_OPACITY;
+  const opacity = hover.id === undefined || !fades ? 1 : DIM_OPACITY;
   return { color: theme.edge, opacity, zIndex: 0 };
 }
 
@@ -201,6 +272,7 @@ export function nodeStyle(theme: GraphTheme) {
     y: { attribute: "y" },
     size: { attribute: "size", defaultValue: NODE_RADIUS_MIN },
     color: { attribute: "color", defaultValue: "#8a8a8a" },
+    opacity: { attribute: "opacity", defaultValue: 1 },
     label: { attribute: "label" },
     labelColor: theme.label,
     labelFont: theme.font,
@@ -209,7 +281,19 @@ export function nodeStyle(theme: GraphTheme) {
     labelPosition: "below" as const,
     cursor: "pointer",
     labelCursor: "pointer",
-    backdropVisibility: "hidden" as const,
+    // The ring round the hovered dot: a backdrop that is only its border.
+    backdropVisibility: {
+      whenState: "isHovered" as const,
+      then: "visible" as const,
+      else: "hidden" as const,
+    },
+    backdropArea: "node" as const,
+    backdropColor: NO_PAINT,
+    backdropShadowColor: NO_PAINT,
+    backdropShadowBlur: 0,
+    backdropBorderColor: theme.accent,
+    backdropBorderWidth: RING_WIDTH,
+    backdropPadding: RING_PADDING,
     depth: {
       whenState: "isHovered" as const,
       then: "topNodes" as const,
@@ -218,7 +302,7 @@ export function nodeStyle(theme: GraphTheme) {
     labelVisibility: {
       whenState: "isHovered" as const,
       then: "visible" as const,
-      else: "auto" as const,
+      else: { attribute: "labelVisibility", defaultValue: "auto" as const },
     },
     visibility: {
       whenState: "isHidden" as const,
@@ -235,6 +319,7 @@ export function themeFromCss(input: ThemeInput): GraphTheme {
     accent: paint(input.accent, FALLBACK_ACCENT),
     font: input.font.trim() || FALLBACK_FONT,
     edge: edgeColor(input.border, label),
+    missing: withAlpha(paint(input.faint ?? "", label), MISSING_ALPHA),
   };
 }
 
@@ -313,7 +398,8 @@ function paint(value: string, fallback: string): string {
 function parseRgb(
   color: string,
 ): { r: number; g: number; b: number } | undefined {
-  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color.trim());
+  // Eight digits carry an alpha of their own, which the caller replaces.
+  const hex = /^#([\da-f]{3}|[\da-f]{6})(?:[\da-f]{2})?$/i.exec(color.trim());
   if (hex?.[1]) {
     return hexRgb(hex[1]);
   }

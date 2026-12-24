@@ -2,12 +2,15 @@ import type { NoteMetadata } from "../../markdown/metadata";
 import { linkpathOf, linkSyntax } from "../../markdown/metadata/linkpaths";
 import { tagsPropertyKey } from "../../markdown/tags/grammar";
 import {
-  extensionOf,
   folderOf,
   isMarkdownPath,
+  nameOf,
   stemOf,
+  withoutNoteExtension,
   type LinkSyntax,
 } from "../../shared/vault-path";
+import { isNoteDot, unresolvedNodeId } from "./neighbourhood";
+import { runSteps } from "./steps";
 
 export interface GraphNote {
   path: string;
@@ -22,7 +25,7 @@ export interface ResolvedTarget {
 export interface NoteNode {
   id: string;
   path: string;
-  /** The file's name without extension, as Obsidian labels a node. */
+  /** The file's name, a Markdown note's without extension, as in Obsidian. */
   title: string;
   /** The `title` property, which only the text filter reads. */
   alternativeTitle?: string;
@@ -32,8 +35,10 @@ export interface NoteNode {
   tags: readonly string[];
   /** Its metadata is not parsed yet. */
   indexing: boolean;
-  /** No link to or from another note. */
-  orphan: boolean;
+  /** It links itself, which adds to its size but is no line. */
+  selfLinked?: boolean;
+  /** A link target that names no file, as Obsidian draws one. */
+  missing?: boolean;
 }
 
 export interface NoteEdge {
@@ -48,58 +53,91 @@ export interface NoteGraph {
   edges: NoteEdge[];
 }
 
-/** Note graph for one vault. Edges are directed and aggregated. */
-export function buildNoteGraph(input: {
+export interface NoteGraphInput {
   notes: readonly GraphNote[];
   resolve(
     linktext: string,
     sourcePath: string,
     syntax: LinkSyntax,
   ): ResolvedTarget;
-}): NoteGraph {
-  const nodes = noteNodes(input.notes);
-  const byPath = new Map(nodes.map((node) => [node.path, node]));
-  const counts = new Map<string, number>();
-  const neighbours = new Map<string, Set<string>>(
-    nodes.map((node) => [node.id, new Set()]),
-  );
-  for (const note of input.notes) {
-    const source = byPath.get(note.path);
-    if (!source || !note.metadata) {
-      continue;
+}
+
+/** The graph while its notes' links are read. */
+interface Building {
+  notes: Map<string, NoteNode>;
+  missing: Map<string, NoteNode>;
+  counts: Map<string, number>;
+}
+
+/** Notes linked between two chances to take a turn. */
+const NOTES_PER_STEP = 50;
+
+/** Note graph for one vault. Edges are directed and aggregated. */
+export function buildNoteGraph(input: NoteGraphInput): NoteGraph {
+  return runSteps(noteGraphSteps(input));
+}
+
+export function* noteGraphSteps(
+  input: NoteGraphInput,
+): Generator<void, NoteGraph> {
+  const building: Building = {
+    notes: new Map(noteNodes(input.notes).map((node) => [node.path, node])),
+    missing: new Map(),
+    counts: new Map(),
+  };
+  yield;
+  for (let index = 0; index < input.notes.length; index += 1) {
+    if (index % NOTES_PER_STEP === NOTES_PER_STEP - 1) {
+      yield;
     }
-    for (const link of noteLinks(note.metadata)) {
-      const target = linkedNote(input, source.path, link, byPath);
-      if (target) {
-        recordLink(source.id, target, counts, neighbours);
-      }
+    linkNote(building, input, input.notes[index]!);
+  }
+  yield;
+  return {
+    nodes: [...building.notes.values(), ...building.missing.values()],
+    edges: edgesFrom(building.counts),
+  };
+}
+
+function linkNote(
+  building: Building,
+  input: NoteGraphInput,
+  note: GraphNote,
+): void {
+  const source = building.notes.get(note.path);
+  if (!source || !note.metadata) {
+    return;
+  }
+  for (const link of noteLinks(note.metadata)) {
+    const target = linkedDot(building, input, source.path, link);
+    if (target === source.id) {
+      source.selfLinked = true;
+    } else if (target !== undefined) {
+      const key = `${source.id}\0${target}`;
+      building.counts.set(key, (building.counts.get(key) ?? 0) + 1);
     }
   }
-  for (const node of nodes) {
-    node.orphan = !neighbours.get(node.id)?.size;
-  }
-  return { nodes, edges: edgesFrom(counts) };
 }
 
 export function noteNodes(notes: readonly GraphNote[]): NoteNode[] {
   return notes
-    .filter((note) => isMarkdownPath(note.path))
+    .filter((note) => isNoteDot(note.path))
     .map((note) => {
       const frontmatter = note.metadata?.frontmatter;
       const description = frontmatterText(frontmatter, "description");
       const type = frontmatterText(frontmatter, "type");
       const alternativeTitle = frontmatterText(frontmatter, "title");
+      const isMarkdown = isMarkdownPath(note.path);
       return {
         id: note.path,
         path: note.path,
-        title: stemOf(note.path),
+        title: isMarkdown ? stemOf(note.path) : nameOf(note.path),
         ...(alternativeTitle ? { alternativeTitle } : {}),
         ...(description ? { description } : {}),
         ...(type ? { type } : {}),
         folder: folderOf(note.path),
         tags: frontmatterTags(frontmatter),
-        indexing: note.metadata === undefined,
-        orphan: true,
+        indexing: isMarkdown && note.metadata === undefined,
       };
     });
 }
@@ -131,51 +169,56 @@ function frontmatterTags(
 }
 
 /** Body links/embeds plus frontmatter wikilinks (Obsidian graph includes both). */
-function noteLinks(metadata: NoteMetadata) {
+export function noteLinks(metadata: NoteMetadata) {
   return [...metadata.links, ...metadata.embeds, ...metadata.frontmatterLinks];
 }
 
+/** `[[#Heading]]` or `[t](#heading)`: a link to the note it is written in. */
+export function isInNoteLink(link: { link: string }): boolean {
+  return link.link.startsWith("#");
+}
+
 /**
- * The other note of the scope a link names, if any: a link to the note itself,
- * to nothing, to another kind of file or out of the scope draws no edge.
+ * The dot a link leads to, if one is drawn: an attachment has none, nor has a
+ * file outside the drawing's scope.
  */
-function linkedNote(
-  input: {
-    resolve(
-      linktext: string,
-      sourcePath: string,
-      syntax: LinkSyntax,
-    ): ResolvedTarget;
-  },
+function linkedDot(
+  building: Building,
+  input: NoteGraphInput,
   sourcePath: string,
   link: ReturnType<typeof noteLinks>[number],
-  nodes: Map<string, NoteNode>,
 ): string | undefined {
+  if (isInNoteLink(link)) {
+    return sourcePath;
+  }
   const linktext = linkpathOf(link);
   if (!linktext) {
     return undefined;
   }
-  const { status, path } = input.resolve(
-    linktext,
-    sourcePath,
-    linkSyntax(link),
-  );
-  if (status === "missing" || !path || path === sourcePath) {
-    return undefined;
+  const target = input.resolve(linktext, sourcePath, linkSyntax(link));
+  if (target.status === "missing" || !target.path) {
+    return missingNode(building, withoutNoteExtension(linktext)).id;
   }
-  return extensionOf(path) === "md" && nodes.has(path) ? path : undefined;
+  return building.notes.has(target.path) ? target.path : undefined;
 }
 
-function recordLink(
-  source: string,
-  target: string,
-  counts: Map<string, number>,
-  neighbours: Map<string, Set<string>>,
-): void {
-  const key = `${source}\0${target}`;
-  counts.set(key, (counts.get(key) ?? 0) + 1);
-  neighbours.get(source)?.add(target);
-  neighbours.get(target)?.add(source);
+/** The one dot all links with this name share. */
+function missingNode(building: Building, name: string): NoteNode {
+  const id = unresolvedNodeId(name);
+  let node = building.missing.get(id);
+  if (!node) {
+    node = {
+      id,
+      path: "",
+      title: nameOf(name) || name,
+      folder: "",
+      tags: [],
+      indexing: false,
+      missing: true,
+    };
+    building.missing.set(id, node);
+  }
+  return node;
 }
 
 function edgesFrom(counts: Map<string, number>): NoteEdge[] {

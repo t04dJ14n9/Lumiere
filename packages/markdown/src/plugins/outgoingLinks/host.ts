@@ -2,6 +2,7 @@ import type { Plugin } from "@workshop/core";
 import type {} from "../vault/api";
 import type {} from "../../shared/pdf-link-fragments";
 import type { HostSettings } from "../../shared/host";
+import { missingNoteFile } from "../../shared/link-location";
 import {
   CREATE_COMMAND,
   DISABLE_EXTRA_CONTEXT,
@@ -54,7 +55,7 @@ async function createLinkedNote(
     (await ctx.navigation.resolve({
       root: located.vault.index.root,
       source: sourceUri,
-      path: linkpath,
+      path: missingNoteFile(linkpath),
       create: true,
       folderNote: "",
     }));

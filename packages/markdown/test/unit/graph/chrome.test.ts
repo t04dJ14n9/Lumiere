@@ -49,3 +49,26 @@ test("a new snapshot with the same tags keeps the list and its ticks", (t) => {
     ],
   );
 });
+
+test("Existing files only is a box in the panel, off at first", (t) => {
+  const { window } = new JSDOM("<header></header>");
+  const before = globalThis.document;
+  globalThis.document = window.document;
+  t.after(() => {
+    globalThis.document = before;
+  });
+  const bar = window.document.querySelector("header")!;
+  const chrome = mountChrome(bar, defaultView());
+  const label = [...bar.querySelectorAll("label")].find(
+    (item) => item.textContent === "Existing files only",
+  )!;
+  assert.equal(label.title, "Hide links to notes that do not exist yet");
+  assert.equal(chrome.view().filters.existingOnly, false);
+  label.querySelector("input")!.click();
+  assert.equal(chrome.view().filters.existingOnly, true);
+  const clear = [...bar.querySelectorAll("button")].find(
+    (button) => button.textContent === "Clear filters",
+  )!;
+  clear.click();
+  assert.equal(chrome.view().filters.existingOnly, false);
+});

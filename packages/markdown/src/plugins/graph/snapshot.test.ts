@@ -16,14 +16,13 @@ function note(path: string, body: string): GraphNote {
 }
 
 test("a graph snapshot keeps untyped notes and refuses an oversized payload", () => {
-  const description = "d".repeat(4000);
+  // Paths near the protocol's limit: within the note cap, past the byte cap.
+  const folder = "d".repeat(900);
   const notes: GraphNote[] = [
     note("notes/metrics/topic.md", "---\ntype: metric\ntitle: Topic\n---\n"),
   ];
-  for (let index = 0; index < 400; index += 1) {
-    notes.push(
-      note(`notes/n${index}.md`, `---\ndescription: ${description}\n---\n`),
-    );
+  for (let index = 0; index < 9000; index += 1) {
+    notes.push(note(`${folder}/n${index}.md`, ""));
   }
   const snapshot = presentSnapshot({
     scope,
@@ -39,12 +38,13 @@ test("a graph snapshot keeps untyped notes and refuses an oversized payload", ()
       tags: [],
       folders: [],
       text: "",
+      existingOnly: false,
       showOrphans: true,
     },
-    maxNodes: 2000,
-    maxEdges: 20000,
+    maxNodes: 20_000,
+    maxEdges: 100_000,
   });
-  assert.equal(snapshot.nodes.length, 0);
+  assert.equal(snapshot.nodes.ids.length, 0);
   assert.match(snapshot.reason ?? "", /too large/);
   assert.ok(snapshot.facets.types.includes("metric"));
 });
@@ -67,15 +67,13 @@ test("paths that cannot fit the protocol are left out of the drawing", () => {
       tags: [],
       folders: [],
       text: "",
+      existingOnly: false,
       showOrphans: true,
     },
     maxNodes: 2000,
     maxEdges: 20000,
   });
-  assert.deepEqual(
-    snapshot.nodes.map((node) => node.id),
-    ["notes/ok.md"],
-  );
+  assert.deepEqual(snapshot.nodes.ids, ["notes/ok.md"]);
   assert.equal(snapshot.completeness, "indexing");
 });
 
@@ -96,6 +94,7 @@ test("a vault over the note cap is refused without resolving its links", () => {
       tags: [],
       folders: [],
       text: "",
+      existingOnly: false,
       showOrphans: true,
     },
     maxNodes: 1,
@@ -107,7 +106,7 @@ test("a vault over the note cap is refused without resolving its links", () => {
     return { status: "missing" as const };
   };
   const refused = presentSnapshot({ ...request, resolve });
-  assert.equal(refused.nodes.length, 0);
+  assert.equal(refused.nodes.ids.length, 0);
   assert.match(refused.reason ?? "", /2 notes/);
   assert.deepEqual(refused.facets, { types: [], tags: ["x"], folders: ["a"] });
   assert.equal(resolved, 0);

@@ -3,23 +3,29 @@ import Sigma from "sigma";
 import {
   bindHover,
   bindStagePadding,
+  dotAttributes,
   readTheme,
   retargetHover,
   sigmaOptions,
 } from "./look";
 import {
+  crowdedScale,
   degreeByNode,
+  edgeLook,
   edgeThickness,
+  isDrag,
   nodeRadius,
   type GraphTheme,
   type HoverRef,
 } from "./style";
-import { place } from "./placement";
-import {
-  startLayoutWorker,
-  stopLayoutWorker,
-  type LayoutWorkerSession,
-} from "./worker-boot";
+import type {
+  DrawingEdge as CanvasEdge,
+  DrawingNode as CanvasNode,
+} from "../../plugins/graph/columns";
+import { placeForLayout } from "./placement";
+import { layoutRun, type LayoutRun } from "./layout-run";
+
+export type { CanvasEdge, CanvasNode };
 
 export interface GraphCamera {
   x: number;
@@ -28,34 +34,25 @@ export interface GraphCamera {
   ratio: number;
 }
 
-export interface CanvasNode {
-  id: string;
-  title: string;
-  color: string;
-  /** Its metadata is not parsed yet. */
-  indexing: boolean;
-  /** The note a local graph is drawn around. */
-  focus?: boolean;
-}
-
-export interface CanvasEdge {
-  id: string;
-  source: string;
-  target: string;
-  count: number;
-}
-
 export interface GraphCanvas {
+  /**
+   * Draw these dots. With `keepView` the drawing stays where it is on screen,
+   * instead of being fitted to the pane again.
+   */
   apply(
     nodes: readonly CanvasNode[],
     edges: readonly CanvasEdge[],
     saved: ReadonlyMap<string, { x: number; y: number }>,
+    options?: { keepView?: boolean },
   ): { needsRelayout: boolean };
   relayout(): void;
   stop(): void;
+  /** Hears that a layout run starts (true) or has used its budget (false). */
+  onLayout(listener: (running: boolean) => void): void;
   restoreCamera(state: GraphCamera | undefined): void;
   camera(): GraphCamera;
-  onOpen(listener: (nodeId: string) => void): void;
+  /** A click on a dot; `newTab` for Ctrl, Cmd or middle click. */
+  onOpen(listener: (nodeId: string, newTab: boolean) => void): void;
   onCamera(listener: (state: GraphCamera) => void): void;
   positions(): Map<string, { x: number; y: number }>;
   destroy(): void;
@@ -66,9 +63,9 @@ interface CanvasModel {
   renderer: Sigma;
   positions: Map<string, { x: number; y: number }>;
   previous: Set<string>;
-  workerSession: LayoutWorkerSession | undefined;
-  workerTicket: number;
-  workerUrl: string | undefined;
+  layout: LayoutRun;
+  layoutListener: (running: boolean) => void;
+  isLayingOut: boolean;
   nodes: readonly CanvasNode[];
   edges: readonly CanvasEdge[];
   theme: GraphTheme;
@@ -85,12 +82,18 @@ export function mountCanvas(
   const hover: HoverRef = { id: undefined, kept: new Set(), nodeCount: 0 };
   const model: CanvasModel = {
     graph,
-    renderer: new Sigma(graph, container, sigmaOptions(graph, theme, hover)),
+    renderer: new Sigma(graph, container, sigmaOptions(theme)),
     positions: new Map(),
     previous: new Set(),
-    workerSession: undefined,
-    workerTicket: 0,
-    workerUrl,
+    layout: layoutRun(workerUrl, {
+      moved: (positions) => applyPositions(model, positions),
+      settled: () => {
+        model.isLayingOut = false;
+        model.layoutListener(false);
+      },
+    }),
+    isLayingOut: false,
+    layoutListener: () => {},
     nodes: [],
     edges: [],
     theme,
@@ -98,23 +101,62 @@ export function mountCanvas(
   };
   bindHover(model);
   bindStagePadding(model.renderer);
-  return bindCanvas(model);
+  return bindCanvas(model, container);
 }
 
-function bindCanvas(model: CanvasModel): GraphCanvas {
+/**
+ * Sigma clicks with the left button only: a middle click is the dot under the
+ * pointer. Neither opens anything after a drag.
+ */
+function bindOpen(
+  model: CanvasModel,
+  container: HTMLElement,
+  listener: (nodeId: string, newTab: boolean) => void,
+): void {
+  let press: { x: number; y: number } | undefined;
+  // Captured, so nothing on the way to the canvas can keep the press from us.
+  container.addEventListener(
+    "pointerdown",
+    (event) => {
+      press = { x: event.clientX, y: event.clientY };
+    },
+    true,
+  );
+  model.renderer.on("clickNode", ({ node, event }) => {
+    const original = event.original as MouseEvent;
+    if (!isDrag(press, original)) {
+      listener(node, original.ctrlKey || original.metaKey);
+    }
+  });
+  container.addEventListener("auxclick", (event) => {
+    const isMiddleClick = event.button === 1 && !isDrag(press, event);
+    if (isMiddleClick && model.hover.id !== undefined) {
+      listener(model.hover.id, true);
+    }
+  });
+}
+
+function bindCanvas(model: CanvasModel, container: HTMLElement): GraphCanvas {
   return {
-    apply: (nodes, edges, saved) => applySnapshot(model, nodes, edges, saved),
-    relayout: () => restartWorker(model),
-    stop: () => stopWorker(model),
+    apply: (nodes, edges, saved, options) => {
+      placeView(model, nodes, options?.keepView === true);
+      return applySnapshot(model, nodes, edges, saved);
+    },
+    relayout: () => startLayout(model),
+    stop: () => {
+      model.isLayingOut = false;
+      model.layout.stop();
+    },
+    onLayout(listener) {
+      model.layoutListener = listener;
+    },
     restoreCamera(state) {
       if (state) {
         model.renderer.getCamera().setState(state);
       }
     },
     camera: () => readCamera(model),
-    onOpen(listener) {
-      model.renderer.on("clickNode", ({ node }) => listener(node));
-    },
+    onOpen: (listener) => bindOpen(model, container, listener),
     onCamera(listener) {
       model.renderer
         .getCamera()
@@ -122,10 +164,28 @@ function bindCanvas(model: CanvasModel): GraphCanvas {
     },
     positions: () => model.positions,
     destroy() {
-      stopWorker(model);
+      model.layout.stop();
       model.renderer.kill();
     },
   };
+}
+
+/**
+ * The fitted box is what places the dots on screen: holding it holds them.
+ * Not through a drawing that is mostly new (the first notes of a vault, say),
+ * which the old box need not contain at all.
+ */
+function placeView(
+  { renderer, previous }: CanvasModel,
+  nodes: readonly CanvasNode[],
+  isHeld: boolean,
+): void {
+  const isSameDrawing = shiftCount(previous, nodes) * 3 < previous.size;
+  renderer.setCustomBBox(
+    isHeld && isSameDrawing
+      ? (renderer.getCustomBBox() ?? renderer.getBBox())
+      : null,
+  );
 }
 
 function applySnapshot(
@@ -140,115 +200,46 @@ function applySnapshot(
     model.previous.size === 0 ? 0 : shiftCount(model.previous, nodes);
   const first =
     model.previous.size === 0 && nodes.length > 0 && saved.size === 0;
-  stopWorker(model);
-  place(nodes, edges, saved, model.positions);
-  // Graph updates schedule a draw with the hover set from before this snapshot.
-  // Retarget, then draw again only while a node is highlighted, so the first
-  // frame is not drawn twice.
-  const wasHovering = model.hover.id !== undefined;
-  // Sigma adds nodes one at a time and runs the reducer then. The count has
-  // to be the finished snapshot, or the first notes would look like a tiny graph.
+  model.layout.stop();
+  placeForLayout(nodes, edges, saved, model.positions);
+  // Set before the dots are added: each is styled for the finished drawing.
   model.hover.nodeCount = nodes.length;
-  replaceGraph(model.graph, nodes, edges, {
-    positions: model.positions,
-    edgeColor: model.theme.edge,
-  });
-  retargetHover(model);
-  if (wasHovering) {
-    model.renderer.refresh({ skipIndexation: true });
-  }
+  retargetHover(model, nodes, edges);
+  replaceGraph(model, nodes, edges);
   model.previous = new Set(nodes.map((node) => node.id));
-  if (first) {
-    startWorker(model);
+  // A layout the new drawing interrupted goes on with it.
+  if (first || model.isLayingOut) {
+    startLayout(model);
   }
   return { needsRelayout: shift > 40 };
 }
 
-function restartWorker(model: CanvasModel): void {
-  stopWorker(model);
-  startWorker(model);
-}
-
-function startWorker(model: CanvasModel): void {
-  if (!model.workerUrl || model.nodes.length === 0) {
+function startLayout(model: CanvasModel): void {
+  model.isLayingOut = model.nodes.length > 0;
+  if (!model.isLayingOut) {
+    model.layout.stop();
     return;
   }
-  const ticket = ++model.workerTicket;
-  const scriptUrl = model.workerUrl;
-  void startLayoutWorker({
-    scriptUrl,
-    ticket,
-    isCurrent: (current) => current === model.workerTicket,
-    fetchScript: fetchWorkerSource,
-    createObjectUrl: (source) =>
-      URL.createObjectURL(new Blob([source], { type: "text/javascript" })),
-    revokeObjectUrl: (url) => URL.revokeObjectURL(url),
-    createWorker: (objectUrl) => new Worker(objectUrl, { type: "module" }),
-  }).then((session) => attachWorker(model, ticket, session));
-}
-
-function attachWorker(
-  model: CanvasModel,
-  ticket: number,
-  session: LayoutWorkerSession | undefined,
-): void {
-  if (!session) {
-    return;
-  }
-  if (ticket !== model.workerTicket) {
-    stopLayoutWorker(session, (url) => URL.revokeObjectURL(url));
-    return;
-  }
-  model.workerSession = session;
-  session.worker.onmessage = (event: MessageEvent<unknown>) => {
-    receivePositions(model, event.data);
-  };
-  session.worker.postMessage(layoutMessage(model));
-}
-
-function receivePositions(model: CanvasModel, data: unknown): void {
-  if (
-    !isRecord(data) ||
-    data.type !== "positions" ||
-    !Array.isArray(data.positions)
-  ) {
-    return;
-  }
-  applyPositions(model.graph, model.positions, data.positions);
-}
-
-function layoutMessage(model: CanvasModel): {
-  type: "start";
-  nodes: { id: string; x: number; y: number }[];
-  edges: { source: string; target: string }[];
-} {
-  return {
-    type: "start",
-    nodes: [...model.positions].map(([id, point]) => ({
-      id,
-      x: point.x,
-      y: point.y,
-    })),
-    edges: model.edges.map((edge) => ({
-      source: edge.source,
-      target: edge.target,
-    })),
-  };
-}
-
-async function fetchWorkerSource(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error("Layout worker failed to load");
-  }
-  return response.text();
-}
-
-function stopWorker(model: CanvasModel): void {
-  model.workerTicket += 1;
-  const session = model.workerSession;
-  model.workerSession = undefined;
-  stopLayoutWorker(session, (url) => URL.revokeObjectURL(url));
+  // A new layout is fitted to the pane.
+  model.renderer.setCustomBBox(null);
+  const places = new Map(model.nodes.map((node, place) => [node.id, place]));
+  const positions = new Float32Array(2 * model.nodes.length);
+  model.nodes.forEach((node, place) => {
+    const point = model.positions.get(node.id);
+    positions[2 * place] = point?.x ?? 0;
+    positions[2 * place + 1] = point?.y ?? 0;
+  });
+  const edges = new Uint32Array(
+    model.edges.flatMap((edge) => {
+      const source = places.get(edge.source);
+      const target = places.get(edge.target);
+      return source === undefined || target === undefined
+        ? []
+        : [source, target];
+    }),
+  );
+  model.layoutListener(true);
+  model.layout.start({ type: "start", positions, edges });
 }
 
 function readCamera(model: CanvasModel): GraphCamera {
@@ -257,59 +248,56 @@ function readCamera(model: CanvasModel): GraphCamera {
 }
 
 function replaceGraph(
-  graph: Graph,
+  { graph, positions, hover, theme }: CanvasModel,
   nodes: readonly CanvasNode[],
   edges: readonly CanvasEdge[],
-  drawing: {
-    positions: Map<string, { x: number; y: number }>;
-    edgeColor: string;
-  },
 ): void {
-  const degrees = degreeByNode(edges);
+  const degrees = degreeByNode(edges, nodes);
+  const scale = crowdedScale(nodes.length);
   graph.clear();
   for (const node of nodes) {
-    const point = drawing.positions.get(node.id);
+    const point = positions.get(node.id);
     if (!point) {
       continue;
     }
     graph.addNode(node.id, {
       x: point.x,
       y: point.y,
-      size: nodeRadius(degrees.get(node.id) ?? 0, node.focus === true),
-      color: node.color,
-      label: labelFor(node),
-      focus: node.focus === true,
+      size: scale * nodeRadius(degrees.get(node.id) ?? 0, node.focus === true),
+      ...dotAttributes(node, hover, theme),
     });
   }
   for (const edge of edges) {
     if (!graph.hasNode(edge.source) || !graph.hasNode(edge.target)) {
       continue;
     }
-    graph.addDirectedEdgeWithKey(edge.id, edge.source, edge.target, {
+    const { color, opacity } = edgeLook(edge, hover, theme);
+    graph.addDirectedEdge(edge.source, edge.target, {
       size: edgeThickness(edge.count),
-      color: drawing.edgeColor,
+      color,
+      opacity,
     });
   }
 }
 
-function applyPositions(
-  graph: Graph,
-  positions: Map<string, { x: number; y: number }>,
-  incoming: readonly unknown[],
-): void {
-  for (const value of incoming) {
-    if (!isRecord(value) || typeof value.id !== "string") {
-      continue;
-    }
-    if (typeof value.x !== "number" || typeof value.y !== "number") {
-      continue;
-    }
-    if (!graph.hasNode(value.id)) {
-      continue;
-    }
-    positions.set(value.id, { x: value.x, y: value.y });
-    graph.mergeNodeAttributes(value.id, { x: value.x, y: value.y });
+/** All dots in one graph event: one per dot redraws thousands of times. */
+function applyPositions(model: CanvasModel, incoming: Float32Array): void {
+  if (incoming.length !== 2 * model.graph.order) {
+    return;
   }
+  let at = 0;
+  model.graph.updateEachNodeAttributes(
+    (id, attributes) => {
+      const x = incoming[at]!;
+      const y = incoming[at + 1]!;
+      at += 2;
+      model.positions.set(id, { x, y });
+      attributes.x = x;
+      attributes.y = y;
+      return attributes;
+    },
+    { attributes: ["x", "y"] },
+  );
 }
 
 function shiftCount(
@@ -329,12 +317,4 @@ function shiftCount(
     }
   }
   return count;
-}
-
-function labelFor(node: CanvasNode): string {
-  return node.indexing ? `? ${node.title}` : node.title;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }

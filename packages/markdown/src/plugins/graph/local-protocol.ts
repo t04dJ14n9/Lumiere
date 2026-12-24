@@ -1,5 +1,6 @@
 import { Schema } from "@workshop/core";
 import { defineProtocol } from "../../shared/rpc/protocol";
+import { LOCAL_MAX_EDGES, LOCAL_MAX_NODES } from "./admission";
 import { MAX_SEARCH_LENGTH } from "./local-options";
 
 const options = Schema.object({
@@ -22,6 +23,8 @@ const node = Schema.object({
   focus: Schema.boolean(),
   /** Its metadata is not parsed yet. */
   indexing: Schema.boolean(),
+  /** It links itself, which counts to its size. */
+  selfLinked: Schema.boolean().optional(),
 });
 
 const edge = Schema.object({
@@ -39,8 +42,8 @@ export const localSnapshot = Schema.object({
   completeness: Schema.union(["ready", "indexing"]),
   /** Why nothing, or not everything, is drawn. */
   reason: Schema.string().max(500).optional(),
-  nodes: Schema.array(node).max(2000),
-  edges: Schema.array(edge).max(20000),
+  nodes: Schema.array(node).max(LOCAL_MAX_NODES),
+  edges: Schema.array(edge).max(LOCAL_MAX_EDGES),
 });
 
 /** The Local graph pane's page and the host. The host decides what is drawn; the page owns only its controls. */
@@ -60,6 +63,7 @@ export const localProtocol = defineProtocol("localGraph", {
         scopeId: Schema.string().max(2048),
         nodeId: Schema.string().max(1100),
         generation: Schema.number(),
+        newTab: Schema.boolean().optional(),
       }),
       result: Schema.object({}),
     },

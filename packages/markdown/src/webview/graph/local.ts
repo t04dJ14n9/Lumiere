@@ -70,7 +70,11 @@ function bindLocal(page: {
     if (previous && drawingKey(previous) === drawingKey(snapshot)) {
       return;
     }
-    canvas.apply(snapshot.nodes, snapshot.edges, canvas.positions());
+    const nodes = snapshot.nodes.map((node) => ({
+      ...node,
+      missing: node.kind === "unresolved",
+    }));
+    canvas.apply(nodes, snapshot.edges, canvas.positions());
     // Applying stops the layout. The canvas starts a first drawing's itself;
     // a local graph is small, so any later change is laid out again at once.
     if (previous && previous.nodes.length > 0) {
@@ -83,7 +87,7 @@ function bindLocal(page: {
     void rpc.call(localProtocol, "options", chrome.options()).catch(report);
   });
   chrome.onToggle(persist);
-  canvas.onOpen((nodeId) => {
+  canvas.onOpen((nodeId, newTab) => {
     if (!latest?.scopeId) {
       return;
     }
@@ -92,6 +96,7 @@ function bindLocal(page: {
         scopeId: latest.scopeId,
         nodeId,
         generation: latest.generation,
+        newTab,
       })
       .catch(report);
   });

@@ -2,19 +2,29 @@ import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
 import { contributionId } from "../../shared/setting-schema";
 import { viewTitleWhen } from "../../shared/view-context";
+import {
+  HARD_MAX_EDGES,
+  HARD_MAX_NODES,
+  LOCAL_MAX_EDGES,
+  LOCAL_MAX_NODES,
+} from "./admission";
 import { DEFAULT_DEPTH, MAX_DEPTH, MIN_DEPTH } from "./depth";
 
 export const config = Schema.object({
   maxNodes: Schema.number()
     .min(1)
-    .max(2000)
-    .default(2000)
-    .description("Hard cap on notes drawn in the vault graph."),
+    .max(HARD_MAX_NODES)
+    .default(HARD_MAX_NODES)
+    .description(
+      `Hard cap on dots (notes and missing notes) drawn in the vault graph. The Local Graph pane never draws more than ${LOCAL_MAX_NODES}.`,
+    ),
   maxEdges: Schema.number()
     .min(1)
-    .max(20000)
-    .default(20000)
-    .description("Hard cap on aggregated links drawn in the vault graph."),
+    .max(HARD_MAX_EDGES)
+    .default(HARD_MAX_EDGES)
+    .description(
+      `Hard cap on aggregated links drawn in the vault graph. The Local Graph pane never draws more than ${LOCAL_MAX_EDGES}.`,
+    ),
   defaultMode: Schema.union(["global", "local"])
     .default("global")
     .description("Open the vault graph in global or local mode."),

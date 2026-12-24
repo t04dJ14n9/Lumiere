@@ -32,9 +32,12 @@ export interface DrawnNode {
   title: string;
   /** Its metadata is not parsed yet. */
   indexing: boolean;
+  selfLinked?: boolean;
+  /** Empty for a missing note: the page draws it in the theme's faint colour. */
   color: string;
   colorKey: string;
   focus?: boolean;
+  missing?: boolean;
 }
 
 export interface DrawnGraph {
@@ -79,13 +82,15 @@ function colorNodes(
   focusId: string | undefined,
 ): DrawnNode[] {
   return graph.nodes.map((node) => {
-    const colorKey = keyFor(node, colorBy);
+    const colorKey = node.missing ? "" : keyFor(node, colorBy);
     return {
       id: node.id,
       title: node.title,
       indexing: node.indexing,
-      color: colorFor(colorKey),
+      ...(node.selfLinked ? { selfLinked: true } : {}),
+      color: node.missing ? "" : colorFor(colorKey),
       colorKey,
+      ...(node.missing ? { missing: true } : {}),
       ...(node.id === focusId ? { focus: true } : {}),
     };
   });
@@ -106,7 +111,7 @@ function keyFor(
 
 function legendOf(nodes: readonly DrawnNode[]): DrawnGraph["legend"] {
   const counts = new Map<string, { color: string; count: number }>();
-  for (const node of nodes) {
+  for (const node of nodes.filter((drawn) => !drawn.missing)) {
     const current = counts.get(node.colorKey) ?? {
       color: node.color,
       count: 0,

@@ -33,6 +33,7 @@ export function mountChrome(
   fields.relayout.addEventListener("click", () => relayout());
   fields.clear.addEventListener("click", () => {
     fields.search.value = "";
+    fields.existingOnly.checked = false;
     fields.orphans.checked = true;
     clearChecks(facets);
     listener();
@@ -41,6 +42,7 @@ export function mountChrome(
     fields.mode,
     fields.depth,
     fields.color,
+    fields.existingOnly,
     fields.orphans,
   ]) {
     input.addEventListener("change", () => listener());
@@ -75,6 +77,7 @@ interface Fields {
   depth: HTMLInputElement;
   color: HTMLSelectElement;
   search: HTMLInputElement;
+  existingOnly: HTMLInputElement;
   orphans: HTMLInputElement;
   clear: HTMLButtonElement;
   relayout: HTMLButtonElement;
@@ -105,6 +108,11 @@ function buildControls(root: HTMLElement, initial: GraphViewState): Fields {
   search.type = "search";
   search.placeholder = t("Search title, path or description");
   search.value = initial.filters.text;
+  const existingOnly = checkbox(
+    t("Existing files only"),
+    initial.filters.existingOnly,
+  );
+  existingOnly.label.title = existingOnlyHint();
   const orphans = checkbox(t("Orphans"), initial.filters.showOrphans);
   const clear = button(t("Clear filters"));
   const relayout = button(t("Re-layout"));
@@ -113,6 +121,7 @@ function buildControls(root: HTMLElement, initial: GraphViewState): Fields {
     label(t("Depth"), depth),
     label(t("Color"), color),
     search,
+    existingOnly.label,
     orphans.label,
     clear,
     relayout,
@@ -122,10 +131,16 @@ function buildControls(root: HTMLElement, initial: GraphViewState): Fields {
     depth,
     color,
     search,
+    existingOnly: existingOnly.input,
     orphans: orphans.input,
     clear,
     relayout,
   };
+}
+
+/** What the filter does, in the panel and the pane. */
+export function existingOnlyHint(): string {
+  return t("Hide links to notes that do not exist yet");
 }
 
 function viewFrom(fields: Fields, facets: HTMLElement): GraphViewState {
@@ -140,6 +155,7 @@ function viewFrom(fields: Fields, facets: HTMLElement): GraphViewState {
       tags: groupValues(facets, "tag"),
       folders: groupValues(facets, "folder"),
       text: fields.search.value,
+      existingOnly: fields.existingOnly.checked,
       showOrphans: fields.orphans.checked,
     },
   };

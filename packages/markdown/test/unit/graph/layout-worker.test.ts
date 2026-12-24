@@ -147,18 +147,35 @@ function settle(
 ): Promise<LayoutPoint[]> {
   const worker = globalThis as unknown as {
     onmessage(event: { data: unknown }): void;
-    postMessage(reply: { type: string; positions?: LayoutPoint[] }): void;
+    postMessage(reply: { type: string; positions?: Float32Array }): void;
   };
+  const place = new Map(nodes.map((node, index) => [node.id, index]));
   return new Promise((resolve) => {
     let laid: LayoutPoint[] = [];
     worker.postMessage = (reply) => {
       if (reply.type === "done") {
         resolve(laid);
       } else {
-        laid = reply.positions ?? [];
+        const at = reply.positions!;
+        laid = nodes.map(({ id }, index) => ({
+          id,
+          x: at[2 * index]!,
+          y: at[2 * index + 1]!,
+        }));
       }
     };
-    worker.onmessage({ data: { type: "start", nodes, edges } });
+    worker.onmessage({
+      data: {
+        type: "start",
+        positions: Float32Array.from(nodes.flatMap(({ x, y }) => [x, y])),
+        edges: Uint32Array.from(
+          edges.flatMap(({ source, target }) => [
+            place.get(source)!,
+            place.get(target)!,
+          ]),
+        ),
+      },
+    });
   });
 }
 
@@ -227,4 +244,9 @@ test("the tick budget grows with the neighbourhood and then stops", () => {
   assert.equal(tickBudget(8), 90);
   assert.equal(tickBudget(5000), tickBudget(9000));
   assert.ok(tickBudget(5000) <= 340);
+});
+
+test("a large drawing gets fewer ticks, each of which costs more", () => {
+  assert.ok(tickBudget(10_000) < tickBudget(1_000));
+  assert.ok(tickBudget(10_000) >= 80);
 });

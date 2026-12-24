@@ -273,8 +273,9 @@ or not yet:
 - **Native views, not panes.** The outline, backlinks and tags are views
   of VSCodian's own activity-bar container, which is always there and never
   changes the Explorer. There is no search pane (VS Code's Find in Files searches the
-  workspace) and no Dataview. The graph refuses a vault of more than 2,000 notes or
-  20,000 links instead of sampling it, and has no 3D view.
+  workspace) and no Dataview. The graph refuses more than 20,000 dots (notes and
+  missing notes) or 100,000 links instead of sampling them, the Local Graph pane
+  more than 2,000 dots or 20,000 links, and there is no 3D view.
 - **Footnote references** are superscript numbers in the paper style, not
   Obsidian's.
 - **Not implemented:** Reading view, Canvas, bookmarks, Publish and Sync.

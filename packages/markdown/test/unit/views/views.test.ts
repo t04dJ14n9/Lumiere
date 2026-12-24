@@ -275,7 +275,7 @@ test("CREATE_COMMAND resolves a new note then opens it", async () => {
   await root.settled();
   await wait();
   await fake.commands.get(CREATE_COMMAND)!(uriOf("Target.md"), "Missing");
-  assert.deepEqual(created, ["Missing@true"]);
+  assert.deepEqual(created, ["Missing.md@true"]);
   assert.deepEqual(opened, [{ uri: uriOf("Missing.md") }]);
   await root.dispose();
 });

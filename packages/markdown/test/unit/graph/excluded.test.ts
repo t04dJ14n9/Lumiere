@@ -4,7 +4,7 @@ import { defaultLocalOptions } from "../../../src/plugins/graph/local-options";
 import { protocol } from "../../../src/plugins/graph/protocol";
 import type { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 import { uriOf } from "../views/fakes";
-import { VIEW, graphFixture, tick } from "./fixture";
+import { VIEW, graphFixture, nextDrawing } from "./fixture";
 import { localFixture, settle as settlePane } from "./local-fixture";
 
 const NOTES = {
@@ -20,26 +20,21 @@ function exclude(index: MemoryVaultIndex, ...paths: string[]) {
   }
 }
 
-async function settle(): Promise<void> {
-  for (let i = 0; i < 10; i++) {
-    await tick();
-  }
-}
-
 test("excluded notes are left out of the vault graph", async (t) => {
   const fixture = await graphFixture(NOTES);
   t.after(() => fixture.root.dispose());
   exclude(fixture.memory.index, "Templates/T.md", "Templates/pic.png");
   const panel = await fixture.open();
-  await panel.page.call(protocol, "ready", VIEW);
-  await settle();
-  const drawn = panel.snapshots.at(-1)!;
+  const drawn = await nextDrawing(panel, () =>
+    panel.page.call(protocol, "ready", VIEW),
+  );
   assert.deepEqual(
     drawn.nodes.map((node) => node.id),
     ["A.md", "B.md"],
   );
   assert.deepEqual(drawn.facets.tags, []);
   assert.deepEqual(drawn.facets.folders, []);
+  assert.ok(drawn.nodes.every((node) => !node.missing));
 });
 
 test("the panel's Local mode still draws around an excluded note in front", async (t) => {
@@ -50,19 +45,14 @@ test("the panel's Local mode still draws around an excluded note in front", asyn
   t.after(() => fixture.root.dispose());
   exclude(fixture.memory.index, "T.md");
   const panel = await fixture.open();
-  await panel.page.call(protocol, "ready", {
-    ...VIEW,
-    saved: true,
-    mode: "local",
-  });
-  await settle();
-  assert.deepEqual(
-    panel.snapshots
-      .at(-1)!
-      .nodes.map((node) => node.id)
-      .sort(),
-    ["B.md", "T.md"],
+  const drawn = await nextDrawing(panel, () =>
+    panel.page.call(protocol, "ready", {
+      ...VIEW,
+      saved: true,
+      mode: "local",
+    }),
   );
+  assert.deepEqual(drawn.nodes.map((node) => node.id).sort(), ["B.md", "T.md"]);
 });
 
 async function paneOn(focus: string, t: { after(fn: () => void): void }) {

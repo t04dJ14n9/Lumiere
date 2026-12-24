@@ -2,6 +2,7 @@ import { t } from "@workshop/l10n";
 import { MAX_DEPTH, MIN_DEPTH } from "../../plugins/graph/depth";
 import type { LocalGraphOptions } from "../../plugins/graph/local-options";
 import type { LocalSnapshot } from "../../plugins/graph/local-snapshot";
+import { existingOnlyHint } from "./chrome";
 
 export interface LocalChrome {
   options(): LocalGraphOptions;
@@ -81,6 +82,7 @@ function buildFields(root: HTMLElement): Fields {
   const tags = checkbox(root, t("Tags"));
   const attachments = checkbox(root, t("Attachments"));
   const existingOnly = checkbox(root, t("Existing files only"));
+  existingOnly.parentElement!.title = existingOnlyHint();
   const orphans = checkbox(root, t("Orphans"));
   const depth = document.createElement("input");
   depth.type = "range";

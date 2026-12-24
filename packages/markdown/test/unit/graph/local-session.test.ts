@@ -301,5 +301,5 @@ test("a changed node cap redraws the visible pane", async (t) => {
   fixture.fake.settings["graph.maxNodes"] = 1;
   listeners.forEach((listener) => listener());
   await settle();
-  assert.match(pane.page.snapshots.at(-1)?.reason ?? "", /more than 1 notes/);
+  assert.match(pane.page.snapshots.at(-1)?.reason ?? "", /more than 1 dots/);
 });

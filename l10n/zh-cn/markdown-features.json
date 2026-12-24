@@ -109,12 +109,9 @@
   "The graph changed enough to keep this layout. Re-layout draws it again.": "关系图谱变化较大，已保留当前布局。重新布局会再次绘制它。",
   "The note changed while the heading was dragged. Try again.": "拖动标题期间笔记发生了更改。请重试。",
   "The vault index is partial, so some notes may be missing.": "仓库索引不完整，因此部分笔记可能缺失。",
-  "This graph has {0} links. Narrow the filters below {1}.": "此关系图谱包含 {0} 条链接。请缩小筛选范围，使链接数低于 {1}。",
-  "This graph has {0} notes. Narrow the filters below {1}.": "此关系图谱包含 {0} 篇笔记。请缩小筛选范围，使笔记数低于 {1}。",
   "This graph is too large to draw. Lower the depth.": "此关系图谱过大，无法绘制。请降低深度。",
   "This graph is too large to draw. Narrow the filters.": "此关系图谱过大，无法绘制。请缩小筛选范围。",
   "This local graph has more than {0} links. Lower the depth.": "此局部关系图谱包含超过 {0} 条链接。请降低深度。",
-  "This local graph reaches more than {0} notes. Lower the depth.": "此局部关系图谱涉及超过 {0} 篇笔记。请降低深度。",
   "This note is in no workspace folder, so it has no vault to graph.": "此笔记不在任何工作区文件夹中，因此没有可绘制关系图谱的仓库。",
   "This note's path is too long to draw.": "此笔记的路径过长，无法绘制。",
   "Type": "类型",
@@ -202,5 +199,10 @@
   "A tag is already being renamed.": "正在重命名另一个标签。",
   "Failed to rename tag: {0}": "重命名标签失败：{0}",
   "Show or hide the matches in {0}": "显示或隐藏 {0} 中的匹配项",
-  "{0} more rows not shown": "另有 {0} 行未显示"
+  "{0} more rows not shown": "另有 {0} 行未显示",
+  "This graph has {0} links, more than the {1} it draws. Narrow it with the search box, which also takes a folder name, or the Types, Tags and Folders boxes.": "此关系图谱包含 {0} 条链接，超过可绘制的 {1} 条。请用搜索框（也可输入文件夹名）或“类型”“标签”“文件夹”选项缩小范围。",
+  "This graph has {0} notes and {1} missing notes, more than the {2} dots it draws. Narrow it with the search box, which also takes a folder name, or the Types, Tags and Folders boxes, or turn on Existing files only.": "此关系图谱包含 {0} 篇笔记和 {1} 篇不存在的笔记，超过可绘制的 {2} 个节点。请用搜索框（也可输入文件夹名）或“类型”“标签”“文件夹”选项缩小范围，或开启“仅显示存在的文件”。",
+  "This graph has {0} notes, more than the {1} dots it draws. Narrow it with the search box, which also takes a folder name, or the Types, Tags and Folders boxes, or turn on Existing files only.": "此关系图谱包含 {0} 篇笔记，超过可绘制的 {1} 个节点。请用搜索框（也可输入文件夹名）或“类型”“标签”“文件夹”选项缩小范围，或开启“仅显示存在的文件”。",
+  "This local graph reaches more than {0} dots. Lower the depth.": "此局部关系图谱涉及超过 {0} 个节点。请降低深度。",
+  "Hide links to notes that do not exist yet": "隐藏指向尚不存在的笔记的链接"
 }

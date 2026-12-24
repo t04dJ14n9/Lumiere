@@ -7,6 +7,7 @@ import { contributionId } from "../../shared/setting-schema";
 import { versionStamp } from "../../shared/version-stamp";
 import type { Vault, VaultIndex } from "../vault/api";
 import { graphPanelHtml } from "./html";
+import { openDot } from "./open-dot";
 import { defaultLocalOptions, readLocalOptions } from "./local-options";
 import type { LocalGraphOptions } from "./local-options";
 import { localProtocol } from "./local-protocol";
@@ -344,15 +345,16 @@ async function openNode(state: PaneState, params: OpenParams): Promise<void> {
     return;
   }
   const kind = drawn.admitted.get(params.nodeId);
-  if (kind !== "note" && kind !== "attachment") {
-    return;
-  }
-  const file = drawn.vault.index.file(params.nodeId);
-  if (!file) {
+  // A tag is not a file; Obsidian searches it, which the pane does not.
+  if (kind === undefined || kind === "tag") {
     return;
   }
   // The pane follows the note that opens; it does not refocus by itself.
-  await state.ctx.vaults.open(file.uri);
+  await openDot(state.ctx, {
+    vault: drawn.vault,
+    nodeId: params.nodeId,
+    newTab: params.newTab,
+  });
 }
 
 function detach(state: PaneState, endpoint: Endpoint | undefined): void {

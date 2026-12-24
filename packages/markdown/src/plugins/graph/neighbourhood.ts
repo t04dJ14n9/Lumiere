@@ -1,3 +1,4 @@
+import { isMarkdownPath } from "../../shared/vault-path";
 import type { LocalGraphOptions } from "./local-options";
 
 export type LocalNodeKind = "note" | "attachment" | "tag" | "unresolved";
@@ -25,7 +26,7 @@ export interface LinkLookup {
   incoming(path: string): readonly { path: string; count: number }[];
   /** Links out of a note that name no file: name → count (`unresolvedLinks`). */
   unresolved(path: string): ReadonlyMap<string, number>;
-  /** Whether a vault path is a Markdown note (other files are attachments). */
+  /** Whether a vault path is a note (`isNoteDot`; other files are attachments). */
   isNote(path: string): boolean;
   /** A note's tags, each with its `#`. */
   tags(path: string): readonly string[];
@@ -49,10 +50,18 @@ type Traversal = Pick<
   | "existingOnly"
 >;
 
+/** A file that is a dot in its own right, not an attachment, as in Obsidian. */
+export const isNoteDot = (path: string) =>
+  isMarkdownPath(path) || /\.(?:canvas|base)$/iu.test(path);
+
 // Tag and unresolved nodes are not vault paths. Paths are relative, so a
 // leading slash never names a file.
 export const tagNodeId = (tag: string) => `/tag/${tag}`;
-export const unresolvedNodeId = (name: string) => `/unresolved/${name}`;
+const UNRESOLVED = "/unresolved/";
+export const unresolvedNodeId = (name: string) => `${UNRESOLVED}${name}`;
+/** The name a missing note's id carries; `undefined` for any other id. */
+export const unresolvedName = (id: string) =>
+  id.startsWith(UNRESOLVED) ? id.slice(UNRESOLVED.length) : undefined;
 
 interface Walk {
   lookup: LinkLookup;
