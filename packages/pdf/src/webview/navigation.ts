@@ -281,7 +281,7 @@ const NAVIGATION_KEYS = [
 
 /** Elements whose keys belong to them, not to reading. */
 const OWN_KEYS =
-  'input, textarea, select, [contenteditable], [role="slider"], [role="spinbutton"], [role="listbox"], [role="menu"], [role="combobox"], .view-menu, .side-panel';
+  'input, textarea, select, [contenteditable], [role="slider"], [role="spinbutton"], [role="listbox"], [role="menu"], [role="combobox"], .side-panel';
 
 const INTERRUPTING_EVENTS = ["wheel", "pointerdown", "touchstart", "keydown"];
 

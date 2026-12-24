@@ -1,5 +1,5 @@
 import type { BacklinkLookup } from "../../pdfBacklinks/lookup";
-import type { VscodePdfFiles } from "../../../pdf-files";
+import type { PdfFiles } from "../../../../shared/host";
 import type { PdfTextReader } from "../../../pdf-text/reader";
 import type { PdfPanels } from "../../pdf/panels";
 import type { AgentHandoff } from "../handoff";
@@ -14,7 +14,7 @@ import type { NoteSelections } from "../note-selections";
 export interface BridgeDeps {
   panels: PdfPanels;
   /** PDF files and the files kept beside them. */
-  files: VscodePdfFiles;
+  files: PdfFiles;
   /** Plugin-owned, so it outlives one server run. */
   lastPdf: LastPdf;
   handoff: AgentHandoff;

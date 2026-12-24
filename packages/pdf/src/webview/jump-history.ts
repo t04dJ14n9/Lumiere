@@ -42,8 +42,6 @@ export function useJumpHistory(
     handle: history.handle,
     back: state.back,
     forward: state.forward,
-    onBack: () => history.traverse("back"),
-    onForward: () => history.traverse("forward"),
   };
 }
 
@@ -150,11 +148,6 @@ class JumpHistoryController {
         return false;
     }
   };
-
-  traverse(direction: "back" | "forward"): void {
-    this.finishJump();
-    postToHost({ type: "historyTraverse", direction });
-  }
 
   dispose(): void {
     this.intent.advance();

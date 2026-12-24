@@ -21,11 +21,11 @@ const reads: Record<string, { page?: number; quote?: string }> = {
   "page=7": { page: 7 },
   "page=4": { page: 4 },
   "page=1": { page: 1 },
-  "page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention": {
+  "page=3:~:text=Scaled%20dot%2Dproduct%2C%20attention": {
     page: 3,
     quote: "Scaled dot-product, attention",
   },
-  "page=8#:~:text=from%20here,to%20there": {
+  "page=8:~:text=from%20here,to%20there": {
     page: 8,
     quote: "from here … to there",
   },
@@ -51,8 +51,8 @@ test("a PDF lists the notes that link to it, each link with its page and passage
   const { vaults } = memoryVaults({
     "papers/a.pdf": "",
     "N1.md": [
-      "[p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]]",
-      "[start](papers/a.pdf#page=8#:~:text=from%20here,to%20there)",
+      "[p. 3](papers/a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]]",
+      "[start](papers/a.pdf#page=8:~:text=from%20here,to%20there)",
     ].join("\n"),
     "N2.md": "[[a.pdf]] and [[a.pdf#page=7|seven]]",
     "N3.md": "No link here, only papers/a.pdf as words.",
@@ -67,9 +67,9 @@ test("a PDF lists the notes that link to it, each link with its page and passage
         [
           "N1 (3)",
           [
-            "p. 3 · “Scaled dot-product, attention” ([p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
-            "p. 2 ([p. 3](papers/a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
-            "p. 8 · “from here … to there” ([start](papers/a.pdf#page=8#:~:text=from%20here,to%20there))",
+            "p. 3 · “Scaled dot-product, attention” ([p. 3](papers/a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
+            "p. 2 ([p. 3](papers/a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
+            "p. 8 · “from here … to there” ([start](papers/a.pdf#page=8:~:text=from%20here,to%20there))",
           ],
         ],
         [
@@ -114,7 +114,7 @@ test("a passage is shortened to its first 60 characters", async () => {
   const quote = "word ".repeat(20).trim();
   const { vaults } = memoryVaults({
     "a.pdf": "",
-    "N.md": "[x](a.pdf#page=1#:~:text=long)",
+    "N.md": "[x](a.pdf#page=1:~:text=long)",
   });
   const tree = new BacklinksTree(vaults, undefined, undefined, {
     read: () => ({ page: 1, quote }),
@@ -124,7 +124,7 @@ test("a passage is shortened to its first 60 characters", async () => {
   const [row] = await tree.children(linked!);
   const [line] = await tree.children(row!);
   assert.equal(line!.label, `p. 1 · “${quote.slice(0, 59)}…”`);
-  assert.equal(line!.description, "[x](a.pdf#page=1#:~:text=long)");
+  assert.equal(line!.description, "[x](a.pdf#page=1:~:text=long)");
 });
 
 test("without VSCodian PDF's reader a PDF's rows name no page", async () => {

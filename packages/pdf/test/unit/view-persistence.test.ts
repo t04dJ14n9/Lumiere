@@ -46,6 +46,7 @@ function open(preferences: ViewPreferences) {
     {
       extensionUri: vscode.Uri.file("/extension") as never,
       toolbar: { mode: "chrome" },
+      saveSidePanel: () => undefined,
       settings: preferences.settings(uri),
       position: preferences.position(uri),
       savePosition: (position) => preferences.save(uri, position),

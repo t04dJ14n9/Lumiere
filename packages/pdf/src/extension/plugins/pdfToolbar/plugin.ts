@@ -18,7 +18,7 @@ import { StatusBar } from "./status-bar";
 /**
  * Where the viewer's controls are: the status bar entries for the active PDF
  * (in the `chrome` mode), the strip in each side panel, page colors, the
- * setting's live updates, and the command that picks the mode. Slim and floating viewer bars are removed.
+ * setting's live updates, and the command that picks the mode.
  */
 export const pdfToolbarPlugin: Plugin = {
   name: manifest.id,
@@ -26,7 +26,6 @@ export const pdfToolbarPlugin: Plugin = {
   apply(ctx) {
     const panels = ctx.pdfPanels;
     const preferences = ctx.own(new ToolbarPreferences(), "preferences");
-    keepTitleActionsHidden(ctx);
     const statusBar = ctx.own(new StatusBar(panels), "statusBar");
     ctx.own(
       panels.provideViewerToolbar(() => preferences.settings),
@@ -41,27 +40,6 @@ export const pdfToolbarPlugin: Plugin = {
     publishPageColors(panels);
   },
 };
-
-function keepTitleActionsHidden(ctx: Context): void {
-  // Title-bar PDF strip is gone; keep the context key true so leftover
-  // when-clauses that still mention `!titleActionsInMenu` stay off.
-  void vscode.commands.executeCommand(
-    "setContext",
-    "vscodian.pdf.titleActionsInMenu",
-    true,
-  );
-  ctx.own(
-    {
-      dispose: () =>
-        vscode.commands.executeCommand(
-          "setContext",
-          "vscodian.pdf.titleActionsInMenu",
-          false,
-        ),
-    },
-    "context key",
-  );
-}
 
 function wireToolbarFollow(
   ctx: Context,

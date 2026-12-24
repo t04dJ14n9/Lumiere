@@ -6,7 +6,7 @@ import type {
   AnnotationRef,
 } from "@embedpdf/react/annotation";
 import { AnnotationStore } from "../../src/host/viewer/annotation-store";
-import type { PdfAnnotationFiles, PdfFiles } from "../../src/shared/host";
+import type { PdfFiles } from "../../src/shared/host";
 import { parseViewerMessage } from "../../src/shared/messages";
 import {
   parseAnnotations,
@@ -17,6 +17,7 @@ import {
   type SessionHost,
 } from "../../src/webview/annotation-store-session";
 import { bundle, refOn } from "./support/bundle";
+import { fakeAnnotationFiles, fakePdfFiles } from "./support/pdf-files";
 
 /**
  * Two panes of one PDF, each a real `StoreSession` (the viewer) with the parts
@@ -55,7 +56,7 @@ function gate() {
   return { closed, open };
 }
 
-function annotationFile(withFiles = true) {
+function annotationFile() {
   const file: {
     text: string | undefined;
     failWrites: boolean;
@@ -63,7 +64,7 @@ function annotationFile(withFiles = true) {
     readGate?: Promise<void> | undefined;
     writeGate?: Promise<void> | undefined;
   } = { text: undefined, failWrites: false };
-  const annotations: PdfAnnotationFiles = {
+  const annotations = fakeAnnotationFiles({
     read: async () => {
       activity += 1;
       await file.readGate;
@@ -77,11 +78,8 @@ function annotationFile(withFiles = true) {
       }
       file.text = text;
     },
-  };
-  const files = {
-    ...(withFiles ? { annotations } : {}),
-    displayPath: () => "paper.pdf",
-  } as unknown as PdfFiles;
+  });
+  const files = fakePdfFiles({ annotations, displayPath: () => "paper.pdf" });
   return { file, files };
 }
 
@@ -714,19 +712,15 @@ test("a pane whose saves keep failing holds none of them for an answer, and each
   assert.equal(one.saves(), 65);
 });
 
-test("a save the host refused, or had nowhere to keep, is answered and held for nothing", async () => {
+test("a save the host refused is answered and held for nothing", async () => {
   const refused = await openPane(annotationFile().files, 1);
   refused.refuseSaves();
-  const nowhere = await openPane(annotationFile(false).files, 1);
-  for (const pane of [refused, nowhere]) {
-    for (let edit = 0; edit < 20; edit++) {
-      pane.create({ nm: `uuid-x${edit}`, contents: "x" });
-      await settle();
-    }
-    assert.equal(pane.retained(), 0);
-    assert.equal(pane.answers(), 20);
+  for (let edit = 0; edit < 20; edit++) {
+    refused.create({ nm: `uuid-x${edit}`, contents: "x" });
+    await settle();
   }
-  assert.equal(nowhere.errors().length, 1);
+  assert.equal(refused.retained(), 0);
+  assert.equal(refused.answers(), 20);
 });
 
 test("a save the host kept is answered once, in the pane that sent it and not in the other", async () => {
@@ -758,7 +752,7 @@ test("another window commits after the first read; the writer retries its operat
   const { file, files } = annotationFile();
   const peer = serializeAnnotations(bundle([{ ref: refOn(1), ...N }]))!;
   let attempts = 0;
-  files.annotations!.replace = async (_uri, _hash, { disk, written }) => {
+  files.annotations.replace = async (_uri, _hash, { disk, written }) => {
     if (++attempts === 1) {
       file.text = peer;
     }
@@ -862,14 +856,14 @@ test("a queued highlight saves both edits after the first write fails", async ()
   const { file, files } = annotationFile();
   const pane = await openPane(files, 1);
   const first = gate();
-  const write = files.annotations!.write;
+  const replace = files.annotations.replace;
   let attempts = 0;
-  files.annotations!.write = async (...args) => {
+  files.annotations.replace = async (...args) => {
     if (++attempts === 1) {
       await first.closed;
       throw new Error("disk full");
     }
-    await write(...args);
+    return replace(...args);
   };
   pane.create(M);
   await settle();

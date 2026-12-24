@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { scrollBy } from "./stage-support";
-import { open, pageOffset } from "./viewer-support";
+import { lastView, open, pageOffset, sendAction } from "./viewer-support";
+
+async function zoomPercent(page: Page): Promise<number> {
+  return ((await lastView(page)) as { zoomPercent: number }).zoomPercent;
+}
 
 test("reloads keep the one engine, and closing the page stops it and its workers", async ({
   page,
@@ -56,19 +60,15 @@ async function settledWorkerCount(page: Page): Promise<number> {
 
 test("a reloaded file reopens at the same place and zoom", async ({ page }) => {
   await open(page);
-  const field = page.getByRole("textbox", { name: "Page" });
-  const zoom = page.getByRole("textbox", { name: "Zoom" });
-  await zoom.fill("300");
-  await zoom.press("Enter");
-  await expect(zoom).toHaveValue("300");
-  await field.fill("7");
-  await field.press("Enter");
+  await sendAction(page, { action: "setZoom", percent: 300 });
+  await expect.poll(() => zoomPercent(page)).toBe(300);
+  await sendAction(page, { action: "goToPage", page: 7 });
   await expect
     .poll(async () => Math.abs((await pageOffset(page, 7))!))
     .toBeLessThan(16);
   // Partway down page 7.
   await scrollBy(page, { top: 200 });
-  await expect(field).toHaveValue("7");
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 7 });
   // The viewer remembers the place from its scroll events; let them arrive
   // before the reload.
   await page.evaluate(
@@ -81,6 +81,8 @@ test("a reloaded file reopens at the same place and zoom", async ({ page }) => {
 
   await page.evaluate(async () => {
     document.querySelector(".viewer")!.classList.add("before-reload");
+    // Only what the reloaded viewer reports is looked at from here on.
+    (window as unknown as { __messages: unknown[] }).__messages.length = 0;
     const data = await (await fetch("/fixtures/outline.pdf")).arrayBuffer();
     (window as unknown as { hostSend: (message: unknown) => void }).hostSend({
       type: "load",
@@ -92,38 +94,39 @@ test("a reloaded file reopens at the same place and zoom", async ({ page }) => {
   await expect(
     page.locator('.viewer:not(.before-reload) .page[data-page-index="6"] img'),
   ).toBeVisible();
-  await expect(zoom).toHaveValue("300");
-  await expect(field).toHaveValue("7");
+  await expect
+    .poll(() => lastView(page))
+    .toMatchObject({ page: 7, zoomPercent: 300 });
   await expect
     .poll(async () => Math.abs((await pageOffset(page, 7))! - before))
     .toBeLessThan(2);
 });
 
-test("zoom buttons and the zoom field change the zoom", async ({ page }) => {
+test("zoom actions change the zoom, and the pages with it", async ({
+  page,
+}) => {
   await open(page);
-  const zoom = page.getByRole("textbox", { name: "Zoom" });
-  const initial = Number(await zoom.inputValue());
-  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect.poll(() => lastView(page)).toMatchObject({ fit: "width" });
+  const initial = await zoomPercent(page);
+  await sendAction(page, { action: "zoomIn" });
+  await expect.poll(() => zoomPercent(page)).toBeGreaterThan(initial);
+  await sendAction(page, { action: "setZoom", percent: 50 });
+  await expect.poll(() => zoomPercent(page)).toBe(50);
   await expect
-    .poll(async () => Number(await zoom.inputValue()))
-    .toBeGreaterThan(initial);
-  await zoom.fill("50");
-  await zoom.press("Enter");
-  await expect(zoom).toHaveValue("50");
-  const width = (await page
-    .locator('.page[data-page-index="0"]')
-    .boundingBox())!.width;
-  expect(Math.round(width)).toBe(150);
+    .poll(async () =>
+      Math.round(
+        (await page.locator('.page[data-page-index="0"]').boundingBox())!.width,
+      ),
+    )
+    .toBe(150);
 });
 
 test("each Ctrl+wheel notch zooms one step, and small trackpad movements zoom in proportion", async ({
   page,
 }) => {
   await open(page);
-  const zoom = page.getByRole("textbox", { name: "Zoom" });
-  await zoom.fill("100");
-  await zoom.press("Enter");
-  await expect(zoom).toHaveValue("100");
+  await sendAction(page, { action: "setZoom", percent: 100 });
+  await expect.poll(() => zoomPercent(page)).toBe(100);
   const box = (await page.locator(".viewport").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   // The viewer leaves Ctrl+wheel to EmbedPDF's zoom, which steps a mouse notch
@@ -134,7 +137,7 @@ test("each Ctrl+wheel notch zooms one step, and small trackpad movements zoom in
     await page.keyboard.down("Control");
     await page.mouse.wheel(0, deltaY);
     await page.keyboard.up("Control");
-    await expect(zoom).toHaveValue(String(Math.round(level)));
+    await expect.poll(() => zoomPercent(page)).toBe(Math.round(level));
   };
   await notch(-100);
   await notch(-100);
@@ -150,7 +153,7 @@ test("each Ctrl+wheel notch zooms one step, and small trackpad movements zoom in
   await page.keyboard.up("Control");
   const pinched = level * Math.exp(0.4);
   await expect
-    .poll(async () => Number(await zoom.inputValue()), { timeout: 10_000 })
+    .poll(() => zoomPercent(page), { timeout: 10_000 })
     .toBeGreaterThan(pinched - 2);
-  expect(Number(await zoom.inputValue())).toBeLessThan(pinched + 2);
+  expect(await zoomPercent(page)).toBeLessThan(pinched + 2);
 });

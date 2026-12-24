@@ -165,7 +165,7 @@ export class AnnotationSave {
   private async diskIsKnown(load: number): Promise<boolean> {
     try {
       const disk = await this.source.diskHash();
-      return disk === undefined || this.knows(load, disk);
+      return this.knows(load, disk);
     } catch {
       return false;
     }
@@ -190,11 +190,7 @@ export class AnnotationSave {
   ): Promise<boolean> {
     // The user confirmed the overwrite: write even if a watcher reload has
     // already begun, so the choice is never a silent no-op (#980).
-    if (!this.files.writeAtomic) {
-      this.reportCannotOverwrite(conflict.load, conflict.write);
-      return false;
-    }
-    return this.write(this.files.writeAtomic, conflict, bytes, sha256);
+    return this.write(conflict, bytes, sha256);
   }
 
   private async saveNow(
@@ -223,11 +219,6 @@ export class AnnotationSave {
       );
       return;
     }
-    if (!this.files.writeAtomic) {
-      this.reportCannotOverwrite(message.load, message.write);
-      this.releaseSaveHold();
-      return;
-    }
     // Hashed before the disk check: the check is the last await before the write.
     const bytes = new Uint8Array(message.data);
     const sha256 = await hashInSlices(bytes);
@@ -246,7 +237,6 @@ export class AnnotationSave {
       return;
     }
     await this.write(
-      this.files.writeAtomic,
       { load: message.load, write: message.write },
       bytes,
       sha256,
@@ -265,7 +255,6 @@ export class AnnotationSave {
 
   /** Write `bytes` over the file and tell the viewer whether it worked; so says the result. */
   private async write(
-    writeAtomic: NonNullable<PdfFiles["writeAtomic"]>,
     { load, write }: Pick<PdfWriteConflict, "load" | "write">,
     bytes: Uint8Array,
     sha256: string,
@@ -274,7 +263,7 @@ export class AnnotationSave {
     this.dirty = "saving";
     let replaced = false;
     try {
-      const written = await writeAtomic(this.fileUri, bytes, sha256);
+      const written = await this.files.writeAtomic(this.fileUri, bytes, sha256);
       // The PDF is rewritten from here on, whatever is reported after it.
       replaced = true;
       this.wrote(load, written.sha256);
@@ -311,19 +300,6 @@ export class AnnotationSave {
    * conflict: the reload already took the disk version, so there is no Keep
    * mine choice to settle. A Keep mine already offered still writes (#980).
    */
-  private reportCannotOverwrite(load: number, write: number): void {
-    this.dirty = "failed";
-    this.deps.error(t("This host cannot overwrite PDF files in place."));
-    this.deps.post({
-      type: "annotationSaveResult",
-      load,
-      write,
-      ok: false,
-      reason: "error",
-      message: "writeAtomic is unavailable",
-    });
-  }
-
   private reportReloaded(
     message: Extract<ViewerMessage, { type: "annotationSave" }>,
   ): void {

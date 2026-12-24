@@ -3,7 +3,6 @@
   "A note can only open a PDF in its workspace folder, so Copy Link for Notes needs the PDF to be in one.": "笔记只能打开其工作区文件夹内的 PDF，因此“复制供笔记使用的链接”要求该 PDF 位于某个工作区文件夹中。",
   "A percentage from 25 to 400": "25 到 400 之间的百分比",
   "Actual size (100%)": "实际大小 (100%)",
-  "Annotations on this PDF are not kept after it closes: this host has nowhere to store them.": "此 PDF 的批注在其关闭后不会保留：此宿主没有可存放它们的位置。",
   "Back to previous location": "返回上一位置",
   "Choose a setting to change": "选择要更改的设置",
   "Choose the PDF to open": "选择要打开的 PDF",
@@ -108,7 +107,6 @@
   "There is no folder to keep this PDF's annotations in": "没有可保存此 PDF 批注的文件夹",
   "This PDF changed on disk while you were saving annotations into it.": "在你将批注保存到此 PDF 时，它在磁盘上发生了更改。",
   "This PDF is not open in the viewer, so its annotations cannot be saved into it yet.": "此 PDF 尚未在查看器中打开，因此暂时无法将批注保存到其中。",
-  "This host cannot overwrite PDF files in place.": "此宿主无法就地覆盖 PDF 文件。",
   "This relative path exists in more than one workspace folder": "此相对路径存在于多个工作区文件夹中",
   "This rewrites the PDF file, so its SHA-256 changes. Annotations kept for the file as it is now stay kept for that version.": "这会重写 PDF 文件，因此其 SHA-256 会改变。为该文件当前版本保存的批注仍会保留给该版本。",
   "Turn On": "开启",
@@ -125,6 +123,5 @@
   "{0} is in a protected folder ({1}), so VSCodian does not write it": "{0} 位于受保护的文件夹中（{1}），因此 VSCodian 不会写入它",
   "{0} is in a protected folder ({1}), so VSCodian does not write it. Its annotations stay in .vscodian/pdf-annotations.": "{0} 位于受保护的文件夹中（{1}），因此 VSCodian 不会写入它。其批注保存在 .vscodian/pdf-annotations 中。",
   "{0} is larger than {1} MB, the most VSCodian PDF opens.": "{0} 大于 {1} MB，超过了 VSCodian PDF 可打开的上限。",
-  "{0} is larger than {1} bytes, the most VSCodian PDF opens.": "{0} 大于 {1} 字节，超过了 VSCodian PDF 可打开的上限。",
   "{0} — page {1}": "{0} — 第 {1} 页"
 }

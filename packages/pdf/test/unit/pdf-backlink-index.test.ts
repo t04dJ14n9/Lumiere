@@ -41,7 +41,7 @@ test("only the PDF's own links are hits, and only those that name a page", () =>
 });
 
 test("../, ./ and a bare name are read from the note's folder", () => {
-  const passage = "#page=3#:~:text=hi";
+  const passage = "#page=3:~:text=hi";
   const [up] = hitsOn("papers/a.pdf", [`../papers/a.pdf${passage}`]);
   assert.deepEqual(
     [up?.pdfKey, up?.page, up?.textFragment?.textStart],
@@ -57,7 +57,6 @@ test("links in the spec form, as Copy Link for Notes writes them, name their pas
     "/p.pdf#page=2:~:text=Scaled%20dot%2Dproduct%20attention",
     "/p.pdf#page=2:~:text=将一个查询和一组,性函数计算得出。",
     "/p.pdf#page=3:~:text=the%20context-,Attention%20is,all%20you%20need",
-    "/p.pdf#page=4#:~:text=older%20links%20still%20read",
     '/p.pdf#page=5:~:text=He%20said%20"no"%20*bold*%20[1]%20$x$!',
     "/p.pdf#page=6",
   ];
@@ -77,7 +76,6 @@ test("links in the spec form, as Copy Link for Notes writes them, name their pas
           textEnd: "all you need",
         },
       ],
-      [4, { textStart: "older links still read" }],
       [5, { textStart: 'He said "no" *bold* [1] $x$!' }],
       [6, undefined],
     ],

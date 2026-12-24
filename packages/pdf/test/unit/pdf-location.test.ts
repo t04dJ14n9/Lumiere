@@ -28,11 +28,11 @@ test("locations round-trip through RFC 8118 link fragments", () => {
   );
 });
 
-test("a link's text directive is the location's passage, in the spec form and the older one", () => {
+test("a link's text directive is the location's passage", () => {
   const passage = { textStart: "dot-product", textEnd: "all keys" };
   for (const fragment of [
     "page=3:~:text=dot%2Dproduct,all%20keys",
-    "#page=3#:~:text=dot%2Dproduct,all%20keys",
+    "#page=3:~:text=dot%2Dproduct,all%20keys",
   ]) {
     assert.deepEqual(parseLocationFragment(fragment), {
       page: 3,

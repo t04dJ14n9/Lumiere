@@ -17,7 +17,7 @@ const expect = baseExpect.configure({ timeout: 30_000 });
 
 // PDF zen mode is core Zen Mode, entered and left with the extension's own
 // commands and keys. The status bar goes while it lasts, and the viewer adds
-// no bar of its own (the floating bar was removed): the PDF controls are the
+// no bar of its own: the PDF controls are the
 // command palette and the keyboard until zen ends (docs/zen.md). Whether the
 // window goes full screen is VS Code's business (and needs a window manager);
 // what is tested is what the extension adds.

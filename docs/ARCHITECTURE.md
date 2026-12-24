@@ -481,7 +481,7 @@ extension host                                       webview (React, EmbedPDF + 
   `pdfNoteOpener`, as the Backlinks view does.
 - **Annotations stay outside the PDF.** They are saved as
   EmbedPDF annotation bundles (`embedpdf/annotations`) named by the PDF’s SHA-256.
-  VSCodian no longer reads files written by VSCodian 0.1.61 or earlier. It merges
+  VSCodian merges
   edits by annotation across panes and windows. The PDF’s bytes change only
   when the user runs **Save Annotations
   into This PDF**, which refuses protected folders.

@@ -29,12 +29,11 @@
     <script>
       // Stand in for VS Code: record what the viewer sends and answer `ready`
       // with the PDF named in ?pdf= (and, with ?goto=, a location right away).
-      // ?toolbar= is the toolbar setting; the tests default to the slim bar,
-      // whose fields and buttons most of them drive. ?sidePanel= is the side panel's state as the editor
-      // would send it with the load.
+      // ?toolbar= is the toolbar setting, chrome by default. ?sidePanel= is the
+      // side panel's state as the editor would send it with the load.
       const parameters = new URLSearchParams(location.search);
       document.getElementById("root").dataset.toolbar =
-        parameters.get("toolbar") ?? "slim";
+        parameters.get("toolbar") ?? "chrome";
       const viewSettings = JSON.parse(parameters.get("view") ?? "{}");
       const sidePanel = parameters.get("sidePanel")
         ? JSON.parse(parameters.get("sidePanel"))

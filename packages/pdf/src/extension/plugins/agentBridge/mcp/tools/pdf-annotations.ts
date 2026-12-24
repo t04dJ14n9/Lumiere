@@ -18,7 +18,7 @@ import { parseAnnotations } from "../../../../../shared/annotation-store";
 import type { PageRect, ViewRect } from "../../../../../shared/geometry";
 import { quoteBoxes } from "../../../../../shared/region-reader";
 import { formatPdfDeepLink } from "../../../../../shared/text-fragment";
-import type { VscodePdfFiles } from "../../../../pdf-files";
+import type { PdfFiles } from "../../../../../shared/host";
 import { MAX_TEXT_PDF_BYTES } from "../../../../pdf-text/reader";
 import { displayPath } from "../../../../workspace-files";
 import type { BridgeDeps } from "../deps";
@@ -91,7 +91,7 @@ async function listAnnotations(path: string | undefined, deps: BridgeDeps) {
 
 /** The hash of a PDF that is not open (an open one reports its own). */
 async function hashOf(
-  files: VscodePdfFiles,
+  files: PdfFiles,
   uri: vscode.Uri,
   file: string,
 ): Promise<string> {
@@ -111,7 +111,7 @@ async function hashOf(
 
 /** The marks of the PDF's file; none when it has none. */
 async function storedMarks(
-  files: VscodePdfFiles,
+  files: PdfFiles,
   uri: vscode.Uri,
   sha256: string,
   file: string,
@@ -129,7 +129,7 @@ async function storedMarks(
     // Damaged: said below, as for a file of another kind.
   }
   throw new ToolError(
-    `The file of VSCodian's marks for ${file} could not be read (damaged, or not an EmbedPDF annotation bundle, such as a file written by VSCodian 0.1.61 or earlier).`,
+    `The file of VSCodian's marks for ${file} could not be read (damaged, or not an EmbedPDF annotation bundle).`,
   );
 }
 

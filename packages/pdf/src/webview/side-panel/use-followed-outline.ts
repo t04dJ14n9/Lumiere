@@ -57,7 +57,7 @@ export function useFollowedOutline(options: {
     if (!items) {
       return;
     }
-    if (currentViewSettings().outlineFollowCursor === false) {
+    if (!currentViewSettings().outlineFollowCursor) {
       last.current = undefined;
       setFollowed(NONE);
       return;

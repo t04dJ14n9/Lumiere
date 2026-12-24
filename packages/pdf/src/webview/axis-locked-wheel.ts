@@ -21,7 +21,7 @@ export class LockedWheel {
     // The lock hears every wheel, the setting on or off, so it knows where a
     // gesture began when the setting changes in the middle of one.
     const axis = this.lock.axisFor(event);
-    if (axis === null || currentViewSettings().predominantAxis === false) {
+    if (axis === null || !currentViewSettings().predominantAxis) {
       return null;
     }
     const across = axis === "y" ? event.deltaX : event.deltaY;

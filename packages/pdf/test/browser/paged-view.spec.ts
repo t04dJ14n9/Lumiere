@@ -5,14 +5,7 @@ import {
   openView,
   pageIndexes,
   send,
-  viewMenu,
 } from "./view-controls-support";
-import {
-  lastSelection,
-  pagePoint,
-  selectText,
-  TEXT_MIDLINE,
-} from "./viewer-support";
 import { scrollLeft, scrollTo, scrollTop } from "./stage-support";
 
 test("page-by-page bounds wheel/keyboard panning and follows page, outline and internal-link destinations", async ({
@@ -38,7 +31,7 @@ test("page-by-page bounds wheel/keyboard panning and follows page, outline and i
   await expect.poll(() => pageIndexes(page)).not.toEqual([4]);
 });
 
-test("the last page reaches the same page-by-page position, and Escape dismisses View without clearing a selection", async ({
+test("the last page reaches the same page-by-page position", async ({
   page,
 }) => {
   await openView(page, { defaultZoom: "actual", scrollMode: "paged" });
@@ -52,16 +45,6 @@ test("the last page reaches the same page-by-page position, and Escape dismisses
       }),
     )
     .toBe(12);
-  await act(page, { action: "goToPage", page: 1 });
-  const at = await pagePoint(page, 1);
-  await selectText(page, at(74, TEXT_MIDLINE), at(205, TEXT_MIDLINE));
-  await expect.poll(() => lastSelection(page)).toMatchObject({ kind: "text" });
-  await viewMenu(page);
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("group", { name: "PDF view controls" }),
-  ).toBeHidden();
-  await expect.poll(() => lastSelection(page)).toMatchObject({ kind: "text" });
 });
 
 for (const scrollDirection of ["vertical", "horizontal"] as const) {

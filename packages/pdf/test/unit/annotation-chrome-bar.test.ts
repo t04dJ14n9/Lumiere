@@ -30,20 +30,14 @@ test("the viewer does not mount an in-viewer annotation bar", () => {
   );
 });
 
-test("the slim bar does not mount an Annotate control", () => {
-  const toolbar = source("src/webview/toolbar.tsx");
-  assert.doesNotMatch(toolbar, /AnnotationToolkit/);
-  assert.doesNotMatch(toolbar, /label="Annotate"/);
-});
-
 test("styles do not reserve a row or strip for an in-viewer annotation bar", () => {
   const base = source("src/webview/styles/base.css");
-  const toolbar = source("src/webview/styles/toolbar.css");
-  assert.doesNotMatch(base, /tool-annotate:not\(\.toolbar-slim\)/);
+  const bar = source("src/webview/styles/search-bar.css");
+  assert.doesNotMatch(base, /tool-annotate/);
   assert.doesNotMatch(base, /annotation-chrome-bar/);
-  assert.doesNotMatch(toolbar, /annotation-chrome-bar/);
-  assert.doesNotMatch(toolbar, /annotation-toolkit/);
-  assert.doesNotMatch(toolbar, /\.color-chip/);
+  assert.doesNotMatch(bar, /annotation-chrome-bar/);
+  assert.doesNotMatch(bar, /annotation-toolkit/);
+  assert.doesNotMatch(bar, /\.color-chip/);
 });
 
 test("annotations have no status bar entry; the palette and a shortcut mark selected text", () => {

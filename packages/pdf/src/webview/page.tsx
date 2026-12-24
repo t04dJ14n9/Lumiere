@@ -21,7 +21,7 @@ export interface PageProps {
   region: RegionSelection | undefined;
   /** The search bar is open: only then are there matches to draw. */
   searching: boolean;
-  /** Paged scrolling: a page turned to fades in (styles/view-controls.css). */
+  /** Paged scrolling: a page turned to fades in (styles/page.css). */
   paged: boolean;
   /** Open a page, from `top` points below its top when given. */
   onOpenPage: (page: number, top?: number) => void;

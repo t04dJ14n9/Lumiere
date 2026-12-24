@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { send } from "./view-controls-support";
 import {
   lastSelection,
+  lastView,
   messages,
   open,
   pagePoint,
@@ -249,9 +250,8 @@ test("with Look Up on, links keep their clicks and a mark its right-click", asyn
   await link.hover();
   await page.waitForTimeout(300);
   await link.click();
-  await expect(page.getByRole("textbox", { name: "Page" })).toHaveValue("5");
-  await page.getByRole("textbox", { name: "Page" }).fill("1");
-  await page.getByRole("textbox", { name: "Page" }).press("Enter");
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 5 });
+  await sendAction(page, { action: "goToPage", page: 1 });
 
   const at = await pagePoint(page, 1);
   const selected = async () =>

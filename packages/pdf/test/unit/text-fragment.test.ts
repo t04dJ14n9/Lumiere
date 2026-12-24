@@ -38,10 +38,9 @@ test("formatPdfDeepLink never emits selection=/search=", () => {
   assert.doesNotMatch(href, /selection=|search=/u);
 });
 
-test("parsePdfDeepLinkFragment reads page and text in the spec form and the old double-hash form", () => {
+test("parsePdfDeepLinkFragment reads page and text, with or without the leading #", () => {
   for (const fragment of [
     "page=2:~:text=Scaled%20dot",
-    "page=2#:~:text=Scaled%20dot",
     "#page=2:~:text=Scaled%20dot",
   ]) {
     assert.deepEqual(parsePdfDeepLinkFragment(fragment), {

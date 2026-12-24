@@ -37,9 +37,7 @@ export interface SweepOptions {
  * The file is removed by the name it was read under, after the probe has
  * answered, while other windows publish. That is safe only because no
  * publication ever reuses a name (see `announce`): that name is still the
- * stale record's, or nothing. A file named `<port>.json`, as an
- * earlier version wrote them, can still be replaced under a sweep by a
- * window of that version that gets the port; that lasts until it reloads.
+ * stale record's, or nothing.
  */
 export async function sweepDiscoveryFiles(
   dir: string,

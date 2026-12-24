@@ -14,7 +14,6 @@ import { currentViewSettings, useRestorePosition } from "./reading-position";
 import { isFindKey, type ViewChoices } from "../shared/view-settings";
 import { usePagingKeys } from "./paging-input";
 import { useSmoothMotion, useSmoothWheel } from "./smooth-scrolling";
-import { zenToolbarMode } from "../shared/zen";
 import { useZen } from "./zen";
 import { useViewLayout } from "./view-layout";
 import { useExposeStageForTests } from "./test-hook";
@@ -31,7 +30,6 @@ import { useToolMode } from "./tool-mode";
 import { currentToolbarSettings } from "./toolbar-settings";
 import { rememberPageColors } from "./page-colors";
 import { useRepaintOnPageColors } from "./page-colors-render";
-import { Toolbar } from "./toolbar";
 import { useViewActions, useViewReporting } from "./view-sync";
 import { useHostMessages } from "./host-messages";
 import { useJumpHistory } from "./jump-history";
@@ -49,16 +47,7 @@ import {
 export function Viewer(): React.JSX.Element {
   useExposeStageForTests();
   const view = useViewerState();
-  const {
-    choices,
-    smooth,
-    toolbar,
-    tool,
-    navigation,
-    history,
-    search,
-    regionsEnabled,
-  } = view;
+  const { choices, smooth, toolbar, tool, navigation, history, search } = view;
   return (
     <div
       className={`viewer tool-${tool} toolbar-${toolbar.mode}${smooth ? " smooth-motion" : ""}`}
@@ -67,16 +56,6 @@ export function Viewer(): React.JSX.Element {
       data-page-layout={choices.pageLayout}
       data-scroll-direction={choices.scrollDirection}
     >
-      {toolbar.mode === "slim" && (
-        <Toolbar
-          navigation={navigation}
-          tool={tool}
-          regionsEnabled={regionsEnabled}
-          choices={choices}
-          run={view.runAction}
-          history={history}
-        />
-      )}
       <div className="workspace">
         <SidePanel
           jumpTo={navigation.jumpTo}
@@ -125,8 +104,8 @@ function useViewerState() {
   useDocumentInput(documentArea, { choices, navigation, smooth });
   const [lookUp, setLookUp] = useState(false);
   const requestLookUp = useLookUp(lookUp);
-  const [setting, setToolbar] = useState(currentToolbarSettings);
-  const [zen, setZen] = useZen();
+  const [toolbar, setToolbar] = useState(currentToolbarSettings);
+  const [, setZen] = useZen();
   const tools = useViewerTools({
     navigation,
     search,
@@ -160,11 +139,8 @@ function useViewerState() {
     search,
     documentArea,
     tool: tools.tool,
-    runAction: tools.runAction,
     isOwnMark: tools.annotationSave.isOwn,
-    regionsEnabled,
-    zen,
-    toolbar: { ...setting, mode: zenToolbarMode(setting.mode, zen) },
+    toolbar,
   };
 }
 
@@ -283,7 +259,7 @@ function useViewerKeys(state: {
   latest.current = state;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      const shortcuts = currentViewSettings().keyboardShortcuts !== false;
+      const shortcuts = currentViewSettings().keyboardShortcuts;
       if (isFindKey(event, { mac: MAC, shortcuts })) {
         event.preventDefault();
         latest.current.search.open();
@@ -303,9 +279,6 @@ function onEscape(state: {
   setTool: (tool: "text" | "region") => void;
 }): void {
   const { search, selection, tool, setTool } = state;
-  if (document.querySelector(".view-menu:popover-open")) {
-    return;
-  }
   if (search.isOpen) {
     search.close();
   } else if (tool === "region" && !selection.region) {

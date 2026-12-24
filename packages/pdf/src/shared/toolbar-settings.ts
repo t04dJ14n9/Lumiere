@@ -2,13 +2,8 @@
  * Where the viewer's controls are (setting `vscodian.pdf.toolbar.mode`):
  *   chrome  VS Code status bar (and Settings / command palette)
  *   none    no status-bar PDF entries; keyboard, menus and commands only
- *   slim    in-page slim bar, for a stand-alone host with no VS Code status
- *           bar (the web and iPad apps, now on the hosts-snapshot-2026-11-21
- *           branch); not offered in the VS Code setting
- *
- * Floating was removed. Saved VS Code values of slim/floating migrate to chrome.
  */
-export type ToolbarMode = "chrome" | "slim" | "none";
+export type ToolbarMode = "chrome" | "none";
 const DEFAULT_TOOLBAR_MODE: ToolbarMode = "chrome";
 
 /** The toolbar settings the viewer needs. */
@@ -20,26 +15,9 @@ export const DEFAULT_TOOLBAR_SETTINGS: ToolbarSettings = {
   mode: DEFAULT_TOOLBAR_MODE,
 };
 
-/**
- * A setting's value as a mode. Floating migrates to chrome. Slim is kept for
- * stand-alone hosts (`PAGE_TOOLBAR`); the VS Code setting enum is chrome|none.
- */
+/** A setting's value as a mode; anything unknown is the default. */
 export function parseToolbarMode(value: unknown): ToolbarMode {
-  if (value === "none" || value === "slim" || value === "chrome") {
-    return value;
-  }
-  if (value === "floating") {
-    return "chrome";
-  }
-  return DEFAULT_TOOLBAR_MODE;
-}
-
-/**
- * VS Code setting values only: slim/floating (and unknown) → chrome.
- * Stand-alone hosts should set `PAGE_TOOLBAR` directly, not this.
- */
-export function parseVsCodeToolbarMode(value: unknown): "chrome" | "none" {
-  return value === "none" ? "none" : "chrome";
+  return value === "none" ? "none" : DEFAULT_TOOLBAR_MODE;
 }
 
 /** Toolbar settings from a message, with defaults for anything malformed. */

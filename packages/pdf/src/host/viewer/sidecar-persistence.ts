@@ -1,5 +1,3 @@
-import type { PdfAnnotationFiles } from "../../shared/host";
-
 /*
  * What the annotation store does to its sidecar file: saves to one file run in
  * order, a save publishes only if the file still holds what the save read, and
@@ -55,26 +53,4 @@ export class WatchedFile {
     this.release();
     this.held = { key, stop };
   }
-}
-
-/**
- * Publish `change.written` as the file for `sha256` only if it still holds
- * `change.disk`. False when another window saved first, and the save reads and
- * merges again. A host without conditional replacement compares and writes,
- * which is as good within one host, whose saves queue.
- */
-export async function replaceIfUnchanged(
-  files: PdfAnnotationFiles,
-  uri: string,
-  sha256: string,
-  change: { disk: string | undefined; written: string | undefined },
-): Promise<boolean> {
-  if (files.replace) {
-    return files.replace(uri, sha256, change);
-  }
-  if ((await files.read(uri, sha256)) !== change.disk) {
-    return false;
-  }
-  await files.write(uri, sha256, change.written);
-  return true;
 }

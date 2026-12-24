@@ -5,25 +5,21 @@ import {
   applyAnnotationOps,
   sameAnnotations,
 } from "../../shared/annotation-merge";
-import {
-  queueOn,
-  replaceIfUnchanged,
-  WatchedFile,
-} from "./sidecar-persistence";
+import { queueOn, WatchedFile } from "./sidecar-persistence";
 
 /**
  * The editors whose annotation files one host's `PdfAnnotationFiles` keeps,
- * and the saves to each file (by its key: `PdfAnnotationFiles.key`, else the
- * PDF's hash, which names it) in the order they came: two editors of one PDF
- * never read, merge and write the same file at once.
+ * and the saves to each file (by `PdfAnnotationFiles.key`) in the order they
+ * came: two editors of one PDF never read, merge and write the same file at
+ * once.
  */
 interface SharedFiles {
   readonly stores: Set<AnnotationStore>;
   readonly queues: Map<string, Promise<void>>;
   /**
-   * By key, for watched files only: the text this host last read from the
-   * file or wrote to it. A watcher event that finds anything else is a
-   * write from outside this host (another VS Code window).
+   * By key: the text this host last read from the file or wrote to it. A
+   * watcher event that finds anything else is a write from outside this host
+   * (another VS Code window).
    */
   readonly known: Map<string, string | undefined>;
 }
@@ -58,8 +54,7 @@ function sharedFiles(files: PdfAnnotationFiles): SharedFiles {
  * saves in this host; conditional replacement detects writes from other hosts.
  */
 export class AnnotationStore {
-  private toldUnsupported = false;
-  private readonly shared: SharedFiles | undefined;
+  private readonly shared: SharedFiles;
   private revision = 0;
   /** The file of the bytes the viewer was last given, watched for other windows' saves. */
   private readonly watched = new WatchedFile();
@@ -77,25 +72,20 @@ export class AnnotationStore {
       changed: (change: StoreChange) => void;
     },
   ) {
-    this.shared = files.annotations && sharedFiles(files.annotations);
-    this.shared?.stores.add(this);
+    this.shared = sharedFiles(files.annotations);
+    this.shared.stores.add(this);
   }
 
   /** The file's text for the PDF with these bytes; undefined when there is none or it cannot be read. */
   async read(sha256: string): Promise<string | undefined> {
     const store = this.files.annotations;
     const files = this.shared;
-    if (!store || !files) {
-      return undefined;
-    }
     const key = this.keyOf(sha256);
     try {
       // After the saves before it: the viewer gets the file they wrote.
       return await queueOn(files.queues, key, async () => {
         const found = await store.read(this.fileUri, sha256);
-        if (store.watch) {
-          files.known.set(key, found);
-        }
+        files.known.set(key, found);
         return found;
       });
     } catch (error) {
@@ -116,9 +106,7 @@ export class AnnotationStore {
    * must not move the watch off the bytes the viewer shows.
    */
   watchFileOf(sha256: string): void {
-    if (this.files.annotations && this.shared) {
-      this.watch(this.files.annotations, sha256);
-    }
+    this.watch(this.files.annotations, sha256);
   }
 
   /** Decided when the message arrives: a reload may start before its turn. */
@@ -132,25 +120,19 @@ export class AnnotationStore {
       this.deps.refused(message);
       return Promise.resolve();
     }
-    const store = this.files.annotations;
-    if (!store || !this.shared) {
-      this.tellUnsupported();
-      this.deps.refused(message);
-      return Promise.resolve();
-    }
     return queueOn(this.shared.queues, this.keyOf(message.sha256), () =>
-      this.saveNow(store, message),
+      this.saveNow(this.files.annotations, message),
     );
   }
 
   dispose(): void {
     this.unwatch();
-    this.shared?.stores.delete(this);
+    this.shared.stores.delete(this);
   }
 
   private keyOf(sha256: string): string {
     try {
-      return this.files.annotations?.key?.(this.fileUri, sha256) ?? sha256;
+      return this.files.annotations.key(this.fileUri, sha256);
     } catch {
       // The read or write that follows fails the same way, and says why.
       return sha256;
@@ -171,10 +153,7 @@ export class AnnotationStore {
         const written = changed ? next : disk;
         if (
           changed &&
-          !(await replaceIfUnchanged(store, this.fileUri, sha256, {
-            disk,
-            written,
-          }))
+          !(await store.replace(this.fileUri, sha256, { disk, written }))
         ) {
           continue;
         }
@@ -204,9 +183,9 @@ export class AnnotationStore {
     sha256: string,
     change: { disk: string | undefined; written: string | undefined },
   ): void {
-    const known = this.shared?.known;
-    const missed = known?.has(key) && known.get(key) !== change.disk;
-    if (known?.has(key)) {
+    const known = this.shared.known;
+    const missed = known.has(key) && known.get(key) !== change.disk;
+    if (known.has(key)) {
       known.set(key, change.written);
     }
     if (change.disk !== change.written || missed) {
@@ -220,7 +199,7 @@ export class AnnotationStore {
     text: string | undefined,
     includeSelf = false,
   ): void {
-    for (const other of this.shared?.stores ?? []) {
+    for (const other of this.shared.stores) {
       if ((includeSelf || other !== this) && other.keyOf(sha256) === key) {
         other.deps.changed({ sha256, revision: ++other.revision, text });
       }
@@ -230,7 +209,7 @@ export class AnnotationStore {
   /** Watch the file kept for `sha256`, and stop watching the one before. */
   private watch(store: PdfAnnotationFiles, sha256: string): void {
     const key = this.keyOf(sha256);
-    if (!store.watch || this.watched.key === key) {
+    if (this.watched.key === key) {
       return;
     }
     this.unwatch();
@@ -245,11 +224,11 @@ export class AnnotationStore {
     if (left === undefined) {
       return;
     }
-    const isStillWatched = [...(this.shared?.stores ?? [])].some(
+    const isStillWatched = [...this.shared.stores].some(
       (other) => other.watched.key === left,
     );
     if (!isStillWatched) {
-      this.shared?.known.delete(left);
+      this.shared.known.delete(left);
     }
   }
 
@@ -265,9 +244,6 @@ export class AnnotationStore {
     key: string,
   ): Promise<void> {
     const files = this.shared;
-    if (!files) {
-      return Promise.resolve();
-    }
     return queueOn(files.queues, key, async () => {
       if (this.watched.key !== key) {
         return;
@@ -287,16 +263,5 @@ export class AnnotationStore {
         ),
       );
     });
-  }
-
-  private tellUnsupported(): void {
-    if (!this.toldUnsupported) {
-      this.toldUnsupported = true;
-      this.deps.error(
-        t(
-          "Annotations on this PDF are not kept after it closes: this host has nowhere to store them.",
-        ),
-      );
-    }
   }
 }

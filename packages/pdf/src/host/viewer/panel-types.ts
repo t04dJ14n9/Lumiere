@@ -10,14 +10,7 @@ export type PluginMessage = Extract<
   ViewerMessage,
   {
     type:
-      | "copyLinkForAgent"
-      | "toggleOutline"
-      | "lookUp"
-      | "zen"
-      | "historyJump"
-      | "historyTraverse"
-      | "openBacklinkNote"
-      | "panelControl";
+      "lookUp" | "zen" | "historyJump" | "openBacklinkNote" | "panelControl";
   }
 >;
 
@@ -43,13 +36,10 @@ export interface ViewerPanelOptions {
   settings: ViewSettings;
   position: ReadingPosition | undefined;
   savePosition(position: ReadingPosition): void;
-  /**
-   * The side panel as the last editor left it, which this one starts from.
-   * Both are optional: a host that keeps no memory starts every editor closed.
-   */
+  /** The side panel as the last editor left it, which this one starts from. */
   sidePanel?: SidePanelState | undefined;
   /** The reader chose a state of the side panel: keep it as the next editor's start. */
-  saveSidePanel?(state: SidePanelState): void;
+  saveSidePanel(state: SidePanelState): void;
   /** Hand a message the panel does not handle itself to the plugin that does. */
   route(message: PluginMessage): Promise<void>;
   /** The host's log, told of a viewer message that was refused. */

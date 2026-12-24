@@ -18,12 +18,6 @@ export const pdfHistoryPlugin: Plugin = {
       "jump handler",
     );
     ctx.own(
-      panels.handle("historyTraverse", (panel, message) =>
-        histories.traverse(panel, message.direction),
-      ),
-      "traverse handler",
-    );
-    ctx.own(
       panels.onDidChange(() => histories.panelsChanged()),
       "listener",
     );

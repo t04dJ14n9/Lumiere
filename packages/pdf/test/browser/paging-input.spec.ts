@@ -1,11 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
-  act,
-  lastView,
-  openView,
-  pageIndexes,
-  viewMenu,
-} from "./view-controls-support";
+import { act, lastView, openView, pageIndexes } from "./view-controls-support";
 import { scrollMetrics, scrollTop } from "./stage-support";
 
 /** Where the viewer is: scroll offsets and the first page in view. */
@@ -114,7 +108,7 @@ for (const scrollMode of ["continuous", "paged"] as const) {
   }
 }
 
-test("keys work after clicking a page, after a toolbar button and after the View picker took focus", async ({
+test("keys work after clicking a page and after an action from the extension", async ({
   page,
 }) => {
   await openView(page, {
@@ -132,61 +126,11 @@ test("keys work after clicking a page, after a toolbar button and after the View
     .click({ position: { x: 20, y: 20 } });
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => pageIndexes(page)).toEqual([2]);
-  // A toolbar button holds focus after a click.
-  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Fit page", exact: true })
-    .click()
-    .catch(() => undefined);
+  await act(page, { action: "zoomIn" });
   await act(page, { action: "fitPage" });
   await settled(page);
   await page.keyboard.press("ArrowLeft");
   await expect.poll(() => pageIndexes(page)).toEqual([1]);
-  // The View picker's controls keep their own keys, and closing it gives the keys back.
-  await viewMenu(page);
-  const layout = page.getByRole("combobox", {
-    name: "Page layout",
-    exact: true,
-  });
-  await layout.focus();
-  await expect(layout).toBeFocused();
-  const beforeSelectKey = await where(page);
-  const beforeLayout = await layout.inputValue();
-  await layout.evaluate((element) => {
-    document.addEventListener(
-      "keydown",
-      (event) => {
-        element.setAttribute(
-          "data-key-prevented",
-          String(event.defaultPrevented),
-        );
-        element.setAttribute(
-          "data-key-target",
-          String(event.target === element),
-        );
-      },
-      { once: true },
-    );
-  });
-  await page.keyboard.press("ArrowDown");
-  await expect(layout).toHaveAttribute("data-key-prevented", "false");
-  await expect(layout).toHaveAttribute("data-key-target", "true");
-  await settled(page);
-  if ((await layout.inputValue()) === beforeLayout) {
-    expect(await where(page)).toEqual(beforeSelectKey);
-  }
-  // ArrowDown alone does not commit a native select option on every platform.
-  // Keep the key-ownership assertion above and explicitly choose the layout.
-  await layout.selectOption("spread");
-  await expect(layout).toHaveValue("spread");
-  await expect.poll(() => pageIndexes(page)).not.toEqual([1]);
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("group", { name: "PDF view controls" }),
-  ).toBeHidden();
-  const shown = await pageIndexes(page);
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(() => pageIndexes(page)).not.toEqual(shown);
 });
 
 test("page keys, modifiers and text fields", async ({ page }) => {
@@ -206,8 +150,10 @@ test("page keys, modifiers and text fields", async ({ page }) => {
   await settled(page);
   expect(await pageIndexes(page)).toEqual([0]);
   // A text field keeps its arrows.
-  const field = page.getByRole("spinbutton").or(page.locator("input")).first();
-  await field.focus();
+  await act(page, { action: "find" });
+  await expect(
+    page.getByRole("searchbox", { name: "Find in PDF" }),
+  ).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await settled(page);
   expect(await pageIndexes(page)).toEqual([0]);

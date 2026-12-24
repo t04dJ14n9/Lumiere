@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import {
-  parseVsCodeToolbarMode,
+  parseToolbarMode,
   type ToolbarSettings,
 } from "../../../shared/toolbar-settings";
 
@@ -20,7 +20,7 @@ export class ToolbarPreferences implements vscode.Disposable {
 
   get settings(): ToolbarSettings {
     return {
-      mode: parseVsCodeToolbarMode(
+      mode: parseToolbarMode(
         vscode.workspace.getConfiguration(SECTION).get("mode"),
       ),
     };

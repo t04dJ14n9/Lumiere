@@ -10,7 +10,6 @@ import { HostInbox } from "../shared/host-inbox";
 import { rememberAnnotationLoad } from "./annotation-load-state";
 import { rememberPageColors } from "./page-colors";
 import { rememberPageColorsState } from "./page-colors-control";
-import { createLoadReceiver, fetchPdfBytes } from "./load";
 import { createHostReceiver } from "./receive-message";
 import { keyboardTaker } from "./keyboard-taker";
 import { prepareSidePanel } from "./side-panel/state";
@@ -59,17 +58,10 @@ export function listenToHost(
 
 /**
  * Start the conversation. `onLoad` receives each PDF the host sends. A load
- * retires the previous viewer's inbox at once, even while its bytes are
- * still on their way, so navigation sent after it waits for the new viewer.
+ * retires the previous viewer's inbox at once, so navigation sent after it
+ * waits for the new viewer.
  */
 export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
-  const receiveBytes = createLoadReceiver(
-    {
-      open: onLoad,
-      fail: (message) => postToHost({ type: "error", message }),
-    },
-    fetchPdfBytes,
-  );
   const receive = createHostReceiver({
     begin: () => inbox.beginLoad(),
     numbered: (load) => outbox.loaded(load),
@@ -78,7 +70,7 @@ export function connectToHost(onLoad: (data: ArrayBuffer) => void): void {
       prepareReadingPosition(load.settings, load.position);
       prepareSidePanel(load.sidePanel);
     },
-    open: receiveBytes,
+    open: (load) => onLoad(load.data),
     refuse: (text) => postToHost({ type: "error", message: text }),
     deliver: (message, source) => {
       if (message.type === "refocused") {

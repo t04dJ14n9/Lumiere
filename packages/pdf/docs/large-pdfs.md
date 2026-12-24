@@ -21,11 +21,9 @@ yielding between them, so a large PDF does not hold up the extension host.
 
 ## The size limit
 
-The viewer opens PDFs up to **512 MB** (`MAX_PDF_BYTES`; a host may set
-`PdfFiles.maxBytes`). A larger file is refused before it is read, when the
-host can tell its size (VS Code can), with a message
-naming the file and the limit; a host that cannot is refused once the bytes
-are read. The file is not streamed instead: the engine opens a PDF only
+The viewer opens PDFs up to **512 MB** (`MAX_PDF_BYTES`). A larger file is
+refused before it is read, with a message naming the file and the limit. The
+file is not streamed instead: the engine opens a PDF only
 from its whole bytes in memory, and those are held by the extension host,
 the message to the viewer, and the engine's WASM heap, so a much larger
 file would risk the webview rather than only be slow.
@@ -35,10 +33,8 @@ limit (200 MB), as it runs in the extension host.
 
 ## Why the viewer cannot load a PDF by range
 
-A host that serves the bytes over HTTP could answer `Range` requests (the
-Node host on the `hosts-snapshot-2026-11-21` branch does). The viewer would
-still fetch the whole file once, because EmbedPDF 3.0.0, the engine it runs, opens a
-document in the browser only from all its bytes:
+Serving the bytes in ranges would not help. EmbedPDF 3.0.0, the engine the
+viewer runs, opens a document in the browser only from all its bytes:
 
 - `LocalEngine.open` (`@embedpdf/engine`) accepts `kind: "bytes"`,
   `"layerBytes"` and `"layerFile"` and rejects anything else ("local engine
@@ -67,6 +63,3 @@ So what the extension does instead is hold as few copies as it can:
   the document (`engine.tsx`). Until then it hands the engine a view, which
   the engine copies: an `ArrayBuffer` would be moved into the worker,
   leaving nothing for the main-thread engine to open if the worker fails.
-
-If a later EmbedPDF opens a document from a range reader in the browser,
-the snapshot branch's host route shows how a host could serve it.

@@ -10,29 +10,18 @@ const hostSend = (page: Page, message: unknown) =>
     message,
   );
 
-const bar = (page: Page) => page.getByRole("toolbar", { name: "PDF toolbar" });
-
-for (const mode of ["chrome", "slim"] as const) {
-  test(`${mode} toolbar: zen keeps the mode (no floating overlay) and restores after`, async ({
+for (const mode of ["chrome", "none"] as const) {
+  test(`${mode} toolbar: zen keeps the mode and restores after`, async ({
     page,
   }) => {
     await open(page, `?toolbar=${mode}`);
     await expect(page.locator(".viewer")).toHaveClass(
       new RegExp(`toolbar-${mode}`),
     );
-    if (mode === "chrome") {
-      await expect(bar(page)).toHaveCount(0);
-    } else {
-      await expect(bar(page)).toBeVisible();
-    }
     await hostSend(page, { type: "zen", on: true });
     await expect(page.locator(".viewer")).toHaveClass(
       new RegExp(`toolbar-${mode}`),
     );
-    await expect(page.locator(".viewer")).not.toHaveClass(/toolbar-floating/);
-    await expect(
-      bar(page).getByRole("button", { name: "Exit zen mode" }),
-    ).toHaveCount(0);
     // Never a setting: the host's toolbar mode is untouched, and a reload keeps zen.
     await hostSend(page, { type: "toolbar", toolbar: { mode } });
     await expect(page.locator(".viewer")).toHaveClass(
@@ -45,27 +34,12 @@ for (const mode of ["chrome", "slim"] as const) {
   });
 }
 
-test("chrome stays chrome and none stays none in zen", async ({ page }) => {
-  await open(page, "?toolbar=chrome");
+test("a toolbar mode changed during zen applies", async ({ page }) => {
+  await open(page);
   await hostSend(page, { type: "zen", on: true });
   await expect(page.locator(".viewer")).toHaveClass(/toolbar-chrome/);
-  await expect(bar(page)).toHaveCount(0);
   await hostSend(page, { type: "toolbar", toolbar: { mode: "none" } });
-  await expect(bar(page)).toHaveCount(0);
   await expect(page.locator(".viewer")).toHaveClass(/toolbar-none/);
-});
-
-test("legacy floating migrates to chrome and stays chrome in zen", async ({
-  page,
-}) => {
-  await open(page, "?toolbar=floating");
-  await expect(page.locator(".viewer")).toHaveClass(/toolbar-chrome/);
-  await expect(bar(page)).toHaveCount(0);
-  await hostSend(page, { type: "zen", on: true });
-  await expect(page.locator(".viewer")).toHaveClass(/toolbar-chrome/);
-  await expect(
-    bar(page).getByRole("button", { name: "Exit zen mode" }),
-  ).toHaveCount(0);
 });
 
 test("the viewer tells the extension when full-screen zen ends without it", async ({

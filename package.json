@@ -4331,8 +4331,6 @@
             "default": "auto",
             "enum": [
               "auto",
-              "cursor",
-              "chat",
               "claudeCode",
               "codex",
               "clipboard"
@@ -4341,9 +4339,7 @@
               "%config.vscodian.pdf.copyLinkForAgent.target.enumDescriptions.0%",
               "%config.vscodian.pdf.copyLinkForAgent.target.enumDescriptions.1%",
               "%config.vscodian.pdf.copyLinkForAgent.target.enumDescriptions.2%",
-              "%config.vscodian.pdf.copyLinkForAgent.target.enumDescriptions.3%",
-              "%config.vscodian.pdf.copyLinkForAgent.target.enumDescriptions.4%",
-              "%config.vscodian.pdf.copyLinkForAgent.target.enumDescriptions.5%"
+              "%config.vscodian.pdf.copyLinkForAgent.target.enumDescriptions.3%"
             ],
             "markdownDescription": "%config.vscodian.pdf.copyLinkForAgent.target.markdownDescription%"
           },

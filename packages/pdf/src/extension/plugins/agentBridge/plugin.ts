@@ -52,12 +52,6 @@ export const agentBridgePlugin: Plugin = {
       ),
       "command",
     );
-    ctx.own(
-      panels.handle("copyLinkForAgent", (panel) =>
-        handoff.copyLinkForAgent(panel),
-      ),
-      "message handler",
-    );
     let text: PdfTextReader | undefined;
     ctx.own(
       registerAgentBridge({

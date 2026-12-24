@@ -36,8 +36,8 @@ test("a PDF's links read as the viewer reads them: page, box and passage", async
         "[b](a.pdf#page=3&viewrect=72,83,134,21)",
         "[c](a.pdf#page=0)",
         "[d](a.pdf#height=400)",
-        "[e](a.pdf#page=3#:~:text=Scaled%20dot%2Dproduct%20attention)",
-        "[f](a.pdf#page=3#:~:text=start,end)",
+        "[e](a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)",
+        "[f](a.pdf#page=3:~:text=start,end)",
         "[[a.pdf#page=7|seven]]",
         // The spec form, one `#` before the page and the directive after it.
         "[g](a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)",

@@ -1031,21 +1031,17 @@
         "default": "auto",
         "enum": [
           "auto",
-          "cursor",
-          "chat",
           "claudeCode",
           "codex",
           "clipboard"
         ],
         "enumDescriptions": [
           "Claude Code or Codex, whichever is installed; asks which when both are; with neither, only copy.",
-          "Only copy, as Clipboard does (kept for older settings: Cursor's chat is no longer opened).",
-          "Only copy, as Clipboard does (kept for older settings: VS Code's chat is no longer opened).",
           "Claude Code: a new conversation with the context typed in.",
           "Codex: the context attached to the thread as a file.",
           "Only copy the context."
         ],
-        "markdownDescription": "Where **Send IDE Context to Agent…** sends the context. **Copy Link for Agents** never opens an agent chat: it only writes a quote or page link to the clipboard. `cursor` and `chat` remain for older settings and only copy."
+        "markdownDescription": "Where **Send IDE Context to Agent…** sends the context. **Copy Link for Agents** never opens an agent chat: it only writes a quote or page link to the clipboard."
       },
       "vscodian.pdf.regionImageCache.maxSizeMB": {
         "type": "number",
@@ -1069,7 +1065,7 @@
           "VS Code status bar entries for page, zoom, View, page colors and navigation.",
           "No status-bar PDF entries: keyboard shortcuts, menus and the command palette only."
         ],
-        "markdownDescription": "Where the page, zoom, find and page-colors controls of the PDF viewer appear. Slim and floating viewer bars were removed. Every control also has a command and a keyboard shortcut."
+        "markdownDescription": "Where the page, zoom, find and page-colors controls of the PDF viewer appear. Every control also has a command and a keyboard shortcut."
       },
       "vscodian.pdf.toolbar.statusBarButtons": {
         "type": "string",
@@ -1160,7 +1156,7 @@
         "type": "string",
         "default": ".vscodian/pdf-annotations",
         "scope": "resource",
-        "markdownDescription": "Where VSCodian keeps each PDF's EmbedPDF annotation bundle (`embedpdf/annotations`), named by the PDF's SHA-256 (`<sha256>.json`). VSCodian no longer reads annotation files written by VSCodian 0.1.61 or earlier. A relative path is inside the PDF's workspace folder (the home folder for a PDF outside every folder); `~/…` is inside the home folder; an absolute path is used as it is. Changing it does not move existing files."
+        "markdownDescription": "Where VSCodian keeps each PDF's EmbedPDF annotation bundle (`embedpdf/annotations`), named by the PDF's SHA-256 (`<sha256>.json`). A relative path is inside the PDF's workspace folder (the home folder for a PDF outside every folder); `~/…` is inside the home folder; an absolute path is used as it is. Changing it does not move existing files."
       },
       "vscodian.pdf.annotations.protectedFolders": {
         "type": "array",

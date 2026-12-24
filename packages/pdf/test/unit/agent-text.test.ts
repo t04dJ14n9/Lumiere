@@ -99,7 +99,7 @@ test("a region with text quotes it when regions enabled; no image path", () => {
       "",
     ].join("\n"),
   );
-  assert.doesNotMatch(text, /Region image|SHA-256|Source:|#:~:text=/u);
+  assert.doesNotMatch(text, /Region image|SHA-256|Source:|:~:text=/u);
 });
 
 test("a path with spaces, # or parentheses stays one locator token", () => {

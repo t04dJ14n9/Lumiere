@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ViewerMessage } from "../../src/shared/messages";
 import { createOutbox } from "../../src/webview/outbox";
+import { positionFromView } from "../../src/shared/reading-position";
 
 function outbox() {
   const sent: ViewerMessage[] = [];
@@ -55,7 +56,7 @@ test("changes in one frame go out as one patch with the latest of each part", ()
   assert.equal(sent.length, 1);
 });
 
-test("a pending patch goes out before any other message, so the selection precedes Copy Link for Agent", () => {
+test("a pending patch goes out before any other message, so the selection precedes it", () => {
   const { box, sent, frame } = outbox();
   box.loaded(1);
   const selection = {
@@ -64,10 +65,10 @@ test("a pending patch goes out before any other message, so the selection preced
     rect: [1, 2, 3, 4] as [number, number, number, number],
   };
   box.report({ selection: { selection } });
-  box.post({ type: "copyLinkForAgent" });
+  box.post({ type: "zen", exit: true });
   assert.deepEqual(
     sent.map((message) => message.type),
-    ["patch", "copyLinkForAgent"],
+    ["patch", "zen"],
   );
   frame();
   assert.equal(sent.length, 2);
@@ -96,12 +97,14 @@ test("versions count up for the life of the page, and patches carry the load the
 });
 
 test("history messages flush view state first and carry the current load generation", () => {
+  const position = positionFromView(view(1));
   const { box, sent } = outbox();
   box.loaded(1);
   box.report({ view: view(3) });
-  box.post({ type: "historyTraverse", direction: "back" });
+  const jump = { type: "historyJump", from: position, to: position } as const;
+  box.post({ ...jump, id: 1 });
   box.loaded(2);
-  box.post({ type: "historyTraverse", direction: "forward" });
+  box.post({ ...jump, id: 2 });
   assert.deepEqual(
     sent.map((message) => [
       message.type,
@@ -109,8 +112,8 @@ test("history messages flush view state first and carry the current load generat
     ]),
     [
       ["patch", 1],
-      ["historyTraverse", 1],
-      ["historyTraverse", 2],
+      ["historyJump", 1],
+      ["historyJump", 2],
     ],
   );
 });

@@ -46,11 +46,11 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   `AxisLock` decides it once per gesture, as in the Markdown editor. See
   [View controls](docs/view-controls.md) for settings, commands and native
   EmbedPDF support.
-- **Controls in VS Code's own UI.** By default the viewer has no toolbar of
+- **Controls in VS Code's own UI.** The viewer has no toolbar of
   its own: find, zoom, fit and the selection tool are buttons in the editor
   title bar, and the page, zoom and **View** are in the status bar. Click **Page 4 / 15**
   to go to a page, or the zoom to pick one (or type one, such as `140`). See
-  [Toolbar and shortcuts](#toolbar-and-shortcuts) for the other layouts.
+  [Toolbar and shortcuts](#toolbar-and-shortcuts).
 - **Select Region tool (opt-in).** Off by default. Turn on
   `vscodian.pdf.regions.enabled` to draw a region even over text (a paragraph
   with its equation, a table with its caption); Escape puts the tool down.
@@ -86,8 +86,7 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
 - **Passage highlights = vault Markdown.** A note's Markdown link to
   `papers/a.pdf#page=N:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
-  to highlight writes them; links written as `#page=N#:~:text=…` before still
-  work): the viewer paints
+  to highlight writes them): the viewer paints
   **backlink overlays** from those links (hover preview, click opens the
   note in VSCodian, beside the PDF or in the editor group that already has it;
   Del ignores overlays). **Copy Link for Notes** writes such a link for
@@ -127,8 +126,7 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   source, stay as they are. The same PDF anywhere (in `inbox/`, then
   captured into `.raw/`) shows the same annotations, and a renamed or moved
   copy keeps them. The file is an EmbedPDF annotation bundle
-  (`embedpdf/annotations`). VSCodian leaves annotation files written by
-  VSCodian 0.1.61 or earlier untouched and no longer reads them.
+  (`embedpdf/annotations`).
   - **The same PDF in two panes or windows.** Each pane sends the host the marks it
     added, changed or deleted. The host applies those edits to the latest
     annotation file and sends the result to all panes showing the PDF.
@@ -194,8 +192,7 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   **not** open agent chat. ⌘C / Ctrl+C still copies plain selected text,
   with its line and paragraph breaks.
   `vscodian.pdf.copyLinkForAgent.target` only chooses where **Send IDE
-  Context to Agent…** goes (`cursor` and `chat` remain for older settings and
-  only copy). Region `viewrect=` locators appear only when
+  Context to Agent…** goes. Region `viewrect=` locators appear only when
   `vscodian.pdf.regions.enabled` is on. Contract:
   `packages/agents/docs/agent-handoff-format.md`.
 
@@ -451,8 +448,8 @@ appear when it is ready. Limits:
 
 **VSCodian PDF: Open Location…** takes a pasted locator or link, and clicking a
 Markdown link opens that page, and shows an overlay on a passage when the link
-names one. A link with a text directive (`#page=N:~:text=…`, or the older
-`#page=N#:~:text=…`) opens at the passage: the viewer finds it on that page
+names one. A link with a text directive (`#page=N:~:text=…`) opens at the
+passage: the viewer finds it on that page
 with the resolver the overlays use (no other page's text is read), scrolls so
 its first line is near the top, as a box link does, and flashes its lines. A
 passage that is not on the page, or a PDF whose text cannot be read, opens the
@@ -463,7 +460,6 @@ Native Cmd/Ctrl-click links in Markdown source and the agent bridge's
 copies opens as well when pasted into **VSCodian PDF: Open Location…**: its path from
 the vault root (`/papers/a.pdf`) is tried in the workspace folders after the
 same path on disk (it is the folder's when the vault is the workspace folder).
-Legacy `#page=N&viewrect=…` links still open best-effort.
 
 When **regions are enabled**, a region's locator may include RFC 8118
 `viewrect=left,top,width,height` (PDF points from the page's top-left). MCP
@@ -493,8 +489,7 @@ token.
 
 A text selection's link (and a text mark's) ends in a WICG text directive, right after the page
 (`#page=3:~:text=…`, one `#`), so the PDF can paint the passage as a backlink
-overlay where the note links to it. Notes written by older versions have
-`#page=3#:~:text=…`; both are read. The directive is short:
+overlay where the note links to it. The directive is short:
 
 - A passage of up to about ten words is named whole: `text=<passage>`.
 - A longer one by its two ends, `text=<start>,<end>`, about five words of each
@@ -661,7 +656,7 @@ src/
 │   ├── list-window.ts, thumbnails.ts, tree-keys.ts, outline-tree.ts,
 │   │                     annotation-rows.ts  what the panel's lists show and do
 │   ├── view-state.ts     page and zoom reported by the viewer; view actions
-│   ├── toolbar-settings.ts  toolbar modes; old floating-bar values still parse
+│   ├── toolbar-settings.ts  the toolbar modes
 │   ├── picture-swap.ts   a page keeps its picture until the next is decoded
 │   ├── annotation-merge.ts  two panes' saves of one annotation file, merged by mark
 │   └── geometry.ts       page rectangles
@@ -701,8 +696,7 @@ src/
     ├── password-prompt.tsx     a locked PDF's password
     ├── engine.tsx, plugins.ts  PDFium in a worker (main-thread fallback);
     │                           the plugins EmbedPDF 3 runs (stage, render, …)
-    ├── viewer.tsx              toolbar, search, the Stage and its pages
-    ├── toolbar.tsx             the slim bar's controls
+    ├── viewer.tsx              search, the side panel, the Stage and its pages
     ├── view-sync.ts            page and zoom to the extension, its actions back
     ├── tool-mode.ts            the Select Text and Select Region tools
     ├── page.tsx, page-links.tsx  one page's layers in the Stage
@@ -739,7 +733,7 @@ network requests.
 
 `VSCodian PDF: Back to Previous Location` and `VSCodian PDF: Forward to Next Location` return
 through deliberate jumps in the current PDF editor. They also appear in the
-editor title and the slim PDF toolbar. These are separate from Previous/
+editor title. These are separate from Previous/
 Next Page and VS Code's file-level Back/Forward. No native or Vim shortcut changes.
 
 Each open PDF pane keeps up to 100 locations in extension-host memory: page,

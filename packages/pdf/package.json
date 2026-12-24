@@ -5,8 +5,6 @@
   "description": "VSCodian PDF: an EmbedPDF-based viewer that copies selections with exact page-and-box locations.",
   "exports": {
     "./host": "./src/extension/extension.ts",
-    "./portable": "./src/host/portable.ts",
-    "./viewer-page": "./src/shared/viewer-page.ts",
     "./contributes.json": "./contributes.json",
     "./lazy-bridge-server": "./scripts/lazy-bridge-server.mjs"
   },

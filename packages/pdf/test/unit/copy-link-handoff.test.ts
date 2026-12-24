@@ -51,7 +51,10 @@ beforeEach(() => {
     }
     return undefined;
   };
-  vscode.configuration.set("vscodian.pdf.copyLinkForAgent.target", "cursor");
+  vscode.configuration.set(
+    "vscodian.pdf.copyLinkForAgent.target",
+    "claudeCode",
+  );
   vscode.env.appName = "Cursor";
 });
 

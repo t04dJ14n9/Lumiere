@@ -162,7 +162,6 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   Strikeout, Squiggly or a highlight with a note written in Markdown. Marks
   are kept as EmbedPDF annotation bundles (`embedpdf/annotations`) in
   `.vscodian/pdf-annotations/<sha256>.json`, named by the PDF’s SHA-256.
-  VSCodian no longer reads annotation files written by VSCodian 0.1.61 or earlier.
   The PDF changes only if you run **Save Annotations into This PDF**.
 - **Backlinks from notes.** A note's link to `paper.pdf#page=3:~:text=…`
   paints a passage highlight on that page; clicking it opens the note.

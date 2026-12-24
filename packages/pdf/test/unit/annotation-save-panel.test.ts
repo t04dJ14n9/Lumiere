@@ -1,4 +1,5 @@
 import { markText, editFields } from "./support/annotation-edit";
+import { fakeAnnotationFiles, fakePdfFiles } from "./support/pdf-files";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -47,7 +48,6 @@ async function keepMineThenDismiss(
 function open(
   files: Partial<PdfFiles> = {},
   options: {
-    atomicWrite?: "default" | "none";
     /** The viewer cannot open the PDF (damaged, locked): it never reports a view. */
     viewer?: "opens" | "cannot-open";
   } = {},
@@ -74,16 +74,13 @@ function open(
         receive = undefined;
       };
     },
-    deliver: (bytes, load) => ({
-      url: `/vscodian/pdf/bytes?panel=p&load=${load}`,
-    }),
   };
   let disk = INITIAL;
   const panel = new RewriteProbe(
     "file:///papers/paper.pdf",
     webview,
     {
-      files: {
+      files: fakePdfFiles({
         read: async () => disk,
         watch: (_uri, onChange) => {
           watchCb = onChange;
@@ -93,19 +90,13 @@ function open(
         },
         displayPath: () => "papers/paper.pdf",
         hash: async () => createHash("sha256").update(disk).digest("hex"),
-        ...(options.atomicWrite === "none"
-          ? {}
-          : {
-              writeAtomic: async (_uri, bytes) => {
-                writes += 1;
-                disk = new Uint8Array(bytes);
-                return {
-                  sha256: createHash("sha256").update(disk).digest("hex"),
-                };
-              },
-            }),
+        writeAtomic: async (_uri, bytes) => {
+          writes += 1;
+          disk = new Uint8Array(bytes);
+          return { sha256: createHash("sha256").update(disk).digest("hex") };
+        },
         ...files,
-      },
+      }),
       error: (message) => errors.push(message),
       openExternal: async () => undefined,
       refocus: () => undefined,
@@ -115,6 +106,7 @@ function open(
       settings: parseViewSettings({}),
       position: undefined,
       savePosition: () => undefined,
+      saveSidePanel: () => undefined,
       route: async () => undefined,
     },
   );
@@ -455,12 +447,12 @@ test("Retry repeats the annotation file save when that failed after the PDF writ
     writeAtomic: async () => {
       throw new Error("EACCES: permission denied");
     },
-    annotations: {
+    annotations: fakeAnnotationFiles({
       read: async () => undefined,
       write: async () => {
         throw new Error("disk full");
       },
-    },
+    }),
   });
   await receive({ type: "ready", mac: false });
   const load = posted.find((m) => m.type === "load");
@@ -709,7 +701,7 @@ test("a save after a failed reload never writes over bytes another reload read b
       disk = new Uint8Array(bytes);
       return { sha256: createHash("sha256").update(disk).digest("hex") };
     },
-    annotations: {
+    annotations: fakeAnnotationFiles({
       read: async () => {
         if (holdStore) {
           await new Promise<void>((resolve) => heldStore.push(resolve));
@@ -717,7 +709,7 @@ test("a save after a failed reload never writes over bytes another reload read b
         return undefined;
       },
       write: async () => undefined,
-    },
+    }),
   });
   await receive({ type: "ready", mac: false });
   const shown = posted.find((m) => m.type === "load");
@@ -963,22 +955,6 @@ test("Reload on a conflict still loads the disk file after a held watcher change
   assert.equal(last.sha256, createHash("sha256").update(disk).digest("hex"));
 });
 
-test("Keep mine without writeAtomic reports the error instead of no-op", async () => {
-  const { posted, receive, panel, errors } = open({}, { atomicWrite: "none" });
-  await receive({ type: "ready", mac: false });
-  const load = posted.find((m) => m.type === "load");
-  assert.ok(load && load.type === "load");
-  await keepMineThenDismiss(panel, {
-    data: new ArrayBuffer(4),
-    load: load.load,
-    write: 1,
-  });
-  assert.match(errors.at(-1) ?? "", /cannot overwrite PDF files in place/u);
-  const result = posted.filter((m) => m.type === "annotationSaveResult").at(-1);
-  assert.ok(result && result.type === "annotationSaveResult" && !result.ok);
-  assert.equal(result.reason, "error");
-});
-
 test("a disk change during the Save-into-PDF confirm is held so Keep mine can still run", async () => {
   let disk = INITIAL;
   let writes = 0;
@@ -1035,7 +1011,7 @@ test("Keep mine's reload is not replaced by an older in-flight watcher load", as
       disk = new Uint8Array(bytes);
       return { sha256: createHash("sha256").update(disk).digest("hex") };
     },
-    annotations: {
+    annotations: fakeAnnotationFiles({
       read: async () => {
         if (holdStore) {
           await new Promise<void>((resolve) => heldStore.push(resolve));
@@ -1043,7 +1019,7 @@ test("Keep mine's reload is not replaced by an older in-flight watcher load", as
         return undefined;
       },
       write: async () => undefined,
-    },
+    }),
   });
   await receive({ type: "ready", mac: false });
   const first = posted.find((m) => m.type === "load");
@@ -1248,7 +1224,7 @@ test("a newer reload whose read fails does not strand the viewer on the older lo
       return disk;
     },
     hash: async () => createHash("sha256").update(disk).digest("hex"),
-    annotations: {
+    annotations: fakeAnnotationFiles({
       read: async () => {
         if (holdStore) {
           await new Promise<void>((resolve) => heldStore.push(resolve));
@@ -1256,7 +1232,7 @@ test("a newer reload whose read fails does not strand the viewer on the older lo
         return undefined;
       },
       write: async () => undefined,
-    },
+    }),
   });
   await receive({ type: "ready", mac: false });
   disk = bytesOf(9);
@@ -1358,7 +1334,7 @@ function keepMineOverAWatcherLoad(options: { resyncFails: boolean }) {
       disk = new Uint8Array(bytes);
       return { sha256: createHash("sha256").update(disk).digest("hex") };
     },
-    annotations: {
+    annotations: fakeAnnotationFiles({
       read: async () => {
         if (holdStore) {
           await new Promise<void>((resolve) => heldStore.push(resolve));
@@ -1372,7 +1348,7 @@ function keepMineOverAWatcherLoad(options: { resyncFails: boolean }) {
         watching.add(sha256);
         return () => watching.delete(sha256);
       },
-    },
+    }),
   });
   return {
     ...opened,
@@ -1467,7 +1443,7 @@ test("Save confirmation on A never authorizes B when a pending watcher load fini
   const { panel, posted, receive, writes, triggerWatch } = open({
     read: async () => disk,
     hash: async () => hashOf(disk),
-    annotations: {
+    annotations: fakeAnnotationFiles({
       read: async () => {
         if (disk !== INITIAL) {
           reading.release();
@@ -1476,7 +1452,7 @@ test("Save confirmation on A never authorizes B when a pending watcher load fini
         return undefined;
       },
       write: async () => undefined,
-    },
+    }),
   });
   await receive({ type: "ready", mac: false });
   disk = bytesOf(9);
@@ -1655,7 +1631,7 @@ test("a read that fails after it superseded a finished one leaves the bytes the 
       return disk;
     },
     hash: async () => createHash("sha256").update(disk).digest("hex"),
-    annotations: {
+    annotations: fakeAnnotationFiles({
       read: async () => {
         if (holdStore) {
           await new Promise<void>((resolve) => heldStore.push(resolve));
@@ -1663,7 +1639,7 @@ test("a read that fails after it superseded a finished one leaves the bytes the 
         return undefined;
       },
       write: async () => undefined,
-    },
+    }),
   });
   await receive({ type: "ready", mac: false });
   const waitFor = async (done: () => boolean) => {
@@ -1821,7 +1797,7 @@ function keepMineThatFailsOnce(beforeHash?: () => Promise<void>) {
       disk = new Uint8Array(bytes);
       return { sha256: sha(disk) };
     },
-    annotations: {
+    annotations: fakeAnnotationFiles({
       read: async () => {
         if (holdStore) {
           await new Promise<void>((resolve) => heldStore.push(resolve));
@@ -1829,7 +1805,7 @@ function keepMineThatFailsOnce(beforeHash?: () => Promise<void>) {
         return undefined;
       },
       write: async () => undefined,
-    },
+    }),
   });
   const kept = bytesOf(1);
   return {

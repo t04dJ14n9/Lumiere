@@ -1,16 +1,7 @@
 import { l10nLanguage, l10nMeta } from "@workshop/l10n";
 import type { ToolbarSettings } from "./toolbar-settings";
 
-/**
- * The toolbar of a viewer in a page of its own (the web and iPad apps, now
- * on the hosts-snapshot-2026-11-21 branch): in the page, since there is no
- * editor title bar to hold its buttons.
- */
-export const PAGE_TOOLBAR: ToolbarSettings = {
-  mode: "slim",
-};
-
-/** What a viewer page is made of where it runs. */
+/** What a viewer page is made of. */
 export interface ViewerPageParts {
   /** The URL of one of the viewer's built files: viewer.js, viewer.css, embedpdf.wasm. */
   asset(name: string): string;
@@ -19,21 +10,14 @@ export interface ViewerPageParts {
   /** Scripts run only with it. */
   readonly nonce: string;
   readonly toolbar: ToolbarSettings;
-  /** Scripts that run before the viewer, such as a stand-in for its host. */
-  readonly before?: readonly string[];
-  /** Named values in the page's head, for those scripts. */
-  readonly meta?: Readonly<Record<string, string>>;
 }
 
 /**
- * The viewer page, in VS Code's webview (extension/plugins/pdf/webview-html.ts)
- * or in a page of its own (the web and iPad apps, now on the
- * hosts-snapshot-2026-11-21 branch).
+ * The viewer page, in VS Code's webview.
  * Scripts load only with the nonce; the PDF engine needs `wasm-unsafe-eval`,
  * and its worker starts from a blob URL. The toolbar setting is in the page,
  * so the first paint has the right layout; later changes arrive as messages.
- * The engine's file is `embedpdf.wasm` (PDFium's build); its attribute keeps
- * the name it had, which the hosts' pages and tests match.
+ * The engine's file is `embedpdf.wasm` (PDFium's build).
  */
 export function viewerPageHtml(parts: ViewerPageParts): string {
   const { asset, cspSource, nonce, toolbar } = parts;
@@ -47,26 +31,15 @@ export function viewerPageHtml(parts: ViewerPageParts): string {
     `connect-src ${cspSource} blob:`,
     `worker-src blob:`,
   ].join("; ");
-  const meta = Object.entries(parts.meta ?? {})
-    .map(
-      ([name, content]) =>
-        `\n  <meta name="${attribute(name)}" content="${attribute(content)}">`,
-    )
-    .join("");
-  const before = (parts.before ?? [])
-    .map(
-      (src) => `\n  <script nonce="${nonce}" src="${attribute(src)}"></script>`,
-    )
-    .join("");
   return `<!DOCTYPE html>
 <html lang="${attribute(l10nLanguage())}">
 <head>
   <meta charset="UTF-8">
   ${l10nMeta()}
   <meta http-equiv="Content-Security-Policy" content="${csp}">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">${meta}
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="${asset("viewer.css")}">
-  <title>PDF</title>${before}
+  <title>PDF</title>
 </head>
 <body>
   <div id="root" data-pdfium-wasm="${asset("embedpdf.wasm")}" data-toolbar="${toolbar.mode}"></div>

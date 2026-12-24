@@ -30,21 +30,3 @@ test("the viewer page loads its files with the nonce, and nothing else runs", ()
   assert.doesNotMatch(html, /<meta name="(?!viewport|vscodian-l10n)/);
   assert.match(html, /<meta name="vscodian-l10n" content="/);
 });
-
-test("a page of its own adds scripts before the viewer, and named values, escaped", () => {
-  const html = viewerPageHtml({
-    ...parts,
-    before: ["https://files.example/page/pdf-shim.js"],
-    meta: { "vscodian-pdf": 'blob:https://files.example/a"b' },
-  });
-  const shim = html.indexOf("pdf-shim.js");
-  assert.ok(shim > 0 && shim < html.indexOf('viewer.js"'));
-  assert.match(
-    html,
-    /<script nonce="n0nce" src="https:\/\/files\.example\/page\/pdf-shim\.js">/,
-  );
-  assert.match(
-    html,
-    /<meta name="vscodian-pdf" content="blob:https:\/\/files\.example\/a&quot;b">/,
-  );
-});

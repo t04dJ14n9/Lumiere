@@ -1,11 +1,9 @@
-import * as vscode from "vscode";
-import { OUTLINE_COMMAND_IDS } from "../../../shared/command-ids";
 import type { Plugin } from "@workshop/core";
 import type {} from "../services";
 import manifest from "./manifest";
 import { registerOutlineView } from "./outline-view";
 
-/** The Outline view's PDF rows, and the viewer bar's outline button. */
+/** The Outline view's PDF rows. */
 export const pdfOutlinePlugin: Plugin = {
   name: manifest.id,
   inject: {
@@ -21,12 +19,6 @@ export const pdfOutlinePlugin: Plugin = {
         ctx.outlineHub,
       ),
       "treeView",
-    );
-    ctx.own(
-      panels.handle("toggleOutline", () =>
-        vscode.commands.executeCommand(OUTLINE_COMMAND_IDS.toggleOutline),
-      ),
-      "message handler",
     );
   },
 };

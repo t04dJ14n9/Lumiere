@@ -1,14 +1,15 @@
 import * as vscode from "vscode";
 import { t } from "@workshop/l10n";
-import { parseVsCodeToolbarMode } from "../../../shared/toolbar-settings";
+import {
+  parseToolbarMode,
+  type ToolbarMode,
+} from "../../../shared/toolbar-settings";
 import type { PdfSettings } from "../../settings";
 import { SECTION } from "./preferences";
 
-type VsCodeToolbarMode = "chrome" | "none";
-
 /** The places the controls can go; made when asked, so its text is in the reader's language. */
 function modeChoices(): {
-  mode: VsCodeToolbarMode;
+  mode: ToolbarMode;
   label: string;
   detail: string;
 }[] {
@@ -32,7 +33,7 @@ function modeChoices(): {
 
 /** Ask where the controls go, and save the answer in the setting the Settings editor shows. */
 export async function selectToolbarMode(settings: PdfSettings): Promise<void> {
-  const current = parseVsCodeToolbarMode(
+  const current = parseToolbarMode(
     vscode.workspace.getConfiguration(SECTION).get("mode"),
   );
   const choice = await vscode.window.showQuickPick(

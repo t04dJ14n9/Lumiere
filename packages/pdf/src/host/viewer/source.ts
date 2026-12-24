@@ -74,14 +74,8 @@ export class PdfSource {
     this.changedWhileWriting = false;
   }
 
-  /**
-   * The file's hash on disk now; undefined when this host cannot hash
-   * files. Rejects when the file cannot be read.
-   */
-  async diskHash(): Promise<string | undefined> {
-    if (!this.files.hash) {
-      return undefined;
-    }
+  /** The file's hash on disk now. Rejects when the file cannot be read. */
+  async diskHash(): Promise<string> {
     // A watch event invalidates a snapshot even before its debounced read.
     // Recheck once (a touch need not conflict); never trust a moving target.
     for (let attempt = 0; attempt < 2; attempt++) {

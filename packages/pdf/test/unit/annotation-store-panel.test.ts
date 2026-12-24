@@ -19,13 +19,14 @@ import {
 import { applyAnnotationOps } from "../../src/shared/annotation-merge";
 import { bundle, refOn } from "./support/bundle";
 import { openedViewReport } from "./support/open-viewer";
+import { fakeAnnotationFiles, fakePdfFiles } from "./support/pdf-files";
 
 const PDF = new Uint8Array([37, 80, 68, 70]); // %PDF
 const PDF_SHA = createHash("sha256").update(PDF).digest("hex");
 
 /** A panel on a PDF whose annotation files live in `kept`, keyed by hash. */
 function open(
-  store: PdfAnnotationFiles | undefined,
+  store: PdfAnnotationFiles,
   overrides: Partial<PdfFiles> = {},
   uri = "file:///vault/inbox/paper.pdf",
 ) {
@@ -42,20 +43,18 @@ function open(
       receive = listener;
       return () => undefined;
     },
-    deliver: (_bytes, load) => ({ url: `/bytes?load=${load}` }),
   };
-  const files: PdfFiles = {
+  const files = fakePdfFiles({
     read: async () => PDF,
-    watch: () => () => undefined,
     displayPath: () => "inbox/paper.pdf",
     hash: async () => PDF_SHA,
     writeAtomic: async () => {
       pdfWrites += 1;
       return { sha256: PDF_SHA };
     },
-    ...(store ? { annotations: store } : {}),
+    annotations: store,
     ...overrides,
-  };
+  });
   const panel = new PdfViewerPanel(
     uri,
     webview,
@@ -70,6 +69,7 @@ function open(
       settings: parseViewSettings({}),
       position: undefined,
       savePosition: () => undefined,
+      saveSidePanel: () => undefined,
       route: async () => undefined,
     },
   );
@@ -90,7 +90,7 @@ function open(
 function memoryStore() {
   const kept = new Map<string, string>();
   const calls: string[] = [];
-  const store: PdfAnnotationFiles = {
+  const store = fakeAnnotationFiles({
     read: async (uri, sha256) => {
       calls.push(`read ${uri} ${sha256}`);
       return kept.get(sha256);
@@ -103,7 +103,7 @@ function memoryStore() {
         kept.set(sha256, text);
       }
     },
-  };
+  });
   return { kept, calls, store };
 }
 
@@ -416,32 +416,15 @@ test("a pane that still shows a mark another pane deleted does not bring it back
   assert.deepEqual(await namesKept(kept.get(PDF_SHA)), ["uuid-b"]);
 });
 
-test("a host with nowhere to keep annotations says so once", async () => {
-  const { receive, load, errors } = open(undefined);
-  await receive({ type: "ready", mac: false });
-  await receive({
-    type: "annotationStoreSave",
-    load: load().load,
-    sha256: PDF_SHA,
-    ...editFields(markText("A")),
-  });
-  await receive({
-    type: "annotationStoreSave",
-    load: load().load,
-    sha256: PDF_SHA,
-    ...editFields(markText("B")),
-  });
-  assert.equal(errors.length, 1);
-  assert.match(errors[0]!, /not kept/u);
-});
-
 test("a store that cannot be written reports the failure", async () => {
-  const { panel, receive, load, errors } = open({
-    read: async () => undefined,
-    write: async () => {
-      throw new Error("disk full");
-    },
-  });
+  const { panel, receive, load, errors } = open(
+    fakeAnnotationFiles({
+      read: async () => undefined,
+      write: async () => {
+        throw new Error("disk full");
+      },
+    }),
+  );
   const failures: string[] = [];
   panel.onAnnotationSaveFailed((message) => failures.push(message));
   await receive({ type: "ready", mac: false });
@@ -456,12 +439,14 @@ test("a store that cannot be written reports the failure", async () => {
 });
 
 test("a store that cannot be read still opens the PDF, and says why", async () => {
-  const { receive, load, errors } = open({
-    read: async () => {
-      throw new Error("permission denied");
-    },
-    write: async () => undefined,
-  });
+  const { receive, load, errors } = open(
+    fakeAnnotationFiles({
+      read: async () => {
+        throw new Error("permission denied");
+      },
+      write: async () => undefined,
+    }),
+  );
   await receive({ type: "ready", mac: false });
   assert.equal("annotations" in load(), false);
   assert.match(errors[0]!, /permission denied/u);
@@ -564,28 +549,29 @@ test("VSCodian owns what it imported or made; changes to the PDF's own are the P
 function twoWindows() {
   const kept = new Map<string, string>();
   const watchers = new Set<{ sha256: string; onChange: () => void }>();
-  const window = (): PdfAnnotationFiles => ({
-    read: async (_uri, sha256) => kept.get(sha256),
-    write: async (_uri, sha256, text) => {
-      if (text === undefined) {
-        kept.delete(sha256);
-      } else {
-        kept.set(sha256, text);
-      }
-      for (const watcher of [...watchers]) {
-        if (watcher.sha256 === sha256) {
-          watcher.onChange();
+  const window = (): PdfAnnotationFiles =>
+    fakeAnnotationFiles({
+      read: async (_uri, sha256) => kept.get(sha256),
+      write: async (_uri, sha256, text) => {
+        if (text === undefined) {
+          kept.delete(sha256);
+        } else {
+          kept.set(sha256, text);
         }
-      }
-    },
-    watch: (_uri, sha256, onChange) => {
-      const watcher = { sha256, onChange };
-      watchers.add(watcher);
-      return () => {
-        watchers.delete(watcher);
-      };
-    },
-  });
+        for (const watcher of [...watchers]) {
+          if (watcher.sha256 === sha256) {
+            watcher.onChange();
+          }
+        }
+      },
+      watch: (_uri, sha256, onChange) => {
+        const watcher = { sha256, onChange };
+        watchers.add(watcher);
+        return () => {
+          watchers.delete(watcher);
+        };
+      },
+    });
   return { kept, watchers, first: window(), second: window() };
 }
 
@@ -689,13 +675,13 @@ test("two PDFs with the same bytes in two folders keep apart annotation files", 
   const kept = new Map<string, string>();
   const fileOf = (uri: string, sha256: string) =>
     `${uri.split("/")[3]}/${sha256}`;
-  const store: PdfAnnotationFiles = {
+  const store = fakeAnnotationFiles({
     key: fileOf,
     read: async (uri, sha256) => kept.get(fileOf(uri, sha256)),
     write: async (uri, sha256, text) => {
       kept.set(fileOf(uri, sha256), text ?? "");
     },
-  };
+  });
   const one = open(store);
   const two = open(store, {}, "file:///other/inbox/paper.pdf");
   await one.receive({ type: "ready", mac: false });

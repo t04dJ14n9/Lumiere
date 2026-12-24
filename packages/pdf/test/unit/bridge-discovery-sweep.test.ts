@@ -62,8 +62,8 @@ test("a sweep removes the file it judged, not a record published under another n
   const port = await closedPort();
   const record = (pid: number) =>
     JSON.stringify({ pid, url: `http://127.0.0.1:${port}/mcp` });
-  // The files of a crashed window, one named as an earlier version named
-  // files (by port), one as bridges now name them.
+  // The files of a crashed window, under two names: the sweep goes by what a
+  // file says, not by its name.
   await writeFile(path.join(dir, `${port}.json`), record(11));
   await writeFile(path.join(dir, `${port}-12-aaaaaaaaaaaa.json`), record(12));
   // Every probe of the port is still waiting when another bridge, which

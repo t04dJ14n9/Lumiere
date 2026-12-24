@@ -502,7 +502,7 @@ test("find_notes_citing_pdf lists the notes linking to the PDF with page, quote 
       "../papers/a.pdf#page=7",
       "papers/a.pdf#page=2&viewrect=10,20,30,40",
     ],
-    "notes/a.md": ["papers/a.pdf#page=3#:~:text=Scaled%20dot-product"],
+    "notes/a.md": ["papers/a.pdf#page=3:~:text=Scaled%20dot-product"],
     "notes/other.md": ["papers/b.pdf#page=1"],
     "notes/none.md": [],
   });

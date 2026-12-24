@@ -6,7 +6,7 @@ import {
   type PanelControlView,
 } from "../../../shared/panel-controls";
 import {
-  parseVsCodeToolbarMode,
+  parseToolbarMode,
   showStatusBarButtons,
 } from "../../../shared/toolbar-settings";
 import type { ViewState } from "../../../shared/view-state";
@@ -70,7 +70,7 @@ export class StatusBar implements vscode.Disposable {
     if (
       !panel ||
       !view ||
-      parseVsCodeToolbarMode(configuration.get("mode")) !== "chrome"
+      parseToolbarMode(configuration.get("mode")) !== "chrome"
     ) {
       this.hideAll();
       return;

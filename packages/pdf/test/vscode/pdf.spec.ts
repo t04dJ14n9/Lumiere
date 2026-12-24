@@ -165,7 +165,6 @@ test("VSCodian PDF: Open Location opens a pasted link at its page and flashes it
 }) => {
   await command(page, "VSCodian PDF: Open Location…");
   const input = page.locator(".quick-input-widget input:visible");
-  // Legacy viewrect still opens; new Copy link prefers #:~:text=.
   await input.fill(`[outline.pdf · p.5](${PDF}#page=5&viewrect=72,83,134,21)`);
   await input.press("Enter");
   const viewer = await pdfViewer(page);

@@ -53,7 +53,7 @@ async function pagesOf(markdown: string): Promise<number[]> {
 
 test("a note's link with a page and a passage is found; a link to another file or without a page is not", async () => {
   const md = [
-    "See [x](papers/a.pdf#page=3#:~:text=hello)",
+    "See [x](papers/a.pdf#page=3:~:text=hello)",
     "and [y](notes/other.md#page=1)",
     "and [z](papers/a.pdf#some-heading)",
   ].join("\n");
@@ -64,7 +64,7 @@ test("a note's link with a page and a passage is found; a link to another file o
 });
 
 test("a link's start,end passage reaches the viewer with both ends", async () => {
-  const md = "[x](papers/a.pdf#page=3#:~:text=the-,Scaled,keys,-and)";
+  const md = "[x](papers/a.pdf#page=3:~:text=the-,Scaled,keys,-and)";
   const [hit] = await hitsOn("papers/a.pdf", md);
   const fragment = {
     textStart: "Scaled",
@@ -86,13 +86,13 @@ test("a link's start,end passage reaches the viewer with both ends", async () =>
 test("what is not a link is skipped: code, comments, escapes", async () => {
   const md = [
     "```markdown",
-    "[fenced](papers/a.pdf#page=2#:~:text=fenced)",
+    "[fenced](papers/a.pdf#page=2:~:text=fenced)",
     "```",
-    "Inline `[code](papers/a.pdf#page=3#:~:text=code)` and",
-    "<!-- [comment](papers/a.pdf#page=4#:~:text=comment) -->",
-    "\\[escaped](papers/a.pdf#page=5#:~:text=escaped)",
-    "but [real](papers/a.pdf#page=6#:~:text=real) and",
-    "![embed](papers/a.pdf#page=7#:~:text=embed)",
+    "Inline `[code](papers/a.pdf#page=3:~:text=code)` and",
+    "<!-- [comment](papers/a.pdf#page=4:~:text=comment) -->",
+    "\\[escaped](papers/a.pdf#page=5:~:text=escaped)",
+    "but [real](papers/a.pdf#page=6:~:text=real) and",
+    "![embed](papers/a.pdf#page=7:~:text=embed)",
   ].join("\n");
   const hits = await hitsOn("papers/a.pdf", md);
   assert.deepEqual(

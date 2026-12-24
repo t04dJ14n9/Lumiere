@@ -4,16 +4,12 @@
  *   host                              viewer
  *    │  ◄──────────── ready { mac }       the page has loaded, and whether it
  *    │                                    runs on macOS (where Look Up opens)
- *    │  load { load, data | url } ──►     the PDF bytes, numbered: in the
- *    │                                    message, or at a URL on the host
- *    │                                    (PdfDelivery)
+ *    │  load { load, data } ──────►       the PDF bytes, numbered
  *    │  ◄──────────── patch { version, load, patch }
  *    │                                    what changed in the viewer's state:
  *    │                                    outline, selection (for a region,
  *    │                                    again with its text and image), view
  *    │                                    (page and zoom)
- *    │  ◄──────────── copyLinkForAgent    Copy Link for Agent (legacy webview message; UI is context menu)
- *    │  ◄──────────── toggleOutline       the viewer bar's outline button
  *    │  ◄──────────── openExternal        a web link clicked in the PDF
  *    │  goTo { location } ──────►         open a page (and box)
  *    │  action { action } ──────►         page, zoom, find or tool, from a command
@@ -44,7 +40,7 @@
  * Invariants:
  *
  * - Order: a pending patch is sent before any other viewer message, so the
- *   host always has the selection before a Copy Link for Agent that follows.
+ *   host always has the selection before anything that follows it.
  * - Versions: patches are numbered 1, 2, 3… for the life of the page, and
  *   the host applies a patch only if its version is newer than the last one
  *   applied. `load` is the number of the last `load` message the viewer had
@@ -132,7 +128,6 @@ export type ViewerMessage =
       to: ReadingPosition;
       requestId?: number;
     }
-  | { type: "historyTraverse"; load: number; direction: "back" | "forward" }
   | {
       type: "historyCaptured";
       load: number;
@@ -152,9 +147,6 @@ export type ViewerMessage =
       startedToken?: number;
     }
   | { type: "patch"; version: number; load: number; patch: ViewerPatch }
-  | { type: "copyLinkForAgent" }
-  /** The viewer's outline button: show or hide the PDF Outline view. */
-  | { type: "toggleOutline" }
   | { type: "openExternal"; url: string }
   /** macOS Look Up: `open` looks the word up now (a force click), else when the context menu asks. */
   | { type: "lookUp"; word: string | null; open: boolean }
@@ -165,19 +157,13 @@ export type ViewerMessage =
   | SidePanelViewerMessage
   | OpenBacklinkNoteMessage;
 
-/**
- * How one load's bytes reach the viewer: transferred in the message (VS
- * Code's webviews take an ArrayBuffer), or at a same-origin URL that serves
- * exactly the bytes the host hashed, for a host whose page channel carries
- * only text.
- */
-export type PdfDelivery = { data: ArrayBuffer } | { url: string };
-
 export type HostMessage =
-  | ({
+  | {
       type: "load";
       /** This load's number: see the invariants above. */
       load: number;
+      /** The PDF's bytes. */
+      data: ArrayBuffer;
       settings: ViewSettings;
       /** SHA-256 of the bytes being delivered; annotation saves compare against it. */
       sha256: string;
@@ -186,7 +172,7 @@ export type HostMessage =
       annotations?: string;
       /** The side panel as this editor left it, for a viewer that has no state of its own. */
       sidePanel?: SidePanelState;
-    } & PdfDelivery)
+    }
   /**
    * `top` and `left`: with no box, show the page from this many points below
    * its top and across from its left edge (`left` is 0 when missing).
@@ -265,23 +251,12 @@ const VIEWER_PARSERS: {
   ) => ViewerMessage | undefined;
 } = {
   historyJump: parseHistoryJump,
-  historyTraverse: (message) =>
-    validHistoryNumber(message.load, 0) &&
-    (message.direction === "back" || message.direction === "forward")
-      ? {
-          type: "historyTraverse",
-          load: message.load,
-          direction: message.direction,
-        }
-      : undefined,
   historyCaptured: parseHistoryReport,
   historyRestored: parseHistoryReport,
   ready: (message) =>
     typeof message.mac === "boolean"
       ? { type: "ready", mac: message.mac }
       : undefined,
-  copyLinkForAgent: () => ({ type: "copyLinkForAgent" }),
-  toggleOutline: () => ({ type: "toggleOutline" }),
   patch: (message) => parsePatchMessage(message),
   openExternal: (message) =>
     isWebUrl(message.url)

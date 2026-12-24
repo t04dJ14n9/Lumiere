@@ -6,10 +6,11 @@ import type { HostMessage } from "../../src/shared/messages";
 import type { PluginMessage } from "../../src/host/viewer/panel";
 import type { SidePanelState } from "../../src/shared/side-panel";
 import { parseViewSettings } from "../../src/shared/view-settings";
+import { fakePdfFiles } from "./support/pdf-files";
 
 const OPEN: SidePanelState = { open: true, width: 300, tab: "annotations" };
 
-/** The portable panel on a fake page, with a memory for the side panel. */
+/** The viewer panel on a fake page, with a memory for the side panel. */
 function open(initial?: SidePanelState) {
   const posted: HostMessage[] = [];
   const routed: PluginMessage[] = [];
@@ -25,17 +26,12 @@ function open(initial?: SidePanelState) {
       receive = listener;
       return () => undefined;
     },
-    deliver: (bytes) => ({ data: bytes }),
   };
   const panel = new PdfViewerPanel(
     "file:///papers/paper.pdf",
     webview,
     {
-      files: {
-        read: async () => new Uint8Array([37, 80, 68, 70]),
-        watch: () => () => undefined,
-        displayPath: () => "papers/paper.pdf",
-      },
+      files: fakePdfFiles(),
       error: () => undefined,
       openExternal: async () => undefined,
       refocus: () => {

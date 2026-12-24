@@ -246,14 +246,6 @@ test("unknown messages are ignored", () => {
   // Copy for Agent was removed (Copy Link for Agent copies too; Cmd/Ctrl+C copies plain text).
   assert.equal(parseViewerMessage({ type: "copyForAgent" }), undefined);
   assert.equal(parseViewerMessage({ type: "askAgent" }), undefined);
-  assert.deepEqual(
-    parseViewerMessage({ type: "copyLinkForAgent", query: "ignored" }),
-    { type: "copyLinkForAgent" },
-  );
-  assert.deepEqual(
-    parseViewerMessage({ type: "toggleOutline", open: "ignored" }),
-    { type: "toggleOutline" },
-  );
   // A name Object.prototype has is not a message type.
   for (const type of [
     "constructor",
@@ -471,18 +463,6 @@ test("history replay acknowledgements and toolbar requests are bounded and typed
       assert.equal(parseViewerMessage({ ...message, ...bad }), undefined);
     }
   }
-  assert.deepEqual(
-    parseViewerMessage({ type: "historyTraverse", load: 1, direction: "back" }),
-    { type: "historyTraverse", load: 1, direction: "back" },
-  );
-  assert.equal(
-    parseViewerMessage({
-      type: "historyTraverse",
-      load: 1,
-      direction: "sideways",
-    }),
-    undefined,
-  );
 });
 
 test("an outline destination at exactly the top of its page keeps its coordinate", () => {

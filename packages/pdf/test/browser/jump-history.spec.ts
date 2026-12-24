@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { ViewerMessage } from "../../src/shared/messages";
-import { openView, send } from "./view-controls-support";
+import { act, lastView, openView, send } from "./view-controls-support";
 
 async function messages<T extends ViewerMessage["type"]>(
   page: Page,
@@ -131,30 +131,6 @@ test("new navigation during the capture/restore round trip rejects a stale resto
   await expect.poll(() => topOffset(page, 9)).toBeCloseTo(0, 0);
 });
 
-test("history controls are distinct from page controls and send their own requests", async ({
-  page,
-}) => {
-  await openView(page);
-  await expect(
-    page.getByRole("button", {
-      name: "Back to previous location",
-      exact: true,
-    }),
-  ).toBeDisabled();
-  await send(page, { type: "historyState", back: true, forward: false });
-  await page
-    .getByRole("button", { name: "Back to previous location", exact: true })
-    .click();
-  await expect
-    .poll(
-      async () => (await messages(page, "historyTraverse")).at(-1)?.direction,
-    )
-    .toBe("back");
-  await expect(
-    page.getByRole("button", { name: "Previous page", exact: true }),
-  ).toBeVisible();
-});
-
 test("Enter commits the first search preview with the origin from before searching", async ({
   page,
 }) => {
@@ -163,7 +139,7 @@ test("Enter commits the first search preview with the origin from before searchi
   await expect
     .poll(async () => (await messages(page, "historyJump")).length)
     .toBe(1);
-  await page.getByRole("button", { name: "Find in PDF", exact: true }).click();
+  await act(page, { action: "find" });
   const input = page.getByRole("searchbox", { name: "Find in PDF" });
   await input.fill("Synthetic page 8");
   await expect(page.locator(".search-count")).toHaveText("1 of 1");
@@ -204,7 +180,7 @@ test("scrolling after a passive search preview makes explicit acceptance leave t
   await expect
     .poll(async () => (await messages(page, "historyJump")).length)
     .toBe(1);
-  await page.getByRole("button", { name: "Find in PDF", exact: true }).click();
+  await act(page, { action: "find" });
   const input = page.getByRole("searchbox", { name: "Find in PDF" });
   await input.fill("Synthetic page 8");
   await expect(page.locator(".search-count")).toHaveText("1 of 1");
@@ -252,9 +228,7 @@ test("successive native page-region deliveries keep only the latest coordinate t
   await expect
     .poll(async () => (await messages(page, "historyJump")).at(-1)?.requestId)
     .toBe(702);
-  await expect(
-    page.getByRole("textbox", { name: "Page", exact: true }),
-  ).toHaveValue("3");
+  await expect.poll(() => lastView(page)).toMatchObject({ page: 3 });
 });
 
 test("native location acknowledgement rejects input during the capture-delivery round trip", async ({

@@ -3,26 +3,15 @@ import { test } from "node:test";
 import {
   parseToolbarMode,
   parseToolbarSettings,
-  parseVsCodeToolbarMode,
   showStatusBarButtons,
 } from "../../src/shared/toolbar-settings";
 
-test("parseToolbarMode keeps slim for stand-alone hosts; floating migrates to chrome", () => {
+test("a toolbar mode is chrome or none; anything else is chrome", () => {
   assert.equal(parseToolbarMode("chrome"), "chrome");
   assert.equal(parseToolbarMode("none"), "none");
-  assert.equal(parseToolbarMode("slim"), "slim");
-  assert.equal(parseToolbarMode("floating"), "chrome");
-  for (const value of [undefined, null, "", "Slim", "compact", 42]) {
+  for (const value of [undefined, null, "", "None", "compact", 42]) {
     assert.equal(parseToolbarMode(value), "chrome");
   }
-});
-
-test("VS Code setting parser maps slim/floating to chrome", () => {
-  assert.equal(parseVsCodeToolbarMode("chrome"), "chrome");
-  assert.equal(parseVsCodeToolbarMode("none"), "none");
-  assert.equal(parseVsCodeToolbarMode("slim"), "chrome");
-  assert.equal(parseVsCodeToolbarMode("floating"), "chrome");
-  assert.equal(parseVsCodeToolbarMode(undefined), "chrome");
 });
 
 test("status bar buttons show unless set to never", () => {
@@ -33,18 +22,11 @@ test("status bar buttons show unless set to never", () => {
 });
 
 test("toolbar settings from a message fall back to the defaults", () => {
-  assert.deepEqual(parseToolbarSettings({ mode: "floating" }), {
+  assert.deepEqual(parseToolbarSettings({ mode: "none" }), { mode: "none" });
+  assert.deepEqual(parseToolbarSettings({ mode: "sideways" }), {
     mode: "chrome",
   });
-  assert.deepEqual(parseToolbarSettings({ mode: "slim" }), {
-    mode: "slim",
-  });
-  assert.deepEqual(parseToolbarSettings({ mode: "none" }), {
-    mode: "none",
-  });
   for (const value of [undefined, null, 3]) {
-    assert.deepEqual(parseToolbarSettings(value), {
-      mode: "chrome",
-    });
+    assert.deepEqual(parseToolbarSettings(value), { mode: "chrome" });
   }
 });
