@@ -574,7 +574,8 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    visible, even after moving the caret past the formatting. Only that cell
    shows source; focus elsewhere restores its render. Live Preview never
    reveals the entire table; Source mode does.
-2. Tab/Shift+Tab wrap between rows. Tab in the final cell appends one row;
+2. Tab/Shift+Tab wrap between rows. Shift+Tab in the first header cell adds an
+   empty header row above; Tab in the final cell appends one row;
    Enter in the final row appends one row in the same column. ArrowDown at the
    bottom leaves without adding a row; ArrowUp from the adjacent line returns
    to the last row in the same column. Left/Right cross cells only at text edges.
@@ -583,12 +584,16 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    Native undo restores the edit and its padding together. Keep Shift+Enter's
    existing `<br>` behavior; compare it separately because the probe did not
    verify that behavior in Obsidian.
-4. Select a range by dragging or Shift+arrows; copy, cut and paste TSV.
+4. Select a range by dragging or Shift+arrows; copy, cut and paste it.
    One undo restores each operation. Click a column grip, press Cmd+C on macOS
-   or Ctrl+C elsewhere, and paste into a spreadsheet: the header and each body
-   cell occupy separate rows. Repeat with a row grip, a rectangle and a single
-   selected cell; TSV preserves the rectangle with tabs between columns and
-   newlines between rows. Copy keeps the selection, focus and note unchanged.
+   or Ctrl+C elsewhere, and paste into a spreadsheet (it takes the HTML table)
+   and into a note (a Markdown table). Repeat with a row grip, a rectangle, the
+   cell menu's Copy and VS Code's Edit > Copy. One selected cell copies as its
+   text. Copy keeps the selection, focus and note unchanged.
+   Over a selected column, Tab and Shift+Tab keep it selected while an outline
+   moves. In a two-line cell, copy with only a caret on the second line and
+   paste at a caret in another cell and in the note: a line of its own. The
+   block's menu has Delete selected cells, which removes as Backspace does.
    Select only text inside a cell and copy: only that text reaches the clipboard.
    One undo restores each operation.
    Include inline code (for example `git.tencent.com`), bold, links and inline

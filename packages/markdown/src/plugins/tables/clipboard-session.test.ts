@@ -86,6 +86,8 @@ function retainedCellFixture() {
     complete = resolve;
   });
   const clipboard = new TableClipboard(grid, projection, {} as TableSelection, {
+    browserCopy: () => false,
+    cellHtml: (text: string) => text,
     async copy() {
       return true;
     },

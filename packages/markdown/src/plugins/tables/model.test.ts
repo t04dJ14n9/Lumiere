@@ -1,14 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  copyCells,
-  copyCellsHtml,
-  copyCellsMarkdown,
-  copyCellsObsidian,
-  pastedCells,
-  pastedMarkdownCells,
-  tabularCells,
+  blockFlavours,
+  cellFlavours,
+  cellLine,
+  pastedObsidianGrid,
+  plainCells,
+  shownCellText,
+  tabularGrid,
 } from "../../markdown/tables/clipboard-formats";
+import { splitTabSeparated } from "../../markdown/tables/tab-separated";
 import {
   cellText,
   parseTable,
@@ -156,40 +157,163 @@ test("rectangular clipboard serialization includes every column in either select
     { anchor: { row: 2, column: 1 }, head: { row: 1, column: 0 } },
     { anchor: { row: 1, column: 1 }, head: { row: 2, column: 0 } },
   ]) {
-    assert.equal(copyCells(table, range), "1\t2\n4\t5");
+    assert.equal(
+      blockFlavours(table, range, String)[0]![1],
+      "| 1   | 2   |\n| --- | --- |\n| 4   | 5   |",
+    );
   }
 });
 
-test("copy emits markdown, HTML and obsidian/table flavors like Obsidian", () => {
+test("a copied block is a Markdown table, the same as HTML, and its cells", () => {
   const table = parseTable(
-    ["| a | b | c |", "|---|--:|---|", "| 1 | 2 | 3 |", "| 4 | 5 | 6 |"].join(
-      "\n",
-    ),
+    [
+      "| Name | Qty | N |",
+      "| :--- | --: | --- |",
+      "| a\\|b | **1** | x<br>y |",
+      "| 中文 | 22 | 🙂 |",
+    ].join("\n"),
   )!;
-  const range = {
-    anchor: { row: 0, column: 0 },
-    head: { row: 2, column: 1 },
-  };
-  const markdown = copyCellsMarkdown(table, range);
-  assert.match(markdown, /^\| a +\|/);
-  assert.match(markdown, /\| --- \| --: \|/);
-  assert.match(markdown, /\| 1\s+\|\s+2 \|/);
-  const html = copyCellsHtml(table, range);
-  assert.match(html, /<!-- vscodian-table -->/);
-  assert.match(html, /<th>a<\/th><th>b<\/th>/);
-  assert.match(html, /<td>1<\/td><td>2<\/td>/);
-  const structured = copyCellsObsidian(table, range);
-  assert.deepEqual(structured.rows, [
-    ["a", "b"],
-    ["1", "2"],
-    ["4", "5"],
-  ]);
-  assert.deepEqual(structured.alignment, ["", "right"]);
+  const range = { anchor: { row: 0, column: 0 }, head: { row: 2, column: 1 } };
+  const flavours = new Map(blockFlavours(table, range, (cell) => `[${cell}]`));
+  const markdown = [
+    "| Name |   Qty |",
+    "| :--- | ----: |",
+    "| a\\|b | **1** |",
+    "| 中文   |    22 |",
+  ].join("\n");
+  assert.equal(flavours.get("text/plain"), markdown);
+  assert.equal(flavours.get("text/markdown"), markdown);
+  assert.equal(
+    flavours.get("text/html"),
+    '<!-- vscodian --><table><thead><tr><th align="left">[Name]</th>' +
+      '<th align="right">[Qty]</th></tr></thead><tbody>' +
+      '<tr><td align="left">[a|b]</td><td align="right">[**1**]</td></tr>' +
+      '<tr><td align="left">[中文]</td><td align="right">[22]</td></tr>' +
+      "</tbody></table>",
+  );
+  assert.deepEqual(JSON.parse(flavours.get("obsidian/table")!), {
+    rows: [
+      ["Name", "Qty"],
+      ["a\\|b", "**1**"],
+      ["中文", "22"],
+    ],
+    alignment: ["left", "right"],
+  });
 });
 
-test("pastedMarkdownCells skips the alignment row", () => {
+test("a block of one row is a header and its delimiter, with no body in the HTML", () => {
+  const table = parseTable("| a | b |\n|---|---|\n| 1 | 2 |")!;
+  const range = { anchor: { row: 1, column: 0 }, head: { row: 1, column: 1 } };
+  const flavours = new Map(blockFlavours(table, range, String));
+  assert.equal(flavours.get("text/plain"), "| 1   | 2   |\n| --- | --- |");
+  assert.equal(
+    flavours.get("text/html"),
+    "<!-- vscodian --><table><thead><tr><th>1</th><th>2</th></tr></thead></table>",
+  );
+  assert.deepEqual(JSON.parse(flavours.get("obsidian/table")!).alignment, [
+    null,
+    null,
+  ]);
+});
+
+test("a cell's copied text reads as it shows: pipes and line breaks, code spans' breaks kept", () => {
+  assert.equal(
+    shownCellText("a\\|b<BR>`x\\|y<br>`<br/>"),
+    "a|b\n`x|y<br>`<br/>",
+  );
+  assert.deepEqual(cellFlavours("a\\|b<br>c", String), [
+    ["text/plain", "a|b\nc"],
+    ["text/markdown", "a|b\nc"],
+    ["text/html", "<!-- vscodian -->a|b<br>c"],
+  ]);
+});
+
+test("a cell's lines end at <br>, not at one in a code span", () => {
+  const cell = "one<br>`<br>`two<br>";
+  assert.deepEqual(cellLine(cell, 0), { from: 0, to: 3, end: 7 });
+  assert.deepEqual(cellLine(cell, 3), { from: 0, to: 3, end: 7 });
+  assert.deepEqual(cellLine(cell, 9), { from: 7, to: 16, end: 20 });
+  assert.deepEqual(cellLine(cell, 20), { from: 20, to: 20, end: 20 });
+  // A `<br>` in a code span ends no line.
+  assert.deepEqual(cellLine("one `<br>`", 2), { from: 0, to: 10, end: 10 });
+});
+
+test("a copied cells payload is padded to its width, with unknown alignments as none", () => {
   assert.deepEqual(
-    pastedMarkdownCells(["| a | b |", "| --- | --- |", "| 1 | 2 |"].join("\n")),
+    pastedObsidianGrid(
+      '{"rows":[["a","b"],[null]],"alignment":["center","nope"]}',
+    ),
+    {
+      rows: [
+        ["a", "b"],
+        ["", ""],
+      ],
+      alignment: ["center", null],
+    },
+  );
+  assert.deepEqual(pastedObsidianGrid('{"rows":[["a"]]}'), { rows: [["a"]] });
+});
+
+test("pasted text that is no table splits, fills a block, or is the cell's", () => {
+  // At a caret, lines are one cell's; tabs split.
+  assert.equal(plainCells("one\ntwo\n"), undefined);
+  assert.equal(plainCells('"yes"'), undefined);
+  assert.deepEqual(plainCells("a\tb\n\n"), [["a", "b"]]);
+  // Over a block of rows, lines split too.
+  assert.deepEqual(plainCells("one\r\ntwo", 2), [["one"], ["two"]]);
+  // Otherwise the whole text goes into every cell, quotes and all, except
+  // lines that are one quoted spreadsheet field.
+  assert.deepEqual(plainCells('"yes"\n', 2), [['"yes"']]);
+  assert.deepEqual(plainCells("one\ntwo", 1), [["one\ntwo"]]);
+  assert.deepEqual(plainCells('"one\ntwo"', 1), [["one\ntwo"]]);
+});
+
+test("a write fills the selected cells with one row or column of values", () => {
+  const table = parseTable(
+    "| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |\n| 4 | 5 | 6 |",
+  )!;
+  const block = { anchor: { row: 1, column: 0 }, head: { row: 2, column: 2 } };
+  const texts = (source: string) =>
+    parseTable(source)!.rows.map((row) => row.map((cell) => cell.text));
+  assert.deepEqual(texts(writeCells(table, block, [["x", "y"]])).slice(1), [
+    ["x", "y", "3"],
+    ["x", "y", "6"],
+  ]);
+  assert.deepEqual(texts(writeCells(table, block, [["x"], ["y"]])).slice(1), [
+    ["x", "x", "x"],
+    ["y", "y", "y"],
+  ]);
+});
+
+test("pasted alignments go to new columns, and to all from the header row", () => {
+  const table = parseTable("| a | b |\n|:--|---|\n| 1 | 2 |")!;
+  const at = (row: number, column: number) => ({
+    anchor: { row, column },
+    head: { row, column },
+  });
+  const alignments = (row: number) =>
+    parseTable(
+      writeCells(
+        table,
+        at(row, 0),
+        [["x", "y", "z"]],
+        [null, "center", "right"],
+      ),
+    )!.alignments;
+  assert.deepEqual(alignments(0), [null, "center", "right"]);
+  assert.deepEqual(alignments(1), ["left", null, "right"]);
+  assert.deepEqual(
+    parseTable(writeCells(table, at(0, 0), [["x"]]))!.alignments,
+    ["left", null],
+  );
+});
+
+const rowsOf = (text: string, fromHtml = false) =>
+  tabularGrid(text, fromHtml)?.rows;
+
+test("a pasted Markdown table skips its delimiter row", () => {
+  assert.deepEqual(
+    rowsOf(["| a | b |", "| --- | --- |", "| 1 | 2 |"].join("\n")),
     [
       ["a", "b"],
       ["1", "2"],
@@ -197,18 +321,16 @@ test("pastedMarkdownCells skips the alignment row", () => {
   );
 });
 
-test("pastedMarkdownCells keeps escaped pipes inside their cell", () => {
-  assert.deepEqual(pastedMarkdownCells("| h | q |\n| - | - |\n| a\\|b | c |"), [
+test("a pasted Markdown table keeps escaped pipes inside their cell", () => {
+  assert.deepEqual(rowsOf("| h | q |\n| - | - |\n| a\\|b | c |"), [
     ["h", "q"],
     ["a|b", "c"],
   ]);
 });
 
-test("pastedMarkdownCells keeps dash-only body rows and rows without a pipe", () => {
+test("a pasted Markdown table keeps dash-only body rows and rows without a pipe", () => {
   assert.deepEqual(
-    pastedMarkdownCells(
-      "| k | v |\n| --- | --- |\n| a | 1 |\n| - | - |\n| b | 2 |",
-    ),
+    rowsOf("| k | v |\n| --- | --- |\n| a | 1 |\n| - | - |\n| b | 2 |"),
     [
       ["k", "v"],
       ["a", "1"],
@@ -216,34 +338,31 @@ test("pastedMarkdownCells keeps dash-only body rows and rows without a pipe", ()
       ["b", "2"],
     ],
   );
-  assert.deepEqual(pastedMarkdownCells("| h |\n| --- |\n| - |"), [
-    ["h"],
-    ["-"],
-  ]);
-  assert.deepEqual(pastedMarkdownCells("| h | j |\n| - | - |\n| x | y |\nz"), [
+  assert.deepEqual(rowsOf("| h |\n| --- |\n| - |"), [["h"], ["-"]]);
+  assert.deepEqual(rowsOf("| h | j |\n| - | - |\n| x | y |\nz"), [
     ["h", "j"],
     ["x", "y"],
     ["z", ""],
   ]);
 });
 
-test("pastedCells keeps tabs and line breaks inside a quoted spreadsheet cell", () => {
+test("tabbed text keeps tabs and line breaks inside a quoted spreadsheet cell", () => {
   assert.deepEqual(
-    pastedCells('name\tnote\nA\t"line1\nline2"\nB\t"x\ty"\r\n'),
+    splitTabSeparated('name\tnote\nA\t"line1\nline2"\nB\t"x\ty"\r\n'),
     [
       ["name", "note"],
       ["A", "line1\nline2"],
       ["B", "x\ty"],
     ],
   );
-  assert.deepEqual(pastedCells('"say ""hi"""\t""\n"a""b"\tc'), [
+  assert.deepEqual(splitTabSeparated('"say ""hi"""\t""\n"a""b"\tc'), [
     ['say "hi"', ""],
     ['a"b', "c"],
   ]);
 });
 
-test("pastedCells leaves quotes that do not wrap a whole cell as typed", () => {
-  assert.deepEqual(pastedCells('5" pipe\tsaid "hi"\n"open\tb\n"x"y\tz'), [
+test("tabbed text leaves quotes that do not wrap a whole cell as typed", () => {
+  assert.deepEqual(splitTabSeparated('5" pipe\tsaid "hi"\n"open\tb\n"x"y\tz'), [
     ['5" pipe', 'said "hi"'],
     ['"open', "b"],
     ['"x"y', "z"],
@@ -256,7 +375,7 @@ test("a pasted quoted spreadsheet cell becomes one table cell with <br> and esca
   const next = writeCells(
     table,
     { anchor: origin, head: origin },
-    pastedCells('A\t"x|y\nz"'),
+    splitTabSeparated('A\t"x|y\nz"'),
   );
   assert.deepEqual(
     parseTable(next)!.rows.map((row) => row.map((cell) => cell.text)),
@@ -267,7 +386,7 @@ test("a pasted quoted spreadsheet cell becomes one table cell with <br> and esca
   );
 });
 
-test("tabularCells reads Markdown tables, fenced rows and tab-separated text", () => {
+test("tabularGrid reads Markdown tables, fenced rows and tab-separated text", () => {
   const grid = [
     ["a", "b"],
     ["1", "2"],
@@ -278,23 +397,23 @@ test("tabularCells reads Markdown tables, fenced rows and tab-separated text", (
     "  | a | b |  \r  | 1 | 2 |",
     "a\tb\r\n1\t2\r\n",
   ]) {
-    assert.deepEqual(tabularCells(text), grid, text);
+    assert.deepEqual(rowsOf(text), grid, text);
   }
-  assert.deepEqual(tabularCells("| a | b |"), [["a", "b"]]);
+  assert.deepEqual(rowsOf("| a | b |"), [["a", "b"]]);
   // A spreadsheet's empty rows and its text come as they are.
-  assert.deepEqual(tabularCells("\t\n a\tx\\|y\n\t\n"), [
+  assert.deepEqual(rowsOf("\t\n a\tx\\|y\n\t\n"), [
     ["", ""],
     [" a", "x\\|y"],
     ["", ""],
   ]);
-  assert.deepEqual(tabularCells("| x\\|y | z |"), [["x|y", "z"]]);
-  assert.deepEqual(tabularCells("| a | b |\n| 1 |"), [
+  assert.deepEqual(rowsOf("| x\\|y | z |"), [["x|y", "z"]]);
+  assert.deepEqual(rowsOf("| a | b |\n| 1 |"), [
     ["a", "b"],
     ["1", ""],
   ]);
 });
 
-test("tabularCells gives nothing for text that is not tabular", () => {
+test("tabularGrid gives nothing for text that is not tabular", () => {
   for (const text of [
     "",
     "word",
@@ -303,14 +422,14 @@ test("tabularCells gives nothing for text that is not tabular", () => {
     "| a |\n\n| 1 |",
     "a | b\n- | -\n\n1 | 2",
   ]) {
-    assert.equal(tabularCells(text), undefined, text);
+    assert.equal(rowsOf(text), undefined, text);
   }
 });
 
-test("tabularCells drops an empty header row only from converted HTML", () => {
+test("tabularGrid drops an empty header row only from converted HTML", () => {
   const text = "|   |   |\n| - | - |\n| 1 | 2 |";
-  assert.deepEqual(tabularCells(text, true), [["1", "2"]]);
-  assert.deepEqual(tabularCells(text), [
+  assert.deepEqual(rowsOf(text, true), [["1", "2"]]);
+  assert.deepEqual(rowsOf(text), [
     ["", ""],
     ["1", "2"],
   ]);

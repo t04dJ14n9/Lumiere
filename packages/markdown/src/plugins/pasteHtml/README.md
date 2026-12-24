@@ -6,8 +6,10 @@ setting. It works in the note editor and focused table cell editors.
 ## How it works
 
 A capture listener finds the focused CodeMirror view, bypasses plain-text paste,
-literal code and copies from a VS Code or Cursor editor (their HTML is only
-syntax highlighting, so the plain text is pasted), then runs the awaited `paste/transform` pipeline. HTML is
+literal code, copies from a VS Code or Cursor editor (their HTML is only
+syntax highlighting), copies of table cells or cell text made here (marked in
+their HTML) and table cells copied in Obsidian, whose plain text is pasted,
+then runs the awaited `paste/transform` pipeline. HTML is
 sanitized before conversion. Turndown handles ordinary blocks and literal escaping;
 custom rules preserve tables, tasks, wiki references, math, callouts, `<pre>`
 code, the bold, italic and strikethrough office suites set in CSS (Google Docs) and Word's
@@ -49,8 +51,8 @@ deliberate difference: Markdown characters in the copied text are escaped
 them, so `*a*` from a web page turns italic and `[[1]](#cite)` becomes a
 wikilink.
 
-Rectangular table paste retains TSV semantics; HTML conversion applies inside a
-focused cell, where a table in it fills cells (see the tables plugin). Menu paste receives plain text from VS Code's clipboard API. After
+A paste over selected table cells is the tables plugin's; HTML conversion applies
+there and in a focused cell, where a table in it fills cells. Menu paste receives plain text from VS Code's clipboard API. After
 conversion, the attachments plugin downloads or decodes remote and data-URI
 images, saves them under `files.attachmentFolder`, and rewrites embeds; failed
 images stay as in the pasted Markdown. Shift+Mod+V, code and property inputs

@@ -7,6 +7,7 @@ import { pastePlainText } from "./paste-plain";
 import { markdownFromHtml } from "./conversion";
 import { pasteEditTracker } from "../../webview/ui/slow-insert";
 import { acceptsHtml, pasteTransformed } from "./paste";
+import { clipboardHtml } from "../../markdown/clipboard-html";
 export const pasteHtmlWebview: Plugin = {
   name: "pasteHtml",
   inject: { required: ["editor", "commands"] },
@@ -65,13 +66,13 @@ function registerPasteCapture(ctx: Context): void {
             if (bypass || !target || !acceptsHtml(target.state)) {
               return;
             }
-            // Rectangular table selections retain their TSV paste semantics.
+            // Selected table cells take their own paste.
             if (target === outer && ctx.bail("editor/projectSelection")) {
               return;
             }
             const html = clipboardHtml(event.clipboardData);
             // A table cell takes a paste that fills cells itself.
-            if (!html.trim() || ctx.bail("paste/claim", event)) {
+            if (!html || ctx.bail("paste/claim", event)) {
               return;
             }
             event.preventDefault();
@@ -92,19 +93,6 @@ function registerPasteCapture(ctx: Context): void {
     ),
   );
 }
-/**
- * The clipboard's HTML to convert. A VS Code or Cursor editor copy has none:
- * its HTML is syntax highlighting, and its plain text is what was copied.
- */
-export function clipboardHtml(
-  data: Pick<DataTransfer, "types" | "getData"> | null,
-): string {
-  if (!data || data.types.includes("vscode-editor-data")) {
-    return "";
-  }
-  return data.getData("text/html");
-}
-
 export function pasteView(
   event: ClipboardEvent,
   outer: EditorView,

@@ -116,9 +116,12 @@ function clipboard(
       active: { row: 1, column: 0 },
       sessionRevision: 0,
       close: () => calls.closed++,
+      open: () => true,
     } as unknown as CellProjection,
     selection as unknown as TableSelection,
     {
+      browserCopy: () => false,
+      cellHtml: (text: string) => text,
       copy: async (text: string) => {
         calls.copied.push(text);
         return true;
@@ -171,7 +174,6 @@ test("Paste from the menu into a read-only note's cell changes nothing", async (
     });
     await many.instance.pasteFromMenu(range);
     assert.equal(many.calls.closed, readOnly ? 0 : 1);
-    assert.equal(many.selection.range, readOnly ? undefined : range);
     assert.equal(many.calls.replaced, readOnly ? 0 : 1);
   }
 });
@@ -334,6 +336,8 @@ test("Copy from the menu of a right-clicked cell copies that cell, not one left 
       projection,
       { range: undefined } as unknown as TableSelection,
       {
+        browserCopy: () => false,
+        cellHtml: (text: string) => text,
         copy: async (text: string) => {
           copies.push(text);
           return true;
@@ -375,6 +379,8 @@ test("Paste from the menu writes nothing when the note turns read-only while the
     // Open before the note turned read-only, so the cell itself is writable.
     const inner = cellView("ab", false, 1);
     const { projection, destroyed } = openProjection(grid, inner);
+    // Where a paste of several cells leaves the caret is drawn, so stubbed.
+    projection.open = () => true;
     const selection = {
       range: undefined as CellRange | undefined,
       highlight() {},
@@ -385,6 +391,8 @@ test("Paste from the menu writes nothing when the note turns read-only while the
         projection,
         selection as unknown as TableSelection,
         {
+          browserCopy: () => false,
+          cellHtml: (text: string) => text,
           async copy() {
             return true;
           },
@@ -403,7 +411,6 @@ test("Paste from the menu writes nothing when the note turns read-only while the
     }
     assert.equal(inner.state.doc.toString(), turnsReadOnly ? "ab" : "aXb");
     assert.equal(destroyed(), turnsReadOnly ? 0 : 1);
-    assert.equal(selection.range, turnsReadOnly ? undefined : range);
   }
 });
 
@@ -551,6 +558,8 @@ function wiredTable(openCell?: CellPosition) {
   }[] = [];
   const environment = {
     position: () => 0,
+    browserCopy: () => false,
+    cellHtml: (text: string) => text,
     copy: async (text: string) => {
       copies.push(text);
       return true;

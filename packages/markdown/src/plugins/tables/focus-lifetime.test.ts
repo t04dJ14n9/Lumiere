@@ -215,3 +215,31 @@ test("the note takes the keyboard back from a table that a change removed", asyn
   assert.equal(await focused("only text", { isActive: false }), 0);
   assert.equal(await focused("only text", { docChanged: false }), 0);
 });
+
+test("focus moving between two controls of the table, as between menu items, does not leave it", async () => {
+  const item = {} as Node;
+  const root = Object.assign(new EventTarget(), {
+    isConnected: true,
+    // Between the two, the page's body has the focus.
+    ownerDocument: { activeElement: {} },
+    classList: { add() {}, remove() {} },
+    contains: (node: Node | null) => node === item,
+  });
+  let cleared = 0;
+  bindTableFocus({
+    root: root as unknown as HTMLElement,
+    contentDOM: new EventTarget() as unknown as HTMLElement,
+    signal: new AbortController().signal,
+    clear: () => cleared++,
+  });
+  root.dispatchEvent(
+    Object.assign(new Event("focusout"), { relatedTarget: item }),
+  );
+  await settle();
+  assert.equal(cleared, 0);
+  root.dispatchEvent(
+    Object.assign(new Event("focusout"), { relatedTarget: null }),
+  );
+  await settle();
+  assert.equal(cleared, 1);
+});

@@ -275,7 +275,7 @@ test("line numbers in the real editor: a table gets one number level with its he
   }
 });
 
-test("column handle copy reaches the native clipboard and pastes TSV into prose", async () => {
+test("column handle copy reaches the native clipboard and pastes a Markdown table into prose", async () => {
   const browser = await chromium.connectOverCDP(readState().webSocket);
   try {
     const page = workbenchPage(browser);
@@ -303,7 +303,7 @@ test("column handle copy reaches the native clipboard and pastes TSV into prose"
     await page.keyboard.press("Enter");
     await page.keyboard.press("ControlOrMeta+v");
     await page.keyboard.press("ControlOrMeta+s");
-    await expect.poll(readNote).toContain("b\n2\n5");
+    await expect.poll(readNote).toContain("|  b  |\n| :-: |\n|  2  |\n|  5  |");
   } finally {
     await closeBrowser(browser);
   }

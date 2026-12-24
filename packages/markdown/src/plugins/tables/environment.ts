@@ -54,6 +54,13 @@ export interface TableEnvironment {
     point: { x: number; y: number },
     report: (message: string) => void,
   ): () => void;
+  /**
+   * The browser's own Copy or Cut, which fires the event the table or cell
+   * fills; false when it is refused.
+   */
+  browserCopy(command: "copy" | "cut"): boolean;
+  /** A cell's Markdown as HTML, for the clipboard. */
+  cellHtml(source: string): string;
   /** Writes text to the clipboard. Resolves false when the write failed; it never rejects. */
   copy(text: string): Promise<boolean>;
   paste(): Promise<string>;

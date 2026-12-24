@@ -55,7 +55,7 @@ export function editActionFor(
   return undefined;
 }
 
-/** INPUT/TEXTAREA, property fields, and table cell editors keep native clipboard chords. */
+/** INPUT/TEXTAREA, property fields, and tables keep native clipboard chords. */
 function leavesNativeEdit(target: EventTarget | null): boolean {
   if (!target || !("tagName" in target)) {
     return isNestedNativeEditor(target);
@@ -74,10 +74,11 @@ function isNestedNativeEditor(target: EventTarget | null): boolean {
   if (!element || typeof element.closest !== "function") {
     return false;
   }
-  // Table cells are nested CM editors; note-level Select All/Cut must not steal
-  // their Ctrl+A/X (browser tables-parity / tables-measured specs).
+  // Table cells are nested CM editors, and a table's selected cells have the
+  // focus without being one: note-level keys must not steal theirs. The open
+  // cell is marked selected too (`is-editing`), and it exempts only itself.
   return !!element.closest(
-    "[data-property-input], [data-property-list-input], .table-cell-content",
+    "[data-property-input], [data-property-list-input], .table-cell-content, .hybrid-table:has(.table-cell-selected:not(.is-editing))",
   );
 }
 

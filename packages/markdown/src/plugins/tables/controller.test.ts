@@ -78,3 +78,20 @@ test("deleting a table leaves no line of indentation, but keeps a list marker", 
     assert.equal(outer.state.selection.main.head, left.length);
   }
 });
+
+test("Delete over the first or last row leaves an empty line there, the caret on it", () => {
+  const source = "| a | b |\n| --- | --- |\n| 1 | 2 |";
+  const removeRow = (row: number) => {
+    const { controller, outer, opened } = controllerOver(source);
+    const range = {
+      anchor: { row, column: 0 },
+      head: { row, column: 1 },
+    };
+    assert.equal(controller["removeLines"](range, false), true);
+    assert.deepEqual(opened, []);
+    return [outer.state.doc.toString(), outer.state.selection.main.head];
+  };
+  assert.deepEqual(removeRow(0), ["\n| 1   | 2   |\n| --- | --- |", 0]);
+  const top = "| a   | b   |\n| --- | --- |\n";
+  assert.deepEqual(removeRow(1), [top, top.length]);
+});

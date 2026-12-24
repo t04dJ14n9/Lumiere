@@ -59,6 +59,7 @@ test("a palette command acts on the whole cell selection, as the context menu do
     selectAll() {},
     format() {},
     clear() {},
+    remove() {},
     execute(operation) {
       executed = operation;
     },

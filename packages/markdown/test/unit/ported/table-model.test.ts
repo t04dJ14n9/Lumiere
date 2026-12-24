@@ -1,9 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  copyCells,
-  pastedCells,
-} from "../../../src/markdown/tables/clipboard-formats";
+import { blockFlavours } from "../../../src/markdown/tables/clipboard-formats";
+import { splitTabSeparated } from "../../../src/markdown/tables/tab-separated";
 import {
   cellAtOffset,
   cellText,
@@ -33,7 +31,10 @@ test("table ranges select exact source cells and preserve escaped pipes and alig
 test("rectangular clipboard and paste grow the table without destroying untouched cells", () => {
   const table = parseTable(source)!;
   const range = { anchor: { row: 1, column: 0 }, head: { row: 2, column: 1 } };
-  assert.equal(copyCells(table, range), "Alpha\t10\nBeta\t20");
+  assert.equal(
+    blockFlavours(table, range, String)[0]![1],
+    "| Alpha |  10 |\n| ----- | --: |\n| Beta  |  20 |",
+  );
   const next = parseTable(
     writeCells(table, range, [
       ["One", "1"],
@@ -71,21 +72,24 @@ test("short table separators retain HTML line breaks and empty trailing cells", 
 });
 
 test("pasted text splits into rows and tab-separated cells", () => {
-  assert.deepEqual(pastedCells("a\tb\r\nc\td\r\n"), [
+  assert.deepEqual(splitTabSeparated("a\tb\r\nc\td\r\n"), [
     ["a", "b"],
     ["c", "d"],
   ]);
-  assert.deepEqual(pastedCells("one"), [["one"]]);
+  assert.deepEqual(splitTabSeparated("one"), [["one"]]);
 });
 
-test("range texts keep source escapes that copying removes", () => {
+test("range texts keep source escapes, as a copied table does", () => {
   const table = parseTable(source)!;
   const range = { anchor: { row: 2, column: 2 }, head: { row: 1, column: 1 } };
   assert.deepEqual(rangeTexts(table, range), [
     ["10", "A \\| pipe"],
     ["20", "`code`"],
   ]);
-  assert.equal(copyCells(table, range), "10\tA | pipe\n20\t`code`");
+  assert.match(
+    blockFlavours(table, range, String)[0]![1],
+    /^\| {2}10 \| A \\\| pipe \|/,
+  );
 });
 
 test("an offset inside a cell's padding finds that cell", () => {

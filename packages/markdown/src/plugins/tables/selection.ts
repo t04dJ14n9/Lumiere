@@ -98,7 +98,9 @@ export class TableSelection {
 
   selectAll(): void {
     const inner = this.projection.inner;
-    if (inner && !this.range) {
+    // From the menu of a cell: with text selected there it selects the cell's
+    // text, else the cell was only right-clicked, and the grid is meant.
+    if (inner && !this.range && !inner.state.selection.main.empty) {
       inner.dispatch({
         selection: { anchor: 0, head: inner.state.doc.length },
       });
@@ -227,6 +229,10 @@ export class TableSelection {
         cell.classList.toggle("table-cell-selected", on);
         cell.classList.toggle("is-editing", on && isEditing);
         cell.setAttribute("aria-selected", String(on));
+        cell.classList.toggle(
+          "table-cell-caret",
+          sameCell(this.range?.caret, { row: rowIndex, column }),
+        );
       }),
     );
     if (this.range) {

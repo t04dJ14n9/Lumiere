@@ -18,7 +18,6 @@ import { CellProjection } from "./projection";
 import { TableSelection } from "./selection";
 import { TableKeyboard } from "./keyboard";
 import { TableClipboard } from "./clipboard";
-import { CellPaste } from "./cell-paste";
 import { bindTableEvents } from "./table-events";
 import { TableToolbar } from "./toolbar";
 import { TableHandles } from "./handles";
@@ -37,7 +36,6 @@ export class TableController {
   private selected!: TableSelection;
   private keyboard!: TableKeyboard;
   clipboard!: TableClipboard;
-  cellPaste!: CellPaste;
   private toolbar!: TableToolbar;
   private readonly handles: TableHandles;
   private readonly columnResize: ColumnResize;
@@ -57,19 +55,12 @@ export class TableController {
     this.selected = wired.selected;
     this.clipboard = wired.clipboard;
     this.clipboard.removeLines = (range, back) => this.removeLines(range, back);
-    this.cellPaste = new CellPaste(
-      this.grid,
-      this.projection,
-      environment,
-      environment,
-    );
     this.toolbar = wired.toolbar;
     this.keyboard = wired.keyboard;
     bindTableEvents({
       grid: this.grid,
       signal: this.events.signal,
       clear: () => this.clearActiveTable(),
-      removeLines: (range, back) => this.removeLines(range, back),
       ...wired,
     });
     followDiagonalWheel(
@@ -145,7 +136,7 @@ export class TableController {
       highlight: () => this.selected.highlight(),
       move: (row, column) => this.keyboard.move(row, column),
       arrow: (step, extend) => this.keyboard.arrow(step, extend),
-      paste: (event) => this.cellPaste.paste(event),
+      paste: (event) => this.clipboard.pasting.paste(event),
       noteMotion: (step, command) => this.keyboard.leaveFor(step, command),
     });
   }
@@ -355,10 +346,25 @@ export class TableController {
 
   private removeLines(range: CellRange, back: boolean): boolean {
     const removal = lineRemoval(this.grid.model, range, back);
-    if (removal) {
+    if (removal?.edge) {
+      this.removeEdgeRows(removal.operation, removal.edge);
+    } else if (removal) {
       void this.execute(removal.operation, removal.focus);
     }
     return !!removal;
+  }
+
+  /**
+   * Rows removed from the top or the bottom leave an empty line there, outside
+   * the table, with the caret on it, as in Obsidian.
+   */
+  private removeEdgeRows(operation: TableOperation, edge: -1 | 1): void {
+    const table = operateTable(this.grid.model, operation);
+    this.close();
+    delete this.selected.range;
+    if (this.grid.replaceBesideLine(table, edge)) {
+      this.leaveTable();
+    }
   }
 
   execute(
@@ -402,12 +408,12 @@ export class TableController {
     this.columnResize.remap(operation);
     this.grid.replace(table);
     if (!next) {
-      this.leaveRemovedTable();
+      this.leaveTable();
     }
   }
 
-  /** The table is gone from the note: the note takes the focus. */
-  private leaveRemovedTable(): void {
+  /** The table is gone, or left for the line beside it: the note takes over. */
+  private leaveTable(): void {
     const outer = this.grid.outer;
     activeTables.delete(outer);
     outer.state.facet(tableSelectionChanges)(false);

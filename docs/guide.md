@@ -20,7 +20,7 @@ The recordings below were made with Lumière, before the extension became VSCodi
   task lists, parsed by one grammar shared by the editor, the index and the
   renderers.
 - **Rich blocks.** Tables you edit as a grid (cell selection, row and column
-  commands, sorting, TSV paste), foldable and nested callouts, MathJax,
+  commands, sorting, spreadsheet paste), foldable and nested callouts, MathJax,
   Mermaid diagrams (following the VS Code theme), and code blocks with syntax
   highlighting and a Copy button.
 - **Properties.** An editor for a note's front matter with typed fields:

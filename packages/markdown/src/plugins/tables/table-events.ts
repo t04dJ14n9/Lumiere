@@ -1,4 +1,3 @@
-import type { CellRange } from "../../markdown/tables/model";
 import type { TableClipboard } from "./clipboard";
 import type { TableGrid } from "./grid";
 import type { TableKeyboard } from "./keyboard";
@@ -13,10 +12,9 @@ interface TableEventTargets {
   toolbar: TableToolbar;
   keyboard: TableKeyboard;
   clear(): void;
-  removeLines(range: CellRange, back: boolean): boolean;
 }
 
-/** Route the pointer, key and clipboard events of one table. */
+/** Route the pointer and key events of one table. */
 export function bindTableEvents(targets: TableEventTargets): void {
   const { selected, clipboard, toolbar, keyboard, signal } = targets;
   const { root, outer } = targets.grid;
@@ -43,9 +41,6 @@ export function bindTableEvents(targets: TableEventTargets): void {
     event.preventDefault();
     keyboard.leave(1);
   });
-  root.addEventListener("copy", (event) => clipboard.copy(event, false));
-  root.addEventListener("cut", (event) => clipboard.copy(event, true));
-  root.addEventListener("paste", (event) => clipboard.paste(event));
   root.addEventListener("contextmenu", (event) => toolbar.contextMenu(event));
   root.addEventListener(
     "keydown",
@@ -58,20 +53,20 @@ export function bindTableEvents(targets: TableEventTargets): void {
   );
 }
 
-/** Delete and Backspace on a grid selection of whole rows or columns. */
+/** Delete and Backspace on selected cells. */
 function removeOnDelete(
   event: KeyboardEvent,
-  { selected, removeLines }: TableEventTargets,
+  { selected, clipboard }: TableEventTargets,
 ): void {
   // The grid has the focus only while no cell is open.
   if (
     selected.range &&
     !event.defaultPrevented &&
     !event.isComposing &&
-    (event.key === "Backspace" || event.key === "Delete") &&
-    removeLines(selected.range, event.key === "Backspace")
+    (event.key === "Backspace" || event.key === "Delete")
   ) {
     event.preventDefault();
+    clipboard.remove(selected.range, event.key === "Backspace");
   }
 }
 

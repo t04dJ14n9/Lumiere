@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
 import { editActionFor, keepEditKeys, type EditKey } from "./edit-keys";
 
 const key = (overrides: Partial<EditKey>): EditKey => ({
@@ -249,4 +250,38 @@ test("keepEditKeys leaves table cell editors for nested CM Select All", () => {
   fire(listener, calls, { key: "a", target: cell as unknown as EventTarget });
   fire(listener, calls, { key: "v", target: cell as unknown as EventTarget });
   assert.deepEqual(calls, []);
+});
+
+test("keepEditKeys leaves a table's selected cells and open cell their keys, not its other controls", () => {
+  const { document } = new JSDOM(`<section class="hybrid-table">
+    <button></button>
+    <table><tr><td class="table-cell-selected is-editing">
+      <div class="table-cell-content">x</div>
+    </td></tr></table>
+  </section>`).window;
+  const calls: string[] = [];
+  const doc = mockDoc();
+  keepEditKeys(doc, {
+    selectAll: () => calls.push("selectAll"),
+    cut: () => true,
+    copy: () => true,
+    paste: () => true,
+  });
+  const listener = (doc as unknown as { _listener: (e: KeyboardEvent) => void })
+    ._listener;
+  const selectAllFrom = (selector: string) => {
+    calls.length = 0;
+    const target = document.querySelector(selector)!;
+    fire(listener, calls, { key: "a", target });
+    return calls.includes("selectAll");
+  };
+
+  assert.equal(selectAllFrom(".table-cell-content"), false, "the open cell");
+  assert.equal(selectAllFrom("button"), true, "a grip beside an open cell");
+  // Cells selected in the grid carry no `is-editing`.
+  document.querySelector("td")!.className = "table-cell-selected";
+  assert.equal(selectAllFrom("button"), false, "a grip of selected cells");
+  assert.equal(selectAllFrom("section"), false, "the grid");
+  document.querySelector("td")!.className = "";
+  assert.equal(selectAllFrom("button"), true, "a grip of a table at rest");
 });

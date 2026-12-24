@@ -15,6 +15,7 @@ import { editGroup } from "../document/api";
 import { CellSource, cellSyntax } from "./cell-source";
 import { followNoteReadOnly, nestedSync, noteReadOnly } from "../editor/api";
 import { watchNoteReadOnly } from "./cell-read-only";
+import { cellCopy } from "./cell-copy";
 import type { Action, TableEnvironment } from "./environment";
 import { cellNavKey, cellNavigation, type CellStep } from "./navigation";
 import { installCellWordNavigation } from "./word-navigation";
@@ -99,6 +100,7 @@ export class CellEditor {
           ),
           this.groups.extension,
           cellKeymap(options),
+          cellCopy(options.environment.cellHtml),
           // drawSelection hides the browser's selection; the note's layer
           // draws the cell's like the note's own. tables.css hides the stock
           // layer, which only the note's `.mw-editor` rule hid before.

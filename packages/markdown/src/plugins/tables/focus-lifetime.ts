@@ -134,12 +134,18 @@ export function bindTableFocus(options: {
   });
   root.addEventListener(
     "focusout",
-    () =>
+    (event) => {
+      // Between two of the table's own controls, as a menu's items, nothing
+      // has the focus when the check below runs.
+      if (root.contains((event as FocusEvent).relatedTarget as Node | null)) {
+        return;
+      }
       afterFocusSettles(() => {
         if (noteTookTableFocus(root, root.ownerDocument.activeElement)) {
           leave();
         }
-      }),
+      });
+    },
     { signal },
   );
   contentDOM.addEventListener(

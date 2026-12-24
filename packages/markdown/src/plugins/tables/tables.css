@@ -212,6 +212,14 @@
      unreliable on border-collapse cells; this keeps a visible selection box. */
   box-shadow: inset 0 0 0 2px var(--accent);
 }
+/* Over selected cells, the one Tab moves from, wherever it has got to. */
+.hybrid-table .table-cell-caret {
+  position: relative;
+  z-index: 1;
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
 /*
  * The cell being edited keeps its own background, so text selected in it
  * shows as in any line; a glow around its edges marks it instead. Obsidian

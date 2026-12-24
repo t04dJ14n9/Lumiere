@@ -95,13 +95,20 @@ back only if the unmount left focus on the body, not if the reader has since
 moved to the find bar or elsewhere. Focus landing in the note's content
 leaves the table, mounted or not.
 
-Grid Ctrl+C/Cmd+C snapshots the selected rectangle as TSV and writes through
-Editor's validated host clipboard service, preserving grid focus and selection.
-Native copy events and menu commands use the same TSV serialization; ordinary
-cell-text selection remains with CodeMirror. Pasting that same text back into a
-table of this editor writes the copied cells, so quotes and tabs inside a cell
-survive. A menu Cut clears its cells only
-after the clipboard has the text: a write that fails leaves them as they were.
+Copy and Cut of selected cells put a Markdown table on the clipboard (the
+block's first row as its header), as Obsidian does: as plain text and
+`text/markdown`, as HTML behind `<!-- vscodian -->`, and as `obsidian/table`
+JSON of the cells and alignments. Keys, the cell menu and VS Code's Edit menu
+all run the browser's own command, whose `copy` or `cut` event the table fills;
+the host's clipboard, which takes text only, is used when the browser refuses.
+With cells selected the grid has the focus but not the DOM selection, so those
+events (and `paste`) are routed to the active table from the document. One
+selected cell is no table: it copies as its text. In an open cell, copied text
+reads as it shows (`\|` as `|`, `<br>` as a line break), and with only a caret
+it is the caret's line, marked `vscodian/line` on the clipboard: pasted at a
+caret, in a cell or in the note, it goes in as a line of its own above the
+caret's (the menu's Paste reads only text, and puts it at the caret). A menu Cut through the host clears its cells only after
+the clipboard has the text: a write that fails leaves them as they were.
 With Vim enabled, collapsed normal-mode outer source landings open the owning
 cell at its mapped offset after the outer update. Entry rejects stale work,
 pointer selections, document edits, pending/visual/insert modes and projection
@@ -118,8 +125,17 @@ cell, so the caret never walks the
 hidden source and no line is joined onto a row. With several carets such a key
 does nothing.
 Delete, Backspace and Cut over a grid selection of whole rows or columns remove
-them, and over every cell the table, as in Obsidian; a block of cells, and the
-menu's Clear selected cells, only empty them.
+them, and over every cell the table, as in Obsidian; rows taken from the top or
+the bottom leave an empty line there with the caret on it. A block of cells is
+only emptied, and the caret goes to its first cell (Delete: its last). The
+menu's Clear selected cells empties them and keeps them selected, and its Delete
+selected cells removes them as Backspace does.
+Shift+Tab in the first header cell adds an empty header row above, and Tab in
+the last cell a row below. Over selected cells, Tab and Shift+Tab move from the
+cell the selection started at, or after a paste over them from the last cell
+written; the cells stay selected, on the same rows and columns, and an outline
+marks the cell Tab has reached. One selected cell is no block: Tab opens the
+next, and a paste goes in at its caret.
 A click on the empty space beside a table puts the caret on the line after it, as
 in Obsidian (at the note's end it adds a blank line, unless the note is
 read-only).
@@ -160,7 +176,7 @@ cell, its selection and the grid selection as they were.
 - `estimated-height.ts`: pure row-count reserve used by the widget.
 - `estimated-height.test.ts`: empty/invalid, row scaling, and tall-table unit cases.
 - `controller.ts`: collaborator wiring and incoming snapshot reconciliation.
-- `table-events.ts`: the pointer, key and clipboard listeners of one table.
+- `table-events.ts`: the pointer and key listeners of one table.
 - `grid.ts`: source snapshot, rendered cells (and the text they show, for sorting) and whole-table edits.
 - `sort-keys.ts`: each row's sort key as the cell's rendered text, whichever cell is being edited; a table edited while keys render is not sorted.
 - `sort-keys.test.ts`: the same order from the edited cell as from the header, one edit for one undo, and a stale table left alone.
@@ -194,8 +210,10 @@ cell, its selection and the grid selection as they were.
 - `word-navigation.ts`: per-editor resolved normal-word and document-line routing through Vim mappings and recording.
 - `word-motion.test.ts`, `word-navigation.test.ts`: Unicode, direction-preserving edges, counts, mode guards, mappings and macro replay.
 - `vim-entry.ts`: deferred normal-mode source entry with transaction and mode guards.
-- `cell-paste.ts`: a paste into the open cell that fills cells.
-- `clipboard.ts`: text/grid copy, paste and formatting, including stale-paste checks.
+- `cell-paste.ts`: a paste into the open cell that fills cells, or over selected cells.
+- `cell-copy.ts`: Copy and Cut of an open cell's text, and the note's paste of a copied cell line.
+- `cell-copy.test.ts`: the open cell's Cut of the caret's line, its flavours, and its paste as a line.
+- `clipboard.ts`: copy and cut of cells, the menu's clipboard items and formatting, including stale-paste checks.
 - `toolbar.ts`: add-row/column controls and contextual menu lifetime. Horizontal pans on the add-row strip scroll `.table-scroll` and do not insert (BH-019); a true click still adds a row.
 - `menu.ts`: menu items and their operation/focus targets; a failed action shows its message on the table.
 - `handles.ts`: row/column grips, drag feedback and drop handling.
@@ -219,12 +237,13 @@ cell, its selection and the grid selection as they were.
 - `keystroke-cost.test.ts`: one parse per source and a one-row edit for a keystroke.
 - `cell-reuse.test.ts`: a shape change renders only new cell text and moves kept renderings to their new lines.
 - `window-listeners.test.ts`: selection and grip drags listen on the window only while they run (the sticky scrollbar's thumb drag does the same).
-- `src/markdown/tables/clipboard-formats.ts`: pure copy flavors (TSV, Markdown, HTML, `obsidian/table`) of a cell range and pasted-text parsing.
+- `src/markdown/tables/clipboard-formats.ts`: pure copy flavors (Markdown, HTML, `obsidian/table`) of a cell block or a cell's text, and pasted-content parsing.
+- `src/markdown/clipboard-html.ts`: the marker of the editor's own copies, and which clipboard HTML a paste converts.
 - `src/markdown/tables/tab-separated.ts`: pure splitting of pasted tab-separated text into cells, honouring spreadsheet quotes.
 - `clipboard.test.ts`: cell/grid clipboard, selection and stale-paste unit tests.
 - `webview.test.ts`: persistent widget, entry and insertion unit tests.
 - `test/unit/features/table-wheel.test.ts`: vertical table wheel cancels saved-view restore through plugin wiring; pans and zooms do not.
-- `tables-copy.spec.ts` (browser): handle, row, rectangle and single-cell TSV shortcuts.
+- `tables-copy.spec.ts` (browser): handle, row, rectangle and single-cell copy shortcuts.
 - `tables-scroll.spec.ts` (browser): selected-row wheel scrolling on both axes, with and without Vim.
 - `tables-add-buttons.spec.ts` (browser): Obsidian-like 16px add strips; BH-019 horizontal pan on the add-row strip does not serialize/pad.
 - `tables-measured.spec.ts`, `tables-a11y.spec.ts` (browser) and `test/vscode/tables.spec.ts`: interactions measured in Obsidian 1.14.4, accessibility tree and keyboard traversal, and native undo in the real editor.
@@ -275,15 +294,18 @@ as for any nested scroller.
 
 As in Obsidian, a paste into an open cell whose content is several cells (a
 spreadsheet's or a web page's table, a Markdown table, tab-separated text) fills
-cells from that one on, adding rows and columns, and leaves the last cell
-written open. HTML is converted by the note's paste first. Other pastes go into
-the cell. Rectangular paste keeps TSV semantics:
-a cell a spreadsheet wraps in quotes may hold tabs, line breaks (stored as `<br>`) and `""` for a quote.
-Copy publishes TSV as `text/plain` (spreadsheets), Markdown and HTML table flavors, and an `obsidian/table` JSON payload of rows that a table paste reads back cell for cell, the same four flavors Obsidian offers. A pasted payload that is not rows of text is ignored for the text flavors.
-Menu paste reads plain text through the host (VS Code's clipboard has no
-HTML): Paste writes a copied Markdown table cell for cell, while Paste as
-plain text never reads the text as a table and splits it only at tabs and
-lines. Shift+Enter stores `<br>`, as measured in Obsidian. Rectangular selections and
+cells from that one on, adding rows and columns, and leaves the caret in the last
+cell written; a table of one cell pastes its text. HTML is converted by the
+note's paste first. Other pastes go into the cell. Over selected cells a paste
+starts at their first one and they stay selected: one row or one column of data
+is repeated over them, tab-separated text (and, over several rows, lines) splits
+into cells, and other text goes into each. A cell a spreadsheet wraps in quotes
+may hold tabs, line breaks (stored as `<br>`) and `""` for a quote. Pasted
+alignments go to new columns, and to every column written when the paste starts
+in the header. An `obsidian/table` payload is read first, unless its rows are not
+text. Menu paste reads plain text through the host (VS Code's clipboard has no
+HTML): Paste reads it as above, while Paste as plain text never reads it as a
+table and splits it only at tabs and lines. Shift+Enter stores `<br>`, as measured in Obsidian. Rectangular selections and
 keyboard menus on grips are additional capabilities. Generic block insertion and
 link-creation submenus are outside this cell menu; editor commands still work.
 

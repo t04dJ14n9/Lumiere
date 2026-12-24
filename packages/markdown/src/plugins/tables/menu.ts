@@ -14,6 +14,8 @@ export interface TableMenuActions {
   selectAll(): void;
   format(marker: string | null): void;
   clear(): void;
+  /** Take the selected cells away, as Backspace does. */
+  remove(): void;
   /** A sort may finish later: it renders cells for its keys first. */
   execute(operation: TableOperation, focus: CellPosition): void | Promise<void>;
   canFormat?: boolean;
@@ -53,7 +55,17 @@ export function tableMenu(
     },
     ...sorting,
     { label: t("Clear selected cells"), run: () => actions.clear() },
+    ...removalItems(range, actions),
   ];
+}
+
+/** Obsidian's Delete cells, which only a block of several cells has. */
+function removalItems(range: CellRange, actions: TableMenuActions): MenuItem[] {
+  const { top, left, bottom, right } = rectangle(range);
+  if (top === bottom && left === right) {
+    return [];
+  }
+  return [{ label: t("Delete selected cells"), run: () => actions.remove() }];
 }
 
 /**
