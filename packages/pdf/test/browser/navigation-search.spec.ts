@@ -38,7 +38,11 @@ test("going to the current page again goes back to its top", async ({
     .locator(".viewport")
     .evaluate((viewport) => viewport.scrollBy(0, 150));
   await expect.poll(() => pageOffset(page, 7)).toBeLessThan(top - 100);
-  await expect.poll(() => lastView(page)).toMatchObject({ page: 7 });
+  // The viewer has seen the scroll, still on page 7: until then it takes the
+  // page's top for the place it is at, and has nowhere to go.
+  const view = async () => (await lastView(page)) as { top: number };
+  await expect.poll(async () => (await view()).top).toBeGreaterThan(0);
+  expect(await view()).toMatchObject({ page: 7 });
 
   await sendAction(page, { action: "goToPage", page: 7 });
   await expect.poll(() => pageOffset(page, 7)).toBe(top);
