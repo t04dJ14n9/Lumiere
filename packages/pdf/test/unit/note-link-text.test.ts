@@ -25,18 +25,13 @@ test("a text selection is the quote, a blank line, the page link and a newline",
   );
 });
 
-test("the quote is the agent text's: normalised line endings, no trailing newlines", () => {
+test("the quote joins the lines a page wraps; the agent text keeps them", () => {
   const text = "one\r\ntwo\r\n\r\n";
   assert.equal(
     noteLinkText(selection(text), source),
-    "> one\n> two\n\n[p. 4](/papers/attention.pdf#page=4)\n",
+    "> one two\n\n[p. 4](/papers/attention.pdf#page=4)\n",
   );
-  const quoteOf = (copied: string) =>
-    copied.split("\n").filter((line) => line.startsWith(">"));
-  assert.deepEqual(
-    quoteOf(noteLinkText(selection(text), source)),
-    quoteOf(agentText(selection(text), source)),
-  );
+  assert.match(agentText(selection(text), source), /> one\n> two/u);
 });
 
 test("a selection across pages has one link per page, on one line", () => {
@@ -73,12 +68,12 @@ test("a region adds viewrect only when regions are enabled", () => {
   } as const;
   assert.equal(
     noteLinkText(region, source, { regionsEnabled: true }),
-    "> N d_model\n> base 6 512\n\n" +
+    "> N d_model base 6 512\n\n" +
       "[p. 9](/papers/attention.pdf#page=9&viewrect=92,126,428,261)\n",
   );
   assert.equal(
     noteLinkText(region, source),
-    "> N d_model\n> base 6 512\n\n[p. 9](/papers/attention.pdf#page=9)\n",
+    "> N d_model base 6 512\n\n[p. 9](/papers/attention.pdf#page=9)\n",
   );
   assert.equal(
     noteLinkText(
@@ -92,7 +87,7 @@ test("a region adds viewrect only when regions are enabled", () => {
   );
 });
 
-test("a page's passage goes in its link after the page, in the spec's one-hash form", () => {
+test("a page's passage goes in its link after the page, as Obsidian takes it", () => {
   assert.equal(
     noteLinkText(selection("Scaled dot-product attention"), source, {
       passages: [
@@ -100,7 +95,7 @@ test("a page's passage goes in its link after the page, in the spec's one-hash f
       ],
     }),
     "> Scaled dot-product attention\n\n" +
-      "[p. 4](/papers/attention.pdf#page=4:~:text=Scaled%20dot%2Dproduct%20attention)\n",
+      "[p. 4](/papers/attention.pdf#page=4&%3A~%3Atext=Scaled%20dot%2Dproduct%20attention)\n",
   );
   assert.equal(
     noteLinkText(selection("a long passage"), source, {
@@ -108,7 +103,7 @@ test("a page's passage goes in its link after the page, in the spec's one-hash f
         { page: 4, fragment: { textStart: "a long", textEnd: "passage" } },
       ],
     }),
-    "> a long passage\n\n[p. 4](/papers/attention.pdf#page=4:~:text=a%20long,passage)\n",
+    "> a long passage\n\n[p. 4](/papers/attention.pdf#page=4&%3A~%3Atext=a%20long,passage)\n",
   );
 });
 
@@ -122,7 +117,7 @@ test("a Chinese passage stays readable in the link; only what must be is encoded
   });
   assert.ok(
     text.endsWith(
-      "[p. 4](/papers/attention.pdf#page=4:~:text=" +
+      "[p. 4](/papers/attention.pdf#page=4&%3A~%3Atext=" +
         "将一个查询和一组键值，中文标点," +
         "输出%28都%29是%2D向量%2C对。100%25)\n",
     ),
@@ -157,8 +152,8 @@ test("each page of a selection gets its own passage; a page without one is the p
       ],
     }),
     "> end of one page and start of the next\n\n" +
-      "[p. 4](/papers/attention.pdf#page=4:~:text=end%20of%20one%20page), " +
-      "[p. 5](/papers/attention.pdf#page=5:~:text=and%20start%20of%20the%20next), " +
+      "[p. 4](/papers/attention.pdf#page=4&%3A~%3Atext=end%20of%20one%20page), " +
+      "[p. 5](/papers/attention.pdf#page=5&%3A~%3Atext=and%20start%20of%20the%20next), " +
       "[p. 6](/papers/attention.pdf#page=6)\n",
   );
 });
@@ -174,7 +169,7 @@ test("a region and the agent text carry no passage, and nothing selected is the 
     noteLinkText(region, source, {
       passages: [{ page: 9, fragment: { textStart: "x" } }],
     }),
-    /:~:/u,
+    /%3Atext=/u,
   );
   assert.doesNotMatch(
     agentText(selection("Scaled dot-product attention"), source),
@@ -188,7 +183,7 @@ test("a region and the agent text carry no passage, and nothing selected is the 
 
 test("without a passage the link is the page's alone, and has no @ locator", () => {
   const text = noteLinkText(selection("Scaled dot-product attention"), source);
-  assert.doesNotMatch(text, /:~:text=|selection=|search=|^@/mu);
+  assert.doesNotMatch(text, /text=|selection=|search=|^@/mu);
 });
 
 test("a path with spaces and parentheses stays inside the link's destination", () => {
@@ -216,7 +211,7 @@ test("a text mark's link names its passage, in place of the box", () => {
   for (const regionsEnabled of [false, true]) {
     assert.equal(
       noteLinkText(mark, source, { passages, regionsEnabled }),
-      "> base 6\n\n[p. 9](/papers/attention.pdf#page=9:~:text=base%206)\n",
+      "> base 6\n\n[p. 9](/papers/attention.pdf#page=9&%3A~%3Atext=base%206)\n",
     );
   }
   // As reported by the viewer, and as the extension keeps it.

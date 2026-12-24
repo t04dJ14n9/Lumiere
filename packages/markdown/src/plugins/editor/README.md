@@ -324,8 +324,16 @@ here that a tool opens in a new text tab (a chat link, a review card), or that
 switches into Cursor's own Markdown editor, is warmed and reopened in this
 editor. In-place workbench→text (Claude `showTextDocument`) is opt-in via
 `editor.reclaimInPlaceTextEditor` (boolean, default `false`); when on, and
-reclaim is enabled, those opens — and other→text — are reclaimed too. Clean
-text tabs are closed; dirty text tabs keep their native document and undo.
+reclaim is enabled, those opens — and other→text — are reclaimed too. The line
+a chat link names is followed: Claude selects it only after the note is shown,
+when its tab may already be VSCodian's, so the transfer reads it from the text
+editor it took the note from, and within 10 seconds of an earlier transfer waits
+up to 250 ms for it, then looks once more at the text editor, which may have
+been restored with the line already selected, before the note stays as text. A
+range taller than the window shows its first line, and a line inside a table is
+shown again once the table is drawn. Clean
+text tabs are closed while the note's VSCodian tab is there (a second link can
+have taken its place); dirty text tabs keep their native document and undo.
 Explicit native choice (Open as Text, Toggle Text Editor, Reopen With…
 when it sets bypass / readerText, Cursor Edit/Chat handoff) is kept there
 until its last text tab closes; the kept notes are saved in workspace state,

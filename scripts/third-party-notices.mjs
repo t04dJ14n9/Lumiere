@@ -95,6 +95,27 @@ function pdfiumSection(packages) {
   ].join("\n");
 }
 
+/**
+ * PDF.js's CMaps ship as files beside the viewer, with Adobe's license, which
+ * is not the package's own. Fails when the license is not where it was.
+ */
+function cmapSection(packages) {
+  const pdfjs = packages.find(({ manifest }) => manifest.name === "pdfjs-dist");
+  if (!pdfjs) {
+    return [];
+  }
+  return [
+    "## Adobe CMaps, shipped with pdfjs-dist",
+    "",
+    "Source: https://github.com/adobe-type-tools/cmap-resources",
+    "",
+    "```text",
+    readFileSync(join(pdfjs.dir, "cmaps", "LICENSE"), "utf8").trim(),
+    "```",
+    "",
+  ];
+}
+
 const packages = bundledPackages();
 const notices = [
   "# Third-party notices",
@@ -104,6 +125,7 @@ const notices = [
   "`scripts/third-party-notices.mjs` from the build's bundle inputs.",
   "",
   ...packages.map(section),
+  ...cmapSection(packages),
   pdfiumSection(packages),
 ].join("\n");
 

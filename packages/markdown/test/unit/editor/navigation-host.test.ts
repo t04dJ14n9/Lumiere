@@ -134,10 +134,20 @@ test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", 
   );
   // A box, then a directive, as Copy Link for Notes writes a region's passage.
   await navigation.open(root, pdf, "page=3&viewrect=1,2,3,4:~:text=a", "here");
+  await navigation.open(root, pdf, "page=3#:~:text=a", "here");
+  await navigation.open(root, pdf, "selection=4,0,5,2&page=3", "here");
+  await navigation.open(root, pdf, "page=3%3A~%3Atext=a", "here");
   // `page=` must be a whole number before the directive or the end.
   await navigation.open(root, pdf, "page=3x:~:text=a", "here");
   await navigation.open(root, pdf, "#:~:text=a", "here");
   await navigation.open(root, pdf, ":~:text=a", "here");
+  // A link in a note says so: VSCodian PDF shows the PDF where it is open.
+  // One that asks for the side is obeyed.
+  for (const place of ["here", "side", "tab"] as const) {
+    await navigation.open(root, pdf, "", place, undefined, undefined, {
+      fromLink: true,
+    });
+  }
   assert.deepEqual(commands, [
     [PDF_OPEN_LOCATION_COMMAND, `${pdf}#page=3`, undefined, { viewColumn: 1 }],
     [
@@ -159,9 +169,30 @@ test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", 
       undefined,
       { viewColumn: 1 },
     ],
+    [
+      PDF_OPEN_LOCATION_COMMAND,
+      `${pdf}#page=3#:~:text=a`,
+      undefined,
+      { viewColumn: 1 },
+    ],
+    [
+      PDF_OPEN_LOCATION_COMMAND,
+      `${pdf}#selection=4,0,5,2&page=3`,
+      undefined,
+      { viewColumn: 1 },
+    ],
+    [
+      PDF_OPEN_LOCATION_COMMAND,
+      `${pdf}#page=3%3A~%3Atext=a`,
+      undefined,
+      { viewColumn: 1 },
+    ],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
     [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1 }],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1, reuse: true }],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: -2 }],
+    [PDF_OPEN_LOCATION_COMMAND, pdf, undefined, { viewColumn: 1, reuse: true }],
   ]);
 });
 

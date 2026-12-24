@@ -4,7 +4,12 @@
  * (`pdf-documents.ts` shares each among the embeds of one file).
  */
 import type { LocalEngine } from "@embedpdf/engine";
-import type { OpenedPdf, RenderedPdfPage } from "./pdf-documents";
+import {
+  OutsidePageError,
+  type OpenedPdf,
+  type RenderedPdfPage,
+} from "./pdf-documents";
+import { boxArea, type PdfBox } from "./pdf-subpath";
 import { t } from "@workshop/l10n";
 
 type EngineDocument = Awaited<ReturnType<LocalEngine["open"]>>;
@@ -90,9 +95,66 @@ export async function openPdfInEngine(
   }
   return {
     pageCount: pages.length,
-    render: (page, targetWidth, pixelRatio = 1) =>
-      renderPage(pdf, { pages, page, targetWidth, pixelRatio }),
+    render: (page, targetWidth, pixelRatio = 1, box) =>
+      box
+        ? renderBox(pdf, { pages, page, box, targetWidth, pixelRatio })
+        : renderPage(pdf, { pages, page, targetWidth, pixelRatio }),
     close: () => pdf.close(),
+  };
+}
+
+/** The most a box's picture holds: a side past this, or 16 megapixels. */
+const MAX_BOX_SIDE = 4096;
+const MAX_BOX_PIXELS = 16_000_000;
+
+/** A box of a page, as wide as it is shown (`targetWidth` CSS pixels). */
+async function renderBox(
+  pdf: EngineDocument,
+  {
+    pages,
+    page,
+    box,
+    targetWidth,
+    pixelRatio,
+  }: {
+    pages: readonly PageLayout[];
+    page: number;
+    box: PdfBox;
+    targetWidth: number;
+    pixelRatio: number;
+  },
+): Promise<RenderedPdfPage> {
+  const layout = pages[page - 1];
+  const area = layout && boxArea(box, layout);
+  if (!layout || !area) {
+    throw new OutsidePageError(t("This part of the page is not in the PDF"));
+  }
+  const turned = layout.rotation === 90 || layout.rotation === 270;
+  // The picture's height over its width, as the page is turned.
+  const ratio = turned ? area.width / area.height : area.height / area.width;
+  const width = Math.max(
+    1,
+    Math.round(
+      Math.min(
+        targetWidth * pixelRatio,
+        MAX_BOX_SIDE,
+        MAX_BOX_SIDE / ratio,
+        Math.sqrt(MAX_BOX_PIXELS / ratio),
+      ),
+    ),
+  );
+  const raster = await pdf.page(layout.ref).render.raw({
+    target: { kind: "rect", rect: area },
+    viewport: { kind: "width", width },
+    rotation: layout.rotation,
+    includeAnnotations: true,
+  });
+  return {
+    pageCount: pages.length,
+    page,
+    width: raster.width,
+    height: raster.height,
+    rgba: new Uint8ClampedArray(raster.data),
   };
 }
 

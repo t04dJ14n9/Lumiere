@@ -18,6 +18,8 @@
  * viewer's worker is a separate script that page does not load.
  */
 
+import type { PdfBox } from "./pdf-subpath";
+
 /** One page drawn for an embed. */
 export interface RenderedPdfPage {
   readonly pageCount: number;
@@ -29,17 +31,22 @@ export interface RenderedPdfPage {
   readonly rgba: Uint8ClampedArray;
 }
 
+/** A box that has nothing of the PDF in it: the link's mistake, not the file's. */
+export class OutsidePageError extends Error {}
+
 /** A PDF open in the engine, as embeds use it. */
 export interface OpenedPdf {
   readonly pageCount: number;
   /**
    * Draw a 1-based page (clamped to the document) to show about `targetWidth`
-   * CSS pixels wide, with `pixelRatio` device pixels to each.
+   * CSS pixels wide, with `pixelRatio` device pixels to each. With `box`,
+   * only that part of the page, filling the width.
    */
   render(
     page: number,
     targetWidth: number,
     pixelRatio?: number,
+    box?: PdfBox,
   ): Promise<RenderedPdfPage>;
   close(): Promise<void>;
 }
@@ -119,7 +126,7 @@ function createEntry(url: string, open: OpenPdf, load: LoadPdfBytes): Entry {
 const EMBED_PAGE_WIDTH = 760;
 
 /** A page's bitmap grows with the square of the ratio, so it stops at 3. */
-function screenPixelRatio(): number {
+export function screenPixelRatio(): number {
   return Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
 }
 

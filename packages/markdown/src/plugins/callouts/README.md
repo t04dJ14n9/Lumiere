@@ -11,6 +11,11 @@ An alias keeps its written type in `data-callout` (`[!tldr]` is
 `data-callout="tldr"`, with the icon and colour of `abstract`), so snippets
 that select an alias match, as in Obsidian.
 
+`> [!PDF|red]`, the callout PDF++ and Copy Link for Notes write for a quoted
+passage, is titled PDF (unless a title is written), has a highlighter icon and
+takes the colour of the highlight: a name from `vscodian.pdf.linkColors` or
+`r,g,b`, yellow otherwise. Changing the setting recolours open notes.
+
 A right-click on a drawn callout offers Edit Callout, which selects its
 source, and Change Callout Type…, as Obsidian 1.16.2's menu does (read in
 code); the command of that name does the same for the innermost callout at
@@ -67,6 +72,7 @@ a caret.
 - `rows.ts`: the type list's rows for what is typed.
 - `protocol.ts`, `host.ts`: asking the host for a type with a quick pick.
 - `webview.ts`: renderer, disclosure and command registrations.
+- `pdf-colors.ts`: the colours of `[!PDF|…]` callouts; pure.
 - `edit.ts`: callout detection, pure insertion edits and the table-cell-guarded command.
 - `remove.ts`: turning a callout back into plain text.
 - `view-state.ts`: disclosure memory, live bindings and source remapping.
@@ -86,7 +92,8 @@ a caret.
 Webview injects `editor`, `commands`, `render`, `livePreview` and `rpc`; host
 injects `rpc` and the host service `dialogs`; neither provides a service.
 Listens to `render/postProcess`; emits no kernel events. Contributes `folds` to
-editor view state. `vscodian.markdown.plugins.callouts.enabled` defaults to true.
+editor view state. `vscodian.markdown.plugins.callouts.enabled` defaults to true;
+it reads VSCodian PDF's `vscodian.pdf.linkColors`.
 Insert Callout has no default keybinding.
 
 ## Limits and differences from Obsidian

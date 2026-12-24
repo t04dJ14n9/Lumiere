@@ -7,6 +7,7 @@ import { useEffect, type RefObject } from "react";
 import type { NoteHover } from "../shared/note-hover";
 import { lookUpPageAt } from "./look-up-pages";
 import {
+  hasOwnCard,
   isInNoteCard,
   noteKeyOfBadge,
   scrollsNoteCard,
@@ -136,6 +137,9 @@ function noteKeyAt(
   const badge = noteKeyOfBadge(event.target);
   if (badge !== undefined) {
     return badge;
+  }
+  if (hasOwnCard(event.target)) {
+    return undefined;
   }
   const found = lookUpPageAt(event.clientX, event.clientY);
   const mark = found ? annotation.getAt(found.page.ref, found.point) : null;

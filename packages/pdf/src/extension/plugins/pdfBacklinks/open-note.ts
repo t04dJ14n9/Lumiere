@@ -8,21 +8,8 @@ import type {} from "../services";
 export function wireOpenBacklinkNote(ctx: Context, panels: PdfPanels): void {
   ctx.own(
     panels.handle("openBacklinkNote", async (_panel, message) => {
-      let uri: vscode.Uri;
-      try {
-        uri = vscode.Uri.parse(message.noteUri, true);
-      } catch {
-        return;
-      }
-      if (
-        !isTrustedBacklinkNoteUri({
-          noteUri: message.noteUri,
-          scheme: uri.scheme,
-          path: uri.path,
-          inWorkspace: vscode.workspace.getWorkspaceFolder(uri) !== undefined,
-        })
-      ) {
-        console.warn(`[pdfBacklinks] refused openBacklinkNote (${uri.scheme})`);
+      const uri = trustedNoteUri(message);
+      if (!uri) {
         return;
       }
       const opened = await ctx.pdfNoteOpener?.open(
@@ -36,6 +23,30 @@ export function wireOpenBacklinkNote(ctx: Context, panels: PdfPanels): void {
     }),
     "open backlink note",
   );
+}
+
+/** The note a viewer's message names, if the extension may touch it. */
+export function trustedNoteUri(message: {
+  type: string;
+  noteUri: string;
+}): vscode.Uri | undefined {
+  let uri: vscode.Uri;
+  try {
+    uri = vscode.Uri.parse(message.noteUri, true);
+  } catch {
+    return undefined;
+  }
+  const isTrusted = isTrustedBacklinkNoteUri({
+    noteUri: message.noteUri,
+    scheme: uri.scheme,
+    path: uri.path,
+    inWorkspace: vscode.workspace.getWorkspaceFolder(uri) !== undefined,
+  });
+  if (!isTrusted) {
+    console.warn(`[pdfBacklinks] refused ${message.type} (${uri.scheme})`);
+    return undefined;
+  }
+  return uri;
 }
 
 /** The editor group that shows `uri`, or else the first with a tab of it. */

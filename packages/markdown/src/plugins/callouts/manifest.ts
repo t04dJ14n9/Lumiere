@@ -1,4 +1,11 @@
+import { Schema } from "@workshop/core";
 import { defineManifest } from "../../shared/manifest";
+
+export const config = Schema.object({
+  /** VSCodian PDF's palette, for `[!PDF|name]` callouts (pdf-colors.ts). */
+  linkColors: Schema.unknown(),
+}).default({});
+
 export default defineManifest({
   id: "callouts",
   title: "Callouts",
@@ -7,6 +14,8 @@ export default defineManifest({
   defaultEnabled: true,
   surfaces: ["host", "webview"],
   capabilities: ["syntax", "rendering", "commands"],
+  config,
+  nativeConfigKeys: { linkColors: "vscodian.pdf.linkColors" },
   contributes: {
     menus: [
       {

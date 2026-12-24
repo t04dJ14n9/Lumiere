@@ -98,6 +98,9 @@ function closingQuote(tokens: Token[], index: number): number {
 
 /** A callout without a title shows its type, capitalised, hyphens as spaces. */
 function defaultTitle(type: string): string {
+  if (type === "pdf") {
+    return "PDF";
+  }
   const words = type.replace(/-/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

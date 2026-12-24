@@ -32,6 +32,15 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   working once the PDF is open (its worker fails, or PDFium crashes), the
   viewer says so and offers **Reload**, which starts a new engine at the
   same page, instead of leaving pages that never draw.
+- **Where a link goes.** Rest the pointer on a link inside the PDF (a
+  citation, "Figure 3", "Section 2") to see that place in a card with its page
+  number: a picture of the page from a little above the target, as wide as the
+  text (the column the link points into where the page is set in two columns
+  there; the whole page where there is little text) and a quarter page high, in
+  the pages' colours. It is made small enough to sit above or below the link.
+  It opens like a note's card; moving away, any key, scrolling, a press or a
+  change of the page colours closes it. A click still follows the link, and
+  Back returns. Web links have no card.
 - **View controls.** A View picker in the editor title/status bar selects zoom, layout,
   scrolling mode and direction. Saved choices and reading position return
   when a PDF reopens (the place is kept two seconds after the view stops
@@ -88,14 +97,29 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   `papers/a.pdf#page=N:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
   to highlight writes them): the viewer paints
-  **backlink overlays** from those links (hover preview, click opens the
-  note in VSCodian, beside the PDF or in the editor group that already has it;
-  Del ignores overlays). **Copy Link for Notes** writes such a link for
+  **backlink overlays** from those links. Rest the pointer on one and a card
+  shows what each note says there: its name, and the paragraph, list item,
+  table row, quote, callout, heading or property that holds the link (unsaved
+  text included; the note's own quote of the passage is left out). Click an
+  entry to open that note at the link. A click on the overlay opens the note
+  when there is one link, and the card when there are several; notes open in
+  VSCodian, beside the PDF or in the editor group that already has them.
+  Over an annotation of yours that has a note, the overlay's card shows; the
+  note is on its note icon. Del ignores overlays.
+  **Copy Link for Notes** writes such a link for
   a selection. The notes that link to the PDF in front, page-only links
   included, are listed by VSCodian's **Backlinks** view (in the VSCodian side
   bar, on by default; its status bar count follows the PDF tab too).
   **Copy Link for Agents** copies an `@` locator for agents, not such a link.
   See [CAPABILITIES.md](CAPABILITIES.md).
+- **Links written by Obsidian and PDF++** highlight and open the same place:
+  `#page=3&selection=4,0,5,20` (the text), `&rect=left,bottom,right,top`
+  (a box in the PDF's own coordinates), `&annotation=123R` (an annotation in
+  the file), with PDF++'s `&color=`. `&viewrect=` is a box too. A box is drawn
+  as a dashed outline. A link that names several of these is taken at the first
+  found: the passage (`:~:text=`), `selection`, `annotation`, `rect`,
+  `viewrect`. A box is cut at the page's edge. A link that needs PDF.js
+  to be found holds back no other highlight on its page.
 - **Annotate from the context menu.** There is no Annotate mode or button.
   Select text and right-click: **Highlight**, **Underline**, **Strikeout**
   or **Squiggly**, side by side, then **Highlight with Note**; **Copy Link for
@@ -204,33 +228,38 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   `packages/agents/docs/agent-handoff-format.md`.
 
 - **Copy Link for Notes.** The right-click menu's next item, for writing
-  your own notes rather than prompting an agent. With text selected, the
-  clipboard gets the quote first, then a Markdown link a note can follow, and
-  a newline:
+  your own notes rather than prompting an agent. With text selected (or on one
+  of your text marks) the clipboard gets the quote and a Markdown link a note
+  can follow; with nothing selected, the reading page's link alone. **Copy Link
+  for Notes in Color** does the same with a highlight color (Yellow, Red, Note,
+  Important, or any name in `vscodian.pdf.linkColors`), as PDF++ does in
+  Obsidian. See "What Copy Link for Notes puts on the clipboard" below.
+  Clipboard only: it never opens an agent chat. The path is the PDF's path in
+  its vault behind a leading `/`, which VSCodian's Markdown resolves from the
+  vault root. The vault is the nearest folder, from the PDF's own up to its
+  workspace folder, that holds a `.obsidian` folder; with none, it is the
+  workspace folder, so a vault nested below the workspace folder gets a link
+  that opens. The PDF must be inside a workspace folder (outside one, it says
+  so and copies nothing). Only the default `.obsidian` marker is looked for,
+  not a changed `vscodian.markdown.vault.rootMarkers`, and nothing checks that
+  the note you paste into is in the same vault.
 
-  ```text
-  > selected text
+- **Add Quote to Note** (Ctrl+Alt+Enter, macOS ⌃⌘Return; also in the menu and
+  the command palette) puts the same text straight into the Markdown note you
+  used last, in VSCodian or in a text editor, whether or not it is showing,
+  and goes there with the cursor under the text. On a line with text it starts
+  a new paragraph after it; in a table, fenced code or display math it goes
+  after the whole block (above a fence that is never closed). It is one undo
+  step, keeps the note's line ends and never writes inside the properties. When you have used no note, or closed
+  the one you used last, nothing is written: the text goes to the clipboard
+  and a message says so.
 
-  [p. 3](/papers/paper.pdf#page=3:~:text=selected%20text)
-  ```
-
-  On one of your text marks (highlight, underline and so on) it copies what
-  the mark covers, the same way.
-
-  Pasted into a note, the link opens the PDF at the selected passage,
-  scrolled to near the top and flashed, and shows as a backlink overlay on it
-  (the link names the passage: `#page=3:~:text=…`, see below). With nothing selected, it copies the
-  reading page's link alone. Clipboard only: it never opens an agent chat, and it has no setting
-  of its own. The path is the PDF's path in its vault behind a leading `/`,
-  which VSCodian's Markdown resolves from the vault root. The vault is the
-  nearest folder, from the PDF's own up to its workspace folder, that holds a
-  `.obsidian` folder; with none, it is the workspace folder, so a vault nested
-  below the workspace folder gets a link that opens. The PDF must be inside a
-  workspace folder (outside one, it says so and copies nothing). Only the
-  default `.obsidian` marker is looked for, not a changed
-  `vscodian.markdown.vault.rootMarkers`, and nothing checks that the note you
-  paste into is in the same vault.
-
+- **One PDF, one tab.** A link followed from a note (the editor, Forward Links,
+  a text editor) goes to the PDF where it is already open, in any editor group,
+  floating windows included, and typing stays in the note. A PDF that is not
+  open goes to a group that already shows a PDF, else opens in the note's group.
+  A click that asks for the side (Mod+Alt-click) is obeyed; Mod-click and a
+  middle click, which open other files in a new tab, use the PDF's tab.
 - **Open Location.** **VSCodian PDF: Open Location…** takes a link an agent printed and
   opens that page with the box highlighted, or scrolls to and flashes the
   passage its `#page=N:~:text=…` names.
@@ -463,7 +492,9 @@ with the resolver the overlays use (no other page's text is read), scrolls so
 its first line is near the top, as a box link does, and flashes its lines. A
 passage that is not on the page, or a PDF whose text cannot be read, opens the
 page alone, and a reader who scrolls or presses a key before the passage is
-found keeps their place. A link with a box (`&viewrect=…`) opens at the box.
+found keeps their place. A link with `selection=`, `annotation=` or `rect=`
+opens at its place the same way; a link with a box alone (`&viewrect=…`) opens
+at the box.
 Native Cmd/Ctrl-click links in Markdown source and the agent bridge's
 `open_pdf_location` read the directive too. The text Copy Link for Notes
 copies opens as well when pasted into **VSCodian PDF: Open Location…**: its path from
@@ -480,25 +511,44 @@ for Agents itself does not put the image path on the clipboard. See
 
 ## What Copy Link for Notes puts on the clipboard
 
+`vscodian.pdf.noteLinkFormat` chooses the format. `quote`, the default:
+
 ```text
 > Scaled dot-product attention
 
-[p. 3](/papers/attention.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)
+[p. 3](/papers/attention.pdf#page=3&selection=4,0,5,20&%3A~%3Atext=Scaled%20dot%2Dproduct%20attention)
 ```
 
-The quote is the one Copy Link for Agents writes (every line quoted with `> `,
-an empty line a bare `>`), then a blank line, then the link, then a newline.
-A selection across pages has one link per page on the one line, separated by
-`, ` (`[p. 4](…), [p. 5](…)`), each link with its own page's part of the text.
-A region adds `&viewrect=…` when regions are enabled, as the agent text does;
-a text mark whose link names its passage needs none.
-With nothing selected it is the reading page's link alone. A path with
-spaces, `#` or parentheses is percent-encoded, so the destination stays one
-token.
+`callout` is PDF++'s "Quote in callout", ending on an empty line of the callout
+for your comment:
 
-A text selection's link (and a text mark's) ends in a WICG text directive, right after the page
-(`#page=3:~:text=…`, one `#`), so the PDF can paint the passage as a backlink
-overlay where the note links to it. The directive is short:
+```text
+> [!PDF|red] [p. 3](/papers/attention.pdf#page=3&selection=4,0,5,20&color=red&…)
+> > Scaled dot-product attention
+> 
+> 
+```
+
+`link` is the link alone. A selection of more than 100,000 characters is
+linked without its quote. In the quote, lines the page wraps are joined, and
+Chinese and Japanese lines join without a space. The PDF engine drops a hyphen
+at a line's end, also one that belongs to the word ("self-Attention" split
+there is quoted as "selfAttention"), and does not say where paragraphs end, so
+a selection is usually one paragraph. A selection across pages has one link per
+page on the one line, separated by `, `.
+
+With regions on, a dragged region is PDF++'s cropped embed, in the PDF's own
+coordinates: `![p. 3](/papers/attention.pdf#page=3&rect=28,160,210,272)`.
+With regions off, a region is its text and the page's link. A path with spaces,
+`#` or parentheses is percent-encoded, so the destination stays one token.
+
+`selection=` is how Obsidian names the selected text. It is left out when it
+cannot be told within a second.
+
+A text selection's link (and a text mark's) also names its passage with a WICG
+text directive, its colons encoded (`&%3A~%3Atext=…`; Obsidian takes a
+Markdown link with a `:` for a web link), so the PDF can paint the passage as a
+backlink overlay where the note links to it. The directive is short:
 
 - A passage of up to about ten words is named whole: `text=<passage>`.
 - A longer one by its two ends, `text=<start>,<end>`, about five words of each
@@ -648,8 +698,14 @@ src/
 │   ├── messages.ts       every message between extension and viewer, validated
 │   ├── selection.ts      text and region selections
 │   ├── pdf-location.ts   page + viewrect links (RFC 8118)
+│   ├── item-map.ts       which of the engine's characters each PDF.js text item holds
+│   ├── selection-map.ts  Obsidian's `selection=` numbers, to and from characters
+│   ├── place-boxes.ts    the boxes `rect=`, `annotation=` and `viewrect=` name
 │   ├── agent-text.ts     the text Copy Link for Agents hands over
 │   ├── note-link-text.ts the Markdown Copy Link for Notes copies
+│   ├── note-text-messages.ts  the extension asks the viewer for that text
+│   ├── note-link-format.ts    the formats of `noteLinkFormat`
+│   ├── link-colors.ts    the palette a link's `color` names
 │   ├── agent-target.ts   the agent targets the copyLinkForAgent.target setting names
 │   ├── note-reference.ts the @note#lines text the agent bridge returns
 │   │                     (shared format: packages/agents/docs/agent-handoff-format.md)
@@ -669,6 +725,8 @@ src/
 │   ├── picture-swap.ts   a page keeps its picture until the next is decoded
 │   ├── annotation-merge.ts  two panes' saves of one annotation file, merged by mark
 │   └── geometry.ts       page rectangles
+├── host/viewer/ the panel's half of the viewer; note-text.ts asks for a note's
+│                text and waits for the answer
 ├── bridge-stdio/  the stdio shim Claude Code and Codex run to reach the bridge
 ├── extension/   the VS Code side
 │   ├── extension.ts            activation: builds the plugin runtime, nothing else
@@ -703,6 +761,11 @@ src/
     ├── engine-failure.ts       when the worker gives way to the main thread
     ├── engine-health.ts        an engine that dies after the PDF opened
     ├── password-prompt.tsx     a locked PDF's password
+    ├── pdfjs.ts                PDF.js, loaded only when a link's place needs it
+    │                           (Obsidian numbers its text items)
+    ├── place-source.ts, place-rects.ts  where a link's place is on its page, for
+    │                           the overlays and the arrival; text-items.ts, the
+    │                           `selection=` numbers of a range of characters
     ├── engine.tsx, plugins.ts  PDFium in a worker (main-thread fallback);
     │                           the plugins EmbedPDF 3 runs (stage, render, …)
     ├── viewer.tsx              search, the side panel, the Stage and its pages
@@ -722,6 +785,7 @@ src/
     ├── annotation-store-session.ts  marks to and from their file
     ├── annotation-store-sync.ts     another pane's saved marks, shown here
     ├── selection.ts            reporting text and region selections
+    ├── note-text.ts, use-note-text.ts  composes the text for a note
     ├── region-details.ts       a region's text and PNG snapshot
     ├── side-panel/             the side panel: tabs, trees, thumbnails, sash
     ├── drag-release.ts         ending drags released outside the viewer
@@ -730,6 +794,12 @@ src/
     ├── secondary-buttons.ts    right-clicks left to the context menu
     └── styles/                 CSS using VS Code theme colours
 ```
+
+Add Quote to Note's writing is in the repository's `src/`, for it reaches both
+products: `note-inserter.ts` remembers the note used last (the PDF plugin gets
+it as its optional `noteInserter` service), and `note-write.ts`, with
+`note-insertion.ts` for where the text goes, is built as `dist/note-write.js`
+and loaded on first use; `vscodian-insert.ts` writes into VSCodian's editor.
 
 The viewer renders untrusted PDF content, so the extension accepts only
 well-formed messages from it (`shared/messages.ts`), opens only web and mail
@@ -854,7 +924,7 @@ the repository.
 
 ## License
 
-MIT. Third-party licenses (EmbedPDF, PDFium, React) are in
+MIT. Third-party licenses (EmbedPDF, PDFium, React, PDF.js and its CMaps) are in
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ### Precise links from the built-in Markdown editor

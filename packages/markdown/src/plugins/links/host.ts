@@ -266,6 +266,7 @@ async function openInternal(
   const place = placeOf(request);
   await navigation.open(root, uri, fragment, place, request.at, intent, {
     preserveFocus: keepsFocus(ctx, panel, place),
+    fromLink: true,
     ...(request.text ? { asText: true } : {}),
   });
   return true;

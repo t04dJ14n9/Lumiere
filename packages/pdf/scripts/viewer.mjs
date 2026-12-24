@@ -2,7 +2,7 @@
 // worker inside it) and viewer.css (with the codicon font beside it) and
 // embedpdf.wasm, the engine the viewer loads at runtime. Built into
 // dist/webview for the extension (scripts/build.mjs).
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, cp, mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { embedPdfStubs } from "../../../scripts/embedpdf-stubs.mjs";
@@ -48,6 +48,52 @@ export function viewerBuild({ out, production }) {
       ),
     },
   };
+}
+
+/**
+ * esbuild options for PDF.js, which the viewer loads only when a link needs it
+ * (src/webview/pdfjs.ts): the library (a script that sets `vscodianPdfJs`) and
+ * its worker, both from the legacy build.
+ * @param {{ out: string, production: boolean }} options
+ * @returns {import('esbuild').BuildOptions[]}
+ */
+export function pdfJsBuilds({ out, production }) {
+  const shared = {
+    bundle: true,
+    metafile: true,
+    minify: production,
+    logLevel: "warning",
+    platform: "browser",
+    format: "iife",
+    target: "chrome120",
+    // Node's modules, which PDF.js reaches only under Node.
+    external: ["fs", "http", "https", "url", "zlib", "canvas", "module"],
+  };
+  const build = "pdfjs-dist/legacy/build";
+  return [
+    {
+      ...shared,
+      stdin: {
+        contents: `export * from "${build}/pdf.min.mjs";`,
+        resolveDir: root,
+      },
+      globalName: "vscodianPdfJs",
+      outfile: path.join(out, "pdfjs.js"),
+    },
+    {
+      ...shared,
+      entryPoints: [require.resolve(`${build}/pdf.worker.min.mjs`)],
+      outfile: path.join(out, "pdfjs-worker.js"),
+    },
+  ];
+}
+
+/** Copy PDF.js's CMaps (without them, some CJK text is not read) into `out`. */
+export async function copyCMaps(out) {
+  const source = path.dirname(require.resolve("pdfjs-dist/package.json"));
+  await cp(path.join(source, "cmaps"), path.join(out, "cmaps"), {
+    recursive: true,
+  });
 }
 
 /** Copy the PDF engine (embedpdf.wasm) into `out`. */

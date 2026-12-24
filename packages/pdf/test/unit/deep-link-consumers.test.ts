@@ -50,6 +50,10 @@ test("the shared location readers take the page and the passage the text directi
       textFragment: { textStart: "x" },
     },
   );
+  // Notes hold links with a second `#`, as Copy Link wrote them once.
+  const older = FRAGMENT.replace(":~:", "#:~:");
+  assert.deepEqual(locations.parseLocationFragment(older), passage);
+  assert.deepEqual(parsePdfDeepLinkFragment(older), passage);
   // A directive that is not well formed is dropped; the page still opens.
   assert.deepEqual(locations.parseLocationFragment("page=3:~:text=a,b,c"), {
     page: 3,
@@ -132,13 +136,7 @@ function loadNativeLinks() {
   const exports = loadModule(
     new URL("../../src/extension/plugins/pdf/native-links.ts", import.meta.url),
     {
-      vscode: {
-        commands: {
-          executeCommand: async (_command: string, target: Linkable) => {
-            opened.push(target);
-          },
-        },
-      },
+      vscode: {},
       "node:fs/promises": { realpath: async (value: string) => value },
       "node:path": path,
       "@workshop/l10n": l10n,
@@ -154,14 +152,16 @@ function loadNativeLinks() {
           delivered.push(location);
         },
       },
-      "./panels": { VIEW_TYPE: "vscodian.pdf.viewer" },
+      "./commands": {
+        openFromLink: async (_panels: unknown, file: Linkable) => {
+          opened.push(file);
+          return {};
+        },
+      },
       "../../../shared/command-ids": { OPEN_NATIVE_LINK_COMMAND_ID },
     },
   );
-  const panel = {};
-  (exports.registerNativeLinks as (panels: unknown) => unknown)({
-    waitFor: async () => panel,
-  });
+  (exports.registerNativeLinks as (panels: unknown) => unknown)({});
   return { options: captured.options!, delivered, opened };
 }
 

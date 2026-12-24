@@ -6,11 +6,23 @@ import {
   parsePdfBacklinkHits,
   type PdfBacklinkHit,
 } from "./pdf-backlink-index";
+import { MAX_WINDOW_LENGTH, type NoteWindow } from "./note-window";
 
 export type OpenBacklinkNoteMessage = {
   type: "openBacklinkNote";
   noteUri: string;
   linkOffset: number;
+};
+
+/** The card on a highlight asks for the text around one of its links. */
+export type PreviewNoteMessage = Omit<OpenBacklinkNoteMessage, "type"> & {
+  type: "previewNote";
+  requestId: number;
+};
+
+export type NotePreviewHostMessage = NoteWindow & {
+  type: "notePreview";
+  requestId: number;
 };
 
 export type PdfBacklinksHostMessage = {
@@ -40,6 +52,36 @@ export function parseOpenBacklinkNote(
     noteUri: message.noteUri,
     linkOffset: message.linkOffset,
   };
+}
+
+export function parsePreviewNote(
+  message: Record<string, unknown>,
+): PreviewNoteMessage | undefined {
+  const link = parseOpenBacklinkNote(message);
+  const { requestId } = message;
+  return link && isRequestId(requestId)
+    ? { ...link, type: "previewNote", requestId }
+    : undefined;
+}
+
+export function parseNotePreview(
+  message: Record<string, unknown>,
+): NotePreviewHostMessage | undefined {
+  const { requestId, text, offset, atStart } = message;
+  return isRequestId(requestId) &&
+    typeof text === "string" &&
+    text.length <= MAX_WINDOW_LENGTH &&
+    typeof offset === "number" &&
+    Number.isSafeInteger(offset) &&
+    offset >= 0 &&
+    offset <= text.length &&
+    typeof atStart === "boolean"
+    ? { type: "notePreview", requestId, text, offset, atStart }
+    : undefined;
+}
+
+function isRequestId(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
 }
 
 /**

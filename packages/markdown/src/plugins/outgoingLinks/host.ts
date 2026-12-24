@@ -112,7 +112,7 @@ function wireRefresh(
   );
   ctx.effect(() =>
     ctx.hostCommands.register(OPEN_COMMAND, (uri, at) =>
-      ctx.vaults.open(String(uri), openAt(at)),
+      ctx.vaults.open(String(uri), { ...openAt(at), fromLink: true }),
     ),
   );
   ctx.effect(() =>

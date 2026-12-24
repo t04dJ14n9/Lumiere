@@ -626,6 +626,10 @@ button.multi-select-pill {
   font-size: 0.85em;
   flex-shrink: 0;
 }
+/* The header of a block's embed stops short of the block's Edit button. */
+.edit-block ~ * .pdf-embed .pdf-toolbar {
+  padding-right: 4em;
+}
 .pdf-embed .pdf-toolbar-left,
 .pdf-embed .pdf-toolbar-right {
   display: flex;
@@ -716,6 +720,75 @@ button.multi-select-pill {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+/* A box of a PDF page as a picture: the note's width, or the one written. */
+.file-embed:has(.pdf-crop) {
+  display: block;
+}
+.pdf-crop {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  /* In a table cell a percentage width alone would leave the column none. */
+  min-width: min(12em, 100%);
+}
+.pdf-crop canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+}
+.pdf-crop:not(.pdf-crop-drawn) canvas {
+  visibility: hidden;
+}
+/* At the bottom: the block's Edit button has the top right corner. */
+.pdf-crop .pdf-open-button {
+  position: absolute;
+  top: auto;
+  bottom: 6px;
+  right: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.3));
+  border-radius: 4px;
+  color: var(--accent);
+  background: var(--vscode-editorWidget-background, #fff);
+  font-size: 0.85em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* On a small picture, a line of text or a formula, it would hide it. */
+.pdf-crop-small .pdf-open-button {
+  z-index: 1;
+  top: 100%;
+  bottom: auto;
+  right: auto;
+  left: 0;
+}
+/* Where it is always shown, it takes its own room there. */
+@media (hover: none) {
+  .pdf-crop-small .pdf-open-button {
+    position: static;
+  }
+}
+/* The message of a box off its page has the button under it. */
+.pdf-crop.pdf-embed-error .pdf-open-button {
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
+}
+/* Only where a pointer can rest does the button wait for it. */
+@media (hover: hover) {
+  .pdf-crop .pdf-open-button {
+    opacity: 0;
+    /* Unseen, it must not take the click meant for the picture. */
+    pointer-events: none;
+  }
+  .pdf-crop:hover .pdf-open-button,
+  .pdf-crop .pdf-open-button:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /*

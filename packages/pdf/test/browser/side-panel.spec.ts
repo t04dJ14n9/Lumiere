@@ -268,6 +268,7 @@ test("Follow Cursor is read at each move, so changing the setting takes effect w
       keyboardShortcuts: true,
       predominantAxis: true,
       outlineFollowCursor,
+      linkColors: {},
     },
   });
   await act(page, { action: "goToPage", page: 9 });

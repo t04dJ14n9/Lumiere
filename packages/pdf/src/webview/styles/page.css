@@ -121,7 +121,7 @@
 
 .pdf-backlink-overlay-line {
   position: absolute;
-  background: #7eb6ff;
+  background: var(--backlink-color, #ffd000);
   opacity: 0.35;
   mix-blend-mode: multiply;
   pointer-events: auto;
@@ -137,6 +137,26 @@
   opacity: 0.55;
   outline: 1px solid var(--selection-edge);
   outline-offset: 1px;
+}
+
+/* A box (`rect=`, `viewrect=`, an annotation): its edge, so a figure stays as it is. */
+.pdf-backlink-overlay.outline .pdf-backlink-overlay-line {
+  /* The box the link names is the outer edge. */
+  box-sizing: border-box;
+  background: none;
+  border: 2px dashed var(--backlink-color, #ffd000);
+  opacity: 1;
+}
+
+#root[data-page-colors="dark"]
+  .pdf-backlink-overlay.outline
+  .pdf-backlink-overlay-line {
+  opacity: 1;
+}
+
+/* The edge of a box is drawn on the paper, not multiplied into it. */
+.pdf-backlink-overlay.outline .pdf-backlink-overlay-line {
+  mix-blend-mode: normal;
 }
 
 /* A page turned to in paged scrolling mounts anew, and fades in. */

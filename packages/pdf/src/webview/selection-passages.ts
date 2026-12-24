@@ -57,18 +57,10 @@ export async function readLinesPassage(
   lines: readonly PageRect[],
 ): Promise<TextFragmentQuery | undefined> {
   try {
-    const bounds = charBounds(await text.layoutOf(page));
-    const runs = lines.flatMap((line) => regionRuns(bounds, line));
-    if (runs.length === 0) {
+    const range = linesRange(await text.layoutOf(page), page, lines);
+    if (!range) {
       return undefined;
     }
-    const range: TextRange = {
-      start: { page, index: Math.min(...runs.map((run) => run.charIndex)) },
-      end: {
-        page,
-        index: Math.max(...runs.map((run) => run.charIndex + run.charCount)),
-      },
-    };
     const snapshot = await text.textOf(page);
     return passageFragment(
       snapshot.text,
@@ -77,6 +69,49 @@ export async function readLinesPassage(
   } catch {
     return undefined;
   }
+}
+
+/** The characters under a mark's lines, from the first to the last. */
+export function linesRange(
+  layout: TextLayout,
+  page: PageRef,
+  lines: readonly PageRect[],
+): TextRange | undefined {
+  const bounds = charBounds(layout);
+  const runs = lines.flatMap((line) => regionRuns(bounds, line));
+  if (runs.length === 0) {
+    return undefined;
+  }
+  return {
+    start: { page, index: Math.min(...runs.map((run) => run.charIndex)) },
+    end: {
+      page,
+      index: Math.max(...runs.map((run) => run.charIndex + run.charCount)),
+    },
+  };
+}
+
+/**
+ * The selection's characters on a page, or undefined when they cannot be
+ * told: the ends' pages are selected from or up to the end character, a page
+ * between them whole.
+ */
+export async function textOffsetRange(
+  text: { textOf(page: PageRef): Promise<PageTextSnapshot> } | null,
+  range: TextRange,
+  page: PageRef,
+): Promise<{ start: number; end: number } | undefined> {
+  const ends = range.end.page.objectNumber === page.objectNumber;
+  const start =
+    range.start.page.objectNumber === page.objectNumber ? range.start.index : 0;
+  if (ends) {
+    return { start, end: range.end.index };
+  }
+  const count = await text?.textOf(page).then(
+    (snapshot) => snapshot.charCount,
+    () => undefined,
+  );
+  return count === undefined ? undefined : { start, end: count };
 }
 
 /**

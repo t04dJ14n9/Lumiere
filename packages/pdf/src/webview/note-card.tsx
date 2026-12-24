@@ -331,7 +331,7 @@ function useEditRequests(
 }
 
 /** A link in a note opens in the browser, through the extension. */
-function openLink(event: React.MouseEvent): void {
+export function openLink(event: React.MouseEvent): void {
   const link =
     event.target instanceof Element ? event.target.closest("a") : null;
   if (!link) {

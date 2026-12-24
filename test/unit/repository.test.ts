@@ -39,12 +39,12 @@ test("no two tracked paths differ only by letter case", () => {
 test("VSCodian opens PDF links with VSCodian PDF's Open Location command", async () => {
   const { OPEN_LOCATION_COMMAND_ID } =
     await import("../../packages/pdf/src/shared/command-ids");
-  const navigation = readFileSync(
-    "packages/markdown/src/host/navigation.ts",
+  const source = readFileSync(
+    "packages/markdown/src/shared/pdf-link-fragments.ts",
     "utf8",
   );
   assert.match(
-    navigation,
+    source,
     new RegExp(`PDF_OPEN_LOCATION_COMMAND = "${OPEN_LOCATION_COMMAND_ID}"`),
   );
 });

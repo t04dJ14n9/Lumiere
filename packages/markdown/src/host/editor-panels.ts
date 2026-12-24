@@ -230,8 +230,10 @@ function createPanelShell(
     ...preloadFields(extensionUri),
     pdfEngine: pdfEngine(panel.webview, extensionUri),
     active: () => isActivePanel(provider.viewType, binding.document, panel),
+    // Without a column VS Code shows the panel in the active group, over what
+    // is read there (a PDF, when a quote is added to a note from it).
     reveal() {
-      panel.reveal();
+      panel.reveal(panel.viewColumn);
     },
     dispose() {
       panel.dispose();

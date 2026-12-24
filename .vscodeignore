@@ -17,3 +17,4 @@
 !dist/**/*.wasm
 !dist/markdown/api/**/*.d.ts
 !dist/markdown/webview/feature-chunks.json
+!dist/pdf/webview/cmaps/*.bcmap

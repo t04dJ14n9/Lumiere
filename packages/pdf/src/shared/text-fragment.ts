@@ -4,6 +4,7 @@ import {
   formatLocationFragment,
   parseLocationFragment,
   splitFragmentDirective,
+  type PdfLocation,
 } from "./pdf-location";
 import type { ViewRect } from "./geometry";
 import type { TextFragmentQuery } from "./pdf-backlink-resolve";
@@ -94,17 +95,34 @@ export function formatPdfDeepLink(
 
 export { decodeTextFragment };
 
-export function parsePdfDeepLinkFragment(fragment: string): {
-  page?: number;
-  viewRect?: ViewRect;
-  textFragment?: ReturnType<typeof decodeTextFragment>;
-} {
-  const { location: pdfHalf, directive } = splitFragmentDirective(fragment);
-  const location = parseLocationFragment(pdfHalf);
+/**
+ * The destination of a link in a note, which VSCodian, Obsidian and its PDF++
+ * plugin all open at the place and highlight:
+ * `path#page=3&selection=4,0,5,20&color=red&%3A~%3Atext=…`. Obsidian and
+ * PDF++ read the parameters, VSCodian the passage first; the passage's
+ * colons are encoded for Obsidian (`splitFragmentDirective`).
+ */
+export function formatNoteDestination(
+  path: string,
+  { textFragment, ...location }: PdfLocation,
+): string {
+  const passage =
+    textFragment && collapseWhitespace(textFragment.textStart)
+      ? `&${encodeTextFragment(textFragment).replaceAll(":", "%3A")}`
+      : "";
+  return `${encodeLinkPath(path)}#${formatLocationFragment(location)}${passage}`;
+}
+
+/**
+ * What a link's fragment names: `parseLocationFragment`, and the passage of
+ * a link that names no page.
+ */
+export function parsePdfDeepLinkFragment(
+  fragment: string,
+): Partial<PdfLocation> {
+  const { directive } = splitFragmentDirective(fragment);
   const textFragment = directive ? decodeTextFragment(directive) : undefined;
-  return {
-    ...(location?.page ? { page: location.page } : {}),
-    ...(location?.viewRect ? { viewRect: location.viewRect } : {}),
-    ...(textFragment ? { textFragment } : {}),
-  };
+  return (
+    parseLocationFragment(fragment) ?? (textFragment ? { textFragment } : {})
+  );
 }

@@ -21,6 +21,7 @@ const EDITOR_PREDOMINANT_AXIS = "editor.scrollPredominantAxis";
 const REGIONS_SETTING = "vscodian.pdf.regions.enabled";
 const SHORTCUTS_SETTING = "vscodian.pdf.keyboardShortcuts";
 const FOLLOW_CURSOR_SETTING = "vscodian.pdf.outline.followCursor";
+const LINK_COLORS_SETTING = "vscodian.pdf.linkColors";
 
 /** Defaults for new views; saved positions are read once, independently by each panel. */
 export class PdfViewPreferences {
@@ -38,7 +39,8 @@ export class PdfViewPreferences {
         !affects(EDITOR_PREDOMINANT_AXIS) &&
         !affects(REGIONS_SETTING) &&
         !affects(SHORTCUTS_SETTING) &&
-        !affects(FOLLOW_CURSOR_SETTING)
+        !affects(FOLLOW_CURSOR_SETTING) &&
+        !affects(LINK_COLORS_SETTING)
       ) {
         return;
       }
@@ -63,6 +65,7 @@ export class PdfViewPreferences {
       keyboardShortcuts: this.configuration.get(SHORTCUTS_SETTING, uri),
       predominantAxis: this.configuration.get(EDITOR_PREDOMINANT_AXIS, uri),
       outlineFollowCursor: this.configuration.get(FOLLOW_CURSOR_SETTING, uri),
+      linkColors: this.configuration.get(LINK_COLORS_SETTING, uri),
     });
     settings.smoothScrolling = resolveSmoothScrolling(
       settings.smoothScrolling,

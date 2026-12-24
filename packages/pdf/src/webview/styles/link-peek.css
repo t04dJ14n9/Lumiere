@@ -1,0 +1,28 @@
+/*
+ * The card of a link inside the PDF (link-peek.tsx): a note card holding a
+ * picture, which sets its own size.
+ */
+.note-card.link-peek {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.link-peek img {
+  display: block;
+  max-width: none;
+  max-height: none;
+  user-select: none;
+}
+
+.link-peek-page {
+  padding: 2px 8px;
+  color: var(--vscode-descriptionForeground, #a6a6a6);
+  font-size: 0.9em;
+  text-align: right;
+}
+
+.link-peek img + .link-peek-page {
+  border-top: 1px solid var(--vscode-editorHoverWidget-border, #454545);
+}

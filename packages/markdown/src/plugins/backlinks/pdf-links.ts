@@ -3,7 +3,7 @@ import {
   linkSyntax,
   vaultLinks,
 } from "../../markdown/metadata/linkpaths";
-import type { LinkSyntax } from "../../shared/vault-path";
+import { splitLinktext, type LinkSyntax } from "../../shared/vault-path";
 import type { Backlink, VaultIndex } from "../vault/api";
 
 /**
@@ -22,9 +22,14 @@ export function linksToPdf(
 
 /**
  * The notes that link to the PDF at `pdfPath`, each with how many of its
- * links do, from the notes' parsed links: no note is read.
+ * links do, from the notes' parsed links: no note is read. `keep` narrows the
+ * links, by their fragment.
  */
-export function pdfBacklinks(index: VaultIndex, pdfPath: string): Backlink[] {
+export function pdfBacklinks(
+  index: VaultIndex,
+  pdfPath: string,
+  keep: (fragment: string) => boolean = () => true,
+): Backlink[] {
   const isTarget = linksToPdf(index, pdfPath);
   return index.backlinks(pdfPath).flatMap(({ path }) => {
     const metadata = index.metadata(path);
@@ -32,8 +37,10 @@ export function pdfBacklinks(index: VaultIndex, pdfPath: string): Backlink[] {
       return [];
     }
     const isLink = isTarget(path);
-    const count = vaultLinks(metadata).filter((link) =>
-      isLink(linkpathOf(link)!, linkSyntax(link)),
+    const count = vaultLinks(metadata).filter(
+      (link) =>
+        isLink(linkpathOf(link)!, linkSyntax(link)) &&
+        keep(splitLinktext(link.link).subpath.slice(1)),
     ).length;
     return count > 0 ? [{ path, count }] : [];
   });

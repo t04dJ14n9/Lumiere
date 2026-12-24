@@ -34,8 +34,15 @@ them reads no note; a note's row starts closed, and its text is read when the
 row is expanded. Each line
 leads with the page (`p. 3`) and, when the link quotes a passage, the passage,
 shortened, then the line itself (a narrow side bar would cut the page off the
-end of a long line); a link with a page only is listed too. Clicking a line opens the
-note at the link. The page and passage are read by VSCodian PDF's own reader
+end of a long line); a link with a page only is listed too. A note's lines are
+listed by page, those that name none first. Clicking a line shows its place in
+the PDF (scrolled to and flashed) and opens the note at the link without
+covering the PDF: in the other editor group that has the note, else beside.
+The PDF keeps the focus, so the list stays for the next line. A PDF in view in
+two groups moves the copy you are reading.
+**Only This Page** in the view's **…** menu narrows the list and its counts to
+the links to the page being read (`pdfReading`, from VSCodian PDF), and follows
+it; links that name no page are then hidden. The page and passage are read by VSCodian PDF's own reader
 (the `pdfLinkFragments` service), so the view reads a link as the viewer does.
 A link counts where the vault resolves it: for a Markdown link that is the
 file a click opens, the first place `linkCandidatePaths` names that holds one,
@@ -52,8 +59,9 @@ first note or PDF is located.
 
 ## Files
 
-- `host.ts`: the plugin: view, status bar, refresh and the open command.
+- `host.ts`: the plugin: view, status bar, refresh, the title toggles and the open command.
 - `tree.ts`: the view's tree for one note or PDF.
+- `rows.ts`: a mention's rows and the command selecting one runs.
 - `sort.ts`: Obsidian's sort orders for the listed notes.
 - `pdf-links.ts`: the notes that link to a PDF, and which links open it.
 - What each link says (page, quoted passage): `src/shared/pdf-link-fragments.ts`
@@ -64,10 +72,11 @@ first note or PDF is located.
 
 ## Services, events and settings
 
-- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`, and optionally `pdfLinkFragments` (the extension's root provides it from VSCodian PDF; without it a PDF's rows name no page). Listens to `vault/resolved`, and to `vault/changed` for a file created, deleted or renamed.
+- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`, and optionally `pdfLinkFragments` and `pdfReading` (the extension's root provides both from VSCodian PDF; without the first a PDF's rows name no page, without the second Only This Page changes nothing). Listens to `vault/resolved`, and to `vault/changed` for a file created, deleted or renamed.
 - Settings: `vscodian.markdown.plugins.backlinks.enabled` (default true);
   `vscodian.markdown.backlinks.sortOrder` (default `alphabetical`);
-  `vscodian.markdown.backlinks.extraContext` (default false).
+  `vscodian.markdown.backlinks.extraContext` (default false);
+  `vscodian.markdown.backlinks.onlyThisPage` (default false).
 
 ## Limits and differences from Obsidian
 
@@ -78,6 +87,7 @@ first note or PDF is located.
   before "Note 10"); created-time sorts are not offered. "Show more context" matches Obsidian's extraContext (adjacent
   lines; off by default; view title toggle +
   `vscodian.markdown.backlinks.extraContext`).
+- Only This Page is PDF++'s page filter; unlike PDF++ it starts off.
 - Reference-style links (`[text][ref]`) are not in the index's parsed links,
   so they are not listed. A PDF
   in a hidden folder is not in the index and shows none. Another attachment

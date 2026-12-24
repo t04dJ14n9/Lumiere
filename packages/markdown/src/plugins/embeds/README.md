@@ -1,7 +1,8 @@
 # Embeds
 
 Transcludes notes, headings and block IDs and displays images, audio and video,
-like Obsidian's embeds. A PDF shows one page inline; a local HTML file appears
+like Obsidian's embeds. A PDF shows one page inline, or, as PDF++ does, a
+picture of the box of a page its link names; a local HTML file appears
 as a card that opens it in VS Code's Integrated Browser; other attachments appear as cards
 that open files. A fenced `base` block is a base written in the note itself, drawn
 as its table, cards or list, as in Obsidian.
@@ -224,7 +225,11 @@ read past.
 - `embed-actions.ts`: the `.embed-actions` bar around an image's inspect control.
 - `clicks.ts`: what a click on an embed does: a note embed selects its source, an image leaves the caret alone.
 - `pdf-documents.ts`: a PDF fetched and opened once for every embed that shows it; an embed's page turns.
-- `pdf-engine.ts`: EmbedPDF's engine on the editor's thread, and a page rendered from an open document.
+- `pdf-engine.ts`: EmbedPDF's engine on the editor's thread, and a page, or a box of one, rendered from an open document.
+- `pdf-subpath.ts`: what a PDF embed's `#…` says, and what its Open PDF opens; pure.
+- `media-embed.ts`: an audio or video embed's player.
+- `pdf-mount.ts`: whether an embed is a page or a box, and the size written on it.
+- `pdf-crop.ts`: the picture of a box (`rect=`, `viewrect=`).
 - `pdf-embed.ts`: the inline PDF viewer (`#page=` and `#height=` subpaths, page rendering through EmbedPDF, the Open button).
 - `html-embed.ts`: the card of an HTML file: its name, Open and Open as Text.
 - `html-embed-source.ts`: the file an embed's, a Markdown image's or a block's source names; pure.
@@ -300,7 +305,25 @@ button opens the PDF in VSCodian PDF at that page, which is where the full
 viewer is. The viewer is not embedded (DESIGN §1): it is VSCodian PDF's
 React interface over PDFium in a worker, in its own editor; a note's page
 allows no worker, and loading that interface into every note that embeds a
-PDF would weigh on opening notes, which the quality budgets hold. Embeds of one PDF fetch
+PDF would weigh on opening notes, which the quality budgets hold.
+
+`![[paper.pdf]]` and `![alt](paper.pdf)` are the same embed. Open PDF opens
+the whole place the link names (page, passage, `selection`, `rect`) while the
+embed shows that page, else the page shown.
+
+With `page=` and `rect=left,bottom,right,top` (PDF++'s: the PDF's own
+coordinates, y up) or `viewrect=left,top,width,height` (VSCodian PDF's: from
+the page's top left), the embed is a picture of that box, turned as the page
+is, as wide as `width=`, `|300` or the note's line, drawn at the screen's
+pixel ratio and again when a wider note or a zoom needs many more pixels. A
+click does nothing, as on an image; a double-click, or the Open PDF button shown
+on hover (below a small picture), opens the PDF at the box; a box off its page
+says so and keeps the button; the block's Edit button or the caret shows its source. It is drawn on
+white paper in every theme, as the page embed is (`vscodian.pdf.pageColors` is
+the PDF viewer's alone). `annotation=` in such a link is not followed: the box
+written is drawn. Unlike PDF++, a box cannot be resized with the image keys.
+
+Embeds of one PDF fetch
 and open it once (`pdf-documents.ts`), and a page turn only renders the page
 of that open document. The bytes go once the engine has opened them; the
 document closes with the last embed of it. Rendering still runs in the

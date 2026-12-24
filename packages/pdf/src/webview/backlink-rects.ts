@@ -3,7 +3,7 @@ import {
   type PageTextSnapshot,
   type TextLayout,
 } from "@embedpdf/engine";
-import type { SegmentRect } from "../shared/line-rects";
+import { joinLines, type SegmentRect } from "../shared/line-rects";
 import { findQuoteAtPageEdge } from "../shared/pdf-backlink-page-edge";
 import {
   findTextFragment,
@@ -42,11 +42,19 @@ export function backlinkRects(
     start: range.start,
     count: range.end - range.start,
   });
-  const rects = layout.segments(characters).map(({ rect }) => ({
+  const rects = joinLines(segmentRects(layout, characters));
+  return rects.length > 0 ? rects : undefined;
+}
+
+/** The boxes the layout draws a range of characters in, in the text's order. */
+export function segmentRects(
+  layout: Pick<TextLayout, "segments">,
+  range: { start: number; count: number },
+): SegmentRect[] {
+  return layout.segments(range).map(({ rect }) => ({
     x: rect.x,
     y: rect.y,
     w: rect.width,
     h: rect.height,
   }));
-  return rects.length > 0 ? rects : undefined;
 }

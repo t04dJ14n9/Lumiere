@@ -142,6 +142,16 @@
         "category": "VSCodian"
       },
       {
+        "command": "vscodian.markdown.backlinks.enableOnlyThisPage",
+        "title": "%command.vscodian.markdown.backlinks.enableOnlyThisPage.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.backlinks.disableOnlyThisPage",
+        "title": "%command.vscodian.markdown.backlinks.disableOnlyThisPage.title%",
+        "category": "VSCodian"
+      },
+      {
         "command": "vscodian.markdown.insertCallout",
         "title": "%command.vscodian.markdown.insertCallout.title%",
         "category": "VSCodian",
@@ -1099,6 +1109,42 @@
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
+        "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.yellow.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.red",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.red.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.note",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.note.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.important",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.important.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.other",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.other.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.addToNote",
+        "title": "%command.vscodian.pdf.addToNote.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
         "command": "vscodian.pdf.openLocation",
         "title": "%command.vscodian.pdf.openLocation.title%",
         "category": "VSCodian PDF"
@@ -1465,6 +1511,10 @@
         "label": "%submenu.vscodian.pdf.annotationColor.label%"
       },
       {
+        "id": "vscodian.pdf.noteLinkColor",
+        "label": "%submenu.vscodian.pdf.noteLinkColor.label%"
+      },
+      {
         "id": "vscodian.pdf.pageView",
         "label": "%submenu.vscodian.pdf.pageView.label%"
       }
@@ -1826,6 +1876,12 @@
         "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && config.vscodian.pdf.regions.enabled"
       },
       {
+        "command": "vscodian.pdf.addToNote",
+        "key": "ctrl+alt+enter",
+        "mac": "ctrl+cmd+enter",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
+      },
+      {
         "command": "vscodian.pdf.highlightSelection",
         "key": "ctrl+alt+h",
         "mac": "ctrl+cmd+h",
@@ -1956,6 +2012,14 @@
         },
         {
           "command": "vscodian.markdown.backlinks.disableExtraContext",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.backlinks.enableOnlyThisPage",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.backlinks.disableOnlyThisPage",
           "when": "false"
         },
         {
@@ -2642,6 +2706,30 @@
           "when": "false"
         },
         {
+          "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.red",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.note",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.important",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.other",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.addToNote",
+          "when": "vscodian.pdf.pdfActive"
+        },
+        {
           "command": "vscodian.pdf.deleteAnnotation",
           "when": "false"
         },
@@ -2955,7 +3043,7 @@
         {
           "command": "vscodian.pdf.lookUp",
           "when": "webviewId == 'vscodian.pdf.viewer' && isMac && config.vscodian.pdf.lookUp.enabled",
-          "group": "0_agent@3"
+          "group": "0_agent@5"
         },
         {
           "command": "vscodian.pdf.copyLinkForAgent",
@@ -2966,6 +3054,16 @@
           "command": "vscodian.pdf.copyLinkForNotes",
           "when": "webviewId == 'vscodian.pdf.viewer'",
           "group": "0_agent@2"
+        },
+        {
+          "submenu": "vscodian.pdf.noteLinkColor",
+          "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection",
+          "group": "0_agent@3"
+        },
+        {
+          "command": "vscodian.pdf.addToNote",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "0_agent@4"
         },
         {
           "command": "vscodian.pdf.highlightSelection",
@@ -3214,6 +3312,16 @@
           "command": "vscodian.markdown.backlinks.disableExtraContext",
           "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.backlinks.enabled && view == vscodian.markdown.backlinks && vscodian.markdown.backlinks.ready && vscodian.markdown.backlinks.extraContext",
           "group": "backlinks@1"
+        },
+        {
+          "command": "vscodian.markdown.backlinks.enableOnlyThisPage",
+          "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.backlinks.enabled && view == vscodian.markdown.backlinks && vscodian.markdown.backlinks.ready && activeCustomEditorId == vscodian.pdf.viewer && !vscodian.markdown.backlinks.onlyThisPage",
+          "group": "backlinks@2"
+        },
+        {
+          "command": "vscodian.markdown.backlinks.disableOnlyThisPage",
+          "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.backlinks.enabled && view == vscodian.markdown.backlinks && vscodian.markdown.backlinks.ready && activeCustomEditorId == vscodian.pdf.viewer && vscodian.markdown.backlinks.onlyThisPage",
+          "group": "backlinks@2"
         },
         {
           "command": "vscodian.markdown.graph.open",
@@ -3530,6 +3638,28 @@
           "command": "vscodian.pdf.horizontalScroll",
           "when": "webviewId == 'vscodian.pdf.viewer'",
           "group": "2_direction@2"
+        }
+      ],
+      "vscodian.pdf.noteLinkColor": [
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+          "group": "0_color@1"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.red",
+          "group": "0_color@2"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.note",
+          "group": "0_color@3"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.important",
+          "group": "0_color@4"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.other",
+          "group": "1_other@5"
         }
       ],
       "vscodian.pdf.annotationColor": [
@@ -4078,6 +4208,13 @@
             "description": "%config.vscodian.markdown.pagePreview.hoverWithoutModifier.description%",
             "scope": "resource",
             "order": 14
+          },
+          "vscodian.markdown.backlinks.onlyThisPage": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.vscodian.markdown.backlinks.onlyThisPage.description%",
+            "scope": "resource",
+            "order": 15
           }
         }
       },
@@ -4556,6 +4693,35 @@
             "type": "boolean",
             "default": true,
             "description": "%config.vscodian.pdf.outline.followCursor.description%"
+          },
+          "vscodian.pdf.noteLinkFormat": {
+            "type": "string",
+            "default": "quote",
+            "enum": [
+              "quote",
+              "callout",
+              "link"
+            ],
+            "enumDescriptions": [
+              "%config.vscodian.pdf.noteLinkFormat.enumDescriptions.0%",
+              "%config.vscodian.pdf.noteLinkFormat.enumDescriptions.1%",
+              "%config.vscodian.pdf.noteLinkFormat.enumDescriptions.2%"
+            ],
+            "markdownDescription": "%config.vscodian.pdf.noteLinkFormat.markdownDescription%"
+          },
+          "vscodian.pdf.linkColors": {
+            "type": "object",
+            "default": {
+              "yellow": "#ffd000",
+              "red": "#ea5252",
+              "note": "#086ddd",
+              "important": "#bb61e5"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "markdownDescription": "%config.vscodian.pdf.linkColors.markdownDescription%"
           },
           "vscodian.pdf.copyLinkForAgent.target": {
             "type": "string",

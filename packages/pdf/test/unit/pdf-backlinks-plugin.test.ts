@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "node:test";
 import * as backlinkNoteUri from "../../src/shared/backlink-note-uri";
+import * as noteWindow from "../../src/shared/note-window";
 import * as backlinkIndex from "../../src/shared/pdf-backlink-index";
 import type { BacklinkLookup } from "../../src/extension/plugins/pdfBacklinks/lookup";
 import type { PdfLinks, PdfVaults } from "../../src/extension/plugins/services";
@@ -90,6 +91,8 @@ function launch(options: {
   };
   /** Editor groups, each the notes it has tabs for; it shows the last. */
   groups?: { viewColumn: number; notes: string[] }[];
+  /** Each note's live text, by path. */
+  documents?: Record<string, string>;
 }) {
   const foldersChanged = emitter();
   const vaultsChanged = emitter();
@@ -118,6 +121,13 @@ function launch(options: {
           ? path.posix.relative("/A", uri.path)
           : uri.path,
       onDidChangeWorkspaceFolders: foldersChanged.event,
+      openTextDocument: async (uri: Uri) => {
+        const text = options.documents?.[uri.path];
+        if (text === undefined) {
+          throw new Error("no such note");
+        }
+        return { getText: () => text };
+      },
     },
   };
   const source = (file: string) =>
@@ -132,11 +142,20 @@ function launch(options: {
     vscode,
     "../../../shared/backlink-note-uri": backlinkNoteUri,
   });
+  const previewNote = loadModule(
+    source("plugins/pdfBacklinks/preview-note.ts"),
+    {
+      vscode,
+      "../../../shared/note-window": noteWindow,
+      "./open-note": openNote,
+    },
+  );
   const { pdfBacklinksPlugin } = loadModule(
     source("plugins/pdfBacklinks/plugin.ts"),
     {
       vscode,
       "./open-note": openNote,
+      "./preview-note": previewNote,
       "./manifest": { default: { id: "pdfBacklinks" } },
       "./lookup": lookup,
     },
@@ -175,10 +194,10 @@ function launch(options: {
     owned.push(dispose);
     return dispose;
   };
-  let click!: (
-    panel: unknown,
-    message: { noteUri: string; linkOffset: number },
-  ) => Promise<void>;
+  const handlers: Record<
+    string,
+    (panel: unknown, message: object) => Promise<void>
+  > = {};
   let provided!: BacklinkLookup;
   pdfBacklinksPlugin.apply({
     logger: {
@@ -196,8 +215,8 @@ function launch(options: {
       all: panels,
       onDidOpen: (listener: (panel: FakePanel) => void) =>
         opened.event(() => listener(panels.at(-1)!)),
-      handle: (_type: string, handler: typeof click) => {
-        click = handler;
+      handle: (type: string, handler: (typeof handlers)[string]) => {
+        handlers[type] = handler;
         return { dispose: () => undefined };
       },
     },
@@ -218,7 +237,24 @@ function launch(options: {
       opened.fire();
     },
     clickBacklink: (note: string, linkOffset: number) =>
-      click(undefined, { noteUri: `file://${note}`, linkOffset }),
+      handlers.openBacklinkNote!(undefined, {
+        noteUri: `file://${note}`,
+        linkOffset,
+      }),
+    /** The viewer asks for a link's text; resolves with what it is sent. */
+    preview: async (note: string, linkOffset: number) => {
+      const sent: unknown[] = [];
+      const panel = {
+        backlinks: { answerPreview: (answer: unknown) => sent.push(answer) },
+      };
+      await handlers.previewNote!(panel, {
+        requestId: 3,
+        noteUri: `file://${note}`,
+        linkOffset,
+      });
+      // Made in the module's own context: compare its values, not its class.
+      return JSON.parse(JSON.stringify(sent)) as unknown[];
+    },
     stop: () => owned.forEach((dispose) => dispose()),
   };
 }
@@ -385,5 +421,19 @@ test("a clicked backlink opens its note where it already shows, else beside the 
     ["file:///A/behind.md", 3, 1],
     ["file:///A/other.md", 0, undefined],
   ]);
+  app.stop();
+});
+
+test("a link's text is the note's live text, from a trusted note only", async () => {
+  const app = launch({
+    documents: { "/A/n.md": "see [a](a.pdf)", "/B/n.md": "secret" },
+  });
+  assert.deepEqual(await app.preview("/A/n.md", 4), [
+    { requestId: 3, text: "see [a](a.pdf)", offset: 4, atStart: true },
+  ]);
+  // Outside the workspace, not a note, or gone: nothing is read or sent.
+  assert.deepEqual(await app.preview("/B/n.md", 0), []);
+  assert.deepEqual(await app.preview("/A/key.pem", 0), []);
+  assert.deepEqual(await app.preview("/A/gone.md", 0), []);
   app.stop();
 });

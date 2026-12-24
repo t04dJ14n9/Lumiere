@@ -79,6 +79,8 @@ export function createActiveEditor(): ActiveEditor {
   return {
     note: activeNote,
     pdf: activePdf,
+    column: () => vscode.window.tabGroups.activeTabGroup.viewColumn,
+    otherColumnOf,
     onNoteChanged: (listener) => {
       const subscriptions = [
         vscode.window.tabGroups.onDidChangeTabs(() => listener()),
@@ -106,6 +108,19 @@ function activeCustomEditorViewType(): string | undefined {
     return input.viewType;
   }
   return undefined;
+}
+
+function otherColumnOf(uri: string): number | undefined {
+  const { all, activeTabGroup } = vscode.window.tabGroups;
+  const others = all.filter(
+    (group) => group.viewColumn !== activeTabGroup.viewColumn,
+  );
+  const isIt = (tab: vscode.Tab | undefined) =>
+    (tab?.input as { uri?: vscode.Uri } | undefined)?.uri?.toString() === uri;
+  const group =
+    others.find(({ activeTab }) => isIt(activeTab)) ??
+    others.find(({ tabs }) => tabs.some(isIt));
+  return group?.viewColumn;
 }
 
 /** The file in the active tab, when a custom editor or a text editor shows it. */

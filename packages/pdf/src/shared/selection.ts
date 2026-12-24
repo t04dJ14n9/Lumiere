@@ -59,7 +59,7 @@ export interface PagePassage {
 /** Pages whose passage the viewer works out; a longer selection's later pages are linked by page. */
 export const MAX_PASSAGE_PAGES = 20;
 
-const MAX_TEXT_LENGTH = 100_000;
+export const MAX_TEXT_LENGTH = 100_000;
 /** The longest note a mark reports, and the most the note card lets one hold. */
 export const MAX_NOTE = 10_000;
 const MAX_PAGES = 500;

@@ -22,6 +22,7 @@ import {
 import type { ViewSettings } from "../../shared/view-settings";
 import { Emitter, type Subscription } from "../events";
 import { HistoryRequests } from "./history-requests";
+import { NoteTextRequests, type NoteTextQuery } from "./note-text";
 import { PdfNavigation } from "./navigation";
 import { viewerHtml } from "./page";
 import { PdfSelectionState, type SelectionSnapshot } from "./selection";
@@ -111,6 +112,7 @@ export class PdfViewerPanel {
   private pageColorsState: PageColorsState = { ...DEFAULT_PAGE_COLORS_STATE };
   private lastJump = 0;
   private readonly history = new HistoryRequests((m) => this.post(m));
+  private readonly noteTexts = new NoteTextRequests((m) => this.post(m));
   /** What the buttons and menus on the editor read of this one. */
   private readonly chrome = {
     post: (message: HostMessage) => this.post(message),
@@ -299,6 +301,11 @@ export class PdfViewerPanel {
       : awaitSelectionReport(this.selected.event, ask, timeoutMs);
   }
 
+  /** What a note gets for the selection, as the viewer composes it; undefined for none. */
+  noteText(query: NoteTextQuery): Promise<string | undefined> {
+    return this.noteTexts.request(query);
+  }
+
   /** Zen mode is on or off: status bar is hidden by VS Code; controls are command-only. */
   setZen(on: boolean): void {
     this.zen = on;
@@ -312,6 +319,7 @@ export class PdfViewerPanel {
 
   dispose(): void {
     this.history.cancelAll();
+    this.noteTexts.cancelAll();
     this.position.dispose();
     for (const disposable of this.disposables) {
       disposable.dispose();
@@ -360,6 +368,9 @@ export class PdfViewerPanel {
         break;
       case "error":
         this.host.error(t("PDF viewer: {0}", message.message));
+        break;
+      case "noteText":
+        this.noteTexts.answer(message);
         break;
       case "historyCaptured":
       case "historyRestored":

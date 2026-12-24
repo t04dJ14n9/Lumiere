@@ -198,3 +198,48 @@
 .note-badge .codicon {
   font-size: 12px;
 }
+
+/*
+ * What the notes say on a highlight (backlink-card.tsx): the same hover, with
+ * one entry per link. A set width, so it stays put as the texts arrive.
+ */
+.backlink-card {
+  position: fixed;
+  z-index: 100;
+  width: min(420px, calc(100vw - 16px));
+  max-width: none;
+  padding: 2px;
+}
+
+.backlink-entry {
+  padding: 4px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.backlink-entry + .backlink-entry {
+  border-top: 1px solid var(--vscode-editorHoverWidget-border, #454545);
+}
+
+.backlink-entry:hover {
+  background: var(--vscode-list-hoverBackground, #8882);
+}
+
+.backlink-entry-name {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-textLink-foreground, #3794ff);
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.backlink-entry-name:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, #007fd4);
+}

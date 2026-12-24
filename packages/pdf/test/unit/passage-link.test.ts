@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PageTextSnapshot } from "@embedpdf/engine";
 import { NavigationIntent } from "../../src/shared/navigation-intent";
-import { backlinkRects } from "../../src/webview/backlink-rects";
+import * as placeRects from "../../src/webview/place-rects";
 import { fakeReact } from "./support/fake-react";
 import { loadHook } from "./support/load-hook";
 
@@ -40,8 +40,13 @@ function fakeText(failing = false) {
   };
 }
 
+/** The document as the resolver reads it: the fake text, and a page whose crop box is its own size. */
+function fakeSource(text: ReturnType<typeof fakeText>) {
+  return { ...text, crop: () => [0, 0, 600, 800] };
+}
+
 function load(hooks = fakeReact()) {
-  let text: ReturnType<typeof fakeText> | null = null;
+  let source: ReturnType<typeof fakeSource> | null = null;
   const module = loadHook("passage-link.ts", {
     react: hooks.react,
     "@embedpdf/react/runtime": {
@@ -49,14 +54,17 @@ function load(hooks = fakeReact()) {
         getPage: (index: number) => (index === 4 ? { ref } : undefined),
       }),
     },
-    "./backlink-rects": { backlinkRects },
-    "./text-access": { useTextAccess: () => text },
+    "./place-rects": placeRects,
+    "./place-source": {
+      usePlaceSource: () => source,
+      useOpenPlaceSource: () => undefined,
+    },
   });
   return {
     module,
     hooks,
     provide: (next: ReturnType<typeof fakeText>) => {
-      text = next;
+      source = fakeSource(next);
     },
   };
 }
@@ -81,7 +89,7 @@ function harness(provided: ReturnType<typeof fakeText> | null) {
     revealPassage: (page: number, rects: readonly (readonly number[])[]) =>
       calls.push(["revealPassage", page, [...rects].map((rect) => [...rect])]),
   };
-  const use = module.useShowWithPassage as (nav: unknown) => Show;
+  const use = module.useShowWithPlace as (nav: unknown) => Show;
   const render = (): Show => hooks.render(() => use(navigation));
   return { render, intent, calls, provide };
 }
@@ -91,21 +99,24 @@ const passage = { textStart: "dot-product attention" };
 
 test("the lines of a passage are the boxes of the characters the link names", async () => {
   const { module } = load();
-  const boxes = module.passageBoxes as (
-    text: unknown,
+  const boxes = module.placeBoxes as (
+    source: unknown,
     page: unknown,
-    query: unknown,
+    place: unknown,
   ) => Promise<number[][] | undefined>;
   const at = PAGE.indexOf("dot-product");
-  const found = await boxes(fakeText(), ref, passage);
+  const found = await boxes(fakeText(), ref, { textFragment: passage });
   assert.deepEqual(found && [...found].map((rect) => [...rect]), [
     [at * GLYPH, LINE, (at + passage.textStart.length) * GLYPH, 2 * LINE],
   ]);
   assert.equal(
-    await boxes(fakeText(), ref, { textStart: "absent" }),
+    await boxes(fakeText(), ref, { textFragment: { textStart: "absent" } }),
     undefined,
   );
-  assert.equal(await boxes(fakeText(true), ref, passage), undefined);
+  assert.equal(
+    await boxes(fakeText(true), ref, { textFragment: passage }),
+    undefined,
+  );
 });
 
 test("a location with a passage shows its page at once, then scrolls to the passage", async () => {
@@ -132,22 +143,45 @@ test("a location with a passage shows its page at once, then scrolls to the pass
   assert.deepEqual(text.reads, [ref]);
 });
 
-test("a location without a passage, or with a box, reads no page text", async () => {
+test("a location with no place, or a box alone, reads no page text", async () => {
   const text = fakeText();
   const view = harness(text);
   const show = view.render();
+  const viewRect = { left: 1, top: 2, width: 3, height: 4 };
   show({ page: 5 });
-  show({
+  show({ page: 5, viewRect });
+  await tick();
+  assert.deepEqual(text.reads, []);
+  // The box goes with the move, which flashes it itself (navigation.ts).
+  assert.deepEqual(view.calls, [
+    ["show", { page: 5 }, undefined, undefined, undefined],
+    ["show", { page: 5, viewRect }, undefined, undefined, undefined],
+  ]);
+});
+
+test("a link's passage comes before its box", async () => {
+  const view = harness(fakeText());
+  view.render()({
     page: 5,
     viewRect: { left: 1, top: 2, width: 3, height: 4 },
     textFragment: passage,
   });
   await tick();
-  assert.deepEqual(text.reads, []);
-  assert.deepEqual(
-    view.calls.map(([name]) => name),
-    ["show", "show"],
+  // The move does not get the box: it would flash it before the words are found.
+  // JSON: the hook's object is from another realm, its box left undefined.
+  assert.equal(
+    JSON.stringify(view.calls[0]?.[1]),
+    JSON.stringify({ page: 5, textFragment: passage }),
   );
+  const at = PAGE.indexOf("dot-product");
+  assert.equal((view.calls[1]?.[2] as number[][])[0]?.[0], at * GLYPH);
+});
+
+test("a rect= link is revealed and flashed as its box", async () => {
+  const view = harness(fakeText());
+  view.render()({ page: 5, rect: [10, 700, 30, 750] });
+  await tick();
+  assert.deepEqual(view.calls[1], ["revealPassage", 5, [[10, 50, 30, 100]]]);
 });
 
 test("a passage that is not on its page leaves the page shown", async () => {

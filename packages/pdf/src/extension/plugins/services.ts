@@ -36,6 +36,15 @@ export interface PdfNoteOpener {
   open(uri: string, offset: number, column?: number): Promise<boolean>;
 }
 
+/** Writes into the Markdown note the reader used last. */
+export interface NoteInserter {
+  /**
+   * Insert `text` at its cursor, as a paragraph of its own, and go to it.
+   * False when there is no such note open.
+   */
+  insert(text: string): Promise<boolean>;
+}
+
 /**
  * The services PDF plugins share. The extension's composition root provides
  * `extensionContext` and `outputChannel` (shared with VSCodian);
@@ -57,6 +66,8 @@ declare module "@workshop/core" {
     pdfHandoff: AgentHandoff;
     /** The composition root: the selection in the Markdown editor, for agents. */
     noteSelections: NoteSelections;
+    /** The composition root: Add Quote to Note. */
+    noteInserter: NoteInserter;
     /** Plugin `pdfBacklinks`: the Markdown links that open a PDF. */
     pdfBacklinks: BacklinkLookup;
     /** The composition root's read-only view of the Markdown vaults. */

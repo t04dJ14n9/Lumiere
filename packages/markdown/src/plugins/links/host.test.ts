@@ -125,7 +125,7 @@ test("links host owns handlers, fixes source identity, confirms schemes and rout
     "side",
     undefined,
     intent,
-    { preserveFocus: false },
+    { preserveFocus: false, fromLink: true },
   ]);
   assert.equal((opens.at(-2) as { source: string }).source, panel.document.uri);
   // open({ tab }) is a kept tab (Mod-click, Mod+Enter); otherwise here.
@@ -151,10 +151,14 @@ test("links host owns handlers, fixes source identity, confirms schemes and rout
   });
   assert.deepEqual((opens.at(-1) as unknown[])[6], {
     preserveFocus: false,
+    fromLink: true,
     asText: true,
   });
   await client.call(protocol, "open", { href: "New", wiki: true, side: false });
-  assert.deepEqual((opens.at(-1) as unknown[])[6], { preserveFocus: false });
+  assert.deepEqual((opens.at(-1) as unknown[])[6], {
+    preserveFocus: false,
+    fromLink: true,
+  });
   // Host GUI: basename MD (with/without .md) create+open; relative stay open-only.
   for (const href of ["MissingNote", "MissingNote.md"] as const) {
     opens.length = 0;
@@ -302,7 +306,7 @@ test("a wikilink with a colon or a bare percent opens or creates that note", asy
       "here",
       undefined,
       intent,
-      { preserveFocus: false },
+      { preserveFocus: false, fromLink: true },
     ],
   ]);
 
@@ -321,7 +325,7 @@ test("a wikilink with a colon or a bare percent opens or creates that note", asy
       "side",
       undefined,
       intent,
-      { preserveFocus: false },
+      { preserveFocus: false, fromLink: true },
     ],
   ]);
 

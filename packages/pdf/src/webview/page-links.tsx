@@ -14,9 +14,16 @@ import { useEffect, useMemo, useRef } from "react";
 import {
   clusterPageLinks,
   type PageLinkCluster,
+  type PageLinkRect,
 } from "../shared/page-link-clusters";
-import { targetPage, targetTop, targetUrl } from "../shared/pdf-link-target";
+import {
+  targetDestination,
+  targetPage,
+  targetTop,
+  targetUrl,
+} from "../shared/pdf-link-target";
 import { postToHost } from "./host";
+import { leaveLink, pointAtLink } from "./link-peek";
 import { t } from "@workshop/l10n";
 
 const NO_LINKS: readonly never[] = Object.freeze([]);
@@ -52,6 +59,7 @@ export function PageLinks({
       {links.map((link) => (
         <PageLinkGroup
           key={link.id}
+          page={page.ref}
           link={link}
           scale={scale}
           onOpenPage={onOpenPage}
@@ -62,16 +70,17 @@ export function PageLinks({
 }
 
 function PageLinkGroup({
+  page,
   link,
   scale,
   onOpenPage,
 }: {
+  page: PageRef;
   link: PageLinkCluster;
   scale: number;
   onOpenPage: (page: number, top?: number) => void;
 }): React.JSX.Element {
   const href = link.url ?? `#page=${link.page}`;
-  const title = link.url ?? t("Page {0}", String(link.page));
   const label = link.url
     ? t("Open {0}", link.url)
     : t("Go to page {0}", String(link.page));
@@ -90,7 +99,7 @@ function PageLinkGroup({
           key={`${link.id}:${index}`}
           className="page-link"
           href={href}
-          title={index === 0 ? title : undefined}
+          title={index === 0 ? link.url : undefined}
           aria-label={index === 0 ? label : undefined}
           aria-hidden={index === 0 ? undefined : true}
           tabIndex={index === 0 ? 0 : -1}
@@ -102,10 +111,43 @@ function PageLinkGroup({
             height: segment.height * scale,
           }}
           onClick={open}
+          onPointerMove={(event) =>
+            peek(event, { page, link, bounds: segment, scale })
+          }
+          onPointerLeave={leaveLink}
         />
       ))}
     </span>
   );
+}
+
+/** Tell the link's card (link-peek.tsx) which link the pointer is over. */
+function peek(
+  event: React.PointerEvent,
+  over: {
+    page: PageRef;
+    link: PageLinkCluster;
+    bounds: PageLinkRect;
+    scale: number;
+  },
+): void {
+  const { page, link, bounds, scale } = over;
+  const { destination, page: pageNumber } = link;
+  // A held button is a drag, and a finger has no resting place.
+  const viewport = event.currentTarget.closest(".viewport");
+  if (destination && pageNumber && !event.buttons && viewport) {
+    const view = viewport.getBoundingClientRect();
+    const at = event.currentTarget.getBoundingClientRect();
+    pointAtLink({
+      key: `${page.objectNumber}:${link.id}`,
+      anchor: { page, bounds },
+      destination,
+      pageNumber,
+      scale,
+      view: { width: view.width, height: view.height },
+      room: Math.max(at.top - view.top, view.bottom - at.bottom),
+    });
+  }
 }
 
 /**
@@ -163,6 +205,7 @@ function usePageLinks(page: PageRef): PageLinkCluster[] {
         page: targetPage(item.target, pageNumberOf),
         top: targetTop(item.target),
         url: targetUrl(item.target),
+        destination: targetDestination(item.target),
       };
       return target.page || target.url
         ? [{ id: item.id, rect: item.bounds, ...target }]

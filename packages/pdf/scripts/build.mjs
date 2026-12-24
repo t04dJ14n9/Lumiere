@@ -13,13 +13,16 @@
 //   dist/webview/viewer.js       the PDF viewer page (browser), plus viewer.css
 //   dist/webview/embedpdf.wasm   the PDF engine, loaded by the viewer at
 //                                runtime
+//   dist/webview/pdfjs.js, pdfjs-worker.js, cmaps/
+//                                PDF.js, loaded by the viewer when a link's
+//                                place needs it
 //
 // Usage: node scripts/build.mjs [--watch] [--production]
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import * as esbuild from "esbuild";
 import { embedPdfStubs } from "../../../scripts/embedpdf-stubs.mjs";
-import { copyEngine, viewerBuild } from "./viewer.mjs";
+import { copyCMaps, copyEngine, pdfJsBuilds, viewerBuild } from "./viewer.mjs";
 
 const watch = process.argv.includes("--watch");
 const production = process.argv.includes("--production");
@@ -77,25 +80,26 @@ const outlineEngine = {
   plugins: [embedPdfStubs({ workerSource: true })],
 };
 
-const webview = viewerBuild({
-  out: path.join(dist, "webview"),
-  production,
-});
+const webviewOptions = { out: path.join(dist, "webview"), production };
+const builds = [
+  bridgeServer,
+  bridgeStdio,
+  outlineEngine,
+  viewerBuild(webviewOptions),
+  ...pdfJsBuilds(webviewOptions),
+];
 
 await rm(dist, { recursive: true, force: true });
-await copyEngine(path.join(dist, "webview"));
+await copyEngine(webviewOptions.out);
+await copyCMaps(webviewOptions.out);
 if (watch) {
   const contexts = await Promise.all(
-    [bridgeServer, bridgeStdio, outlineEngine, webview].map((options) =>
-      esbuild.context(options),
-    ),
+    builds.map((options) => esbuild.context(options)),
   );
   await Promise.all(contexts.map((context) => context.watch()));
 } else {
   const results = await Promise.all(
-    [bridgeServer, bridgeStdio, outlineEngine, webview].map((options) =>
-      esbuild.build(options),
-    ),
+    builds.map((options) => esbuild.build(options)),
   );
   // Every bundled source file; the repository's third-party notices read it.
   const inputs = new Set(

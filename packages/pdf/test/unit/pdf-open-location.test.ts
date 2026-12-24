@@ -85,12 +85,22 @@ interface OpenEditorSpec {
   visible: boolean;
 }
 
+/** A tab of a PDF, resolved to an editor or (restored and never shown) not. */
+class TabInputCustom {
+  constructor(
+    readonly uri: Uri,
+    readonly viewType: string,
+  ) {}
+}
+
 /** Actual command module; only the VS Code transport is replaced with controlled promises. */
 function harness(
   isFile: (file: string) => boolean = () => true,
   scene: {
     editors?: OpenEditorSpec[];
     activeColumn?: number;
+    /** Tabs with no editor yet: VS Code makes one when the tab is shown. */
+    unresolved?: Omit<OpenEditorSpec, "label">[];
     folders?: string[];
     /** The `node:path` the command sees: the platform's by default. */
     pathModule?: typeof path;
@@ -132,15 +142,31 @@ function harness(
   const sceneEditors = (scene.editors ?? []).map((spec) =>
     fakeEditor(spec.label, spec.file, spec.viewColumn, spec.visible),
   );
+  const tabs = [...(scene.editors ?? []), ...(scene.unresolved ?? [])];
+  const groups = [...new Set(tabs.map((tab) => tab.viewColumn))]
+    .sort((a, b) => a - b)
+    .map((viewColumn) => ({
+      viewColumn,
+      tabs: tabs
+        .filter((tab) => tab.viewColumn === viewColumn)
+        .map((tab) => ({
+          isActive: tab.visible,
+          input: new TabInputCustom(Uri.file(tab.file), "vscodian.pdf.viewer"),
+        })),
+    }));
   /** What `waitForNew` was told is already open. */
   const knownWhenWaiting: number[] = [];
   const warnings: string[] = [];
+  const activeTabGroup = { viewColumn: scene.activeColumn ?? 1 };
+  /** Workbench commands run besides the opens. */
+  const workbench: string[] = [];
   const vscode = {
     Uri,
     Disposable,
     ViewColumn: { Beside: -2 },
     CancellationTokenSource,
     FileType: { File: 1, Directory: 2 },
+    TabInputCustom,
     workspace: {
       workspaceFolders: (scene.folders ?? []).map((folder) => ({
         uri: Uri.file(folder),
@@ -155,7 +181,10 @@ function harness(
       },
     },
     window: {
-      tabGroups: { activeTabGroup: { viewColumn: scene.activeColumn ?? 1 } },
+      tabGroups: {
+        activeTabGroup,
+        all: groups,
+      },
       showInputBox: async () => undefined,
       showQuickPick: async () => undefined,
       showWarningMessage: async (message: string) => {
@@ -173,9 +202,20 @@ function harness(
         _viewType: string,
         ...placement: unknown[]
       ) => {
+        if (id.startsWith("workbench.action.focus")) {
+          workbench.push(id);
+          return Promise.resolve();
+        }
         assert.equal(id, "vscode.openWith");
+        const [shown] = placement as { viewColumn?: number }[];
         return new Promise<void>((resolve, reject) => {
-          opened.push({ file: file.path, placement, resolve, reject });
+          const done = () => {
+            // As VS Code does, `preserveFocus` or not.
+            activeTabGroup.viewColumn =
+              shown?.viewColumn ?? activeTabGroup.viewColumn;
+            resolve();
+          };
+          opened.push({ file: file.path, placement, resolve: done, reject });
         });
       },
     },
@@ -237,11 +277,16 @@ function harness(
     // The editor the open made: in the group the open asked for.
     waitForNew: async (file: Uri, known: Set<unknown>) => {
       knownWhenWaiting.push(known.size);
-      return fakeEditor("new", file.path, 2, true);
+      return (
+        sceneEditors.find(
+          (editor) => editor.file === file.path && !known.has(editor),
+        ) ?? fakeEditor("new", file.path, 2, true)
+      );
     },
   });
   return {
     opened,
+    workbench,
     jumps,
     jumpedEditors,
     revealed,
@@ -595,5 +640,117 @@ test("a human's open still goes to the active group and waits for the editor the
   assert.deepEqual(state.revealed, []);
   assert.deepEqual(state.jumpedEditors, []);
   assert.deepEqual(state.jumps, [{ file: "/a.pdf", page: 4 }]);
+  state.registration.dispose();
+});
+
+// A link in a note: `{ viewColumn: the note's group, reuse: true }`.
+const linkFrom = (viewColumn: number) => ({ viewColumn, reuse: true });
+
+test("a link to a PDF in view in another group goes there: no new tab, and the focus stays in the note", async () => {
+  const state = harness(() => true, {
+    editors: [{ label: "right", file: "/a.pdf", viewColumn: 2, visible: true }],
+  });
+  assert.equal(await state.invokeWith("/a.pdf", linkFrom(1)), true);
+  assert.deepEqual(state.opened, []);
+  assert.deepEqual(state.jumpedEditors, ["right"]);
+  state.registration.dispose();
+});
+
+test("a PDF in view in two groups: the copy in the group asked for moves, the one being read", async () => {
+  const state = harness(() => true, {
+    activeColumn: 2,
+    editors: [
+      { label: "left", file: "/a.pdf", viewColumn: 1, visible: true },
+      { label: "right", file: "/a.pdf", viewColumn: 2, visible: true },
+    ],
+  });
+  assert.equal(await state.invokeWith("/a.pdf", linkFrom(2)), true);
+  assert.deepEqual(state.opened, []);
+  assert.deepEqual(state.jumpedEditors, ["right"]);
+  state.registration.dispose();
+});
+
+test("a link to a PDF behind a tab of another group shows that tab, without the focus", async () => {
+  const state = harness(() => true, {
+    editors: [
+      { label: "right", file: "/a.pdf", viewColumn: 2, visible: false },
+    ],
+  });
+  const done = state.invokeWith("/a.pdf", linkFrom(1));
+  await microtasks();
+  assert.equal(
+    JSON.stringify(state.opened[0]!.placement),
+    JSON.stringify([{ viewColumn: 2, preserveFocus: true }]),
+  );
+  state.opened[0]!.resolve();
+  assert.equal(await done, true);
+  assert.deepEqual(state.jumpedEditors, ["right"]);
+  // VS Code made the PDF's group the active one: the note's gets it back.
+  assert.deepEqual(state.workbench, ["workbench.action.focusFirstEditorGroup"]);
+  state.registration.dispose();
+});
+
+test("a link to a PDF restored in a tab never shown goes to that tab, and the editor it then makes", async () => {
+  const state = harness(() => true, {
+    unresolved: [{ file: "/a.pdf", viewColumn: 2, visible: false }],
+  });
+  const done = state.invokeWith("/a.pdf", linkFrom(1));
+  await microtasks();
+  assert.equal(
+    JSON.stringify(state.opened[0]!.placement),
+    JSON.stringify([{ viewColumn: 2, preserveFocus: true }]),
+  );
+  state.opened[0]!.resolve();
+  assert.equal(await done, true);
+  assert.deepEqual(state.jumpedEditors, ["new"]);
+  state.registration.dispose();
+});
+
+test("a link to a PDF behind the note in its own group shows it there, with the focus", async () => {
+  const state = harness(() => true, {
+    editors: [
+      { label: "hidden", file: "/a.pdf", viewColumn: 1, visible: false },
+    ],
+  });
+  const done = state.invokeWith("/a.pdf", linkFrom(1));
+  await microtasks();
+  assert.equal(
+    JSON.stringify(state.opened[0]!.placement),
+    JSON.stringify([{ viewColumn: 1, preserveFocus: false }]),
+  );
+  state.opened[0]!.resolve();
+  assert.equal(await done, true);
+  assert.deepEqual(state.jumpedEditors, ["hidden"]);
+  assert.deepEqual(state.workbench, []);
+  state.registration.dispose();
+});
+
+test("a link to a PDF that is not open goes to a group that already shows a PDF", async () => {
+  const state = harness(() => true, {
+    editors: [{ label: "other", file: "/b.pdf", viewColumn: 2, visible: true }],
+  });
+  const done = state.invokeWith("/a.pdf", linkFrom(1));
+  await microtasks();
+  assert.equal(
+    JSON.stringify(state.opened[0]!.placement),
+    JSON.stringify([{ viewColumn: 2, preserveFocus: true }]),
+  );
+  state.opened[0]!.resolve();
+  assert.equal(await done, true);
+  assert.deepEqual(state.jumpedEditors, ["new"]);
+  state.registration.dispose();
+});
+
+test("a link to a PDF that is not open, with no PDF in view elsewhere, opens in the note's group as before", async () => {
+  const state = harness(() => true, {
+    editors: [
+      { label: "other", file: "/b.pdf", viewColumn: 2, visible: false },
+    ],
+  });
+  const done = state.invokeWith("/a.pdf", linkFrom(1));
+  await microtasks();
+  assert.equal(JSON.stringify(state.opened[0]!.placement), JSON.stringify([1]));
+  state.opened[0]!.resolve();
+  assert.equal(await done, true);
   state.registration.dispose();
 });

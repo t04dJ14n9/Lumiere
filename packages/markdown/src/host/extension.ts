@@ -13,6 +13,7 @@ import { createCursorHandoffSurface } from "./cursor-handoff";
 export { pluginRank } from "../plugins/catalog";
 export { outputLogger } from "./logging";
 export type { MarkdownWorkshopApi } from "./api/types";
+export { editAtCaret } from "../plugins/templates/insert";
 export { createTree as createWorkbenchTree } from "./services/workbench";
 export { OUTLINE_SIDE_CONTEXT, OUTLINE_VIEW_ID } from "../shared/outline-hub";
 export type { OutlineHub, OutlineSide } from "../shared/outline-hub";

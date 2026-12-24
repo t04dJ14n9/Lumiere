@@ -3,11 +3,12 @@ import { useDocuments } from "@embedpdf/react/runtime";
 import type React from "react";
 import { useState } from "react";
 import { t } from "@workshop/l10n";
+import { rememberPdfPassword } from "./place-source";
 
 /**
  * A password-protected PDF: ask for its password and open it with it. The
- * password goes to the engine only; it is never sent to the extension or
- * kept, so the next open of the file asks again.
+ * password stays in the page (the engine, and PDF.js for links' places); it
+ * is never sent to the extension or saved, so the next open asks again.
  */
 export function PasswordPrompt({
   document,
@@ -21,6 +22,7 @@ export function PasswordPrompt({
   const submit = (event: React.FormEvent): void => {
     event.preventDefault();
     setTrying(true);
+    rememberPdfPassword(password);
     documents.unlock(document.id, { password }).then(
       () => undefined,
       () => {

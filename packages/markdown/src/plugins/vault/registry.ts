@@ -1,6 +1,11 @@
 import type { Disposer } from "@workshop/core";
 import { SourceCoordinates } from "../../shared/document/coordinates";
-import type { Navigation, OpenPlace } from "../../shared/host";
+import type {
+  Navigation,
+  OpenPlace,
+  NavigationIntent,
+  OpenOptions,
+} from "../../shared/host";
 import { isMarkdownPath } from "../../shared/vault-path";
 import type { Vault, VaultChange, Vaults, VaultSystem } from "./api";
 import { VaultIndexer } from "./indexer";
@@ -114,6 +119,8 @@ export class VaultRegistry implements Vaults {
       tab?: boolean;
       column?: number;
       fragment?: string;
+      fromLink?: boolean;
+      preserveFocus?: boolean;
     } = {},
   ): Promise<void> {
     const root = await this.openingRoot(uri);
@@ -138,13 +145,21 @@ export class VaultRegistry implements Vaults {
     if (intent) {
       intent.column = options.column!;
     }
+    // Trailing arguments only where there is something to say.
+    let extra: [(NavigationIntent | undefined)?, OpenOptions?] = intent
+      ? [intent]
+      : [];
+    const { fromLink, preserveFocus } = options;
+    if (fromLink || preserveFocus) {
+      extra = [intent, { fromLink, preserveFocus }];
+    }
     await this.navigation.open(
       root,
       uri,
       options.fragment ?? "",
       openPlace(options),
       at,
-      ...(intent ? [intent] : []),
+      ...extra,
     );
   }
 

@@ -14,6 +14,7 @@ const ROOT_SERVICES: readonly (keyof Services)[] = [
   "pluginStates",
   "pdfOutlines",
   "pdfLinkFragments",
+  "pdfReading",
   "outlineHub",
 ];
 

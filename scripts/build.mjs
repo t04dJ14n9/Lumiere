@@ -42,9 +42,7 @@ execFileSync(process.execPath, ["--import", "tsx", "scripts/l10n.ts"], {
 for (const name of products) {
   buildProduct(name);
 }
-const host = await esbuild.build({
-  entryPoints: [path.join(root, "src/extension.ts")],
-  outfile: path.join(dist, "extension.js"),
+const hostOptions = {
   bundle: true,
   platform: "node",
   format: "cjs",
@@ -52,9 +50,37 @@ const host = await esbuild.build({
   external: ["vscode"],
   sourcemap: !production,
   minify: production,
-  metafile: true,
   logLevel: "info",
+};
+// Host code that is needed now and then: each is a file of its own that the
+// host loads on first use, where it imports it dynamically by this name.
+const onFirstUse = {
+  "change-setting": "packages/pdf/src/extension/plugins/pdfSettings",
+  "note-write": "src",
+};
+for (const [name, folder] of Object.entries(onFirstUse)) {
+  await esbuild.build({
+    ...hostOptions,
+    entryPoints: [path.join(root, folder, `${name}.ts`)],
+    outfile: path.join(dist, `${name}.js`),
+  });
+}
+const host = await esbuild.build({
+  ...hostOptions,
+  entryPoints: [path.join(root, "src/extension.ts")],
+  outfile: path.join(dist, "extension.js"),
+  metafile: true,
   plugins: [
+    {
+      name: "on-first-use",
+      setup(build) {
+        build.onResolve({ filter: /^\.\// }, ({ path: file, kind }) =>
+          kind === "dynamic-import" && Object.hasOwn(onFirstUse, file.slice(2))
+            ? { path: `${file}.js`, external: true }
+            : undefined,
+        );
+      },
+    },
     lazyBridgeServer("./pdf/agent-bridge-server.js"),
     lazyYaml("./markdown/yaml-runtime.cjs"),
     stripContributions,

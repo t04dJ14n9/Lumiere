@@ -60,6 +60,12 @@ const SENT: { [K in HostMessage["type"]]: Record<string, unknown> } = {
   lookUp: { type: "lookUp", enabled: true },
   lookUpRequest: { type: "lookUpRequest" },
   reportSelection: { type: "reportSelection" },
+  noteText: {
+    type: "noteText",
+    requestId: 1,
+    path: "a.pdf",
+    format: "quote",
+  },
   zen: { type: "zen", on: true },
   refocused: { type: "refocused" },
   viewSettings: { type: "viewSettings", settings: parseViewSettings({}) },
@@ -92,6 +98,13 @@ const SENT: { [K in HostMessage["type"]]: Record<string, unknown> } = {
     state: { open: true, width: 300, tab: "outline" },
   },
   pdfBacklinks: { type: "pdfBacklinks", load: 1, hits: [hit] },
+  notePreview: {
+    type: "notePreview",
+    requestId: 1,
+    text: "[a](b.pdf)",
+    offset: 0,
+    atStart: true,
+  },
 };
 
 test("every message the extension sends is accepted, as its own type", () => {

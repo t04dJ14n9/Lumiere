@@ -3,6 +3,7 @@ import { mediaKind } from "../../shared/media-kinds";
 import { embedsNote } from "./clicks";
 import { embedsHtml } from "./html-embed-source";
 import { writtenHeight, writtenWidth } from "./image-size";
+import { boxRatio, parsePdfEmbedSubpath } from "./pdf-subpath";
 
 /**
  * CodeMirror sizes a block widget from `estimatedHeight` until it measures
@@ -42,6 +43,27 @@ export const BASE_BLOCK_HEIGHT = BASE_DEFAULT + CHROME;
  * short/missing notes shrink on first paint. Measured cache covers taller.
  */
 const NOTE_DEFAULT = 360;
+
+/** How wide a PDF box is taken to be drawn without a written width. */
+const BOX_WIDTH = 700;
+
+/** The height of a PDF box's picture, which its link says before it is drawn. */
+function pdfBoxHeight(source: string): number | undefined {
+  const target =
+    /^!\[\[([^\]|]*)/u.exec(source)?.[1] ??
+    /^!\[[^\]]*\]\(\s*<([^>]*)/u.exec(source)?.[1] ??
+    /^!\[[^\]]*\]\(\s*([^)\s]*)/u.exec(source)?.[1];
+  if (!target || !/\.pdf#/iu.test(target)) {
+    return undefined;
+  }
+  const { box, width } = parsePdfEmbedSubpath(target);
+  if (!box) {
+    return undefined;
+  }
+  const shown = width ?? writtenWidth(source) ?? BOX_WIDTH;
+  // A turned page swaps the sides, and a narrow box is very tall: capped.
+  return Math.min(2000, Math.round(shown * boxRatio(box)));
+}
 
 /** Painted heights for note embeds, keyed by Markdown source. */
 const measuredNoteHeights = new Map<string, number>();
@@ -103,6 +125,10 @@ export function embedEstimatedHeight(
       );
     }
     return IMAGE_DEFAULT + CHROME;
+  }
+  const boxHeight = pdfBoxHeight(source);
+  if (boxHeight !== undefined) {
+    return boxHeight + CHROME;
   }
   if (embedsNote(source)) {
     const floor = NOTE_DEFAULT + CHROME;

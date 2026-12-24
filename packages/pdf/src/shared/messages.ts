@@ -26,6 +26,8 @@
  *    │                                    from the context menu)
  *    │  pdfBacklinks { load, hits } ►     vault Markdown PDF backlink overlays
  *    │  ◄──────────── openBacklinkNote   click a backlink overlay → open note
+ *    │  ◄──────────── previewNote        the card on an overlay wants the text
+ *    │  notePreview ────────────►        around one link
  *    │  sidePanel ──────────────►         the side panel's state, and the
  *    │  ◄──────────── sidePanel,          reader's changes to it; panelControl
  *    │                panelControl        is a button of the strip at the
@@ -61,10 +63,18 @@ import {
 import { isLookUpWord } from "./look-up";
 import {
   parseOpenBacklinkNote,
+  parsePreviewNote,
+  type NotePreviewHostMessage,
   type OpenBacklinkNoteMessage,
+  type PreviewNoteMessage,
   type PdfBacklinksHostMessage,
 } from "./backlink-messages";
 import type { PageColorsState } from "./page-colors";
+import {
+  parseNoteTextAnswer,
+  type NoteTextAnswer,
+  type NoteTextRequest,
+} from "./note-text-messages";
 import type { PdfLocation } from "./pdf-location";
 import {
   parsePagePassages,
@@ -153,9 +163,11 @@ export type ViewerMessage =
   /** The window left full-screen zen by itself. */
   | { type: "zen" }
   | { type: "error"; message: string }
+  | NoteTextAnswer
   | AnnotationViewerMessage
   | SidePanelViewerMessage
-  | OpenBacklinkNoteMessage;
+  | OpenBacklinkNoteMessage
+  | PreviewNoteMessage;
 
 export type HostMessage =
   | {
@@ -200,6 +212,8 @@ export type HostMessage =
   | { type: "lookUpRequest" }
   /** Report the current selection now: Copy Link for Agent ran before the viewer's report arrived. */
   | { type: "reportSelection" }
+  /** Compose what Copy Link for Notes copies (see note-text-messages.ts). */
+  | NoteTextRequest
   /** Zen mode is on or off: status bar hidden; controls are command-only. */
   | { type: "zen"; on: boolean }
   /** The extension gave the keyboard back to the viewer's editor (see `takeKeyboard` in webview/host.ts). */
@@ -217,7 +231,8 @@ export type HostMessage =
     }
   | AnnotationHostMessage
   | SidePanelHostMessage
-  | PdfBacklinksHostMessage;
+  | PdfBacklinksHostMessage
+  | NotePreviewHostMessage;
 
 const MAX_OUTLINE_ITEMS = 10_000;
 const MAX_OUTLINE_DEPTH = 32;
@@ -263,6 +278,8 @@ const VIEWER_PARSERS: {
       ? { type: "openExternal", url: message.url }
       : undefined,
   openBacklinkNote: parseOpenBacklinkNote,
+  previewNote: parsePreviewNote,
+  noteText: parseNoteTextAnswer,
   lookUp: (message) =>
     typeof message.open === "boolean" &&
     (message.word === null || isLookUpWord(message.word))

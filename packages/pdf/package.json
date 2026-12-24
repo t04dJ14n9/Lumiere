@@ -38,6 +38,7 @@
     "@workshop/l10n": "workspace:*",
     "@workshop/scroll": "workspace:*",
     "markdown-it": "15.1.0",
+    "pdfjs-dist": "5.3.31",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^4.6.7"

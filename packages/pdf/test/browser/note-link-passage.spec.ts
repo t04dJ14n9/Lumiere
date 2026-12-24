@@ -133,7 +133,7 @@ test("a long selection is linked by its two ends, and the link paints that passa
 
   // Line 1 opens with the same five words, so the start grew by one.
   expect(copied).toContain(
-    "[p. 1](/papers/passage.pdf#page=1:~:text=" +
+    "[p. 1](/papers/passage.pdf#page=1&%3A~%3Atext=" +
       "Attention%20is%20all%20you%20need.%20Multi%2Dhead," +
       "from%20different%20subspaces.%20With%20a)",
   );
@@ -188,10 +188,10 @@ test("a selection across two pages is one link per page, each with its own page'
     "> Attention is all you need. Multi-head attention allows the model to " +
       "jointly attend to information from different subspaces. With a " +
       "single head, averaging inhibits this. The cost\n\n" +
-      "[p. 1](/papers/passage.pdf#page=1:~:text=" +
+      "[p. 1](/papers/passage.pdf#page=1&%3A~%3Atext=" +
       "Attention%20is%20all%20you%20need.%20Multi%2Dhead," +
       "from%20different%20subspaces.%20With%20a), " +
-      "[p. 2](/papers/passage.pdf#page=2:~:text=" +
+      "[p. 2](/papers/passage.pdf#page=2&%3A~%3Atext=" +
       "single%20head%2C%20averaging%20inhibits%20this.%20The%20cost)\n",
   );
 });

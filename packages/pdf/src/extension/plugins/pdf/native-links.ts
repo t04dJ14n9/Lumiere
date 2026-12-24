@@ -1,11 +1,12 @@
-import * as vscode from "vscode";
+import type * as vscode from "vscode";
 import { realpath } from "node:fs/promises";
 import path from "node:path";
 import { t } from "@workshop/l10n";
 import { parseLocationFragment } from "../../../shared/pdf-location";
 import { registerSourceLinks, type LinkRun } from "./source-links";
 import { deliverNativeLocation } from "./native-delivery";
-import { VIEW_TYPE, type PdfPanels } from "./panels";
+import { openFromLink } from "./commands";
+import type { PdfPanels } from "./panels";
 import { OPEN_NATIVE_LINK_COMMAND_ID } from "../../../shared/command-ids";
 
 export function registerNativeLinks(panels: PdfPanels): vscode.Disposable {
@@ -31,13 +32,10 @@ export function registerNativeLinks(panels: PdfPanels): vscode.Disposable {
     },
     async open(target, _root, column, run) {
       const file = target.with({ fragment: "" });
-      await vscode.commands.executeCommand("vscode.openWith", file, VIEW_TYPE, {
-        viewColumn: column,
+      const panel = await openFromLink(panels, file, {
+        column,
+        current: run.current,
       });
-      if (!run.current()) {
-        return;
-      }
-      const panel = await panels.waitFor(file, 5000, column, run.current);
       if (!panel || !run.current()) {
         return;
       }

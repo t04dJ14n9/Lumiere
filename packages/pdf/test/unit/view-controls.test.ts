@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { DEFAULT_LINK_COLORS } from "../../src/shared/link-colors";
 import { parseViewerMessage } from "../../src/shared/messages";
 import {
   parseReadingPosition,
@@ -108,6 +109,7 @@ test("view settings parse defaults, percentages and malformed configuration with
     keyboardShortcuts: true,
     predominantAxis: true,
     outlineFollowCursor: true,
+    linkColors: DEFAULT_LINK_COLORS,
   });
   const settings = {
     defaultZoom: "actual",
@@ -120,6 +122,7 @@ test("view settings parse defaults, percentages and malformed configuration with
     keyboardShortcuts: false,
     predominantAxis: false,
     outlineFollowCursor: false,
+    linkColors: { method: "#00aa00" },
   };
   assert.deepEqual(parseViewSettings(settings), settings);
   assert.equal(

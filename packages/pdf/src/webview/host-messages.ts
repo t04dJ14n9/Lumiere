@@ -4,6 +4,7 @@ import {
   applyStoreChange,
 } from "./annotation-session";
 import type { HostMessage } from "../shared/messages";
+import type { NoteTextRequest } from "../shared/note-text-messages";
 import type { ToolbarSettings } from "../shared/toolbar-settings";
 import type { ViewChoices, ViewSettings } from "../shared/view-settings";
 import { currentHostGeneration, listenToHost } from "./host";
@@ -12,6 +13,7 @@ import type { Navigation } from "./navigation";
 import { currentViewSettings, rememberViewSettings } from "./reading-position";
 import { rememberPageColors } from "./page-colors";
 import { rememberBacklinks } from "./backlink-store";
+import { receiveNotePreview } from "./note-previews";
 import { annotationLoadState } from "./annotation-load-state";
 import { rememberToolbarSettings } from "./toolbar-settings";
 import { handleSidePanelMessage } from "./side-panel/messages";
@@ -23,6 +25,7 @@ export interface HostMessageHandlers {
   runAction: ReturnType<typeof useViewActions>;
   requestLookUp: () => void;
   reportSelection: () => void;
+  noteText: (request: NoteTextRequest) => Promise<void>;
   setLookUp: (enabled: boolean) => void;
   setZen: (on: boolean) => void;
   setToolbar: (toolbar: ToolbarSettings) => void;
@@ -79,6 +82,9 @@ function handleHostMessage(
     case "reportSelection":
       handlers.reportSelection();
       return;
+    case "noteText":
+      void handlers.noteText(message);
+      return;
     case "lookUp":
       handlers.setLookUp(message.enabled);
       return;
@@ -121,6 +127,9 @@ function handleMarksMessage(
       if (message.load === annotationLoadState()?.load) {
         rememberBacklinks(message.hits);
       }
+      return;
+    case "notePreview":
+      receiveNotePreview(message);
       return;
   }
 }

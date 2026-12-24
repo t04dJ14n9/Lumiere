@@ -57,6 +57,54 @@ test("a link's text directive is the location's passage", () => {
   }
 });
 
+test("the places Obsidian and PDF++ write in a link are read", () => {
+  const selection = [4, 0, 5, 20];
+  for (const [fragment, place] of [
+    ["page=3&selection=4,0,5,20", { selection }],
+    ["selection=4,0,5,20&page=3&color=Red", { selection, color: "Red" }],
+    [
+      "page=3&rect=72.5,600,200,650&color=255,%20128,0",
+      { rect: [72.5, 600, 200, 650], color: "255, 128,0" },
+    ],
+    ["page=3&annotation=123R", { annotation: "123R" }],
+    // Not a place: three numbers, a negative index, no area, no name.
+    ["page=3&selection=4,0,5", {}],
+    ["page=3&selection=4,,5,6", {}],
+    ["page=3&selection=-4,0,5,6", {}],
+    ["page=3&rect=1,2,1,4", {}],
+    ["page=3&annotation=x&color=", {}],
+  ] as const) {
+    const location = { page: 3, ...place };
+    assert.deepEqual(parseLocationFragment(fragment), location, fragment);
+    // The same fields from a message, which is not trusted.
+    assert.deepEqual(parsePdfLocation(location), location);
+  }
+  assert.deepEqual(
+    parsePdfLocation({
+      page: 3,
+      selection: [1, 2, 3, "4"],
+      rect: "1,2,3,4",
+      annotation: 5,
+      color: "a\nb",
+    }),
+    { page: 3 },
+  );
+});
+
+test("a passage's colons can be percent-encoded, as a note's link has them for Obsidian", () => {
+  for (const fragment of [
+    "page=3&selection=4,0,5,20&%3A~%3Atext=a%3A%2Cb,c",
+    "page=3&selection=4,0,5,20&%3a~%3atext=a%3A%2Cb,c",
+    "page=3&selection=4,0,5,20:~:text=a%3A%2Cb,c",
+  ]) {
+    assert.deepEqual(parseLocationFragment(fragment), {
+      page: 3,
+      selection: [4, 0, 5, 20],
+      textFragment: { textStart: "a:,b", textEnd: "c" },
+    });
+  }
+});
+
 test("a command's location carries a bounded passage, and drops one that is not", () => {
   const textFragment = {
     textStart: "a",

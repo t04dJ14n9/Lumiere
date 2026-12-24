@@ -5,6 +5,8 @@ import { viewTitleWhen } from "../../shared/view-context";
 
 const VIEW_ID = contributionId("backlinks");
 const EXTRA_CONTEXT_CONTEXT = `${VIEW_ID}.extraContext`;
+const ONLY_PAGE_CONTEXT = `${VIEW_ID}.onlyThisPage`;
+const FOLLOWS_PDF = "activeCustomEditorId == vscodian.pdf.viewer";
 const SORT_ALPHABETICAL_CONTEXT = `${VIEW_ID}.sortAlphabetical`;
 const SORT_ALPHABETICAL_REVERSE_CONTEXT = `${VIEW_ID}.sortAlphabeticalReverse`;
 const SORT_MODIFIED_CONTEXT = `${VIEW_ID}.sortByModifiedTime`;
@@ -25,6 +27,11 @@ export const config = Schema.object({
     .default(false)
     .description(
       "Show the lines above and below each backlink match (Obsidian “Show more context”). Off by default.",
+    ),
+  onlyThisPage: Schema.boolean()
+    .default(false)
+    .description(
+      "List only the links to the PDF page you are reading. Off by default.",
     ),
 });
 
@@ -70,6 +77,16 @@ export default defineManifest({
         title: "✓ Show More Context",
         palette: false,
       },
+      {
+        id: "backlinks.enableOnlyThisPage",
+        title: "Only This Page",
+        palette: false,
+      },
+      {
+        id: "backlinks.disableOnlyThisPage",
+        title: "✓ Only This Page",
+        palette: false,
+      },
     ],
     menus: [
       {
@@ -107,6 +124,18 @@ export default defineManifest({
         location: "view/title",
         when: viewTitleWhen(VIEW_ID, EXTRA_CONTEXT_CONTEXT),
         group: "backlinks@1",
+      },
+      {
+        command: "backlinks.enableOnlyThisPage",
+        location: "view/title",
+        when: viewTitleWhen(VIEW_ID, FOLLOWS_PDF, `!${ONLY_PAGE_CONTEXT}`),
+        group: "backlinks@2",
+      },
+      {
+        command: "backlinks.disableOnlyThisPage",
+        location: "view/title",
+        when: viewTitleWhen(VIEW_ID, FOLLOWS_PDF, ONLY_PAGE_CONTEXT),
+        group: "backlinks@2",
       },
     ],
     views: [

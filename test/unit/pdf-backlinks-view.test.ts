@@ -46,18 +46,19 @@ test("a PDF's links read as the viewer reads them: page, box and passage", async
         "[i](a.pdf#page=3&viewrect=72,83,134,21:~:text=boxed)",
       ].join("\n"),
     ),
+    // By page; the two that name none (c and d) come first, in note order.
     [
-      "p. 3",
-      "p. 3",
       undefined,
       undefined,
+      "p. 3",
+      "p. 3",
       "p. 3 · “Scaled dot-product attention”",
       "p. 3 · “start … end”",
-      "p. 7",
       "p. 3 · “Scaled dot-product attention”",
       "p. 3 · “start … end”",
-      "p. 7 · “from here … to there”",
       "p. 3 · “boxed”",
+      "p. 7",
+      "p. 7 · “from here … to there”",
     ],
   );
 });

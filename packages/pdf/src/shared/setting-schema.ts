@@ -227,6 +227,7 @@ const TYPE_CHECKS: Readonly<Record<string, (value: unknown) => boolean>> = {
   number: (value) => typeof value === "number" && Number.isFinite(value),
   integer: (value) => typeof value === "number" && Number.isInteger(value),
   array: (value) => Array.isArray(value),
+  object: (value) => typeof value === "object" && !Array.isArray(value),
 };
 
 function rangeProblem(

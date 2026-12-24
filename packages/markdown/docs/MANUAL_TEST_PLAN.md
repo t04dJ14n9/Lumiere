@@ -121,7 +121,9 @@ and cold/warm cases. A materialized text tab should transfer without waiting
 for another `openTextDocument`; the native text flash can still occur because
 Claude Code uses `showTextDocument`. Confirm selection handoff and dirty text
 survive, **Open as Text** and Cursor Edit/Chat stay native, and a second text
-request within 10 seconds stays text. Repeat the Cursor Markdown transfer
+request within 10 seconds stays text. Click a link to a line far down a long
+note with tables (`note.md#L316`) with the note closed, open elsewhere in it, and
+again within 10 seconds for another line: each time VSCodian shows that line. Repeat the Cursor Markdown transfer
 above to confirm its awaited warming still prevents the assertion.
 
 Cursor review hunk navigation (use a disposable note with at least 1,000 lines):
@@ -537,6 +539,15 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    and no `.base` embed: the page fetches no Bases chunk (Developer Tools,
    Network).
 
+10. PDF (a note with `![alt](paper.pdf)`,
+    `![[paper.pdf#page=1&rect=…|300]]` for a box over some text of the page,
+    and `> [!PDF|red] [p. 1](paper.pdf#page=1&selection=…)`): the first is the
+    same card as `![[paper.pdf]]`; the box shows exactly that part of the page,
+    sharp; hovering it shows **Open PDF**, and it or a double-click opens the
+    PDF at the box; the callout is red with a highlighter. Changing
+    `vscodian.pdf.linkColors` recolours it at once. **Open PDF** on a page
+    embed of a `selection=` link highlights the passage.
+
 ### onlineVideos
 
 `Videos.md`.
@@ -884,7 +895,7 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 Both are on by default, as Obsidian's core plugins are, and live in the
 VSCodian activity-bar container. Turn off
 `vscodian.markdown.plugins.backlinks.enabled` and
-`vscodian.markdown.plugins.outgoingLinks.enabled` in step 8.
+`vscodian.markdown.plugins.outgoingLinks.enabled` in step 9.
 
 1. Open `Target.md`: **Backlinks** lists Links, Welcome and Search with a
    context line each, and **Unlinked mentions** lists notes that mention
@@ -907,12 +918,31 @@ VSCodian activity-bar container. Turn off
    count of notes, and there is no **Unlinked mentions** section. Click a
    line: the note opens at the link. Switch back to a note: its backlinks
    return.
-7. Add the properties `up: "[t](Target.md)"`, `see: "about [[Target]]"` and
+7. In the same note add links to page 1 of `papers/a.pdf` ending in
+   `#page=1&selection=0,0,0,8`, `#page=1&color=red&rect=50,600,300,700`,
+   `#page=1&viewrect=50,50,200,100` and, for a PDF with a saved annotation,
+   `#page=1&annotation=<its id, such as 12R>`: the PDF shows the numbered text
+   filled, and each box as a dashed outline (the red one red). Click each link
+   in the note: the PDF scrolls to its place and flashes it. Change a colour in
+   `vscodian.pdf.linkColors` with the PDF open: its highlights repaint at once.
+   A box reaching past the page is cut at the page's edge.
+8. Add the properties `up: "[t](Target.md)"`, `see: "about [[Target]]"` and
    `cover: "![[Target]]"` to a new note: only `up` is a link. **Backlinks** of
    `Target`, **Forward Links** of the new note and the graph all show that one
    link and no other, and renaming `Target.md` updates it and leaves the other
    two values as they were.
-8. Turning the switches off hides the views.
+9. PDF in one editor group, `Links.md` in another: click its `p. 3` link. The
+   open PDF goes to the page, no second tab appears, and typing still goes into
+   the note. Do the same from **Forward Links** and from the note's text editor.
+   Close the PDF, open another PDF beside the note and click: it opens in that
+   group. Mod-click and middle click do the same; Mod+Alt-click opens a second
+   copy to the side.
+10. With the PDF in front, click a line under **Backlinks**: the PDF stays, the
+   note opens in the group that has it (else beside), the place flashes, the
+   PDF keeps the focus and the list stays, so the next line can be clicked.
+   Check **Only This Page** in the view's **…** menu: the list and the counts
+   follow the page you scroll to, and links that name no page are hidden.
+11. Turning the switches off hides the views.
 
 ### settings commands
 
@@ -1232,6 +1262,14 @@ in VS Code and in Cursor.
    the menu and opens the Dictionary app on the Mac at that word. Repeat
    in a dev container window if one is at hand.
 
+### PDF link cards
+
+1. With a note that links a passage of a PDF, open the PDF and rest the pointer
+   on the highlight: a card shows the note's name and the text around the link,
+   unsaved typing included. Click the entry: the note opens at the link.
+2. Link the same passage from a second note and click the highlight: the card
+   lists both.
+
 ### cursorBridge
 
 In **Cursor** only: select text in Live Preview, press Cmd/Ctrl+L (Chat) and
@@ -1361,6 +1399,17 @@ Graph pane in the VSCodian activity-bar container. It starts collapsed.
 6. Reload the window with the pane expanded: it draws without opening a
    VSCodian editor first, and keeps its Filters and camera.
 
+### PDF: where a link inside a PDF goes
+
+1. Open a paper with linked citations. Rest the pointer on one: a card shows
+   that place of the references page, with its page number; in a two-column
+   paper, the reference's own column. Moving into the card keeps it; a key,
+   scrolling, a press or moving away closes it. In a short window the card is
+   smaller and still leaves the link clickable.
+2. Do the same on a figure and a section reference, and with dark pages: the
+   card is dark too.
+3. Click the link: it goes there, and Back returns. A web link shows no card.
+
 ## External plugins
 
 The sample plugin in `test/fixtures/sample-plugin/` is the example from
@@ -1468,6 +1517,8 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.backlinks.sortByModifiedTimeReverse` — ✓ Modified time (old to new) | unbound | On a disposable fixture, run ✓ Modified time (old to new); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.enableOnlyThisPage` — Only This Page | unbound | On a disposable fixture, run Only This Page; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.disableOnlyThisPage` — ✓ Only This Page | unbound | On a disposable fixture, run ✓ Only This Page; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.insertCallout` — Insert Callout | unbound | On a disposable fixture, run Insert Callout; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.changeCalloutType` — Change Callout Type… | unbound | With the caret in a callout, run it: the list opens with the current type ticked and selected; pick another, then Undo once. |
 | `vscodian.markdown.editMenuCallout` — Edit Callout | unbound | Right-click a drawn callout and choose Edit Callout; its source is selected. Absent in a read-only note. |
@@ -1698,6 +1749,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.autoPair.markdown` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.backlinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.backlinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.backlinks.onlyThisPage` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.diagrams.zoom` | `100` | number (25-400); with a note open, set it to 150 and confirm diagrams that were not zoomed go to 150 % at once (images stay at 100 %) and a diagram zoomed with its buttons keeps its zoom; set 1000 by hand and confirm 400 %, `abc` and confirm 100 %; then reset the override. |
 | `vscodian.markdown.editor.defaultMode` | `"livePreview"` | livePreview / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.editor.readableLineLength` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
@@ -1763,6 +1815,28 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 Attachment folder (`files.attachmentFolder`) is where dropped, pasted, and HTML-paste images are saved under timestamp names. `links.useWikilinks` changes suggestion acceptance; explicit Insert Wikilink retains wiki syntax. Strict line breaks affects rendered Markdown; source text and its line boundaries remain intact. Default mode affects newly opened panes, not restored pane state.
 <!-- command-setting-inventory:end -->
 
+
+## Quotes from a PDF into a note
+
+1. Disposable vault with a PDF and two notes. Click in note A at the end of a
+   line, then go to the PDF, select text and press Ctrl+Alt+Enter: A shows,
+   the quote and its link are a paragraph of their own after that line, and
+   typing goes under them. Undo twice: the typing, then the whole quote.
+2. Repeat with A in VSCodian and in the text editor, visible beside the PDF
+   and hidden behind it, and with the cursor on an empty line.
+3. Close A (leave B open), add again: B is unchanged, a message says the
+   quote was copied, and pasting gives it.
+4. Right-click selected text: **Copy Link for Notes in Color** has Yellow, Red,
+   Note, Important and Other Color…; set `vscodian.pdf.noteLinkFormat` to
+   `callout` and `link` and paste each into Obsidian with PDF++: the link is in
+   the note's links and the passage is highlighted.
+5. With regions on, Alt-drag a figure and copy: pasted, it is the figure.
+   Select Chinese text across lines: the quote has no spaces at the wraps.
+6. With the cursor in a table row, then in a fenced code block, add a quote: it
+   goes after the whole table or block. With A open in two groups, or only in
+   a diff (Open Changes), it goes into the one you used last.
+7. Highlight text across a word hyphenated at a line end, right-click the mark
+   and copy: the word is whole.
 
 ## Local precise-jump navigation and restore races
 

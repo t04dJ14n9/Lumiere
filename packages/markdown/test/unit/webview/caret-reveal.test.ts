@@ -162,6 +162,9 @@ test("a match or a jump opens revealed once focused, a carried-over caret does n
       dispatch(spec: TransactionSpec) {
         state = state.update(spec).state;
       },
+      // The whole note is in view.
+      coordsAtPos: () => ({ top: 0, bottom: 20 }),
+      scrollDOM: { getBoundingClientRect: () => ({ top: 0, bottom: 400 }) },
     } as unknown as EditorView;
     placeOpeningSelection(view, selection);
     return heads(focus(state));
