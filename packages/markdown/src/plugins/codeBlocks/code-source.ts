@@ -4,7 +4,7 @@ import {
   revealMovedWithoutSelection,
 } from "../../webview/ui/pointer-selection";
 import type { SyntaxNodeRef } from "@lezer/common";
-import { StateEffect, type ChangeDesc, type Range } from "@codemirror/state";
+import { StateEffect, type Range } from "@codemirror/state";
 import {
   Decoration,
   ViewPlugin,
@@ -12,22 +12,33 @@ import {
   type EditorView,
   type ViewUpdate,
 } from "@codemirror/view";
-import type { CodeTokenRange } from "./code-highlight";
 import type * as CodeHighlighter from "./code-highlight";
+import {
+  addBlockMarks,
+  colorBlock,
+  movedBlocks,
+  type CodeBlockSource,
+  type ColoredBlock,
+} from "./block-colors";
 import {
   FenceFlair,
   codeSegments,
-  fenceInfo,
+  fenceLanguage,
   fenceOpenLine,
   fenceRevealed,
   setFenceHover,
 } from "./fence-flair";
 
 const ready = StateEffect.define<null>();
-interface CachedCode {
-  text: string;
-  language: string;
-  tokens: CodeTokenRange[];
+
+/** Typing has paused after this long without an edit. */
+const PAUSE_MS = 500;
+
+/** One build's marks and coloured blocks, and the part of the note on screen. */
+interface Painting {
+  marks: Range<Decoration>[];
+  blocks: Map<number, ColoredBlock>;
+  shown: { from: number; to: number };
 }
 
 /** Use the same lazy highlighter in editable fences and rendered code. */
@@ -37,7 +48,8 @@ export class CodeSource {
   private highlighter?: typeof CodeHighlighter;
   private readonly languageLoads = new Map<string, "loading" | "ready">();
   private destroyed = false;
-  private cache = new Map<number, CachedCode>();
+  private blocks = new Map<number, ColoredBlock>();
+  private pause: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     view: EditorView,
@@ -48,44 +60,35 @@ export class CodeSource {
   }
 
   private build(view: EditorView): void {
-    const marks: Range<Decoration>[] = [];
-    const next = new Map<number, CachedCode>();
+    const ranges = view.visibleRanges;
+    const painting: Painting = {
+      marks: [],
+      blocks: new Map(),
+      shown: { from: ranges[0]?.from ?? 0, to: ranges.at(-1)?.to ?? 0 },
+    };
     const visited = new Set<number>();
-    for (const visible of view.visibleRanges) {
+    for (const visible of ranges) {
       syntaxTree(view.state).iterate({
         from: visible.from,
         to: visible.to,
         enter: (node) => {
           if (node.name === "HTMLBlock" && !visited.has(node.from)) {
             visited.add(node.from);
-            this.highlightHtml(view, node, marks, next);
+            this.highlightHtml(view, node, painting);
             return false;
           }
           if (node.name !== "FencedCode" || visited.has(node.from)) {
             return;
           }
           visited.add(node.from);
-          this.flair(view, node, marks);
-          const highlighted = this.highlightFence(view, node);
-          if (!highlighted) {
-            return false;
-          }
-          const { segments, cached } = highlighted;
-          next.set(node.from, cached);
-          for (const { from, to, classes } of documentRanges(
-            segments,
-            cached.tokens,
-          )) {
-            if (to > visible.from && from < visible.to) {
-              marks.push(Decoration.mark({ class: classes }).range(from, to));
-            }
-          }
+          this.flair(view, node, painting.marks);
+          this.highlightFence(view, node, painting);
           return false;
         },
       });
     }
-    this.cache = next;
-    this.decorations = Decoration.set(marks, true);
+    this.blocks = painting.blocks;
+    this.decorations = Decoration.set(painting.marks, true);
   }
 
   /** The label and copy button, in the opening fence line it hides. */
@@ -97,11 +100,11 @@ export class CodeSource {
     if (fenceRevealed(view.state, node)) {
       return;
     }
-    const { language, code } = fenceInfo(view.state, node);
+    const language = fenceLanguage(view.state, node);
     marks.push(
       Decoration.widget({
         side: 1,
-        widget: new FenceFlair(language, code, this.copy),
+        widget: new FenceFlair(language, this.copy),
       }).range(view.state.doc.lineAt(node.from).to),
     );
   }
@@ -113,58 +116,71 @@ export class CodeSource {
   private highlightHtml(
     view: EditorView,
     node: SyntaxNodeRef,
-    marks: Range<Decoration>[],
-    next: Map<number, CachedCode>,
+    painting: Painting,
   ): void {
     if (!fenceRevealed(view.state, node)) {
       return;
     }
-    const language = "html";
+    const { from, to } = node;
+    const segments = [{ from, to }];
+    this.paint(view, { from, to, language: "html", segments }, painting);
+  }
+
+  private highlightFence(
+    view: EditorView,
+    node: SyntaxNodeRef,
+    painting: Painting,
+  ): void {
+    const segments = codeSegments(node);
+    const language = fenceLanguage(view.state, node);
+    if (segments.length === 0 || !language) {
+      return;
+    }
+    const { from, to } = node;
+    this.paint(view, { from, to, language, segments }, painting);
+  }
+
+  private paint(
+    view: EditorView,
+    source: CodeBlockSource,
+    { marks, blocks, shown }: Painting,
+  ): void {
+    const { from, language } = source;
     if (!this.highlighter || this.languageLoads.get(language) !== "ready") {
       this.loadHighlighter(view, language);
       return;
     }
-    const text = view.state.sliceDoc(node.from, node.to);
-    const previous = this.cache.get(node.from);
-    const cached =
-      previous?.text === text && previous.language === language
-        ? previous
-        : {
-            text,
-            language,
-            tokens: this.highlighter.tokenRanges(text, language),
-          };
-    next.set(node.from, cached);
-    for (const token of cached.tokens) {
-      marks.push(
-        Decoration.mark({ class: token.classes }).range(
-          node.from + token.from,
-          node.from + token.to,
-        ),
-      );
+    const previous = this.blocks.get(from);
+    const colored = colorBlock(
+      view.state,
+      source,
+      previous,
+      this.highlighter.highlightSource,
+    );
+    if (colored.provisional && colored !== previous) {
+      this.recolorOnPause(view);
     }
+    blocks.set(from, colored);
+    addBlockMarks(marks, colored, source, shown);
   }
 
-  private highlightFence(view: EditorView, node: SyntaxNodeRef) {
-    const segments = codeSegments(node);
-    const { language, code: text } = fenceInfo(view.state, node);
-    if (segments.length === 0 || !language) {
-      return undefined;
-    }
-    if (!this.highlighter || this.languageLoads.get(language) !== "ready") {
-      this.loadHighlighter(view, language);
-      return undefined;
-    }
-    const previous = this.cache.get(node.from);
-    const cached =
-      previous?.text === text && previous.language === language
-        ? previous
-        : {
-            text,
-            language,
-            tokens: this.highlighter.tokenRanges(text, language),
-          };
-    return { segments, cached };
+  private recolorOnPause(view: EditorView): void {
+    clearTimeout(this.pause);
+    this.pause = setTimeout(() => {
+      this.pause = undefined;
+      if (view.composing) {
+        this.recolorOnPause(view);
+        return;
+      }
+      for (const [from, block] of this.blocks) {
+        if (block.provisional) {
+          this.blocks.delete(from);
+        }
+      }
+      if (view.dom.isConnected) {
+        view.dispatch({ effects: ready.of(null) });
+      }
+    }, PAUSE_MS);
   }
 
   private loadHighlighter(view: EditorView, language: string): void {
@@ -188,7 +204,10 @@ export class CodeSource {
 
   update(update: ViewUpdate): void {
     if (update.docChanged) {
-      this.cache = movedCache(this.cache, update.changes);
+      this.blocks = movedBlocks(this.blocks, update.changes);
+      if (this.pause !== undefined) {
+        this.recolorOnPause(update.view);
+      }
     }
     if (update.view.composing) {
       this.decorations = this.decorations.map(update.changes);
@@ -210,74 +229,8 @@ export class CodeSource {
 
   destroy(): void {
     this.destroyed = true;
+    clearTimeout(this.pause);
   }
-}
-
-/**
- * Token offsets within the joined code, as document ranges. A token that
- * runs over a line end is split around the next line's list or quote markup.
- */
-export function documentRanges(
-  segments: readonly { from: number; to: number }[],
-  tokens: readonly CodeTokenRange[],
-): CodeTokenRange[] {
-  const starts: number[] = [];
-  let length = 0;
-  for (const segment of segments) {
-    starts.push(length);
-    length += segment.to - segment.from;
-  }
-  const ranges: CodeTokenRange[] = [];
-  for (const token of tokens) {
-    for (
-      let index = segmentAt(starts, token.from);
-      index < segments.length && starts[index]! < token.to;
-      index++
-    ) {
-      const { from, to } = segments[index]!;
-      const offset = from - starts[index]!;
-      const range = {
-        from: Math.max(from, offset + token.from),
-        to: Math.min(to, offset + token.to),
-        classes: token.classes,
-      };
-      if (range.from < range.to) {
-        ranges.push(range);
-      }
-    }
-  }
-  return ranges;
-}
-
-/** The last segment starting at or before `offset`. */
-function segmentAt(starts: readonly number[], offset: number): number {
-  let low = 0;
-  let high = starts.length - 1;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (starts[middle]! <= offset) {
-      low = middle;
-    } else {
-      high = middle - 1;
-    }
-  }
-  return low;
-}
-
-/**
- * The cache moved with the blocks it describes, so an edit above a fence
- * does not tokenise it again. An entry is used only when its text and
- * language still match, so a key that lands on another block is harmless.
- */
-function movedCache(
-  cache: Map<number, CachedCode>,
-  changes: ChangeDesc,
-): Map<number, CachedCode> {
-  const moved = new Map<number, CachedCode>();
-  for (const [from, cached] of cache) {
-    moved.set(changes.mapPos(from, 1), cached);
-  }
-  return moved;
 }
 
 /** Highlighted fences, with a copy button that writes through `copy`. */

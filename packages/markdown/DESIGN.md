@@ -1061,7 +1061,7 @@ corresponds to. "Source" names the module on the source branch.
 | `callouts` | callouts | on | livePreview, render | `render.ts` callouts, `render/disclosure.ts` |
 | `math` | MathJax | on | render, livePreview | `editor/math.ts`, `render/typeset.ts` |
 | `diagrams` | Mermaid | on | render | `render/typeset.ts` |
-| `codeBlocks` | highlighting, copy button, editable fences | on | render, livePreview | `code-source.ts`, `code-highlight.ts`, `code-selection.ts` |
+| `codeBlocks` | highlighting, copy button, editable fences | on | render, livePreview | `code-source.ts`, `block-colors.ts`, `code-highlight.ts`, `code-selection.ts` |
 | `footnotes` | footnotes, inline footnotes | on | livePreview, render | `footnote-widget.ts`, footnote parts of `hybrid-*` |
 | `tasks` | task checkboxes, also in embeds | on | render, livePreview, documents | `render/tasks.ts`, `TaskBox`, session `task` |
 | `tags` | tag rendering, tag search, **Tags** view | on | vault, livePreview, workbench | `TagWidget`, `host/tag-search.ts`, `shared/tag-tree.ts` |

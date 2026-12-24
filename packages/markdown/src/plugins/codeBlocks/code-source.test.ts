@@ -170,9 +170,12 @@ test("an edit above a fence reuses its highlighting instead of tokenising it aga
   const tokenised: string[] = [];
   Object.assign(source, {
     highlighter: {
-      tokenRanges(text: string) {
+      highlightSource(text: string) {
         tokenised.push(text);
-        return [{ from: 0, to: 3, classes: "token keyword" }];
+        return {
+          incremental: false,
+          tokens: () => [{ from: 0, to: 3, classes: "token keyword" }],
+        };
       },
     },
     languageLoads: new Map([["js", "ready"]]),

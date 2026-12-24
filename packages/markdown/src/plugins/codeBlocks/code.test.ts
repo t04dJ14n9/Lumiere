@@ -1,8 +1,8 @@
 import { EditorState } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
-import { documentRanges } from "./code-source";
-import { fenceInfo, fenceRevealed } from "./fence-flair";
+import { documentRanges } from "./block-colors";
+import { fenceCodeAt, fenceInfo, fenceRevealed } from "./fence-flair";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { codeOffset } from "./code-selection";
@@ -94,6 +94,15 @@ test("fence info reads the language word and the code, with or without a languag
   ]) {
     assert.deepEqual(info(doc), { language: "js", code: "a();\n\nb();" }, doc);
   }
+});
+
+test("Copy takes the code from the note at the opening line of its fence", () => {
+  const state = EditorState.create({
+    doc: "> - ```js\n>   a();\n>   b();\n>   ```\n\n```\nplain\n```",
+    extensions: [markdown()],
+  });
+  assert.equal(fenceCodeAt(state, state.doc.line(1).to), "a();\nb();");
+  assert.equal(fenceCodeAt(state, state.doc.line(6).to), "plain");
 });
 
 test("tokens of a quoted fence skip each line's markup", () => {
