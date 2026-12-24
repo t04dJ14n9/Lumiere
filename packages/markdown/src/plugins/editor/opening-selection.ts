@@ -43,15 +43,23 @@ export function openingEditorSelection(
 /**
  * Select and scroll before the browser paints. Search matches center; a
  * transferred topLine pins that source line to the top of the viewport.
+ * Returns `showAgain` for an asked-for line.
  */
 export function placeOpeningSelection(
   view: EditorView,
   selection: OpeningSelection | undefined,
-): void {
+): (() => void) | undefined {
   const opening = openingEditorSelection(view.state.doc.length, selection);
   if (!opening) {
     return;
   }
+  // CodeMirror shows a target's head when it cannot show the whole range, so
+  // the range's start is the head: the link's first line.
+  const start = Math.min(opening.anchor, opening.head);
+  const range = EditorSelection.range(
+    Math.max(opening.anchor, opening.head),
+    start,
+  );
   const effects = [];
   if (opening.topLine !== undefined) {
     const lineNumber = Math.min(
@@ -64,7 +72,6 @@ export function placeOpeningSelection(
       }),
     );
   } else {
-    const range = EditorSelection.range(opening.anchor, opening.head);
     effects.push(EditorView.scrollIntoView(range, { y: "center" }));
   }
   // Anything else is a jump; the top of the note is where every note opens.
@@ -77,16 +84,38 @@ export function placeOpeningSelection(
   });
   // The text editor's lines are lower, so what it had in view can be below
   // VSCodian's; the line someone asked for comes before the top line then.
-  if (opening.topLine !== undefined && !isCarried && !isInView(view)) {
-    view.dispatch({
-      effects: EditorView.scrollIntoView(opening.head, { y: "center" }),
-    });
+  if (isCarried) {
+    return;
   }
+  const show = showAgain(view);
+  if (opening.topLine !== undefined) {
+    show();
+  }
+  return show;
 }
 
-/** Whether the caret is in view. Lays the editor out to tell. */
-function isInView(view: EditorView): boolean {
-  const caret = view.coordsAtPos(view.state.selection.main.head);
+/**
+ * Bring the selection's start into view, unless the reader has since moved the
+ * caret. For an asked-for line once every feature has loaded: until then a
+ * table is a stand-in, and a line inside it has no place.
+ */
+export function showAgain(view: EditorView): () => void {
+  const placed = view.state.selection;
+  return () => {
+    const { from, to } = placed.main;
+    if (view.state.selection === placed && !isInView(view, from)) {
+      view.dispatch({
+        effects: EditorView.scrollIntoView(EditorSelection.range(to, from), {
+          y: "center",
+        }),
+      });
+    }
+  };
+}
+
+/** Whether `position` is in view. Lays the editor out to tell. */
+function isInView(view: EditorView, position: number): boolean {
+  const caret = view.coordsAtPos(position);
   const box = view.scrollDOM.getBoundingClientRect();
   return caret !== null && caret.top >= box.top && caret.bottom <= box.bottom;
 }

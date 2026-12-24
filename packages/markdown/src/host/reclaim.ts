@@ -216,7 +216,12 @@ function createReclaimJudge(options: {
       })
     ) {
       // Unless a chat link opened it: its line comes just after the tab.
+      // The same line again is restored with the editor, so no event tells.
       options.schedule(tab, swap.uri, "command", () => {
+        if (hasSelectionTarget(nativeSelectionRange(tab, swap.uri))) {
+          options.schedule(tab, swap.uri, "immediate");
+          return;
+        }
         textBypass.allow(swap.uri);
         if (swap.after === "text") {
           readerText.keep(swap.uri);

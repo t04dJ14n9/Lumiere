@@ -217,10 +217,7 @@ async function reopen(
       navigation.revealOpened(
         uri,
         column,
-        {
-          at: request.at!,
-          ...(request.to !== undefined ? { to: request.to } : {}),
-        },
+        openRange(request)!,
         request.intent!,
       ),
     );
@@ -231,10 +228,17 @@ async function reopen(
   if (transferBlocked(uri, request)) {
     return;
   }
-  // openWith opens a second tab beside the native one; left open, a Cursor
-  // Markdown tab would sit next to the note's VSCodian tab.
+  await closeNativeTab(request);
+}
+
+/**
+ * openWith opens a second tab beside the native one; left open, a Cursor
+ * Markdown tab would sit next to the note's VSCodian tab. A second link's text
+ * tab can have taken the VSCodian tab's place: closing that would leave none.
+ */
+async function closeNativeTab(request: ReclaimRequest): Promise<void> {
   const left = currentTab(request);
-  if (left && !left.isDirty) {
+  if (left && !left.isDirty && hasVSCodianTabInGroup(left, request.uri)) {
     await vscode.window.tabGroups.close(left, true);
   }
 }

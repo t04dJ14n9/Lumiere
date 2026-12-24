@@ -16,7 +16,12 @@ import { config as editorConfig } from "./manifest";
 import { ExtensionRegistry } from "./extensions";
 import { ViewContributions } from "./contributions";
 import { createMenu } from "../../webview/ui/menu";
-import { Compartment, EditorState, Prec } from "@codemirror/state";
+import {
+  EditorSelection,
+  Compartment,
+  EditorState,
+  Prec,
+} from "@codemirror/state";
 import { EditorView, drawSelection, keymap } from "@codemirror/view";
 import { getSyncedVersion, sendableUpdates } from "@codemirror/collab";
 import type { Context, Plugin, Infer } from "@workshop/core";
@@ -51,6 +56,7 @@ import { focusOpensKeyboard } from "../../webview/ui/soft-keyboard";
 import { caretPlaced, gutterKeepsFocus } from "../../webview/ui/editor-focus";
 import {
   placeOpeningSelection,
+  showAgain,
   type OpeningSelection,
 } from "./opening-selection";
 import { t } from "@workshop/l10n";
@@ -130,7 +136,11 @@ export const editorWebview: Plugin<EditorConfig> = {
       config,
     );
     registerJumpRecorder(ctx, editor, presentation);
-    registerReveal(ctx, view);
+    // What was last asked for, shown again after the listeners that draw the
+    // blocks once the features have loaded.
+    let show: (() => void) | undefined;
+    ctx.on("editor/featuresLoaded", () => queueMicrotask(() => show?.()));
+    registerReveal(ctx, view, () => (show = showAgain(view)));
     ctx.effect(() => keepSelectAllInEditor(view.dom.ownerDocument));
     registerEditKeyOwnership(ctx, view);
     registerFindKeyOwnership(ctx, view);
@@ -140,7 +150,7 @@ export const editorWebview: Plugin<EditorConfig> = {
     }
     // Before the first frame: otherwise the note paints at the top and the
     // Search reveal then jumps it to the match.
-    placeOpeningSelection(view, config.openingSelection);
+    show = placeOpeningSelection(view, config.openingSelection);
   },
 };
 
@@ -324,7 +334,11 @@ function registerSyncStatus(ctx: Context, parent: HTMLElement): void {
   });
 }
 
-function registerReveal(ctx: Context, view: EditorView): void {
+function registerReveal(
+  ctx: Context,
+  view: EditorView,
+  revealed: () => void,
+): void {
   ctx.effect(() =>
     ctx.rpc.handle(
       protocol,
@@ -352,9 +366,11 @@ function registerReveal(ctx: Context, view: EditorView): void {
           }
           view.dispatch({
             selection: { anchor: from, head: to },
-            scrollIntoView: true,
+            // A range taller than the view shows its start, not its end.
+            effects: EditorView.scrollIntoView(EditorSelection.range(to, from)),
           });
         });
+        revealed();
         const applied = view.state;
         const stamp = readerStamp(view);
         return (

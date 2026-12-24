@@ -1,4 +1,4 @@
-import { WidgetType, type EditorView } from "@codemirror/view";
+import { WidgetType, type EditorView, type Rect } from "@codemirror/view";
 import type { RenderBlock } from "../livePreview/api";
 import { TableController } from "./controller";
 import type { TableEnvironment } from "./environment";
@@ -176,6 +176,18 @@ export class TableWidget extends WidgetType {
       this.block.source === other.block.source &&
       this.revision === other.revision
     );
+  }
+  /** A jump into a table scrolls to its row, not to the whole table. */
+  override coordsAt(root: HTMLElement, pos: number): Rect | null {
+    const line = this.block.source.slice(0, pos).split("\n").length - 1;
+    const rows = root.querySelectorAll("tr");
+    // The delimiter line stands with the header.
+    const row = rows[Math.min(Math.max(line - 1, 0), rows.length - 1)];
+    if (!row) {
+      return null;
+    }
+    const { left, top, bottom } = row.getBoundingClientRect();
+    return { left, right: left, top, bottom };
   }
   override toDOM(view: EditorView): HTMLElement {
     const retained = takeRetainedTable(this.environment, this.block.source);

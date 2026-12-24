@@ -1,6 +1,6 @@
 import { StateEffect, StateField, type EditorState } from "@codemirror/state";
 import type { Range } from "@codemirror/state";
-import { Decoration, WidgetType } from "@codemirror/view";
+import { Decoration, WidgetType, type Rect } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import type { DecorationSet } from "@codemirror/view";
 import type { revealed } from "./registry";
@@ -227,6 +227,9 @@ export class GuardedWidget extends WidgetType {
   }
   override ignoreEvent(event: Event): boolean {
     return this.widget.ignoreEvent(event);
+  }
+  override coordsAt(dom: HTMLElement, pos: number, side: number): Rect | null {
+    return this.widget.coordsAt(dom, pos, side);
   }
   override get estimatedHeight(): number {
     return this.widget.estimatedHeight;

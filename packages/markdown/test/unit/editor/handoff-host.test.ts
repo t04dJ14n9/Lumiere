@@ -472,6 +472,8 @@ for (const isDirty of [false, true]) {
   test(`an already-materialized ${isDirty ? "dirty" : "clean"} text tab reclaims without waiting for another document open`, async (t) => {
     const release = delayWarm();
     t.after(release);
+    // openWith opens VSCodian beside the text tab.
+    afterCommand = () => void vscodianTab();
     const stop = host.reclaim.registerReclaim();
     t.after(() => stop.dispose());
     const tab = cursorTab();
@@ -521,6 +523,8 @@ test("first activation in VS Code moves the note shown as text when the extensio
   tab.input = new TabInputText(Uri.parse(note));
   tab.isDirty = false;
   const state = memento();
+  // openWith opens VSCodian beside the text tab.
+  afterCommand = () => void vscodianTab();
   const stop = host.reclaim.registerReclaim(undefined, state as never);
   t.after(() => stop.dispose());
   // The order services/editors.ts uses.
@@ -3721,6 +3725,52 @@ test("a second chat link within 10s of the first is followed, not kept as text",
   await tick();
   assert.equal(commands.length, 2);
   assert.equal(destination.calls.at(-1), asked);
+});
+
+test("a note whose VSCodian tab a second link's text tab took over is not closed", async (t) => {
+  const tab = cursorTab();
+  tab.isDirty = false;
+  nativeHunkEditor(tab, 0);
+  // A double click: the second showTextDocument takes the preview slot that
+  // openWith has just filled, before the first transfer closes its text tab.
+  const stop = host.reclaim.registerReclaim();
+  t.after(() => stop.dispose());
+  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
+  await tick();
+  assert.equal(commands.length, 1);
+  assert.deepEqual(group.tabs, [tab]);
+});
+
+/** A note taken into VSCodian, then opened as text again within 10s. */
+async function reopenedWithin10s(t: TestContext) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const first = cursorTab();
+  const destination = hunkDestination(first, true);
+  const stop = host.reclaim.registerReclaim(destination.navigation);
+  t.after(() => stop.dispose());
+  destination.ready();
+  nativeHunkEditor(first, 100);
+  tabsChanged.fire({ opened: [first], changed: [], closed: [] });
+  await tick();
+  assert.equal(commands.length, 1);
+  const second = cursorTab();
+  second.input = new TabInputText(Uri.parse(note));
+  vscode.window.activeTextEditor = undefined;
+  tabsChanged.fire({ opened: [second], changed: [], closed: [] });
+  return { second, destination };
+}
+
+test("a link whose text editor already has its line when shown is followed", async (t) => {
+  // The same link again: the editor restores that selection, so none changes.
+  const { second, destination } = await reopenedWithin10s(t);
+  const editor = nativeHunkEditor(second, 947);
+  t.mock.timers.tick(250);
+  await tick();
+  assert.equal(commands.length, 2);
+  assert.equal(
+    destination.calls.at(-1),
+    editor.document.offsetAt!(editor.selection.start),
+  );
 });
 
 test("repeated search jumps opening text tabs with a selection within 10s still reclaim and jump", async (t) => {

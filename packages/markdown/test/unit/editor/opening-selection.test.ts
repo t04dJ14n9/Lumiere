@@ -64,7 +64,7 @@ function fakeView(doc: string, shown = Infinity) {
 }
 
 interface ScrollEffect {
-  value: { range: { from: number; to: number }; y?: string };
+  value: { range: { from: number; to: number; head: number }; y?: string };
 }
 
 test("placeOpeningSelection pins topLine to viewport start and keeps selection", () => {
@@ -109,10 +109,11 @@ test("a pin that would leave the asked line out of view centres the line instead
 
 test("a caret carried over with the view does not move it", () => {
   const doc = Array.from({ length: 400 }, (_, i) => `Line ${i}`).join("\n");
-  const { view, effects } = fakeView(doc, 28);
+  const { view, effects, state } = fakeView(doc, 28);
+  const at = state().doc.line(316).from;
   placeOpeningSelection(view, {
-    anchor: 0,
-    head: 0,
+    anchor: at,
+    head: at,
     topLine: 279,
     isCarried: true,
   });
@@ -120,4 +121,42 @@ test("a caret carried over with the view does not move it", () => {
     effects.map(({ value }) => value.y),
     ["start"],
   );
+});
+
+test("a range taller than the view opens at its start", () => {
+  const doc = Array.from({ length: 700 }, (_, i) => `Line ${i}`).join("\n");
+  for (const topLine of [undefined, 279]) {
+    const { view, effects, state } = fakeView(doc, 28);
+    const from = state().doc.line(316).from;
+    const to = state().doc.line(600).to;
+    placeOpeningSelection(view, {
+      anchor: from,
+      head: to,
+      ...(topLine === undefined ? {} : { topLine }),
+    });
+    assert.equal(state().selection.main.head, to);
+    // CodeMirror shows the end of the target's head when it cannot show both.
+    const last = effects.at(-1)!.value;
+    assert.deepEqual([last.range.head, last.y], [from, "center"]);
+  }
+});
+
+test("an asked-for line is shown again once the blocks are drawn", () => {
+  const doc = Array.from({ length: 400 }, (_, i) => `Line ${i}`).join("\n");
+  const { view, effects, state } = fakeView(doc, 28);
+  const at = state().doc.line(316).from;
+  const show = placeOpeningSelection(view, { anchor: at, head: at })!;
+  // A stand-in had no place for the line; the drawn table puts it elsewhere.
+  view.coordsAtPos = () => ({ left: 0, right: 0, top: -900, bottom: -880 });
+  show();
+  assert.deepEqual(
+    effects.map(({ value }) => [value.range.head, value.y]),
+    [
+      [at, "center"],
+      [at, "center"],
+    ],
+  );
+  view.dispatch({ selection: { anchor: 0 } });
+  show();
+  assert.equal(effects.length, 2, "not once the reader has moved the caret");
 });
